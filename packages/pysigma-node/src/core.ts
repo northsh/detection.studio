@@ -11,6 +11,8 @@ import {
 /** The raw Python source executed inside Pyodide (inlined at build time). */
 export const SIGMA_CONVERTER_PY: string = pythonSource;
 import type {
+    BackendDescription,
+    BackendDescriptionResult,
     ConversionParams,
     EngineStatus,
     PyodideSigmaOptions,
@@ -356,10 +358,11 @@ export class PyodideSigmaEngine {
             pipelines = [],
             pipelineYmls = [],
             filterYml = "",
-            format = "default",
             correlationMethod = "",
             backendOptions = {},
         } = params;
+        // Callers often pass "" for "no preference".
+        const format = params.format || "default";
 
         if (this.activeStack !== this.stackFor(target) || !this.installedBackends.has(target)) {
             const install = await this.installBackendNow(target);
@@ -396,6 +399,7 @@ export class PyodideSigmaEngine {
                     pipeline_ymls=pipeline_ymls,
                     filter_yml=filter_yml,
                     correlation_method=correlation_method,
+                    format=format,
                     backend_options=backend_options,
                     target_id=target_id
                 )`,
@@ -407,6 +411,49 @@ export class PyodideSigmaEngine {
                 error: error instanceof Error ? error.message : String(error),
                 success: false,
             };
+        }
+    }
+
+    /**
+     * Describe a target's backend: its output formats, correlation methods
+     * and options. Installs the backend first if needed.
+     */
+    async describeBackend(target: string): Promise<BackendDescriptionResult> {
+        await this.init();
+        return this.serialise(() => this.describeBackendNow(target));
+    }
+
+    private async describeBackendNow(target: string): Promise<BackendDescriptionResult> {
+        try {
+            if (this.activeStack !== this.stackFor(target) || !this.installedBackends.has(target)) {
+                const install = await this.installBackendNow(target);
+                if (!install.success) {
+                    return { success: false, error: install.error };
+                }
+            }
+            if (!this.pythonModuleLoaded) {
+                await this.loadPythonModule();
+            }
+            const proxy = this.pyodide!.runPython(
+                `describe_backend(${JSON.stringify(this.targets.get(target)?.plugin ?? target)})`,
+                { globals: this.sigmaNamespace },
+            );
+            const raw = proxy.toJs({ dict_converter: Object.fromEntries }) as {
+                formats: Record<string, string>;
+                correlation_methods: Record<string, string>;
+                options: BackendDescription["options"];
+            };
+            proxy.destroy?.();
+            return {
+                success: true,
+                description: {
+                    formats: raw.formats,
+                    correlationMethods: raw.correlation_methods,
+                    options: raw.options,
+                },
+            };
+        } catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
         }
     }
 

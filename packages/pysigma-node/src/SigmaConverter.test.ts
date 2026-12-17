@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { SigmaConverter } from "./SigmaConverter";
 import type { SigmaTransport } from "./transports/transport";
-import type { ConversionParams, EngineStatus } from "./types";
+import type { BackendDescriptionResult, ConversionParams, EngineStatus } from "./types";
 
 const INITIAL_STATUS: EngineStatus = {
     ready: false,
@@ -34,6 +34,12 @@ class MockTransport implements SigmaTransport {
         ): Promise<{ success: boolean; pipelines: string[]; error?: string }> => ({
             success: true,
             pipelines: ["windows", "sysmon"],
+        }),
+    );
+    describeBackend = vi.fn(
+        async (_target: string): Promise<BackendDescriptionResult> => ({
+            success: true,
+            description: { formats: { default: "Plain queries" }, correlationMethods: {}, options: [] },
         }),
     );
     getStatus = vi.fn(async (): Promise<EngineStatus> => this.status);
@@ -395,6 +401,30 @@ describe("SigmaConverter", () => {
             });
             expect(statusListener).not.toHaveBeenCalled();
             expect(readinessListener).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("describeBackend", () => {
+        it("delegates to the transport", async () => {
+            const converter = new SigmaConverter({ transport });
+            const result = await converter.describeBackend("splunk");
+            expect(transport.describeBackend).toHaveBeenCalledWith("splunk");
+            expect(result.description?.formats).toEqual({ default: "Plain queries" });
+        });
+
+        it("rejects targets outside a restricted registry without calling the transport", async () => {
+            const converter = new SigmaConverter({
+                transport,
+                targets: new Map([["splunk", { id: "splunk", title: "Splunk", backend: "pysigma-backend-splunk" }]]),
+            });
+            expect(await converter.describeBackend("loki")).toEqual({ success: false, error: "Unsupported target: loki" });
+            expect(transport.describeBackend).not.toHaveBeenCalled();
+        });
+
+        it("turns transport failures into an error result", async () => {
+            transport.describeBackend.mockRejectedValueOnce(new Error("worker died"));
+            const converter = new SigmaConverter({ transport });
+            expect(await converter.describeBackend("splunk")).toEqual({ success: false, error: "worker died" });
         });
     });
 });

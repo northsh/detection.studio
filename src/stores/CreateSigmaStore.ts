@@ -8,7 +8,7 @@ import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import type { ValidationMetadata } from "@/stores/CreateDataStore";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
-import { SigmaConverter } from "@northsh/pysigma-node";
+import { SigmaConverter, type BackendDescription } from "@northsh/pysigma-node";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { SIGMA_TARGETS } from "@/types/SIEMs";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
@@ -484,6 +484,53 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       // Track selected pipelines
       const selected_pipelines = ref<string[]>([]);
 
+      // ── Output format and backend options, remembered per SIEM ─────
+      const output_formats = ref<Record<string, string>>({});
+      const backend_options = ref<Record<string, Record<string, unknown>>>({});
+
+      const selected_format = computed<string>({
+        get: () => {
+          const format = output_formats.value[selected_siem.value] || "default";
+          // A format the backend no longer offers (e.g. after a stack change) falls back
+          const offered = backend_description.value?.formats;
+          return offered && !(format in offered) ? "default" : format;
+        },
+        set: (format) => {
+          output_formats.value = { ...output_formats.value, [selected_siem.value]: format };
+        },
+      });
+
+      const selected_backend_options = computed<Record<string, unknown>>({
+        get: () => backend_options.value[selected_siem.value] ?? {},
+        set: (options) => {
+          backend_options.value = { ...backend_options.value, [selected_siem.value]: options };
+        },
+      });
+
+      // What the selected SIEM's backend offers (formats, options). Loaded
+      // once the engine is ready; describing installs the backend if needed.
+      const backend_description = ref<BackendDescription | null>(null);
+      const backend_description_error = ref("");
+      const descriptionCache = new Map<string, BackendDescription>();
+      watch(
+        [selected_siem, isReady],
+        async ([siem, ready]) => {
+          const cached = descriptionCache.get(siem);
+          backend_description.value = cached ?? null;
+          backend_description_error.value = "";
+          if (cached || !ready || !sigmaConverter.value) return;
+          const result = await sigmaConverter.value.describeBackend(siem);
+          if (selected_siem.value !== siem) return;
+          if (result.success && result.description) {
+            descriptionCache.set(siem, result.description);
+            backend_description.value = result.description;
+          } else {
+            backend_description_error.value = result.error ?? "Could not describe backend";
+          }
+        },
+        { immediate: true },
+      );
+
       // Function to update selected pipelines
       function updateSelectedPipelines(pipelines: string[]) {
         selected_pipelines.value = pipelines;
@@ -515,6 +562,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
             selected_pipelines.value,
             pipelineYmls,
             filterYml,
+            selected_format.value,
+            selected_backend_options.value,
           )) ?? "";
 
         return query;
@@ -527,6 +576,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         pipeline: string[],
         pipelineYmls: string[],
         filterYml: string,
+        format: string = "default",
+        backendOptions: Record<string, unknown> = {},
       ): Promise<string | undefined> {
         if (!sigmaConverter.value) {
           return "";
@@ -538,6 +589,9 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
             pipeline,
             pipelineYmls,
             filterYml,
+            format,
+            "",
+            backendOptions,
           );
 
           if (result.error) {
@@ -575,6 +629,12 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         active_sigma_rule_file_id,
         selected_pipelines,
         updateSelectedPipelines,
+        output_formats,
+        backend_options,
+        selected_format,
+        selected_backend_options,
+        backend_description,
+        backend_description_error,
         isReady,
         // rsigma evaluation state
         search_results,
@@ -594,6 +654,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         pick: [
           "selected_siem",
           "selected_pipelines",
+          "output_formats",
+          "backend_options",
           "active_sigma_rule_file_id",
         ],
       },

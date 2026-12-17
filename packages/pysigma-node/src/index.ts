@@ -28,6 +28,9 @@ export { DirectTransport } from "./transports/directTransport";
 export { WorkerTransport } from "./transports/workerTransport";
 
 export type {
+    BackendDescription,
+    BackendDescriptionResult,
+    BackendOption,
     ConversionParams,
     EngineStatus,
     PyodideSigmaOptions,

@@ -5,6 +5,7 @@ import { useChangeCase } from '@vueuse/integrations/useChangeCase'
 import {useHead} from "@unhead/vue";
 import PrismEditor from "./PrismEditor.vue";
 import {ScrollArea} from "@/components/ui/scroll-area";
+import BackendOutputControls from "./BackendOutputControls.vue";
 
 
 /**
@@ -71,6 +72,25 @@ onBeforeUnmount(() => {
     if (messageInterval !== null) {
         clearInterval(messageInterval);
     }
+});
+
+/**
+ * Pick a highlighter for the output: formats such as Kibana NDJSON, Elastic
+ * DSL or Splunk savedsearches are not queries in the SIEM's own language.
+ */
+const SQL_SIEMS = new Set(["sqlite", "athena", "clickhouse", "databricks", "openobserve", "surreal_ql"]);
+const KUSTO_SIEMS = new Set(["kusto"]);
+
+const outputLanguage = computed(() => {
+    const query = (sigma.value?.siem_query ?? "").trimStart();
+    const format = sigma.value?.selected_format ?? "default";
+    const siem = sigma.value?.selected_siem ?? "";
+    if (/^[[{]/.test(query)) return "json";
+    if (format === "savedsearches" || /^\[[^\]]+\]\s*$/m.test(query.split("\n")[0] ?? "")) return "ini";
+    if (/^(---|[\w-]+:\s)/.test(query) && format !== "default") return "yaml";
+    if (SQL_SIEMS.has(siem) || /^SELECT\s/i.test(query)) return "sql";
+    if (KUSTO_SIEMS.has(siem)) return "kusto";
+    return "splunk-spl";
 });
 
 const siem_title = computed(() => {
@@ -256,6 +276,7 @@ const showRawError = ref(false);
       <p class="text-xs font-bold text-muted-foreground title">
         {{ siem_title }}
       </p>
+      <BackendOutputControls />
     </div>
 
     <!-- Loading overlay -->
@@ -319,7 +340,7 @@ const showRawError = ref(false);
       :read-only="true"
       :word-wrap="true"
       class="h-full w-full m-[0.5px] rounded border-border text-xs md:text-sm overflow-y-auto overflow-x-hidden bg-[#0D1118]"
-      language="splunk-spl"
+      :language="outputLanguage"
     />
   </div>
 </template>

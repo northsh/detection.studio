@@ -69,6 +69,32 @@ export interface ConversionParams {
     backendOptions?: Record<string, unknown>;
 }
 
+/** An option a backend accepts, as reported by {@link BackendDescription}. */
+export interface BackendOption {
+    name: string;
+    /** Value type, inferred from the default. */
+    type: "boolean" | "number" | "string" | "string[]";
+    /** The backend's default, or null when it has none. */
+    default: boolean | number | string | string[] | null;
+}
+
+/** What a backend offers. */
+export interface BackendDescription {
+    /** Output format name → description. Always includes `default`. */
+    formats: Record<string, string>;
+    /** Correlation method name → description. Empty when unsupported. */
+    correlationMethods: Record<string, string>;
+    /** Options the backend reads from its constructor or `backend_options`. */
+    options: BackendOption[];
+}
+
+/** Result of {@link SigmaConverter.describeBackend}. */
+export interface BackendDescriptionResult {
+    success: boolean;
+    description?: BackendDescription;
+    error?: string;
+}
+
 /**
  * Result of a conversion. On success `query` holds the converted output;
  * on failure `error` is populated and `query` is empty.

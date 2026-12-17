@@ -1,4 +1,5 @@
-import { type Ref } from "vue";
+import { type Ref, type WritableComputedRef } from "vue";
+import type { BackendDescription } from "@northsh/pysigma-node";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 
 export interface SearchResult {
@@ -17,6 +18,8 @@ export interface SigmaStore {
     pipeline: string[],
     pipelineYmls: string[],
     filterYml: string,
+    format?: string,
+    backendOptions?: Record<string, unknown>,
   ) => Promise<string | undefined>;
   getAvailablePipelines: (
     target: string,
@@ -25,6 +28,17 @@ export interface SigmaStore {
   siem_conversion_error: Ref<string>;
   selected_siem: Ref<string>;
   selected_pipelines: Ref<string[]>;
+  /** Output format per SIEM id. */
+  output_formats: Ref<Record<string, string>>;
+  /** Backend options per SIEM id. */
+  backend_options: Ref<Record<string, Record<string, unknown>>>;
+  /** Output format of the selected SIEM ("default" unless chosen). */
+  selected_format: WritableComputedRef<string>;
+  /** Backend options of the selected SIEM. */
+  selected_backend_options: WritableComputedRef<Record<string, unknown>>;
+  /** Formats and options the selected SIEM's backend offers, once known. */
+  backend_description: Ref<BackendDescription | null>;
+  backend_description_error: Ref<string>;
   active_sigma_rule_file_id: Ref<string>;
   updateSelectedPipelines: (pipelines: string[]) => void;
   isReady: Ref<boolean>;

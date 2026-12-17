@@ -2,6 +2,7 @@ import { LazyDirectTransport } from "./transports/lazyDirectTransport";
 import { WorkerTransport } from "./transports/workerTransport";
 import type { SigmaTransport } from "./transports/transport";
 import type {
+    BackendDescriptionResult,
     ConversionParams,
     EngineStatus,
     PyodideSigmaOptions,
@@ -175,6 +176,23 @@ export class SigmaConverter {
             return await this.transport.getAvailablePipelines(target);
         } catch (e) {
             return { success: false, pipelines: [], error: errorMessage(e) };
+        }
+    }
+
+    /**
+     * Describe a target's backend: its output formats, correlation methods and
+     * options. Installs the backend if needed.
+     *
+     * Never rejects; see {@link installBackend}.
+     */
+    async describeBackend(target: string): Promise<BackendDescriptionResult> {
+        if (this.targets && !this.targets.has(target)) {
+            return { success: false, error: `Unsupported target: ${target}` };
+        }
+        try {
+            return await this.transport.describeBackend(target);
+        } catch (e) {
+            return { success: false, error: errorMessage(e) };
         }
     }
 

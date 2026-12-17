@@ -390,3 +390,71 @@ describe("integration: custom pipelines", () => {
         CONVERT_TIMEOUT,
     );
 });
+
+describe("integration: output formats and backend description", () => {
+    let engine: PyodideSigmaEngine;
+
+    beforeAll(async () => {
+        engine = new PyodideSigmaEngine();
+        await engine.init();
+    }, BOOT_TIMEOUT);
+
+    it.each([
+        ["splunk", "savedsearches", /\[Whoami Execution\]\n.*search = /s],
+        ["lucene", "dsl_lucene", /^\{\n {2}"query": \{/],
+        ["esql", "kibana_ndjson", /^\{"attributes": .*\}$/],
+        ["esql", "siem_rule", /"query": "from \*/],
+        ["loki", "ruler", /^groups:\n/],
+        ["clickhouse", "clickdetect", /^id: /m],
+        ["sqlite", "zircolite", /^\[\{"title": "Whoami Execution"/],
+    ])(
+        "converts to %s's %s format as text",
+        async (target, format, expected) => {
+            const result = await engine.convert({ rule: SIGMA_RULE, target, format });
+            expect(result.error).toBeUndefined();
+            expect(typeof result.result).toBe("string");
+            expect(result.result).toMatch(expected);
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it(
+        "rejects a format the backend does not have",
+        async () => {
+            const result = await engine.convert({ rule: SIGMA_RULE, target: "splunk", format: "nope" });
+            expect(result.error).toMatch(/Output format 'nope' is not supported/);
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it(
+        "applies backend options",
+        async () => {
+            const result = await engine.convert({
+                rule: SIGMA_RULE,
+                target: "athena",
+                backendOptions: { table: "security_lake.process" },
+            });
+            expect(result.error).toBeUndefined();
+            expect(result.result).toMatch(/FROM security_lake\.process WHERE/);
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it.each([
+        ["splunk", ["default", "savedsearches", "data_model"], "min_time"],
+        ["loki", ["default", "ruler", "grafana_alerting"], "add_line_filters"],
+        ["athena", ["default"], "table"],
+        ["kusto", ["default"], null],
+        ["openobserve", ["default"], null],
+    ])(
+        "describes %s",
+        async (target, formats, option) => {
+            const result = await engine.describeBackend(target);
+            expect(result.error).toBeUndefined();
+            expect(Object.keys(result.description!.formats)).toEqual(expect.arrayContaining(formats));
+            if (option) expect(result.description!.options.map((o) => o.name)).toContain(option);
+        },
+        CONVERT_TIMEOUT,
+    );
+});

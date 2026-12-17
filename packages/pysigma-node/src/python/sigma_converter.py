@@ -200,11 +200,115 @@ def convert_rule(
         if error_list:
             raise SigmaError("\n".join(error_list))
 
-    # Normalise the result to a string (or pass through structured output).
+    return render_result(result, format)
+
+
+def render_result(result: Any, format: str = "default") -> str:
+    """Render a backend's output as text.
+
+    Backends return a string, a list of strings (one per rule) or structured
+    data for formats such as ``kibana_ndjson``. Structured output is rendered as
+    JSON: one compact object per line for ``*ndjson`` formats, pretty-printed
+    otherwise. Everything comes back as a string so it crosses the
+    Pyodide/worker boundary as plain text.
+    """
+    import json
+
+    if isinstance(result, bytes):
+        return result.decode("utf-8", errors="replace")
     if isinstance(result, str):
         return result
     if isinstance(result, list) and all(isinstance(item, str) for item in result):
         return "\n\n".join(result)
-    if isinstance(result, (list, dict, bytes)):
-        return result
+    if isinstance(result, (list, dict)):
+        if format.endswith("ndjson"):
+            items = result if isinstance(result, list) else [result]
+            return "\n".join(json.dumps(item, default=str) for item in items)
+        if isinstance(result, list) and len(result) == 1:
+            result = result[0]
+        return json.dumps(result, indent=2, default=str)
     return str(result)
+
+
+def _option_type(value: Any) -> Optional[str]:
+    """JSON-friendly type name of an option default, or None if not editable."""
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, (int, float)):
+        return "number"
+    if isinstance(value, str):
+        return "string"
+    if isinstance(value, (list, tuple)) and all(isinstance(v, str) for v in value):
+        return "string[]"
+    return None
+
+
+def describe_backend(target: str) -> Dict[str, Any]:
+    """Describe what a backend offers: output formats, correlation methods and
+    the options its constructor accepts.
+
+    Options come from two places: keyword parameters of the backend's
+    ``__init__`` (with their defaults), and ``backend_options.get("name")``
+    lookups in the backend's modules, which many backends use instead. Only
+    options with a simple type (bool, number, string, list of strings) are
+    reported, since those are the ones a form can edit.
+    """
+    import inspect
+    import re
+    import sys as _sys
+
+    try:
+        backend_class = backends[target]
+    except KeyError:
+        raise SigmaError(f"Backend '{target}' is not installed or does not exist.")
+
+    base_params = set(inspect.signature(Backend.__init__).parameters)
+    options: Dict[str, Dict[str, Any]] = {}
+
+    for cls in backend_class.__mro__:
+        if cls is Backend or not issubclass(cls, Backend):
+            continue
+        try:
+            params = inspect.signature(cls.__init__).parameters
+        except (TypeError, ValueError):
+            continue
+        for name, param in params.items():
+            if name in base_params or name in options or name.startswith("_"):
+                continue
+            if param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL):
+                continue
+            default = None if param.default is inspect.Parameter.empty else param.default
+            kind = _option_type(default) if default is not None else "string"
+            if kind is not None:
+                options[name] = {"name": name, "type": kind, "default": default}
+
+    lookup = re.compile(r"backend_options\.get\(\s*[\"'](\w+)[\"']\s*(?:,\s*([^)]+))?\)")
+    for cls in backend_class.__mro__:
+        module = _sys.modules.get(cls.__module__)
+        if module is None or not cls.__module__.startswith("sigma.backends"):
+            continue
+        try:
+            source = inspect.getsource(module)
+        except (OSError, TypeError):
+            continue
+        for name, default_src in lookup.findall(source):
+            if name in options:
+                continue
+            default: Any = None
+            if default_src:
+                try:
+                    import ast
+
+                    default = ast.literal_eval(default_src.strip())
+                except (ValueError, SyntaxError):
+                    default = None
+            kind = _option_type(default) if default is not None else "string"
+            if kind is not None:
+                options[name] = {"name": name, "type": kind, "default": default}
+
+    correlation_methods = getattr(backend_class, "correlation_methods", None) or {}
+    return {
+        "formats": {name: str(desc) for name, desc in backend_class.formats.items()},
+        "correlation_methods": {name: str(desc) for name, desc in correlation_methods.items()},
+        "options": list(options.values()),
+    }
