@@ -14,6 +14,7 @@ import "@fontsource-variable/dm-sans/index.css";
 
 import { ViteSSG } from "vite-ssg";
 import * as Sentry from "@sentry/vue";
+import { installStaleChunkReload } from "@/lib/staleChunkReload";
 
 const routes = [
   {
@@ -46,6 +47,10 @@ export const createApp = ViteSSG(
   ({ app, router, isClient }) => {
     // Initialize Sentry for error tracking and performance monitoring
     if (isClient) {
+      // Tabs opened before a deploy reference chunk files that no longer
+      // exist; reload once instead of leaving a broken route.
+      installStaleChunkReload(router);
+
       Sentry.init({
         app,
         dsn: import.meta.env.VITE_SENTRY_DSN,

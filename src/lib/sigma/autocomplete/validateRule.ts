@@ -5,6 +5,29 @@ export interface ValidationResult {
   errors: string[];
 }
 
+const CONDITION_KEYWORDS = new Set(["and", "or", "not", "all", "of", "them"]);
+
+/**
+ * Extract the search identifiers a Sigma condition references.
+ *
+ * Parentheses may be glued to identifiers (`(sel1 or sel2)`), keywords are
+ * case-insensitive, quantifiers may be any number (`2 of sel*`), and wildcard
+ * patterns (`sel*`) are not plain identifiers. Anything after a legacy `|`
+ * aggregation is ignored.
+ */
+export function conditionIdentifiers(condition: string): string[] {
+  const expression = condition.split("|")[0];
+  return expression
+    .split(/[\s()]+/)
+    .filter(
+      (token) =>
+        token !== "" &&
+        !CONDITION_KEYWORDS.has(token.toLowerCase()) &&
+        !/^\d+$/.test(token) &&
+        !token.includes("*"),
+    );
+}
+
 /**
  * Validates a Sigma rule for common issues and syntax problems
  * @param ruleContent - The YAML content of the Sigma rule to validate
@@ -18,7 +41,11 @@ export function validateSigmaRule(ruleContent: string): ValidationResult {
 
   // Try parsing the YAML first
   try {
-    const yamlContent = yaml.load(ruleContent) as Record<string, any>;
+    const loaded = yaml.load(ruleContent);
+    if (!loaded || typeof loaded !== "object" || Array.isArray(loaded)) {
+      return { valid: false, errors: ["Rule must be a YAML mapping"] };
+    }
+    const yamlContent = loaded as Record<string, any>;
 
     // Check for required fields
     const requiredFields = ["title", "logsource", "detection"];
@@ -30,7 +57,7 @@ export function validateSigmaRule(ruleContent: string): ValidationResult {
     }
 
     // Check detection section
-    if (yamlContent.detection) {
+    if (yamlContent.detection && typeof yamlContent.detection === "object") {
       if (!yamlContent.detection.condition) {
         result.valid = false;
         result.errors.push("Missing required field: detection.condition");
@@ -46,25 +73,18 @@ export function validateSigmaRule(ruleContent: string): ValidationResult {
       }
 
       // Validate condition syntax (simple check)
-      const condition = yamlContent.detection.condition;
-      if (condition && typeof condition === "string") {
+      // Sigma allows a list of conditions as well as a single string.
+      const rawCondition = yamlContent.detection.condition;
+      const conditions = (Array.isArray(rawCondition) ? rawCondition : [rawCondition]).filter(
+        (c): c is string => typeof c === "string",
+      );
+      for (const condition of conditions) {
         // Get all search identifiers in detection section
         const searchIdentifiers = Object.keys(yamlContent.detection).filter(
           (key) => key !== "condition",
         );
 
-        // Check that condition references existing search identifiers
-        const conditionTokens = condition.split(/\s+/);
-        const wildcardPattern = /\*/;
-
-        // Filter out known keywords and check if remaining tokens reference existing search identifiers
-        const conditionIdentifiers = conditionTokens.filter(
-          (token) =>
-            !["and", "or", "not", "1", "all", "of", "them", "(", ")"].includes(token) &&
-            !wildcardPattern.test(token),
-        );
-
-        for (const id of conditionIdentifiers) {
+        for (const id of conditionIdentifiers(condition)) {
           if (!searchIdentifiers.includes(id)) {
             result.valid = false;
             result.errors.push(`Condition references undefined search identifier: ${id}`);

@@ -1,9 +1,9 @@
-import type { FileItem, Sigma } from "@/types/types";
+import type { FileItem } from "@/types/types";
+import { parseFirstYamlDocument } from "@/templates/template_utils.ts";
 import * as yaml from "js-yaml";
 
 import { v4 as uuid } from "uuid";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore.ts";
-import { computed } from "vue";
 
 class SigmaPipeline {
   name: string = "Example Sigma Pipeline Config";
@@ -62,23 +62,21 @@ class SigmaPipeline {
   }
 }
 
-export default function sigmaPipelineTemplate(file: FileItem, kind: string) {
+export default function sigmaPipelineTemplate(file: FileItem, kind?: string) {
   if (!file?.content) {
     return "";
   }
 
-  const workStore = useWorkspaceStore();
-  const sigma = computed(() => workStore.currentWorkspace?.sigmaStore());
-
   if (!kind) {
-    kind = sigma.value?.selected_siem || "splunk";
+    kind = useWorkspaceStore().currentWorkspace?.sigmaStore()?.selected_siem || "splunk";
   }
 
   /**
    * Parse Sigma Rule
    */
-  const rule: Sigma | object = yaml.loadAll(file.content)[0] ?? {};
-  const logsource: any = (rule as any)?.logsource || {};
+  const rule = parseFirstYamlDocument(file.content);
+  const logsource: Record<string, any> =
+    rule.logsource && typeof rule.logsource === "object" ? rule.logsource : {};
 
   const pipeline = new SigmaPipeline();
 
@@ -135,5 +133,11 @@ export default function sigmaPipelineTemplate(file: FileItem, kind: string) {
     );
   }
 
-  return yaml.dump(pipeline);
+  // js-yaml >= 5 refuses to serialise class instances ("unacceptable kind of an
+  // object to dump"), so hand it a plain object.
+  return yaml.dump({
+    name: pipeline.name,
+    priority: pipeline.priority,
+    transformations: pipeline.transformations,
+  });
 }

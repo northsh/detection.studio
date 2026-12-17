@@ -1,6 +1,6 @@
 import { v4 as uuid } from "uuid";
-import { dedentString, indentString } from "@/templates/template_utils.ts";
-import type { FileItem, Sigma } from "@/types/types.ts";
+import { dedentString, indentString, parseFirstYamlDocument } from "@/templates/template_utils.ts";
+import type { FileItem } from "@/types/types.ts";
 import * as yaml from "js-yaml";
 
 export default function sigmaFilterTemplate(file: FileItem) {
@@ -8,12 +8,13 @@ export default function sigmaFilterTemplate(file: FileItem) {
     return "";
   }
 
-  let sigma_file = file.content;
-  // Yaml parse
-
-  const sigmaYaml = yaml.loadAll(sigma_file) as Sigma[];
-  let logsourceYaml = yaml.dump(sigmaYaml[0]?.logsource ?? "").trim();
-  const rule_id = sigmaYaml[0]?.id || uuid();
+  // A rule that is mid-edit may not parse; fall back to an empty logsource
+  // rather than throwing out of the "New file" menu.
+  const rule = parseFirstYamlDocument(file.content);
+  const logsource =
+    rule.logsource && typeof rule.logsource === "object" ? rule.logsource : {};
+  let logsourceYaml = yaml.dump(logsource).trim();
+  const rule_id = rule.id || uuid();
 
   logsourceYaml = indentString(dedentString(logsourceYaml), 4);
 
