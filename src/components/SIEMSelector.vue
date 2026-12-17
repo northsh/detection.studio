@@ -122,13 +122,15 @@ const selectedSiem = computed(() => {
           <span class="text-sm font-medium">
             SIEMs <span class="opacity-30 px-1">/</span> Log Engines
           </span>
-          <ComboboxInput
-            v-model="query"
-            :display-value="() => query"
-            placeholder="Search…"
-            aria-label="Search SIEMs"
-            class="h-8 md:h-7 ml-auto w-full sm:w-48 text-base md:text-sm"
-          />
+          <div class="w-full sm:ml-auto sm:w-56">
+            <ComboboxInput
+              v-model="query"
+              :display-value="() => query"
+              placeholder="Search…"
+              aria-label="Search SIEMs"
+              class="h-8 text-base md:text-sm"
+            />
+          </div>
         </div>
 
         <div data-siem-list class="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y md:max-h-[32rem]">

@@ -2,8 +2,8 @@
 import type { TabsListProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
-import { TabsList } from "reka-ui"
 import { cn } from "@/lib/utils"
+import { TabsList } from "reka-ui"
 
 const props = defineProps<TabsListProps & { class?: HTMLAttributes["class"] }>()
 
@@ -12,9 +12,10 @@ const delegatedProps = reactiveOmit(props, "class")
 
 <template>
   <TabsList
+    data-slot="tabs-list"
     v-bind="delegatedProps"
     :class="cn(
-      'inline-flex items-center justify-center rounded-md bg-muted p-1 text-muted-foreground',
+      'bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-0.75',
       props.class,
     )"
   >

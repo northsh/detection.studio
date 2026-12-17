@@ -6,7 +6,10 @@ const props = defineProps<PopoverTriggerProps>()
 </script>
 
 <template>
-    <PopoverTrigger v-bind="props">
-        <slot />
-    </PopoverTrigger>
+  <PopoverTrigger
+    data-slot="popover-trigger"
+    v-bind="props"
+  >
+    <slot />
+  </PopoverTrigger>
 </template>

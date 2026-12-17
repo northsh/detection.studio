@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
-import { computed } from "vue"
 import { cn } from "@/lib/utils"
+import { useId } from "reka-ui"
+import { computed } from "vue"
 import { Skeleton } from '@/components/ui/skeleton'
 
 const props = defineProps<{
@@ -9,20 +10,32 @@ const props = defineProps<{
   class?: HTMLAttributes["class"]
 }>()
 
+// Derive the width from a stable id so server and client render the same value
+const id = useId()
 const width = computed(() => {
-  return `${Math.floor(Math.random() * 40) + 50}%`
+  let hash = 0
+  for (const char of id)
+    hash = Math.imul(hash, 31) + char.charCodeAt(0)
+  hash = Math.imul(hash ^ (hash >>> 16), 0x45D9F3B)
+  hash ^= hash >>> 16
+  return `${((hash >>> 0) % 40) + 50}%`
 })
 </script>
 
 <template>
   <div
+    data-slot="sidebar-menu-skeleton"
     data-sidebar="menu-skeleton"
-    :class="cn('rounded-md h-8 flex gap-2 px-2 items-center', props.class)"
+    :class="cn('flex h-8 items-center gap-2 rounded-md px-2', props.class)"
   >
-    <Skeleton v-if="showIcon" class="size-4 rounded-md" data-sidebar="menu-skeleton-icon" />
+    <Skeleton
+      v-if="showIcon"
+      class="size-4 rounded-md"
+      data-sidebar="menu-skeleton-icon"
+    />
 
     <Skeleton
-      class="h-4 flex-1 max-w-(--skeleton-width)"
+      class="h-4 max-w-(--skeleton-width) flex-1"
       data-sidebar="menu-skeleton-text"
       :style="{ '--skeleton-width': width }"
     />

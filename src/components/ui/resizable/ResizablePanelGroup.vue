@@ -2,8 +2,8 @@
 import type { SplitterGroupEmits, SplitterGroupProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
-import { SplitterGroup, useForwardPropsEmits } from "reka-ui"
 import { cn } from "@/lib/utils"
+import { SplitterGroup, useForwardPropsEmits } from "reka-ui"
 
 const props = defineProps<SplitterGroupProps & { class?: HTMLAttributes["class"] }>()
 const emits = defineEmits<SplitterGroupEmits>()
@@ -15,9 +15,11 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
 
 <template>
   <SplitterGroup
+    v-slot="slotProps"
+    data-slot="resizable-panel-group"
     v-bind="forwarded"
-    :class="cn('flex h-full w-full data-[panel-group-direction=vertical]:flex-col', props.class)"
+    :class="cn('flex h-full w-full data-[orientation=vertical]:flex-col', props.class)"
   >
-    <slot />
+    <slot v-bind="slotProps" />
   </SplitterGroup>
 </template>

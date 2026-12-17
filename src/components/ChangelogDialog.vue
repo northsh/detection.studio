@@ -112,7 +112,7 @@ defineExpose({
 
 <template>
   <Dialog v-model:open="isOpen">
-    <DialogContent class="flex flex-col max-w-5xl h-[85dvh] md:h-auto md:max-h-[85vh]">
+    <DialogContent class="flex flex-col sm:max-w-5xl h-[85dvh] md:h-auto md:max-h-[85vh]">
       <DialogHeader class="pb-4 bg-secondary/30 mb-0 md:mb-4 -mt-6 -mx-6 p-4 md:p-6 rounded-b">
         <DialogTitle class="text-xl md:text-2xl font-bold flex items-center gap-2">
           <Sparkles class="h-5 w-5 md:h-6 md:w-6 text-muted-foreground" />

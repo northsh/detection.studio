@@ -1,9 +1,8 @@
 <script lang="ts" setup>
 import type { ToasterProps } from "vue-sonner"
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-vue-next"
-import { Toaster as Sonner } from "vue-sonner"
-import "vue-sonner/style.css"
 import { cn } from "@/lib/utils"
+import { Toaster as Sonner } from "vue-sonner"
 
 const props = defineProps<ToasterProps>()
 </script>
@@ -41,9 +40,3 @@ const props = defineProps<ToasterProps>()
     </template>
   </Sonner>
 </template>
-
-<style>
-.toaster [data-description] {
-  color: var(--muted-foreground) !important;
-}
-</style>
