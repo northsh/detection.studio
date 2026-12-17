@@ -15,19 +15,25 @@ class FakeWorker {
 
     posted: WorkerRequest[] = [];
     private messageListener: ((event: MessageEvent<WorkerOutbound>) => void) | null = null;
+    private errorListener: ((event: Event) => void) | null = null;
 
-    addEventListener = vi.fn(
-        (type: string, listener: (event: MessageEvent<WorkerOutbound>) => void) => {
-            if (type === "message") this.messageListener = listener;
-        },
-    );
-    removeEventListener = vi.fn(
-        (type: string, listener: (event: MessageEvent<WorkerOutbound>) => void) => {
-            if (type === "message" && this.messageListener === listener) {
-                this.messageListener = null;
-            }
-        },
-    );
+    addEventListener = vi.fn((type: string, listener: (event: any) => void) => {
+        if (type === "message") this.messageListener = listener;
+        if (type === "error") this.errorListener = listener;
+    });
+    removeEventListener = vi.fn((type: string, listener: (event: any) => void) => {
+        if (type === "message" && this.messageListener === listener) {
+            this.messageListener = null;
+        }
+        if (type === "error" && this.errorListener === listener) {
+            this.errorListener = null;
+        }
+    });
+
+    /** Simulate the worker script failing (e.g. a module import error). */
+    fail(message?: string): void {
+        this.errorListener?.({ message } as unknown as Event);
+    }
 
     /** Deliver a message back to the transport's listener. */
     emit(data: WorkerOutbound): void {
@@ -193,10 +199,13 @@ describe("WorkerTransport", () => {
         expect(listener).not.toHaveBeenCalled();
     });
 
-    it("dispose removes the listener, clears pending and terminates the worker", () => {
-        transport.installBackend("a"); // leave a pending request
+    it("dispose removes the listener, clears pending and terminates the worker", async () => {
+        const pending = transport.installBackend("a"); // leave a pending request
 
         transport.dispose();
+
+        // Callers awaiting an in-flight request are released, not left hanging.
+        await expect(pending).rejects.toThrow("disposed");
 
         expect(worker.removeEventListener).toHaveBeenCalledWith(
             "message",
@@ -207,5 +216,31 @@ describe("WorkerTransport", () => {
 
         // Pending requests are cleared: a late response is ignored (no throw).
         expect(() => worker.emit({ id: 1, result: { success: true } })).not.toThrow();
+    });
+
+    it("rejects every in-flight request when the worker errors", async () => {
+        const a = transport.installBackend("splunk");
+        const b = transport.getAvailablePipelines("splunk");
+
+        worker.fail("Importing a module script is canceled.");
+
+        await expect(a).rejects.toThrow("Importing a module script is canceled.");
+        await expect(b).rejects.toThrow("Importing a module script is canceled.");
+
+        // A late response for an already-rejected request is ignored.
+        expect(() => worker.emit({ id: 1, result: { success: true } })).not.toThrow();
+    });
+
+    it("uses a generic message when the worker error carries none", async () => {
+        const p = transport.getStatus();
+        worker.fail();
+        await expect(p).rejects.toThrow("Sigma worker failed to load");
+    });
+
+    it("preload posts a preload message with the targets", async () => {
+        const p = transport.preload(["loki", "esql"]);
+        expect(worker.posted.at(-1)).toMatchObject({ type: "preload", targets: ["loki", "esql"] });
+        worker.emit({ id: worker.posted.at(-1)!.id, result: null });
+        await expect(p).resolves.toBeNull();
     });
 });

@@ -1,7 +1,12 @@
 import type { PyodideInterface } from "pyodide";
 import pythonSource from "./python/sigma_converter.py";
-import { installJq } from "./native-packages";
-import { DEFAULT_SIGMA_TARGETS, backendNameFromPackage } from "./targets";
+import { BUNDLED_WHEELS, installBundledWheels } from "./native-packages";
+import {
+    DEFAULT_PYSIGMA_STACKS,
+    DEFAULT_SIGMA_TARGETS,
+    DEFAULT_STACK,
+    backendNameFromPackage,
+} from "./targets";
 
 /** The raw Python source executed inside Pyodide (inlined at build time). */
 export const SIGMA_CONVERTER_PY: string = pythonSource;
@@ -9,20 +14,54 @@ import type {
     ConversionParams,
     EngineStatus,
     PyodideSigmaOptions,
+    PySigmaStack,
     SigmaTarget,
 } from "./types";
 
-/** Default pySigma version installed via micropip. */
-export const DEFAULT_PYSIGMA_VERSION = "1.5.1";
+/** pySigma version of the default stack. */
+export const DEFAULT_PYSIGMA_VERSION = DEFAULT_PYSIGMA_STACKS[DEFAULT_STACK].pysigma;
+
+/** Pipeline packages of the default stack. */
+export const DEFAULT_PIPELINE_PACKAGES = DEFAULT_PYSIGMA_STACKS[DEFAULT_STACK].pipelines;
 
 /**
- * Default pipeline packages installed during bootstrap. Capped below 3 because
- * pipeline releases 3.x require pySigma 2.x, which most backends don't support yet.
+ * Python that records which distributions exist before any pySigma stack is
+ * installed (Pyodide's own packages, micropip and the bundled wheels).
  */
-export const DEFAULT_PIPELINE_PACKAGES = [
-    "pysigma-pipeline-windows<3",
-    "pysigma-pipeline-sysmon<3",
-];
+const SNAPSHOT_BASE_PY = `
+from importlib.metadata import distributions
+_pysigma_node_base = {(d.metadata["Name"] or "").lower().replace("_", "-") for d in distributions()}
+`;
+
+/**
+ * Python run before switching pySigma stacks. Stacks pin conflicting versions
+ * of shared dependencies (e.g. pySigma 0.11 needs packaging<25, 2.x needs
+ * packaging>=26.4) and micropip will not downgrade, so remove every
+ * distribution installed since the base snapshot — pySigma, backends,
+ * pipelines and their dependencies — and forget their imported modules.
+ * Returns the distribution names to uninstall.
+ */
+const UNLOAD_STACK_PY = `
+import sys
+from importlib.metadata import distributions, packages_distributions
+def _canon(name):
+    return (name or "").lower().replace("_", "-")
+_remove = sorted({
+    d.metadata["Name"] for d in distributions()
+    if _canon(d.metadata["Name"]) not in _pysigma_node_base
+})
+_removed = {_canon(n) for n in _remove}
+_tops = {
+    top for top, dists in packages_distributions().items()
+    if any(_canon(d) in _removed for d in dists)
+}
+for _m in [m for m in sys.modules if m.split(".")[0] in _tops]:
+    del sys.modules[_m]
+_remove
+`;
+
+/** Distribution names of the bundled wheels (part of the base environment). */
+const BUNDLED_DISTRIBUTIONS = ["jq", "google-re2", "pyyaml"];
 
 /** True when running in a browser-like environment. */
 const IS_BROWSER =
@@ -44,8 +83,13 @@ export class PyodideSigmaEngine {
     private bootstrapPromise: Promise<void> | null = null;
 
     private readonly targets: Map<string, SigmaTarget>;
-    private readonly pysigmaVersion: string;
-    private readonly pipelinePackages: string[];
+    private readonly preloadTargets: string[];
+    /** Set once bootstrap has resolved its single install (preloads included). */
+    private bootInstallStarted = false;
+    private readonly stacks: Record<string, PySigmaStack>;
+    private activeStack: string | null = null;
+    /** Serialises installs and stack switches; micropip is not re-entrant. */
+    private installQueue: Promise<unknown> = Promise.resolve();
     private readonly indexURL?: string;
     private readonly onStatus?: (status: EngineStatus) => void;
 
@@ -57,8 +101,16 @@ export class PyodideSigmaEngine {
 
     constructor(options: PyodideSigmaOptions = {}) {
         this.targets = options.targets ?? DEFAULT_SIGMA_TARGETS;
-        this.pysigmaVersion = options.pysigmaVersion ?? DEFAULT_PYSIGMA_VERSION;
-        this.pipelinePackages = options.pipelinePackages ?? DEFAULT_PIPELINE_PACKAGES;
+        const stacks = { ...(options.stacks ?? DEFAULT_PYSIGMA_STACKS) };
+        const base = stacks[DEFAULT_STACK];
+        if (!base) throw new Error(`pySigma stacks must define "${DEFAULT_STACK}"`);
+        stacks[DEFAULT_STACK] = {
+            pysigma: options.pysigmaVersion ?? base.pysigma,
+            pipelines: options.pipelinePackages ?? base.pipelines,
+        };
+        this.stacks = stacks;
+        this.preloadTargets = [];
+        this.addPreloads(options.preloadTargets ?? []);
         this.indexURL = options.indexURL;
         this.onStatus = options.onStatus;
     }
@@ -107,20 +159,33 @@ export class PyodideSigmaEngine {
             this.pyodide = await loadPyodide({
                 ...(indexURL ? { indexURL } : {}),
                 convertNullToNone: true,
+                // Fetched while the runtime boots rather than afterwards.
+                packages: ["micropip"],
             });
 
-            // PyYAML is bundled with recent Pyodide releases; load it from the
-            // built-in package set so we get the correct platform wheel.
-            await this.pyodide.loadPackage(["micropip", "pyyaml"]);
-            // jq has no upstream Pyodide wheel. Bundle our cross-built wheel so
-            // both browsers and Node can install it without a separate asset host.
-            await installJq(this.pyodide);
-            const micropip = this.pyodide.pyimport("micropip");
-            await micropip.install(`pysigma==${this.pysigmaVersion}`);
+            // Snapshot the base environment before anything stack-specific lands,
+            // so stack switches know what to remove. The bundled wheels (jq,
+            // google-re2, PyYAML) belong to the base, so record their names too.
+            this.pyodide.runPython(SNAPSHOT_BASE_PY, { globals: this.engineGlobals() });
+            this.engineGlobals().get("_pysigma_node_base").update(this.pyodide.toPy(BUNDLED_DISTRIBUTIONS));
 
-            if (this.pipelinePackages.length > 0) {
-                await micropip.install(this.pipelinePackages);
-            }
+            // One micropip resolution for everything needed before the first
+            // conversion: the native wheels bundled with this package, the
+            // default pySigma stack and any preloaded backends.
+            const stack = this.stacks[DEFAULT_STACK];
+            this.bootInstallStarted = true;
+            const preload = this.preloadTargets.flatMap((id) => {
+                const t = this.targets.get(id)!;
+                return t.requirement ?? t.backend;
+            });
+            await installBundledWheels(this.pyodide, BUNDLED_WHEELS, [
+                `pysigma==${stack.pysigma}`,
+                ...stack.pipelines,
+                ...preload,
+            ]);
+            this.activeStack = DEFAULT_STACK;
+            this.preloadTargets.forEach((id) => this.installedBackends.add(id));
+            this.updateStatus({ stack: DEFAULT_STACK, pysigmaVersion: stack.pysigma });
 
             this.updateStatus({ pyodideReady: true });
             await this.loadPythonModule();
@@ -130,6 +195,89 @@ export class PyodideSigmaEngine {
             this.updateStatus({ ready: false, pyodideReady: false, error: message });
             throw error;
         }
+    }
+
+    private addPreloads(targets: readonly string[]): string[] {
+        const fresh = targets.filter(
+            (id) =>
+                this.targets.get(id)?.backend &&
+                this.stackFor(id) === DEFAULT_STACK &&
+                !this.preloadTargets.includes(id),
+        );
+        this.preloadTargets.push(...fresh);
+        return fresh;
+    }
+
+    /**
+     * Ask for backends to be installed ahead of their first use. Before
+     * bootstrap reaches its install step they join that single resolution;
+     * afterwards they are installed in the background.
+     */
+    preload(targets: readonly string[]): void {
+        const fresh = this.addPreloads(targets);
+        if (this.bootInstallStarted) {
+            for (const id of fresh) {
+                void this.installBackend(id).catch(() => undefined);
+            }
+        }
+    }
+
+    /** Install a stack's pySigma and pipelines into a clean environment. */
+    private async installStack(key: string): Promise<void> {
+        const stack = this.stacks[key];
+        if (!stack) throw new Error(`Unknown pySigma stack '${key}'`);
+        const micropip = this.pyodide!.pyimport("micropip");
+        try {
+            await micropip.install([`pysigma==${stack.pysigma}`, ...stack.pipelines]);
+        } finally {
+            micropip.destroy();
+        }
+        this.activeStack = key;
+        this.updateStatus({ stack: key, pysigmaVersion: stack.pysigma });
+    }
+
+    /**
+     * Make `key` the installed pySigma stack. Switching uninstalls the current
+     * pySigma, its backends and pipelines; backends are reinstalled on demand.
+     */
+    private async ensureStack(key: string): Promise<void> {
+        if (this.activeStack === key) return;
+        const micropip = this.pyodide!.pyimport("micropip");
+        try {
+            const names = this.pyodide!.runPython(UNLOAD_STACK_PY, {
+                globals: this.engineGlobals(),
+            });
+            try {
+                if (names.length > 0) micropip.uninstall(names);
+            } finally {
+                names.destroy?.();
+            }
+        } finally {
+            micropip.destroy();
+        }
+        this.installedBackends.clear();
+        this.activeStack = null;
+        this.pythonModuleLoaded = false;
+        await this.installStack(key);
+        await this.loadPythonModule();
+    }
+
+    /** Python globals private to the engine (stack bookkeeping). */
+    private engineNamespace: any = null;
+    private engineGlobals(): any {
+        this.engineNamespace ??= this.pyodide!.globals.get("dict")();
+        return this.engineNamespace;
+    }
+
+    /** Run `task` after every previously queued install/switch has settled. */
+    private serialise<T>(task: () => Promise<T>): Promise<T> {
+        const run = this.installQueue.then(task, task);
+        this.installQueue = run.catch(() => undefined);
+        return run;
+    }
+
+    private stackFor(target: string): string {
+        return this.targets.get(target)?.stack ?? DEFAULT_STACK;
     }
 
     private async loadPythonModule(): Promise<void> {
@@ -147,19 +295,29 @@ export class PyodideSigmaEngine {
      */
     async installBackend(target: string): Promise<{ success: boolean; error?: string }> {
         await this.init();
-        if (this.installedBackends.has(target)) {
-            return { success: true };
-        }
+        return this.serialise(() => this.installBackendNow(target));
+    }
 
+    private async installBackendNow(
+        target: string,
+    ): Promise<{ success: boolean; error?: string }> {
         const targetInfo = this.targets.get(target);
         if (!targetInfo?.backend) {
             return { success: false, error: `No backend found for target '${target}'` };
         }
+        if (this.activeStack === this.stackFor(target) && this.installedBackends.has(target)) {
+            return { success: true };
+        }
 
         try {
             this.updateStatus({ ready: false });
+            await this.ensureStack(this.stackFor(target));
             const micropip = this.pyodide!.pyimport("micropip");
-            await micropip.install(targetInfo.requirement ?? targetInfo.backend);
+            try {
+                await micropip.install(targetInfo.requirement ?? targetInfo.backend);
+            } finally {
+                micropip.destroy();
+            }
             this.installedBackends.add(target);
 
             // Re-run the module so plugin autodiscovery picks up the new backend.
@@ -168,7 +326,10 @@ export class PyodideSigmaEngine {
             return { success: true };
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            this.updateStatus({ error: `Error installing backend '${target}': ${message}` });
+            this.updateStatus({
+                ready: this.pythonModuleLoaded,
+                error: `Error installing backend '${target}': ${message}`,
+            });
             return { success: false, error: message };
         }
     }
@@ -180,6 +341,14 @@ export class PyodideSigmaEngine {
         params: ConversionParams,
     ): Promise<{ result?: string; error?: string; success?: boolean }> {
         await this.init();
+        // Install and convert as one queued step so a concurrent request for a
+        // target on another pySigma stack cannot swap pySigma in between.
+        return this.serialise(() => this.convertNow(params));
+    }
+
+    private async convertNow(
+        params: ConversionParams,
+    ): Promise<{ result?: string; error?: string; success?: boolean }> {
 
         const {
             rule,
@@ -192,8 +361,8 @@ export class PyodideSigmaEngine {
             backendOptions = {},
         } = params;
 
-        if (!this.installedBackends.has(target)) {
-            const install = await this.installBackend(target);
+        if (this.activeStack !== this.stackFor(target) || !this.installedBackends.has(target)) {
+            const install = await this.installBackendNow(target);
             if (!install.success) {
                 return { error: install.error, success: false };
             }
@@ -206,7 +375,7 @@ export class PyodideSigmaEngine {
         try {
             const pythonParams = {
                 rule,
-                target,
+                target: this.targets.get(target)?.plugin ?? target,
                 pipeline_names: pipelines || [],
                 pipeline_ymls: pipelineYmls || [],
                 filter_yml: filterYml || null,
@@ -247,11 +416,18 @@ export class PyodideSigmaEngine {
         target: string,
     ): Promise<{ success: boolean; pipelines: string[]; error?: string }> {
         await this.init();
-        if (!this.pythonModuleLoaded) {
-            await this.loadPythonModule();
-        }
+        return this.serialise(() => this.getAvailablePipelinesNow(target));
+    }
 
+    private async getAvailablePipelinesNow(
+        target: string,
+    ): Promise<{ success: boolean; pipelines: string[]; error?: string }> {
         try {
+            // Pipelines differ between pySigma stacks; list the target's own.
+            await this.ensureStack(this.stackFor(target));
+            if (!this.pythonModuleLoaded) {
+                await this.loadPythonModule();
+            }
             const targetInfo = this.targets.get(target);
             const backendName = targetInfo?.backend
                 ? backendNameFromPackage(targetInfo.backend, target)

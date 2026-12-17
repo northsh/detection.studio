@@ -10,7 +10,8 @@ export type WorkerRequest =
     | { id: number; type: "convert"; conversionParams: ConversionParams }
     | { id: number; type: "install"; target: string }
     | { id: number; type: "status" }
-    | { id: number; type: "get_pipelines"; target: string };
+    | { id: number; type: "get_pipelines"; target: string }
+    | { id: number; type: "preload"; targets: string[] };
 
 export interface WorkerResponse {
     id: number;

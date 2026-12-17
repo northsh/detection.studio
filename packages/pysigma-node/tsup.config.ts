@@ -6,6 +6,8 @@ export default defineConfig({
         index: "src/index.ts",
         core: "src/core.ts",
         worker: "src/worker.ts",
+        // Registry only: lets UIs read targets without bundling the engine/wheels.
+        targets: "src/targets.ts",
     },
     format: ["esm", "cjs"],
     dts: true,
@@ -13,6 +15,7 @@ export default defineConfig({
     sourcemap: true,
     onSuccess: async () => {
         await copyFile("src/wheels/LICENSES.txt", "dist/JQ-LICENSES.txt");
+        await copyFile("src/wheels/LICENSES-re2-pyyaml.txt", "dist/RE2-PYYAML-LICENSES.txt");
     },
     treeshake: true,
     // pyodide is a peer dependency and must never be bundled.

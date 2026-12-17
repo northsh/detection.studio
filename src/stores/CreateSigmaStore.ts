@@ -8,7 +8,7 @@ import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import type { ValidationMetadata } from "@/stores/CreateDataStore";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
-import { SigmaConverter, type SigmaTarget } from "@northsh/pysigma-node";
+import { SigmaConverter } from "@northsh/pysigma-node";
 import { SIGMA_TARGETS } from "@/types/SIEMs";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 
@@ -54,9 +54,10 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           worker: new Worker(new URL("@northsh/pysigma-node/worker", import.meta.url), {
             type: "module",
           }),
-          // The app's SIGMA_TARGETS type marks `backend` optional, but every
-          // entry sets it; cast to the package's required-backend SigmaTarget.
-          targets: SIGMA_TARGETS as Map<string, SigmaTarget>,
+          targets: SIGMA_TARGETS,
+          // Install the user's preferred SIEM backend during boot so their first
+          // conversion doesn't wait for a separate install.
+          preloadTargets: [selected_siem.value],
         });
       }
 

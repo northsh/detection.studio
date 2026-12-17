@@ -5,7 +5,7 @@ import {useWorkspaceStore} from "@/stores/WorkspaceStore.ts";
 import {computed} from "vue";
 
 import JSZip from 'jszip';
-import {supportedSiems} from "@/types/SIEMs.ts";
+import {SIGMA_TARGETS, supportedSiems} from "@/types/SIEMs.ts";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/components/ui/tooltip";
 
 
@@ -68,7 +68,10 @@ const exportFiles = () => {
 
         const backendPlugin = siemDetails?.backend || '<backend>';
         const targetName = siemDetails?.name || '<target>';
-        const targetId = siemDetails?.id || '<target>';
+        // sigma-cli's --target takes the pySigma plugin name, which can differ
+        // from the app's id (OpenSearch registers `opensearch_lucene`).
+        const target = selectedSiemId ? SIGMA_TARGETS.get(selectedSiemId) : undefined;
+        const targetId = target?.plugin ?? siemDetails?.id ?? '<target>';
 
         return `# Detection Studio Export
 
@@ -107,7 +110,7 @@ To use these files with the Sigma CLI tool, you need to:
 
 ## Specific Instructions for ${targetName}
 
-${generateSiemSpecificInstructions(targetId)}
+${generateSiemSpecificInstructions(siemDetails?.id)}
 
 Visit https://sigmahq.io for more information about Sigma and its capabilities.
 `;

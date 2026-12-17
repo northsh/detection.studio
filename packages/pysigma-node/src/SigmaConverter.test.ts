@@ -77,6 +77,35 @@ describe("SigmaConverter", () => {
         });
     });
 
+    describe("worker option", () => {
+        function fakeWorker() {
+            return {
+                postMessage: vi.fn(),
+                addEventListener: vi.fn(),
+                removeEventListener: vi.fn(),
+                terminate: vi.fn(),
+            };
+        }
+
+        it("forwards preloadTargets to the worker, which builds its own engine", () => {
+            const worker = fakeWorker();
+            new SigmaConverter({
+                worker: worker as unknown as Worker,
+                preloadTargets: ["loki"],
+            });
+            expect(worker.postMessage).toHaveBeenCalledWith(
+                expect.objectContaining({ type: "preload", targets: ["loki"] }),
+            );
+        });
+
+        it("sends no preload message when none is requested", () => {
+            const worker = fakeWorker();
+            new SigmaConverter({ worker: worker as unknown as Worker });
+            const types = worker.postMessage.mock.calls.map(([m]) => m.type);
+            expect(types).not.toContain("preload");
+        });
+    });
+
     describe("status / readiness listeners", () => {
         it("addStatusListener invokes immediately with current status and on updates", () => {
             const converter = new SigmaConverter({ transport });
@@ -287,6 +316,32 @@ describe("SigmaConverter", () => {
             expect(result).toEqual({
                 success: true,
                 pipelines: ["windows", "sysmon"],
+            });
+        });
+
+        // Regression: DETECTION-STUDIO-2J. A worker that cannot import Pyodide
+        // rejects requests; callers such as PipelineSelector fire-and-forget
+        // these, so a rejection became an unhandled promise rejection.
+        it("getAvailablePipelines resolves with an error instead of rejecting", async () => {
+            transport.getAvailablePipelines.mockRejectedValueOnce(
+                new Error("Importing a module script is canceled."),
+            );
+            const converter = new SigmaConverter({ transport });
+
+            await expect(converter.getAvailablePipelines("splunk")).resolves.toEqual({
+                success: false,
+                pipelines: [],
+                error: "Importing a module script is canceled.",
+            });
+        });
+
+        it("installBackend resolves with an error instead of rejecting", async () => {
+            transport.installBackend.mockRejectedValueOnce("boom");
+            const converter = new SigmaConverter({ transport });
+
+            await expect(converter.installBackend("splunk")).resolves.toEqual({
+                success: false,
+                error: "boom",
             });
         });
     });

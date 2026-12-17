@@ -55,6 +55,10 @@ export function startSigmaWorker(options: PyodideSigmaOptions = {}): void {
                 case "get_pipelines":
                     result = await engine.getAvailablePipelines(message.target);
                     break;
+                case "preload":
+                    engine.preload(message.targets);
+                    result = null;
+                    break;
                 default:
                     throw new Error(`Unknown message type: ${(message as { type: string }).type}`);
             }

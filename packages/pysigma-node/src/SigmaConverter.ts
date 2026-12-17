@@ -1,4 +1,4 @@
-import { DirectTransport } from "./transports/directTransport";
+import { LazyDirectTransport } from "./transports/lazyDirectTransport";
 import { WorkerTransport } from "./transports/workerTransport";
 import type { SigmaTransport } from "./transports/transport";
 import type {
@@ -50,9 +50,15 @@ export class SigmaConverter {
         if (options.transport) {
             this.transport = options.transport;
         } else if (options.worker) {
-            this.transport = new WorkerTransport(options.worker);
+            const transport = new WorkerTransport(options.worker);
+            // The worker builds its own engine, so engine options don't reach it;
+            // forward the preload request explicitly.
+            if (options.preloadTargets?.length) {
+                void transport.preload(options.preloadTargets).catch(() => undefined);
+            }
+            this.transport = transport;
         } else {
-            this.transport = new DirectTransport(options);
+            this.transport = new LazyDirectTransport(options);
         }
 
         this.cleanupListener = this.transport.addStatusListener(
@@ -137,20 +143,39 @@ export class SigmaConverter {
             }
             return { query: result.result || "" };
         } catch (e) {
-            return { query: "", error: e instanceof Error ? e.message : String(e) };
+            return { query: "", error: errorMessage(e) };
         }
     }
 
-    /** Install a backend ahead of time. */
-    installBackend(target: string): Promise<{ success: boolean; error?: string }> {
-        return this.transport.installBackend(target);
+    /**
+     * Install a backend ahead of time.
+     *
+     * Never rejects: transport failures (e.g. the worker failing to import
+     * Pyodide, which Safari reports as "Importing a module script is
+     * canceled.") are returned as `{ success: false, error }`, matching the
+     * error-as-value contract of {@link convert}.
+     */
+    async installBackend(target: string): Promise<{ success: boolean; error?: string }> {
+        try {
+            return await this.transport.installBackend(target);
+        } catch (e) {
+            return { success: false, error: errorMessage(e) };
+        }
     }
 
-    /** List pipelines available for a target. */
-    getAvailablePipelines(
+    /**
+     * List pipelines available for a target.
+     *
+     * Never rejects; see {@link installBackend}.
+     */
+    async getAvailablePipelines(
         target: string,
     ): Promise<{ success: boolean; pipelines: string[]; error?: string }> {
-        return this.transport.getAvailablePipelines(target);
+        try {
+            return await this.transport.getAvailablePipelines(target);
+        } catch (e) {
+            return { success: false, pipelines: [], error: errorMessage(e) };
+        }
     }
 
     /** True once the engine is initialised and idle. */
@@ -170,4 +195,8 @@ export class SigmaConverter {
         this.readinessListeners = [];
         this.statusListeners = [];
     }
+}
+
+function errorMessage(e: unknown): string {
+    return e instanceof Error ? e.message : String(e);
 }

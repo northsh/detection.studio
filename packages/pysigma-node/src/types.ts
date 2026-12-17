@@ -14,12 +14,37 @@ export interface SigmaTarget {
     /** PyPI package name of the pySigma backend, e.g. `pysigma-backend-splunk`. */
     backend: string;
     /**
-     * Requirement passed to micropip when installing the backend, e.g.
-     * `pysigma-backend-splunk<3`. Defaults to {@link SigmaTarget.backend}.
-     * micropip does not backtrack, so backends whose latest release needs a
-     * different pySigma major than the installed one must be constrained here.
+     * Name the backend registers as a pySigma plugin, when it differs from
+     * {@link SigmaTarget.id} (e.g. OpenSearch registers `opensearch_lucene`).
      */
-    requirement?: string;
+    plugin?: string;
+    /**
+     * Requirement(s) passed to micropip when installing the backend, e.g.
+     * `pysigma-backend-splunk==2.1.0`. Defaults to {@link SigmaTarget.backend}.
+     *
+     * micropip does not backtrack, so a backend whose latest release needs a
+     * different pySigma than its stack provides must be pinned here. Pass a
+     * list to also pin a transitive backend (e.g. OpenSearch depends on the
+     * Elasticsearch backend).
+     */
+    requirement?: string | string[];
+    /**
+     * Key of the {@link PySigmaStack} this backend runs on. Defaults to
+     * `"default"`. Converting to a target on another stack makes the engine
+     * swap the installed pySigma version first.
+     */
+    stack?: string;
+}
+
+/**
+ * A pySigma release together with the pipeline packages built for it.
+ * Backends are pinned against one of these.
+ */
+export interface PySigmaStack {
+    /** Exact pySigma version, e.g. `"1.5.1"`. */
+    pysigma: string;
+    /** Pipeline package requirements installed alongside pySigma. */
+    pipelines: string[];
 }
 
 /**
@@ -63,6 +88,10 @@ export interface EngineStatus {
     pyodideReady: boolean;
     /** Target ids whose backends have been installed. */
     installedBackends: string[];
+    /** Key of the currently installed {@link PySigmaStack}, once loaded. */
+    stack?: string;
+    /** Currently installed pySigma version, once loaded. */
+    pysigmaVersion?: string;
     /** Last error message, if any. */
     error?: string;
 }
@@ -75,11 +104,16 @@ export type WorkerStatus = EngineStatus;
  */
 export interface PyodideSigmaOptions {
     /**
-     * The pySigma version to install (defaults to a known-good pin).
+     * pySigma stacks targets can run on, keyed by {@link SigmaTarget.stack}.
+     * Defaults to {@link DEFAULT_PYSIGMA_STACKS}; must contain `"default"`.
+     */
+    stacks?: Record<string, PySigmaStack>;
+    /**
+     * Override the pySigma version of the `"default"` stack.
      */
     pysigmaVersion?: string;
     /**
-     * Pipeline packages to install up front.
+     * Override the pipeline packages of the `"default"` stack.
      */
     pipelinePackages?: string[];
     /**
@@ -91,6 +125,13 @@ export interface PyodideSigmaOptions {
      * Registry of conversion targets. Defaults to {@link DEFAULT_SIGMA_TARGETS}.
      */
     targets?: Map<string, SigmaTarget>;
+    /**
+     * Targets whose backends are installed during initialisation, in the same
+     * dependency resolution as pySigma itself, so the first conversion to them
+     * does not wait for a separate install. Typically the user's preferred
+     * target. Only targets on the default pySigma stack are preloaded.
+     */
+    preloadTargets?: string[];
     /**
      * Optional callback invoked whenever the engine status changes.
      */

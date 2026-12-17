@@ -28,6 +28,24 @@ export class WorkerTransport implements SigmaTransport {
     constructor(worker: Worker) {
         this.worker = worker;
         this.worker.addEventListener("message", this.onMessage);
+        this.worker.addEventListener("error", this.onError);
+    }
+
+    /**
+     * The worker script failed to load or threw at the top level. No response
+     * will ever arrive for in-flight requests, so fail them instead of leaving
+     * callers awaiting forever.
+     */
+    private onError = (event: ErrorEvent | Event): void => {
+        const message =
+            (event as ErrorEvent).message || "Sigma worker failed to load";
+        this.rejectAllPending(new Error(message));
+    };
+
+    private rejectAllPending(error: Error): void {
+        const entries = [...this.pending.values()];
+        this.pending.clear();
+        entries.forEach((entry) => entry.reject(error));
     }
 
     private onMessage = (event: MessageEvent<WorkerOutbound>): void => {
@@ -89,10 +107,16 @@ export class WorkerTransport implements SigmaTransport {
         return this.request({ type: "get_pipelines", target });
     }
 
+    /** Ask the worker to install these targets' backends ahead of use. */
+    preload(targets: string[]): Promise<null> {
+        return this.request({ type: "preload", targets });
+    }
+
     dispose(): void {
         this.worker.removeEventListener("message", this.onMessage);
+        this.worker.removeEventListener("error", this.onError);
         this.listeners.clear();
-        this.pending.clear();
+        this.rejectAllPending(new Error("Sigma worker transport disposed"));
         this.worker.terminate();
     }
 }

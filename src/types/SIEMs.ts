@@ -6,6 +6,9 @@ import kql from "@/images/kql.svg";
 import secops from "@/images/secops.svg";
 import crowdstrike from "@/images/crowdstrike.svg";
 import panther from "@/images/panther.svg";
+import {DEFAULT_SIGMA_TARGETS} from "@northsh/pysigma-node/targets";
+import type {SigmaTarget} from "@northsh/pysigma-node";
+
 export type Siem = {
     id: string;
     name: string;
@@ -13,15 +16,7 @@ export type Siem = {
     company?: string;
     colorClass?: string;
     backend?: string;
-    requirement?: string;
     correlation?: boolean;
-};
-
-export type SigmaTarget = {
-    id: string;
-    title: string;
-    backend?: string;
-    requirement?: string;
 };
 
 /**
@@ -35,7 +30,6 @@ export const supportedSiems: Array<Siem> = [
         company: "Splunk",
         colorClass: "text-[#74B036]!",
         backend: "pysigma-backend-splunk",
-        requirement: "pysigma-backend-splunk<3",
         correlation: true,
     },
     {
@@ -70,7 +64,6 @@ export const supportedSiems: Array<Siem> = [
         company: "Grafana",
         colorClass: "text-[#F49D2A]!",
         backend: "pysigma-backend-loki",
-        requirement: "pysigma-backend-loki<0.16",
         correlation: true,
     },
     {id: "carbon_black", name: "Carbon Black", icon: null, backend: "pysigma-backend-carbonblack"},
@@ -96,7 +89,6 @@ export const supportedSiems: Array<Siem> = [
         name: "SQLite",
         icon: null,
         backend: "pysigma-backend-sqlite",
-        requirement: "pysigma-backend-sqlite<2.1",
         correlation: true,
     },
     {id: "surreal_ql", name: "SurrealQL", icon: null, backend: "pysigma-backend-surrealql"},
@@ -105,17 +97,13 @@ export const supportedSiems: Array<Siem> = [
 ];
 
 /**
- * Map of supported Sigma targets with their details
- * Created from the supportedSiems array
+ * Conversion targets offered in the UI. Backend packages, version pins and the
+ * pySigma stack each backend runs on come from @northsh/pysigma-node's
+ * registry (the single source of truth); only the display name is the app's.
  */
 export const SIGMA_TARGETS: Map<string, SigmaTarget> = new Map(
-    supportedSiems.map((siem) => [
-        siem.id,
-        {
-            id: siem.id,
-            title: siem.name,
-            backend: siem.backend,
-            requirement: siem.requirement,
-        },
-    ]),
+    supportedSiems.flatMap((siem): [string, SigmaTarget][] => {
+        const target = DEFAULT_SIGMA_TARGETS.get(siem.id);
+        return target ? [[siem.id, {...target, title: siem.name}]] : [];
+    }),
 );

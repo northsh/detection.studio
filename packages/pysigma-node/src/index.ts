@@ -17,6 +17,8 @@ export {
 export {
     DEFAULT_TARGETS,
     DEFAULT_SIGMA_TARGETS,
+    DEFAULT_PYSIGMA_STACKS,
+    DEFAULT_STACK,
     createTargetRegistry,
     backendNameFromPackage,
 } from "./targets";
@@ -29,6 +31,7 @@ export type {
     ConversionParams,
     EngineStatus,
     PyodideSigmaOptions,
+    PySigmaStack,
     SigmaConversionResult,
     SigmaTarget,
     WorkerStatus,

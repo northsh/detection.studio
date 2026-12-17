@@ -6,16 +6,17 @@
  * an actual Sigma rule conversion. They are therefore slow and require network
  * access. They run alongside the unit tests with `bun run test`.
  *
- * In Node, the engine loads the locally installed `pyodide` package (with its
- * bundled wheels for micropip/pyyaml); pySigma and the backends are fetched
- * from PyPI by micropip at runtime.
+ * In Node, the engine loads the locally installed `pyodide` package; micropip
+ * comes from the Pyodide CDN, jq / google-re2 / PyYAML from the wheels bundled
+ * in this package, and pySigma plus the backends from PyPI.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { PyodideSigmaEngine } from "./core";
 import { SigmaConverter } from "./SigmaConverter";
 import type { EngineStatus } from "./types";
 import { loadPyodide } from "pyodide";
-import { installJq } from "./native-packages";
+import { installBundledWheels, installJq } from "./native-packages";
+import { DEFAULT_PYSIGMA_STACKS, DEFAULT_TARGETS } from "./targets";
 
 /** A minimal, valid Sigma rule that every backend should be able to convert. */
 const SIGMA_RULE = `title: Whoami Execution
@@ -50,6 +51,121 @@ assert jq.all(".items[] | .name", {"items": [{"name": "whoami.exe"}]}) == ["whoa
 jq.first('test("whoami[.]exe$")', "whoami.exe")
         `),
             ).toBe(true);
+        },
+        BOOT_TIMEOUT,
+    );
+});
+
+describe("integration: bundled google-re2 and PyYAML wheels", () => {
+    it(
+        "provides a working RE2 engine and the libyaml-accelerated PyYAML",
+        async () => {
+            const pyodide = await loadPyodide();
+            await pyodide.loadPackage("micropip");
+            await installBundledWheels(pyodide);
+            const result = pyodide
+                .runPython(`
+import re2, yaml
+out = [
+    yaml.__version__,
+    yaml.__with_libyaml__,
+    yaml.load("a: [1, 2]", Loader=yaml.CSafeLoader) == {"a": [1, 2]},
+    bool(re2.search(r"(?i)\\\\cmd\\.exe$", "C:\\\\Windows\\\\CMD.EXE")),
+    re2.sub(r"\\d+", "#", "a1b22"),
+]
+try:
+    re2.compile(r"(a)\\1")  # RE2 has no backreferences
+    out.append("accepted")
+except re2.error:
+    out.append("rejected")
+out
+`)
+                .toJs();
+            expect(result).toEqual(["6.0.5", true, true, true, "a#b#", "rejected"]);
+        },
+        BOOT_TIMEOUT,
+    );
+});
+
+/**
+ * The backend → pySigma map in targets.ts is only trustworthy if every pin
+ * actually installs and converts. Targets are ordered so the engine switches
+ * stacks in both directions (2.x → 1.x → 0.11 → 2.x).
+ */
+describe("integration: every default target converts on its pinned stack", () => {
+    let engine: PyodideSigmaEngine;
+    const order = [
+        ...DEFAULT_TARGETS.filter((t) => !t.stack),
+        ...DEFAULT_TARGETS.filter((t) => t.stack === "v1"),
+        ...DEFAULT_TARGETS.filter((t) => t.stack === "legacy"),
+    ];
+
+    beforeAll(async () => {
+        engine = new PyodideSigmaEngine();
+        await engine.init();
+    }, BOOT_TIMEOUT);
+
+    it.each(order.map((t) => [t.id, t.stack ?? "default"]))(
+        "%s (%s stack)",
+        async (id, stack) => {
+            const result = await engine.convert({ rule: SIGMA_RULE, target: id });
+            expect(result.error).toBeUndefined();
+            expect(result.result).toMatch(/whoami/i);
+            expect(engine.getStatus()).toMatchObject({
+                stack,
+                pysigmaVersion: DEFAULT_PYSIGMA_STACKS[stack].pysigma,
+            });
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it(
+        "switches back to the default stack and still converts",
+        async () => {
+            const result = await engine.convert({ rule: SIGMA_RULE, target: "splunk" });
+            expect(result.error).toBeUndefined();
+            expect(engine.getStatus().pysigmaVersion).toBe(DEFAULT_PYSIGMA_STACKS.default.pysigma);
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it(
+        "keeps concurrent requests for targets on different stacks consistent",
+        async () => {
+            const results = await Promise.all(
+                ["splunk", "kusto", "datadog", "esql"].map((target) =>
+                    engine.convert({ rule: SIGMA_RULE, target }),
+                ),
+            );
+            for (const r of results) {
+                expect(r.error).toBeUndefined();
+                expect(r.result).toMatch(/whoami/i);
+            }
+        },
+        CONVERT_TIMEOUT * 2,
+    );
+});
+
+describe("integration: preloading backends", () => {
+    it(
+        "installs preloaded backends during init and converts without another install",
+        async () => {
+            const engine = new PyodideSigmaEngine({ preloadTargets: ["loki", "datadog"] });
+            // Requested after construction but before boot reaches its install step.
+            engine.preload(["esql"]);
+            await engine.init();
+            const status = engine.getStatus();
+            // datadog is on another stack, so it is not preloaded.
+            expect([...status.installedBackends].sort()).toEqual(["esql", "loki"]);
+
+            const result = await engine.convert({ rule: SIGMA_RULE, target: "loki" });
+            expect(result.error).toBeUndefined();
+            expect(result.result).toMatch(/whoami/i);
+
+            // A preload after boot installs in the background.
+            engine.preload(["splunk"]);
+            await engine.getAvailablePipelines("splunk"); // queued behind the install
+            expect(engine.getStatus().installedBackends).toContain("splunk");
         },
         BOOT_TIMEOUT,
     );
