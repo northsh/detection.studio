@@ -296,3 +296,11 @@ describe("pipeline examples under rsigma evaluation", () => {
     expect(evaluatePipeline(NETWORK_RULE, { ...NETWORK_EVENT, EventID: 1 }, pipeline).stats.total_matches).toBe(0);
   });
 });
+
+describe("pipeline example icons", () => {
+  it("has an icon for every example", async () => {
+    const { PIPELINE_EXAMPLE_ICONS } = await import("@/templates/pipelines/icons");
+    for (const e of PIPELINE_EXAMPLES) expect(PIPELINE_EXAMPLE_ICONS[e.id], e.id).toBeDefined();
+    expect(Object.keys(PIPELINE_EXAMPLE_ICONS).sort()).toEqual(PIPELINE_EXAMPLES.map((e) => e.id).sort());
+  });
+});

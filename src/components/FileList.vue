@@ -12,7 +12,7 @@ import {
     DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {Files, Folder, Plus, TextCursor, Trash,} from "lucide-vue-next";
+import {Files, Filter, Folder, Plus, TextCursor, Trash, Workflow,} from "lucide-vue-next";
 import sigmaTemplate from "@/templates/SigmaRuleTemplate";
 import sigmaNetworkTemplate from "@/templates/SigmaNetworkTemplate";
 import sigmaRegistryTemplate from "@/templates/SigmaRegistryTemplate";
@@ -23,6 +23,7 @@ import temporalCorrelationTemplate from "@/templates/CorrelationRules/TemporalTe
 import sigmaFilterTemplate from "@/templates/SigmaFilterTemplate";
 import sigmaPipelineTemplate from "@/templates/SigmaPipelineTemplate";
 import {examplesFor} from "@/templates/pipelines/catalog";
+import {pipelineExampleIcon} from "@/templates/pipelines/icons";
 import {supportedSiems} from "@/types/SIEMs";
 import {computed} from "vue";
 import {ScrollArea} from "@/components/ui/scroll-area";
@@ -78,9 +79,8 @@ const newFile = (rule_type: FileType, template: string = '') => {
  * Pipeline examples for the selected SIEM, plus the generic ones.
  */
 const selectedSiem = computed(() => sigma.value?.selected_siem as string | undefined);
-const selectedSiemName = computed(
-    () => supportedSiems.find((s) => s.id === selectedSiem.value)?.name ?? selectedSiem.value,
-);
+const selectedSiemInfo = computed(() => supportedSiems.find((s) => s.id === selectedSiem.value));
+const selectedSiemName = computed(() => selectedSiemInfo.value?.name ?? selectedSiem.value);
 const pipelineExamples = computed(() => examplesFor(selectedSiem.value));
 
 const newPipeline = (exampleId: string) => {
@@ -214,27 +214,37 @@ const groupedFiles = computed(function () {
                 </DropdownMenuPortal>
               </DropdownMenuSub>
               <DropdownMenuSeparator />
-              <DropdownMenuItem @click="newFile('filter')">Sigma Filter</DropdownMenuItem>
+              <DropdownMenuItem class="flex gap-2 items-center" @click="newFile('filter')">
+                <Filter class="h-4 w-4" />
+                <span>Sigma Filter</span>
+              </DropdownMenuItem>
               <DropdownMenuSub>
-                <DropdownMenuSubTrigger data-test-id="new-pipeline">Sigma Pipeline</DropdownMenuSubTrigger>
+                <DropdownMenuSubTrigger class="flex gap-2 items-center" data-test-id="new-pipeline">
+                  <Workflow class="h-4 w-4" />
+                  <span>Sigma Pipeline</span>
+                </DropdownMenuSubTrigger>
                 <DropdownMenuPortal>
                   <DropdownMenuSubContent
                     class="w-72 max-w-[calc(100vw-1rem)] max-h-[min(32rem,var(--reka-dropdown-menu-content-available-height))] overflow-y-auto"
                     data-test-id="pipeline-examples"
                   >
                     <template v-if="pipelineExamples.specific.length">
-                      <DropdownMenuLabel class="text-xs text-muted-foreground">
+                      <DropdownMenuLabel class="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <component :is="selectedSiemInfo.icon as any" v-if="selectedSiemInfo?.icon" aria-hidden="true" class="h-3.5 w-3.5" :class="selectedSiemInfo.colorClass" />
                         For {{ selectedSiemName }}
                       </DropdownMenuLabel>
                       <DropdownMenuItem
                         v-for="example in pipelineExamples.specific"
                         :key="example.id"
                         :data-example="example.id"
-                        class="flex flex-col items-start gap-1"
+                        class="flex items-start gap-2.5"
                         @click="newPipeline(example.id)"
                       >
-                        {{ example.title }}
-                        <p class="text-muted-foreground">{{ example.description }}</p>
+                        <component :is="pipelineExampleIcon(example.id)" class="mt-0.5 h-4 w-4 shrink-0" />
+                        <div class="flex flex-col gap-1">
+                          {{ example.title }}
+                          <p class="text-muted-foreground">{{ example.description }}</p>
+                        </div>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                     </template>
@@ -243,11 +253,14 @@ const groupedFiles = computed(function () {
                       v-for="example in pipelineExamples.generic"
                       :key="example.id"
                       :data-example="example.id"
-                      class="flex flex-col items-start gap-1"
+                      class="flex items-start gap-2.5"
                       @click="newPipeline(example.id)"
                     >
-                      {{ example.title }}
-                      <p class="text-muted-foreground">{{ example.description }}</p>
+                      <component :is="pipelineExampleIcon(example.id)" class="mt-0.5 h-4 w-4 shrink-0" />
+                      <div class="flex flex-col gap-1">
+                        {{ example.title }}
+                        <p class="text-muted-foreground">{{ example.description }}</p>
+                      </div>
                     </DropdownMenuItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuPortal>
