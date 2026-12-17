@@ -168,7 +168,19 @@ watch(isDark, () => {
 </script>
 
 <template>
-  <div ref="prism-editor-ref" :class="props.class" class="prism-editor-ref"></div>
+  <!--
+    translate="no" / "notranslate": page translators (e.g. Chrome's Google Translate)
+    replace text nodes with <font> wrappers. The editor keeps references to its own
+    text nodes (selection-match highlights, cursor measurement), so a translated editor
+    throws "Cannot read properties of null (reading 'data')" on every selection change.
+    Code should never be translated anyway.
+  -->
+  <div
+      ref="prism-editor-ref"
+      :class="props.class"
+      class="prism-editor-ref notranslate"
+      translate="no"
+  ></div>
 </template>
 
 <style></style>
