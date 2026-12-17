@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
-import { Sparkles, TrendingUp, Bug, CalendarDays } from 'lucide-vue-next'
+import { Sparkles, CalendarDays } from 'lucide-vue-next'
 import { useChangelog } from '@/composables/useChangelog'
 
 const props = defineProps<{
@@ -112,13 +112,13 @@ defineExpose({
 
 <template>
   <Dialog v-model:open="isOpen">
-    <DialogContent class="max-w-5xl max-h-[85vh]">
-      <DialogHeader class="pb-4 bg-secondary/30 mb-4 -mt-6 -mx-6 p-6 rounded-b">
-        <DialogTitle class="text-2xl font-bold flex items-center gap-2">
-          <Sparkles class="h-6 w-6 text-muted-foreground" />
+    <DialogContent class="flex flex-col max-w-5xl h-[85dvh] md:h-auto md:max-h-[85vh]">
+      <DialogHeader class="pb-4 bg-secondary/30 mb-0 md:mb-4 -mt-6 -mx-6 p-4 md:p-6 rounded-b">
+        <DialogTitle class="text-xl md:text-2xl font-bold flex items-center gap-2">
+          <Sparkles class="h-5 w-5 md:h-6 md:w-6 text-muted-foreground" />
           What's New
         </DialogTitle>
-        <DialogDescription class="text-base">
+        <DialogDescription class="text-sm md:text-base">
           Check out the latest updates and improvements to Detection Studio
         </DialogDescription>
       </DialogHeader>
@@ -131,23 +131,26 @@ defineExpose({
         Error loading changelogs: {{ error }}
       </div>
 
-      <div v-else class="grid grid-cols-[280px_1fr] h-[50vh] -mt-3">
-        <!-- Left side: Release list -->
-        <ScrollArea class="pr-6">
-          <div class="space-y-2">
+      <div
+        v-else
+        class="grid flex-1 min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 md:flex-none md:grid-cols-[280px_1fr] md:grid-rows-1 md:gap-0 md:h-[50vh] md:-mt-3"
+      >
+        <!-- Release list: a horizontal strip on small screens, a sidebar from md up -->
+        <div class="min-h-0 md:pr-6 md:overflow-y-auto">
+          <div class="flex gap-2 overflow-x-auto pb-1 md:block md:space-y-2 md:overflow-visible md:pb-0">
             <button
               v-for="release in manifest?.releases"
               :key="release.version"
               @click="selectRelease(release.version)"
-              class="w-full text-left px-4 py-3 rounded-lg transition-all hover:bg-accent hover:shadow-sm group relative"
+              class="shrink-0 md:w-full text-left px-4 py-3 rounded-lg transition-all hover:bg-accent hover:shadow-sm group relative"
               :class="{
                 'bg-primary/10 border border-primary/20 shadow-sm': selectedVersion === release.version,
                 'hover:border hover:border-border': selectedVersion !== release.version,
               }"
             >
-              <div class="flex items-center justify-between mb-1">
+              <div class="flex items-center justify-between gap-3 mb-1">
                 <div
-                  class="text-sm font-bold"
+                  class="text-sm font-bold whitespace-nowrap"
                   :class="{
                   'text-primary': selectedVersion === release.version,
                 }"
@@ -168,10 +171,10 @@ defineExpose({
               </div>
             </button>
           </div>
-        </ScrollArea>
+        </div>
 
-        <!-- Right side: Release notes -->
-        <ScrollArea class="pr-4">
+        <!-- Release notes -->
+        <ScrollArea class="min-h-0 pr-4">
           <div v-if="loadingChangelog" class="flex items-center justify-center py-12">
             <div class="text-muted-foreground">Loading release notes...</div>
           </div>
@@ -189,7 +192,7 @@ defineExpose({
         </ScrollArea>
       </div>
 
-      <div class="flex justify-end gap-2 pt-4 border-t">
+      <div class="flex shrink-0 justify-end gap-2 pt-4 border-t">
         <Button variant="outline" @click="closeDialog"> Close </Button>
       </div>
     </DialogContent>
@@ -204,7 +207,7 @@ defineExpose({
 }
 
 .changelog-content :deep(h2) {
-  @apply text-xl font-semibold mt-2 mb-1 flex items-center gap-2 text-primary-foreground/80;
+  @apply text-xl font-semibold mt-2 mb-1 flex items-center gap-2 text-foreground/80;
 }
 
 .changelog-content :deep(h2.section-header) {
@@ -235,11 +238,16 @@ defineExpose({
   @apply text-primary hover:underline;
 }
 
+.changelog-content :deep(code) {
+  @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] text-foreground;
+}
+
 .changelog-content :deep(hr) {
   @apply my-8 border-border;
 }
 
-.changelog-content :deep(video) {
-    @apply rounded-xl;
+.changelog-content :deep(video),
+.changelog-content :deep(img) {
+  @apply rounded-xl w-full h-auto;
 }
 </style>

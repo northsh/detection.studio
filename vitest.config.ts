@@ -19,6 +19,7 @@ export default defineConfig({
             "src/lib/rsigma-wasm/__tests__/**/*.test.ts",
             "src/lib/__tests__/**/*.test.ts",
             "src/templates/__tests__/**/*.test.ts",
+            "src/composables/__tests__/**/*.test.ts",
         ],
         // Treat `.wasm` as a static asset — needed so `new URL('./foo.wasm',
         // import.meta.url)` resolves to a usable file:// URL under Vitest.

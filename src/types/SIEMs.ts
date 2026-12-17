@@ -67,7 +67,6 @@ export const supportedSiems: Array<Siem> = [
         correlation: true,
     },
     {id: "carbon_black", name: "Carbon Black", icon: null, backend: "pysigma-backend-carbonblack"},
-    // {id: "cortex_xdr", name: "Cortex XDR", icon: null, backend: 'pysigma-backend-cortexxdr'}, // Disabled due to non-operational backend
     {
         id: "log_scale",
         name: "CrowdStrike Logscale",
@@ -76,14 +75,12 @@ export const supportedSiems: Array<Siem> = [
     },
     {id: "datadog", name: "DataDog", icon: null, backend: "pysigma-backend-datadog"},
     {id: "kusto", name: "KQL (Kusto)", icon: kql, backend: "pysigma-backend-kusto"},
-    // {id: "logpoint", name: "LogPoint", icon: null, backend: 'pysigma-backend-logpoint'},
     {id: "net_witness", name: "NetWitness", icon: null, backend: "pysigma-backend-netwitness"},
     {id: "opensearch", name: "OpenSearch", icon: null, backend: "pysigma-backend-opensearch", correlation: true},
     {id: "panther", name: "Panther", icon: panther, backend: "pysigma-backend-panther"},
     {id: "quickwit", name: "QuickWit", icon: quickwit, backend: "pysigma-backend-quickwit"},
     {id: "secops", name: "Google SecOps", icon: secops, backend: "pysigma-backend-secops"},
     {id: "sentinel_one", name: "Sentinel One", icon: null, backend: "pysigma-backend-sentinelone"},
-    // {id: "sentinel_one_pq", name: "Sentinel One - PowerQuery", icon: null, backend: 'pysigma-backend-sentinelone'}, // Disabled due to non-operational backaned
     {
         id: "sqlite",
         name: "SQLite",
@@ -92,8 +89,19 @@ export const supportedSiems: Array<Siem> = [
         correlation: true,
     },
     {id: "surreal_ql", name: "SurrealQL", icon: null, backend: "pysigma-backend-surrealql"},
-    // {id: "tql", name: "Trellix TQL", icon: null, backend: 'pysigma-backend-trellix'},
     {id: "uberagent", name: "uberAgent", icon: null, backend: "pysigma-backend-uberagent"},
+    {id: "athena", name: "Amazon Athena", icon: null, backend: "pysigma-backend-athena"},
+    {id: "clickhouse", name: "ClickHouse", icon: null, backend: "pysigma-backend-clickhouse"},
+    {id: "cortex_xdr", name: "Cortex XDR", icon: null, backend: "pysigma-backend-cortexxdr"},
+    {id: "databricks", name: "Databricks", icon: null, backend: "pysigma-backend-databricks"},
+    {id: "insight_idr", name: "Rapid7 InsightIDR", icon: null, backend: "pysigma-backend-insightidr"},
+    {id: "logpoint", name: "LogPoint", icon: null, backend: "pysigma-backend-logpoint"},
+    {id: "openobserve", name: "OpenObserve", icon: null, backend: "pysigma-backend-openobserve"},
+    {id: "sentinel_one_pq", name: "Sentinel One PowerQuery", icon: null, backend: "pysigma-backend-sentinelone-pq"},
+    {id: "sumologic_cse", name: "Sumo Logic CSE", icon: null, backend: "pysigma-backend-sumologic"},
+    {id: "tenzir", name: "Tenzir (TQL)", icon: null, backend: "pysigma-backend-tenzir"},
+    {id: "trellix_helix", name: "Trellix Helix", icon: null, backend: "pysigma-backend-trellix-helix"},
+    {id: "victoria_logs", name: "VictoriaLogs", icon: null, backend: "pysigma-backend-victorialogs"},
 ];
 
 /**

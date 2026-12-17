@@ -7,6 +7,7 @@ import {Button} from "@/components/ui/button";
 import {
   Combobox,
   ComboboxGroup,
+  ComboboxInput,
   ComboboxItem
 } from '@/components/ui/combobox';
 import {supportedSiems} from "@/types/SIEMs";
@@ -22,12 +23,37 @@ const workspace = useWorkspaceStore();
 const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
 
 const open = ref(false);
+const query = ref('');
+
+const VENDORS = ['Splunk', 'Elasticsearch', 'Grafana'] as const;
+
+function matches(siem: (typeof supportedSiems)[number]) {
+  const q = query.value.trim().toLowerCase();
+  if (!q) return true;
+  return [siem.name, siem.company, siem.id].some(v => v?.toLowerCase().includes(q));
+}
+
+const vendorGroups = computed(() =>
+  VENDORS.map(vendor => ({
+    vendor,
+    siems: supportedSiems.filter(siem => siem.company === vendor && matches(siem)),
+  })).filter(group => group.siems.length > 0),
+);
+
+const otherSiems = computed(() =>
+  supportedSiems
+    .filter(siem => !siem.company && matches(siem))
+    .sort((a, b) => a.name.localeCompare(b.name)),
+);
+
+const noResults = computed(() => vendorGroups.value.length === 0 && otherSiems.value.length === 0);
 
 const updateSelectedSiem = (value: string) => {
   if (sigma.value) {
     sigma.value.selected_siem = value;
   }
   open.value = false;
+  query.value = '';
 };
 
 const selectedSiem = computed(() => {
@@ -71,17 +97,32 @@ const selectedSiem = computed(() => {
     <PopoverContent class="w-full p-1 rounded-xl" align="start">
       <Combobox
         :model-value="sigma?.selected_siem"
+        ignore-filter
         @update:model-value="updateSelectedSiem"
       >
         <!-- Header -->
-        <div class="m-0 pt-2 pb-0 px-3 text-sm font-medium">
-          SIEMs <span class="opacity-30 px-1">/</span> Log Engines
+        <div class="flex flex-wrap items-center gap-2 m-0 pt-2 pb-0 px-3">
+          <span class="text-sm font-medium">
+            SIEMs <span class="opacity-30 px-1">/</span> Log Engines
+          </span>
+          <ComboboxInput
+            v-model="query"
+            :display-value="() => query"
+            placeholder="Search…"
+            aria-label="Search SIEMs"
+            class="h-7 ml-auto w-full sm:w-48"
+          />
+        </div>
+
+        <div class="max-h-[min(70vh,32rem)] overflow-y-auto">
+        <div v-if="noResults" class="px-3 py-6 text-center text-sm text-muted-foreground">
+          No SIEM matches “{{ query }}”
         </div>
 
         <!-- Main vendor cards in 3 columns -->
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 p-2 pb-0">
-          <template v-for="vendor in ['Splunk', 'Elasticsearch', 'Grafana']" :key="vendor">
-            <Card class="p-1 px-3 mb-1 gap-0 flex flex-col w-[220px]">
+          <template v-for="{ vendor, siems } in vendorGroups" :key="vendor">
+            <Card class="p-1 px-3 mb-1 gap-0 flex flex-col w-full md:w-[220px]">
               <div class="flex gap-3 items-center p-1">
                 <component
                   :is="vendor === 'Splunk' ? splunk_svg : vendor === 'Elasticsearch' ? elasticsearch_svg : loki_svg"
@@ -91,9 +132,8 @@ const selectedSiem = computed(() => {
               </div>
 
               <ComboboxGroup>
-                <template v-for="siem in supportedSiems" :key="siem.id">
+                <template v-for="siem in siems" :key="siem.id">
                   <ComboboxItem
-                    v-if="siem.company === vendor"
                     :value="siem.id"
                     class="justify-start transition-colors duration-75 hover:bg-secondary"
                     :class="[siem.id === sigma?.selected_siem ? 'bg-primary/10' : '']"
@@ -120,9 +160,8 @@ const selectedSiem = computed(() => {
 
         <!-- Other SIEMs without company -->
         <ComboboxGroup class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1 p-2 pt-0">
-          <template v-for="siem in supportedSiems" :key="siem.id">
+          <template v-for="siem in otherSiems" :key="siem.id">
             <ComboboxItem
-              v-if="!siem.company"
               :value="siem.id"
               class="justify-start transition-colors duration-75 hover:bg-secondary"
               :class="[siem.id === sigma?.selected_siem ? 'bg-primary/10' : '']"
@@ -142,6 +181,7 @@ const selectedSiem = computed(() => {
             </ComboboxItem>
           </template>
         </ComboboxGroup>
+        </div>
       </Combobox>
     </PopoverContent>
   </Popover>

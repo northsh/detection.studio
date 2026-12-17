@@ -1,6 +1,11 @@
 {
     "releases": [
         {
+            "version": "December 2026 Release",
+            "date": "2026-12-17",
+            "file": "0.4.0.md"
+        },
+        {
             "version": "May 2026 Release",
             "date": "2026-05-11",
             "file": "0.3.0.md"

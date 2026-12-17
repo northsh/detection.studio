@@ -97,6 +97,43 @@ export const DEFAULT_TARGETS: readonly SigmaTarget[] = [
         backend: "pysigma-backend-sqlite",
         requirement: "pysigma-backend-sqlite==2.3.0",
     },
+    {
+        id: "athena",
+        title: "Amazon Athena",
+        backend: "pysigma-backend-athena",
+        requirement: "pysigma-backend-athena==0.2.0",
+    },
+    {
+        id: "clickhouse",
+        title: "ClickHouse",
+        backend: "pysigma-backend-clickhouse",
+        requirement: "pysigma-backend-clickhouse==1.1.1",
+    },
+    {
+        id: "insight_idr",
+        title: "Rapid7 InsightIDR",
+        backend: "pysigma-backend-insightidr",
+        requirement: "pysigma-backend-insightidr==0.3.0",
+    },
+    {
+        id: "logpoint",
+        title: "LogPoint",
+        backend: "pysigma-backend-logpoint",
+        requirement: "pysigma-backend-logpoint==1.0.3",
+    },
+    {
+        id: "tenzir",
+        title: "Tenzir (TQL)",
+        backend: "pysigma-backend-tenzir",
+        plugin: "tenzir_tql2",
+        requirement: "pysigma-backend-tenzir==0.2.0",
+    },
+    {
+        id: "victoria_logs",
+        title: "VictoriaLogs",
+        backend: "pysigma-backend-victorialogs",
+        requirement: "pysigma-backend-victorialogs==0.5.1",
+    },
     // ── pySigma 1.x: no 2.x release yet ──────────────────────────────────
     {
         id: "carbon_black",
@@ -126,6 +163,34 @@ export const DEFAULT_TARGETS: readonly SigmaTarget[] = [
         requirement: "pysigma-backend-secops==1.0.0",
         stack: "v1",
     },
+    {
+        id: "cortex_xdr",
+        title: "Cortex XDR",
+        backend: "pysigma-backend-cortexxdr",
+        requirement: "pysigma-backend-cortexxdr==0.1.6",
+        stack: "v1",
+    },
+    {
+        id: "databricks",
+        title: "Databricks",
+        backend: "pysigma-backend-databricks",
+        requirement: ["pysigma-backend-databricks==0.2.1", "inflection==0.5.1"],
+        stack: "v1",
+    },
+    {
+        id: "sentinel_one_pq",
+        title: "SentinelOne PowerQuery",
+        backend: "pysigma-backend-sentinelone-pq",
+        requirement: "pysigma-backend-sentinelone-pq==0.1.6",
+        stack: "v1",
+    },
+    {
+        id: "sumologic_cse",
+        title: "Sumo Logic CSE",
+        backend: "pysigma-backend-sumologic",
+        requirement: ["pysigma-backend-sumologic==0.2.5", "defusedxml==0.7.1"],
+        stack: "v1",
+    },
     // ── pySigma 0.11: never released for 1.x ─────────────────────────────
     {
         id: "datadog",
@@ -146,6 +211,21 @@ export const DEFAULT_TARGETS: readonly SigmaTarget[] = [
         title: "uberAgent",
         backend: "pysigma-backend-uberagent",
         requirement: "pysigma-backend-uberagent==0.3.72",
+        stack: "legacy",
+    },
+    {
+        id: "openobserve",
+        title: "OpenObserve",
+        backend: "pysigma-backend-openobserve",
+        requirement: "pysigma-backend-openobserve==0.1.0",
+        stack: "legacy",
+    },
+    {
+        id: "trellix_helix",
+        title: "Trellix Helix",
+        backend: "pysigma-backend-trellix-helix",
+        plugin: "tql",
+        requirement: "pysigma-backend-trellix-helix==0.1.1",
         stack: "legacy",
     },
 ];

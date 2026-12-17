@@ -12,6 +12,20 @@ export interface ChangelogManifest {
 }
 
 const CHANGELOG_BASE_URL = "/changelogs";
+
+/**
+ * Make changelog videos play inline. Without `playsinline`, iOS Safari takes
+ * any playing `<video>` full screen, so an autoplaying clip hijacks the page
+ * as soon as the dialog opens. Also keeps the clip out of picture-in-picture.
+ */
+export function inlineVideos(html: string): string {
+  return html.replace(/<video\b([^>]*)>/gi, (_tag, attrs: string) => {
+    let extra = "";
+    if (!/\bplaysinline\b/i.test(attrs)) extra += " playsinline webkit-playsinline";
+    if (!/\bdisablepictureinpicture\b/i.test(attrs)) extra += " disablepictureinpicture";
+    return `<video${attrs}${extra}>`;
+  });
+}
 const DISMISSED_RELEASES_KEY = "dismissedReleases";
 
 export function useChangelog() {
@@ -108,6 +122,8 @@ export function useChangelog() {
   // Simple markdown to HTML converter with icon support
   function markdownToHtml(markdown: string): string {
     let html = markdown
+      // Inline code (before bold/italic so `*` inside code is left alone)
+      .replace(/`([^`\n]+)`/g, (_m, code: string) => `<code>${code.replace(/\*/g, "&#42;")}</code>`)
       // Other headers
       .replace(/^### (.*$)/gim, "<h3>$1</h3>")
       .replace(/^## (.*$)/gim, "<h2>$1</h2>")
@@ -135,7 +151,7 @@ export function useChangelog() {
     // Wrap consecutive list items in ul tags
     html = html.replace(/(<li.*?<\/li>(?:\s*<li.*?<\/li>)*)/g, '<ul class="list-disc">$1</ul>');
 
-    return html;
+    return inlineVideos(html);
   }
 
   return {
