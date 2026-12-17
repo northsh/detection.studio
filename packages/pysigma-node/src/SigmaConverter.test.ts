@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { SigmaConverter } from "./SigmaConverter";
 import type { SigmaTransport } from "./transports/transport";
-import type { BackendDescriptionResult, ConversionParams, EngineStatus } from "./types";
+import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus } from "./types";
 
 const INITIAL_STATUS: EngineStatus = {
     ready: false,
@@ -40,6 +40,13 @@ class MockTransport implements SigmaTransport {
         async (_target: string): Promise<BackendDescriptionResult> => ({
             success: true,
             description: { formats: { default: "Plain queries" }, correlationMethods: {}, options: [] },
+        }),
+    );
+    exportPipeline = vi.fn(
+        async (_target: string, name: string): Promise<PipelineExportResult> => ({
+            success: true,
+            yaml: `name: ${name}\ntransformations: []\n`,
+            skipped: [],
         }),
     );
     getStatus = vi.fn(async (): Promise<EngineStatus> => this.status);
@@ -401,6 +408,21 @@ describe("SigmaConverter", () => {
             });
             expect(statusListener).not.toHaveBeenCalled();
             expect(readinessListener).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("exportPipeline", () => {
+        it("delegates to the transport", async () => {
+            const converter = new SigmaConverter({ transport });
+            const result = await converter.exportPipeline("splunk", "splunk_windows");
+            expect(transport.exportPipeline).toHaveBeenCalledWith("splunk", "splunk_windows");
+            expect(result.yaml).toContain("name: splunk_windows");
+        });
+
+        it("turns transport failures into an error result", async () => {
+            transport.exportPipeline.mockRejectedValueOnce(new Error("worker died"));
+            const converter = new SigmaConverter({ transport });
+            expect(await converter.exportPipeline("splunk", "x")).toEqual({ success: false, error: "worker died" });
         });
     });
 

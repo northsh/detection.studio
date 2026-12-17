@@ -30,6 +30,7 @@ export { WorkerTransport } from "./transports/workerTransport";
 export type {
     BackendDescription,
     BackendDescriptionResult,
+    PipelineExportResult,
     BackendOption,
     ConversionParams,
     EngineStatus,

@@ -13,6 +13,7 @@ export const SIGMA_CONVERTER_PY: string = pythonSource;
 import type {
     BackendDescription,
     BackendDescriptionResult,
+    PipelineExportResult,
     ConversionParams,
     EngineStatus,
     PyodideSigmaOptions,
@@ -452,6 +453,37 @@ export class PyodideSigmaEngine {
                     options: raw.options,
                 },
             };
+        } catch (error) {
+            return { success: false, error: error instanceof Error ? error.message : String(error) };
+        }
+    }
+
+    /**
+     * Write a built-in pipeline out as editable YAML. Installs the target's
+     * backend first, since that is where its pipelines live.
+     */
+    async exportPipeline(target: string, name: string): Promise<PipelineExportResult> {
+        await this.init();
+        return this.serialise(() => this.exportPipelineNow(target, name));
+    }
+
+    private async exportPipelineNow(target: string, name: string): Promise<PipelineExportResult> {
+        try {
+            if (this.activeStack !== this.stackFor(target) || !this.installedBackends.has(target)) {
+                const install = await this.installBackendNow(target);
+                if (!install.success) {
+                    return { success: false, error: install.error };
+                }
+            }
+            if (!this.pythonModuleLoaded) {
+                await this.loadPythonModule();
+            }
+            const proxy = this.pyodide!.runPython(`export_pipeline(${JSON.stringify(name)})`, {
+                globals: this.sigmaNamespace,
+            });
+            const raw = proxy.toJs({ dict_converter: Object.fromEntries }) as { yaml: string; skipped: string[] };
+            proxy.destroy?.();
+            return { success: true, yaml: raw.yaml, skipped: raw.skipped };
         } catch (error) {
             return { success: false, error: error instanceof Error ? error.message : String(error) };
         }

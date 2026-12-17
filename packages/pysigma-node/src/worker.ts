@@ -58,6 +58,9 @@ export function startSigmaWorker(options: PyodideSigmaOptions = {}): void {
                 case "describe_backend":
                     result = await engine.describeBackend(message.target);
                     break;
+                case "export_pipeline":
+                    result = await engine.exportPipeline(message.target, message.name);
+                    break;
                 case "preload":
                     engine.preload(message.targets);
                     result = null;

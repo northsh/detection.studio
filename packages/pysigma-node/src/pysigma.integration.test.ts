@@ -458,3 +458,57 @@ describe("integration: output formats and backend description", () => {
         CONVERT_TIMEOUT,
     );
 });
+
+describe("integration: ejecting built-in pipelines", () => {
+    let engine: PyodideSigmaEngine;
+
+    beforeAll(async () => {
+        engine = new PyodideSigmaEngine();
+        await engine.init();
+    }, BOOT_TIMEOUT);
+
+    // One per stack: the ejected YAML must convert exactly like the built-in.
+    it.each([
+        ["splunk", "splunk_windows"],
+        ["esql", "ecs_windows"],
+        ["splunk", "sysmon"],
+        ["kusto", "microsoft_xdr"],
+        ["datadog", "sysmon"],
+    ])(
+        "%s: %s converts the same once ejected",
+        async (target, pipeline) => {
+            const exported = await engine.exportPipeline(target, pipeline);
+            expect(exported.error).toBeUndefined();
+            expect(exported.yaml).toMatch(/^# Ejected from the built-in/);
+            expect(exported.yaml).toMatch(/\ntransformations:\n/);
+
+            const builtIn = await engine.convert({ rule: SIGMA_RULE, target, pipelines: [pipeline] });
+            const ejected = await engine.convert({ rule: SIGMA_RULE, target, pipelineYmls: [exported.yaml!] });
+            expect(ejected.error).toBeUndefined();
+            if (exported.skipped!.length === 0) {
+                expect(ejected.result).toEqual(builtIn.result);
+            }
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it(
+        "lists Python-only steps it had to leave out",
+        async () => {
+            const exported = await engine.exportPipeline("kusto", "microsoft_xdr");
+            expect(exported.skipped!.join("\n")).toMatch(/Python-only transformation SetQueryTableStateTransformation/);
+            expect(exported.yaml).toMatch(/# Some steps are written in Python/);
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it(
+        "reports an unknown pipeline",
+        async () => {
+            const exported = await engine.exportPipeline("splunk", "no_such_pipeline");
+            expect(exported.success).toBe(false);
+            expect(exported.error).toMatch(/no_such_pipeline/);
+        },
+        CONVERT_TIMEOUT,
+    );
+});

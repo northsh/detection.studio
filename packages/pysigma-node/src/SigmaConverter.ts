@@ -3,6 +3,7 @@ import { WorkerTransport } from "./transports/workerTransport";
 import type { SigmaTransport } from "./transports/transport";
 import type {
     BackendDescriptionResult,
+    PipelineExportResult,
     ConversionParams,
     EngineStatus,
     PyodideSigmaOptions,
@@ -176,6 +177,23 @@ export class SigmaConverter {
             return await this.transport.getAvailablePipelines(target);
         } catch (e) {
             return { success: false, pipelines: [], error: errorMessage(e) };
+        }
+    }
+
+    /**
+     * Write a built-in pipeline out as editable YAML, to be used as a custom
+     * pipeline. Steps that only exist as Python code are listed in `skipped`.
+     *
+     * Never rejects; see {@link installBackend}.
+     */
+    async exportPipeline(target: string, name: string): Promise<PipelineExportResult> {
+        if (this.targets && !this.targets.has(target)) {
+            return { success: false, error: `Unsupported target: ${target}` };
+        }
+        try {
+            return await this.transport.exportPipeline(target, name);
+        } catch (e) {
+            return { success: false, error: errorMessage(e) };
         }
     }
 

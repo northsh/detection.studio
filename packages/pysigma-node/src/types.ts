@@ -88,6 +88,16 @@ export interface BackendDescription {
     options: BackendOption[];
 }
 
+/** Result of {@link SigmaConverter.exportPipeline}. */
+export interface PipelineExportResult {
+    success: boolean;
+    /** The pipeline as editable YAML, with a comment header. */
+    yaml?: string;
+    /** Steps written in Python that have no YAML form and were left out. */
+    skipped?: string[];
+    error?: string;
+}
+
 /** Result of {@link SigmaConverter.describeBackend}. */
 export interface BackendDescriptionResult {
     success: boolean;

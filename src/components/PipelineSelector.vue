@@ -7,7 +7,8 @@ import {Button} from "@/components/ui/button";
 import {ScrollArea} from "@/components/ui/scroll-area";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Separator} from "@/components/ui/separator";
-import {ChevronDown} from "lucide-vue-next";
+import {ChevronDown, FilePen, Loader2} from "lucide-vue-next";
+import {toast} from "vue-sonner";
 import {
     Popover,
     PopoverContent,
@@ -64,6 +65,29 @@ function togglePipeline(pipeline: string, checked: boolean) {
     }
 }
 
+// Copy a built-in pipeline into the workspace so it can be edited
+const ejecting = ref<string | null>(null);
+async function ejectPipeline(pipeline: string) {
+    if (!sigma.value || ejecting.value) return;
+    ejecting.value = pipeline;
+    try {
+        const result = await sigma.value.ejectPipeline(pipeline);
+        if (!result.success) {
+            toast.error(`Could not copy ${toTitleCase(pipeline)}`, { description: result.error });
+            return;
+        }
+        isDropdownOpen.value = false;
+        const skipped = result.skipped?.length ?? 0;
+        toast(`${toTitleCase(pipeline)} copied to ${pipeline}_pipeline`, {
+            description: skipped
+                ? `${skipped} step${skipped === 1 ? " is" : "s are"} written in Python and could not be copied; see the comments at the top of the file.`
+                : "The copy replaces the built-in pipeline. Edit it like any other pipeline.",
+        });
+    } finally {
+        ejecting.value = null;
+    }
+}
+
 // Clear all pipelines
 function clearAllPipelines() {
     if (!sigma.value) return;
@@ -102,6 +126,8 @@ function toTitleCase(str: string): string {
       <Button
         variant="outline"
         role="combobox"
+        aria-label="Pipelines"
+        data-test-id="pipeline-selector"
         :aria-expanded="isDropdownOpen"
         :class="(props.fluid ? 'w-full! h-8 justify-between' : 'w-70! h-8 justify-between') + (selectedPipelines.length > 0 ? 'border-primary dark:bg-primary/10 dark:hover:bg-primary/20' : 'bg-background text-muted-foreground hover:bg-background')"
         @click="loadPipelines"
@@ -147,6 +173,19 @@ function toTitleCase(str: string): string {
             <label :for="pipeline" class="flex-1 text-sm cursor-pointer">
               {{ toTitleCase(pipeline) }}
             </label>
+            <Button
+              variant="ghost"
+              size="icon"
+              class="size-6 shrink-0 text-muted-foreground opacity-60 hover:opacity-100"
+              :title="`Edit a copy of ${toTitleCase(pipeline)}`"
+              :aria-label="`Edit a copy of ${toTitleCase(pipeline)}`"
+              :data-eject="pipeline"
+              :disabled="ejecting !== null"
+              @click.stop="ejectPipeline(pipeline)"
+            >
+              <Loader2 v-if="ejecting === pipeline" class="size-3.5 animate-spin" />
+              <FilePen v-else class="size-3.5" />
+            </Button>
           </div>
         </div>
 

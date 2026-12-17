@@ -5,6 +5,11 @@ This is the single source of truth for the Python that runs in the engine.
 (run automatically before build) — do not edit the generated file by hand.
 """
 
+import dataclasses
+import enum
+import inspect
+import re
+from collections.abc import Iterable, Mapping
 from typing import List, Dict, Any, Union, Optional
 
 import yaml
@@ -312,3 +317,188 @@ def describe_backend(target: str) -> Dict[str, Any]:
         "correlation_methods": {name: str(desc) for name, desc in correlation_methods.items()},
         "options": list(options.values()),
     }
+
+
+# ── Ejecting built-in pipelines ─────────────────────────────────────────────
+
+def _reverse(registry):
+    out = {}
+    for name, cls in registry.items():
+        out.setdefault(cls, name)
+    return out
+
+_SKIP = {"policy", "processing_item", "pipeline", "processing_item_applied", "_pipeline"}
+
+class Unexpressible(Exception):
+    """A pipeline step that only exists as Python code."""
+
+def _plain(value, warnings, where):
+    """Turn a pySigma value back into YAML-friendly data."""
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if callable(value) and not hasattr(value, "to_plain"):
+        raise Unexpressible(f"{where} uses a Python function")
+    if isinstance(value, enum.Enum):
+        return value.name.lower() if not isinstance(value.value, (str, int)) else value.value
+    if isinstance(value, re.Pattern):
+        return value.pattern
+    if isinstance(value, Mapping):
+        return {str(k): _plain(v, warnings, where) for k, v in value.items()}
+    if isinstance(value, (set, frozenset)):
+        return sorted((_plain(v, warnings, where) for v in value), key=str)
+    if isinstance(value, Iterable) and not hasattr(value, "to_plain"):
+        return [_plain(v, warnings, where) for v in value]
+    # Sigma types (SigmaString, SigmaNumber, ...) know their own plain value
+    for attr in ("to_plain", "plain"):
+        fn = getattr(value, attr, None)
+        if callable(fn):
+            try:
+                return fn()
+            except Exception:
+                pass
+    raise Unexpressible(f"{where} holds a {type(value).__name__} value")
+
+def _params(obj, warnings, where):
+    """Constructor arguments of a transformation, condition or finalizer that
+    differ from their defaults. Arguments that are not stored under their own
+    name (dataclass InitVars) are looked up as ``sigma_<name>`` or ``_<name>``."""
+    params = {}
+    try:
+        signature = inspect.signature(type(obj).__init__)
+    except (TypeError, ValueError):
+        return params
+    for name, param in list(signature.parameters.items())[1:]:
+        if name in _SKIP or name.startswith("_") or param.kind in (param.VAR_KEYWORD, param.VAR_POSITIONAL):
+            continue
+        for attr in (name, f"sigma_{name}", f"_{name}"):
+            if hasattr(obj, attr):
+                value = getattr(obj, attr)
+                break
+        else:
+            if param.default is inspect.Parameter.empty:
+                raise Unexpressible(f"{where}: cannot read '{name}' back")
+            continue
+        if name == "name" and isinstance(value, str) and value.startswith("_cond_"):
+            continue  # add_condition's generated identifier
+        if param.default is not inspect.Parameter.empty:
+            try:
+                if value == param.default:
+                    continue
+            except Exception:
+                pass
+        params[name] = _plain(value, warnings, where)
+    return params
+
+def _conditions(conds, registry, warnings, where):
+    rev = _reverse(registry)
+    def one(c):
+        name = rev.get(type(c))
+        if name is None:
+            raise Unexpressible(f"{where} uses the Python-only condition {type(c).__name__}")
+        return {"type": name, **_params(c, warnings, where)}
+    if isinstance(conds, dict):
+        return {k: one(c) for k, c in conds.items()}
+    return [one(c) for c in conds]
+
+def _linking(fn):
+    return {any: "or", all: "and"}.get(fn)
+
+def _expr(e):
+    return None if e is None else str(getattr(e, "expression", e))
+
+def pipeline_to_dict(pipeline: ProcessingPipeline) -> Dict[str, Any]:
+    from sigma.processing.transformations import transformations
+    from sigma.processing.conditions import rule_conditions, detection_item_conditions, field_name_conditions
+    try:
+        from sigma.processing.postprocessing import query_postprocessing_transformations as post_t
+    except ImportError:
+        post_t = {}
+    try:
+        from sigma.processing.finalization import finalizers
+    except ImportError:
+        finalizers = {}
+    """Write a pipeline back out as the YAML structure ``from_dict`` reads.
+
+    Steps that only exist as Python code (custom transformation classes,
+    callables) have no YAML form: they are left out and listed in
+    ``skipped`` so the caller can say so.
+    """
+    warnings: list = []
+    rev_t = _reverse(transformations)
+    rev_post = _reverse(post_t)
+
+    def item(pi, i, rev, kind):
+        where = f"{kind} {i + 1}"
+        t = pi.transformation
+        name = rev.get(type(t))
+        if name is None:
+            raise Unexpressible(f"{where} uses the Python-only transformation {type(t).__name__}")
+        d: dict[str, Any] = {}
+        if pi.identifier:
+            d["id"] = pi.identifier
+        d["type"] = name
+        d.update(_params(t, warnings, where))
+        for prefix, registry in (("rule", rule_conditions), ("detection_item", detection_item_conditions), ("field_name", field_name_conditions)):
+            conds = getattr(pi, f"{prefix}_conditions", None)
+            if conds:
+                d[f"{prefix}_conditions"] = _conditions(conds, registry, warnings, where)
+            op = _linking(getattr(pi, f"{prefix}_condition_linking", None))
+            if op and conds and len(conds) > 1:
+                d[f"{prefix}_cond_op"] = op
+            if getattr(pi, f"{prefix}_condition_negation", False):
+                d[f"{prefix}_cond_not"] = True
+            ex = _expr(getattr(pi, f"{prefix}_condition_expression", None))
+            if ex:
+                d[f"{prefix}_cond_expr"] = ex
+        return d
+
+    out: dict[str, Any] = {}
+    if pipeline.name:
+        out["name"] = pipeline.name
+    out["priority"] = pipeline.priority
+    if pipeline.allowed_backends:
+        out["allowed_backends"] = sorted(pipeline.allowed_backends)
+    if pipeline.vars:
+        out["vars"] = _plain(pipeline.vars, warnings, "vars")
+    def items(seq, rev, kind):
+        result = []
+        for i, pi in enumerate(seq):
+            try:
+                result.append(item(pi, i, rev, kind))
+            except Unexpressible as e:
+                skipped.append(str(e))
+        return result
+
+    skipped: list = []
+    out["transformations"] = items(pipeline.items, rev_t, "transformation")
+    if pipeline.postprocessing_items:
+        out["postprocessing"] = items(pipeline.postprocessing_items, rev_post, "postprocessing")
+    if pipeline.finalizers:
+        rev_f = _reverse(finalizers)
+        fl = []
+        for i, f in enumerate(pipeline.finalizers):
+            name = rev_f.get(type(f))
+            try:
+                if name is None:
+                    raise Unexpressible(f"finalizer {i + 1} uses the Python-only finalizer {type(f).__name__}")
+                fl.append({"type": name, **_params(f, warnings, f"finalizer {i + 1}")})
+            except Unexpressible as e:
+                skipped.append(str(e))
+        if fl:
+            out["finalizers"] = fl
+    return {"pipeline": out, "skipped": skipped, "warnings": warnings}
+
+
+def export_pipeline(name: str) -> Dict[str, Any]:
+    """Resolve a built-in pipeline by name and return it as editable YAML,
+    plus the steps that could not be written out."""
+    pipeline = ProcessingPipelineResolver(plugins.pipelines).resolve_pipeline(name)
+    exported = pipeline_to_dict(pipeline)
+    data = exported["pipeline"]
+    data["name"] = data.get("name") or name
+    header = [f"# Ejected from the built-in '{name}' pipeline.", "# Edit freely: this copy is used instead of the built-in one."]
+    if exported["skipped"]:
+        header.append("# Some steps are written in Python and could not be copied:")
+        header += [f"#   - {s}" for s in exported["skipped"]]
+    text = yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=120)
+    return {"yaml": "\n".join(header) + "\n" + text, "skipped": exported["skipped"]}

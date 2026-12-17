@@ -11,26 +11,70 @@ import {
   correlationFields,
   correlationTypeValues,
   detectionFields,
-  detectionItemConditionTypes,
-  fieldNameConditionTypes,
   filterFields,
-  finalizerTypes,
   levelValues,
   logsourceFields,
   mitreTactics,
   pipelineFields,
   productValues,
-  ruleConditionTypes,
   serviceValues,
   sigmaFields,
   sigmaModifiers,
   statusValues,
   timespanValues,
-  transformationFields,
-  transformationTypes,
   windowsEventIds,
 } from "./data.ts";
 import type { PrismEditor } from "prism-code-editor";
+import { PIPELINE_SCHEMA } from "../pipelineSchema";
+import type { PipelineBlock } from "../pipelineSchemaTypes";
+import { ITEM_KEYS } from "../validatePipeline";
+
+/**
+ * The list item the cursor is in, when it is typing a key of that item:
+ * its `type:` value and the keys it already has.
+ */
+export function currentPipelineItem(before: string): { type?: string; keys: string[] } | null {
+  const lines = before.split("\n");
+  const current = lines[lines.length - 1];
+  const column = (current.match(/^[\s-]*/) ?? [""])[0].length;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    const dash = line.match(/^(\s*)-\s+/);
+    const indent = (line.match(/^\s*/) ?? [""])[0].length;
+    if (dash && dash[0].length === column) {
+      // Found the item start; collect its keys at this column
+      const keys: string[] = [];
+      let type: string | undefined;
+      for (let j = i; j < lines.length; j++) {
+        const text = j === i ? " ".repeat(column) + line.slice(column) : lines[j];
+        if (j > i && /^\s*-\s/.test(text) && (text.match(/^\s*/) ?? [""])[0].length < column) break;
+        const m = text.match(/^\s*([A-Za-z_][\w]*)\s*:\s*(.*)$/);
+        if (!m || text.search(/\S/) !== column) continue;
+        keys.push(m[1]);
+        if (m[1] === "type") type = m[2].trim().replace(/^["']|["']$/g, "");
+      }
+      return { type, keys };
+    }
+    if (i < lines.length - 1 && line.trim() && indent < column && !dash) return null;
+  }
+  return null;
+}
+
+/** Which schema registry applies at the cursor, by the section it is in. */
+function pipelineRegistry(before: string, inFinalizers: boolean): Record<string, PipelineBlock> {
+  if (inFinalizers) return PIPELINE_SCHEMA.finalizers;
+  if (isInSection(before, "rule_conditions")) return PIPELINE_SCHEMA.ruleConditions;
+  if (isInSection(before, "detection_item_conditions")) return PIPELINE_SCHEMA.detectionItemConditions;
+  if (isInSection(before, "field_name_conditions")) return PIPELINE_SCHEMA.fieldNameConditions;
+  if (isInSection(before, "postprocessing")) return PIPELINE_SCHEMA.postprocessing;
+  return PIPELINE_SCHEMA.transformations;
+}
+
+function shortDoc(block: PipelineBlock | undefined): string | undefined {
+  if (!block?.doc) return undefined;
+  const first = block.doc.split(/(?<=\.)\s/)[0];
+  return first.length > 60 ? first.slice(0, 57) + "…" : first;
+}
 
 // Pattern to match field modifiers
 const fieldModifierPattern = /([a-zA-Z0-9_]+)(\|[a-zA-Z0-9_]+)*:?\s*$/;
@@ -625,138 +669,88 @@ const sources: CompletionSource<SigmaCompletionContext>[] = [
   },
 
   // ── Pipeline section completions ──
-
-  // Transformation field completions (inside transformations list items)
+  // Keys of the item under the cursor: a transformation, a condition or a
+  // finalizer. Once the item has a `type`, only that type's parameters (and
+  // the keys every item has) are offered.
   (context, _) => {
-    const { lineBefore, inTransformations, explicit } = context;
-    if (!inTransformations) return null;
+    const { before, lineBefore, inTransformations, inFinalizers, explicit } = context;
+    const inPostprocessing = isInSection(before, "postprocessing");
+    if (!inTransformations && !inFinalizers && !inPostprocessing) return null;
     if (lineBefore.includes(":")) return null;
 
     const [word, from] = getCurrentWord(lineBefore, context.pos);
     if (!explicit && word.length === 0) return null;
+    const item = currentPipelineItem(before);
+    if (!item) return null;
 
-    return {
-      from,
-      options: optionsFromKeys(transformationFields, "property"),
-    };
+    const registry = pipelineRegistry(before, inFinalizers);
+    const isCondition =
+      registry === PIPELINE_SCHEMA.ruleConditions ||
+      registry === PIPELINE_SCHEMA.detectionItemConditions ||
+      registry === PIPELINE_SCHEMA.fieldNameConditions;
+    const block = item.type ? registry[item.type] : undefined;
+    const present = new Set(item.keys);
+    const options: Completion[] = [];
+    if (!present.has("type")) options.push({ label: "type", icon: "property", boost: 10 });
+    for (const param of block?.params ?? []) {
+      if (present.has(param.name)) continue;
+      options.push({
+        label: param.name,
+        icon: "parameter",
+        detail: (param.required ? "required · " : "") + param.type,
+        boost: param.required ? 5 : 2,
+      });
+    }
+    if (!isCondition && !inFinalizers) {
+      const common = inPostprocessing ? ["id", "rule_conditions", "rule_cond_op", "rule_cond_not", "rule_cond_expr"] : ITEM_KEYS;
+      for (const key of common) {
+        if (key !== "type" && !present.has(key)) options.push({ label: key, icon: "property" });
+      }
+    }
+    return options.length ? { from, options } : null;
   },
 
-  // Transformation type value completions (only at transformation level, not inside condition sub-sections)
+  // `type:` values for the item under the cursor
   (context, _) => {
-    const { before, lineBefore, inTransformations, explicit } = context;
-    if (!inTransformations) return null;
-    if (!lineBefore.match(/type\s*:/)) return null;
-
-    // Don't offer transformation types if we're inside a condition sub-section
-    if (isInSection(before, "rule_conditions")) return null;
-    if (isInSection(before, "detection_item_conditions")) return null;
-    if (isInSection(before, "field_name_conditions")) return null;
+    const { before, lineBefore, inTransformations, inFinalizers, explicit } = context;
+    if (!inTransformations && !inFinalizers && !isInSection(before, "postprocessing")) return null;
+    if (!lineBefore.match(/^[\s-]*type\s*:/)) return null;
 
     const valueInfo = getValueAfterColon(lineBefore, context.pos);
     if (!valueInfo) return null;
     const [value, from] = valueInfo;
     if (!explicit && value.length === 0) return null;
 
+    const registry = pipelineRegistry(before, inFinalizers);
     return {
       from,
-      options: transformationTypes.map((v) => ({ label: v, icon: "enum" })),
+      options: Object.keys(registry).map((name) => ({ label: name, icon: "enum", detail: shortDoc(registry[name]) })),
     };
   },
 
-  // Rule condition type completions (inside rule_conditions)
+  // Values of parameters with a fixed set of choices (Literal or bool)
   (context, _) => {
-    const { before, lineBefore, inTransformations, explicit } = context;
-    if (!inTransformations) return null;
-
-    // Must be on a line with "type:" inside a rule_conditions context
-    if (!lineBefore.match(/type\s*:/)) return null;
-    if (!isInSection(before, "rule_conditions")) return null;
+    const { before, lineBefore, inTransformations, inFinalizers, explicit } = context;
+    if (!inTransformations && !inFinalizers && !isInSection(before, "postprocessing")) return null;
+    const key = lineBefore.match(/^[\s-]*([A-Za-z_]\w*)\s*:/)?.[1];
+    if (!key || key === "type") return null;
 
     const valueInfo = getValueAfterColon(lineBefore, context.pos);
     if (!valueInfo) return null;
     const [value, from] = valueInfo;
     if (!explicit && value.length === 0) return null;
 
-    return {
-      from,
-      options: ruleConditionTypes.map((v) => ({ label: v, icon: "enum" })),
-    };
-  },
+    if (key.endsWith("_cond_op")) return { from, options: ["and", "or"].map((v) => ({ label: v, icon: "keyword" })) };
+    if (key.endsWith("_cond_not")) return { from, options: ["true", "false"].map((v) => ({ label: v, icon: "keyword" })) };
 
-  // Detection item condition type completions
-  (context, _) => {
-    const { before, lineBefore, inTransformations, explicit } = context;
-    if (!inTransformations) return null;
-
-    if (!lineBefore.match(/type\s*:/)) return null;
-    if (!isInSection(before, "detection_item_conditions")) return null;
-
-    const valueInfo = getValueAfterColon(lineBefore, context.pos);
-    if (!valueInfo) return null;
-    const [value, from] = valueInfo;
-    if (!explicit && value.length === 0) return null;
-
-    return {
-      from,
-      options: detectionItemConditionTypes.map((v) => ({ label: v, icon: "enum" })),
-    };
-  },
-
-  // Field name condition type completions
-  (context, _) => {
-    const { before, lineBefore, inTransformations, explicit } = context;
-    if (!inTransformations) return null;
-
-    if (!lineBefore.match(/type\s*:/)) return null;
-    if (!isInSection(before, "field_name_conditions")) return null;
-
-    const valueInfo = getValueAfterColon(lineBefore, context.pos);
-    if (!valueInfo) return null;
-    const [value, from] = valueInfo;
-    if (!explicit && value.length === 0) return null;
-
-    return {
-      from,
-      options: fieldNameConditionTypes.map((v) => ({ label: v, icon: "enum" })),
-    };
-  },
-
-  // Finalizer field completions (inside finalizers list)
-  (context, _) => {
-    const { lineBefore, inFinalizers, explicit } = context;
-    if (!inFinalizers) return null;
-    if (lineBefore.includes(":")) return null;
-
-    const [word, from] = getCurrentWord(lineBefore, context.pos);
-    if (!explicit && word.length === 0) return null;
-
-    const options: Completion[] = [
-      { label: "type", icon: "property" },
-      { label: "separator", icon: "property" },
-      { label: "prefix", icon: "property" },
-      { label: "suffix", icon: "property" },
-      { label: "indent", icon: "property" },
-      { label: "template", icon: "property" },
-    ];
-
-    return { from, options };
-  },
-
-  // Finalizer type value completions
-  (context, _) => {
-    const { lineBefore, inFinalizers, explicit } = context;
-    if (!inFinalizers) return null;
-    if (!lineBefore.match(/type\s*:/)) return null;
-
-    const valueInfo = getValueAfterColon(lineBefore, context.pos);
-    if (!valueInfo) return null;
-    const [value, from] = valueInfo;
-    if (!explicit && value.length === 0) return null;
-
-    return {
-      from,
-      options: finalizerTypes.map((v) => ({ label: v, icon: "enum" })),
-    };
+    // The item's type is on an earlier line of the same item
+    const lines = before.split("\n");
+    const keyBefore = lines.slice(0, -1).join("\n") + "\n" + lineBefore.replace(/[A-Za-z_]\w*\s*:.*$/, "");
+    const item = currentPipelineItem(keyBefore);
+    const block = item?.type ? pipelineRegistry(before, inFinalizers)[item.type] : undefined;
+    const param = block?.params.find((p) => p.name === key);
+    if (!param?.values) return null;
+    return { from, options: param.values.map((v) => ({ label: String(v), icon: "enum" })) };
   },
 ];
 

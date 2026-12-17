@@ -13,6 +13,7 @@ import {
 } from "@/templates/pipelines/catalog";
 import { snakeCase } from "@/templates/pipelines/fieldMaps";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
+import { RSIGMA_TRANSFORMATION_KEYS } from "@/lib/sigma/validatePipeline";
 
 const PROCESS_RULE = `title: Encoded PowerShell
 id: 5f3c1c2a-1111-4222-8333-944455556666
@@ -62,34 +63,7 @@ const NETWORK_EVENT = {
 
 // Every type rsigma-eval's pipeline parser accepts; anything else makes the
 // whole sample evaluation fail with "unknown transformation type".
-const RSIGMA_TYPES = new Set([
-  "field_name_mapping",
-  "field_name_prefix_mapping",
-  "field_name_prefix",
-  "field_name_suffix",
-  "drop_detection_item",
-  "add_condition",
-  "change_logsource",
-  "replace_string",
-  "value_placeholders",
-  "wildcard_placeholders",
-  "query_expression_placeholders",
-  "set_state",
-  "rule_failure",
-  "detection_item_failure",
-  "field_name_transform",
-  "hashes_fields",
-  "map_string",
-  "set_value",
-  "convert_type",
-  "regex",
-  "add_field",
-  "remove_field",
-  "set_field",
-  "set_custom_attribute",
-  "case",
-  "nest",
-]);
+const RSIGMA_TYPES = new Set(Object.keys(RSIGMA_TRANSFORMATION_KEYS));
 
 // Examples that rename fields: Sysmon-shaped sample data no longer matches.
 const RENAMES_FIELDS = new Set([

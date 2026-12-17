@@ -37,3 +37,6 @@ export const output = (page: Page) => page.locator("#siem-query-editor");
 export async function expectOutput(page: Page, text: string | RegExp) {
     await expect(output(page)).toContainText(text, { timeout: 120000 });
 }
+
+/** The editor of the open file (not the read-only output). */
+export const fileEditor = (page: Page) => page.locator('[role="tabpanel"][data-state="active"] .prism-code-editor');

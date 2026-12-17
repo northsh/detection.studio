@@ -21,6 +21,9 @@ export interface SigmaStore {
     format?: string,
     backendOptions?: Record<string, unknown>,
   ) => Promise<string | undefined>;
+  ejectPipeline: (
+    name: string,
+  ) => Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }>;
   getAvailablePipelines: (
     target: string,
   ) => Promise<{ success: boolean; pipelines: string[]; error?: string }>;

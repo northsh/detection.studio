@@ -1,3 +1,5 @@
+import { PIPELINE_SCHEMA } from "../pipelineSchema";
+import { ITEM_KEYS } from "../validatePipeline";
 // Sigma autocomplete data for Prism Code Editor
 
 import type { AttributeConfig } from "./types.ts";
@@ -183,103 +185,37 @@ export const filterFields: AttributeConfig = {
 };
 
 // ── Processing Pipeline data ──
+// Types and their parameters come from pySigma (see scripts/generate-pipeline-schema.py).
 
 // Top-level pipeline fields
 export const pipelineFields: AttributeConfig = {
   name: null,
   priority: null,
-  transformations: null,
+  allowed_backends: null,
   vars: null,
+  transformations: null,
+  postprocessing: null,
   finalizers: null,
 };
 
-// Transformation types
-export const transformationTypes = [
-  "field_name_mapping",
-  "field_name_prefix_mapping",
-  "field_name_prefix",
-  "field_name_suffix",
-  "drop_detection_item",
-  "add_condition",
-  "change_logsource",
-  "replace_string",
-  "set_state",
-  "value_placeholders",
-  "query_expression_placeholders",
-  "wildcard_placeholders",
-  "rule_failure",
-  "detection_item_failure",
-  "detection_item_condition",
-];
+export const transformationTypes = Object.keys(PIPELINE_SCHEMA.transformations);
+export const postprocessingTypes = Object.keys(PIPELINE_SCHEMA.postprocessing);
+export const ruleConditionTypes = Object.keys(PIPELINE_SCHEMA.ruleConditions);
+export const detectionItemConditionTypes = Object.keys(PIPELINE_SCHEMA.detectionItemConditions);
+export const fieldNameConditionTypes = Object.keys(PIPELINE_SCHEMA.fieldNameConditions);
+export const finalizerTypes = Object.keys(PIPELINE_SCHEMA.finalizers);
 
-// Transformation fields (common keys inside a transformation item)
+// Every key a transformation item can have, whatever its type
 export const transformationFields: AttributeConfig = {
-  id: null,
+  ...Object.fromEntries(ITEM_KEYS.map((k) => [k, null])),
   type: transformationTypes,
-  // field_name_mapping
-  mapping: null,
-  // field_name_prefix / suffix
-  prefix: null,
-  suffix: null,
-  // add_condition / change_logsource
-  conditions: null,
-  category: null,
-  product: null,
-  service: null,
-  // replace_string
-  regex: null,
-  replacement: null,
-  // set_state
-  key: null,
-  val: null,
-  // value / query_expression placeholders
-  include: null,
-  expression: null,
-  // failure messages
-  message: null,
-  // condition blocks
-  rule_conditions: null,
-  rule_cond_expr: null,
-  detection_item_conditions: null,
-  field_name_conditions: null,
   field_name_cond_not: ["true", "false"],
-  template: ["true", "false"],
+  rule_cond_not: ["true", "false"],
+  detection_item_cond_not: ["true", "false"],
+  rule_cond_op: ["and", "or"],
+  detection_item_cond_op: ["and", "or"],
+  field_name_cond_op: ["and", "or"],
 };
-
-// Rule condition types
-export const ruleConditionTypes = [
-  "logsource",
-  "contains_detection_item",
-  "processing_item_applied",
-  "processing_state",
-  "is_sigma_rule",
-  "is_sigma_correlation_rule",
-  "rule_attribute",
-  "tag",
-];
-
-// Detection item condition types
-export const detectionItemConditionTypes = [
-  "match_string",
-  "is_null",
-  "processing_item_applied",
-  "processing_state",
-];
-
-// Field name condition types
-export const fieldNameConditionTypes = [
-  "include_fields",
-  "exclude_fields",
-  "processing_item_applied",
-  "processing_state",
-];
-
-// Finalizer types
-export const finalizerTypes = [
-  "concat",
-  "json",
-  "template",
-];
 
 // Define nested Sigma field structures
 export const logsourceFields: AttributeConfig = {

@@ -10,6 +10,7 @@ import {matchTags} from "prism-code-editor/match-tags"
 import {highlightBracketPairs} from "prism-code-editor/highlight-brackets"
 import {indentGuides} from "prism-code-editor/guides";
 import {createEditor} from "prism-code-editor";
+import {setSelection} from "prism-code-editor/utils";
 import {autoComplete, fuzzyFilter} from "prism-code-editor/autocomplete";
 
 // Import Sigma autocomplete (side-effect: registers completions for "yaml" language)
@@ -148,6 +149,19 @@ onMounted(() => {
 
     emit("ready", editor);
 });
+
+/** Put the cursor at the start of a (1-based) line and scroll it into view. */
+function goToLine(line: number) {
+    if (!editor) return;
+    const lines = editor.value.split("\n");
+    const target = Math.min(Math.max(line, 1), lines.length);
+    const offset = lines.slice(0, target - 1).reduce((sum, l) => sum + l.length + 1, 0);
+    editor.textarea?.focus();
+    setSelection(editor, offset, offset + lines[target - 1].length);
+    (editor.lines?.[target] as HTMLElement | undefined)?.scrollIntoView({ block: "center" });
+}
+
+defineExpose({ goToLine });
 
 onBeforeUnmount(() => {
     cleanups.forEach(cleanup => cleanup());

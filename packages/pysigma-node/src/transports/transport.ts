@@ -1,4 +1,4 @@
-import type { BackendDescriptionResult, ConversionParams, EngineStatus } from "../types";
+import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus } from "../types";
 
 /**
  * Abstraction over "where" the Pyodide engine runs. A transport may drive the
@@ -21,6 +21,8 @@ export interface SigmaTransport {
     ): Promise<{ success: boolean; pipelines: string[]; error?: string }>;
     /** Describe a target's backend: formats, correlation methods, options. */
     describeBackend(target: string): Promise<BackendDescriptionResult>;
+    /** Write a built-in pipeline out as editable YAML. */
+    exportPipeline(target: string, name: string): Promise<PipelineExportResult>;
     /** Release any resources held by the transport. */
     dispose(): void;
 }

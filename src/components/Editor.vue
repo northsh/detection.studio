@@ -6,6 +6,7 @@ import PrismEditor from "./PrismEditor.vue";
 import {ResizableHandle, ResizablePanel, ResizablePanelGroup,} from "@/components/ui/resizable";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import FileList from "./FileList.vue";
+import PipelineProblems from "./PipelineProblems.vue";
 import {ScrollArea, ScrollBar} from "@/components/ui/scroll-area";
 import {computed, type ComputedRef, ref} from "vue";
 import {useWorkspaceStore} from "@/stores/WorkspaceStore";
@@ -40,6 +41,13 @@ const isDesktop: ComputedRef<boolean> = breakpoints.greaterOrEqual('md')
 const autoSaveId = computed(() => isDesktop.value ? 'editor-desktop' : 'editor-mobile')
 
 const { isDark } = useAppColorMode();
+// Editor instances by file, so problems can move the cursor
+const editors = new Map<string, { goToLine: (line: number) => void }>();
+function bindEditor(fileId: string, el: unknown) {
+    if (el) editors.set(fileId, el as { goToLine: (line: number) => void });
+    else editors.delete(fileId);
+}
+
 const editorBg = computed(() => isDark.value ? '#0D1116' : '#f6f8fa');
 </script>
 
@@ -129,16 +137,22 @@ const editorBg = computed(() => isDark.value ? '#0D1116' : '#f6f8fa');
           :key="fileId"
           :style="{ maxHeight: editorMaxHeight, backgroundColor: editorBg }"
           :value="fileId"
-          as-child
-          class="mt-0! flex-1 min-h-0 overflow-auto"
+          class="mt-0! flex-1 min-h-0 flex flex-col"
         >
           <PrismEditor
+            :ref="(el) => bindEditor(fileId, el)"
             v-model="fs.files.find(f => f.id === fileId)!.content"
             :insert-spaces="true"
             :line-numbers="true"
-            class="text-xs md:text-sm h-full w-full"
+            :enable-autocompletion="true"
+            class="text-xs md:text-sm flex-1 min-h-0 w-full overflow-auto"
             language="yaml"
             @update:modelValue="(content) => fs.updateFile(fileId, content)"
+          />
+          <PipelineProblems
+            v-if="fs.files.find(f => f.id === fileId)?.type === 'pipeline'"
+            :content="fs.files.find(f => f.id === fileId)!.content"
+            @go-to-line="(line) => editors.get(fileId)?.goToLine(line)"
           />
         </TabsContent>
       </Tabs>

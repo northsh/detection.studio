@@ -620,9 +620,27 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         return sigmaConverter.value.getAvailablePipelines(target);
       }
 
+      // Copy a built-in pipeline into the workspace as an editable pipeline
+      // file, and stop using the built-in so the copy takes its place.
+      async function ejectPipeline(
+        name: string,
+      ): Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }> {
+        if (!sigmaConverter.value) {
+          return { success: false, error: "The converter is not ready yet" };
+        }
+        const result = await sigmaConverter.value.exportPipeline(selected_siem.value, name);
+        if (!result.success || !result.yaml) {
+          return { success: false, error: result.error ?? "Could not export the pipeline" };
+        }
+        const fileId = fs.value.addFile({ name: `${name}_pipeline`, content: result.yaml, type: "pipeline" });
+        selected_pipelines.value = selected_pipelines.value.filter((p) => p !== name);
+        return { success: true, fileId, skipped: result.skipped ?? [] };
+      }
+
       return {
         convert,
         getAvailablePipelines,
+        ejectPipeline,
         siem_query,
         siem_conversion_error,
         selected_siem,

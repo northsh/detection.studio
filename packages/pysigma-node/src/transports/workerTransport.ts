@@ -1,4 +1,4 @@
-import type { BackendDescriptionResult, ConversionParams, EngineStatus } from "../types";
+import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus } from "../types";
 import type { WorkerOutbound, WorkerRequest } from "./protocol";
 import type { SigmaTransport } from "./transport";
 
@@ -109,6 +109,10 @@ export class WorkerTransport implements SigmaTransport {
 
     describeBackend(target: string): Promise<BackendDescriptionResult> {
         return this.request({ type: "describe_backend", target });
+    }
+
+    exportPipeline(target: string, name: string): Promise<PipelineExportResult> {
+        return this.request({ type: "export_pipeline", target, name });
     }
 
     /** Ask the worker to install these targets' backends ahead of use. */
