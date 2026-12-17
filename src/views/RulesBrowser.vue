@@ -25,19 +25,43 @@
 
     <div class="px-1 pb-6 mt-1">
       <div class="mx-auto">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100vh-100px)]">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100dvh-100px)]">
           <client-only>
             <SigmaRuleList
               :initialRuleId="ruleId"
               class="h-full border rounded-lg overflow-hidden shadow-xs"
+              @rule-selected="onRuleSelected"
             />
-            <div class="md:col-span-2 h-full border rounded-lg overflow-hidden shadow-xs">
+            <!-- Desktop: list and details side by side -->
+            <div v-if="!isMobile" class="md:col-span-2 h-full border rounded-lg overflow-hidden shadow-xs">
               <SigmaRuleViewer class="h-full" />
             </div>
           </client-only>
         </div>
       </div>
     </div>
+
+    <!-- Mobile: the list gets the whole screen; details slide up over it -->
+    <client-only>
+      <Drawer v-if="isMobile" v-model:open="detailsOpen">
+        <DrawerContent class="h-[92dvh] data-[swipe-direction=down]:max-h-[92dvh]">
+          <div class="flex shrink-0 items-center justify-between gap-2 px-4 pt-2">
+            <DrawerTitle class="truncate text-sm font-medium text-muted-foreground">
+              {{ currentRule?.title ?? 'Rule details' }}
+            </DrawerTitle>
+            <DrawerClose as-child>
+              <Button size="icon-sm" variant="ghost" aria-label="Close rule details">
+                <X class="h-4 w-4" />
+              </Button>
+            </DrawerClose>
+          </div>
+          <DrawerDescription class="sr-only">
+            Details of the selected Sigma rule. Swipe down to return to the list.
+          </DrawerDescription>
+          <SigmaRuleViewer class="min-h-0 flex-1" />
+        </DrawerContent>
+      </Drawer>
+    </client-only>
   </div>
 </template>
 
@@ -47,7 +71,11 @@ import SigmaRuleViewer from '@/components/SigmaRuleViewer.vue';
 import {Separator} from "@/components/ui/separator";
 import {SidebarTrigger} from "@/components/ui/sidebar";
 import {Button} from "@/components/ui/button";
-import {Github} from "lucide-vue-next";
+import {Github, X} from "lucide-vue-next";
+import {Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle} from "@/components/ui/drawer";
+import {useMediaQuery} from "@vueuse/core";
+import {computed, ref} from "vue";
+import {useSigmaRulesStore} from "@/stores/SigmaBrowserStore";
 import {useHead} from "@unhead/vue";
 import ShareSigmaRuleButton from "@/components/ShareSigmaRuleButton.vue";
 
@@ -68,4 +96,17 @@ useHead({
 defineProps<{
     ruleId?: string | null
 }>();
+
+/**
+ * Below md the side-by-side split leaves each pane half a phone screen, so the
+ * rule list takes the whole page and a picked rule slides up in a drawer.
+ */
+const isMobile = useMediaQuery('(max-width: 767px)');
+const detailsOpen = ref(false);
+const sigmaRulesStore = useSigmaRulesStore();
+const currentRule = computed(() => sigmaRulesStore.currentRule);
+
+function onRuleSelected() {
+    if (isMobile.value) detailsOpen.value = true;
+}
 </script>

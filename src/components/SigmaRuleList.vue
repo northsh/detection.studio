@@ -117,6 +117,12 @@ const props = defineProps<{
     initialRuleId?: string | null
 }>();
 
+// Fired whenever a rule is chosen, by a tap or from the ?ruleId= link, so the
+// page can reveal the details (the mobile layout shows them in a drawer).
+const emit = defineEmits<{
+    'rule-selected': [rule: SigmaRule]
+}>();
+
 const router = useRouter();
 const route = useRoute();
 const sigmaRulesStore = useSigmaRulesStore();
@@ -232,6 +238,7 @@ function clearSearch() {
 // Select a rule to view details
 function selectRule(rule: SigmaRule) {
     sigmaRulesStore.setCurrentRule(rule);
+    emit('rule-selected', rule);
     router.replace({
         query: {
             ...route.query,
@@ -244,6 +251,7 @@ function selectRule(rule: SigmaRule) {
 async function selectRuleById(ruleId: string) {
     const rule = allRules.value.find(r => r.id === ruleId || r.path === ruleId);
     if (rule) {
+        emit('rule-selected', rule);
         await sigmaRulesStore.setCurrentRule(rule);
     }
 }
