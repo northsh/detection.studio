@@ -169,8 +169,10 @@ function exportFiles() {
 // Items are split into left (siem, pipeline) and right (github, share, export) for rendering,
 // but the composable treats them as a single flat list sorted by priority.
 type HeaderItem = { id: string; priority: number };
+// The SIEM picker is not an overflow item: it is the one control the page
+// can't work without, and the ⋮ menu has no entry for it, so it is pinned and
+// shrinks to fit instead (see the template).
 const headerItems: HeaderItem[] = [
-    { id: 'siem',     priority: 50 },
     { id: 'pipeline', priority: 20 },
     { id: 'github',   priority: 10 },
     { id: 'share',    priority: 40 },
@@ -188,7 +190,7 @@ const {
 // reservedWidth: 0 — containerRef sits on the flex-1 zone that IS the available space
 } = useOverflowItems(headerItems, { gap: 8, overflowButtonWidth: 32, reservedWidth: 0 });
 
-const leftIds  = new Set(['siem', 'pipeline']);
+const leftIds  = new Set(['pipeline']);
 const rightIds = new Set(['github', 'share', 'export']);
 const visibleLeft  = computed(() => visibleHeaderItems.value.filter(i => leftIds.has(i.id)));
 const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightIds.has(i.id)));
@@ -205,12 +207,16 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
         <SidebarTrigger class="shrink-0" />
         <Separator class="h-4! shrink-0" orientation="vertical" />
 
+        <!-- Always visible; narrows on small phones rather than disappearing -->
+        <div class="min-w-0 w-50 shrink">
+          <SIEMSelector fluid />
+        </div>
+
         <!-- Overflow zone — containerRef here gets the true available width -->
         <div ref="headerRowRef" class="flex-1 flex items-center gap-2 min-w-0 relative">
 
           <!-- Hidden measurement layer -->
           <div ref="headerMeasureRef" class="absolute invisible flex items-center gap-2 pointer-events-none" aria-hidden="true">
-            <div :ref="el => setHeaderItemRef('siem', el as HTMLElement | null)"><SIEMSelector /></div>
             <div :ref="el => setHeaderItemRef('pipeline', el as HTMLElement | null)"><PipelineSelector /></div>
             <div :ref="el => setHeaderItemRef('github', el as HTMLElement | null)">
               <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
@@ -221,8 +227,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
 
           <!-- Left group: selectors, start-aligned -->
           <template v-for="item in visibleLeft" :key="item.id">
-            <SIEMSelector v-if="item.id === 'siem'" />
-            <PipelineSelector v-else-if="item.id === 'pipeline'" />
+            <PipelineSelector v-if="item.id === 'pipeline'" />
           </template>
 
           <!-- Spacer -->

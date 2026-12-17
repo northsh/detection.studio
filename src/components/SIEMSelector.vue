@@ -46,6 +46,12 @@ const otherSiems = computed(() =>
     .sort((a, b) => a.name.localeCompare(b.name)),
 );
 
+// On touch screens, focusing the search box on open would pop the keyboard up
+// over the list; let people tap it when they want to search.
+function onOpenAutoFocus(event: Event) {
+  if (window.matchMedia('(pointer: coarse)').matches) event.preventDefault();
+}
+
 const noResults = computed(() => vendorGroups.value.length === 0 && otherSiems.value.length === 0);
 
 const updateSelectedSiem = (value: string) => {
@@ -94,14 +100,25 @@ const selectedSiem = computed(() => {
         />
       </Button>
     </PopoverTrigger>
-    <PopoverContent class="w-full p-1 rounded-xl" align="start">
+    <!--
+      Cap the panel at the space Reka measures between the trigger and the
+      viewport edge, so on phones it never runs off screen and its list scrolls
+      on its own (overscroll-contain keeps the swipe from moving the page).
+    -->
+    <PopoverContent
+      class="flex flex-col p-1 rounded-xl w-[min(calc(100vw-1rem),var(--reka-popover-content-available-width))] md:w-auto max-h-[var(--reka-popover-content-available-height)]"
+      align="start"
+      :collision-padding="8"
+      @open-auto-focus="onOpenAutoFocus"
+    >
       <Combobox
+        class="flex min-h-0 flex-1 flex-col"
         :model-value="sigma?.selected_siem"
         ignore-filter
         @update:model-value="updateSelectedSiem"
       >
         <!-- Header -->
-        <div class="flex flex-wrap items-center gap-2 m-0 pt-2 pb-0 px-3">
+        <div class="flex shrink-0 flex-wrap items-center gap-2 m-0 pt-2 pb-2 md:pb-0 px-3">
           <span class="text-sm font-medium">
             SIEMs <span class="opacity-30 px-1">/</span> Log Engines
           </span>
@@ -110,11 +127,11 @@ const selectedSiem = computed(() => {
             :display-value="() => query"
             placeholder="Search…"
             aria-label="Search SIEMs"
-            class="h-7 ml-auto w-full sm:w-48"
+            class="h-8 md:h-7 ml-auto w-full sm:w-48 text-base md:text-sm"
           />
         </div>
 
-        <div class="max-h-[min(70vh,32rem)] overflow-y-auto">
+        <div data-siem-list class="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y md:max-h-[32rem]">
         <div v-if="noResults" class="px-3 py-6 text-center text-sm text-muted-foreground">
           No SIEM matches “{{ query }}”
         </div>
