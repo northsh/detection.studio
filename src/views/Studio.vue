@@ -3,7 +3,7 @@ import {Separator} from "@/components/ui/separator";
 import {SidebarTrigger} from "@/components/ui/sidebar";
 import {Button} from "@/components/ui/button";
 import Editor from "@/components/Editor.vue";
-import {Github, MoreVertical, Share, Download, PlusIcon} from "lucide-vue-next";
+import {Github, MoreVertical, Share, Download, PlusIcon, ListChecks} from "lucide-vue-next";
 import {useWorkspaceStore} from "@/stores/WorkspaceStore.ts";
 import {computed} from "vue";
 import ShareButton from "@/components/ShareWorkspaceButton.vue";
@@ -32,6 +32,8 @@ import {
 } from '@/components/ui/sheet';
 import {useHead} from "@unhead/vue";
 import ExportButton from "@/components/ExportButton.vue";
+import BulkConvertDialog from "@/components/BulkConvertDialog.vue";
+import {exportWorkspace} from "@/lib/exportWorkspace";
 import SiemOutputQuery from "@/components/SiemOutputQuery.vue";
 import {
     Dialog,
@@ -148,12 +150,13 @@ function handleImport() {
     }
 }
 
-// Export functionality — delegated to ExportButton component
-const exportButtonRef = ref<InstanceType<typeof ExportButton> | null>(null);
+// Export: works from the header button and the overflow menu alike
 const fs = computed(() => workspaceStore.currentWorkspace?.fileStore());
+const bulkConvertOpen = ref(false);
+const hasRules = computed(() => fs.value?.files.some(f => f.type === 'sigma' || f.type === 'correlation') ?? false);
 
 function exportFiles() {
-    exportButtonRef.value?.exportFiles();
+    if (fs.value) exportWorkspace(fs.value.files, workspaceStore.currentWorkspace?.sigmaStore().selected_siem);
 }
 
 // Header overflow.
@@ -238,7 +241,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
               <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
             </a>
             <ShareButton v-else-if="item.id === 'share'" />
-            <ExportButton v-else-if="item.id === 'export'" ref="exportButtonRef" />
+            <ExportButton v-else-if="item.id === 'export'" @convert-all="bulkConvertOpen = true" />
           </template>
 
         </div><!-- end overflow zone -->
@@ -288,7 +291,16 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
               class="flex items-center gap-2 cursor-pointer"
             >
               <Download class="h-4 w-4" />
-              Export
+              Export workspace
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              v-if="overflowHeaderItems.some(i => i.id === 'export')"
+              @click="bulkConvertOpen = true"
+              :disabled="!hasRules"
+              class="flex items-center gap-2 cursor-pointer"
+            >
+              <ListChecks class="h-4 w-4" />
+              Convert all rules…
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -431,6 +443,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
         </div>
       </DialogContent>
     </Dialog>
+    <BulkConvertDialog v-model:open="bulkConvertOpen" />
   </div>
 </template>
 

@@ -536,6 +536,14 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         selected_pipelines.value = pipelines;
       }
 
+      // Every filter file, as one YAML stream
+      const filter_yaml = computed(() =>
+        (fs.value?.files ?? [])
+          .filter((f: FileItem) => f.type === "filter")
+          .map((f) => f.content)
+          .join("\n---\n"),
+      );
+
       // Async computed property for SIEM query
       const siem_query = computedAsync(async () => {
         // Skip in SSR/SSG environment
@@ -549,11 +557,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
         // Get pipeline and filter YAML content from files
         const pipelineYmls = pipeline_yamls.value;
-
-        const filterYml = fs.value?.files
-          .filter((f: FileItem) => f.type === "filter")
-          .map((f) => f.content)
-          .join("\n---\n");
+        const filterYml = filter_yaml.value;
 
         const query =
           (await convert(
@@ -608,6 +612,28 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         }
       }
 
+      // Convert any rule with the current target, format, pipelines, filters
+      // and backend options, without touching the editor's output or error.
+      // Used for bulk conversion.
+      async function convertWithCurrentSettings(rule: string): Promise<{ query?: string; error?: string }> {
+        if (!sigmaConverter.value) return { error: "The converter is not ready yet" };
+        try {
+          const result = await sigmaConverter.value.convert(
+            rule,
+            selected_siem.value,
+            selected_pipelines.value,
+            pipeline_yamls.value,
+            filter_yaml.value,
+            selected_format.value,
+            "",
+            selected_backend_options.value,
+          );
+          return result.error ? { error: result.error } : { query: result.query ?? "" };
+        } catch (e) {
+          return { error: e instanceof Error ? e.message : String(e) };
+        }
+      }
+
       // Fetch the pipelines available for a given target via the converter.
       // Exposed so UI components (e.g. PipelineSelector) can query pipelines
       // through the shared converter instance instead of a standalone helper.
@@ -641,6 +667,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         convert,
         getAvailablePipelines,
         ejectPipeline,
+        pipeline_files,
+        convertWithCurrentSettings,
         siem_query,
         siem_conversion_error,
         selected_siem,

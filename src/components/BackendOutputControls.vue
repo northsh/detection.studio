@@ -85,7 +85,7 @@ function resetOptions() {
         data-test-id="output-format"
         aria-label="Output format"
       >
-        <SelectValue placeholder="Format" />
+        <SelectValue placeholder="Format"><span class="font-mono">{{ format }}</span></SelectValue>
       </SelectTrigger>
       <SelectContent align="end" class="max-w-80">
         <SelectItem

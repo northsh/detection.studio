@@ -1,6 +1,7 @@
 import { type Ref, type WritableComputedRef } from "vue";
 import type { BackendDescription } from "@northsh/pysigma-node";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
+import type { FileItem } from "@/types/types";
 
 export interface SearchResult {
   matches: any[];
@@ -21,6 +22,9 @@ export interface SigmaStore {
     format?: string,
     backendOptions?: Record<string, unknown>,
   ) => Promise<string | undefined>;
+  /** Pipeline files in the workspace that apply to the selected SIEM. */
+  pipeline_files: Ref<FileItem[]>;
+  convertWithCurrentSettings: (rule: string) => Promise<{ query?: string; error?: string }>;
   ejectPipeline: (
     name: string,
   ) => Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }>;
