@@ -21,6 +21,9 @@ export default defineConfig({
             "src/templates/__tests__/**/*.test.ts",
             "src/composables/__tests__/**/*.test.ts",
         ],
+        // Slow suites that boot Pyodide and install backends from PyPI; run
+        // them on demand (e.g. `bun run test:pipelines`).
+        exclude: process.env.PIPELINE_INTEGRATION ? [] : ["**/*.integration.test.ts", "**/node_modules/**"],
         // Treat `.wasm` as a static asset — needed so `new URL('./foo.wasm',
         // import.meta.url)` resolves to a usable file:// URL under Vitest.
         server: {

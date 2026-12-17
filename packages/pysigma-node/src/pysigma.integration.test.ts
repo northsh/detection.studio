@@ -305,3 +305,88 @@ describe("integration: SigmaConverter (high-level facade)", () => {
         BOOT_TIMEOUT,
     );
 });
+
+describe("integration: custom pipelines", () => {
+    let engine: PyodideSigmaEngine;
+
+    const pipeline = (allowed: string[] | null, template: string) =>
+        [
+            "name: Test pipeline",
+            "priority: 100",
+            ...(allowed ? ["allowed_backends:", ...allowed.map((b) => `  - ${b}`)] : []),
+            "postprocessing:",
+            "  - type: simple_template",
+            `    template: "${template}"`,
+        ].join("\n");
+
+    beforeAll(async () => {
+        engine = new PyodideSigmaEngine();
+        await engine.init();
+    }, BOOT_TIMEOUT);
+
+    it(
+        "applies a pipeline whose allowed_backends lists the target",
+        async () => {
+            const result = await engine.convert({
+                rule: SIGMA_RULE,
+                target: "splunk",
+                pipelineYmls: [pipeline(["splunk"], "index=windows {query} | stats count by host")],
+            });
+            expect(result.error).toBeUndefined();
+            expect(result.result).toMatch(/^index=windows .*whoami.* \| stats count by host$/);
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it(
+        "skips a pipeline whose allowed_backends excludes the target",
+        async () => {
+            const result = await engine.convert({
+                rule: SIGMA_RULE,
+                target: "esql",
+                pipelineYmls: [
+                    pipeline(["splunk"], "{query} | stats count by host"),
+                    pipeline(null, "{query} | LIMIT 10"),
+                ],
+            });
+            expect(result.error).toBeUndefined();
+            expect(result.result).not.toContain("stats count");
+            expect(result.result).toMatch(/whoami.*\| LIMIT 10$/);
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it(
+        "matches allowed_backends against the target id as well as the plugin name",
+        async () => {
+            for (const allowed of ["opensearch", "opensearch_lucene"]) {
+                const result = await engine.convert({
+                    rule: SIGMA_RULE,
+                    target: "opensearch",
+                    pipelineYmls: [pipeline([allowed], "PREFIX {query}")],
+                });
+                expect(result.error).toBeUndefined();
+                expect(result.result).toMatch(/^PREFIX .*whoami/);
+            }
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    it.each([
+        ["kusto", "v1"],
+        ["openobserve", "legacy"],
+    ])(
+        "parses allowed_backends and runs postprocessing on %s (%s stack)",
+        async (target) => {
+            const result = await engine.convert({
+                rule: SIGMA_RULE,
+                target,
+                pipelineYmls: [pipeline([target], "PREFIX {query}"), pipeline(["splunk"], "{query} SPLUNK ONLY")],
+            });
+            expect(result.error).toBeUndefined();
+            expect(result.result).toMatch(/^PREFIX .*whoami/);
+            expect(result.result).not.toContain("SPLUNK ONLY");
+        },
+        CONVERT_TIMEOUT,
+    );
+});

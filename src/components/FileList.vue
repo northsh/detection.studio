@@ -22,6 +22,8 @@ import valueCountCorrelationTemplate from "@/templates/CorrelationRules/ValueCou
 import temporalCorrelationTemplate from "@/templates/CorrelationRules/TemporalTemplate";
 import sigmaFilterTemplate from "@/templates/SigmaFilterTemplate";
 import sigmaPipelineTemplate from "@/templates/SigmaPipelineTemplate";
+import {examplesFor} from "@/templates/pipelines/catalog";
+import {supportedSiems} from "@/types/SIEMs";
 import {computed} from "vue";
 import {ScrollArea} from "@/components/ui/scroll-area";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,} from "@/components/ui/tooltip";
@@ -69,6 +71,34 @@ const newFile = (rule_type: FileType, template: string = '') => {
         name: `new_${rule_type}_rule`,
         content: (templates[resolvedTemplate] ?? templates[rule_type] ?? templates['sigma'])() as string,
         type: rule_type,
+    });
+};
+
+/**
+ * Pipeline examples for the selected SIEM, plus the generic ones.
+ */
+const selectedSiem = computed(() => sigma.value?.selected_siem as string | undefined);
+const selectedSiemName = computed(
+    () => supportedSiems.find((s) => s.id === selectedSiem.value)?.name ?? selectedSiem.value,
+);
+const pipelineExamples = computed(() => examplesFor(selectedSiem.value));
+
+const newPipeline = (exampleId: string) => {
+    const siem = selectedSiem.value || "splunk";
+    const example = [...pipelineExamples.value.specific, ...pipelineExamples.value.generic].find(
+        (e) => e.id === exampleId,
+    );
+    // "splunk-stats" → "splunk_stats_pipeline", "sql-table" on ClickHouse →
+    // "clickhouse_table_pipeline", "rename-fields" → "rename_fields_pipeline".
+    const base = example?.siems ? `${siem}-${exampleId.replace(/^[^-]+-/, "")}` : exampleId;
+    fs.value.addFile({
+        name: `${base.replace(/-/g, "_")}_pipeline`,
+        content: sigmaPipelineTemplate(
+            fs.value.getFile(sigma.value.active_sigma_rule_file_id),
+            siem,
+            exampleId,
+        ),
+        type: "pipeline",
     });
 };
 
@@ -185,7 +215,43 @@ const groupedFiles = computed(function () {
               </DropdownMenuSub>
               <DropdownMenuSeparator />
               <DropdownMenuItem @click="newFile('filter')">Sigma Filter</DropdownMenuItem>
-              <DropdownMenuItem @click="newFile('pipeline')">Sigma Pipeline</DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger data-test-id="new-pipeline">Sigma Pipeline</DropdownMenuSubTrigger>
+                <DropdownMenuPortal>
+                  <DropdownMenuSubContent
+                    class="w-72 max-w-[calc(100vw-1rem)] max-h-[min(32rem,var(--reka-dropdown-menu-content-available-height))] overflow-y-auto"
+                    data-test-id="pipeline-examples"
+                  >
+                    <template v-if="pipelineExamples.specific.length">
+                      <DropdownMenuLabel class="text-xs text-muted-foreground">
+                        For {{ selectedSiemName }}
+                      </DropdownMenuLabel>
+                      <DropdownMenuItem
+                        v-for="example in pipelineExamples.specific"
+                        :key="example.id"
+                        :data-example="example.id"
+                        class="flex flex-col items-start gap-1"
+                        @click="newPipeline(example.id)"
+                      >
+                        {{ example.title }}
+                        <p class="text-muted-foreground">{{ example.description }}</p>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </template>
+                    <DropdownMenuLabel class="text-xs text-muted-foreground">Any SIEM</DropdownMenuLabel>
+                    <DropdownMenuItem
+                      v-for="example in pipelineExamples.generic"
+                      :key="example.id"
+                      :data-example="example.id"
+                      class="flex flex-col items-start gap-1"
+                      @click="newPipeline(example.id)"
+                    >
+                      {{ example.title }}
+                      <p class="text-muted-foreground">{{ example.description }}</p>
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuPortal>
+              </DropdownMenuSub>
             </DropdownMenuContent>
           </DropdownMenu>
 

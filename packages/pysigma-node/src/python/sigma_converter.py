@@ -64,6 +64,33 @@ def get_available_pipelines(backend: str = ""):
         return []
 
 
+def pipeline_allows_target(
+    pipeline_yml: str, target: str, target_id: Optional[str] = None
+) -> bool:
+    """Whether a custom pipeline applies to *target*.
+
+    pySigma parses a pipeline's ``allowed_backends`` but does not enforce it for
+    pipelines handed to a backend directly. A pipeline written for one backend
+    (a Splunk ``| stats`` postprocessing step, say) would otherwise corrupt the
+    query of every other backend. Pipelines without the key, and ones that do
+    not parse, always apply; the latter so conversion reports the parse error.
+    *target_id* is the converter's own id for the target when it differs from
+    the backend's plugin name (``opensearch`` vs ``opensearch_lucene``).
+    """
+    try:
+        definition = yaml.safe_load(pipeline_yml)
+    except yaml.YAMLError:
+        return True
+    if not isinstance(definition, dict):
+        return True
+    allowed = definition.get("allowed_backends")
+    if not allowed:
+        return True
+    if isinstance(allowed, str):
+        allowed = [allowed]
+    return target in allowed or (target_id is not None and target_id in allowed)
+
+
 def convert_rule(
     rule_yaml: str,
     target: str,
@@ -74,6 +101,7 @@ def convert_rule(
     correlation_method: Optional[str] = None,
     backend_options: Optional[Dict[str, Any]] = None,
     skip_unsupported: bool = False,
+    target_id: Optional[str] = None,
 ) -> Union[str, List[str], List[Dict], Dict, bytes]:
     """Convert a Sigma rule to the target format with optional pipelines.
 
@@ -87,6 +115,8 @@ def convert_rule(
         correlation_method: Optional correlation method.
         backend_options: Optional backend-specific options.
         skip_unsupported: Collect (rather than raise) unsupported-rule errors.
+        target_id: The caller's id for the target, also matched against a
+            custom pipeline's ``allowed_backends``.
 
     Returns:
         The converted rule in the backend's output format.
@@ -120,7 +150,9 @@ def convert_rule(
     if pipeline_ymls:
         try:
             for pipeline_yml in pipeline_ymls:
-                if not pipeline_yml:
+                if not pipeline_yml or not pipeline_allows_target(
+                    pipeline_yml, target, target_id
+                ):
                     continue
                 custom_pipeline = ProcessingPipeline.from_yaml(pipeline_yml)
                 if processing_pipeline is None:

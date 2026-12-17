@@ -9,6 +9,7 @@ import type { ValidationMetadata } from "@/stores/CreateDataStore";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
 import { SigmaConverter } from "@northsh/pysigma-node";
+import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { SIGMA_TARGETS } from "@/types/SIEMs";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 
@@ -87,13 +88,15 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         return ds?.current_data_frame ?? null;
       });
 
-      // Collect pipeline YAML content from the file store for rsigma evaluation
+      // Pipeline files that apply to the selected SIEM (see pipelineAppliesTo),
+      // used for both rsigma evaluation and conversion.
       const pipeline_yamls = computed(() => {
         return (
           fs.value?.files
             .filter((f: FileItem) => f.type === "pipeline")
             .map((f: FileItem) => f.content)
-            .filter((c: string) => c && c.trim().length > 0) || []
+            .filter((c: string) => c && c.trim().length > 0)
+            .filter((c: string) => pipelineAppliesTo(c, selected_siem.value)) || []
         );
       });
 
@@ -471,9 +474,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         }
 
         // Get pipeline and filter YAML content from files
-        const pipelineYmls =
-          fs.value?.files.filter((f: FileItem) => f.type === "pipeline").map((f) => f.content) ||
-          [];
+        const pipelineYmls = pipeline_yamls.value;
 
         const filterYml = fs.value?.files
           .filter((f: FileItem) => f.type === "filter")

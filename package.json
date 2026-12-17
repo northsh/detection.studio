@@ -16,6 +16,7 @@
     "test:ui": "playwright test --ui",
     "test:headed": "playwright test --headed",
     "test:unit": "vitest run",
+    "test:pipelines": "PIPELINE_INTEGRATION=1 vitest run src/templates/__tests__/pipelineExamples.integration.test.ts",
     "test:wasm": "cd rsigma-wasm && cargo test",
     "build:wasm": "cd rsigma-wasm && wasm-pack build --target web --release --out-dir ../src/lib/rsigma-wasm/pkg",
     "lint": "oxlint",

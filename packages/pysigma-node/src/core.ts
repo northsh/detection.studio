@@ -376,6 +376,7 @@ export class PyodideSigmaEngine {
             const pythonParams = {
                 rule,
                 target: this.targets.get(target)?.plugin ?? target,
+                target_id: target,
                 pipeline_names: pipelines || [],
                 pipeline_ymls: pipelineYmls || [],
                 filter_yml: filterYml || null,
@@ -395,7 +396,8 @@ export class PyodideSigmaEngine {
                     pipeline_ymls=pipeline_ymls,
                     filter_yml=filter_yml,
                     correlation_method=correlation_method,
-                    backend_options=backend_options
+                    backend_options=backend_options,
+                    target_id=target_id
                 )`,
                 { globals: this.sigmaNamespace },
             );

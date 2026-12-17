@@ -52,41 +52,55 @@ describe("sigmaPipelineTemplate", () => {
     const out = sigmaPipelineTemplate(file(RULE), "splunk");
     const pipeline = yaml.load(out) as any;
 
-    expect(pipeline.name).toBe("Example Sigma Pipeline Config");
-    expect(pipeline.priority).toBe(100);
-    expect(pipeline.transformations.map((t: any) => t.type)).toEqual([
-      "add_condition",
-      "field_name_mapping",
-    ]);
-    expect(pipeline.transformations[0].rule_conditions[0]).toEqual({
+    expect(pipeline.name).toBe("Splunk index & sourcetype");
+    expect(pipeline.allowed_backends).toEqual(["splunk"]);
+    expect(pipeline.postprocessing[0].rule_conditions[0]).toEqual({
       type: "logsource",
       product: "windows",
       category: "process_creation",
     });
+    expect(out).not.toContain("must not leak");
   });
 
   it.each([
-    ["esql", "set_state"],
-    ["loki", "set_custom_log_source"],
-  ])("adds the %s-specific transformation", (kind, type) => {
+    ["esql", "transformations", "set_state"],
+    ["loki", "transformations", "set_custom_attribute"],
+    ["sqlite", "transformations", "set_state"],
+    ["kusto", "transformations", "field_name_mapping"],
+  ])("defaults to the first %s example", (kind, section, type) => {
     const pipeline = yaml.load(sigmaPipelineTemplate(file(RULE), kind)) as any;
-    expect(pipeline.transformations[0].type).toBe(type);
+    expect(pipeline[section][0].type).toBe(type);
+    expect(pipeline.allowed_backends).toContain(kind);
+  });
+
+  it("falls back to generic field renaming for a SIEM without examples", () => {
+    const pipeline = yaml.load(sigmaPipelineTemplate(file(RULE), "datadog")) as any;
+    expect(pipeline.allowed_backends).toBeUndefined();
+    expect(pipeline.transformations[0]).toMatchObject({
+      type: "field_name_mapping",
+      mapping: { Image: "image" },
+    });
+  });
+
+  it("builds the requested example", () => {
+    const pipeline = yaml.load(sigmaPipelineTemplate(file(RULE), "splunk", "splunk-stats")) as any;
+    expect(pipeline.postprocessing[0].template).toMatch(/^\{query\}\n\| stats count/);
   });
 
   it("falls back to the workspace's selected SIEM when no kind is given", () => {
     const pipeline = yaml.load(sigmaPipelineTemplate(file(RULE))) as any;
-    expect(pipeline.transformations[0].type).toBe("set_custom_log_source");
+    expect(pipeline.allowed_backends).toEqual(["loki"]);
   });
 
   // Regression: DETECTION-STUDIO-4Y. An unparsable rule crashed the menu.
   it("does not throw when the open rule is not valid YAML", () => {
-    const out = sigmaPipelineTemplate(file(DUPLICATE_KEY_RULE), "splunk");
-    const pipeline = yaml.load(out) as any;
-    expect(pipeline.transformations[0].rule_conditions[0]).toEqual({ type: "logsource" });
+    const pipeline = yaml.load(sigmaPipelineTemplate(file(DUPLICATE_KEY_RULE), "splunk")) as any;
+    expect(pipeline.name).toBe("Splunk index & sourcetype");
   });
 
-  it("returns an empty string when there is no open rule", () => {
-    expect(sigmaPipelineTemplate(undefined as unknown as FileItem, "splunk")).toBe("");
+  it("still produces a pipeline when there is no open rule", () => {
+    const pipeline = yaml.load(sigmaPipelineTemplate(undefined, "splunk", "rename-fields")) as any;
+    expect(pipeline.transformations[0].mapping).toEqual({ Image: "image", CommandLine: "command_line" });
   });
 });
 

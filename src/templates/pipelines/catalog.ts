@@ -1,0 +1,768 @@
+/**
+ * Example processing pipelines offered by "New → Sigma Pipeline".
+ *
+ * Each example is generated from the rule that is open when it is created: it
+ * scopes itself to that rule's log source and maps the fields that rule uses,
+ * so the result changes the converted query straight away.
+ *
+ * Examples without `siems` are generic and offered for every SIEM. Examples
+ * with `siems` only make sense for those backends; the pipelines they produce
+ * carry `allowed_backends`, so they stop applying when another SIEM is picked
+ * instead of corrupting its query.
+ *
+ * Everything here must stay valid for both engines a pipeline file is handed
+ * to: pySigma (conversion, all stacks) and rsigma (sample-data evaluation).
+ * rsigma rejects unknown transformation types and unknown keys on a
+ * transformation, but ignores top-level keys it does not know, such as
+ * `postprocessing` and `allowed_backends`.
+ */
+import * as yaml from "js-yaml";
+import { DEFAULT_SIGMA_TARGETS } from "@northsh/pysigma-node/targets";
+import { parseFirstYamlDocument } from "@/templates/template_utils";
+import {
+  DEFENDER_FIELDS,
+  DEFENDER_TABLES,
+  ECS_FIELDS,
+  SPLUNK_CIM_FIELDS,
+  SYSMON_EVENT_IDS,
+  snakeCase,
+} from "@/templates/pipelines/fieldMaps";
+
+export interface RuleContext {
+  title: string;
+  logsource: { category?: string; product?: string; service?: string };
+  /** Field names used in the rule's detection, without modifiers, in order of use. */
+  fields: string[];
+  /**
+   * Fields that make up a whole detection map on their own. Dropping one would
+   * leave an empty selection, which rsigma rejects.
+   */
+  standalone: string[];
+}
+
+export interface PipelineDocument {
+  name: string;
+  priority: number;
+  allowed_backends?: string[];
+  vars?: Record<string, unknown>;
+  transformations?: Record<string, unknown>[];
+  postprocessing?: Record<string, unknown>[];
+}
+
+export interface PipelineExample {
+  id: string;
+  title: string;
+  description: string;
+  /** SIEM ids this example is written for. Omit for a generic example. */
+  siems?: readonly string[];
+  /** Uses a transformation the legacy pySigma 0.11 stack lacks. */
+  modernOnly?: boolean;
+  build(ctx: RuleContext, siem: string): PipelineDocument;
+}
+
+export const DOCS_URL = "https://sigmahq-pysigma.readthedocs.io/en/latest/Processing_Pipelines.html";
+
+const DEFAULT_CONTEXT: RuleContext = {
+  title: "Example rule",
+  logsource: { category: "process_creation", product: "windows" },
+  fields: ["Image", "CommandLine"],
+  standalone: [],
+};
+
+const IGNORED_DETECTION_KEYS = new Set(["condition", "timeframe"]);
+
+function collectFields(value: unknown, out: string[], standalone: string[]) {
+  if (Array.isArray(value)) {
+    value.forEach((v) => collectFields(v, out, standalone));
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  const keys = Object.keys(value);
+  for (const key of keys) {
+    const field = key.split("|")[0].trim();
+    if (field && !out.includes(field)) out.push(field);
+    if (field && keys.length === 1 && !standalone.includes(field)) standalone.push(field);
+  }
+}
+
+/** Read what the examples need from a (possibly half-edited) rule. */
+export function ruleContext(content?: string | null): RuleContext {
+  const rule = content ? parseFirstYamlDocument(content) : {};
+  const ls = rule.logsource && typeof rule.logsource === "object" ? rule.logsource : {};
+  const logsource: RuleContext["logsource"] = {};
+  for (const key of ["category", "product", "service"] as const) {
+    if (typeof ls[key] === "string" && ls[key]) logsource[key] = ls[key];
+  }
+
+  const fields: string[] = [];
+  const standalone: string[] = [];
+  const detection = rule.detection && typeof rule.detection === "object" ? rule.detection : {};
+  for (const [name, item] of Object.entries(detection)) {
+    if (!IGNORED_DETECTION_KEYS.has(name)) collectFields(item, fields, standalone);
+  }
+
+  if (!Object.keys(logsource).length && !fields.length) return DEFAULT_CONTEXT;
+
+  return {
+    title: typeof rule.title === "string" && rule.title ? rule.title : DEFAULT_CONTEXT.title,
+    logsource,
+    fields: fields.length ? fields : DEFAULT_CONTEXT.fields,
+    standalone,
+  };
+}
+
+// ── helpers ──────────────────────────────────────────────────────────────
+
+/** Restrict an item to rules with the open rule's log source. */
+function scope(ctx: RuleContext): { rule_conditions?: Record<string, string>[] } {
+  if (!Object.keys(ctx.logsource).length) return {};
+  return { rule_conditions: [{ type: "logsource", ...ctx.logsource }] };
+}
+
+/** Map the rule's fields through `table`, falling back to the first entries for unmapped rules. */
+function mapRuleFields(ctx: RuleContext, table: Record<string, string>): Record<string, string> {
+  const mapping: Record<string, string> = {};
+  for (const field of ctx.fields) {
+    if (table[field] && table[field] !== field) mapping[field] = table[field];
+  }
+  if (Object.keys(mapping).length) return mapping;
+  for (const field of DEFAULT_CONTEXT.fields) mapping[field] = table[field];
+  return mapping;
+}
+
+/** Up to `n` of the rule's fields, run through an optional mapping. */
+function ruleFields(ctx: RuleContext, n = 3, table: Record<string, string> = {}): string[] {
+  // EventID only says which event it is, so it makes a poor column or group-by.
+  const fields = ctx.fields.filter((f) => f !== "EventID");
+  return [...new Set((fields.length ? fields : ctx.fields).map((f) => table[f] ?? f))].slice(0, n);
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+
+function tableName(ctx: RuleContext): string {
+  return slug([ctx.logsource.product, ctx.logsource.service ?? ctx.logsource.category].filter(Boolean).join("_")) || "events";
+}
+
+// Fields commonly absent from a SIEM's copy of the data.
+const OFTEN_MISSING = ["OriginalFileName", "Hashes", "IntegrityLevel", "Company", "Product", "Description"];
+
+// Fields holding Windows paths.
+const PATH_FIELDS = ["Image", "ParentImage", "TargetFilename", "ImageLoaded", "CurrentDirectory", "Device"];
+
+const ELASTIC = ["esql", "eql", "lucene", "opensearch"] as const;
+const SQL = ["sqlite", "athena", "clickhouse"] as const;
+
+// ── catalogue ────────────────────────────────────────────────────────────
+
+export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
+  // Generic ---------------------------------------------------------------
+  {
+    id: "rename-fields",
+    title: "Rename fields",
+    description: "Map the rule's field names onto your own schema",
+    build: (ctx) => ({
+      name: "Rename fields",
+      priority: 100,
+      transformations: [
+        {
+          id: "rename_fields",
+          type: "field_name_mapping",
+          mapping: Object.fromEntries(ctx.fields.map((f) => [f, snakeCase(f)])),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "prefix-fields",
+    title: "Prefix fields",
+    description: "Nest every field under a common path, e.g. winlog.event_data.",
+    build: (ctx) => ({
+      name: "Prefix fields",
+      priority: 100,
+      transformations: [
+        {
+          id: "prefix_fields",
+          type: "field_name_prefix",
+          prefix: "winlog.event_data.",
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "sysmon-logsource",
+    title: "Sysmon log source",
+    description: "Turn a generic category into Sysmon events with an EventID filter",
+    build: (ctx) => {
+      const category =
+        ctx.logsource.category && SYSMON_EVENT_IDS[ctx.logsource.category] !== undefined
+          ? ctx.logsource.category
+          : "process_creation";
+      return {
+        name: "Sysmon log source",
+        priority: 10,
+        transformations: [
+          {
+            id: "sysmon_event_id",
+            type: "add_condition",
+            conditions: { EventID: SYSMON_EVENT_IDS[category] },
+            rule_conditions: [{ type: "logsource", category, product: "windows" }],
+          },
+          {
+            id: "sysmon_logsource",
+            type: "change_logsource",
+            product: "windows",
+            service: "sysmon",
+            rule_conditions: [{ type: "logsource", category, product: "windows" }],
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: "exclude-hosts",
+    title: "Exclude noisy hosts",
+    description: "Append a negated condition so known hosts never match",
+    build: (ctx) => ({
+      name: "Exclude noisy hosts",
+      priority: 100,
+      transformations: [
+        {
+          id: "exclude_build_servers",
+          type: "add_condition",
+          negated: true,
+          conditions: { Computer: ["BUILD-01", "BUILD-02", "JUMPHOST"] },
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "any-drive",
+    title: "Match any drive letter",
+    description: "Rewrite C:\\ paths so they match on every drive",
+    build: (ctx) => ({
+      name: "Match any drive letter",
+      priority: 100,
+      transformations: [
+        {
+          id: "any_drive_letter",
+          type: "replace_string",
+          regex: "^[A-Za-z]:",
+          replacement: "*",
+          interpret_special: true,
+          field_name_conditions: [{ type: "include_fields", fields: PATH_FIELDS }],
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "lowercase-values",
+    title: "Lowercase values",
+    description: "Lowercase every value for case-sensitive backends",
+    modernOnly: true,
+    build: (ctx) => ({
+      name: "Lowercase values",
+      priority: 100,
+      transformations: [{ id: "lowercase_values", type: "case", method: "lower", ...scope(ctx) }],
+    }),
+  },
+  {
+    id: "placeholders",
+    title: "Placeholders",
+    description: "Fill %placeholders% used with the |expand modifier",
+    build: () => ({
+      name: "Placeholders",
+      priority: 100,
+      vars: {
+        admin_users: ["svc_backup", "svc_deploy"],
+        domain_controllers: ["DC-01", "DC-02"],
+      },
+      transformations: [{ id: "expand_placeholders", type: "value_placeholders" }],
+    }),
+  },
+  {
+    id: "unsupported-fields",
+    title: "Drop or reject fields",
+    description: "Drop fields you don't collect, or fail rules that need them",
+    build: (ctx) => {
+      // Prefer a field the rule uses so the drop shows in the query, but never
+      // one that is a selection on its own; reject fields the rule doesn't use
+      // so the example converts until the rule starts relying on them.
+      const droppable = OFTEN_MISSING.filter((f) => !ctx.standalone.includes(f));
+      const drop = droppable.find((f) => ctx.fields.includes(f)) ?? droppable[0];
+      const reject = OFTEN_MISSING.filter((f) => f !== drop && !ctx.fields.includes(f)).slice(0, 2);
+      return {
+        name: "Drop or reject fields",
+        priority: 100,
+        transformations: [
+          {
+            id: "drop_uncollected_field",
+            type: "drop_detection_item",
+            field_name_conditions: [{ type: "include_fields", fields: [drop] }],
+            ...scope(ctx),
+          },
+          {
+            id: "reject_unavailable_fields",
+            type: "detection_item_failure",
+            message: `This SIEM does not have ${reject.join(" or ")}.`,
+            field_name_conditions: [{ type: "include_fields", fields: reject }],
+          },
+        ],
+      };
+    },
+  },
+
+  // Splunk ----------------------------------------------------------------
+  {
+    id: "splunk-index",
+    title: "Index & sourcetype",
+    description: "Prefix the search with index= and sourcetype=",
+    siems: ["splunk"],
+    build: (ctx) => {
+      const windows = ctx.logsource.product === "windows";
+      const prefix = windows
+        ? 'index=windows sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"'
+        : `index=${slug(ctx.logsource.product ?? "main") || "main"} sourcetype=${tableName(ctx)}`;
+      return {
+        name: "Splunk index & sourcetype",
+        priority: 100,
+        postprocessing: [
+          { id: "splunk_index", type: "simple_template", template: `${prefix} {query}`, ...scope(ctx) },
+        ],
+      };
+    },
+  },
+  {
+    id: "splunk-cim",
+    title: "CIM field names",
+    description: "Rename fields to the Splunk Common Information Model",
+    siems: ["splunk"],
+    build: (ctx) => ({
+      name: "Splunk CIM field names",
+      priority: 100,
+      transformations: [
+        {
+          id: "splunk_cim_fields",
+          type: "field_name_mapping",
+          mapping: mapRuleFields(ctx, SPLUNK_CIM_FIELDS),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "splunk-stats",
+    title: "Stats by host",
+    description: "Roll matches up with | stats count, first and last seen",
+    siems: ["splunk"],
+    build: (ctx) => ({
+      name: "Splunk stats",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "splunk_stats",
+          type: "simple_template",
+          template: [
+            "{query}",
+            `| stats count min(_time) as first_seen max(_time) as last_seen values(${ruleFields(ctx, 1)[0]}) as ${snakeCase(ruleFields(ctx, 1)[0])} by host`,
+            "| convert ctime(first_seen) ctime(last_seen)",
+          ].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "splunk-eval-table",
+    title: "Eval & table",
+    description: "Tag results with | eval and pick columns with | table",
+    siems: ["splunk"],
+    build: (ctx) => ({
+      name: "Splunk eval & table",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "splunk_eval_table",
+          type: "simple_template",
+          template: [
+            "{query}",
+            '| eval sigma_rule="{rule.title}", sigma_level="{rule.level}"',
+            `| table _time host ${ruleFields(ctx, 4).join(" ")} sigma_rule sigma_level`,
+          ].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "splunk-lookup",
+    title: "Allowlist lookup",
+    description: "Drop known-good results with a | lookup against a CSV",
+    siems: ["splunk"],
+    build: (ctx) => {
+      const field = ruleFields(ctx, 1)[0];
+      return {
+        name: "Splunk allowlist lookup",
+        priority: 100,
+        postprocessing: [
+          {
+            id: "splunk_allowlist",
+            type: "simple_template",
+            template: [
+              "{query}",
+              `| lookup sigma_allowlist.csv ${field} OUTPUT allowed`,
+              "| where isnull(allowed)",
+            ].join("\n"),
+            ...scope(ctx),
+          },
+        ],
+      };
+    },
+  },
+
+  // Elastic ---------------------------------------------------------------
+  {
+    id: "elastic-index",
+    title: "Index pattern",
+    description: "Query a data stream instead of FROM *",
+    siems: ["esql"],
+    build: (ctx) => ({
+      name: "ES|QL index pattern",
+      priority: 100,
+      transformations: [
+        {
+          id: "elastic_index",
+          type: "set_state",
+          key: "index",
+          val: ctx.logsource.product === "windows" ? "logs-windows.sysmon_operational-*" : `logs-${tableName(ctx)}-*`,
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "elastic-ecs",
+    title: "ECS field names",
+    description: "Rename fields to the Elastic Common Schema",
+    siems: ELASTIC,
+    build: (ctx) => ({
+      name: "ECS field names",
+      priority: 100,
+      transformations: [
+        { id: "ecs_fields", type: "field_name_mapping", mapping: mapRuleFields(ctx, ECS_FIELDS), ...scope(ctx) },
+      ],
+    }),
+  },
+  {
+    id: "esql-stats",
+    title: "STATS by host",
+    description: "Aggregate matches with STATS … BY host.name",
+    siems: ["esql"],
+    build: (ctx) => ({
+      name: "ES|QL stats",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "esql_stats",
+          type: "simple_template",
+          template: [
+            "{query}",
+            "| STATS events = COUNT(*), first_seen = MIN(@timestamp), last_seen = MAX(@timestamp) BY host.name",
+            "| SORT events DESC",
+          ].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "esql-keep",
+    title: "KEEP columns",
+    description: "Return only the columns you need, newest first",
+    siems: ["esql"],
+    build: (ctx) => ({
+      name: "ES|QL keep columns",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "esql_keep",
+          type: "simple_template",
+          template: [
+            "{query}",
+            `| KEEP @timestamp, host.name, ${ruleFields(ctx, 4).join(", ")}`,
+            "| SORT @timestamp DESC",
+            "| LIMIT 100",
+          ].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "lucene-keyword",
+    title: "Keyword sub-fields",
+    description: "Suffix fields with .keyword for exact, case-sensitive matches",
+    siems: ["lucene", "opensearch"],
+    build: (ctx) => ({
+      name: "Keyword sub-fields",
+      priority: 100,
+      transformations: [
+        {
+          id: "keyword_suffix",
+          type: "field_name_suffix",
+          suffix: ".keyword",
+          field_name_conditions: [{ type: "include_fields", fields: ruleFields(ctx, 10) }],
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+
+  // Loki ------------------------------------------------------------------
+  {
+    id: "loki-stream",
+    title: "Stream selector & parser",
+    description: "Choose the log stream and LogQL parser per log source",
+    siems: ["loki"],
+    build: (ctx) => ({
+      name: "Loki stream selector",
+      priority: 100,
+      transformations: [
+        {
+          id: "loki_stream",
+          type: "set_custom_attribute",
+          attribute: "logsource_loki_selection",
+          value: `{job="${tableName(ctx)}", env="prod"}`,
+          ...scope(ctx),
+        },
+        {
+          id: "loki_parser",
+          type: "set_custom_attribute",
+          attribute: "loki_parser",
+          value: "json",
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "loki-metric",
+    title: "Count over time",
+    description: "Turn the log query into a metric query for alerting",
+    siems: ["loki"],
+    build: (ctx) => ({
+      name: "Loki count over time",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "loki_count_over_time",
+          type: "simple_template",
+          template: "sum by (host) (count_over_time({query} [5m])) > 0",
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+
+  // SQL -------------------------------------------------------------------
+  {
+    id: "sql-table",
+    title: "Table name",
+    description: "Query your own table instead of the backend default",
+    siems: SQL,
+    build: (ctx, siem) => ({
+      name: "Table name",
+      priority: 100,
+      transformations: [
+        {
+          id: "table_name",
+          type: "set_state",
+          key: siem === "athena" ? "table_name" : "table",
+          val: siem === "athena" ? `security_lake.${tableName(ctx)}` : tableName(ctx),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "sql-columns",
+    title: "Columns, order & limit",
+    description: "Select specific columns, newest first, capped at 100 rows",
+    siems: SQL,
+    build: (ctx) => ({
+      name: "Columns, order & limit",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "select_columns",
+          type: "replace",
+          pattern: "^SELECT \\*",
+          replacement: `SELECT timestamp, ${ruleFields(ctx, 4).join(", ")}`,
+          ...scope(ctx),
+        },
+        {
+          id: "order_and_limit",
+          type: "embed",
+          prefix: "",
+          suffix: " ORDER BY timestamp DESC LIMIT 100",
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+
+  // Kusto -----------------------------------------------------------------
+  {
+    id: "kusto-defender",
+    title: "Defender XDR table & fields",
+    description: "Pick the advanced hunting table and rename fields to match",
+    siems: ["kusto"],
+    build: (ctx) => ({
+      name: "Defender XDR table & fields",
+      priority: 100,
+      transformations: [
+        {
+          id: "defender_fields",
+          type: "field_name_mapping",
+          mapping: mapRuleFields(ctx, DEFENDER_FIELDS),
+          ...scope(ctx),
+        },
+      ],
+      postprocessing: [
+        {
+          id: "defender_table",
+          type: "simple_template",
+          template: `${DEFENDER_TABLES[ctx.logsource.category ?? ""] ?? "DeviceEvents"}\n| where {query}`,
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "kusto-custom-log",
+    title: "Custom log table (_s suffix)",
+    description: "Query a Sentinel custom log, whose fields end in _s",
+    siems: ["kusto"],
+    build: (ctx) => ({
+      name: "Sentinel custom log",
+      priority: 100,
+      transformations: [{ id: "custom_log_suffix", type: "field_name_suffix", suffix: "_s", ...scope(ctx) }],
+      postprocessing: [
+        {
+          id: "custom_log_table",
+          type: "simple_template",
+          template: `${tableName(ctx).replace(/(^|_)([a-z])/g, (_, __, c: string) => c.toUpperCase())}_CL\n| where {query}`,
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "kusto-summarize",
+    title: "Summarize by device",
+    description: "Aggregate matches with | summarize … by DeviceName",
+    siems: ["kusto"],
+    build: (ctx) => ({
+      name: "KQL summarize",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "kql_summarize",
+          type: "simple_template",
+          template: [
+            "{query}",
+            "| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp) by DeviceName",
+            "| order by Events desc",
+          ].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+
+  // Others ----------------------------------------------------------------
+  {
+    id: "logscale-groupby",
+    title: "Event type & groupBy",
+    description: "Filter on #event_simpleName and aggregate with groupBy()",
+    siems: ["log_scale"],
+    build: (ctx) => ({
+      name: "LogScale event type & groupBy",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "logscale_groupby",
+          type: "simple_template",
+          template: [
+            ctx.logsource.category === "network_connection" ? "#event_simpleName=NetworkConnectIP4" : "#event_simpleName=ProcessRollup2",
+            "| {query}",
+            "| groupBy([ComputerName, UserName], function=count())",
+          ].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "victorialogs-stream",
+    title: "Stream filter & stats",
+    description: "Narrow to a log stream and count hits per host",
+    siems: ["victoria_logs"],
+    build: (ctx) => ({
+      name: "VictoriaLogs stream filter & stats",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "victorialogs_stream_stats",
+          type: "simple_template",
+          // Braces are doubled: the template is a Python format string.
+          template: `_stream:{{job="${tableName(ctx)}"}} {query} | stats by (host) count() hits`,
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+];
+
+/** Examples to offer for a SIEM: its own first, then the generic ones. */
+export function examplesFor(siem: string | undefined): { specific: PipelineExample[]; generic: PipelineExample[] } {
+  const legacy = !!siem && DEFAULT_SIGMA_TARGETS.get(siem)?.stack === "legacy";
+  return {
+    specific: PIPELINE_EXAMPLES.filter((e) => siem && e.siems?.includes(siem)),
+    generic: PIPELINE_EXAMPLES.filter((e) => !e.siems && !(legacy && e.modernOnly)),
+  };
+}
+
+export function findExample(id: string): PipelineExample | undefined {
+  return PIPELINE_EXAMPLES.find((e) => e.id === id);
+}
+
+/**
+ * Render an example as pipeline YAML for the given rule and SIEM, with a short
+ * comment header explaining what it does.
+ */
+export function renderPipelineExample(example: PipelineExample, ruleContent: string | null | undefined, siem: string): string {
+  const ctx = ruleContext(ruleContent);
+  const doc = example.build(ctx, siem);
+  const ordered: PipelineDocument = {
+    name: doc.name,
+    priority: doc.priority,
+    ...(example.siems ? { allowed_backends: [...example.siems] } : {}),
+    ...(doc.vars ? { vars: doc.vars } : {}),
+    ...(doc.transformations ? { transformations: doc.transformations } : {}),
+    ...(doc.postprocessing ? { postprocessing: doc.postprocessing } : {}),
+  };
+
+  const header = [
+    `# ${example.title}: ${example.description}.`,
+    ...(example.siems
+      ? [`# Only applied when the target is ${example.siems.join(", ")} (allowed_backends).`]
+      : []),
+    `# Generated for "${ctx.title}". Pipeline reference: ${DOCS_URL}`,
+  ];
+
+  return `${header.join("\n")}\n${yaml.dump(ordered, { lineWidth: -1, noRefs: true })}`;
+}
