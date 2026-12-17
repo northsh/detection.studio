@@ -8,7 +8,8 @@ import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import type { ValidationMetadata } from "@/stores/CreateDataStore";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
-import { SigmaConverter, type BackendDescription } from "@northsh/pysigma-node";
+import { SigmaConverter, type BackendDescription, type FieldMapping } from "@northsh/pysigma-node";
+import { exclusionFilter, ruleInfo, withRuleId, type Exclusion } from "@/lib/fieldFilter";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { SIGMA_TARGETS } from "@/types/SIEMs";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
@@ -536,6 +537,34 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         selected_pipelines.value = pipelines;
       }
 
+      // Fields of the converted rule and their names in the output
+      const siem_fields = ref<FieldMapping[]>([]);
+
+      // Exclude matching events from the active rule through a Sigma filter
+      // file (one per rule, "<rule>_exclusions"), creating it on first use.
+      function addExclusion(exclusion: Exclusion): { success: boolean; fileName?: string; error?: string } {
+        const ruleFile = fs.value.getFile(active_sigma_rule_file_id.value);
+        if (!ruleFile) return { success: false, error: "No active rule" };
+        let info = ruleInfo(ruleFile.content);
+        if (!info) return { success: false, error: "The rule does not parse" };
+        if (!info.id) {
+          // Filters refer to rules by id
+          fs.value.updateFile(ruleFile.id, withRuleId(ruleFile.content));
+          info = ruleInfo(fs.value.getFile(ruleFile.id)!.content)!;
+        }
+        const fileName = `${ruleFile.name}_exclusions`;
+        const existing = fs.value.files.find((f: FileItem) => f.type === "filter" && f.name === fileName);
+        const content = exclusionFilter({ ...info, id: info.id! }, exclusion, existing?.content);
+        if (existing) {
+          fs.value.updateFile(existing.id, content);
+        } else {
+          const previous = fs.value.currentlyOpenFileId;
+          fs.value.addFile({ name: fileName, content, type: "filter" });
+          if (previous) fs.value.openFile(previous);
+        }
+        return { success: true, fileName };
+      }
+
       // Every filter file, as one YAML stream
       const filter_yaml = computed(() =>
         (fs.value?.files ?? [])
@@ -604,6 +633,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           }
 
           siem_conversion_error.value = "";
+          siem_fields.value = result.fields ?? [];
           return result.query;
         } catch (e) {
           console.error("Error in convert function:", e);
@@ -667,6 +697,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         convert,
         getAvailablePipelines,
         ejectPipeline,
+        siem_fields,
+        addExclusion,
         pipeline_files,
         convertWithCurrentSettings,
         siem_query,

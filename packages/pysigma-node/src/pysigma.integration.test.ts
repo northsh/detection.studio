@@ -512,3 +512,37 @@ describe("integration: ejecting built-in pipelines", () => {
         CONVERT_TIMEOUT,
     );
 });
+
+describe("integration: field mappings of a conversion", () => {
+    let engine: PyodideSigmaEngine;
+
+    beforeAll(async () => {
+        engine = new PyodideSigmaEngine();
+        await engine.init();
+    }, BOOT_TIMEOUT);
+
+    it(
+        "reports how pipelines renamed the rule's fields",
+        async () => {
+            const result = await engine.convert({ rule: SIGMA_RULE, target: "esql", pipelines: ["ecs_windows"] });
+            expect(result.error).toBeUndefined();
+            expect(result.fields).toContainEqual({ field: "Image", outputs: ["process.executable"] });
+        },
+        CONVERT_TIMEOUT,
+    );
+
+    // One target per pySigma stack; Datadog's own pipeline prefixes fields
+    it.each([
+        ["splunk", "Image"],
+        ["kusto", "Image"],
+        ["datadog", "@Image"],
+    ])(
+        "%s: Image is %s in the output",
+        async (target, output) => {
+            const result = await engine.convert({ rule: SIGMA_RULE, target });
+            expect(result.error).toBeUndefined();
+            expect(result.fields).toContainEqual({ field: "Image", outputs: [output] });
+        },
+        CONVERT_TIMEOUT,
+    );
+});

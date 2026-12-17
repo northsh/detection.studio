@@ -198,6 +198,7 @@ def convert_rule(
 
     # Convert.
     result = backend.convert(rule_collection, format, correlation_method)
+    _record_fields(rule_yaml, backend)
 
     # Surface collected errors unless explicitly skipping unsupported rules.
     if backend.errors and not skip_unsupported:
@@ -206,6 +207,54 @@ def convert_rule(
             raise SigmaError("\n".join(error_list))
 
     return render_result(result, format)
+
+
+# Fields of the last converted rule and the names they have in the output,
+# read by the engine right after convert_rule (see last_fields).
+_last_fields: List[Dict[str, Any]] = []
+
+
+def _rule_fields(rule_yaml: str) -> List[str]:
+    """Field names a rule's detections use, as written in the rule."""
+    from sigma.rule import SigmaDetection, SigmaDetectionItem
+
+    fields: List[str] = []
+
+    def walk(item: Any) -> None:
+        if isinstance(item, SigmaDetection):
+            for sub in item.detection_items:
+                walk(sub)
+        elif isinstance(item, SigmaDetectionItem) and item.field and item.field not in fields:
+            fields.append(item.field)
+
+    try:
+        collection = SigmaCollection.from_yaml(rule_yaml)
+    except Exception:
+        return fields
+    for rule in collection.rules:
+        detection = getattr(rule, "detection", None)
+        for det in getattr(detection, "detections", {}).values():
+            walk(det)
+    return fields
+
+
+def _record_fields(rule_yaml: str, backend: Backend) -> None:
+    global _last_fields
+    mappings: Dict[str, Any] = {}
+    pipeline = getattr(backend, "last_processing_pipeline", None)
+    if pipeline is not None:
+        try:
+            mappings = dict(getattr(pipeline, "field_mappings", {}) or {})
+        except Exception:
+            mappings = {}
+    _last_fields = [
+        {"field": f, "outputs": sorted(mappings.get(f) or [f])} for f in _rule_fields(rule_yaml)
+    ]
+
+
+def last_fields() -> List[Dict[str, Any]]:
+    """Fields of the last conversion: each rule field and its output names."""
+    return _last_fields
 
 
 def render_result(result: Any, format: str = "default") -> str:

@@ -1,5 +1,5 @@
 import { PyodideSigmaEngine } from "../core";
-import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus, PyodideSigmaOptions } from "../types";
+import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus, PyodideSigmaOptions, EngineConversionResult } from "../types";
 import type { SigmaTransport } from "./transport";
 
 /**
@@ -41,7 +41,7 @@ export class DirectTransport implements SigmaTransport {
 
     convert(
         params: ConversionParams,
-    ): Promise<{ result?: string; error?: string; success?: boolean }> {
+    ): Promise<EngineConversionResult> {
         return this.engine.convert(params);
     }
 

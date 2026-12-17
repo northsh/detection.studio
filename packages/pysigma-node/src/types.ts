@@ -105,6 +105,23 @@ export interface BackendDescriptionResult {
     error?: string;
 }
 
+/** A field of the converted rule and the name(s) it has in the output. */
+export interface FieldMapping {
+    /** The field as written in the Sigma rule. */
+    field: string;
+    /** Its name(s) in the query, after pipelines mapped it. */
+    outputs: string[];
+}
+
+/** What the engine and transports return for one conversion. */
+export interface EngineConversionResult {
+    result?: string;
+    error?: string;
+    success?: boolean;
+    /** Fields of the converted rule, on success. */
+    fields?: FieldMapping[];
+}
+
 /**
  * Result of a conversion. On success `query` holds the converted output;
  * on failure `error` is populated and `query` is empty.
@@ -112,6 +129,8 @@ export interface BackendDescriptionResult {
 export interface SigmaConversionResult {
     query: string;
     error?: string;
+    /** Fields of the converted rule and their names in the query. */
+    fields?: FieldMapping[];
 }
 
 /**

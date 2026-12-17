@@ -31,6 +31,8 @@ export type {
     BackendDescription,
     BackendDescriptionResult,
     PipelineExportResult,
+    FieldMapping,
+    EngineConversionResult,
     BackendOption,
     ConversionParams,
     EngineStatus,

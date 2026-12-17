@@ -1,4 +1,4 @@
-import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus } from "../types";
+import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus, EngineConversionResult } from "../types";
 
 /**
  * Abstraction over "where" the Pyodide engine runs. A transport may drive the
@@ -14,7 +14,7 @@ export interface SigmaTransport {
     /** Convert a single rule. */
     convert(
         params: ConversionParams,
-    ): Promise<{ result?: string; error?: string; success?: boolean }>;
+    ): Promise<EngineConversionResult>;
     /** List pipelines available for a target. */
     getAvailablePipelines(
         target: string,

@@ -143,7 +143,7 @@ export class SigmaConverter {
             if (result.error) {
                 return { query: "", error: result.error };
             }
-            return { query: result.result || "" };
+            return { query: result.result || "", fields: result.fields };
         } catch (e) {
             return { query: "", error: errorMessage(e) };
         }

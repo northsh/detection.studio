@@ -1,4 +1,4 @@
-import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus } from "../types";
+import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus, EngineConversionResult } from "../types";
 import type { WorkerOutbound, WorkerRequest } from "./protocol";
 import type { SigmaTransport } from "./transport";
 
@@ -97,7 +97,7 @@ export class WorkerTransport implements SigmaTransport {
 
     convert(
         params: ConversionParams,
-    ): Promise<{ result?: string; error?: string; success?: boolean }> {
+    ): Promise<EngineConversionResult> {
         return this.request({ type: "convert", conversionParams: params });
     }
 

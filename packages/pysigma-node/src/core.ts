@@ -18,8 +18,7 @@ import type {
     EngineStatus,
     PyodideSigmaOptions,
     PySigmaStack,
-    SigmaTarget,
-} from "./types";
+    SigmaTarget, EngineConversionResult, FieldMapping } from "./types";
 
 /** pySigma version of the default stack. */
 export const DEFAULT_PYSIGMA_VERSION = DEFAULT_PYSIGMA_STACKS[DEFAULT_STACK].pysigma;
@@ -342,7 +341,7 @@ export class PyodideSigmaEngine {
      */
     async convert(
         params: ConversionParams,
-    ): Promise<{ result?: string; error?: string; success?: boolean }> {
+    ): Promise<EngineConversionResult> {
         await this.init();
         // Install and convert as one queued step so a concurrent request for a
         // target on another pySigma stack cannot swap pySigma in between.
@@ -351,7 +350,7 @@ export class PyodideSigmaEngine {
 
     private async convertNow(
         params: ConversionParams,
-    ): Promise<{ result?: string; error?: string; success?: boolean }> {
+    ): Promise<EngineConversionResult> {
 
         const {
             rule,
@@ -406,7 +405,10 @@ export class PyodideSigmaEngine {
                 )`,
                 { globals: this.sigmaNamespace },
             );
-            return { result, success: true };
+            const fieldsProxy = this.pyodide!.runPython("last_fields()", { globals: this.sigmaNamespace });
+            const fields = fieldsProxy.toJs({ dict_converter: Object.fromEntries }) as FieldMapping[];
+            fieldsProxy.destroy?.();
+            return { result, success: true, fields };
         } catch (error) {
             return {
                 error: error instanceof Error ? error.message : String(error),

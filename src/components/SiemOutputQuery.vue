@@ -1,11 +1,14 @@
 <script lang="ts" setup>
 import {useWorkspaceStore} from "@/stores/WorkspaceStore.ts";
-import {computed, ref, onMounted, onBeforeUnmount} from "vue";
+import {computed, ref, onMounted, onBeforeUnmount, watch} from "vue";
 import { useChangeCase } from '@vueuse/integrations/useChangeCase'
 import {useHead} from "@unhead/vue";
 import PrismEditor from "./PrismEditor.vue";
 import {ScrollArea} from "@/components/ui/scroll-area";
 import BackendOutputControls from "./BackendOutputControls.vue";
+import FieldExcludePopover from "./FieldExcludePopover.vue";
+import type {PrismEditor as PrismEditorInstance} from "prism-code-editor";
+import {FIELD_TOKEN, markFieldTokens, outputNames} from "@/lib/outputFields";
 
 
 /**
@@ -92,6 +95,67 @@ const outputLanguage = computed(() => {
     if (KUSTO_SIEMS.has(siem)) return "kusto";
     return "splunk-spl";
 });
+
+/**
+ * Clickable fields: the rule's fields are marked in the highlighted output.
+ * The editor's textarea sits on top of the text, so clicks are hit-tested
+ * against the elements underneath.
+ */
+const fieldNames = computed(() => outputNames(sigma.value?.siem_fields ?? []));
+let outputEditor: PrismEditorInstance | null = null;
+function onEditorReady(editor: PrismEditorInstance) {
+    outputEditor = editor;
+    editor.on("tokenize", (tokens) => markFieldTokens(tokens, fieldNames.value));
+    editor.update();
+}
+watch(fieldNames, () => outputEditor?.update());
+
+function fieldAt(event: MouseEvent): HTMLElement | null {
+    // The highlighted text has pointer-events: none, so compare positions
+    const root = outputEditor?.container;
+    if (!root) return null;
+    for (const el of root.querySelectorAll<HTMLElement>(`.token.${FIELD_TOKEN}`)) {
+        for (const r of el.getClientRects()) {
+            if (event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom) {
+                return el;
+            }
+        }
+    }
+    return null;
+}
+
+const hovered = ref<HTMLElement | null>(null);
+function onMouseMove(event: MouseEvent) {
+    const el = fieldAt(event);
+    if (el === hovered.value) return;
+    hovered.value?.classList.remove("ds-field-hover");
+    el?.classList.add("ds-field-hover");
+    hovered.value = el;
+    if (outputEditor?.textarea) outputEditor.textarea.style.cursor = el ? "pointer" : "";
+}
+function onMouseLeave() {
+    hovered.value?.classList.remove("ds-field-hover");
+    hovered.value = null;
+}
+
+const excludeOpen = ref(false);
+const excludeField = ref("");
+const excludeAnchor = ref<{ left: number; top: number; width: number; height: number } | null>(null);
+const panelRef = ref<HTMLElement | null>(null);
+function onOutputClick(event: MouseEvent) {
+    const el = fieldAt(event);
+    if (!el) return;
+    excludeField.value = el.textContent ?? "";
+    const r = el.getBoundingClientRect();
+    const panel = panelRef.value?.getBoundingClientRect();
+    excludeAnchor.value = {
+        left: r.left - (panel?.left ?? 0),
+        top: r.top - (panel?.top ?? 0),
+        width: r.width,
+        height: r.height,
+    };
+    excludeOpen.value = true;
+}
 
 const siem_title = computed(() => {
     return useChangeCase(sigma.value.selected_siem, 'sentenceCase')
@@ -270,7 +334,7 @@ const parsedError = computed(() => parseSigmaError(sigma.value?.siem_conversion_
 const showRawError = ref(false);
 </script>
 <template>
-  <div class="h-full w-full rounded-xl bg-muted relative overflow-hidden flex flex-col">
+  <div ref="panelRef" class="h-full w-full rounded-xl bg-muted relative overflow-hidden flex flex-col">
     <div class="flex items-center gap-2 px-3 py-1.5">
       <h3 class="text-xs font-medium">SIEM Query Output</h3>
       <p class="text-xs font-bold text-muted-foreground title">
@@ -334,8 +398,13 @@ const showRawError = ref(false);
       </ScrollArea>
     </div>
 
+    <FieldExcludePopover v-model:open="excludeOpen" :output="excludeField" :anchor="excludeAnchor" />
     <PrismEditor
       id="siem-query-editor"
+      @ready="onEditorReady"
+      @click="onOutputClick"
+      @mousemove="onMouseMove"
+      @mouseleave="onMouseLeave"
       v-model:model-value="sigma.siem_query"
       :read-only="true"
       :word-wrap="true"
@@ -344,6 +413,21 @@ const showRawError = ref(false);
     />
   </div>
 </template>
+
+<style>
+/* Rule fields in the output can be clicked to exclude values */
+#siem-query-editor .token.ds-field {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+}
+#siem-query-editor .token.ds-field.ds-field-hover {
+    text-decoration-style: solid;
+    text-decoration-color: currentColor;
+    background: color-mix(in oklab, var(--color-primary) 18%, transparent);
+    border-radius: 2px;
+}
+</style>
 
 <style scoped>
 /* Fade transition for loading screen */

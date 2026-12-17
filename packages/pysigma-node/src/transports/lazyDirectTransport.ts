@@ -1,4 +1,4 @@
-import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus, PyodideSigmaOptions } from "../types";
+import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus, PyodideSigmaOptions, EngineConversionResult } from "../types";
 import type { DirectTransport } from "./directTransport";
 import type { SigmaTransport } from "./transport";
 
@@ -50,7 +50,7 @@ export class LazyDirectTransport implements SigmaTransport {
 
     async convert(
         params: ConversionParams,
-    ): Promise<{ result?: string; error?: string; success?: boolean }> {
+    ): Promise<EngineConversionResult> {
         return (await this.transport).convert(params);
     }
 
