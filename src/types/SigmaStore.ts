@@ -33,6 +33,7 @@ export interface SigmaStore {
   search_results: Ref<RsigmaEvalResult | null>;
   is_searching: Ref<boolean>;
   search_error: Ref<string>;
+  unsupported_pipelines: Ref<{ name: string; error: string }[]>;
   is_data_loaded: Ref<boolean>;
   data_loading_error: Ref<string>;
 

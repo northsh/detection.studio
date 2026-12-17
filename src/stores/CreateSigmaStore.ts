@@ -90,15 +90,21 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
       // Pipeline files that apply to the selected SIEM (see pipelineAppliesTo),
       // used for both rsigma evaluation and conversion.
-      const pipeline_yamls = computed(() => {
+      const pipeline_files = computed<FileItem[]>(() => {
         return (
-          fs.value?.files
-            .filter((f: FileItem) => f.type === "pipeline")
-            .map((f: FileItem) => f.content)
-            .filter((c: string) => c && c.trim().length > 0)
-            .filter((c: string) => pipelineAppliesTo(c, selected_siem.value)) || []
+          fs.value?.files.filter(
+            (f: FileItem) =>
+              f.type === "pipeline" &&
+              !!f.content?.trim() &&
+              pipelineAppliesTo(f.content, selected_siem.value),
+          ) || []
         );
       });
+      const pipeline_yamls = computed(() => pipeline_files.value.map((f) => f.content));
+
+      // Pipelines rsigma could not use, skipped for sample-data evaluation only
+      // (conversion still applies them).
+      const unsupported_pipelines = ref<{ name: string; error: string }[]>([]);
 
       // Collect filter YAML content from the file store for rsigma evaluation
       const filter_yamls = computed(() => {
@@ -150,12 +156,33 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         search_error.value = "";
 
         try {
-          const result = await rsigmaEvaluator.evaluate(
+          const pipelines = pipeline_files.value;
+          let result = await rsigmaEvaluator.evaluate(
             ruleYaml,
             eventsJson,
-            pipeline_yamls.value,
+            pipelines.map((f) => f.content),
             filter_yamls.value,
           );
+
+          // rsigma supports fewer pipeline features than pySigma. Rather than
+          // failing the whole evaluation, find the pipelines it rejects and
+          // evaluate without them.
+          const skipped: { name: string; error: string }[] = [];
+          if (result.error && pipelines.length && /pipeline/i.test(result.error)) {
+            const ruleAlone = await rsigmaEvaluator.evaluate(ruleYaml, "[{}]", [], []);
+            if (!ruleAlone.error) {
+              const usable: string[] = [];
+              for (const file of pipelines) {
+                const probe = await rsigmaEvaluator.evaluate(ruleYaml, "[{}]", [file.content], []);
+                if (probe.error) skipped.push({ name: file.name, error: probe.error });
+                else usable.push(file.content);
+              }
+              if (skipped.length) {
+                result = await rsigmaEvaluator.evaluate(ruleYaml, eventsJson, usable, filter_yamls.value);
+              }
+            }
+          }
+          unsupported_pipelines.value = skipped;
           search_results.value = result;
           if (result.error) {
             search_error.value = result.error;
@@ -553,6 +580,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         search_results,
         is_searching,
         search_error,
+        unsupported_pipelines,
         is_data_loaded,
         data_loading_error,
         // SigmaHQ validation data state

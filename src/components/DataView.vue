@@ -8,6 +8,14 @@ import {Button} from "@/components/ui/button";
 
 import {Input} from "@/components/ui/input";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog";
 
 const workspace = useWorkspaceStore();
 const data = computed(() => workspace.currentWorkspace?.dataStore());
@@ -30,6 +38,7 @@ onFileChange(async (files: FileList | null) => {
 
 // Access rsigma evaluation results from the sigma store
 const searchResults = computed(() => sigma.value?.search_results ?? null);
+const unsupportedPipelines = computed(() => sigma.value?.unsupported_pipelines ?? []);
 
 // Validation metadata from auto-loaded SigmaHQ regression test data
 const validationMetadata = computed(() => data.value?.validation_metadata ?? null);
@@ -337,6 +346,46 @@ onUnmounted(() => {
           value="summary"
         >
           <div class="flex flex-col gap-px">
+
+            <!-- Pipelines the evaluation engine skipped -->
+            <div
+              v-if="unsupportedPipelines.length"
+              class="mx-4 mt-4 flex items-start gap-2.5 p-3 rounded-md border border-amber-500/30 bg-amber-500/5"
+              data-test-id="unsupported-pipelines"
+            >
+              <AlertTriangleIcon class="h-3.5 w-3.5 shrink-0 text-amber-500 mt-0.5" />
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-medium text-foreground">
+                  {{ unsupportedPipelines.length === 1 ? "A pipeline isn't" : "Some pipelines aren't" }}
+                  supported for sample data
+                </p>
+                <p class="text-xs text-muted-foreground mt-0.5">
+                  Skipped {{ unsupportedPipelines.map((p) => p.name).join(", ") }} while evaluating. The SIEM query still uses
+                  {{ unsupportedPipelines.length === 1 ? "it" : "them" }}.
+                </p>
+              </div>
+              <Dialog>
+                <DialogTrigger as-child>
+                  <Button class="h-6 px-2 text-xs shrink-0" size="sm" variant="ghost">Details</Button>
+                </DialogTrigger>
+                <DialogContent class="sm:max-w-xl">
+                  <DialogHeader>
+                    <DialogTitle>Pipelines not supported for sample data</DialogTitle>
+                    <DialogDescription>
+                      Sample data is evaluated in the browser by rsigma, which supports fewer pipeline features
+                      than pySigma. These pipelines were left out of the evaluation, but still apply to the
+                      converted SIEM query.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <ul class="flex flex-col gap-3 max-h-[60dvh] overflow-y-auto">
+                    <li v-for="p in unsupportedPipelines" :key="p.name" class="flex flex-col gap-1">
+                      <span class="text-sm font-medium">{{ p.name }}</span>
+                      <code class="text-xs text-muted-foreground whitespace-pre-wrap break-words">{{ p.error }}</code>
+                    </li>
+                  </ul>
+                </DialogContent>
+              </Dialog>
+            </div>
 
             <!-- Evaluation error notice -->
             <div
