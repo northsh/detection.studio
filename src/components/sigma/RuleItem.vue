@@ -30,6 +30,7 @@ function selectRule() {
 
 <template>
   <div
+    data-test-id="rule-item"
     class="p-3 border rounded-md cursor-pointer transition-all my-2"
     :class="{
       'border-primary/50 bg-primary/5': isSelected(rule),
