@@ -12,20 +12,17 @@ import {useWorkspaceStore} from "@/stores/WorkspaceStore";
 import {breakpointsTailwind, useBreakpoints, useElementSize, useWindowSize} from '@vueuse/core'
 import {useAppColorMode} from "@/composables/useAppColorMode";
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
-import type {FileStore} from "@/stores/CreateFileStore.ts";
 import {SplitterPanel} from "reka-ui";
 
 const workspace = useWorkspaceStore();
-const fs = computed<FileStore>(() => workspace.currentWorkspace?.fileStore());
+const fs = computed(() => workspace.currentWorkspace!.fileStore());
 const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
 
 /**
  * File Store Panel
  */
 const fileStorePanelRef = ref<InstanceType<typeof SplitterPanel>>();
-const editorContainerRef = ref(null);
 const tabsContainerRef = ref(null);
-const {width: containerWidth} = useElementSize(editorContainerRef);
 const {height: tabsHeight} = useElementSize(tabsContainerRef);
 const {height: windowHeight} = useWindowSize();
 
@@ -48,7 +45,6 @@ const editorBg = computed(() => isDark.value ? '#0D1116' : '#f6f8fa');
 
 <template>
   <ResizablePanelGroup
-    ref="editorContainerRef"
     :auto-save-id="autoSaveId"
     class="h-full w-full min-h-0 flex-1 rounded-lg border"
     direction="horizontal"
@@ -64,7 +60,11 @@ const editorBg = computed(() => isDark.value ? '#0D1116' : '#f6f8fa');
     </ResizablePanel>
     <ResizableHandle with-handle />
     <ResizablePanel :default-size="isDesktop ? 80 : 40" as-child class="h-full min-h-0 overflow-hidden">
-      <Tabs v-model:model-value="fs.currentlyOpenFileId" class="">
+      <Tabs
+        :model-value="fs.currentlyOpenFileId ?? undefined"
+        class=""
+        @update:model-value="(id) => (fs.currentlyOpenFileId = String(id))"
+      >
         <div class="flex items-center">
           <Button
             v-if="fileStorePanelRef?.isCollapsed"
@@ -138,7 +138,6 @@ const editorBg = computed(() => isDark.value ? '#0D1116' : '#f6f8fa');
             :line-numbers="true"
             class="text-xs md:text-sm h-full w-full"
             language="yaml"
-            @selectionChange="console.log"
             @update:modelValue="(content) => fs.updateFile(fileId, content)"
           />
         </TabsContent>

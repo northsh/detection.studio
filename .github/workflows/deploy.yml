@@ -49,6 +49,10 @@ jobs:
             - name: Build WASM
               run: bun run build:wasm
 
+            # After the WASM build: the app imports the generated bindings.
+            - name: Type-check the app
+              run: bun run typecheck
+
             - name: Run Vitest unit tests against the real WASM
               run: bun run test:unit
 

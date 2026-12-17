@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import {onMounted, onBeforeUnmount, useTemplateRef, watch} from "vue";
 import {useAppColorMode} from "@/composables/useAppColorMode";
-import type {PrismEditor} from "prism-code-editor/dist/types.d";
+import type {PrismEditor} from "prism-code-editor";
 import {highlightSelectionMatches, searchWidget} from "prism-code-editor/search"
 import {defaultCommands} from "prism-code-editor/commands"
 import {cursorPosition} from "prism-code-editor/cursor"
@@ -123,7 +123,7 @@ onMounted(() => {
         {
             value: props.modelValue,
             language: props.language,
-            tabSize: props.tabSize,
+            tabSize: Number(props.tabSize),
             insertSpaces: props.insertSpaces,
             lineNumbers: props.lineNumbers,
             readOnly: props.readOnly,
@@ -138,7 +138,7 @@ onMounted(() => {
         emit("update:modelValue", value);
     }));
 
-    cleanups.push(editor.on("selectionChange", (_selection, value: string) => {
+    cleanups.push(editor.on("selectionChange", (_selection: unknown, value: string) => {
         emit("selectionChange", value);
     }));
 

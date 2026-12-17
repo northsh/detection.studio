@@ -42,7 +42,7 @@ onMounted(() => {
     :insertSpaces="true"
     tabSize="2"
     :enableAutocompletion="true"
-    :class="['h-full w-full border rounded', props.class]"
+    :class="['h-full w-full border rounded', props.class].filter(Boolean).join(' ')"
     @update:modelValue="onEditorUpdate"
   />
 </template>

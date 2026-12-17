@@ -141,7 +141,7 @@ function toTitleCase(str: string): string {
             <Checkbox
               :id="pipeline"
               :model-value="selectedPipelines.includes(pipeline)"
-                @update:model-value="(checked: boolean) => togglePipeline(pipeline, checked)"
+                @update:model-value="(checked) => togglePipeline(pipeline, checked === true)"
               @click.prevent
             />
             <label :for="pipeline" class="flex-1 text-sm cursor-pointer">

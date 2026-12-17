@@ -3,7 +3,7 @@ import { dedentString, indentString, parseFirstYamlDocument } from "@/templates/
 import type { FileItem } from "@/types/types.ts";
 import * as yaml from "js-yaml";
 
-export default function sigmaFilterTemplate(file: FileItem) {
+export default function sigmaFilterTemplate(file: FileItem | undefined) {
   if (!file?.content) {
     return "";
   }

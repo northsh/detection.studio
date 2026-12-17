@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type {FileItem} from "@/types/types";
 import {FileText} from "lucide-vue-next";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
@@ -20,11 +21,7 @@ const fs = computed(() => workspace.currentWorkspace?.fileStore());
 const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
 
 const props = defineProps<{
-    file: {
-        id: string;
-        name: string;
-        active: boolean;
-    };
+    file: Pick<FileItem, "id" | "name">;
 }>();
 
 const inputRef = useTemplateRef("rename-input");

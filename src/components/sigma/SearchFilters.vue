@@ -82,7 +82,8 @@ function onProductSearch(event: Event) {
 }
 
 // Update product selection and clear if same value selected
-function updateSelectedProduct(value: string) {
+function updateSelectedProduct(value: unknown) {
+  if (typeof value !== 'string') return;
   if (props.selectedProduct === value) {
     emit('update:selectedProduct', '');
   } else {

@@ -54,8 +54,8 @@ function onOpenAutoFocus(event: Event) {
 
 const noResults = computed(() => vendorGroups.value.length === 0 && otherSiems.value.length === 0);
 
-const updateSelectedSiem = (value: string) => {
-  if (sigma.value) {
+const updateSelectedSiem = (value: unknown) => {
+  if (sigma.value && typeof value === "string") {
     sigma.value.selected_siem = value;
   }
   open.value = false;

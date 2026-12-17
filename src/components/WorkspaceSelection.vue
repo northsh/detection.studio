@@ -19,8 +19,8 @@ import {SidebarMenuButton,} from "@/components/ui/sidebar";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {ChevronsUpDown, Edit2, Layers2, Plus, Trash2,} from "lucide-vue-next";
-import {computed, nextTick, ref} from "vue";
-import {useWorkspaceStore} from "@/stores/WorkspaceStore.ts";
+import {computed, ref} from "vue";
+import {useWorkspaceStore, type Workspace} from "@/stores/WorkspaceStore.ts";
 import {supportedSiems} from "@/types/SIEMs.ts";
 
 import splunk_svg from '@/images/splunk.svg?component';
@@ -33,7 +33,6 @@ import elasticsearch_svg from '@/images/elasticsearch.svg?component';
 
 const workStore = useWorkspaceStore();
 const sigma = computed(() => workStore.currentWorkspace?.sigmaStore());
-const fs = computed(() => workStore.currentWorkspace?.fileStore());
 
 function createWorkspace() {
     workStore.newWorkspace('New Workspace', 'Free');
@@ -50,7 +49,7 @@ const workspaceToDelete = ref('');
 const workspaceNameToDelete = ref('');
 
 // Start rename operation
-function startRename(workspace) {
+function startRename(workspace: Workspace) {
     workspaceToRename.value = workspace.id;
     newWorkspaceName.value = workspace.name;
     isRenameDialogOpen.value = true;
@@ -72,7 +71,7 @@ function cancelRename() {
 }
 
 // Start delete operation
-function startDelete(workspace) {
+function startDelete(workspace: Workspace) {
     workspaceToDelete.value = workspace.id;
     workspaceNameToDelete.value = workspace.name;
     isDeleteDialogOpen.value = true;
@@ -94,7 +93,7 @@ function cancelDelete() {
 }
 
 // Handle input keydown
-function handleKeydown(e) {
+function handleKeydown(e: KeyboardEvent) {
     if (e.key === 'Enter') {
         confirmRename();
     }
@@ -135,7 +134,7 @@ function handleKeydown(e) {
         >
             <DropdownMenuLabel class="text-xs text-muted-foreground"> Workspaces</DropdownMenuLabel>
             <DropdownMenuItem
-                v-for="(workspace, index) in workStore.availableWorkspaces"
+                v-for="workspace in workStore.availableWorkspaces"
                 :key="workspace.name"
                 class="gap-2 p-2"
                 @click.stop="workStore.setCurrentWorkspace(workspace)"

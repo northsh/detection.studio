@@ -24,12 +24,12 @@ const exportFiles = () => {
     const zip = new JSZip();
 
     // Create folders for different file types
-    const rulesFolder = zip.folder("rules");
-    const configFolder = zip.folder("config");
-    const filtersFolder = zip.folder("filters");
+    const rulesFolder = zip.folder("rules")!;
+    const configFolder = zip.folder("config")!;
+    const filtersFolder = zip.folder("filters")!;
 
     // Track file names to handle duplicates
-    const fileNameCounts = {};
+    const fileNameCounts: Record<string, number> = {};
 
     // Add all files to the zip archive
     fs.value.files.forEach(file => {
@@ -117,7 +117,7 @@ Visit https://sigmahq.io for more information about Sigma and its capabilities.
     };
 
     // Helper function to generate SIEM-specific instructions
-    const generateSiemSpecificInstructions = (siemId) => {
+    const generateSiemSpecificInstructions = (siemId?: string) => {
         // Add specific instructions based on the SIEM type
         switch (siemId) {
             case 'splunk':

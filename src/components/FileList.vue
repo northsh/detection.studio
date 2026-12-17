@@ -290,7 +290,7 @@ const groupedFiles = computed(function () {
                 class="h-6 w-6"
                 size="icon"
                 variant="ghost"
-                @click="fs.duplicateFile(fs.currentlyOpenFileId)"
+                @click="fs.currentlyOpenFileId && fs.duplicateFile(fs.currentlyOpenFileId)"
               >
                 <Files class="text-muted-foreground h-4 w-4" />
               </Button>
@@ -306,7 +306,7 @@ const groupedFiles = computed(function () {
                 class="h-6 w-6"
                 size="icon"
                 variant="ghost"
-                @click="fs.deleteFile(fs.currentlyOpenFileId)"
+                @click="fs.currentlyOpenFileId && fs.deleteFile(fs.currentlyOpenFileId)"
               >
                 <Trash class="text-muted-foreground h-4 w-4" />
               </Button>

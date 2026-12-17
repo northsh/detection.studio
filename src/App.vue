@@ -16,11 +16,8 @@ import {
     SidebarMenuSubItem,
     SidebarProvider,
     SidebarRail,
-    SidebarSeparator,
 } from "@/components/ui/sidebar";
-import {BookOpen, ChevronRight, GlobeIcon, PaletteIcon, Settings2, Sparkles, FileText,} from "lucide-vue-next";
-import {Card} from "@/components/ui/card";
-import {Button} from "@/components/ui/button";
+import {BookOpen, ChevronRight, GlobeIcon, PaletteIcon, Settings2, FileText,} from "lucide-vue-next";
 
 import {useWorkspaceStore} from "@/stores/WorkspaceStore";
 import {useSettingsStore} from "@/stores/SettingsStore";

@@ -359,11 +359,12 @@ async function importRule() {
 
         // Check for duplicate rule based on ID if available
         let duplicateFile = null;
-        if (currentRule.value.id) {
+        const ruleId = currentRule.value?.id;
+        if (ruleId) {
             // Look for rules with the same ID in YAML content
             duplicateFile = fileStore.files.find(file =>
                 file.type === 'sigma' &&
-                file.content.includes(`id: ${currentRule.value.id}`)
+                file.content.includes(`id: ${ruleId}`)
             );
         }
 
@@ -421,19 +422,6 @@ async function importRule() {
     }
 }
 
-// Get level color class for the indicator dot
-function getLevelColorClass(level: string): string {
-    const lowerLevel = level.toLowerCase();
-
-    if (lowerLevel === 'critical') return 'bg-red-600';
-    if (lowerLevel === 'high') return 'bg-red-500';
-    if (lowerLevel === 'medium') return 'bg-amber-500';
-    if (lowerLevel === 'low') return 'bg-blue-400';
-    if (lowerLevel === 'informational') return 'bg-green-400';
-
-    return 'bg-gray-400';
-}
-
 // Get badge class based on rule level for the badge styling
 function getLevelBadgeClass(level: string): string {
     const lowerLevel = level.toLowerCase();
@@ -447,16 +435,4 @@ function getLevelBadgeClass(level: string): string {
     return 'bg-gray-500 hover:bg-gray-600';
 }
 
-// Get badge variant based on rule level - kept for compatibility
-function getBadgeVariant(level: string) {
-    const lowerLevel = level.toLowerCase();
-
-    if (lowerLevel === 'critical') return 'destructive';
-    if (lowerLevel === 'high') return 'destructive';
-    if (lowerLevel === 'medium') return 'warning';
-    if (lowerLevel === 'low') return 'secondary';
-    if (lowerLevel === 'informational') return 'default';
-
-    return 'outline';
-}
 </script>

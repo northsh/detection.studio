@@ -1,3 +1,4 @@
+import type {} from "vite-ssg/node";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { defineConfig, type UserConfig } from "vite";
 import vue from "@vitejs/plugin-vue";

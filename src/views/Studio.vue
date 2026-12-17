@@ -101,12 +101,6 @@ const importDialogOpen = ref(false);
 const importUrl = ref('');
 const importError = ref('');
 
-function openImportDialog() {
-    importUrl.value = '';
-    importError.value = '';
-    importDialogOpen.value = true;
-}
-
 function handleImport() {
     importError.value = '';
     const raw = importUrl.value.trim();
@@ -190,6 +184,11 @@ const {
 // reservedWidth: 0 — containerRef sits on the flex-1 zone that IS the available space
 } = useOverflowItems(headerItems, { gap: 8, overflowButtonWidth: 32, reservedWidth: 0 });
 
+// Function refs: string refs to destructured composable refs aren't seen as
+// uses by the type checker.
+const bindHeaderRow = (el: unknown) => (headerRowRef.value = el as HTMLElement | null);
+const bindHeaderMeasure = (el: unknown) => (headerMeasureRef.value = el as HTMLElement | null);
+
 const leftIds  = new Set(['pipeline']);
 const rightIds = new Set(['github', 'share', 'export']);
 const visibleLeft  = computed(() => visibleHeaderItems.value.filter(i => leftIds.has(i.id)));
@@ -213,10 +212,10 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
         </div>
 
         <!-- Overflow zone — containerRef here gets the true available width -->
-        <div ref="headerRowRef" class="flex-1 flex items-center gap-2 min-w-0 relative">
+        <div :ref="bindHeaderRow" class="flex-1 flex items-center gap-2 min-w-0 relative">
 
           <!-- Hidden measurement layer -->
-          <div ref="headerMeasureRef" class="absolute invisible flex items-center gap-2 pointer-events-none" aria-hidden="true">
+          <div :ref="bindHeaderMeasure" class="absolute invisible flex items-center gap-2 pointer-events-none" aria-hidden="true">
             <div :ref="el => setHeaderItemRef('pipeline', el as HTMLElement | null)"><PipelineSelector /></div>
             <div :ref="el => setHeaderItemRef('github', el as HTMLElement | null)">
               <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
