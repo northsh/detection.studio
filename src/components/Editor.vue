@@ -89,26 +89,33 @@ const editorBg = computed(() => isDark.value ? '#0D1116' : '#f6f8fa');
             <div class="w-full relative h-10">
               <TabsList class="flex items-center absolute h-10 border-none bg-transparent">
                 <template v-for="fileId in fs.openFiles" :key="fileId">
-                  <TabsTrigger :value="fileId" as-child class="flex items-center gap-2">
-                    {{ fs.files.find(f => f.id === fileId)?.name }}
-                    <Tooltip>
-                      <TooltipTrigger>
-                        <span
-                          v-if="sigma.active_sigma_rule_file_id === fileId"
-                          class="block rounded-full bg-sky-500 h-2 w-2"
-                        ></span>
-                      </TooltipTrigger>
-                      <TooltipContent align="start" side="bottom">
-                        <p>Active Sigma Rule</p>
-                      </TooltipContent>
-                    </Tooltip>
-                    <button
-                      class="ml-2 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                      @click.stop="fs.closeFile(fileId)"
-                    >
-                      <X class="h-4 w-4" />
-                      <span class="sr-only">Close</span>
-                    </button>
+                  <!--
+                    as-child needs exactly one element: it becomes the tab (role="tab",
+                    click/keyboard handling). The close button lives inside it, so the
+                    tab can't be a <button> itself.
+                  -->
+                  <TabsTrigger :value="fileId" as-child class="flex-none h-8 gap-2 cursor-pointer select-none">
+                    <span>
+                      {{ fs.files.find(f => f.id === fileId)?.name }}
+                      <Tooltip>
+                        <TooltipTrigger>
+                          <span
+                            v-if="sigma.active_sigma_rule_file_id === fileId"
+                            class="block rounded-full bg-sky-500 h-2 w-2"
+                          ></span>
+                        </TooltipTrigger>
+                        <TooltipContent align="start" side="bottom">
+                          <p>Active Sigma Rule</p>
+                        </TooltipContent>
+                      </Tooltip>
+                      <button
+                        class="ml-2 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                        @click.stop="fs.closeFile(fileId)"
+                      >
+                        <X class="h-4 w-4" />
+                        <span class="sr-only">Close</span>
+                      </button>
+                    </span>
                   </TabsTrigger>
                 </template>
               </TabsList>
