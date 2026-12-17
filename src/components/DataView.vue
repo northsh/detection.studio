@@ -220,7 +220,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="h-full w-full flex flex-col gap-0 overflow-hidden">
+  <!--
+    On a short panel (a laptop screen, or the panel dragged small) the tabs
+    keep a minimum height and this root scrolls instead, so the summary and
+    its buttons stay reachable. On a tall panel the tab body scrolls itself.
+  -->
+  <div class="h-full w-full flex flex-col gap-0 overflow-y-auto overflow-x-hidden" data-test-id="sample-data">
     <!-- Data is loaded -->
     <template v-if="data?.current_data_frame">
       <!-- Header -->
@@ -312,7 +317,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Tabs -->
-      <Tabs v-model="activeTab" class="flex-1 min-h-0 flex flex-col">
+      <Tabs v-model="activeTab" class="flex-1 min-h-64 flex flex-col">
         <div class="px-4 border-b border-border/60">
           <TabsList class="bg-transparent p-0 h-auto gap-0 rounded-none">
             <TabsTrigger

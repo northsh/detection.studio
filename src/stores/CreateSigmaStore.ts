@@ -9,7 +9,7 @@ import type { ValidationMetadata } from "@/stores/CreateDataStore";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
 import { SigmaConverter, type BackendDescription, type FieldMapping } from "@northsh/pysigma-node";
-import { exclusionFilter, ruleInfo, withRuleId, type Exclusion } from "@/lib/fieldFilter";
+import { dropFieldPipeline, exclusionFilter, ruleInfo, withRuleId, type Exclusion } from "@/lib/fieldFilter";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { SIGMA_TARGETS } from "@/types/SIEMs";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
@@ -542,27 +542,45 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
       // Exclude matching events from the active rule through a Sigma filter
       // file (one per rule, "<rule>_exclusions"), creating it on first use.
-      function addExclusion(exclusion: Exclusion): { success: boolean; fileName?: string; error?: string } {
+      /**
+       * Write a file made for the active rule (`<rule>_<suffix>`): `build`
+       * gets the rule's id and title, and the file's content if it exists.
+       * A rule without an id gets one, since filters and pipelines refer to it.
+       */
+      function writeRuleFile(
+        suffix: string,
+        type: "filter" | "pipeline",
+        build: (rule: { id: string; title?: string; logsource: Record<string, unknown> }, existing?: string) => string,
+      ): { success: boolean; fileName?: string; error?: string } {
         const ruleFile = fs.value.getFile(active_sigma_rule_file_id.value);
         if (!ruleFile) return { success: false, error: "No active rule" };
         let info = ruleInfo(ruleFile.content);
         if (!info) return { success: false, error: "The rule does not parse" };
         if (!info.id) {
-          // Filters refer to rules by id
           fs.value.updateFile(ruleFile.id, withRuleId(ruleFile.content));
           info = ruleInfo(fs.value.getFile(ruleFile.id)!.content)!;
         }
-        const fileName = `${ruleFile.name}_exclusions`;
-        const existing = fs.value.files.find((f: FileItem) => f.type === "filter" && f.name === fileName);
-        const content = exclusionFilter({ ...info, id: info.id! }, exclusion, existing?.content);
+        const fileName = `${ruleFile.name}_${suffix}`;
+        const existing = fs.value.files.find((f: FileItem) => f.type === type && f.name === fileName);
+        const content = build({ ...info, id: info.id! }, existing?.content);
         if (existing) {
           fs.value.updateFile(existing.id, content);
         } else {
           const previous = fs.value.currentlyOpenFileId;
-          fs.value.addFile({ name: fileName, content, type: "filter" });
+          fs.value.addFile({ name: fileName, content, type });
           if (previous) fs.value.openFile(previous);
         }
         return { success: true, fileName };
+      }
+
+      /** Exclude events by a field's value, in the rule's exclusions filter. */
+      function addExclusion(exclusion: Exclusion) {
+        return writeRuleFile("exclusions", "filter", (rule, existing) => exclusionFilter(rule, exclusion, existing));
+      }
+
+      /** Remove a field (by its rule and output names) from the rule's query, with a pipeline. */
+      function removeField(fields: string[]) {
+        return writeRuleFile("removed_fields", "pipeline", (rule, existing) => dropFieldPipeline(rule, fields, existing));
       }
 
       // Every filter file, as one YAML stream
@@ -699,6 +717,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         ejectPipeline,
         siem_fields,
         addExclusion,
+        removeField,
         pipeline_files,
         convertWithCurrentSettings,
         siem_query,

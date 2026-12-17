@@ -1,18 +1,20 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from "vue";
-import { FilterX } from "lucide-vue-next";
+import { Eraser, FilterX } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore.ts";
 import { EXCLUDE_MODIFIERS, sampleValues, type ExcludeModifier } from "@/lib/fieldFilter";
 import { ruleFieldFor } from "@/lib/outputFields";
 
 /**
- * Opened by clicking a field in the SIEM output: excludes events where that
- * field has a given value, by adding it to the rule's exclusions filter.
+ * Opened by clicking a field in the SIEM output. Either excludes events where
+ * the field has a given value (a Sigma filter), or removes the field from the
+ * rule's query altogether (a drop_detection_item pipeline step).
  */
 const open = defineModel<boolean>("open", { default: false });
 const props = defineProps<{
@@ -68,6 +70,21 @@ function add() {
     description: `Added to ${result.fileName}. Edit or delete that filter to change it.`,
   });
 }
+
+function remove() {
+  if (!sigma.value) return;
+  // Both names, so the step matches before or after a field mapping
+  const names = [field.value, props.output, ...(mapping.value?.outputs ?? [])];
+  const result = sigma.value.removeField(names);
+  if (!result.success) {
+    toast.error("Could not remove the field", { description: result.error });
+    return;
+  }
+  open.value = false;
+  toast(`Removed ${field.value} from the query`, {
+    description: `Added to ${result.fileName}. Delete that pipeline to bring it back.`,
+  });
+}
 </script>
 
 <template>
@@ -81,16 +98,17 @@ function add() {
       data-test-id="field-exclude"
       @focus-outside="(e: Event) => e.preventDefault()"
     >
-      <div class="mb-2 flex items-start gap-2">
-        <FilterX class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-        <div class="min-w-0">
-          <p class="text-sm font-medium">Exclude events by <code class="font-mono">{{ field }}</code></p>
-          <p v-if="field !== output" class="text-xs text-muted-foreground">
-            Shown as <code class="font-mono">{{ output }}</code> in the query
-          </p>
-        </div>
+      <div class="mb-3 min-w-0">
+        <p class="truncate font-mono text-sm font-medium">{{ field }}</p>
+        <p v-if="field !== output" class="text-xs text-muted-foreground">
+          Shown as <code class="font-mono">{{ output }}</code> in the query
+        </p>
       </div>
       <form class="space-y-2" @submit.prevent="add">
+        <p class="flex items-center gap-1.5 text-xs font-medium">
+          <FilterX class="size-3.5 text-muted-foreground" />
+          Exclude events where {{ field }}
+        </p>
         <div class="flex gap-2">
           <Select v-model="modifier">
             <SelectTrigger size="sm" class="h-8 w-32 shrink-0 text-xs" aria-label="How to match">
@@ -119,6 +137,16 @@ function add() {
           Add exclusion
         </Button>
       </form>
+      <Separator class="my-3" />
+      <div class="space-y-2">
+        <p class="text-xs text-muted-foreground">
+          Or stop checking {{ field }} at all: a pipeline step drops it from this rule's query.
+        </p>
+        <Button size="sm" variant="outline" class="w-full" data-test-id="field-remove" @click="remove">
+          <Eraser class="size-3.5" />
+          Remove from query
+        </Button>
+      </div>
     </PopoverContent>
   </Popover>
 </template>

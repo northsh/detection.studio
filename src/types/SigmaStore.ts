@@ -29,6 +29,7 @@ export interface SigmaStore {
   /** Fields of the converted rule and their names in the output. */
   siem_fields: Ref<FieldMapping[]>;
   addExclusion: (exclusion: Exclusion) => { success: boolean; fileName?: string; error?: string };
+  removeField: (fields: string[]) => { success: boolean; fileName?: string; error?: string };
   ejectPipeline: (
     name: string,
   ) => Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }>;

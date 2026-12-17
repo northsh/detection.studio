@@ -127,3 +127,48 @@ export function sampleValues(eventsJson: string | null | undefined, field: strin
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([v]) => v);
 }
+
+/** The transformation id of the drop step, so later removals join it. */
+export const DROP_STEP_ID = "remove_fields_from_query";
+
+/**
+ * A processing pipeline removing fields from one rule's query: the
+ * detection items on those fields are dropped (a selection left empty drops
+ * out of the condition). Scoped to the rule by id, so other rules keep them.
+ *
+ * `fields` should hold the rule's field name and the names it is mapped to:
+ * whichever runs first, this pipeline or a field mapping, the step matches.
+ * With `existing` (a pipeline made here earlier), the fields are added to it.
+ */
+export function dropFieldPipeline(
+  rule: { id: string; title?: string },
+  fields: string[],
+  existing?: string,
+): string {
+  const doc = existing ? firstDocument(existing) : null;
+  const steps = doc && Array.isArray(doc.transformations) ? doc.transformations : null;
+  const step = steps?.find((s): s is Mapping => isMapping(s) && s.id === DROP_STEP_ID);
+  const conditions = step && Array.isArray(step.field_name_conditions) ? step.field_name_conditions : null;
+  const include = conditions?.find((c): c is Mapping => isMapping(c) && c.type === "include_fields");
+  if (doc && include) {
+    const current = Array.isArray(include.fields) ? include.fields.map(String) : [];
+    include.fields = [...new Set([...current, ...fields])];
+    return yaml.dump(doc, { lineWidth: -1, noRefs: true });
+  }
+  return yaml.dump(
+    {
+      name: rule.title ? `Fields removed from ${rule.title}` : "Fields removed from the query",
+      // Early, before backend pipelines; both field names are listed anyway
+      priority: 1,
+      transformations: [
+        {
+          id: DROP_STEP_ID,
+          type: "drop_detection_item",
+          rule_conditions: [{ type: "rule_attribute", attribute: "id", value: rule.id }],
+          field_name_conditions: [{ type: "include_fields", fields: [...new Set(fields)] }],
+        },
+      ],
+    },
+    { lineWidth: -1, noRefs: true },
+  );
+}
