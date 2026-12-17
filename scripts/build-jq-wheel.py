@@ -14,7 +14,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "packages/pysigma-node/src/wheels"
-PYODIDE_VERSION = "314.0.7"
+PYODIDE_VERSION = "314.0.8"
 SOURCE_URL = (
     "https://files.pythonhosted.org/packages/67/67/"
     "bd53dc762c2e7728b7b32bdbe59ecb74ae6bc6b7609e5063e6e44553b44f/"
