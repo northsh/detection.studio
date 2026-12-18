@@ -54,6 +54,9 @@ export const createApp = ViteSSG(
       Sentry.init({
         app,
         dsn: import.meta.env.VITE_SENTRY_DSN,
+        // Not from automated browsers: CI runs the browser tests against the
+        // production build, and test failures are not user errors.
+        enabled: !navigator.webdriver,
         integrations: [
           Sentry.browserTracingIntegration({
             router,

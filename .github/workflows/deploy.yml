@@ -11,9 +11,17 @@ on:
 permissions:
     contents: read
 
+# A newer push to a pull request supersedes the run in progress. Runs on main
+# always finish, so every deploy goes out in order.
+concurrency:
+    group: build-deploy-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-    rsigma-wasm:
-        name: rsigma-wasm (Rust + JS integration)
+    # Builds everything once: the WASM evaluator, the pysigma-node package and
+    # the site. The browser tests and the deploy both use the site built here.
+    build:
+        name: Build, type-check & unit tests
         runs-on: ubuntu-latest
 
         steps:
@@ -23,45 +31,75 @@ jobs:
             - name: Set up Bun
               uses: oven-sh/setup-bun@v2
 
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            # The WASM build only changes with the Rust sources, so most runs
+            # restore it and skip the Rust toolchain, its tests and wasm-pack.
+            - name: Restore the WASM build
+              id: wasm-cache
+              uses: actions/cache@v4
+              with:
+                  path: src/lib/rsigma-wasm/pkg
+                  key: rsigma-wasm-${{ runner.os }}-wasm-pack-0.14.0-${{ hashFiles('rsigma-wasm/Cargo.toml', 'rsigma-wasm/Cargo.lock', 'rsigma-wasm/src/**', 'rsigma-wasm/tests/**') }}
+
             - name: Set up Rust toolchain
+              if: steps.wasm-cache.outputs.cache-hit != 'true'
               uses: dtolnay/rust-toolchain@stable
 
             - name: Cache cargo registry & build artifacts
+              if: steps.wasm-cache.outputs.cache-hit != 'true'
               uses: Swatinem/rust-cache@v2
               with:
                   workspaces: rsigma-wasm
 
-            - name: Install dependencies
-              run: bun install
-
             - name: Run rsigma-wasm Rust unit tests
+              if: steps.wasm-cache.outputs.cache-hit != 'true'
               run: bun run test:wasm
 
             - name: Install wasm-pack
+              if: steps.wasm-cache.outputs.cache-hit != 'true'
               uses: jetli/wasm-pack-action@v0.4.0
               with:
                   version: "v0.14.0"
 
-            # The pkg/ output is a build artifact (not committed) because the
-            # optimized .wasm produced by wasm-opt/LTO is not byte-reproducible
-            # across host platforms. Build it fresh from source here so the
-            # tests below run against bindings generated from the current source.
+            # pkg/ is not committed: the optimized .wasm is not byte-reproducible
+            # across platforms, so it is built here from source.
             - name: Build WASM
+              if: steps.wasm-cache.outputs.cache-hit != 'true'
               run: bun run build:wasm
 
-            # After the WASM build: the app imports the generated bindings.
+            # A workspace package whose dist/ is a build artifact the app imports.
+            - name: Build pysigma-node
+              run: bun run build:lib
+
             - name: Type-check the app
               run: bun run typecheck
 
             - name: Run Vitest unit tests against the real WASM
               run: bun run test:unit
 
-    test:
+            # The rules browser reads this index; the Vite plugin that builds it
+            # locally is off in CI, so generate it before the build.
+            - name: Index the SigmaHQ rules
+              run: |
+                  git clone --depth 1 --single-branch --branch master https://github.com/SigmaHQ/sigma.git .sigma-repo
+                  bun run scripts/generate-sigma-index.ts
+
+            - name: Build the site
+              run: bun -b run build
+
+            - name: Upload the site
+              uses: actions/upload-artifact@v4
+              with:
+                  name: site
+                  path: dist
+                  retention-days: 7
+
+    e2e:
+        name: Browser tests (production build)
         runs-on: ubuntu-latest
-        strategy:
-            fail-fast: false
-            matrix:
-                browser: [chromium]
+        needs: build
 
         steps:
             - name: Checkout repository
@@ -70,99 +108,55 @@ jobs:
             - name: Set up Bun
               uses: oven-sh/setup-bun@v2
 
-            - name: Set up Rust toolchain
-              uses: dtolnay/rust-toolchain@stable
-
-            - name: Cache cargo registry & build artifacts
-              uses: Swatinem/rust-cache@v2
-              with:
-                  workspaces: rsigma-wasm
-
-            - name: Install wasm-pack
-              uses: jetli/wasm-pack-action@v0.4.0
-              with:
-                  version: "v0.14.0"
-
-            - name: Get installed Playwright version
-              id: playwright-version
-              run: echo "PLAYWRIGHT_VERSION=$(bun pm ls 2>/dev/null | grep '@playwright/test' | sed 's/.*@//')" >> $GITHUB_ENV
-
-            - name: Cache playwright binaries
-              uses: actions/cache@v4
-              id: playwright-cache
-              with:
-                  path: |
-                      ~/.cache/ms-playwright
-                  key: ${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}-${{ matrix.browser }}-${{ hashFiles('**/bun.lock') }}
-
             - name: Install dependencies
-              run: bun install
+              run: bun install --frozen-lockfile
 
-            - name: Install Playwright dependencies
-              run: npx playwright install-deps ${{ matrix.browser }}
-              if: steps.playwright-cache.outputs.cache-hit != 'true' || matrix.browser == 'webkit'
+            - name: Download the site
+              uses: actions/download-artifact@v4
+              with:
+                  name: site
+                  path: dist
 
-            - name: Install Playwright browsers
-              run: bunx playwright install ${{ matrix.browser }}
+            - name: Cache Playwright browsers
+              id: playwright-cache
+              uses: actions/cache@v4
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-chromium-shell-${{ hashFiles('bun.lock') }}
+
+            - name: Install Playwright browser
               if: steps.playwright-cache.outputs.cache-hit != 'true'
+              run: bunx playwright install --with-deps --only-shell chromium
 
-            - name: Clone SigmaHQ rules (shallow)
-              run: git clone --depth 1 --single-branch --branch master https://github.com/SigmaHQ/sigma.git .sigma-repo
+            - name: Install Playwright system dependencies
+              if: steps.playwright-cache.outputs.cache-hit == 'true'
+              run: bunx playwright install-deps chromium
 
-            - name: Generate Sigma rules index
-              run: bun run scripts/generate-sigma-index.ts
+            - name: Run Playwright tests
+              run: bun run test --project=chromium
+              env:
+                  PLAYWRIGHT_PREVIEW: "1"
 
-            - name: Build WASM
-              run: bun run build:wasm
+            - name: Upload the Playwright report
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: playwright-report
+                  path: playwright-report
+                  retention-days: 7
 
-            # @northsh/pysigma-node is a workspace package whose dist/ is a
-            # gitignored build artifact. Build it so Vite can resolve the
-            # import from the app's source.
-            - name: Build pysigma-node
-              run: bun run build:lib
-
-            - name: Run Playwright tests for ${{ matrix.browser }}
-              run: bun run test --project=${{ matrix.browser }}
-
-    build-and-deploy:
+    deploy:
+        name: Deploy
         runs-on: ubuntu-latest
-        needs: [test, rsigma-wasm]
+        needs: [build, e2e]
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
-        permissions:
-            contents: write
-
         steps:
-            - name: Checkout repository
-              uses: actions/checkout@v4
-
-            - name: Set up Bun
-              uses: oven-sh/setup-bun@v2
-
-            - name: Set up Rust toolchain
-              uses: dtolnay/rust-toolchain@stable
-
-            - name: Cache cargo registry & build artifacts
-              uses: Swatinem/rust-cache@v2
+            - name: Download the site
+              uses: actions/download-artifact@v4
               with:
-                  workspaces: rsigma-wasm
-
-            - name: Install wasm-pack
-              uses: jetli/wasm-pack-action@v0.4.0
-              with:
-                  version: "v0.14.0"
-
-            - name: Install dependencies
-              run: bun install
-
-            - name: Build WASM
-              run: bun run build:wasm
-
-            - name: Build pysigma-node
-              run: bun run build:lib
-
-            - name: Build project
-              run: bun -b run build
+                  name: site
+                  path: dist
 
             - name: Deploy to BunnyCDN
               uses: ayeressian/bunnycdn-storage-deploy@v2.2.5

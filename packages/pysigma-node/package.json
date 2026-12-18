@@ -71,7 +71,8 @@
     "@types/node": "^26.6.5",
     "pyodide": "314.0.8",
     "tsup": "^9.0.0",
-    "typescript": "~6.0.3",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript7": "npm:typescript@^7.1.2",
     "vitest": "^5.0.5"
   },
   "publishConfig": {

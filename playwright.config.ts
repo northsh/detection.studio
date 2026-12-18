@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = process.env.PLAYWRIGHT_PORT ?? "5173";
+// PLAYWRIGHT_PREVIEW=1 tests the production build in dist/ (CI builds it once
+// and reuses it for the deploy) instead of the dev server.
+const preview = !!process.env.PLAYWRIGHT_PREVIEW;
 
 export default defineConfig({
     testDir: "./tests",
@@ -11,8 +14,9 @@ export default defineConfig({
     fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 1 : undefined,
-    reporter: "html",
+    // GitHub-hosted runners have 4 cores
+    workers: process.env.CI ? 4 : undefined,
+    reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "html",
     use: {
         baseURL: `http://localhost:${port}`,
         trace: "on-first-retry",
@@ -37,7 +41,7 @@ export default defineConfig({
         // },
     ],
     webServer: {
-        command: `bunx vite --port ${port} --strictPort`,
+        command: preview ? `bunx vite preview --port ${port} --strictPort` : `bunx vite --port ${port} --strictPort`,
         url: `http://localhost:${port}`,
         reuseExistingServer: !process.env.CI,
         timeout: 120 * 1000,
