@@ -35,6 +35,7 @@ const pages = computed(() => {
   const paths = relevantDocs(
     {
       siem: sigma.value?.selected_siem,
+      pipelines: sigma.value?.selected_pipelines,
       rule,
       hasPipelines: files.some((f) => f.type === "pipeline" && !!f.content?.trim()),
       hasFilters: files.some((f) => f.type === "filter" && !!f.content?.trim()),

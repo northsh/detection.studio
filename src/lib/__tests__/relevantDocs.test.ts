@@ -19,6 +19,9 @@ describe("relevantDocs", () => {
     ["every Elastic dialect gets the Elastic track", { siem: "eql" }, ["elastic", "elastic/tuning"]],
     ["ES|QL", { siem: "esql" }, ["elastic", "elastic/tuning"]],
     ["Kusto gets Defender", { siem: "kusto" }, ["defender", "sentinel"]],
+    ["Kusto for Defender tables", { siem: "kusto", pipelines: ["microsoft_xdr"] }, ["defender", "sentinel"]],
+    ["Kusto with ASIM gets Sentinel", { siem: "kusto", pipelines: ["sentinel_asim"] }, ["sentinel", "defender"]],
+    ["Kusto with Azure Monitor gets Sentinel", { siem: "kusto", pipelines: ["azure_monitor"] }, ["sentinel", "defender"]],
     ["Cloudflare", { siem: "cloudflare" }, ["edge/cloudflare"]],
   ])("%s", (_, ctx, first) => {
     expect(relevantDocs(ctx, ALL).slice(0, first.length)).toEqual(first);
@@ -31,8 +34,14 @@ describe("relevantDocs", () => {
     ["a web log source", "logsource:\n  category: webserver\n", "edge/cloudflare"],
     ["an AWS log source", "logsource:\n  product: aws\n  service: cloudtrail\n", "sources"],
     ["OriginalFileName", "detection:\n  s:\n    OriginalFileName: whoami.exe\n", "deeper/renamed"],
+    ["the Windows Security log", "logsource:\n  product: windows\n  service: security\n", "deeper/spraying"],
+    ["a Linux log source", "logsource:\n  product: linux\n  category: process_creation\n", "loki"],
   ])("suggests a topic for %s", (_, rule, path) => {
     expect(relevantDocs({ siem: "splunk", rule }, ALL)).toContain(path);
+  });
+
+  it("does not send every CommandLine rule to the windash page", () => {
+    expect(relevantDocs({ siem: "splunk", rule: "detection:\n  s:\n    CommandLine|contains: whoami\n" }, ALL)).not.toContain("deeper/windash");
   });
 
   it.each<[string, StudioContext, string]>([

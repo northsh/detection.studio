@@ -9,6 +9,8 @@
 export interface StudioContext {
   /** The selected target id, e.g. "splunk" or "kusto" */
   siem?: string;
+  /** The selected built-in pipelines, e.g. ["sentinel_asim"] */
+  pipelines?: string[];
   /** The active rule's YAML */
   rule?: string;
   hasPipelines?: boolean;
@@ -31,6 +33,9 @@ const TRACKS: [RegExp, string[]][] = [
   [/^(athena|databricks|clickhouse)$/, ["datalake", "sources"]],
 ];
 
+/** Kusto pipelines that write for Sentinel's tables, not Defender's */
+const SENTINEL_PIPELINES = new Set(["sentinel_asim", "azure_monitor"]);
+
 /** Topics a rule touches, by what its YAML contains */
 const TOPICS: [RegExp, string][] = [
   [/^\s*correlation\s*:/m, "deeper/spraying"],
@@ -38,9 +43,10 @@ const TOPICS: [RegExp, string][] = [
   [/\|\s*cidr/, "deeper/egress"],
   [/category\s*:\s*webserver/, "edge/cloudflare"],
   [/product\s*:\s*aws/, "sources"],
+  [/service\s*:\s*security\b/, "deeper/spraying"],
+  [/product\s*:\s*linux\b/, "loki"],
   [/\|\s*windash/, "deeper/windash"],
   [/\|\s*re\b/, "deeper/obfuscation"],
-  [/CommandLine/, "deeper/windash"],
   [/OriginalFileName/, "deeper/renamed"],
   [/ParentImage/, "deeper/masquerading"],
   [/category\s*:\s*process_creation/, "deeper/renamed"],
@@ -53,7 +59,9 @@ export function relevantDocs(ctx: StudioContext, exists: (path: string) => boole
   };
 
   if (ctx.origin) add(ctx.origin.split("#")[0]);
-  const track = TRACKS.find(([re]) => ctx.siem && re.test(ctx.siem))?.[1] ?? [];
+  let track = TRACKS.find(([re]) => ctx.siem && re.test(ctx.siem))?.[1] ?? [];
+  // Kusto queries for Sentinel tables lead with the Sentinel page
+  if (ctx.siem === "kusto" && ctx.pipelines?.some((p) => SENTINEL_PIPELINES.has(p))) track = ["sentinel", "defender"];
   // The track's first two pages lead; its others fill in at the end
   track.slice(0, 2).forEach(add);
   if (ctx.rule) for (const [re, path] of TOPICS) if (re.test(ctx.rule)) add(path);

@@ -257,7 +257,8 @@ describe("importing from the page URL", () => {
   ])("imports a shared workspace next to %j as %j", (existing, expected) => {
     const hash = share({ id: "x", name: "Default", plan: "free" });
     vi.stubGlobal("window", { location: { hash: "#" + hash, pathname: "/", search: "" } });
-    vi.stubGlobal("history", { pushState: vi.fn() });
+    const history = { state: null, pushState: vi.fn(), replaceState: vi.fn() };
+    vi.stubGlobal("history", history);
     vi.stubGlobal("document", { title: "" });
     try {
       const ws = useWorkspaceStore();
@@ -265,6 +266,9 @@ describe("importing from the page URL", () => {
       ws.loadWorkspaceFromHash();
       expect(ws.currentWorkspace.name).toBe(expected);
       expect(ws.availableWorkspaces).toHaveLength(existing.length + 1);
+      // The share URL is replaced, so Back does not return to it and import it again
+      expect(history.replaceState).toHaveBeenCalledWith(null, "", "/");
+      expect(history.pushState).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();
     }

@@ -150,8 +150,46 @@ describe("workspaceFromExample", () => {
 
   it("numbers a name that is taken", () => {
     const ws = useWorkspaceStore();
-    ws.workspaceFromExample(seed);
+    ws.newWorkspace("DCSync", "free");
     ws.workspaceFromExample(seed);
     expect(ws.availableWorkspaces.map((w) => w.name).filter((n) => n.startsWith("DCSync"))).toEqual(["DCSync", "DCSync (2)"]);
+  });
+
+  it("reuses the workspace an unedited example opened in", () => {
+    const ws = useWorkspaceStore();
+    const first = ws.workspaceFromExample(seed);
+    ws.newWorkspace("Other", "free");
+    const again = ws.workspaceFromExample(seed);
+    expect(again.id).toBe(first.id);
+    expect(ws.currentWorkspace.id).toBe(first.id);
+    expect(ws.availableWorkspaces.filter((w) => w.origin === seed.origin)).toHaveLength(1);
+  });
+
+  it("refills an unedited workspace when the example changed on the page", () => {
+    const ws = useWorkspaceStore();
+    const first = ws.workspaceFromExample(seed);
+    const edited = { ...seed, files: [{ ...seed.files[0], content: "title: DCSync v2\n" }] };
+    expect(ws.workspaceFromExample(edited).id).toBe(first.id);
+    expect(first.fileStore().files.map((f) => f.content)).toEqual(["title: DCSync v2\n"]);
+  });
+
+  it("opens a new workspace once the old one was edited", () => {
+    const ws = useWorkspaceStore();
+    const first = ws.workspaceFromExample(seed);
+    first.fileStore().files[0].content = "title: Mine now\n";
+    const second = ws.workspaceFromExample(seed);
+    expect(second.id).not.toBe(first.id);
+    expect(first.fileStore().files[0].content).toBe("title: Mine now\n");
+    expect(second.name).toBe("DCSync (2)");
+  });
+
+  it("carries the page's expectations and output format", () => {
+    const ws = useWorkspaceStore();
+    const w = ws.workspaceFromExample({ ...seed, siem: "splunk", pipelines: [], expectations: [{ expect: true, note: "attacker" }], format: "savedsearches" });
+    expect(w.dataStore().expectations).toEqual([{ expect: true, note: "attacker" }]);
+    expect(w.sigmaStore().output_formats).toEqual({ splunk: "savedsearches" });
+    // Uploading other data drops them
+    w.dataStore().setCurrentDataFrame('{"a":1}');
+    expect(w.dataStore().expectations).toBeNull();
   });
 });

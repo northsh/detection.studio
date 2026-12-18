@@ -1,15 +1,26 @@
 <script setup lang="ts">
 /**
  * The call to action for the Studio, with the sigma-cli command for readers who
- * would rather convert on their own machine. In markdown: <StudioCta />
+ * would rather convert on their own machine. In markdown: <StudioCta />, or
+ * <StudioCta example="deeper/dcsync#allow-named-accounts" /> to open a page's
+ * live example (the first under that heading) in a Studio workspace.
  */
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { ArrowRight, Check, Copy } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
+import { exampleLink } from "@/lib/docsExamples";
 
-const props = withDefaults(defineProps<{ title?: string; command?: string }>(), {
+const props = withDefaults(defineProps<{ title?: string; command?: string; example?: string }>(), {
   title: "Write your own rules in the Studio",
   command: "uvx --from sigma-cli --with pysigma-backend-splunk sigma convert -t splunk -p splunk_windows rules/",
+  example: "",
+});
+
+/** The Studio link: the example's workspace when one is named */
+const to = computed(() => {
+  if (!props.example) return "/";
+  const [path, section] = props.example.replace(/^\/?(docs\/)?/, "").split("#");
+  return exampleLink(path, section || undefined);
 });
 
 const copied = ref(false);
@@ -33,8 +44,8 @@ async function copy() {
         </p>
       </div>
       <Button as-child size="lg" class="shrink-0">
-        <router-link to="/">
-          Open the Studio
+        <router-link :to="to">
+          {{ example ? "Open this example" : "Open the Studio" }}
           <ArrowRight class="size-4" />
         </router-link>
       </Button>

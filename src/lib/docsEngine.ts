@@ -48,13 +48,20 @@ export interface Conversion {
  * Convert a rule for a target with named (built-in) pipelines and pipeline
  * YAML documents, applied in that order of priority by pySigma.
  */
-export async function convertRule(rule: string, target: string, pipelines: string[], pipelineYamls: string[], filterYamls: string[] = []): Promise<Conversion> {
+export async function convertRule(
+  rule: string,
+  target: string,
+  pipelines: string[],
+  pipelineYamls: string[],
+  filterYamls: string[] = [],
+  format = "default",
+): Promise<Conversion> {
   const c = getConverter();
   if (!c) return { query: "", error: "", ms: 0 };
   const started = performance.now();
   try {
     // Several filters travel as one multi-document YAML string
-    const result = await c.convert(rule, target, pipelines, pipelineYamls, filterYamls.join("\n---\n"), "default", "", {});
+    const result = await c.convert(rule, target, pipelines, pipelineYamls, filterYamls.join("\n---\n"), format, "", {});
     const ms = Math.round(performance.now() - started);
     return result.error ? { query: "", error: result.error, ms } : { query: result.query ?? "", error: "", ms };
   } catch (e) {

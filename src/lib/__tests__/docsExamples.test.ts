@@ -9,7 +9,11 @@ import {
   exampleSeed,
   extractExamples,
   filterPickerPages,
+  formatFor,
+  gradeExpectations,
   pickExample,
+  seedFingerprint,
+  splitEvents,
   pickerPages,
   type DocsExample,
 } from "@/lib/docsExamples";
@@ -126,6 +130,60 @@ describe("eventsToNdjson", () => {
   });
 });
 
+describe("splitEvents", () => {
+  it("keeps the page's expectations alongside each NDJSON line", () => {
+    expect(splitEvents('[{"_expect": true, "_note": "x", "a": 1}, {"b": 2}, {"_expect": "match", "c": 3}, {"_expect": false, "d": 4}]')).toEqual({
+      ndjson: '{"a":1}\n{"b":2}\n{"c":3}\n{"d":4}',
+      expectations: [{ expect: true, note: "x" }, {}, { expect: true }, { expect: false }],
+    });
+  });
+  it("skips non-objects without shifting the expectations", () => {
+    expect(splitEvents('[1, {"_expect": false, "a": 1}]')?.expectations).toEqual([{ expect: false }]);
+  });
+});
+
+describe("gradeExpectations", () => {
+  const expectations = [{ expect: true, note: "attacker" }, { expect: false, note: "admin" }, {}, { expect: true }];
+  it("counts events that behave as the page expects", () => {
+    expect(gradeExpectations(expectations, [0, 2, 3])).toEqual({ passing: 3, graded: 3, wrong: [] });
+  });
+  it("names the missed events and false positives", () => {
+    expect(gradeExpectations(expectations, [1])).toEqual({
+      passing: 0,
+      graded: 3,
+      wrong: [
+        { index: 0, note: "attacker", verdict: "missed" },
+        { index: 1, note: "admin", verdict: "false-positive" },
+        { index: 3, note: undefined, verdict: "missed" },
+      ],
+    });
+  });
+});
+
+describe("formatFor", () => {
+  it.each<[string | undefined, string, string | undefined]>([
+    [undefined, "splunk", undefined],
+    ["savedsearches", "splunk", "savedsearches"],
+    ["splunk:savedsearches,esql:siem_rule_ndjson", "esql", "siem_rule_ndjson"],
+    ["splunk:savedsearches", "esql", undefined],
+    ["ruler, splunk:savedsearches", "splunk", "savedsearches"],
+    ["ruler, splunk:savedsearches", "loki", "ruler"],
+  ])("%j for %s is %j", (attr, target, format) => {
+    expect(formatFor(attr, target)).toBe(format);
+  });
+});
+
+describe("seedFingerprint", () => {
+  const state = { siem: "splunk", pipelines: ["splunk_windows"], files: [{ name: "r", content: "title: x\n", type: "sigma" }], events: null };
+  it("is stable and changes with any edit", () => {
+    expect(seedFingerprint(state)).toBe(seedFingerprint({ ...state, files: [...state.files] }));
+    expect(seedFingerprint(state)).not.toBe(seedFingerprint({ ...state, files: [{ ...state.files[0], content: "title: y\n" }] }));
+    expect(seedFingerprint(state)).not.toBe(seedFingerprint({ ...state, pipelines: [] }));
+    expect(seedFingerprint(state)).not.toBe(seedFingerprint({ ...state, events: "{}" }));
+    expect(seedFingerprint(state)).not.toBe(seedFingerprint({ ...state, format: "savedsearches" }));
+  });
+});
+
 describe("exampleSeed", () => {
   const [first, fixed] = extractExamples(PAGE);
 
@@ -138,6 +196,18 @@ describe("exampleSeed", () => {
       ["docs_pipeline", "pipeline"],
     ]);
     expect(seed.events).toBe('{"CommandLine":"powershell -enc AAA"}\n{"CommandLine":"dir"}');
+    expect(seed.expectations).toEqual([{ expect: true, note: "an attacker" }, { expect: false }]);
+    expect(seed.format).toBeUndefined();
+  });
+
+  it("takes the fence's output format for the target it opens on", () => {
+    const seed = exampleSeed({ ...first, format: "splunk:savedsearches" }, "deeper/encoded");
+    expect(seed.format).toBe("savedsearches");
+    expect(exampleSeed({ ...first, format: "splunk:savedsearches" }, "deeper/encoded", "kusto").format).toBeUndefined();
+  });
+
+  it("reads the format attribute from the fence", () => {
+    expect(extractExamples("## A\n\n```sigma live targets=\"splunk\" format=\"savedsearches\"\ntitle: x\n```\n")[0].format).toBe("savedsearches");
   });
 
   it("includes a target's own pipelines when opened for it", () => {

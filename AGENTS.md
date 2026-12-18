@@ -61,6 +61,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - ` ```yaml pipeline [target=x] [focus=] ` is a page pipeline. With no target it applies to every target and to the event evaluation. A pipeline with `allowed_backends` is skipped for other targets.
   - ` ```yaml filter [focus=] ` is a Sigma filter file applied to the rule.
   - Live fence flags: `tutorial` (no Open in Studio) and `stacked` (every target's query below the rule).
+  - `format="savedsearches"` (every target) or `format="splunk:savedsearches,esql:siem_rule_ndjson"` (per target) converts in that backend output format, live and in Open in Studio.
   - ```` ```diff [file.yml] ```` highlights the file's language and marks changed lines.
   - Callouts: `> [!NOTE|TIP|WARNING|DANGER|TASK] Title` and `> [!FIELD] Source, year` (a sourced field note).
   - Global components can be used in markdown: `Card`, `Cards`, `Steps`, `CodeGroup`, `IngestLagDiagram`, and the explorables `Base64Explorer`, `CidrExplorer`, `CorrelationExplorer`, `CoverageExplorer` and `PyramidExplorer`, plus `TechniqueIndex` (reads `attack:` frontmatter) and `SiemIcons ids=... note=...` (`src/components/docs/explorables`, with logic and tests in `src/lib/explorables`).
@@ -86,7 +87,8 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Titles and headings:** short and plain, 2 to 6 words.
 - **Get the reader to fix things.** Write broken exercises with a "Before reading on, try to..." prompt, then the fixed version.
 - **Use filter files a lot.** They are one of Sigma's main selling points.
-- **Be opinionated.** Present real disagreements fairly, with links, then say what you would do.
+- **Be opinionated.** Present real disagreements fairly, with links, then state the recommended choice.
+- **No first person** (the user's rule, 2026-12-18). No "I", "I'd", "I'm", "me" or "my" in pages, labels or captions. Write in a passive but opinionated tone: "The better choice is a filter file", "This rule is worth paging on". The `Docs.FirstPerson` Vale rule enforces it.
 - **Verify every fact and link.** Never hand-write a query and claim a backend produced it.
 
 ### Banned prose patterns (AI-isms)

@@ -2,7 +2,7 @@
 /** The docs shell: header with search, nav, the page, "on this page" and prev / next. */
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
-import { ArrowLeft, ArrowRight, Menu, Moon, Search, Sun } from "lucide-vue-next";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Menu, Moon, Search, Sun } from "lucide-vue-next";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import "@/assets/docs.css";
 import DocsSearch from "@/components/docs/DocsSearch.vue";
@@ -70,6 +70,14 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
             class="hidden rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90 sm:inline-flex"
           >
             Open Studio
+          </router-link>
+          <router-link
+            to="/"
+            class="inline-flex rounded-md bg-foreground p-1.5 text-background transition-opacity hover:opacity-90 sm:hidden"
+            aria-label="Open Studio"
+            title="Open Studio"
+          >
+            <ArrowUpRight class="size-4" />
           </router-link>
         </div>
       </div>

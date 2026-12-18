@@ -4,6 +4,7 @@ import {useWorkspaceStore} from "@/stores/WorkspaceStore";
 import {AlertCircleIcon, AlertTriangleIcon, FlaskConicalIcon, LoaderIcon, SearchIcon, UploadIcon, XIcon} from "lucide-vue-next";
 import {useFileDialog} from "@vueuse/core";
 import {handleDataFile} from "@/lib/dataFileHandler";
+import {gradeExpectations} from "@/lib/docsExamples";
 import {Button} from "@/components/ui/button";
 
 import {Input} from "@/components/ui/input";
@@ -55,6 +56,14 @@ const validationResult = computed(() => {
         actual,
         passed: actual === expected,
     };
+});
+
+// A docs example's events carry what the page expects of each: "N/M as expected", as on the page
+const expectationGrade = computed(() => {
+    const expected = data.value?.expectations;
+    if (!expected?.length || !searchResults.value || sigma.value?.search_error) return null;
+    const grade = gradeExpectations(expected, searchResults.value.matches.map((m) => m.index));
+    return grade.graded ? grade : null;
 });
 
 // Extract the matched event field names so we can highlight them in the table.
@@ -456,6 +465,23 @@ onUnmounted(() => {
               <p class="text-xs text-muted-foreground">
                 Open or create a Sigma rule to evaluate it against this dataset.
               </p>
+            </div>
+
+            <!-- Docs example: what the page expects of each event -->
+            <div v-if="expectationGrade" class="mx-4 mt-4 rounded-md border border-border/60" data-test-id="docs-expectations">
+              <div class="flex items-center justify-between gap-3 px-3 py-2.5">
+                <span class="text-xs font-medium text-foreground">Expected results from the docs page</span>
+                <span
+                  class="text-xs tabular-nums"
+                  :class="expectationGrade.wrong.length ? 'font-medium text-destructive' : 'text-muted-foreground'"
+                >{{ expectationGrade.passing }}/{{ expectationGrade.graded }} as expected</span>
+              </div>
+              <ul v-if="expectationGrade.wrong.length" class="divide-y divide-border/60 border-t border-border/60">
+                <li v-for="w in expectationGrade.wrong" :key="w.index" class="flex gap-2 px-3 py-2 text-xs">
+                  <span class="shrink-0 font-medium text-destructive">{{ w.verdict === 'missed' ? 'Missed' : 'False positive' }}</span>
+                  <span class="min-w-0 text-muted-foreground">Event {{ w.index + 1 }}<template v-if="w.note">: {{ w.note }}</template></span>
+                </li>
+              </ul>
             </div>
 
             <!-- SigmaHQ Validation -->

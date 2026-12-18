@@ -27,6 +27,8 @@ export interface DocsExample {
   filters: string[];
   /** Target specs, "kusto@microsoft_xdr" style */
   targets: string[];
+  /** The fence's `format` attribute: "savedsearches", or "splunk:savedsearches,esql:siem_rule_ndjson" */
+  format?: string;
 }
 
 /** Docs path ("deeper/dcsync") → its examples, in page order */
@@ -98,6 +100,7 @@ export function extractExamples(markdown: string): DocsExample[] {
       targets: (info.attrs.targets ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     };
     if (!example.targets.length) example.targets = [...DEFAULT_TARGETS];
+    if (info.attrs.format) example.format = info.attrs.format;
     // Fences straight after the rule belong to it, as in src/docs/markdown.ts
     while (list[i + 1]?.adjacent) {
       const next = list[i + 1];
@@ -125,8 +128,32 @@ export function exampleLink(path: string, section?: string): string {
   return `/?${params.toString().replace(/%2F/g, "/")}`;
 }
 
-/** Docs test events as NDJSON for the Studio's data view, without the page's "_expect" and "_note". */
-export function eventsToNdjson(json: string | undefined): string | null {
+/**
+ * The output format a live fence's `format` attribute picks for a target.
+ * Entries are comma-separated: "target:format" for one target, or a bare
+ * format for every target in the block ("savedsearches").
+ */
+export function formatFor(attr: string | undefined, target: string): string | undefined {
+  let any: string | undefined;
+  for (const entry of (attr ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
+    const at = entry.indexOf(":");
+    if (at < 0) any ??= entry;
+    else if (entry.slice(0, at).trim() === target) return entry.slice(at + 1).trim() || undefined;
+  }
+  return any;
+}
+
+/** What the page says should happen to one test event, from "_expect" and "_note" */
+export interface Expectation {
+  expect?: boolean;
+  note?: string;
+}
+
+/**
+ * Docs test events as NDJSON for the Studio's data view, with the page's
+ * "_expect" and "_note" taken out and kept alongside, one per NDJSON line.
+ */
+export function splitEvents(json: string | undefined): { ndjson: string; expectations: Expectation[] } | null {
   if (!json?.trim()) return null;
   let parsed: unknown;
   try {
@@ -136,12 +163,46 @@ export function eventsToNdjson(json: string | undefined): string | null {
   }
   const events = (Array.isArray(parsed) ? parsed : [parsed]).filter((e): e is Record<string, unknown> => !!e && typeof e === "object");
   if (!events.length) return null;
-  return events
-    .map((e) => {
-      const { _expect, _note, ...event } = e;
-      return JSON.stringify(event);
-    })
-    .join("\n");
+  const expectations: Expectation[] = [];
+  const lines = events.map((e) => {
+    const { _expect, _note, ...event } = e;
+    const expectation: Expectation = {};
+    if (_expect !== undefined) expectation.expect = _expect === true || _expect === "match";
+    if (typeof _note === "string") expectation.note = _note;
+    expectations.push(expectation);
+    return JSON.stringify(event);
+  });
+  return { ndjson: lines.join("\n"), expectations };
+}
+
+/** Docs test events as NDJSON for the Studio's data view, without the page's "_expect" and "_note". */
+export function eventsToNdjson(json: string | undefined): string | null {
+  return splitEvents(json)?.ndjson ?? null;
+}
+
+/** One event the rule handled differently from what the page expects */
+export interface WrongEvent {
+  /** The event's index in the data (its NDJSON line, from 0) */
+  index: number;
+  note?: string;
+  /** "missed": should match and does not. "false-positive": should be ignored and matches. */
+  verdict: "missed" | "false-positive";
+}
+
+/** How the rule's matches compare with the page's expectations: "N/M as expected" */
+export function gradeExpectations(expectations: Expectation[], matched: Iterable<number>): { passing: number; graded: number; wrong: WrongEvent[] } {
+  const hits = new Set(matched);
+  let passing = 0;
+  let graded = 0;
+  const wrong: WrongEvent[] = [];
+  expectations.forEach((e, index) => {
+    if (e.expect === undefined) return;
+    graded++;
+    const hit = hits.has(index);
+    if (hit === e.expect) passing++;
+    else wrong.push({ index, note: e.note, verdict: e.expect ? "missed" : "false-positive" });
+  });
+  return { passing, graded, wrong };
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -156,6 +217,10 @@ export interface ExampleSeed {
   files: { name: string; content: string; type: "sigma" | "pipeline" | "filter" }[];
   /** NDJSON for the data view, or null */
   events: string | null;
+  /** What the page expects of each event, aligned with the NDJSON lines */
+  expectations?: Expectation[];
+  /** The output format for the target, when the fence picks one */
+  format?: string;
   /** The docs page and section it came from, e.g. "deeper/dcsync#allow-named-accounts" */
   origin: string;
 }
@@ -173,14 +238,50 @@ export function exampleSeed(example: DocsExample, path: string, spec = example.t
     .filter((p) => !p.target || p.target === spec || p.target === siem)
     .forEach((p, i) => files.push({ name: i ? `docs_pipeline_${i + 1}` : "docs_pipeline", content: p.yaml, type: "pipeline" }));
   example.filters.forEach((content, i) => files.push({ name: i ? `docs_filter_${i + 1}` : "docs_filter", content, type: "filter" }));
-  return {
+  const events = splitEvents(example.events);
+  const seed: ExampleSeed = {
     name: example.title,
     siem,
     pipelines,
     files,
-    events: eventsToNdjson(example.events),
+    events: events?.ndjson ?? null,
     origin: example.section ? `${path}#${example.section.id}` : path,
   };
+  if (events?.expectations.some((e) => e.expect !== undefined)) seed.expectations = events.expectations;
+  const format = formatFor(example.format, siem);
+  if (format) seed.format = format;
+  return seed;
+}
+
+/** The parts of a workspace an example fills in, to tell whether it has changed since */
+export interface SeedState {
+  siem: string;
+  pipelines: string[];
+  files: { name: string; content: string; type: string }[];
+  events: string | null;
+  format?: string;
+}
+
+/**
+ * A short hash of a workspace's example content. The workspace keeps the hash
+ * it was created with, so opening the same example again can reuse it while
+ * nothing in it has changed.
+ */
+export function seedFingerprint(state: SeedState): string {
+  const text = JSON.stringify([
+    state.siem,
+    state.pipelines,
+    state.files.map((f) => [f.name, f.content, f.type]),
+    state.events ?? "",
+    state.format ?? "",
+  ]);
+  // FNV-1a, 32-bit, plus the length: enough to notice an edit
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return `${(h >>> 0).toString(36)}-${text.length.toString(36)}`;
 }
 
 /** A docs page in the Studio's picker, with the examples it can open */

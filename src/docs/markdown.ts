@@ -7,7 +7,8 @@
  *   tested against (```json events) and pipelines (```yaml pipeline, or
  *   ```yaml pipeline target="kusto" for one target only) and Sigma filters
  *   (```yaml filter). `focus` (on the rule, a pipeline or a filter fence) lists
- *   the lines to highlight: "3,5-7".
+ *   the lines to highlight: "3,5-7". `format` picks the backend's output format,
+ *   for every target ("savedsearches") or per target ("splunk:savedsearches,esql:siem_rule_ndjson").
  * - Consecutive fences titled with [Name] become one tabbed CodeGroup.
  * - > [!NOTE] / [!TIP] / [!WARNING] / [!DANGER] blockquotes become callouts;
  *   > [!TASK] Title is an exercise for the reader, styled to stand out;
@@ -113,6 +114,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
           info.attrs.targets && `targets="${attr(info.attrs.targets)}"`,
           info.attrs.title && `title="${attr(info.attrs.title)}"`,
           info.attrs.focus && `focus="${attr(info.attrs.focus)}"`,
+          info.attrs.format && `format="${attr(info.attrs.format)}"`,
           info.flags.has("tutorial") && "tutorial",
           info.flags.has("stacked") && "stacked",
         ].filter(Boolean);

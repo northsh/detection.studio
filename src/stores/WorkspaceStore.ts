@@ -6,7 +6,7 @@ import { createDataStore, type DataStoreInterface } from "@/stores/CreateDataSto
 import { importedWorkspaceName, useWorkspaceSharingStore } from "@/stores/ShareStore.ts";
 import { useSettingsStore } from "@/stores/SettingsStore.ts";
 import type { SigmaStore } from "@/types/SigmaStore.ts";
-import type { ExampleSeed } from "@/lib/docsExamples";
+import { seedFingerprint, type ExampleSeed, type SeedState } from "@/lib/docsExamples";
 
 /** `name`, or "name (2)", "name (3)"... when a workspace already has it. */
 export function uniqueWorkspaceName(name: string, existing: string[]): string {
@@ -26,6 +26,8 @@ export type Workspace = {
   dataStore: StoreDefinition<string, DataStoreInterface>;
   /** The docs page (and section) the workspace was opened from: "deeper/dcsync#allow-named-accounts" */
   origin?: string;
+  /** seedFingerprint() of what the docs example put in it, to reuse it while it is unedited */
+  seed?: string;
 };
 
 type SerializedWorkspace = Omit<Workspace, "sigmaStore" | "fileStore" | "dataStore">;
@@ -97,7 +99,8 @@ export const useWorkspaceStore = defineStore(
       var scrollV,
         scrollH,
         loc = window.location;
-      if ("pushState" in history) history.pushState("", document.title, loc.pathname + loc.search);
+      // Replace, so Back from the Studio does not land on the share URL and import it again
+      if ("replaceState" in history) history.replaceState(history.state, document.title, loc.pathname + loc.search);
       else {
         // Prevent scrolling by storing the page's current scroll offset
         scrollV = document.body.scrollTop;
@@ -165,8 +168,53 @@ export const useWorkspaceStore = defineStore(
       return newWorkspace;
     }
 
-    /** A new workspace holding a docs example: its rule, pipelines, filters and test events */
+    /** What a workspace holds of the parts a docs example fills in */
+    function seedState(workspace: Workspace): SeedState {
+      const sigma = workspace.sigmaStore();
+      return {
+        siem: sigma.selected_siem,
+        pipelines: [...sigma.selected_pipelines],
+        files: workspace.fileStore().files.map((f) => ({ name: f.name, content: f.content, type: f.type })),
+        events: workspace.dataStore().current_data_frame ?? null,
+        format: sigma.output_formats?.[sigma.selected_siem] || undefined,
+      };
+    }
+
+    /** Fill a workspace with a docs example's rule, pipelines, filters, events and format */
+    function applySeed(workspace: Workspace, seed: ExampleSeed) {
+      const files = seed.files.map((f) => ({ ...f, id: crypto.randomUUID() }));
+      const rule = files[0].id;
+      workspace.fileStore().$patch((state) => {
+        state.files = files.map((f) => ({ ...f, active: f.id === rule }));
+        state.openFiles = [rule];
+        state.currentlyOpenFileId = rule;
+      });
+      const sigma = workspace.sigmaStore();
+      sigma.$patch({ selected_siem: seed.siem, selected_pipelines: [...seed.pipelines], active_sigma_rule_file_id: rule });
+      const { [seed.siem]: _previous, ...formats } = sigma.output_formats ?? {};
+      sigma.output_formats = seed.format ? { ...formats, [seed.siem]: seed.format } : formats;
+      const data = workspace.dataStore();
+      if (seed.events) data.setExampleData(seed.events, seed.expectations ?? null);
+      else data.clearCurrentDataFrame();
+      workspace.origin = seed.origin;
+      workspace.seed = seedFingerprint(seedState(workspace));
+    }
+
+    /**
+     * A workspace holding a docs example: its rule, pipelines, filters and
+     * test events. Opening an example again reuses the workspace it opened in
+     * before, as long as nothing in that workspace has changed since.
+     */
     function workspaceFromExample(seed: ExampleSeed): Workspace {
+      const unedited = availableWorkspaces.value.find(
+        (w) => w.origin === seed.origin && !!w.seed && w.seed === seedFingerprint(seedState(w)),
+      );
+      if (unedited) {
+        // The same content again needs no new files; a changed example replaces the old one
+        if (unedited.seed !== seedFingerprint(seed)) applySeed(unedited, seed);
+        setCurrentWorkspace(unedited);
+        return unedited;
+      }
       const id = Math.random().toString(36).substring(7);
       const workspace: Workspace = {
         id,
@@ -177,18 +225,11 @@ export const useWorkspaceStore = defineStore(
         dataStore: createDataStore(id),
         origin: seed.origin,
       };
-      const files = seed.files.map((f) => ({ ...f, id: crypto.randomUUID() }));
-      const rule = files[0].id;
-      workspace.fileStore().$patch({
-        files: files.map((f) => ({ ...f, active: f.id === rule })),
-        openFiles: [rule],
-        currentlyOpenFileId: rule,
-      });
-      workspace.sigmaStore().$patch({ selected_siem: seed.siem, selected_pipelines: seed.pipelines, active_sigma_rule_file_id: rule });
-      if (seed.events) workspace.dataStore().setCurrentDataFrame(seed.events);
       availableWorkspaces.value.push(workspace);
+      // The entry in the array is reactive; write the fingerprint through it
+      applySeed(availableWorkspaces.value[availableWorkspaces.value.length - 1], seed);
       setCurrentWorkspace(workspace);
-      return workspace;
+      return availableWorkspaces.value[availableWorkspaces.value.length - 1];
     }
 
     const currentWorkspace: ComputedRef<Workspace> = computed(

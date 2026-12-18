@@ -17,9 +17,9 @@ import PrismEditor from "@/components/PrismEditor.vue";
 import { converterReady, convertRule, evaluateRule, exportPipeline, parseTarget, warmUp, type Conversion } from "@/lib/docsEngine";
 import { applyFocus, linesAt, linesNamingFields, parseRanges, ruleFields } from "./focusLines";
 import { supportedSiems } from "@/types/SIEMs";
-import { encodeSharePayload } from "@/stores/ShareStore";
-import { eventsToNdjson } from "@/lib/docsExamples";
-import { useRoute } from "vue-router";
+import { exampleSeed, formatFor, type DocsExample } from "@/lib/docsExamples";
+import { useWorkspaceStore } from "@/stores/WorkspaceStore";
+import { useRoute, useRouter } from "vue-router";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 
 const props = withDefaults(
@@ -40,8 +40,10 @@ const props = withDefaults(
     tutorial?: boolean;
     /** Every target's query at once, below the rule, instead of a target picker */
     stacked?: boolean;
+    /** Output format: "savedsearches" for every target, or "splunk:savedsearches,esql:siem_rule_ndjson" */
+    format?: string;
   }>(),
-  { events: "", pipelines: "", filters: "", targets: "splunk,esql,kusto@microsoft_xdr", title: "", focus: "", tutorial: false, stacked: false },
+  { events: "", pipelines: "", filters: "", targets: "splunk,esql,kusto@microsoft_xdr", title: "", focus: "", tutorial: false, stacked: false, format: "" },
 );
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -87,9 +89,15 @@ function label(spec: string) {
   return pipelines.length ? `${siemName(target)} · ${pipelines.join(" + ")}` : siemName(target);
 }
 
+/** The output format the fence picks for a target spec, or "default" */
+const formatOf = (spec: string) => formatFor(props.format, parseTarget(spec).target) ?? "default";
+
 const SQL = new Set(["sqlite", "athena", "clickhouse", "databricks", "openobserve", "surreal_ql"]);
 function languageOf(spec: string) {
   const target = parseTarget(spec).target;
+  const format = formatOf(spec);
+  if (/json|siem_rule|dsl/.test(format)) return "json";
+  if (/ruler|elastalert|yaml/.test(format)) return "yaml";
   if (SQL.has(target)) return "sql";
   if (target === "kusto") return "kusto";
   return "splunk-spl";
@@ -232,7 +240,7 @@ const runs: Record<string, number> = {};
 async function convertSpec(spec: string) {
   const { named, yamls } = conversionInputs(spec);
   const mine = (runs[spec] = (runs[spec] ?? 0) + 1);
-  const result = await convertRule(rule.value, parseTarget(spec).target, named, yamls, activeFilters());
+  const result = await convertRule(rule.value, parseTarget(spec).target, named, yamls, activeFilters(), formatOf(spec));
   if (mine === runs[spec]) outputs[spec] = result;
 }
 async function convertActive() {
@@ -481,26 +489,28 @@ function origin(): string {
   return section ? `${page}#${section}` : page;
 }
 
+/**
+ * Opens the example as the reader left it, in the same app (the converter
+ * already started here stays warm): a workspace with the edited rule, the
+ * pipelines and filters in use, the events with what the page expects of
+ * them, and the output format. Edited built-in pipelines travel as YAML.
+ */
+const router = useRouter();
 function openInStudio() {
-  const id = crypto.randomUUID();
+  const { target } = activeTarget.value;
   const { named, yamls } = conversionInputs();
-  const files = [{ id, name: slug(ruleTitle.value) || "rule", content: rule.value + "\n", type: "sigma" }];
-  yamls.forEach((content, i) => files.push({ id: crypto.randomUUID(), name: i ? `docs_pipeline_${i + 1}` : "docs_pipeline", content, type: "pipeline" }));
-  activeFilters().forEach((content, i) => files.push({ id: crypto.randomUUID(), name: i ? `docs_filter_${i + 1}` : "docs_filter", content, type: "filter" }));
-  const payload = encodeSharePayload({
-    workspace: {
-      id: crypto.randomUUID(),
-      name: ruleTitle.value,
-      plan: "free",
-      sigmaState: { selected_siem: activeTarget.value.target, selected_pipelines: named, active_sigma_rule_file_id: id },
-      fileState: { files, openFiles: [id], currentlyOpenFileId: id },
-      dataState: { current_data_frame: eventsToNdjson(eventsText) },
-      origin: origin(),
-    },
-    timestamp: Date.now(),
-    version: "1.0",
-  });
-  window.location.href = `${import.meta.env.BASE_URL}#${payload}`;
+  const example: DocsExample = {
+    title: ruleTitle.value,
+    rule: rule.value + "\n",
+    events: eventsText,
+    pipelines: yamls.map((yaml) => ({ yaml })),
+    filters: activeFilters(),
+    targets: [],
+    format: props.format,
+  };
+  const seed = exampleSeed(example, origin(), named.length ? `${target}@${named.join("+")}` : target);
+  useWorkspaceStore().workspaceFromExample(seed);
+  router.push("/");
 }
 
 const wrongCount = computed(() => gradedCount.value - passing.value);
