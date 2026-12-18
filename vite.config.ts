@@ -7,10 +7,27 @@ import path from "path";
 
 import sigmaRepoPlugin from "./src/lib/plugins/sigmaRepoPlugin.ts";
 import tailwindcss from "@tailwindcss/vite";
+import Markdown from "unplugin-vue-markdown/vite";
+import anchor from "markdown-it-anchor";
+import type { PluginWithOptions } from "markdown-exit";
+import { createDocsHighlighter, docsMarkdown } from "./src/docs/markdown.ts";
+
+const highlighter = await createDocsHighlighter();
 
 export default defineConfig({
   plugins: [
-    vue(),
+    vue({ include: [/\.vue$/, /\.md$/] }),
+    // Docs pages: markdown compiled to Vue components (see src/docs/markdown.ts)
+    Markdown({
+      headEnabled: false,
+      wrapperClasses: "docs-prose",
+      markdownItOptions: { html: true, linkify: true, typographer: true },
+      markdownItSetup(md) {
+        // markdown-it-anchor is typed for markdown-it; markdown-exit is API-compatible
+        md.use(anchor as unknown as PluginWithOptions, { level: [2, 3], slugify: (s: string) => s.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") });
+        docsMarkdown(md, highlighter);
+      },
+    }),
     tailwindcss(),
     sigmaRepoPlugin(),
     svgLoader(),
