@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { devices } from "@playwright/test";
 import { test, expect } from "./test";
 import { open, swipe, fileEditor } from "./helpers";
@@ -101,4 +103,28 @@ test.describe("Mobile field actions", () => {
         expect(state.right - state.left).toBeGreaterThan(state.width * 0.8);
         await expect(fileEditor(page)).toContainText("command_line");
     });
+});
+
+// Every docs page, from the markdown files, as its route ("splunk/index.md" → "/docs/splunk")
+const DOCS_ROUTES = readdirSync(fileURLToPath(new URL("../src/docs/pages", import.meta.url)), { recursive: true })
+    .map(String)
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => "/docs/" + f.replace(/\\/g, "/").replace(/\.md$/, "").replace(/(^|\/)index$/, ""))
+    .map((r) => r.replace(/\/$/, ""))
+    .sort();
+
+test.describe("Docs on a phone", () => {
+    for (const width of [393, 320]) {
+        test(`no page is wider than a ${width}px screen`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            const wide: string[] = [];
+            for (const route of DOCS_ROUTES) {
+                await page.goto(route);
+                await expect(page.locator("[data-test-id=docs-title]")).toBeVisible();
+                const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+                if (overflow > 0) wide.push(`${route} (+${overflow}px)`);
+            }
+            expect(wide, "pages that scroll sideways").toEqual([]);
+        });
+    }
 });

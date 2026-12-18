@@ -69,7 +69,10 @@
   background: var(--muted);
   border: 1px solid var(--border);
   color: var(--foreground);
-  white-space: nowrap;
+  /* Long commands and paths wrap instead of widening the page on phones */
+  overflow-wrap: break-word;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* Tables: quick reference */
@@ -139,6 +142,20 @@
   --callout-fg: oklch(0.62 0.2 25);
   --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6M9 9l6 6'/%3E%3C/svg%3E");
 }
+/* Field notes: "> [!FIELD] Red Canary, 2023", a lesson credited to its source */
+.docs-prose .callout-field {
+  --callout-fg: oklch(0.55 0.06 60);
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6h4M2 10h4M2 14h4M2 18h4'/%3E%3Crect width='16' height='20' x='4' y='2' rx='2'/%3E%3Cpath d='M16 2v20'/%3E%3C/svg%3E");
+}
+.docs-prose .callout-field .callout-title::before {
+  content: "Field note";
+  margin-right: 0.5rem;
+  padding-right: 0.5rem;
+  border-right: 1px solid var(--callout-border);
+  color: var(--callout-fg);
+  font-weight: 600;
+}
+.docs-prose .callout-field .callout-title { font-weight: 500; color: var(--muted-foreground); }
 .docs-prose .callout { --callout-border: color-mix(in oklab, var(--callout-fg) 28%, var(--border)); --callout-bg: color-mix(in oklab, var(--callout-fg) 6%, transparent); }
 
 /* Shiki: both themes in the markup, switched by the html class */
