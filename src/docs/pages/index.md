@@ -52,9 +52,10 @@ If you are new to Sigma, these five pages cover the ground every other page buil
 
 ## Why Sigma
 
-Sigma is one more layer between you and your SIEM, so it has to earn its place. This page makes the case in light of models that can now write SPL and KQL for you.
+Sigma is one more layer between you and your SIEM, so it has to earn its place. These two pages make the case: one with real converted queries, the other with the arrival of models that can write SPL and KQL for you.
 
 <Cards>
+<Card title="Why Sigma" icon="why" href="/docs/why" tag="10 min">Watch one rule's native query grow with every pipeline, filter and threshold.</Card>
 <Card title="Sigma in the age of AI" icon="ai" href="/docs/why/ai" tag="12 min">Why AI-written detections should be Sigma rules you can review and test.</Card>
 </Cards>
 
