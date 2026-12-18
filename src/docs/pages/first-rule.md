@@ -6,7 +6,7 @@ description: Write a rule for AWS root sign-ins, prove it with test events and k
 
 Sigma is a YAML format for detection rules, and a converter turns each rule into the query language of your SIEM. This page writes two short rules against AWS CloudTrail, tests them against events, and keeps the exceptions for your own automation out of the rules. Sigma's documentation covers every key in detail, so this page covers only what a first rule needs.
 
-> [!TIP] TL;DR
+> [!TIP] Short version
 > 1. Write the rule against a [standard log source](https://sigmahq.io/docs/basics/log-sources.html), with the field names the log itself uses.
 > 2. Keep events the rule must match, and events it must ignore, next to it.
 > 3. Put exceptions for your own tools and accounts in a filter file, and convert with `sigma convert -t splunk --filter filters/ rules/`.

@@ -8,7 +8,7 @@ badges: ["0xC0000064", "42P01", "filters", "ai attackers"]
 > [!TIP] Do this
 > Alert on failures that someone with real knowledge of your environment would not produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`), and put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
-LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which no langflow release has. A human operator with a foothold checks first; an agent often guesses, and each wrong guess leaves an error in a log.
+LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which no langflow release has. A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
 
 This page is the site's own synthesis from those two reports. Neither report publishes these detections, and we know of no vendor rule that frames them this way. The traces are high on the [Pyramid of Pain](/docs/method): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 

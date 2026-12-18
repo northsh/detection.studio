@@ -138,7 +138,7 @@ The agent in this example reads AWS, Kubernetes and SSH secrets within a minute,
 
 ## Choosing the grouping
 
-Group by `auid`. Agents often start a new shell for every command, so each `cat` has a fresh PID and parent, and a per-process count never passes 1. The login identity stays the same for the whole session, including after `sudo`. On build workers and containers `auid` is often unset (`4294967295`), which groups every daemon on the host together. That suits a worker that should never read these stores at all, so drop the threshold to 1 there.
+Group the count by `auid`. Agents often start a new shell for every command, so each `cat` has a fresh PID and parent, and a per-process count never passes 1. The login identity stays the same for the whole session, including after `sudo`. On build workers and containers `auid` is often unset (`4294967295`), which groups every daemon on the host together. That suits a worker that should never read these stores at all, so drop the threshold to 1 there.
 
 > [!FIELD] Elastic Security Labs, 2026
 > Elastic's [Hugging Face breach mapping](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach) argues for detections keyed on outcomes, such as credential paths, over trusting a whole tool or worker process tree. The agent ran across many short-lived sandboxes, so each host saw a short burst. A 10-minute window fits that burst. A slow human operator needs a second rule with a longer window.

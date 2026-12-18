@@ -52,7 +52,7 @@ Two of the three tunnel queries pass unseen. Before reading on, try to change th
 
 The anchor `^` ties the match to the first label, and the encoder only needs one short label in front to step past it. The class `[a-z0-9]` misses uppercase base32, because the `re` modifier is case-sensitive unless you add `|i`. A run of 50 characters that are not dots is one label of 50 or more, wherever it sits and whatever alphabet it uses.
 
-Some security products look up file reputation by encoding a hash into a DNS name. The filter uses `reputation.example.net` as a stand-in; take the real domain from your product's documentation. The filter anchors on the end of the name, so an attacker who copies the vendor's domain into the middle of their own name still alerts.
+Some security products look up file reputation by encoding a hash into a DNS name. The filter uses `reputation.example.net` as a stand-in. Take the real domain from your product's documentation. The filter anchors on the end of the name, so an attacker who copies the vendor's domain into the middle of their own name still alerts.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-8"
 title: DNS query with a long label

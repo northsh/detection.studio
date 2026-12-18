@@ -227,7 +227,7 @@ terraform {
 }
 ```
 
-The provider reads `CLOUDFLARE_API_TOKEN` from the environment. The state must persist between CI runs, so use a remote backend; a fresh state on every run would try to create the zone's entry point again and fail. If the zone already has custom rules, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once with `terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>`.
+The provider reads `CLOUDFLARE_API_TOKEN` from the environment. The state must persist between CI runs, so use a remote backend. A fresh state on every run would try to create the zone's entry point again and fail. If the zone already has custom rules, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once with `terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>`.
 
 The workflow converts and plans on every pull request, and applies only from `main`.
 
@@ -256,7 +256,7 @@ jobs:
         run: terraform apply -input=false tfplan
 ```
 
-The state backend also needs credentials, such as AWS keys for the S3 bucket above. The generated `sigma_rules.tf` with this `main.tf` passes `terraform validate` and `terraform fmt -check` with Terraform 1.17 and provider 5.30.0; `plan` and `apply` need a real zone.
+The state backend also needs credentials, such as AWS keys for the S3 bucket above. The generated `sigma_rules.tf` with this `main.tf` passes `terraform validate` and `terraform fmt -check` with Terraform 1.17 and provider 5.30.0. `plan` and `apply` need a real zone.
 
 The plan also checks the rules with Cloudflare. Provider 5.30 [sends the new rule list](https://github.com/cloudflare/terraform-provider-cloudflare/blob/v5.30.0/internal/services/ruleset/resource.go) to the API with `dry_run=true`. When the ruleset already exists, an expression Cloudflare rejects fails the plan, so a broken rule fails the pull request instead of the deploy. The dry run calls the same create and update endpoints as the apply, so the token for plans needs the same WAF edit permission.
 

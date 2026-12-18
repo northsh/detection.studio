@@ -114,7 +114,7 @@ level: high
 
 ## Testing the read bit
 
-`GrantedAccess` is a hex bit mask. `0x1010` is `0x1000` (`PROCESS_QUERY_LIMITED_INFORMATION`) plus `0x0010` (`PROCESS_VM_READ`). The read bit is set whenever the second-to-last hex digit is odd, and Sigma has no bitwise operator, so a regular expression tests that digit.
+The `GrantedAccess` field holds a hex bit mask. The value `0x1010` is `0x1000` (`PROCESS_QUERY_LIMITED_INFORMATION`) plus `0x0010` (`PROCESS_VM_READ`). The read bit is set whenever the second-to-last hex digit is odd, and Sigma has no bitwise operator, so a regular expression tests that digit.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="8"
 title: LSASS memory read access

@@ -30,7 +30,7 @@ Sentinel leaves the Azure portal after [31 March 2027](https://www.helpnetsecuri
 
 ## Choosing a pipeline
 
-The [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) ships three [pipelines](/docs/pipelines). `microsoft_xdr` targets Defender's `Device*` tables. `sentinel_asim` targets [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) functions such as `imProcessCreate`, which merge Sysmon, Security events, Defender and other EDRs into one schema. `azure_monitor` targets `SecurityEvent`.
+The [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) ships three [pipelines](/docs/pipelines). The `microsoft_xdr` pipeline targets Defender's `Device*` tables. The `sentinel_asim` pipeline targets [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) functions such as `imProcessCreate`, which merge Sysmon, Security events, Defender and other EDRs into one schema. And `azure_monitor` targets the `SecurityEvent` table.
 
 Microsoft argues for ASIM because a rule keeps working when you swap sensors. The counter-argument is that ASIM normalises column names but not always their meaning, and parser functions cost more at query time. I would use `microsoft_xdr` wherever the data is Defender's, including streamed tables in Sentinel. Use `sentinel_asim` when several sensors feed process data, and test each parser you rely on. Keep `azure_monitor` for `service: security` rules.
 

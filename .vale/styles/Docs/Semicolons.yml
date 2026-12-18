@@ -1,0 +1,7 @@
+# The house style uses no semicolons in prose. Split the sentence instead.
+extends: existence
+message: "Avoid ';' in prose: split it into two sentences."
+level: error
+nonword: true
+tokens:
+  - ';'

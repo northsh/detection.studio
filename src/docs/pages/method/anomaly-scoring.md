@@ -12,7 +12,7 @@ badges: ["IsolationForest", "ES|QL", "bulk", "lt"]
 >
 > `python score.py https://es.example.com:9200` from cron every 5 minutes. It runs on a Basic licence.
 
-An autonomous attacker types at machine speed. A human operator runs a command, reads the output and thinks; an agent issues thirty distinct commands with half a second between them. Tempo is expensive to change, because slowing an agent to human pace costs the attacker the speed that made the agent worth using. That puts it high on the [Pyramid of Pain](/docs/method), next to tool and behaviour indicators.
+An autonomous attacker types at machine speed. A human operator runs a command, reads the output and thinks. An agent issues thirty distinct commands with half a second between them. Tempo is expensive to change, because slowing an agent to human pace costs the attacker the speed that made the agent worth using. That puts it high on the [Pyramid of Pain](/docs/method), next to tool and behaviour indicators.
 
 Elastic's built-in anomaly detection jobs need a Platinum subscription or a trial. A scheduled Python script that reads the data, scores it with scikit-learn and writes the scores back gives you most of the value on a Basic cluster. The scores then become ordinary documents, and ordinary Sigma rules can alert on them.
 
@@ -93,7 +93,7 @@ if __name__ == "__main__":
                   f"distinct={int(X[i,1]):>2} median_gap={10 ** X[i,2] - 0.01:.2f}s")
 ```
 
-The `fetch` function runs one [ES|QL](/docs/elastic) query through `es.esql.query` and computes features in Python. ES|QL can count and count distinct values per bucket, but the median gap between events needs every timestamp, so the script pulls raw rows. Ten thousand rows an hour covers a small fleet; for more, page with `search_after` or narrow the `WHERE` to interactive shells.
+The `fetch` function runs one [ES|QL](/docs/elastic) query through `es.esql.query` and computes features in Python. ES|QL can count and count distinct values per bucket, but the median gap between events needs every timestamp, so the script pulls raw rows. Ten thousand rows an hour covers a small fleet. For more, page with `search_after` or narrow the `WHERE` to interactive shells.
 
 The gap is stored as `log10` because tempo spans four orders of magnitude, from 0.2 seconds to 300. Without the log, IsolationForest splits almost entirely on the slow end and treats 0.3 and 3 seconds as neighbours.
 
@@ -146,7 +146,7 @@ Point the converted query at `anomaly-scores-*` with a [pipeline](/docs/pipeline
 
 IsolationForest finds rows that are easy to isolate. It knows nothing about intent, so a fast CI job, an Ansible run or an administrator pasting a script all score like an agent. Exclude known automation accounts with a [filter](/docs/pipelines/filters) on the alert rule, and keep them in the training data so the model learns what normal fast looks like.
 
-It also misses anything that looks normal row by row. Beaconing that opens one ordinary connection every 60 seconds produces sessions that are each unremarkable; that needs a periodicity test across sessions, which this feature set does not measure. An agent told to sleep two to ten seconds between commands also passes.
+It also misses anything that looks normal row by row. Beaconing that opens one ordinary connection every 60 seconds produces sessions that are each unremarkable. That needs a periodicity test across sessions, which this feature set does not measure. An agent told to sleep two to ten seconds between commands also passes.
 
 The model needs a few hundred sessions to be stable. With fewer rows, `contamination="auto"` and the score scale shift from run to run, so a fixed threshold drifts. The script fits and scores the same hour with a fixed `random_state`, which suits a busy fleet. On a small one, train on a rolling week and score only the last hour.
 

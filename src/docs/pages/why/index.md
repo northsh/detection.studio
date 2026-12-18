@@ -225,7 +225,7 @@ transformations:
       sourcetype: 'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational'
 ```
 
-Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`. ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold sits on the last line and the exclusions are still in the middle of the first. This block has no test events because the evaluator does not count across events; [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows.
+Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`. ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold sits on the last line and the exclusions are still in the middle of the first. This block has no test events because the evaluator does not count across events. [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows.
 
 ## What grew
 

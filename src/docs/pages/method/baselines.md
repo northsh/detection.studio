@@ -26,9 +26,9 @@ Every rule sits somewhere between suspicious and clearly malicious behaviour.
     <div class="w-1/3 bg-foreground/80"></div>
   </div>
   <div class="mt-2 grid grid-cols-3 gap-4">
-    <div><div class="font-semibold">Suspicious</div><div class="text-muted-foreground">rundll32 with no arguments. Wide coverage, needs a baseline.</div></div>
-    <div class="text-center"><div class="font-semibold">Unusual</div><div class="text-muted-foreground">rundll32 from a user-writable parent. Fewer hits, some gaps.</div></div>
-    <div class="text-right"><div class="font-semibold">Malicious</div><div class="text-muted-foreground">A known beacon's DLL export. Precise, easy to evade.</div></div>
+    <div><div><span class="font-semibold">Suspicious:</span> <span class="text-muted-foreground">rundll32 with no arguments. Wide coverage, needs a baseline.</span></div></div>
+    <div class="text-center"><div><span class="font-semibold">Unusual:</span> <span class="text-muted-foreground">rundll32 from a user-writable parent. Fewer hits, some gaps.</span></div></div>
+    <div class="text-right"><div><span class="font-semibold">Malicious:</span> <span class="text-muted-foreground">A known beacon's DLL export. Precise, easy to evade.</span></div></div>
   </div>
 </div>
 

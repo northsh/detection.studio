@@ -22,7 +22,7 @@ PsExec, Impacket and Cobalt Strike all do the same thing on the target. They cop
 | Cobalt Strike service payload | random | `\\127.0.0.1\ADMIN$\<random>.exe` |
 | Cobalt Strike `getsystem` | random | `%COMSPEC% /c echo <hex> > \\.\pipe\<name>` |
 
-The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter or Cobalt Strike getsystem rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml) and the [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml). The random names make `ServiceName` useless as an indicator; the path is what stays constant.
+The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter or Cobalt Strike getsystem rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml) and the [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml). The random names make `ServiceName` useless as an indicator. The path is what stays constant.
 
 ## The broken rule
 
@@ -121,7 +121,7 @@ All seven events pass. [PDQ Deploy](https://github.com/SigmaHQ/sigma/blob/master
 
 Keep PsExec in scope rather than allowlisting it: an administrator using it from a jump host is a five-second triage, and an attacker using it is the alert you most want. Allowlist your deployment tools by folder, one filter file each, so a reviewer sees every exception in one directory.
 
-`selection_windir` also fires on a legitimate installer that drops into `C:\Windows`, so check the first week of results and add filters before raising the level. SigmaHQ splits the same idea across [suspicious service paths](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_susp.yml), [script in a service](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_script.yml) and [PsExec](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_sysinternals_psexec.yml); the rule above is one rule you can tune in one place. For the WMI route to the same result, see [WMI remote execution](/docs/deeper/wmi-execution).
+`selection_windir` also fires on a legitimate installer that drops into `C:\Windows`, so check the first week of results and add filters before raising the level. SigmaHQ splits the same idea across [suspicious service paths](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_susp.yml), [script in a service](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_script.yml) and [PsExec](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_sysinternals_psexec.yml). The rule above is one rule you can tune in one place. For the WMI route to the same result, see [WMI remote execution](/docs/deeper/wmi-execution).
 
 ## References
 

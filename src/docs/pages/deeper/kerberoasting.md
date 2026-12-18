@@ -54,7 +54,7 @@ Three events are wrong: two noise tickets alert and the SYSTEM roast is missed. 
 
 ## Filter on the service
 
-The account at risk is the service, so the exclusion belongs on `ServiceName`. An attacker who runs as SYSTEM on a compromised host authenticates with the computer account, and a filter on the requester hides exactly that attacker. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well; I would drop that filter.
+The account at risk is the service, so the exclusion belongs on `ServiceName`. An attacker who runs as SYSTEM on a compromised host authenticates with the computer account, and a filter on the requester hides exactly that attacker. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well. I would drop that filter.
 
 An old ERP middleware host still needs RC4 for `svc_erplegacy`. The filter file allows that service from that one host only, so a roast of the same account from anywhere else still alerts.
 

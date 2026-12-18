@@ -172,7 +172,7 @@ Splunk's [Enterprise Security Content Update](https://github.com/splunk/security
 | `certutil_download_filter`
 ```
 
-Each detection ends in its own filter macro, so local allow-lists survive a content update. The summaries-only macro now ships as `false`, so searches also read raw events not yet summarised; [Hunting and tuning](/docs/splunk/tuning) explains the trade. The [`sysmon` macro](https://github.com/splunk/security_content/blob/develop/macros/sysmon.yml) matches both `WinEventLog` and `XmlWinEventLog` sources, because one estate can contain both.
+Each detection ends in its own filter macro, so local allow-lists survive a content update. The summaries-only macro now ships as `false`, so searches also read raw events not yet summarised. [Hunting and tuning](/docs/splunk/tuning) explains the trade. The [`sysmon` macro](https://github.com/splunk/security_content/blob/develop/macros/sysmon.yml) matches both `WinEventLog` and `XmlWinEventLog` sources, because one estate can contain both.
 
 > [!FIELD] Microsoft Threat Intelligence, 2023
 > Microsoft [reported](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) that Volt Typhoon relied almost exclusively on living-off-the-land techniques. In December 2026, 25 of the 46 detections in Splunk's [Volt Typhoon analytic story](https://github.com/splunk/security_content/blob/develop/stories/volt_typhoon.yml) searched `Endpoint.Processes`, so without process creation data more than half the story cannot run.

@@ -93,49 +93,14 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 Keep this list current. Remove items only when they are shipped.
 
 0. **Voice-memo review follow-ups (2026-12-18).** Shipped: coverage diagram, technique index with ATT&CK IDs, stacked and tutorial live blocks, events bar icons, the unfinished notice, callout colours, diff YAML, the ES|QL pipe, vendor language labels, and the AWS-based Getting started page. Still open: the CardinalOps "12% of rules never fire" figure (search summaries only, not published), and checking the new pages on mobile.
-0a. **Voice memos 3 and 4 (2026-12-18).**
-   - Site-wide:
-     - No monospace outside code boxes: not on diagrams (`Flow`), tabs (`rule.yml`) or badges. Diagrams need a minimum font size and more icons. Flow's push/pull mode is a greyscale badge.
-     - Prefer system diagrams (a host box containing the event log and the agent, posting to Elasticsearch) over logical 1-2-3 chains, and keep separate systems (S3, Elasticsearch) as separate boxes.
-     - Every unfinished exercise gets a subtle orange ping.
-     - On mobile, Open in Studio is an icon-only arrow. Remove the empty space under each converter output.
-     - Spell out acronyms at first use on a page, IOC (indicator of compromise) and CTID among them, with a CI check.
-     - Show how to install Sigma (`uvx --from sigma-cli sigma`, or `pipx install sigma-cli`) at its first command. Add a big callout on the Prologue and Getting started to follow along in the Studio.
-     - Link out to the Sigma docs with cards. The docs are "how do I build a SOC from scratch as a detection engineer", not a Sigma manual.
-     - More casual, natural English. Avoid "One attack, three rules"-style phrasing.
-   - Nav: Log sources before Pipelines and Filters. Lighten the Basics purple.
-   - Pipelines:
-     - Drop the "exclusions go in filters" aside and the Pipeline order section (link to the Sigma docs).
-     - Mapping fields: contrast Splunk and Elastic for certutil.
-     - Field-list mappings: say why, and give a jq script that writes a blank pipeline to fill in.
-     - "CommandLine with no capital L" is too subtle; make the broken field obvious.
-     - Cap the height of built-in pipelines and quieten the "Python steps not shown" notice. Comment the allow-list YAML.
-     - Split per-rule settings into a Splunk example and an ECS example.
-     - Rework the folder-of-rules table, and mention exporting from the Studio.
-   - Filters:
-     - No header tags. Title it in plain English ("Filtering out false positives"). Filter front and centre; drop the pipeline from the domain-admins example.
-     - Active, human wording ("In our environment...").
-     - Shorter event notes; less bulky on mobile.
-     - Collapse "checking filter IDs" and "filter, pipeline or rule".
-     - Add a creative use: an expiring filter (valid until a date) as a silence. Note that filters on many rules are coming to the Studio.
-   - Log sources: much deeper and top to bottom.
-     - Windows audit setup, Sysmon (many run Florian Roth's sysmon-config; adapt it, AI helps), more field notes, spacing and icons, and the diagrams collapsible.
-     - Cards out to Splunk UF/HF and Elastic Agent, then syslog (UDP/TCP, best practice, common failures), API/HTTP sources, and cloud audit logs: push/pull to a bucket, retention, re-ingest after failures, and hunting in SaaS apps such as Okta.
-     - Note that cloud SIEMs are not the focus. Rebalance the Filebeat pitfalls table.
-   - The Pyramid of Pain (method/index):
-     - Title with "The". Simplify the explorer, or replace it with prose and a static diagram showing fragility per layer.
-     - Add an opinion box: AI-driven attacks push detection toward TTPs, which also range from high to low fidelity.
-     - Reorganise the page. Don't flag the hash test as Missed (the reader isn't meant to fix it). Show pyramid position with a small icon by each heading instead of a section per level.
-     - IOCs: don't claim Sigma has no expiry or confidence (it has severity); most SIEMs lack lookup tables, though Splunk and Elastic can feed IOCs from lookups or subsearches.
-     - Link the bit rule to testing with your own logs (CI). Rewrite "Run both rules..." naturally: arranging them is your call.
-0b. **Voice memo 5 (2026-12-18).**
-   - Scoring rules: fold a short version into the bottom of the Pyramid of Pain and drop the page (redirect). Skip the MITRE-heavy detail. Cite detection governance from ASD, NIST or similar agencies only if verified.
-   - Baselining:
-     - Natural subheadline ("Not every rule fires the same in every organisation...").
-     - An opinion section with a diagram from suspicious (left) to malicious (right): only targeting malicious misses things, and a tuned suspicious-behaviour approach can still have few false positives with care.
-     - Open pages with a short "Context" line. Add a callout explaining rundll32 (legitimately common, also abused). Colour the long-tail table if it helps.
-     - No editorialised, news-style headings such as "The broken baseline".
-   - CI (Vale): flag two-word sentences, and remove all semicolons.
+0a. **Voice memos 3 to 5 (2026-12-18), still open.** Shipped: pipelines, filters, log sources and Pyramid of Pain rewrites; Scoring rules merged into the Pyramid; baselines rework; Flow without monospace, with icons; mobile Studio arrow; unfinished ping; acronym test; Vale bans semicolons and two-word sentences.
+   - System diagrams (a host box holding the event log and agent, separate boxes for S3 and Elasticsearch) where pages use logical 1-2-3 chains.
+   - A big "follow along in the Studio" callout and the install line (`uvx --from sigma-cli sigma`, or `pipx install sigma-cli`) on the Prologue and Getting started.
+   - Cards out to the Sigma docs where pages explain Sigma itself. More casual, natural English site-wide.
+   - `LiveDetection` option to open on a given tab (the filters page wants the filter tab first).
+   - Sources page facts from memory: RFC 3164 time zones, the S3 CLI lifecycle JSON and `GLACIER_IR`, rsyslog `StreamDriverAuthMode` values.
+   - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
+   - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`

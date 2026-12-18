@@ -119,7 +119,7 @@ All seven events pass. The filter pins the account and the exact script, so the 
 
 ## What I would deploy
 
-Deploy the target-side half everywhere and the `wmic` half where you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell `Invoke-CimMethod`, which this rule does not see; the target side catches both.
+Deploy the target-side half everywhere and the `wmic` half where you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell `Invoke-CimMethod`, which this rule does not see. The target side catches both.
 
 SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. I would run that one as a hunting query and keep the shell-only rule above as the alert. The service-based route to the same result is on [Remote service creation](/docs/deeper/remote-services).
 

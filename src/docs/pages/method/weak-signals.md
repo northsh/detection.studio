@@ -169,11 +169,11 @@ An `event_count` correlation with the same four `rules` adds up matches. The adm
 
 Choose the window from the attacker's tempo, which [Machine-speed sessions](/docs/deeper/machine-speed) measures directly. The agent in the Sysdig case went from first access to the database in about an hour, issuing commands seconds apart, so its habits cluster within minutes. A 30-minute window catches that and excludes an administrator's habits spread across a shift. Splunk and ES|QL both count in fixed buckets, so a burst at 10:28 to 10:33 splits in two. Run a second correlation with a 2-hour window if your threshold sits close to the number of habits.
 
-Choose the threshold as the number of distinct habits a human on that host type reaches in a normal window. Run the correlation with `gte: 1` over a month, read the distribution of distinct counts per host, and set the alert one above the busiest legitimate host. With four habits, 3 is where I would start on application servers; on jump hosts, add more habit rules before you raise the threshold.
+Choose the threshold as the number of distinct habits a human on that host type reaches in a normal window. Run the correlation with `gte: 1` over a month, read the distribution of distinct counts per host, and set the alert one above the busiest legitimate host. With four habits, 3 is where I would start on application servers. On jump hosts, add more habit rules before you raise the threshold.
 
 ## Where this sits on the pyramid
 
-These rules describe tool behaviour, the Tools level of the [Pyramid of Pain](/docs/method). A framework author can change how output is bounded, and a careful operator can wrap every command in a script. Changing one habit drops a rule from the count; changing all of them means rebuilding the agent's execution layer, which is real cost. Add habits as you find them in your own incidents, since each new rule widens the margin above the threshold.
+These rules describe tool behaviour, the Tools level of the [Pyramid of Pain](/docs/method). A framework author can change how output is bounded, and a careful operator can wrap every command in a script. Changing one habit drops a rule from the count. Changing all of them means rebuilding the agent's execution layer, which is real cost. Add habits as you find them in your own incidents, since each new rule widens the margin above the threshold.
 
 ## References
 

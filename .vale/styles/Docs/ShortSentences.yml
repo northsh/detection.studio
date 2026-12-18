@@ -1,0 +1,7 @@
+# Sentences of one or two words read as slogans. Fold them into the sentence before or after.
+extends: occurrence
+message: "Sentence of two words or fewer: fold it into a neighbouring sentence."
+level: error
+scope: sentence
+min: 3
+token: '\b[\w''’-]+\b'

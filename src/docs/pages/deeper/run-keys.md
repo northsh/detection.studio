@@ -13,7 +13,7 @@ attack: ["T1547.001"]
 
 ## What the logs show
 
-A Run value starts its program at every logon; a RunOnce value starts it once and is then deleted. Both exist under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records the write: `TargetObject` is the full key and value name, `Details` is the command line stored in it, and `Image` is the process that wrote it.
+A Run value starts its program at every logon. A RunOnce value starts it once and is then deleted. Both exist under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records the write: `TargetObject` is the full key and value name, `Details` is the command line stored in it, and `Image` is the process that wrote it.
 
 | Field | Example |
 | --- | --- |

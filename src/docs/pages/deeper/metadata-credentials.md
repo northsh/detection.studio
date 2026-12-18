@@ -9,7 +9,7 @@ attack: ["T1552.005"]
 Every cloud VM can ask a link-local metadata service for the temporary credentials of its attached role. An attacker with a shell on the workload, or an SSRF bug in its web app, asks the same question and walks away with keys that work from anywhere. ATT&CK files this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/). Any attacker that lands on a cloud host, human or automated, has a reason to ask, because the answer is a working identity.
 
 > [!TIP] Do this
-> - On process logs, match the **credential paths**, never the address. SDKs and agents talk to `169.254.169.254` all day; almost nothing legitimate puts a credential path on a command line.
+> - On process logs, match the **credential paths**, never the address. SDKs and agents talk to `169.254.169.254` all day. Almost nothing legitimate puts a credential path on a command line.
 > - Exclude the few real callers with a **filter file** keyed on process and working directory, which the attacker does not control.
 > - On web server logs, match the **address and its encodings** in the query string, where they never belong.
 > - Enforce IMDSv2 on AWS. It stops most SSRF, and it does nothing against a shell.
@@ -93,7 +93,7 @@ filter:
   condition: not selection
 ```
 
-All six events behave as expected. The one real caller on these hosts is AWS Systems Manager patching, which shells out to curl from a fixed working directory with an IMDSv2 token. Elastic's [IMDS command line rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_suspicious_instance_metadata_service_api_cli.toml) carries the same exception. Every field in the filter must match, so an attacker who copies the token header still has to run from that directory as curl. Defender's process table has no working directory, and the Kusto backend rejects this filter; there, key the exclusion on the parent command line.
+All six events behave as expected. The one real caller on these hosts is AWS Systems Manager patching, which shells out to curl from a fixed working directory with an IMDSv2 token. Elastic's [IMDS command line rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_suspicious_instance_metadata_service_api_cli.toml) carries the same exception. Every field in the filter must match, so an attacker who copies the token header still has to run from that directory as curl. Defender's process table has no working directory, and the Kusto backend rejects this filter. There, key the exclusion on the parent command line.
 
 Process logs record arguments after the shell expands them, so `p=iam; curl .../$p/...` still logs the full path. A compiled implant that makes the request in-process leaves no command line. Cover that with the cloud side: the role's keys used from outside the instance, as in SigmaHQ's [IMDS credentials outside AWS](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_imds_malicious_usage.yml) rule over [CloudTrail](/docs/sources#cloud-audit-logs).
 
@@ -133,7 +133,7 @@ level: high
 ]
 ```
 
-The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6. A hit tells you someone tried; whether it worked shows on the process side only if the app shelled out, and on the cloud side if the keys are used elsewhere.
+The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6. A hit tells you someone tried. Whether it worked shows on the process side only if the app shelled out, and on the cloud side if the keys are used elsewhere.
 
 IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service. It does nothing against an attacker who already runs code on the instance, which is why the process rule above stays.
 

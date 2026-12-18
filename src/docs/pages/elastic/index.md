@@ -112,11 +112,11 @@ Elastic's [prebuilt rules](https://github.com/elastic/detection-rules) handle th
 | Habit | Why |
 |---|---|
 | Set `timestamp_override = "event.ingested"` and a 9 minute lookback | The `siem_rule` default of 5 minutes plus 1 misses [late events](/docs/splunk#late-events) |
-| Keep `_id` in ES\|QL rules | Elastic deduplicates alerts by `_id`; `KEEP` or `DROP` without it can alert twice |
+| Keep `_id` in ES\|QL rules | Elastic deduplicates alerts by `_id`. `KEEP` or `DROP` without it can alert twice |
 | Use `:`, `in~`, `like~` and `regex~` in hand-written EQL | They ignore case |
 | List spellings in KQL, as in `process.name:(CMD.EXE or Cmd.exe or cmd.exe)` | Keyword fields compare with case |
 | Use triple-quoted strings for paths in ES\|QL `LIKE` | Backslash escapes both the pattern and the string literal |
-| Prefer [alert suppression](https://www.elastic.co/docs/solutions/security/detect-and-alert/alert-suppression) to exceptions | Suppression keeps the first alert; an exception hides the activity |
+| Prefer [alert suppression](https://www.elastic.co/docs/solutions/security/detect-and-alert/alert-suppression) to exceptions | Suppression keeps the first alert. An exception hides the activity |
 
 ## Rule types
 
@@ -265,7 +265,7 @@ priority: 3
 type: any
 ```
 
-The output is the query part of a rule. ElastAlert 2 [requires](https://github.com/jertel/elastalert2/blob/master/docs/source/ruletypes.rst) an `alert` setting, and the backend writes none. Add `alert`, a real `index` list, and `query_key` with `realert` for per-host suppression in a deployment step. The Lucene `query_string` is case-sensitive on `keyword` fields, so `*\-urlcache*` misses `-URLCACHE`; the [tuning page](/docs/elastic/tuning) covers `.caseless` subfields.
+The output is the query part of a rule. ElastAlert 2 [requires](https://github.com/jertel/elastalert2/blob/master/docs/source/ruletypes.rst) an `alert` setting, and the backend writes none. Add `alert`, a real `index` list, and `query_key` with `realert` for per-host suppression in a deployment step. The Lucene `query_string` is case-sensitive on `keyword` fields, so `*\-urlcache*` misses `-URLCACHE`. The [tuning page](/docs/elastic/tuning) covers `.caseless` subfields.
 
 The failed logon correlation becomes a native `frequency` rule, one of the better arguments for the target:
 

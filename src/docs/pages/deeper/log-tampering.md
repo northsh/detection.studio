@@ -15,9 +15,9 @@ attack: ["T1070.001", "T1562.002"]
 
 | Action | Command | Evidence |
 | --- | --- | --- |
-| Clear a log | `wevtutil cl Security`, `wevtutil clear-log System` | Process creation; then 1102 or 104 |
-| Clear or delete with PowerShell | `Clear-EventLog -LogName Security`, `Remove-EventLog` | Process creation or script block; then 1102 or 104 |
-| Stop auditing | `auditpol /set /subcategory:"Logon" /success:disable`, `auditpol /clear /y` | Process creation; Security event 4719 |
+| Clear a log | `wevtutil cl Security`, `wevtutil clear-log System` | Process creation, then 1102 or 104 |
+| Clear or delete with PowerShell | `Clear-EventLog -LogName Security`, `Remove-EventLog` | Process creation or script block, then 1102 or 104 |
+| Stop auditing | `auditpol /set /subcategory:"Logon" /success:disable`, `auditpol /clear /y` | Process creation, Security event 4719 |
 
 Clearing the Security log writes event 1102 into the fresh Security log. Clearing another log writes event 104 into the System log, with the cleared log's name in `Channel`. Both come from the `Microsoft-Windows-Eventlog` provider, as in SigmaHQ's [Security Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_audit_log_cleared.yml) and [Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml) rules.
 

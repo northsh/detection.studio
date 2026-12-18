@@ -250,7 +250,7 @@ Outside SigmaHQ, rule quality varies widely. A SigmaHQ rule has passed schema ch
 | Source | Format and quality notes |
 | --- | --- |
 | [Hayabusa rules](https://github.com/Yamato-Security/hayabusa-rules) | SigmaHQ copies for an EVTX scanner, with concrete `Channel` and `EventID` and new rule IDs |
-| [Chainsaw](https://github.com/WithSecureLabs/chainsaw) | Runs a SigmaHQ checkout over EVTX with a mapping file; its own `rules/` use a Chainsaw format |
+| [Chainsaw](https://github.com/WithSecureLabs/chainsaw) | Runs a SigmaHQ checkout over EVTX with a mapping file. Its own `rules/` use a Chainsaw format |
 | [The DFIR Report](https://github.com/The-DFIR-Report/Sigma-Rules) | Public rules now go straight to SigmaHQ, so search there for the report's name |
 | Researcher repositories such as [mdecrevoisier/SIGMA-detection-rules](https://github.com/mdecrevoisier/SIGMA-detection-rules) | Good ideas, often older syntax and local field names |
 | Threat reports and blog posts | Written fast for one sample, rarely tested on benign data |

@@ -165,7 +165,7 @@ Per-IP grouping after sign-in still has one use: as a second signal. A known ide
 
 ## Which threshold
 
-Ten distinct API names in five minutes is a starting point. Engineers clicking through the console produce bursts of `Describe*` calls, so run the correlation for a week as a hunt and set the threshold above the busiest human identity. Agents move faster than people; Sysdig's case took 22 seconds for 12 calls. A shorter window with a lower threshold suits them, and fixed time buckets split a burst in two, as the [spraying page](/docs/deeper/spraying#choosing-group-by-and-timespan) explains.
+Ten distinct API names in five minutes is a starting point. Engineers clicking through the console produce bursts of `Describe*` calls, so run the correlation for a week as a hunt and set the threshold above the busiest human identity. Agents move faster than people. Sysdig's case took 22 seconds for 12 calls. A shorter window with a lower threshold suits them, and fixed time buckets split a burst in two, as the [spraying page](/docs/deeper/spraying#choosing-group-by-and-timespan) explains.
 
 ## References
 
