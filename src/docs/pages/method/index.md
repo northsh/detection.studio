@@ -72,7 +72,7 @@ One level up, a tool rule looks for Mimikatz itself, through its `module::comman
 > [!FIELD] Microsoft Threat Intelligence, 2022
 > Between March and August 2022, Microsoft saw tracked actors dump LSASS with the `comsvcs.dll` MiniDump export, ProcDump's `-ma` switch, Task Manager and modified Mimikatz builds, as its [LSASS credential dumping post](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) describes. Only one of those four would trip a Mimikatz tool rule.
 
-Tool rules still earn their place as high-precision alerts, because the analyst knows which tool ran when one fires. They don't count as coverage of the technique, though.
+Tool rules still belong in the alert queue as high-precision alerts, because the analyst knows which tool ran when one fires. They don't count as coverage of the technique, though.
 
 ## Matching the behaviour
 
@@ -172,7 +172,7 @@ The same field can score differently depending on what it describes. `OriginalFi
 
 The `and` rule is what catches people during tuning. MITRE's CAR analytic adds a Mimikatz-specific `CallTrace` (level 2) to its mask check (level 4), so the whole analytic scores 2. The three rules on this page score 1, 2 and 4, and every tuning change can move a score, so score the rule again after each one.
 
-A score only helps if the next engineer can see it, so write the score and the blind spots into the rule itself. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) lists the sections worth keeping, and most of them map to existing Sigma fields.
+A score only helps if the next engineer can see it, so write the score and the blind spots into the rule itself. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) lists the sections a rule should carry, and most of them map to existing Sigma fields.
 
 ```yaml [rules/lsass-memory-read.yml]
 description: |

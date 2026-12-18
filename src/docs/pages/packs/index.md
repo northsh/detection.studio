@@ -264,7 +264,7 @@ Rules published with a threat report are emerging threats by nature. Run them ov
 
 ## Vendor repositories
 
-The vendors' own repositories are a different kind of source. None of them is Sigma, but each is tested across many customers, so they are worth reading for logic, exclusions and investigation notes, with anything kept rewritten as Sigma.
+The vendors' own repositories are a different kind of source. None of them is Sigma, but each is tested across many customers, so they are good sources of logic, exclusions and investigation notes, with anything kept rewritten as Sigma.
 
 | Repository | Format | Licence | Read it for |
 | --- | --- | --- | --- |
