@@ -1,6 +1,7 @@
 ---
+icon: rule
 title: Your first rule
-description: One rule, taken apart. Certutil is a signed Windows tool attackers use to download payloads.
+description: This page explains each part of a rule that detects certutil downloads. Certutil is a signed Windows tool that attackers often use to fetch payloads.
 badges: ["windows / process_creation"]
 ---
 
@@ -37,7 +38,7 @@ tags:
 
 <Steps>
 
-### logsource: say which log, not which SIEM
+### logsource: the kind of log
 
 ```yaml
 logsource:
@@ -57,7 +58,7 @@ img:
 
 Keys in one map must all match. Items in a list need one match. `img` matches the real binary and a renamed copy, because `OriginalFileName` comes from the file's PE header and survives a rename. The second event above is a renamed copy.
 
-### Modifiers: say how to compare
+### Modifiers: how values compare
 
 | Modifier | Matches | Example |
 |---|---|---|
@@ -78,7 +79,7 @@ condition: img and cli
 
 Use `1 of img*` or `all of cli*` when you have several. `not` excludes: `selection and not filter`.
 
-### Metadata that pays off later
+### Metadata
 
 | Field | Why |
 |---|---|
@@ -95,8 +96,8 @@ Use `1 of img*` or `all of cli*` when you have several. `not` excludes: `selecti
 ## Next
 
 <Cards>
-<Card title="Test before you ship" href="/docs/testing">Add a false positive. Tune it out.</Card>
-<Card title="Pick your SIEM" href="/docs#pick-your-siem">Where this rule runs changes what it can miss.</Card>
+<Card title="Test before you ship" icon="test" href="/docs/testing">Add a false positive to the tests and filter it out.</Card>
+<Card title="Pick your SIEM" icon="hunt" href="/docs#pick-your-siem">See what changes when this rule runs on your platform.</Card>
 </Cards>
 
 ## References

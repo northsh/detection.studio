@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import "@/assets/docs.css";
 import DocsSearch from "@/components/docs/DocsSearch.vue";
 import DocsToc from "@/components/docs/DocsToc.vue";
+import IconTile from "@/components/docs/IconTile.vue";
 import { NAV_PAGES, ORDER, pageFor } from "@/docs/nav";
 import { useAppColorMode } from "@/composables/useAppColorMode";
 
@@ -37,16 +38,16 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
         <button type="button" class="lg:hidden -ml-1 rounded-md p-1.5 hover:bg-accent" aria-label="Open navigation" @click="navOpen = true">
           <Menu class="size-5" />
         </button>
-        <router-link to="/docs" class="flex items-center gap-2.5 font-semibold">
+        <router-link to="/docs" class="flex shrink-0 items-center gap-2.5 font-semibold">
           <img src="/images/logomark_light.png" class="h-5 dark:hidden" alt="" />
           <img src="/images/logomark_dark.png" class="hidden h-5 dark:block" alt="" />
-          <span class="text-sm">Detection Studio</span>
+          <span class="hidden text-sm whitespace-nowrap sm:inline">Detection Studio</span>
           <span class="rounded-full border border-primary/30 bg-primary/10 px-2 py-px text-[11px] font-medium text-primary">Docs</span>
         </router-link>
 
         <button
           type="button"
-          class="ml-auto flex h-8 w-full max-w-64 items-center gap-2 rounded-lg border bg-muted/40 px-2.5 text-sm text-muted-foreground transition-colors hover:border-foreground/20 hover:bg-muted md:ml-8"
+          class="ml-auto flex h-8 w-full min-w-0 max-w-64 items-center gap-2 rounded-lg border bg-muted/40 px-2.5 text-sm text-muted-foreground transition-colors hover:border-foreground/20 hover:bg-muted md:ml-8"
           data-test-id="docs-search"
           @click="searchOpen = true"
         >
@@ -75,8 +76,8 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
       <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto py-8 pr-6 lg:block" data-test-id="docs-nav">
         <nav class="space-y-6 text-sm">
           <div v-for="group in NAV_PAGES" :key="group.title">
-            <div class="mb-2 text-xs font-semibold text-foreground">{{ group.title }}</div>
-            <ul class="space-y-0.5 border-l">
+            <div class="mb-2 flex items-center gap-2 text-xs font-semibold text-foreground"><IconTile :name="group.icon" size="sm" />{{ group.title }}</div>
+            <ul class="ml-2.5 space-y-0.5 border-l">
               <li v-for="p in group.items" :key="p.url">
                 <router-link
                   :to="p.url"
@@ -95,8 +96,8 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
           <SheetTitle class="sr-only">Navigation</SheetTitle>
           <nav class="space-y-6 text-sm">
             <div v-for="group in NAV_PAGES" :key="group.title">
-              <div class="mb-2 text-xs font-semibold">{{ group.title }}</div>
-              <ul class="space-y-0.5 border-l">
+              <div class="mb-2 flex items-center gap-2 text-xs font-semibold"><IconTile :name="group.icon" size="sm" />{{ group.title }}</div>
+              <ul class="ml-2.5 space-y-0.5 border-l">
                 <li v-for="p in group.items" :key="p.url">
                   <router-link
                     :to="p.url"
@@ -115,7 +116,8 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
       <main ref="content" class="min-w-0 flex-1 py-10 lg:px-10 xl:px-14">
         <article class="mx-auto max-w-3xl">
           <header v-if="page" class="mb-8">
-            <div class="mb-2 flex flex-wrap items-center gap-2">
+            <div class="mb-3 flex flex-wrap items-center gap-2">
+              <IconTile v-if="page.frontmatter.icon" :name="page.frontmatter.icon" />
               <span v-if="page.group" class="text-sm font-semibold text-primary">{{ page.group }}</span>
               <span
                 v-for="b in page.frontmatter.badges ?? []"

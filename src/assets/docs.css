@@ -10,8 +10,9 @@
 .docs-prose > :first-child { margin-top: 0; }
 .docs-prose p { margin: 1rem 0; }
 .docs-prose strong { color: var(--foreground); font-weight: 600; }
-.docs-prose a:not(.docs-card) { color: var(--foreground); font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--primary) 55%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-.docs-prose a:not(.docs-card):hover { text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
+/* Links: coloured, underlined only on hover (cards and buttons never) */
+.docs-prose a:not(.docs-card) { color: var(--primary); font-weight: 500; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; text-decoration-thickness: 1px; transition: text-decoration-color 150ms; }
+.docs-prose a:not(.docs-card):hover { text-decoration-color: currentColor; }
 
 .docs-prose h2 {
   margin: 3rem 0 0.75rem;
@@ -170,6 +171,7 @@
 .docs-prose h2#references + ul > li { margin: 0; }
 .docs-prose h2#references + ul > li::before { display: none; }
 .docs-prose h2#references + ul a {
+  color: var(--foreground);
   display: flex;
   flex-direction: column;
   gap: 0.15rem;

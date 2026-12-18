@@ -1,6 +1,7 @@
 ---
+icon: elastic
 title: Elastic
-description: Four query languages, one cluster. Pick by job, and check what each one does with case.
+description: Elastic offers several query languages. Choose one for the job, and check how each one handles case.
 ---
 
 ## Same rule, three languages
@@ -25,15 +26,15 @@ detection:
 | EQL | Sequences (`sequence by host.id`) | Yes. The backend emits `like~`. |
 | Lucene / KQL | Discover, dashboards, simple rules | Depends on the field's mapping. |
 
-> [!DANGER] ES|QL breaks Sigma's case rule
-> Sigma's `contains` ignores case. The ES|QL output uses `like`, which doesn't. `CERTUTIL -URLCACHE` slips past. Normalise in the query (`TO_LOWER(process.command_line)`) or prefer EQL for string-heavy rules.
+> [!DANGER] ES|QL output is case-sensitive
+> Sigma's `contains` ignores case, but the ES|QL output uses `like`, which does not. A command line written as `CERTUTIL -URLCACHE` would not match. Normalise in the query (`TO_LOWER(process.command_line)`) or prefer EQL for string-heavy rules.
 
 ## Opinions
 
-- **Never ship `from *`.** The default ES|QL conversion searches every index. Name the data stream. [Elastic Agent](/docs/elastic/agent) lists them.
+- **Never ship `from *`.** The default ES|QL conversion searches every index. Name the data streams instead; the [Elastic Agent](/docs/elastic/agent) page lists them.
 - **`event.code` is a string.** The pipeline writes `event.code=="4625"`, quoted. Keep the quotes when you hand-edit; ES|QL rejects a keyword compared to a number.
-- **Rule exports need a lookback.** The `siem_rule` format defaults to a 5 minute interval with 1 minute of extra lookback. Late events need more.
-- **Use EQL for sequences.** "Failed logons then a success" is three lines of EQL and painful in anything else.
+- **Rule exports need a lookback.** The `siem_rule` format defaults to a 5 minute interval with 1 minute of extra lookback. Increase the lookback if your events arrive late.
+- **Use EQL for sequences.** A pattern such as failed logons followed by a success takes three lines of EQL and is hard to express in the other languages.
 
 ## References
 

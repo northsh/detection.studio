@@ -1,6 +1,7 @@
 ---
+icon: defender
 title: Microsoft Defender
-description: Advanced Hunting is a hunting console first. Convert rules to KQL to sweep the fleet, then promote the few that hold up.
+description: Advanced Hunting is built for interactive hunting. Convert rules to KQL to search your devices, then turn the useful ones into custom detections.
 badges: ["windows / process_creation", "windows / security"]
 ---
 
@@ -30,9 +31,9 @@ detection:
 > [!NOTE] Same language, different tables
 > Defender XDR and Sentinel both speak KQL. Use `microsoft_xdr` for the Defender portal, `azure_monitor` for `SecurityEvent` in a Sentinel workspace.
 
-## The EventID that disappears
+## The pipeline drops EventID
 
-Defender has no Event IDs. The pipeline drops `EventID` and keeps the rest.
+Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` and keeps the other conditions.
 
 ```sigma live targets="kusto@microsoft_xdr,kusto@azure_monitor" [Failed network logons]
 title: Failed network logons
@@ -46,26 +47,26 @@ detection:
   condition: selection
 ```
 
-> [!DANGER] This now matches every network logon
-> `4625` meant "failed". Without it, the XDR query returns successful logons too. Add the outcome yourself: `| where ActionType == "LogonFailed"`.
+> [!DANGER] The converted rule matches every network logon
+> Event 4625 means a failed logon. Without it, the XDR query also returns successful logons. Add the outcome yourself: `| where ActionType == "LogonFailed"`.
 
-Check every converted Security rule for a dropped `EventID`. It fails silently.
+Check every converted Security rule for a dropped `EventID`, because the conversion gives no warning.
 
-## Hunt first, then detect
+## From hunt to detection
 
 <Steps>
 
 ### Sweep
 
-Paste the query into Advanced Hunting. Add `| summarize count() by DeviceName, ProcessCommandLine` and read the top rows. Most noise shows up here.
+Paste the query into Advanced Hunting. Add `| summarize count() by DeviceName, ProcessCommandLine` and read the top rows. Most of the noise will show up in the first few rows.
 
 ### Tune
 
-Write the exclusions back into the Sigma rule as a filter, not into the KQL. The rule stays portable. See [Test and tune](/docs/testing).
+Add exclusions to the Sigma rule as filters rather than editing the KQL, so the rule still works on other platforms. See [Test and tune](/docs/testing).
 
 ### Promote
 
-A custom detection rule must return `Timestamp`, `DeviceId` and `ReportId`. A pipeline adds them, plus a time bound.
+A custom detection rule must return `Timestamp`, `DeviceId` and `ReportId`. The pipeline below adds them, along with a time limit.
 
 ```sigma live targets="kusto"
 title: Certutil download
@@ -107,7 +108,7 @@ postprocessing:
 ## Opinions
 
 - **Hunt in Defender, alert in your SIEM.** Advanced Hunting keeps a limited window and custom detections run on a fixed schedule. Stream the tables to Sentinel or your SIEM for long-term rules.
-- **`=~` and `contains` ignore case. `==` doesn't.** The backend picks the right one; hand edits often don't.
+- **`=~` and `contains` ignore case, but `==` does not.** The backend picks the right operator, but hand edits often don't.
 - **Prefer `has` over `contains` for whole tokens when you hand-tune.** It uses the term index and is much faster.
 
 ## References

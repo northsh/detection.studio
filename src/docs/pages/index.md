@@ -1,9 +1,10 @@
 ---
+icon: start
 title: Detection engineering, by example
-description: Write a rule once in Sigma. Ship it to the SIEM you run. Every rule on these pages converts live in your browser.
+description: Write each detection once in Sigma and convert it for the SIEM you run. Every example on these pages converts and runs in your browser.
 ---
 
-Edit the rule. The query and the test events update as you type.
+You can edit the rule below. The converted query and the test results update as you type.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite"
 title: Whoami spawned by a web server
@@ -28,25 +29,25 @@ level: high
 ]
 ```
 
-Try it: add `'\explorer.exe'` to `ParentImage`. The second event turns green.
+Try adding `'\explorer.exe'` to the `ParentImage` list. The second test event will then match.
 
 ## Start here
 
 <Cards>
-<Card title="Your first rule" href="/docs/first-rule" tag="5 min">One rule, taken apart line by line.</Card>
-<Card title="Test before you ship" href="/docs/testing" tag="5 min">Prove a rule fires, and prove it stays quiet.</Card>
+<Card title="Your first rule" icon="rule" href="/docs/first-rule" tag="5 min">A walk through each part of a real rule and what it does.</Card>
+<Card title="Test before you ship" icon="test" href="/docs/testing" tag="5 min">Check that a rule matches the attack and ignores normal activity.</Card>
 </Cards>
 
 ## Pick your SIEM
 
-Same Sigma, very different engines. Each track says what breaks and how to fix it.
+Each SIEM runs the same Sigma rule differently. Each track explains what can go wrong on that platform and how to fix it.
 
 <Cards>
-<Card title="Splunk" href="/docs/splunk">Searches run on _time. Late events slip through.</Card>
-<Card title="Elastic" href="/docs/elastic">Three query languages. Pick by job, not habit.</Card>
-<Card title="Grafana Loki" href="/docs/loki">Labels are indexed. Log lines are not.</Card>
-<Card title="SQLite" href="/docs/sqlite">Hunt in files you already have. Mind the case.</Card>
-<Card title="Microsoft Defender" href="/docs/defender">Built for hunting. Detections need three columns.</Card>
+<Card title="Splunk" icon="splunk" href="/docs/splunk">How scheduled searches miss late events, and how to scope queries.</Card>
+<Card title="Elastic" icon="elastic" href="/docs/elastic">When to use ES|QL, EQL or Lucene, and how each handles case.</Card>
+<Card title="Grafana Loki" icon="loki" href="/docs/loki">Why stream labels decide the cost of every query.</Card>
+<Card title="SQLite" icon="sqlite" href="/docs/sqlite">Run rules over exported logs on your own machine.</Card>
+<Card title="Microsoft Defender" icon="defender" href="/docs/defender">Hunting with KQL, and turning a query into a custom detection.</Card>
 </Cards>
 
 ## How the examples work

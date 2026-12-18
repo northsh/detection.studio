@@ -1,9 +1,10 @@
 ---
+icon: test
 title: Test before you ship
-description: A rule is done when it fires on the attack and stays quiet on your Tuesday.
+description: A rule is ready when it matches the attack and stays quiet during normal activity.
 ---
 
-Every rule needs two kinds of event: one it must match, and one it must not.
+Test every rule with two kinds of event: events it must match, and events it must ignore.
 
 ## True and false positives
 
@@ -31,9 +32,9 @@ level: medium
 ]
 ```
 
-The second event is your config manager. It runs encoded commands every hour. It will page someone at 3am.
+The second event comes from a configuration manager, which runs encoded commands every hour. Without a filter, the rule would alert on every one of them.
 
-## Tune with a filter, not a rewrite
+## Tune with filters
 
 Name exclusions `filter_*` and keep them next to the selection they tune.
 
@@ -63,7 +64,7 @@ level: medium
 ]
 ```
 
-> [!WARNING] Filter on paths, not names
+> [!WARNING] Filter on full paths
 > `ParentImage|endswith: '\CcmExec.exe'` also passes `C:\Users\Public\CcmExec.exe`. Pin the full path, or add a signer field if your log has one.
 
 ## Shared exclusions: Sigma filters

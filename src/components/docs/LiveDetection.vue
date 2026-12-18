@@ -6,7 +6,10 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useDebounceFn } from "@vueuse/core";
-import { Check, ExternalLink, LoaderCircle, RotateCcw, X } from "lucide-vue-next";
+import { ArrowUpRight, Check, FlaskConical, LoaderCircle, RotateCcw, X } from "lucide-vue-next";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import SigmaLogo from "@/images/sigma.svg?component";
+import SiemMark from "./SiemMark.vue";
 import PrismEditor from "@/components/PrismEditor.vue";
 import { converterReady, convertRule, evaluateRule, parseTarget, warmUp, type Conversion } from "@/lib/docsEngine";
 import { supportedSiems } from "@/types/SIEMs";
@@ -41,13 +44,6 @@ function label(spec: string) {
   const { target, pipelines } = parseTarget(spec);
   const name = supportedSiems.find((s) => s.id === target)?.name ?? target;
   return pipelines.length ? `${name} · ${pipelines.join(" + ")}` : name;
-}
-/** Tabs show the SIEM, or the pipeline when several tabs share a SIEM. */
-function tabLabel(spec: string) {
-  const { target, pipelines } = parseTarget(spec);
-  const name = supportedSiems.find((s) => s.id === target)?.name ?? target;
-  const shared = specs.value.filter((s) => parseTarget(s).target === target).length > 1;
-  return shared ? (pipelines.length ? pipelines.join(" + ") : `${name}, no pipeline`) : name;
 }
 
 const SQL = new Set(["sqlite", "athena", "clickhouse", "databricks", "openobserve", "surreal_ql"]);
@@ -183,14 +179,17 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
 
 <template>
   <div ref="root" class="live not-prose my-6 rounded-xl border bg-card shadow-xs overflow-hidden" data-test-id="live-detection">
-    <!-- Header: title, targets, actions -->
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2">
-      <span class="relative flex size-2 shrink-0" :title="converterReady ? 'Converter ready' : 'Loading pySigma'">
-        <span v-if="!converterReady && visible" class="absolute inline-flex size-full animate-ping rounded-full bg-amber-400/60"></span>
-        <span class="relative inline-flex size-2 rounded-full" :class="converterReady ? 'bg-emerald-500' : 'bg-amber-400'"></span>
+    <!-- Header: title, actions -->
+    <div class="flex items-center gap-2.5 border-b bg-muted/30 px-3 py-2">
+      <span class="relative flex size-5 shrink-0 items-center justify-center rounded-md bg-sky-500/10 ring-1 ring-inset ring-sky-500/20" :title="converterReady ? 'Converter ready' : 'Loading pySigma'">
+        <SigmaLogo class="size-3" />
+        <span
+          class="absolute -right-0.5 -top-0.5 size-1.5 rounded-full ring-2 ring-card"
+          :class="converterReady ? 'bg-emerald-500' : visible ? 'animate-pulse bg-amber-400' : 'bg-muted-foreground/40'"
+        ></span>
       </span>
-      <span class="text-sm font-medium truncate max-w-[16rem]">{{ ruleTitle }}</span>
-      <div class="ml-auto flex items-center gap-1">
+      <span class="min-w-0 truncate text-sm font-medium">{{ ruleTitle }}</span>
+      <div class="ml-auto flex shrink-0 items-center gap-1">
         <button
           v-if="edited"
           type="button"
@@ -201,51 +200,51 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+          class="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs font-medium shadow-xs transition-colors hover:border-primary/40 hover:text-primary"
           data-test-id="open-in-studio"
           @click="openInStudio"
         >
-          Studio <ExternalLink class="size-3" />
+          Open in Studio <ArrowUpRight class="size-3" />
         </button>
       </div>
     </div>
 
     <div class="grid lg:grid-cols-2 lg:divide-x">
       <!-- Rule -->
-      <div class="min-w-0">
-        <div class="flex items-center justify-between px-3 pt-2 pb-1">
-          <span class="live-label">Sigma · editable</span>
-        </div>
-        <div class="live-editor" :style="{ height: editorHeight }">
+      <div class="min-w-0 pt-1.5">
+        <div class="live-editor" :style="{ '--live-h': editorHeight }">
           <PrismEditor v-model="rule" language="yaml" :enable-autocompletion="false" class="h-full" />
         </div>
       </div>
 
       <!-- Output -->
       <div class="min-w-0 border-t lg:border-t-0 bg-muted/30">
-        <div class="flex items-center gap-2 px-3 pt-2 pb-1">
-          <div class="flex items-center gap-0.5 rounded-md bg-muted p-0.5" role="tablist">
-            <button
-              v-for="spec in specs"
-              :key="spec"
-              type="button"
-              role="tab"
-              :aria-selected="spec === active"
-              :title="label(spec)"
-              class="rounded px-2 py-0.5 text-xs font-medium transition-colors"
-              :class="spec === active ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'"
-              @click="active = spec"
-            >
-              {{ tabLabel(spec) }}
-            </button>
-          </div>
-          <span class="ml-auto live-label tabular-nums">
+        <div class="flex items-center gap-2 px-2 pt-2 pb-1">
+          <Select v-if="specs.length > 1" v-model="active">
+            <SelectTrigger size="sm" class="h-7 gap-1.5 bg-background px-2 text-xs font-medium" data-test-id="live-target" aria-label="Target">
+              <SelectValue>
+                <SiemMark :spec="active" />
+                <span>{{ label(active) }}</span>
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="spec in specs" :key="spec" :value="spec" class="text-xs">
+                <SiemMark :spec="spec" />
+                <span>{{ label(spec) }}</span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <span v-else class="flex items-center gap-1.5 px-1 text-xs font-medium">
+            <SiemMark :spec="active" />
+            {{ label(active) }}
+          </span>
+          <span class="ml-auto pr-1 text-[11px] text-muted-foreground tabular-nums">
             <template v-if="converting && !converterReady">loading pySigma</template>
             <template v-else-if="converting">converting</template>
             <template v-else-if="output && !output.error">{{ output.ms }} ms</template>
           </span>
         </div>
-        <div class="live-editor relative" :style="{ height: editorHeight }" data-test-id="live-output">
+        <div class="live-editor live-output relative" :style="{ '--live-h': editorHeight }" data-test-id="live-output">
           <div v-if="!output && visible" class="absolute inset-0 flex items-center justify-center gap-2 text-xs text-muted-foreground">
             <LoaderCircle class="size-3.5 animate-spin" />
             {{ converterReady ? "Installing backend" : "Loading pySigma in your browser" }}
@@ -270,8 +269,14 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
     <!-- Events -->
     <div v-if="events.length" class="border-t" data-test-id="live-events">
       <div class="flex items-center gap-2 px-3 pt-2 pb-1">
-        <span class="live-label">Test events</span>
-        <span v-if="evaluation && !evalError" class="live-label tabular-nums" data-test-id="live-match-count">
+        <FlaskConical class="size-3.5 text-emerald-600 dark:text-emerald-400" />
+        <span class="text-xs font-medium">Test events</span>
+        <span
+          v-if="evaluation && !evalError"
+          class="rounded-full px-1.5 py-px text-[11px] font-medium tabular-nums"
+          :class="matchCount ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-muted text-muted-foreground'"
+          data-test-id="live-match-count"
+        >
           {{ matchCount }} of {{ events.length }} match
         </span>
         <span v-if="evalError" class="text-[11px] text-destructive truncate">{{ evalError }}</span>
@@ -305,12 +310,22 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
 </template>
 
 <style scoped>
-.live-label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
+.live-editor {
+  /* Phones stack the panes: each is as tall as its text, the output capped */
+  height: auto;
+}
+.live-output {
+  min-height: 4rem;
+  max-height: 22rem;
+  overflow: auto;
+}
+/* Side by side, both panes share the rule's height */
+@media (min-width: 64rem) {
+  .live-editor,
+  .live-output {
+    height: var(--live-h);
+    max-height: none;
+  }
 }
 .live-editor :deep(.prism-code-editor) {
   height: 100%;

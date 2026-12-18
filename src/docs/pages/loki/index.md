@@ -1,10 +1,11 @@
 ---
+icon: loki
 title: Grafana Loki
-description: Loki indexes labels, not log lines. A Sigma rule is a full scan unless you give it labels to narrow by.
+description: Loki indexes stream labels but not the log lines themselves. A converted Sigma rule scans every line unless you narrow it with labels.
 badges: ["linux / process_creation"]
 ---
 
-Splunk and Elastic index every word. Loki indexes only the labels on each stream (`job`, `host`, `env`) and scans the lines inside the streams you select. Rules written for the first two run here, slowly, against everything.
+Splunk and Elastic index every word. Loki indexes only the labels on each stream, such as `job`, `host` and `env`, and scans the lines inside the streams you select. A rule written for Splunk or Elastic still runs on Loki, but it scans every log line.
 
 ## What you get by default
 
@@ -20,7 +21,7 @@ detection:
 level: high
 ```
 
-Three costs, left to right:
+The default query has three costs:
 
 | Part | Cost |
 |---|---|
@@ -28,13 +29,13 @@ Three costs, left to right:
 | `\| logfmt` | Parses every line in those streams. |
 | ``CommandLine=~`(?i).*/dev/tcp/.*` `` | A regex per parsed line. |
 
-## Make it cheap
+## Make queries cheaper
 
 <Steps>
 
 ### Select real streams
 
-Name the labels your agent sets. One `job` beats any filter after it.
+Name the labels your agent sets. A single `job` label saves more work than any filter later in the query.
 
 ```logql [Before]
 {job=~".+"} | logfmt | CommandLine=~`(?i).*/dev/tcp/.*`
@@ -84,8 +85,8 @@ postprocessing:
 
 ## Opinions
 
-- **Loki is for logs you already label well.** If streams are one big `job="syslog"`, detection will be slow whatever you do.
-- **Prefer `ruler` or `grafana_alerting` output.** Both write deployable YAML, not a bare query.
+- **Use Loki for logs you already label well.** If everything arrives in one `job="syslog"` stream, detection will be slow whatever you do.
+- **Prefer `ruler` or `grafana_alerting` output.** Both produce YAML you can deploy, rather than a bare query.
 - **Use Loki for Linux and app logs.** For Windows event logs, a SIEM with field indexing is the better tool.
 
 ## References

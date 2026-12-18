@@ -1,10 +1,11 @@
 ---
+icon: windows
 title: Windows in Splunk
-description: The add-on renames fields and picks the source. The rule has to agree with both.
+description: The Windows add-on sets the source and renames fields. Your rules and pipelines have to use the same names.
 badges: ["windows / security", "windows / process_creation"]
 ---
 
-## EventCode, not EventID
+## The add-on uses EventCode
 
 The [Splunk Add-on for Microsoft Windows](https://splunkbase.splunk.com/app/742) extracts the event number as `EventCode`. A rule that says `EventID` finds nothing unless something maps it.
 
@@ -26,7 +27,7 @@ detection:
 | `windows-audit` | `EventID=4625` | Data where you alias `EventID` yourself |
 | none | `EventID=4625` | Nothing, until you add an index |
 
-## Know your source
+## Check your sources
 
 | Input | `source` | Notes |
 |---|---|---|

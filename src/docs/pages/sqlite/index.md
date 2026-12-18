@@ -1,10 +1,11 @@
 ---
+icon: sqlite
 title: SQLite
-description: No cluster, no licence. Load a log export into one table and run Sigma rules over it as SQL.
+description: SQLite needs no server or licence. Load exported logs into a table and run Sigma rules over them as SQL.
 badges: ["incident response", "offline hunting"]
 ---
 
-SQLite is the tool for a laptop and a pile of EVTX exports. Rules become one `SELECT` against a table named `logs`, with one column per field.
+SQLite suits incident response on a laptop with a set of exported logs. Each rule becomes one `SELECT` against a table named `logs`, with one column per field.
 
 ```sigma live targets="sqlite" [Certutil download]
 title: Certutil download
@@ -72,7 +73,7 @@ SELECT
 FROM json_each(readfile('events.json'));
 ```
 
-`readfile` is built into the `sqlite3` shell. Got JSON lines instead? `jq -s . events.jsonl > events.json`.
+`readfile` is built into the `sqlite3` shell. If you have JSON lines instead, convert them with `jq -s . events.jsonl > events.json`.
 
 ### Run the rule
 
@@ -83,7 +84,7 @@ sqlite3 -header -column hunt.db "$(cat certutil.sql)"
 
 </Steps>
 
-## Case: the one trap
+## Case sensitivity
 
 | Sigma | SQL | Case-insensitive? |
 |---|---|---|
@@ -96,9 +97,9 @@ sqlite3 -header -column hunt.db "$(cat certutil.sql)"
 
 ## Opinions
 
-- **One table per log source.** Sysmon and Security logs share few columns. Separate databases keep rules simple.
+- **One table per log source.** Sysmon and Security logs share few columns. Separate tables keep the rules simple.
 - **Use the `zircolite` format for many rules.** It writes a JSON ruleset that [Zircolite](https://github.com/wagga40/Zircolite) runs over EVTX directly.
-- **Add indexes on `Image` and `EventID`.** Ten million rows go from seconds to milliseconds.
+- **Add indexes on `Image` and `EventID`.** On ten million rows, an index turns a query that takes seconds into one that takes milliseconds.
 
 ## References
 

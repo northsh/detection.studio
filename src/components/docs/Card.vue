@@ -1,6 +1,7 @@
 <script setup lang="ts">
-/** A link card: a track, a next step. `icon` names an image in /images/docs or a SIEM id. */
+/** A link card: a track, a next step. `icon` names an icon in src/docs/icons.ts. */
 import { ArrowRight } from "lucide-vue-next";
+import IconTile from "./IconTile.vue";
 
 defineProps<{ title: string; href: string; icon?: string; tag?: string }>();
 </script>
@@ -8,13 +9,16 @@ defineProps<{ title: string; href: string; icon?: string; tag?: string }>();
 <template>
   <router-link
     :to="href"
-    class="docs-card group relative flex flex-col gap-1 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 hover:bg-primary/[0.03]"
+    class="docs-card group relative flex items-start gap-3 rounded-xl border bg-card p-4 shadow-xs transition-all hover:-translate-y-px hover:border-primary/30 hover:shadow-md hover:shadow-primary/5"
   >
-    <div class="flex items-center gap-2">
-      <span class="text-sm font-semibold">{{ title }}</span>
-      <span v-if="tag" class="rounded-full border px-1.5 text-[10px] font-medium text-muted-foreground">{{ tag }}</span>
-      <ArrowRight class="ml-auto size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+    <IconTile v-if="icon" :name="icon" />
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-semibold text-foreground">{{ title }}</span>
+        <span v-if="tag" class="rounded-full bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">{{ tag }}</span>
+        <ArrowRight class="ml-auto size-4 shrink-0 text-muted-foreground/60 transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
+      </div>
+      <div class="mt-0.5 text-sm leading-snug text-muted-foreground"><slot /></div>
     </div>
-    <div class="text-sm text-muted-foreground"><slot /></div>
   </router-link>
 </template>

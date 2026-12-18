@@ -9,23 +9,27 @@ import frontmatterData from "virtual:docs-frontmatter";
 export interface Frontmatter {
   title: string;
   description?: string;
+  /** An icon from src/docs/icons.ts, shown in the page header */
+  icon?: string;
   /** Shown above the title, e.g. the log source the page is about */
   badges?: string[];
 }
 
 export interface NavGroup {
   title: string;
+  /** An icon from src/docs/icons.ts */
+  icon: string;
   /** Page paths, as routed under /docs ("" is /docs itself) */
   pages: string[];
 }
 
 export const NAV: NavGroup[] = [
-  { title: "Start here", pages: ["", "first-rule", "testing"] },
-  { title: "Splunk", pages: ["splunk", "splunk/windows", "splunk/late-events"] },
-  { title: "Elastic", pages: ["elastic", "elastic/agent"] },
-  { title: "Grafana Loki", pages: ["loki"] },
-  { title: "SQLite", pages: ["sqlite"] },
-  { title: "Microsoft Defender", pages: ["defender"] },
+  { title: "Start here", icon: "start", pages: ["", "first-rule", "testing"] },
+  { title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/windows", "splunk/late-events"] },
+  { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/agent"] },
+  { title: "Grafana Loki", icon: "loki", pages: ["loki"] },
+  { title: "SQLite", icon: "sqlite", pages: ["sqlite"] },
+  { title: "Microsoft Defender", icon: "defender", pages: ["defender"] },
 ];
 
 const components = import.meta.glob<Component>("./pages/**/*.md", { import: "default" });

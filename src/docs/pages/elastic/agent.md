@@ -1,10 +1,11 @@
 ---
+icon: agent
 title: Elastic Agent
-description: Agent integrations write ECS into named data streams. Point the rule at the right stream and the right fields.
+description: Elastic Agent integrations write ECS fields into named data streams. Point each rule at the right streams and fields.
 badges: ["windows / process_creation", "windows / security"]
 ---
 
-## Field names: ECS
+## Field names
 
 The `ecs_windows` pipeline maps Sigma's Windows fields to ECS.
 
@@ -16,9 +17,9 @@ The `ecs_windows` pipeline maps Sigma's Windows fields to ECS.
 | `ParentImage` | `process.parent.executable` |
 | `EventID` (Security) | `event.code` |
 
-## Data streams: name them
+## Data streams
 
-Replace `from *` with the streams your integrations write. A pipeline does it for every rule.
+Replace `from *` with the streams your integrations write to. A pipeline can do this for every rule.
 
 ```sigma live targets="esql@ecs_windows"
 title: Certutil download
@@ -56,7 +57,7 @@ postprocessing:
 | Elastic Defend | `logs-endpoint.events.process-*` | `windows / process_creation` |
 
 > [!TIP] Sysmon and Defend overlap
-> Both write process starts with ECS fields. Search both streams, or pick one per host group, or you alert twice.
+> Both write process starts with the same ECS fields. Pick one stream per group of hosts, or each event will alert twice.
 
 ## Security events
 
@@ -72,7 +73,7 @@ detection:
   condition: selection
 ```
 
-`LogonType` stays under `winlog.event_data`. ECS has no common field for it.
+`LogonType` stays under `winlog.event_data`, because ECS has no common field for it.
 
 ## References
 
