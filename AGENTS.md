@@ -39,6 +39,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 | Build | `bun run build` (vite-ssg prerenders every docs page) |
 | One docs page's live blocks | `node scripts/docs-check.cjs /docs/<page>` with the dev server running |
 
+- **E2E is only for conversion and evaluation** (Pyodide, rsigma WASM) that a unit test cannot reach. The user asked for every other browser check (layout, nav, theme, menus, mobile widths, sidebar) to be removed; don't add new ones. Check visuals with a one-off screenshot instead.
 - **E2E in a cloud container:** start a dev server with `bunx vite --port 5199 --strictPort` and set `PLAYWRIGHT_PORT=5199`. Launch Chromium from `/opt/pw-browsers/chromium` with the HTTPS proxy, bypassing localhost.
 - **Fast verification:** to check a conversion, run pySigma or sigma-cli locally (pip install the backend versions pinned in `targets.ts`). It takes seconds, where a browser check takes minutes.
 - **Network:** many vendor docs hosts are blocked in the cloud container (learn.microsoft.com, docs.splunk.com, elastic.co, developers.cloudflare.com, redcanary.com, thedfirreport.com, cisa.gov, attack.mitre.org). Use the vendors' doc sources on raw.githubusercontent.com instead (MicrosoftDocs/*, elastic/docs-content, cloudflare/cloudflare-docs, splunk/security_content, Azure/Azure-Sentinel, mitre/cti). Say so when a fact rests only on search summaries.
@@ -57,7 +58,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - Global components can be used in markdown: `Card`, `Cards`, `Steps`, `CodeGroup`, `IngestLagDiagram`, and the explorables `Base64Explorer`, `CidrExplorer`, `CorrelationExplorer` and `PyramidExplorer` (`src/components/docs/explorables`, with logic and tests in `src/lib/explorables`).
   - `## References` lists become link cards, so give each item exactly one link (a unit test enforces this).
 - **Known limitation:** `LiveDetection` appends page pipelines after built-in ones and ignores `priority`. A page pipeline therefore cannot pre-map fields before a built-in pipeline runs.
-- **Tests that pin docs behaviour:** `tests/docs.spec.ts` checks specific block counts on the home page, first-rule, filters, pipelines/index, encoded and the explorables. `tests/mobile.spec.ts` checks that no page is wider than 393px or 320px. Read these before changing a live block they cover.
+- **Tests that pin docs behaviour:** `tests/docs.spec.ts` checks live blocks on the home page, filters, pipelines/scope and pipelines/index. Read it before changing a live block it covers.
 
 ### Writing style (the user's rules)
 

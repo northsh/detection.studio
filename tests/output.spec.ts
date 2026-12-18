@@ -53,14 +53,3 @@ test("Cloudflare WAF converts a web rule and writes Terraform", async ({ page })
     await page.locator('[data-format="terraform"]').click();
     await expectOutput(page, 'resource "cloudflare_ruleset"');
 });
-
-// The output header names the target as the picker does, not a re-cased id ("Sqlite", "Esql")
-test.describe("Output header", () => {
-    for (const name of ["SQLite", "ES | QL", "KQL (Kusto)", "CrowdStrike Logscale", "Carbon Black", "DataDog"]) {
-        test(`shows ${name}`, async ({ page }) => {
-            await open(page);
-            await selectSiem(page, name);
-            await expect(page.locator("h3", { hasText: "SIEM Query Output" }).locator("xpath=following-sibling::p[1]")).toHaveText(name);
-        });
-    }
-});

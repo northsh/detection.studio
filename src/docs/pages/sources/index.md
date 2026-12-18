@@ -1,22 +1,34 @@
 ---
 icon: onboard
 title: Log sources
-description: The audit settings and collectors that your rules depend on.
+description: Which path your events take, what each hop does to them, and the settings rules depend on.
 badges: ["onboarding"]
 ---
 
-A Sigma rule assumes that its log source exists, that it contains the fields the rule names, and that events arrive soon enough to be searched. None of that is true by default. Windows does not record command lines unless you ask it to, Sysmon is not installed by any SIEM agent, and API sources such as Okta arrive on a polling schedule.
+A rule only fires if its events exist, carry the fields it names, and arrive before the search runs. Each of those is decided by the collection path, so look at the path before you write the rule.
 
-A rule written against data that is not there converts, deploys and stays silent, and nothing tells you why. This page covers the common sources from the collector's side: what must be switched on, which path the events take, and what that path does to field names.
+> [!TIP] Do this first
+> 1. Turn on command lines for 4688 or install Sysmon (commands below).
+> 2. Find your source's path in the diagrams and note who transforms the fields.
+> 3. Pull a few hundred real events and check every field in the rule exists with that name.
+> 4. For pulled sources, widen the search window past the polling interval.
 
-> [!FIELD] Microsoft, 2023
-> After Storm-0558 used forged tokens to read mail in Exchange Online, Microsoft [moved detailed email access logs](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/) from Purview Audit (Premium) into the standard tier. Until then, a tenant on a standard licence had no record of which mail an attacker had opened. Before you write a rule, check that your licence and settings produce the events it reads.
+## Reading the diagrams
+
+Each diagram shows one path from source to search. The badge says who starts the transfer: **push** means the source or its agent sends events, and **pull** means a collector polls an API on a schedule. The chips on each hop show which stage of ETL happens there.
+
+| Stage | What it does | Why a rule cares |
+| --- | --- | --- |
+| Extract | Reads events from the log, file, socket or API | Nothing is collected unless an input names it |
+| Transform | Parses, renames and enriches fields | Decides the field names your pipeline must map to |
+| Load | Writes to the index, table or bucket you search | Decides the index or table the rule must target |
+| Buffer | Queues events while the next hop is slow or down | Decides whether an outage loses events or delays them |
+
+Pulled sources add a delay equal to the polling interval. Pushed sources lose events during an outage unless some hop buffers them.
 
 ## Windows audit settings
 
-Most Windows rules in SigmaHQ use the `process_creation` category, and Windows can produce those events in two ways. Security event 4688 is built in, and Sysmon event 1 comes from a separate Microsoft tool. Both need configuration before they are useful.
-
-Event 4688 needs two policy settings. The first turns on the event itself. The second adds the command line, and without it the `CommandLine` field is empty, so every rule that inspects arguments matches nothing.
+Windows records process creation in two ways, and both need configuration. Security event 4688 is built in but leaves `CommandLine` empty until a second policy is set. Sysmon event 1 adds hashes, the parent command line and `OriginalFileName`, and no SIEM agent installs it for you.
 
 ```powershell [Process creation with command lines]
 # 1. Record process creation (Advanced Audit Policy > Detailed Tracking)
@@ -28,37 +40,51 @@ reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\Audit" /
 ```
 
 > [!WARNING] Event 4688 without command lines
-> Missing the second setting is the most common onboarding mistake in Windows detection. The events still arrive, so dashboards look healthy, while every rule that inspects `CommandLine` matches nothing.
-
-Sysmon records more than 4688, including hashes, the parent's command line and the original file name from the PE header. SigmaHQ's [log source guide](https://github.com/SigmaHQ/sigma/tree/master/documentation/logsource-guides) recommends it for that reason. The Elastic and Splunk Windows integrations only read the Sysmon channel, so Sysmon itself has to be installed separately with a configuration that includes process creation.
-
-For that configuration, Florian Roth's [sysmon-config](https://github.com/Neo23x0/sysmon-config) and Olaf Hartong's [sysmon-modular](https://github.com/olafhartong/sysmon-modular) are the usual starting points. sysmon-modular builds the file from small modules, which makes each choice of telemetry easier to review.
-
-PowerShell rules in the `ps_script` category read event 4104, which only exists when [Script Block Logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) is enabled under Administrative Templates > Windows Components > Windows PowerShell. PowerShell 7 has its own policy for the same setting, so a host with both versions needs both.
+> The events still arrive, so dashboards look healthy, while every rule that inspects `CommandLine` matches nothing. Check one 4688 event by hand after rollout.
 
 | Sigma log source | Produced by | Must be enabled |
 | --- | --- | --- |
-| `windows / process_creation` | Sysmon event 1, or Security 4688 | Sysmon installed, or 4688 with command lines |
-| `windows / ps_script` | PowerShell event 4104 | Script Block Logging |
+| `windows / process_creation` | Sysmon event 1, or Security 4688 | Sysmon with a configuration, or 4688 with command lines |
+| `windows / ps_script` | PowerShell event 4104 | [Script Block Logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows), separately for PowerShell 7 |
 | `windows / security` | The Security channel | The relevant audit subcategories |
 | `windows / sysmon` | The Sysmon channel | Sysmon installed with a configuration |
 
+Start Sysmon from [sysmon-modular](https://github.com/olafhartong/sysmon-modular) or [sysmon-config](https://github.com/Neo23x0/sysmon-config). I prefer sysmon-modular, because each telemetry choice is a small module you can review in a pull request.
+
 > [!FIELD] Microsoft Threat Intelligence, 2023
-> Volt Typhoon worked almost entirely with built-in tools such as `ntdsutil`, `netsh` and `wmic`, and the [hunting queries Microsoft published](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) match on command-line arguments alone. Without command lines in 4688 or Sysmon, that kind of living off the land is close to invisible.
+> Volt Typhoon worked almost entirely with built-in tools such as `ntdsutil`, `netsh` and `wmic`, and the [hunting queries Microsoft published](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) match on command-line arguments alone. Without command lines, none of them can fire.
+
+## Splunk Universal Forwarder
+
+<Flow title="Windows host to Splunk" mode="push" :steps="[
+  { label: 'Event log', sub: 'Sysmon, Security', etl: ['extract'] },
+  { label: 'Universal Forwarder', sub: 'no parsing', via: 'reads', etl: ['extract', 'buffer'] },
+  { label: 'Indexer', sub: 'props and transforms', via: 'TCP 9997', etl: ['transform', 'load'] },
+  { label: 'Search', sub: 'add-on extractions', via: 'search time', etl: ['transform'], accent: true },
+]" />
+
+The forwarder ships raw events and leaves parsing to the indexer. Most field names come from the add-on at search time, so the Splunk Add-on for Sysmon must be installed on the search head as well as the indexers. A rule that searches `Image` on a search head without the add-on matches nothing.
 
 ## Elastic Agent
 
-Elastic Agent collects data through integrations, and each integration writes to data streams named `logs-<integration>.<dataset>-<namespace>`. Sysmon events land in `logs-windows.sysmon_operational-default`, and the Security log lands in `logs-system.security-default`.
+<Flow title="Windows host to Elasticsearch" mode="push" :steps="[
+  { label: 'Event log', sub: 'Sysmon, Security', etl: ['extract'] },
+  { label: 'Elastic Agent', sub: 'integration input', via: 'reads', etl: ['extract', 'buffer'] },
+  { label: 'Ingest pipeline', sub: 'renames to ECS', via: 'bulk API', etl: ['transform'] },
+  { label: 'Data stream', sub: 'logs-windows.*', via: 'writes', etl: ['load'], accent: true },
+]" />
 
-Pointing a converted rule at the right data stream is the cheapest performance improvement available in Elastic. The [Elastic Agent](/docs/elastic/agent) page shows the pipeline that does it.
-
-The integrations also rename fields into the [Elastic Common Schema](https://www.elastic.co/docs/reference/ecs). `Image` becomes `process.executable` and `CommandLine` becomes `process.command_line`, and the `ecs_windows` pipeline in the Elasticsearch backend knows these mappings. Integrations for cloud and identity sources rename fields too, but the backend has no built-in pipeline for them, so CloudTrail and Okta rules need a pipeline that you write.
-
-[osquery](https://osquery.io/) is available as an integration as well. It runs scheduled SQL queries against the host and stores the results, which makes it good for inventory and hunting. Sigma has no standard log source for osquery results, so treat it as a hunting tool rather than a target for converted rules.
+The ingest pipeline inside Elasticsearch does the renaming, so `Image` becomes `process.executable` and `CommandLine` becomes `process.command_line`. The backend's `ecs_windows` pipeline knows these names, and the [Elastic Agent](/docs/elastic/agent) page shows how to target the data stream. Agent buffers in memory only, because Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md).
 
 ## Filebeat and Logstash
 
-Many teams want their logs in two places: Elasticsearch for detection, and a cheap bucket such as S3 for retention and later hunting. Filebeat cannot do this alone, because it allows only one output. The usual answer is to send Filebeat to Logstash and let Logstash write to both.
+<Flow title="Filebeat to two destinations" mode="push" :steps="[
+  { label: 'Filebeat', sub: 'memory or disk queue', etl: ['extract', 'buffer'] },
+  { label: 'Logstash', sub: 'filters, persisted queue', via: 'beats 5044', etl: ['transform', 'buffer'] },
+  { label: 'Elasticsearch + S3', sub: 'detection and retention', via: 'two outputs', etl: ['load'], accent: true },
+]" />
+
+Filebeat allows one output, so teams that want detection and cheap retention put Logstash in the middle.
 
 ```yaml [filebeat.yml]
 output.logstash:
@@ -86,18 +112,44 @@ output {
 }
 ```
 
-This layout has two costs that are easy to miss. Filebeat only loads its index template and ingest pipelines automatically when it talks to Elasticsearch directly. With Logstash in between you must run `filebeat setup` yourself, or the events arrive without the field mappings your rules expect.
+| Pitfall | Fix |
+| --- | --- |
+| Filebeat loads index templates and ingest pipelines only when it talks to Elasticsearch directly | Run `filebeat setup` once against Elasticsearch |
+| One blocked output stops every output, so an S3 outage stops detection | Give each output its own queue with the [output isolator pattern](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md) |
 
-> [!WARNING] One full output stops both
-> By default Logstash stops all outputs when one of them is down, so an S3 outage also stops detection. The [output isolator pattern](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md) gives each output its own persisted queue, at the cost of extra disk.
+## Microsoft Sentinel
+
+<Flow title="Host to Sentinel" mode="push" :steps="[
+  { label: 'Event log', sub: 'Security, Sysmon', etl: ['extract'] },
+  { label: 'Azure Monitor Agent', sub: 'data collection rule', via: 'XPath query', etl: ['extract', 'buffer'] },
+  { label: 'DCR transformation', sub: 'KQL at ingestion', via: 'HTTPS', etl: ['transform'] },
+  { label: 'Log Analytics', sub: 'SecurityEvent, Event', via: 'writes', etl: ['load'], accent: true },
+]" />
+
+The data collection rule decides which events are extracted, through XPath queries, and which columns are kept, through an optional KQL transformation. Security events land in `SecurityEvent` and Sysmon events land in `Event`, so the Kusto backend's pipeline choice must match. The [Sentinel](/docs/sentinel) page covers that choice.
+
+## Syslog and appliances
+
+<Flow title="Firewall to SIEM" mode="push" :steps="[
+  { label: 'Appliance', sub: 'firewall, proxy', etl: ['extract'] },
+  { label: 'Syslog relay', sub: 'rsyslog, syslog-ng', via: 'UDP or TCP 514', etl: ['buffer'] },
+  { label: 'SIEM parser', sub: 'add-on, integration', via: 'forwards', etl: ['transform', 'load'], accent: true },
+]" />
+
+Appliances push and don't retry, so UDP loses events whenever the relay is busy or down. Send over TCP where the appliance allows it, and give the relay a disk queue. The SIEM parser decides every field name, so map the rule to the parser's output.
 
 ## API sources
 
-Okta, GitHub and Google Workspace are not shipped by an agent on a host. A collector polls their APIs on a schedule, and the schedule sets the earliest moment a rule can see an event. Elastic's Okta integration polls every 60 seconds by default, its GitHub audit integration polls every hour, and Google publishes some Workspace reports hours after the activity.
+<Flow title="Okta to Elasticsearch" mode="pull" :steps="[
+  { label: 'Okta System Log', sub: 'REST API', etl: ['extract'] },
+  { label: 'Elastic Agent', sub: 'Okta integration', via: 'polls every 60s', etl: ['extract'] },
+  { label: 'Ingest pipeline', sub: 'eventType to event.action', via: 'bulk API', etl: ['transform'] },
+  { label: 'Data stream', sub: 'logs-okta.system-*', via: 'writes', etl: ['load'], accent: true },
+]" />
 
-A detection that searches the last five minutes by event time will miss most of these events. The [Late events](/docs/splunk/late-events) page solves the same problem for Splunk.
+Okta, GitHub and Google Workspace are pulled. Elastic's Okta integration polls every 60 seconds by default, its GitHub audit integration polls every hour, and Google publishes some Workspace reports hours late. A search over the last five minutes by event time misses most of these events; the [Late events](/docs/splunk/late-events) page shows the fix.
 
-The collection path also decides the field names. SigmaHQ's Okta rules use Okta's own names, such as `eventType`. Splunk's Okta add-on keeps them, Elastic's integration renames `eventType` to `event.action`, and the Loki backend has a built-in pipeline for Okta logs shipped as JSON.
+The path also decides the field names. Splunk's Okta add-on keeps Okta's `eventType`, Elastic renames it to `event.action`, and the Loki backend has a built-in pipeline for Okta JSON. Switch tabs to see each.
 
 ```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="5-9"
 title: Okta MFA reset or deactivated
@@ -144,21 +196,31 @@ postprocessing:
     replacement: 'from logs-okta.system-*'
 ```
 
-The Loki tab shows the built-in `loki_okta_system_log` pipeline, which expects each Okta event under an `event` key and prefixes every field with `event_`. Open its tab to see the mappings for the fields this rule uses.
+The Loki tab uses the built-in `loki_okta_system_log` pipeline, which expects each event under an `event` key and prefixes every field with `event_`.
 
-> [!TIP] Check fields against a real sample
-> Before deploying a rule for a new source, export a few hundred real events and check that every field in the rule exists in them with the expected name. A field that is missing from the sample will be missing in production too.
+## Edge logs
+
+<Flow title="Cloudflare to a bucket or SIEM" mode="push" :steps="[
+  { label: 'Cloudflare edge', sub: 'HTTP requests', etl: ['extract'] },
+  { label: 'Logpush job', sub: 'fields and filters', via: 'per dataset', etl: ['extract', 'buffer'] },
+  { label: 'R2, S3 or HEC', sub: 'batched files', via: 'pushes batches', etl: ['load'], accent: true },
+]" />
+
+Logpush selects fields and filters records, then pushes batches, so events reach the destination in groups. Field names stay as Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. The [Cloudflare](/docs/edge/cloudflare) page converts rules for the edge itself instead.
+
+> [!FIELD] Microsoft, 2023
+> After Storm-0558 used forged tokens to read mail in Exchange Online, Microsoft [moved detailed mail access logs](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/) into the standard licence tier. Until then, most tenants had no record of which mail an attacker opened. Check what your licence produces before you write the rule.
 
 ## References
 
 - [SigmaHQ: Log source guides](https://github.com/SigmaHQ/sigma/tree/master/documentation/logsource-guides)
 - [Sigma taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md)
 - [Elastic integrations source](https://github.com/elastic/integrations/tree/main/packages)
+- [Elastic Agent and Beats comparison](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md)
 - [Filebeat: Configure the output](https://github.com/elastic/beats/blob/main/docs/reference/filebeat/configuring-output.md)
 - [Logstash: Pipeline-to-pipeline communication](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md)
-- [Logstash S3 output plugin](https://github.com/logstash-plugins/logstash-output-s3)
 - [Okta: System Log API](https://developer.okta.com/docs/reference/api/system-log/)
-- [Neo23x0: sysmon-config](https://github.com/Neo23x0/sysmon-config)
 - [Olaf Hartong: sysmon-modular](https://github.com/olafhartong/sysmon-modular)
+- [Neo23x0: sysmon-config](https://github.com/Neo23x0/sysmon-config)
 - [Microsoft: Expanding cloud logging (2023)](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/)
 - [Microsoft: Volt Typhoon living-off-the-land techniques (2023)](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)

@@ -7,7 +7,10 @@ const { chromium } = require("playwright");
   const base = process.env.DOCS_URL ?? "http://localhost:5199";
   const path = process.argv[2];
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } : undefined;
-  const b = await chromium.launch(proxy ? { proxy } : {});
+  // The repo's Playwright may not match the browser build in the container; fall back to the preinstalled one.
+  const fs = require("fs");
+  const exe = process.env.CHROMIUM_PATH ?? (fs.existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
+  const b = await chromium.launch({ ...(proxy ? { proxy } : {}), ...(exe ? { executablePath: exe } : {}) });
   const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
   const errs = [];
   p.on("pageerror", (e) => errs.push(e.message));
