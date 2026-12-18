@@ -152,6 +152,7 @@ export const NAV: NavGroup[] = [
     pages: [
       "deeper/iam-persistence",
       "deeper/mfa-fatigue",
+      "deeper/saas-hunting",
       "deeper/oauth-consent",
     ],
   },

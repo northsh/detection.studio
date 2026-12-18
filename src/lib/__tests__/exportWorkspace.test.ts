@@ -19,7 +19,7 @@ describe("workspaceZip", () => {
     ["sigma", "rules/a.yaml"],
     // Correlation rules must sit with the rules they refer to: the README converts ./rules
     ["correlation", "rules/a.yaml"],
-    ["pipeline", "config/a.yaml"],
+    ["pipeline", "pipelines/a.yaml"],
     ["filter", "filters/a.yaml"],
   ] as const)("puts a %s file in %s", async (type, path) => {
     const files = await entries([file("a", type, "content")]);
@@ -31,7 +31,7 @@ describe("workspaceZip", () => {
     [[["a", "sigma"], ["a", "sigma"], ["a_1", "sigma"]], ["rules/a.yaml", "rules/a_1.yaml", "rules/a_1_1.yaml"]],
     [[["a_1", "sigma"], ["a", "sigma"], ["a", "sigma"]], ["rules/a_1.yaml", "rules/a.yaml", "rules/a_2.yaml"]],
     // Different folders don't clash
-    [[["a", "sigma"], ["a", "pipeline"], ["a", "filter"]], ["rules/a.yaml", "config/a.yaml", "filters/a.yaml"]],
+    [[["a", "sigma"], ["a", "pipeline"], ["a", "filter"]], ["rules/a.yaml", "pipelines/a.yaml", "filters/a.yaml"]],
     // A correlation and a rule of the same name do
     [[["a", "sigma"], ["a", "correlation"]], ["rules/a.yaml", "rules/a_1.yaml"]],
     // One file on case-insensitive file systems
@@ -39,7 +39,7 @@ describe("workspaceZip", () => {
     // No path separators or characters Windows refuses
     [[["../evil", "sigma"], ["a/b", "sigma"], ["c\\d", "sigma"], ['e:f*g?"h<i>j|k', "sigma"]], ["rules/_evil.yaml", "rules/a_b.yaml", "rules/c_d.yaml", "rules/e_f_g_h_i_j_k.yaml"]],
     [[["", "sigma"], ["..", "sigma"], [" spaced ", "sigma"]], ["rules/file.yaml", "rules/file_1.yaml", "rules/spaced.yaml"]],
-    [[["Règle ✓", "sigma"], ["规则", "pipeline"]], ["rules/Règle ✓.yaml", "config/规则.yaml"]],
+    [[["Règle ✓", "sigma"], ["规则", "pipeline"]], ["rules/Règle ✓.yaml", "pipelines/规则.yaml"]],
   ] as [[string, FileType][], string[]][])("%j are saved as %j, each with its content", async (named, expected) => {
     const files = named.map(([name, type], i) => file(name, type, `content ${i}`));
     const out = await entries(files);
@@ -50,7 +50,7 @@ describe("workspaceZip", () => {
 
   it("always has the three folders and a README", async () => {
     const zip = await JSZip.loadAsync(await workspaceZip([file("a")]).generateAsync({ type: "uint8array" }));
-    expect(Object.keys(zip.files).sort()).toEqual(["README.md", "config/", "filters/", "rules/", "rules/a.yaml"]);
+    expect(Object.keys(zip.files).sort()).toEqual(["README.md", "filters/", "pipelines/", "rules/", "rules/a.yaml"]);
   });
 });
 

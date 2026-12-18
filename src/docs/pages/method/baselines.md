@@ -1,7 +1,7 @@
 ---
 icon: tune
 title: Baselining to a standard
-description: Not every rule fires the same way in every organisation. Here is how to start from your own baseline.
+description: Stack-count a rare behaviour across your fleet, approve what is normal in a filter file, and alert on everything else.
 badges: ["filters", "baselines", "hunting", "OriginalFileName"]
 ---
 
@@ -43,7 +43,7 @@ I would start wide. With a baseline and some tuning, a suspicious-behaviour rule
 
 The behaviour we'll baseline is `rundll32.exe` started with no arguments. It does nothing useful that way, which is why process injection frameworks spawn it as a sacrificial process. SigmaHQ's [Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike, and Splunk ships the same idea as [Suspicious Rundll32 no Command Line Arguments](https://github.com/splunk/security_content/blob/develop/detections/endpoint/suspicious_rundll32_no_command_line_arguments.yml).
 
-Some legitimate software does start it this way, so the rule needs a baseline before it can page anyone, and the baseline comes from a hunt you run before writing the alert. Each SIEM's tuning page shows how to run one in [Splunk](/docs/splunk/tuning), [Sentinel](/docs/sentinel#schedule-and-late-events) and [Elastic](/docs/elastic/tuning). The hand-written SPL below stacks by parent and counts hosts.
+Some legitimate software does start it this way, so the rule needs a baseline before it can page anyone, and the baseline comes from a hunt you run before writing the alert. Each SIEM's tuning page shows how to run one in [Splunk](/docs/splunk/tuning#hunting-in-splunk), [Sentinel](/docs/sentinel#filters-or-watchlists) and [Elastic](/docs/elastic/tuning#hunting-with-esql). The hand-written SPL below stacks by parent and counts hosts.
 
 ```spl
 index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE
@@ -107,7 +107,7 @@ filter:
   condition: not selection
 ```
 
-Only two of four events behave as expected. Both long-tail entries from the hunt pass the filter, because anyone can name a file `updater.exe` and put it anywhere. Before reading on, try to fix the filter so that only the approved row is excluded.
+Only two of four events behave as expected. Both long-tail entries from the hunt pass the filter, because anyone can name a file `updater.exe` and put it anywhere. Before reading on, try to fix the filter so that only the approved row is excluded. Open the block in the [Studio](/) if you want to edit the filter next to the events.
 
 ## Approving by path and account
 

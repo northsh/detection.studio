@@ -13,7 +13,7 @@ A rule only fires if its events exist, carry the fields it names, and arrive bef
 > [!TIP] Do this first
 > 1. Turn on 4688 with command lines and script block logging, then install Sysmon.
 > 2. Find your source's path below and note which hop renames the fields.
-> 3. Pull a few hundred real events and check every field in the rule exists with that name.
+> 3. Upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](/) next to the rule. It lists every rule field the sample doesn't contain.
 > 4. For pulled sources, widen the search window past the polling interval.
 
 ## Reading the diagrams
@@ -239,65 +239,7 @@ Polling intervals vary a lot, so check yours before you set a rule's look-back. 
 
 ## Hunting in SaaS logs
 
-Once an identity provider's logs arrive, they are where token theft, multi-factor authentication (MFA) resets and new admin roles show up. SigmaHQ ships rules for Okta's System Log under `rules/identity/okta`, and pySigma backends accept them with `product: okta`. The one below is SigmaHQ's MFA reset rule.
-
-```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="5-9"
-title: Okta MFA reset or deactivated
-logsource:
-  product: okta
-  service: okta
-detection:
-  selection:
-    eventType:
-      - user.mfa.factor.deactivate
-      - user.mfa.factor.reset_all
-  condition: selection
-level: medium
-```
-```json events
-[
-  {"_expect": true, "_note": "The helpdesk account removes a user's MFA factor", "eventType": "user.mfa.factor.deactivate", "actor": {"alternateId": "helpdesk@example.com"}, "outcome": {"result": "SUCCESS"}},
-  {"_expect": false, "_note": "Alice starts a normal sign-in session", "eventType": "user.session.start", "actor": {"alternateId": "alice@example.com"}, "outcome": {"result": "SUCCESS"}}
-]
-```
-```yaml pipeline target="splunk" focus="7"
-name: Okta in Splunk
-priority: 100
-transformations:
-  - id: okta_sourcetype
-    type: add_condition
-    conditions:
-      sourcetype: OktaIM2:log
-```
-```yaml pipeline target="esql" focus="7,14"
-name: Okta in Elastic
-priority: 100
-transformations:
-  - id: okta_ecs
-    type: field_name_mapping
-    mapping:
-      eventType: event.action
-      outcome.result: okta.outcome.result
-      actor.alternateId: user.name
-postprocessing:
-  - id: okta_data_stream
-    type: replace
-    pattern: '^from \*'
-    replacement: 'from logs-okta.system-*'
-```
-
-Notice how the collection path decides the field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and the Loki tab uses the built-in `loki_okta_system_log` [pipeline](/docs/loki), which expects each event under an `event` key and prefixes every field with `event_`.
-
-If you're new to the Okta System Log, these are the hunts I'd run first. Each one is a SigmaHQ rule.
-
-| Hunt | `eventType` |
-| --- | --- |
-| New API token | `system.api_token.create` |
-| New identity provider, a common persistence trick | `system.idp.lifecycle.create` |
-| Admin role granted | `user.account.privilege.grant`, `group.privilege.grant` |
-| Sign-in through an anonymising proxy | `user.session.start` with `securityContext.isProxy: 'true'` |
-
-Run them over 90 days before you schedule them. Most hits will be your own admins, and that list of accounts becomes the [filter](/docs/pipelines/filters#filters-for-exclusions) you ship alongside the rules.
+The collection path decides an identity provider's field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and Loki's built-in pipeline prefixes every field with `event_`. [Okta System Log hunts](/docs/deeper/saas-hunting) converts SigmaHQ's MFA reset rule for all three and lists the hunts I'd run first.
 
 ## Cloud audit logs
 
@@ -354,9 +296,9 @@ The bucket earns back its cost the first time ingestion breaks. A broken input, 
 4. Drop duplicates by event ID (`eventID` in CloudTrail), because the window edges overlap.
 5. Re-run the rules over the window, since scheduled searches have already moved on.
 
-### Example: root console login
+### CloudTrail pipelines per SIEM
 
-CloudTrail records every console sign-in as a [`ConsoleLogin` event](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html) and marks root sessions with `userIdentity.type: Root`. The rule is short, but each SIEM stores those fields under different names, which is what the four pipelines below deal with.
+Each SIEM stores CloudTrail's fields under different names, so the root sign-in rule from [Getting started](/docs/first-rule) needs one pipeline per SIEM. Switch tabs to see each one.
 
 ```sigma live targets="splunk,esql,kusto,loki" focus="5-9"
 title: AWS root console login
@@ -440,8 +382,6 @@ transformations:
 
 [Splunk](/docs/splunk)'s AWS add-on keeps CloudTrail's JSON names and needs only the sourcetype. Elastic renames them to ECS, and no built-in Sigma pipeline knows that mapping. [Sentinel](/docs/sentinel) uses the `AWSCloudTrail` table with its own columns, and [Loki](/docs/loki) keeps raw JSON, so its pipeline only picks the stream and parser.
 
-The third event is root API use, which SigmaHQ's [AWS Root Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_root_account_usage.yml) rule covers instead. This version also matches failed root sign-ins, so add `responseElements.ConsoleLogin: Success` if you only want successes, as [Getting started](/docs/first-rule) does.
-
 > [!NOTE] Check the trail before the rule
 > Trails record management events by default. Data events such as S3 object reads cost extra and are off until enabled per trail. Console sign-ins are global service events, so use a multi-region trail.
 
@@ -459,9 +399,6 @@ A stopped trail looks the same as a quiet account, so pair each cloud rule with 
 ]" />
 
 Edge logs follow the same push pattern. Logpush filters records and pushes them in batches, and field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. If you'd rather enforce at the edge than alert in the SIEM, the [Cloudflare](/docs/edge/cloudflare) page converts rules into WAF rules instead.
-
-> [!FIELD] Microsoft, 2023
-> After Storm-0558 read mail in Exchange Online with forged tokens, Microsoft [moved detailed mail access logs](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/) into the standard licence tier. Before that, most tenants had no record of which mail was opened. Check what your licence produces before you write the rule.
 
 ## References
 

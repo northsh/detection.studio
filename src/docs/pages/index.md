@@ -6,7 +6,7 @@ description: An introduction to detection engineering with Sigma, for people who
 
 Detection engineering means deciding what an attacker would have to do in your environment, making sure those actions reach a log, and writing the searches that alert when they happen. The searches get the attention, but in my experience most of the effort goes into the first two parts. Picking behaviour worth alerting on takes judgement, and finding out which events your SIEM receives means digging through forwarders, parsers and index settings until you trust them.
 
-These pages follow the same order. [Methodology](/docs/method) is about choosing what to detect, [Log sources](/docs/sources) is about getting the events in, and everything after that is about writing, testing, tuning and running the rules once you have both.
+The nav follows the same work. [Getting started](/docs/first-rule) writes and tests a first rule. The Basics get events in with [Log sources](/docs/sources) and shape them with [pipelines](/docs/pipelines) and [filter files](/docs/pipelines/filters). [Methodology](/docs/method) is about choosing what to detect, and Running detections covers rule packs, their management and CI.
 
 <CoverageExplorer />
 
@@ -51,15 +51,16 @@ We use Sigma for the examples because one rule shows the same idea in every SIEM
 ## Basics
 
 <Cards>
-<Card title="Pipelines" icon="pipeline" href="/docs/pipelines" tag="8 min">Map fields to your schema, fail on unknown ones and set per-rule search options.</Card>
-<Card title="Filters" icon="filter" href="/docs/pipelines/filters" tag="6 min">Keep exclusions for your own tools out of the rule, and check their rule IDs.</Card>
 <Card title="Log sources" icon="onboard" href="/docs/sources" tag="10 min">Which path your events take, and what each hop does to them.</Card>
+<Card title="Pipelines" icon="pipeline" href="/docs/pipelines" tag="8 min">Map fields to your schema, fail on unknown ones and set per-rule search options.</Card>
+<Card title="Filter files" icon="filter" href="/docs/pipelines/filters" tag="6 min">Keep exclusions for your own tools out of the rule, and check their rule IDs.</Card>
 </Cards>
 
 ## Methodology
 
 <Cards>
 <Card title="The Pyramid of Pain" icon="target" href="/docs/method" tag="10 min">One LSASS dump detected by hash, by tool and by behaviour.</Card>
+<Card title="Logging and technique coverage" icon="target" href="/docs/method/coverage">Map the logs you ingest to ATT&CK data components, then count the techniques your rules cover.</Card>
 <Card title="Baselining to a standard" icon="target" href="/docs/method/baselines">Stack-count a behaviour, approve what you find in a filter, alert on the rest.</Card>
 <Card title="Chaining weak signals" icon="target" href="/docs/method/weak-signals">Count distinct low-fidelity rules per host.</Card>
 <Card title="Anomaly scoring in Python" icon="target" href="/docs/method/anomaly-scoring">Score session tempo outside the SIEM, alert on the scores with Sigma.</Card>

@@ -9,6 +9,8 @@ Every pull request to a rule repository should answer five questions. Is every r
 
 > [!TIP] Do this
 > Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
+>
+> A workspace export from the [Studio](/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
 
 <Flow :steps="[
   { label: 'Pull request', sub: 'rules, filters, events' },

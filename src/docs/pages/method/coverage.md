@@ -110,7 +110,7 @@ transformations:
         service: backstage_audit
 ```
 
-Splunk gets the index and sourcetype as search terms and the field comparison as a `where` clause. The [SQLite backend](/docs/sqlite) reads its table name from pipeline state, so `set_state` replaces the default `logs` table with `backstage_audit`. Both comparisons are case-sensitive, which is fine here because Backstage writes email addresses in lower case. Check that assumption against your own log before you copy the rule.
+Splunk gets the index and sourcetype as search terms and the field comparison as a `where` clause. The [SQLite backend](/docs/sqlite) reads its table name from pipeline state, so `set_state` replaces the default `logs` table with `backstage_audit`. Both comparisons are case-sensitive, which is fine here because Backstage writes email addresses in lower case. Check that assumption against your own log before you copy the rule, for example by pasting a few exported Backstage events into the [Studio](/) next to the rule.
 
 > [!TASK] Before reading on
 > Change `scopes|contains` to plain `scopes` in the rule above and watch the events bar. Try to say which events stop matching before you look, and why a scope list stored as one string needs `contains`.
@@ -232,7 +232,7 @@ sigma analyze attack count --min-status test --min-level high layer_high.json ru
 | `test` status or better, `high` level or above | 79 | 11 on T1003.001, T1027 and T1059.001 |
 | Rules on a log source we ingest (`reach.py`) | 118 | 17 on T1685 and T1003.001 |
 
-The layer declares ATT&CK 20.1 and opens in the Navigator as a heat map, which is what most people mean by a coverage chart. It knows nothing about your logs, so the 53 auditd rules count the same as the rest. `sigma analyze logsource` prints rule counts by level per log source, but it groups by `category` alone, so every CloudTrail, Security and Backstage rule goes into one row labelled `None`. For anything past a first look, I'd parse the rules yourself as `reach.py` does. `sigma analyze fields -t splunk -p <pipeline>` is the other useful one, because it lists the fields a set of rules needs after your pipeline, which you can diff against the SIEM's field list.
+The layer declares ATT&CK 20.1 and opens in the Navigator as a heat map, which is what most people mean by a coverage chart. It knows nothing about your logs, so the 53 auditd rules count the same as the rest. `sigma analyze logsource` prints rule counts by level per log source, but it groups by `category` alone, so every CloudTrail, Security and Backstage rule goes into one row labelled `None`. For anything past a first look, I'd parse the rules myself as `reach.py` does. `sigma analyze fields -t splunk -p <pipeline>` is the other useful one, because it lists the fields a set of rules needs after your pipeline, which you can diff against the SIEM's field list.
 
 Tags only count if they are current. SigmaHQ has moved firewall and tool tampering to newer IDs such as T1685, and a rule tagged with a revoked technique drops out of a fresh layer without a warning. Run [`sigma check`](/docs/ci) in CI so that a bad tag fails the build.
 
@@ -240,7 +240,7 @@ Tags only count if they are current. SigmaHQ has moved firewall and tool tamperi
 
 A technique with one rule is covered in the heat map and nearly uncovered against an attacker who knows the rule. In the slice above, 67 of the 118 covered techniques rest on a single rule, and many of those rules match a tool name or a command line, which score at the bottom of the [robustness scale](/docs/method#scoring-rules). Five rules on one technique are not five times the coverage either, because they usually read the same field from the same log and fail together when that log stops.
 
-So I'd report three numbers per tactic: techniques your logs can observe, techniques with a rule that has been [tested against events](/docs/first-rule#prove-it-with-events), and techniques whose best rule scores 3 or higher. Colour the Navigator layer by the third number, and the chart stops rewarding whoever writes the most hash rules. The [rule pack](/docs/packs/managing#coverage-mapping) page covers filtering a layer by status before you share it.
+So I'd report three numbers per tactic: techniques your logs can observe, techniques with a rule that has been [tested against events](/docs/first-rule#prove-it-with-events), and techniques whose best rule scores 3 or higher. Colour the Navigator layer by the third number, and the chart stops rewarding whoever writes the most hash rules.
 
 ## References
 

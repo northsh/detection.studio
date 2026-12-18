@@ -28,8 +28,8 @@ David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the
 
 The bottom three levels are what most people call IOCs. They describe one attacker at one moment, which makes them useful in incident response and retro-hunts, but they go stale within weeks as standing detections.
 
-> [!NOTE] AI-driven attacks make TTPs the only durable layer
-> An [agent-driven intrusion](/docs/deeper/machine-speed) can rebuild its tooling and rotate its infrastructure for every target, which ages hash, network and tool rules in hours, so write your core rules against techniques. Even then, fidelity varies inside a technique. The access-mask rule below is a TTP rule that still depends on one tool's habits, and only the read-bit rule after it covers the technique itself.
+> [!NOTE] Agent-driven intrusions age IOCs faster
+> An [agent-driven intrusion](/docs/deeper/machine-speed) can rebuild its tooling and rotate its infrastructure for each target, which shortens the life of hash, network and tool rules further, so I'd write core rules against techniques. Even then, fidelity varies inside a technique. The access-mask rule below is a TTP rule that still depends on one tool's habits, and only the read-bit rule after it covers the technique itself.
 
 ## An LSASS dump example
 
@@ -63,7 +63,7 @@ The rule catches the renamed copy, because renaming doesn't change the contents,
 
 ### Keeping IOCs out of rules
 
-A Sigma rule can carry a `level`, a `status`, `date` and `modified`, and `references`, but a repository of thousands of hash rules still turns every feed update into a commit. Where your SIEM can match against a list, I'd keep IOCs there with an expiry on each entry. Splunk does it with lookups and an `inputlookup` subsearch, and Elastic Security does it with indicator match rules. Grafana Loki and plain Elasticsearch have no lookup tables, so there an IOC rule is the practical option. Give it a review date and put it with the campaign rules, as SigmaHQ does in [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats).
+Hash rules turn every threat feed update into a commit, and a repository of thousands of them is hard to review even though each carries a `status`, a `modified` date and `references`. Where your SIEM can match against a list, I'd keep IOCs there with an expiry on each entry. Splunk does it with lookups and an `inputlookup` subsearch, and Elastic Security does it with indicator match rules. Grafana Loki and plain Elasticsearch have no lookup tables, so there an IOC rule is the practical option. Give it a review date and put it with the campaign rules, as SigmaHQ does in [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats).
 
 ## Matching the tool
 
@@ -154,7 +154,7 @@ That leaves a choice about how to split the alerts. I would alert on the exact-m
 > [!FIELD] Red Canary, 2023
 > Red Canary's [LSASS Memory analysis](https://redcanary.com/threat-detection-report/techniques/lsass-memory/) recommends learning which tools access LSASS for legitimate reasons in your environment first, then alerting on deviations. It names cross-process events, which event ID 10 provides, as some of the best telemetry for this technique.
 
-When you write those exclusions, pin each one to something the attacker can't write. A filter on a full program path can be matched by an administrator who drops a file there, while a filter on the account that runs the process is harder to borrow.
+When you write those exclusions, key each one on a value the attacker can't produce, as [Choosing the key](/docs/method/baselines#choosing-the-key) explains.
 
 ## Scoring rules
 

@@ -48,7 +48,7 @@ At this point every target is still easy to read. The Splunk query is one `IN` l
 
 ## Exclusions
 
-The first week in production brings the noise. IT admins run `ipconfig` from their privileged access workstations, and an inventory agent runs `systeminfo` on every host each night. In a native search those exclusions become `NOT` clauses in the middle of the query, whereas Sigma keeps them in a separate [filter](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-filters-specification.md) file that names the rules it applies to.
+The first week in production brings the noise. IT admins run `ipconfig` from their privileged access workstations, and an inventory agent runs `systeminfo` on every host each night. In a native search those exclusions become `NOT` clauses in the middle of the query, whereas Sigma keeps them in a [filter file](/docs/pipelines/filters).
 
 Before reading on, try to find the problem with this filter. The last test event is the same `nltest` an attacker ran, but from a stolen admin account on an ordinary workstation.
 
@@ -96,9 +96,9 @@ filter:
   condition: not 1 of selection_*
 ```
 
-The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. The fix is to pair the account with something the attacker doesn't control. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
+The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. The fix is to pair the account with something the attacker doesn't control, which [Choosing the key](/docs/method/baselines#choosing-the-key) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
 
-```sigma live targets="splunk@splunk_windows,esql@ecs_windows" focus="9-18"
+```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
 title: Windows discovery command
 id: 327cbf9e-089c-4431-b515-671da6b748db
 name: windows_discovery_command
@@ -158,7 +158,7 @@ The Splunk tab now carries the index and sourcetype from a site pipeline as well
 > [!FIELD] Splunk Threat Research Team, 2021
 > Splunk's own detections separate exclusions the same way. The [whoami discovery detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/system_user_discovery_with_whoami.yml) in ESCU ends with a `system_user_discovery_with_whoami_filter` macro, a placeholder where each customer adds exclusions without editing the detection. Sigma filters apply the same idea across every rule and every backend.
 
-You may have noticed the Defender tab is gone. The `microsoft_xdr` pipeline rejects a filter on `Computer`, because its field list for `DeviceProcessEvents` has no entry for that name. [Advanced hunting](/docs/defender#two-processes-per-row) covers what the pipeline accepts.
+The Defender tab now shows an error instead of a query. The `microsoft_xdr` pipeline rejects the filter's `Computer` field, because its field list for `DeviceProcessEvents` has no entry for that name, and the fix there is `DeviceName`. [Advanced hunting](/docs/defender#two-processes-per-row) covers what the pipeline accepts.
 
 ## A threshold
 
@@ -229,7 +229,7 @@ Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and 
 
 ## Query size per step
 
-Here are the character counts of the real converted queries at each step. The Splunk column includes the site's index pipeline throughout, which is why its first row is longer than the 128 characters above.
+Here are the character counts of the real converted queries at each step. The Splunk column counts every row with the site's index pipeline, which the first block on this page doesn't apply, so its first row is longer than the 128 characters shown there.
 
 | Step | Sigma | Splunk | ES&#124;QL |
 | --- | --- | --- | --- |

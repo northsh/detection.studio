@@ -5,6 +5,8 @@ description: Score session tempo with scikit-learn outside the cluster and alert
 badges: ["IsolationForest", "ES|QL", "bulk", "lt"]
 ---
 
+Some behaviour only stands out as a rate, such as how quickly a session issues commands, and a Sigma rule can't compute a rate across rows. This page scores sessions with scikit-learn outside the cluster, writes the scores back to Elasticsearch, and alerts on them with an ordinary Sigma rule.
+
 > [!TIP] Do this
 > 1. Pull one hour of process starts with the `elasticsearch` client and group them by host, user and 5-minute window.
 > 2. Fit `IsolationForest` on command count, distinct commands and median gap, then bulk-write the scores to `anomaly-scores-*`.
@@ -151,7 +153,7 @@ It also misses anything that looks normal row by row. Beaconing that opens one o
 Finally, the model needs a few hundred sessions to be stable. With fewer rows, `contamination="auto"` and the score scale shift from run to run, so a fixed threshold drifts. The script fits and scores the same hour with a fixed `random_state`, which suits a busy fleet, but on a small one I'd train on a rolling week and score only the last hour.
 
 > [!NOTE] In-cluster inference
-> [eland](https://github.com/elastic/eland) can import scikit-learn models into Elasticsearch for use in an ingest pipeline. Forum posts from 2022 say this needs a Platinum licence. That is unconfirmed for current versions, and the script above avoids the question by scoring outside the cluster.
+> [eland](https://github.com/elastic/eland) can import scikit-learn models into Elasticsearch for use in an ingest pipeline. Check your licence tier before you plan on that, because the script above runs on Basic by scoring outside the cluster.
 
 Given those limits, I'd run this as a hunting feed for two weeks before any rule fires on it. Look at the top ten sessions each day, add filters for the automation you find, and only then wire the rule into the correlation.
 

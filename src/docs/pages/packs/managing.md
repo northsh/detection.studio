@@ -5,11 +5,7 @@ description: Keep rules in git, promote them by status, and fork upstream rules 
 badges: ["detection-as-code", "status", "related"]
 ---
 
-Importing a rule pack takes an afternoon, and running it for two years takes everything else. Over those two years, upstream rules change and get deprecated, your own rules pile up next to them, exclusions accumulate, and the analyst who wrote half of them moves to another team. Without a structure, nobody can say which rules are in production, why a rule was changed, or whether a rule still fires at all.
-
-Detection-as-code means treating rules like software. Every rule is kept in a git repository, every change goes through a pull request, and a CI [pipeline](/docs/pipelines) tests and converts the rules before anything reaches the SIEM. [Splunk](/docs/splunk)'s [security_content](https://github.com/splunk/security_content) and Elastic's [detection-rules](https://github.com/elastic/detection-rules) repositories both work this way, and SigmaHQ itself runs schema checks, [regression tests](https://github.com/SigmaHQ/sigma/blob/master/regression_data/README.md) and false positive tests on every pull request.
-
-This page walks through a repository layout for Sigma, a status lifecycle you can enforce, and the convention for forking an upstream rule, and it ends with rolling changes out without flooding the queue.
+Importing a rule pack takes an afternoon, and running it for two years takes everything else. Upstream rules change and get deprecated, your own rules pile up next to them, and the analyst who wrote half of them moves to another team. Keeping every rule in git, with every change in a pull request that CI tests before anything reaches the SIEM, is how [Splunk](/docs/splunk)'s [security_content](https://github.com/splunk/security_content), Elastic's [detection-rules](https://github.com/elastic/detection-rules) and SigmaHQ itself work, and this page sets up the same for Sigma.
 
 ## Repository layout
 
@@ -23,7 +19,8 @@ detections/
 ├── filters/               # environment exclusions, one file per tool or team
 ├── pipelines/             # field mappings, scoping and the production gate
 ├── tests/
-│   └── events/            # true and false positive events, one file per rule id
+│   ├── attacks/           # <rule file name>.jsonl, every line must match
+│   └── benign/            # one file per log source, no rule may match
 ├── scripts/               # check_filters.py, deprecation checks and similar
 └── .github/
     └── CODEOWNERS         # who reviews which folder
@@ -44,7 +41,7 @@ The `status` field is the most useful field in a Sigma rule for operations, beca
 
 SigmaHQ requires every new rule to start as `experimental`, and it has a [script](https://github.com/SigmaHQ/sigma/blob/master/tests/promote_rules_status.py) that promotes `experimental` rules to `test` once they have gone 300 days without a change.
 
-Use the same values in your own repository, but give them meanings your team can check. A status that nobody enforces drifts into decoration.
+Use the same values in your own repository, with meanings your team can check.
 
 > [!FIELD] FireEye, 2020
 > When FireEye disclosed in December 2020 that its red team tools had been stolen, it [published hundreds of countermeasures](https://cloud.google.com/blog/topics/threat-intelligence/unauthorized-access-of-fireeye-red-team-tools) in the same post. The [repository](https://github.com/mandiant/red_team_tool_countermeasures) labels each rule Production, meaning it should work with minimal tuning, or Supplemental, meaning it needs environment-specific tuning and suits hunting. Even a rushed release benefits from saying how far to trust each rule.
@@ -77,11 +74,12 @@ transformations:
 ```
 
 ```bash
+sigma convert -t splunk -p splunk_windows --filter filters/ rules/ -o /dev/null
 sigma convert -t splunk -p splunk_windows -p pipelines/production-gate.yml --filter filters/ -s rules/ -o build/production.conf
 sigma convert -t splunk -p splunk_windows -p pipelines/shadow-only.yml --filter filters/ -s rules/ -o build/shadow.conf
 ```
 
-Deploy `shadow.conf` as searches that write to a summary index or a low-priority queue, and `production.conf` as alerts. A rule moves from one file to the other when its status changes, and nothing else has to be edited.
+The first command converts every rule without `-s`, so a rule that fails for any reason other than its status still fails the build. Deploy `shadow.conf` as searches that write to a summary index or a low-priority queue, and `production.conf` as alerts. A rule moves from one file to the other when its status changes, and nothing else has to be edited.
 
 ## Forking an upstream rule
 
@@ -217,8 +215,7 @@ level: high
 
 Once the fork is deployed, decide what happens to the upstream rule. If the fork covers everything upstream does, disable the upstream rule in your conversion so the same event does not raise two alerts. If you also want to contribute the improvement back, open a pull request to SigmaHQ with the new selection, and once it is merged and released you can delete the fork and go back to the upstream rule.
 
-> [!NOTE] Licence and attribution
-> SigmaHQ rules are released under the [Detection Rule License 1.1](https://github.com/SigmaHQ/Detection-Rule-License). If you share a modified rule, you must keep the original authors, a link to the rule set or rule, and a reference to the licence. Keeping the upstream `author` line and the `related` link in a fork covers most of this.
+Keep the upstream `author` line and the `related` link in every fork, which covers most of what SigmaHQ's [licence](/docs/packs#licences) asks of a shared rule.
 
 ## Upstream deprecations
 
@@ -248,7 +245,7 @@ The `modified` field records the last change to a rule, and the specification li
 
 ## Staged rollout
 
-A new rule, or a newly enabled upstream rule, should never go straight to the paging queue. Run it in shadow mode first and measure it. The questions to answer in that period are simple: how many matches per day, on how many hosts, from how many distinct parent processes or users, and how many of them would an analyst have acted on.
+A new rule, or a newly enabled upstream rule, should never go straight to the paging queue. Run it in shadow mode first and count its matches per day, the hosts and parent processes or users behind them, and how many an analyst would have acted on.
 
 Set a budget before you look at the numbers, because it is too easy to accept whatever the rule produces once you have invested in it. A reasonable starting point is that a `high` rule should average less than one alert a day across the estate after tuning, and a `medium` rule should produce matches an analyst can review in a few minutes a day. A rule that misses its budget stays in shadow mode while you add filters, or it moves to a scheduled hunt instead of an alert.
 
@@ -259,19 +256,13 @@ Lowering a rule's `level` in your fork is also a legitimate outcome. Many upstre
 Every rule needs an owner who answers when it misfires, and every change needs a reviewer who did not write it. GitHub and GitLab both support a `CODEOWNERS` file that assigns reviewers by path, which maps neatly onto the layout above. The detection team owns `rules/local/`, and the platform team owns `pipelines/`.
 
 > [!WARNING] Filters need a second reviewer
-> Changes to `filters/` should need a second detection engineer. A careless exclusion is the cheapest way to blind a rule, and it raises no error: the rule goes quiet and looks well tuned.
+> Changes to `filters/` should need a second detection engineer. A careless exclusion is the cheapest way to blind a rule, and it raises no error, so the rule goes quiet and looks well tuned.
 
-For rules that page someone, a short written strategy helps the analyst at 3 a.m. more than a perfect query does. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for a goal, categorisation, a strategy abstract, technical context, blind spots and assumptions, false positives, validation, priority and response. Most of those map onto Sigma fields you already have (`description`, `tags`, `falsepositives`, `level`), and the rest fit in a Markdown file next to the rule.
+For rules that page someone, a short written strategy helps the analyst at 3 a.m. more than a perfect query does. [Scoring rules](/docs/method#scoring-rules) shows where the blind spots and the response go in the rule itself.
 
 ## Coverage mapping
 
-Teams are often asked what they cover. Sigma rules carry ATT&CK technique tags such as `attack.t1567.002`, and `sigma analyze attack` turns a folder of rules into an ATT&CK Navigator layer. Its `--min-status` and `--min-level` options matter here, because a heat map that counts `experimental` rules in shadow mode overstates what alerts.
-
-```bash
-sigma analyze attack count --min-status test --min-level high coverage.json rules/
-```
-
-Read the result with care. A technique with five rules is not five times better covered than a technique with one, and a rule only covers a technique if its log source is collected. The map is best used to find techniques with no rules at all, and to show which coverage depends on a single log source.
+Before you share an ATT&CK heat map, filter it by status and level so shadow rules don't count as coverage. [Logging and technique coverage](/docs/method/coverage#counting-rules-with-sigma-analyze) has the commands and the numbers I'd report instead.
 
 ## References
 
@@ -284,7 +275,6 @@ Read the result with care. A technique with five rules is not five times better 
 - [NCC Group: Detecting Rclone](https://www.nccgroup.com/research/detecting-rclone-an-effective-tool-for-exfiltration/)
 - [SigmaHQ: PUA - Rclone Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_rclone_execution.yml)
 - [Detection Rule License 1.1](https://github.com/SigmaHQ/Detection-Rule-License)
-- [Palantir Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework)
 - [Detection Engineering Maturity Matrix (Kyle Bailey)](https://github.com/k-bailey/detection-engineering-maturity-matrix)
 - [Splunk security_content](https://github.com/splunk/security_content)
 - [Splunk attack_data](https://github.com/splunk/attack_data)

@@ -1,9 +1,11 @@
 ---
 icon: tune
 title: Chaining weak signals
-description: Count distinct low-fidelity rules per host to catch agent-driven intrusions.
+description: Count distinct low-fidelity rules per host, the risk-based alerting pattern, with an agent-driven intrusion as the example.
 badges: ["value_count", "event_type", "generate", "filters"]
 ---
+
+Many behaviours are too common to page on alone, yet three of them on one host in half an hour deserve an analyst. [Risk-based alerting](/docs/splunk/tuning#risk-based-alerting), which Splunk ships in Enterprise Security, handles them by keeping each one as a quiet rule and alerting when enough different rules fire on the same host or user within a window. In Sigma that is a `value_count` correlation over rule names, and this page builds one with the habits of an LLM-driven operator as the worked example.
 
 > [!TIP] Do this
 > Write each habit of an automated operator as its own `level: informational` rule with a `name`. Never page on one of them. Add a `value_count` correlation over `event_type` grouped by host, and alert when 3 different habits appear on one host within 30 minutes.
@@ -163,7 +165,7 @@ ES|QL is different. Its output combines the base rules with `or` and never sets 
 You might try an `event_count` correlation over the same four `rules`, which adds up matches instead. The trouble is that the administrator who pipes into `head` 40 times in a morning crosses any useful threshold on one habit, and you end up tuning the threshold upward until the agent no longer crosses it either. A distinct count ignores repetition and measures breadth of behaviour, so the agent's advantage, a uniform framework, becomes the signal.
 
 > [!FIELD] Splunk Threat Research, 2023
-> ESCU's risk incident rule [Windows Common Abused Cmd Shell Risk Behavior](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_common_abused_cmd_shell_risk_behavior.yml) fires on four or more distinct rules per host, and its notes say the count may need raising in production. The same reasoning applies here: count rules, then measure the threshold against your own data.
+> ESCU's risk incident rule [Windows Common Abused Cmd Shell Risk Behavior](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_common_abused_cmd_shell_risk_behavior.yml) fires on four or more distinct rules per host, and its notes say the count may need raising in production. The same reasoning applies here, so count rules and then measure the threshold against your own data.
 
 ## Window and threshold
 

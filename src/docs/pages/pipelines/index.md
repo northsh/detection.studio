@@ -263,7 +263,7 @@ postprocessing:
 
 ## A folder of rules
 
-With the mapping, the checks and the per-rule settings all in YAML, converting the whole repository is one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the Studio, export the workspace, which gives you a ZIP with `rules/`, `config/` and `filters/` already laid out for sigma-cli.
+With the mapping, the checks and the per-rule settings all in YAML, converting the whole repository is one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](/), export the workspace, which gives you a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing in CI](/docs/ci#repository) expects.
 
 ```bash
 sigma check --fail-on-error --fail-on-issues rules/
@@ -282,8 +282,8 @@ Each layer catches a mistake the others let through.
 | A mapped field your index does not hold | The `detection_item_failure` allow-list in the pipeline |
 | A query that converts and still misses | Test events, in [Testing in CI](/docs/ci) |
 
-> [!DANGER] Do not convert with `-s` in CI
-> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and nobody reads the warning.
+> [!DANGER] Convert every rule without `-s` first
+> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and nobody reads the warning. Run one conversion of every rule without `-s` so a broken rule fails the build, and keep `-s` for a status-gated build such as the [production gate](/docs/packs#build-your-own-gate), where the only rules it skips are the ones the gate refused.
 
 ## References
 

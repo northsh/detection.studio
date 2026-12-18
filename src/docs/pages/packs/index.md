@@ -10,7 +10,7 @@ The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000
 > [!TIP] Do this
 > 1. Download `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest), or pin the repository at a release tag.
 > 2. Drop the rules whose log source you do not collect.
-> 3. Convert with a status gate: `sigma convert -t splunk -p splunk_windows -p pipelines/production-gate.yml -s rules/`
+> 3. In CI, convert every rule without `-s` so a broken rule fails the build, then build the deployable set with the [status gate](#build-your-own-gate) and `-s`.
 > 4. Tune with [filter files](/docs/pipelines/filters) that name upstream rules by `id`. Never edit an upstream rule.
 > 5. Before adopting any other rule, search SigmaHQ for the same behaviour.
 
@@ -95,10 +95,11 @@ transformations:
 ```
 
 ```bash
+sigma convert -t splunk -p splunk_windows rules/ -o /dev/null
 sigma convert -t splunk -p splunk_windows -p pipelines/production-gate.yml -s rules/
 ```
 
-With `-s` (`--skip-unsupported`), refused rules are listed as ignored instead of stopping the run.
+The gated run needs `-s` (`--skip-unsupported`) so refused rules are listed as ignored instead of stopping the run. That flag also hides rules that fail for any other reason, which is why the first command converts every rule without it and fails the build on a real error, as the [pipelines page](/docs/pipelines#a-folder-of-rules) warns.
 
 ## Pin and upgrade
 
@@ -254,20 +255,12 @@ Outside SigmaHQ, rule quality varies widely. A SigmaHQ rule has passed schema ch
 | [The DFIR Report](https://github.com/The-DFIR-Report/Sigma-Rules) | Public rules now go straight to SigmaHQ, so search there for the report's name |
 | Researcher repositories such as [mdecrevoisier/SIGMA-detection-rules](https://github.com/mdecrevoisier/SIGMA-detection-rules) | Good ideas, often older syntax and local field names |
 | Threat reports and blog posts | Written fast for one sample, rarely tested on benign data |
+| [detections.ai](https://detections.ai/) | Shared library in Sigma, KQL, SPL and YARA with an AI assistant that drafts and translates rules. Expect drafts with wrong-schema fields such as `NewProcessName` in a Sysmon rule |
+| [SOC Prime](https://socprime.com/) | Sigma marketplace where most rule code is Premium, so you can't read the logic before you pay |
 
 Hayabusa's copies follow the forking convention, with a new `id` and `related: type: derived` back to SigmaHQ, but they target raw Security events such as 5156 with `Application` and `%%14592`. Use them with Hayabusa. For your SIEM, convert the SigmaHQ original that `related` points to, so your filters still apply: a filter names rules by `id` and does not follow a copy.
 
-Rules published with a threat report are emerging threats by nature. Run them over the last 30 to 90 days, expect to retire them within months, and generalise any that describe behaviour into a maintained rule.
-
-## Community platforms
-
-[detections.ai](https://detections.ai/), run by System Two Security, holds a shared library its [about page](https://detections.ai/about) puts at more than 20,000 detections across Sigma, KQL, SPL, YARA and other languages. It adds an AI assistant that drafts rules from a pasted report, and a translator between languages. The [Community tier](https://detections.ai/pricing) is free, and Enterprise adds team workspaces and SIEM deployment at an unpublished price. After Microsoft's ClickFix research, one analyst [found 52 results](https://mikecybersec.medium.com/detecting-clickfixing-with-detections-ai-community-sourced-detections-ecc774adabf9) for the technique there. Having 52 rules within days is useful, and 52 untested rules is also the risk.
-
-An AI draft fails the way a rushed human does, only with more confidence. Expect invented or wrong-schema fields such as `NewProcessName` in a Sysmon rule, values copied from one sample, and missing modifiers. Translation adds case, escaping and word-matching differences, such as KQL `has` against `contains`, which pySigma's [backends](https://github.com/SigmaHQ/pySigma) encode in tested code. Use the platform as a search engine and drafting tool, and test what you take like your own rules.
-
-[SOC Prime](https://socprime.com/) sells a Sigma rule marketplace. Its [community tier](https://help.socprime.com/en/articles/6258420-community) shows metadata for every rule, but most rule code is Premium and unlocked from a shared balance, so you cannot read the logic before you pay. For translation alone, pySigma and [Uncoder IO](https://github.com/UncoderIO/Uncoder_IO) are free.
-
-Whatever the source, keep a Sigma copy of each rule you adopt. The SIEM query is build output with pipelines and filters folded in, while the Sigma rule is something two analysts can review together.
+Rules published with a threat report are emerging threats by nature. Run them over the last 30 to 90 days, expect to retire them within months, and generalise any that describe behaviour into a maintained rule. Whatever the source, keep a Sigma copy of each rule you adopt, because the SIEM query is build output with pipelines and filters folded in, while the Sigma rule is something two analysts can review together.
 
 ## Vendor repositories
 

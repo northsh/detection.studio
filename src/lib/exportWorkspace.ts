@@ -13,7 +13,7 @@ function zipName(name: string): string {
 const FOLDERS: Record<FileItem["type"], string> = {
     sigma: "rules",
     correlation: "rules",
-    pipeline: "config",
+    pipeline: "pipelines",
     filter: "filters",
 };
 
@@ -70,7 +70,7 @@ This archive contains Sigma rules and configurations exported from Detection Stu
 ## Directory Structure
 
 - \`rules/\`: Contains Sigma detection rules
-- \`config/\`: Contains Sigma pipeline configurations
+- \`pipelines/\`: Contains Sigma pipeline configurations
 - \`filters/\`: Contains Sigma filter configurations
 
 ## Usage with Sigma CLI
@@ -94,7 +94,7 @@ To use these files with the Sigma CLI tool, you need to:
    sigma convert \\
        --target ${targetId} \\
        --filter ./filters/ \\
-       --pipeline ./config/ \\
+       --pipeline ./pipelines/ \\
        ./rules
    \`\`\`
 
