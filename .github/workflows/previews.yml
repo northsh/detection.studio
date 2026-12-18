@@ -1,0 +1,92 @@
+name: PR previews
+
+# Publishes every open pull request's preview to GitHub Pages at
+# https://<owner>.github.io/<repo>/pr-<number>/. GitHub Pages serves one
+# artifact as the whole site, so each run assembles the latest preview of
+# every open pull request (the preview-pr-<n> artifacts that deploy.yml
+# builds) plus an index page, and deploys them together. A closed pull
+# request drops out on the next run.
+#
+# workflow_run runs this file from the default branch with its own token, so
+# the github-pages environment can keep its default branch rule (main only).
+# Repository settings: Pages, Source: GitHub Actions.
+on:
+    workflow_run:
+        workflows: ["Build & Deploy"]
+        types: [completed]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    actions: read
+    pages: write
+    id-token: write
+    pull-requests: write
+
+# Every run deploys the full set, so only the newest run needs to finish.
+concurrency:
+    group: pages
+    cancel-in-progress: true
+
+jobs:
+    deploy:
+        name: Deploy previews
+        runs-on: ubuntu-latest
+        if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'pull_request'
+        environment:
+            name: github-pages
+            url: ${{ steps.deploy.outputs.page_url }}
+
+        steps:
+            # Only pull requests from this repository: a fork's build would
+            # otherwise run its own code on this repository's Pages origin.
+            - name: Collect the latest preview of each open pull request
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  mkdir -p site
+                  touch site/.nojekyll
+                  items=""
+                  for n in $(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+                      --jq ".[] | select(.head.repo.full_name == \"$GITHUB_REPOSITORY\") | .number"); do
+                    id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=preview-pr-$n&per_page=10" \
+                      --jq '[.artifacts[] | select(.expired | not)][0].id // empty')
+                    [ -n "$id" ] || { echo "pr-$n: no preview yet"; continue; }
+                    gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "pr-$n.zip"
+                    unzip -q "pr-$n.zip" -d "site/pr-$n"
+                    title=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$n" --jq .title | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+                    items="$items<li><a href=\"pr-$n/\">#$n</a> $title</li>"
+                    echo "pr-$n: artifact $id"
+                  done
+                  printf '<!doctype html><meta charset="utf-8"><title>Pull request previews</title><h1>Pull request previews</h1><ul>%s</ul>\n' "${items:-<li>No open pull requests.</li>}" > site/index.html
+
+            - name: Upload the Pages artifact
+              uses: actions/upload-pages-artifact@v3
+              with:
+                  path: site
+
+            - name: Deploy to GitHub Pages
+              id: deploy
+              uses: actions/deploy-pages@v4
+
+            # Comments once per pull request and edits that comment on later
+            # runs. Nothing to do when the triggering run was a close.
+            - name: Link the preview on the pull request
+              if: github.event_name == 'workflow_run'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+                  SHA: ${{ github.event.workflow_run.head_sha }}
+                  PAGE_URL: ${{ steps.deploy.outputs.page_url }}
+              run: |
+                  [ -n "$PR" ] && [ -d "site/pr-$PR" ] || exit 0
+                  link="${PAGE_URL%/}/pr-${PR}/"
+                  body="<!-- pr-preview -->"$'\n'"Preview: ${link} (latest successful preview build; this run is for ${SHA::7})"
+                  id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+                    --jq '[.[] | select(.body | startswith("<!-- pr-preview -->"))][0].id // empty')
+                  if [ -n "$id" ]; then
+                    gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+                  else
+                    gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+                  fi
+                  echo "### Preview: ${link}" >> "$GITHUB_STEP_SUMMARY"

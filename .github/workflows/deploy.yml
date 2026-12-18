@@ -7,7 +7,8 @@ on:
     pull_request:
         branches:
             - main
-        # closed removes the pull request's preview from GitHub Pages
+        # closed makes previews.yml redeploy GitHub Pages without this
+        # pull request's preview
         types: [opened, reopened, synchronize, closed]
 
 permissions:
@@ -112,7 +113,7 @@ jobs:
             # Pull request previews are served from a subpath of GitHub Pages,
             # so they need their own build with that base. It runs even when a
             # check above failed, so every pull request that compiles gets a
-            # preview.
+            # preview. previews.yml publishes it.
             - name: Build the preview site
               if: ${{ !cancelled() && github.event_name == 'pull_request' }}
               run: rm -rf dist && bun -b run build
@@ -123,9 +124,11 @@ jobs:
               if: ${{ !cancelled() && github.event_name == 'pull_request' }}
               uses: actions/upload-artifact@v4
               with:
-                  name: preview
+                  name: preview-pr-${{ github.event.pull_request.number }}
                   path: dist
-                  retention-days: 7
+                  # previews.yml redeploys every open pull request's latest
+                  # preview, so an idle pull request needs its artifact kept
+                  retention-days: 30
 
     # The tests are CPU-bound (each boots Pyodide), so they are spread over
     # three machines rather than more workers on one.
@@ -209,95 +212,11 @@ jobs:
                   remove: "true"
                   purgePullZone: "true"
 
-    # Every pull request from this repository gets a preview at
-    # https://<owner>.github.io/<repo>/pr-<number>/, published to the gh-pages
-    # branch. It does not wait for the browser tests. Pull requests from forks
-    # get no preview, because their token cannot push.
-    preview:
-        name: Preview on GitHub Pages
+    # Gives a closed pull request a completed run, so previews.yml redeploys
+    # GitHub Pages without its preview.
+    closed:
+        name: Pull request closed
         runs-on: ubuntu-latest
-        needs: build
-        if: >-
-            ${{ !cancelled() && github.event_name == 'pull_request' && github.event.action != 'closed'
-            && github.event.pull_request.head.repo.full_name == github.repository }}
-        permissions:
-            contents: write
-            pull-requests: write
-        concurrency:
-            group: gh-pages
-            cancel-in-progress: false
-
+        if: github.event.action == 'closed'
         steps:
-            - name: Download the preview site
-              uses: actions/download-artifact@v4
-              with:
-                  name: preview
-                  path: site
-
-            - name: Publish to the gh-pages branch
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  DIR: pr-${{ github.event.pull_request.number }}
-              run: |
-                  git config --global user.name "github-actions[bot]"
-                  git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                  url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-                  if git ls-remote --exit-code --heads "$url" gh-pages >/dev/null; then
-                    git clone --depth 1 --branch gh-pages "$url" pages
-                  else
-                    git init -b gh-pages pages && git -C pages remote add origin "$url"
-                  fi
-                  rm -rf "pages/$DIR" && cp -r site "pages/$DIR"
-                  # Serve files and folders that start with an underscore
-                  touch pages/.nojekyll
-                  cd pages
-                  git add -A
-                  git commit -m "Preview $DIR at ${GITHUB_SHA::7}" || exit 0
-                  git push origin gh-pages
-
-            - name: Link the preview on the pull request
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  PR: ${{ github.event.pull_request.number }}
-                  SHA: ${{ github.event.pull_request.head.sha }}
-              run: |
-                  owner="${GITHUB_REPOSITORY%/*}"; repo="${GITHUB_REPOSITORY#*/}"
-                  link="https://${owner,,}.github.io/${repo}/pr-${PR}/"
-                  body="<!-- pr-preview -->"$'\n'"Preview: ${link} (built from ${SHA::7}; GitHub Pages can take a minute to update)"
-                  id=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- pr-preview -->"))][0].id // empty')
-                  if [ -n "$id" ]; then
-                    gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${id}" -f body="$body" >/dev/null
-                  else
-                    gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -f body="$body" >/dev/null
-                  fi
-                  echo "### Preview: ${link}" >> "$GITHUB_STEP_SUMMARY"
-
-    # Closing or merging a pull request removes its preview.
-    preview-cleanup:
-        name: Remove the preview
-        runs-on: ubuntu-latest
-        if: >-
-            ${{ github.event_name == 'pull_request' && github.event.action == 'closed'
-            && github.event.pull_request.head.repo.full_name == github.repository }}
-        permissions:
-            contents: write
-        concurrency:
-            group: gh-pages
-            cancel-in-progress: false
-
-        steps:
-            - name: Delete the folder from the gh-pages branch
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  DIR: pr-${{ github.event.pull_request.number }}
-              run: |
-                  url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-                  git ls-remote --exit-code --heads "$url" gh-pages >/dev/null || exit 0
-                  git clone --depth 1 --branch gh-pages "$url" pages
-                  cd pages
-                  [ -d "$DIR" ] || exit 0
-                  git config user.name "github-actions[bot]"
-                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-                  git rm -rq "$DIR"
-                  git commit -m "Remove preview $DIR"
-                  git push origin gh-pages
+            - run: echo "previews.yml removes the preview of pull request ${{ github.event.pull_request.number }}"
