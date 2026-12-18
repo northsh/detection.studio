@@ -5,7 +5,7 @@ description: This page explains each part of a rule that detects certutil downlo
 badges: ["windows / process_creation"]
 ---
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr"
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-15"
 title: Certutil download
 id: 6a1f0d2e-0b9a-4a5e-9d55-2f5c1c3d7e01
 status: experimental

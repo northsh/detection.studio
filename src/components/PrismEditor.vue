@@ -131,7 +131,8 @@ onMounted(() => {
             value: props.modelValue,
             language: props.language,
             tabSize: Number(props.tabSize),
-            insertSpaces: props.insertSpaces,
+            // YAML forbids tabs in indentation
+            insertSpaces: props.insertSpaces || props.language === "yaml",
             lineNumbers: props.lineNumbers,
             readOnly: props.readOnly,
             wordWrap: props.wordWrap,
@@ -226,7 +227,7 @@ watch(() => props.modelValue, () => {
 
 watch(() => props.language, (newLanguage) => {
     if (!editor) return;
-    editor.setOptions({language: newLanguage});
+    editor.setOptions({language: newLanguage, insertSpaces: props.insertSpaces || newLanguage === "yaml"});
 });
 
 // Swap the theme style tag when dark/light changes

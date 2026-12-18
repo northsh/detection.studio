@@ -27,7 +27,7 @@ detection:
     CommandLine|contains|windash: '-urlcache'
   condition: img and cli
 ```
-```yaml pipeline
+```yaml pipeline focus="6-8,13"
 name: Splunk index-time window
 priority: 100
 allowed_backends:

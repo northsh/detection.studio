@@ -58,4 +58,33 @@ test.describe("Docs", () => {
         await page.locator("[data-test-id=open-in-studio]").first().click();
         await expect(page.locator("#siem-query-editor")).toContainText("certutil.exe", { timeout: 120000 });
     });
+
+    test("a scoped example shows each target's pipeline and tests the scope", async ({ page }) => {
+        await page.goto("/docs/pipelines/scope");
+        const live = page.locator("[data-test-id=live-detection]").first();
+        await expect(live.locator("[data-test-id=live-output]")).toContainText('host="DC*"', { timeout: 120000 });
+        await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("3 of 3 as expected", { timeout: 60000 });
+
+        await live.locator("[data-test-id=live-target]").click();
+        await page.getByRole("option", { name: /microsoft_xdr/ }).click();
+        await expect(live.locator("[data-test-id=live-output]")).toContainText('DeviceName startswith "DC"');
+
+        // The pipeline tab opens on its highlighted lines
+        await live.locator("[data-test-id=live-tab-page]").first().click();
+        await expect(live.locator(".focus-line").first()).toContainText("add_condition");
+    });
+
+    test("a strict pipeline fails on a misnamed field until it is fixed", async ({ page }) => {
+        await page.goto("/docs/pipelines");
+        const live = page.locator("[data-test-id=live-detection]").nth(2);
+        await live.scrollIntoViewIfNeeded();
+        await expect(live.locator("[data-test-id=live-error]")).toContainText("not mapped: Commandline", { timeout: 120000 });
+
+        const editor = live.locator(".prism-code-editor textarea").first();
+        const fixed = (await editor.inputValue()).replace("Commandline", "CommandLine");
+        await editor.focus();
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.insertText(fixed);
+        await expect(live.locator("[data-test-id=live-output]")).toContainText('process="*-urlcache*"');
+    });
 });

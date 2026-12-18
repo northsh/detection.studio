@@ -20,7 +20,7 @@ detection:
     CommandLine|contains|windash: '-urlcache'
   condition: img and cli
 ```
-```yaml pipeline
+```yaml pipeline focus="8-13"
 name: Columns, order & limit
 priority: 100
 allowed_backends:

@@ -14,6 +14,12 @@ import {
   Database,
   Shield,
   Waves,
+  Workflow,
+  Crosshair,
+  Cable,
+  Cloud,
+  GitBranch,
+  Globe,
 } from "lucide-vue-next";
 import splunk from "@/images/splunk.svg?component";
 import elastic from "@/images/elasticsearch.svg?component";
@@ -49,6 +55,12 @@ export const DOCS_ICONS: Record<string, DocsIcon> = {
   shield: { icon: Shield, tint: tile("rose") },
   stream: { icon: Waves, tint: tile("orange") },
   book: { icon: BookOpen, tint: tile("zinc") },
+  pipeline: { icon: Workflow, tint: tile("violet") },
+  target: { icon: Crosshair, tint: tile("rose") },
+  onboard: { icon: Cable, tint: tile("teal") },
+  cloud: { icon: Cloud, tint: tile("amber") },
+  ci: { icon: GitBranch, tint: tile("emerald") },
+  edge: { icon: Globe, tint: tile("orange") },
 };
 
 /** Class names Tailwind must keep, since tile() builds them at runtime. */

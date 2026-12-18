@@ -1,9 +1,11 @@
 /**
  * Markdown extensions for the docs (build time, used by vite.config.ts):
  *
- * - ```sigma live targets="splunk,esql"   an editable rule, converted live in
+ * - ```sigma live targets="splunk,esql" focus="5-7"   an editable rule, converted live in
  *   the page (LiveDetection). Fences straight after it add the events it is
- *   tested against (```json events) and a pipeline (```yaml pipeline).
+ *   tested against (```json events) and pipelines (```yaml pipeline, or
+ *   ```yaml pipeline target="kusto" for one target only). `focus` (on the rule
+ *   or a pipeline fence) lists the lines to highlight: "3,5-7".
  * - Consecutive fences titled with [Name] become one tabbed CodeGroup.
  * - > [!NOTE] / [!TIP] / [!WARNING] / [!DANGER] blockquotes become callouts;
  *   text on the marker line, with more lines below, is the callout's title.
@@ -97,22 +99,24 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter) {
       const info = parseInfo(token.info);
 
       if (info.flags.has("live")) {
-        // Fences straight after it: the events to test against, and a pipeline
+        // Fences straight after it: the events to test against, and pipelines
+        // (for every target, or for one with target="kusto")
         let events = "";
-        let pipeline = "";
+        const pipelines: { yaml: string; target?: string; focus?: string }[] = [];
         for (let next = tokens[i + 1]; next?.type === "fence"; next = tokens[i + 1]) {
-          const flags = parseInfo(next.info).flags;
+          const { flags, attrs } = parseInfo(next.info);
           if (flags.has("events")) events = next.content;
-          else if (flags.has("pipeline")) pipeline = next.content;
+          else if (flags.has("pipeline")) pipelines.push({ yaml: next.content, target: attrs.target, focus: attrs.focus });
           else break;
           i++;
         }
         const props = [
           `rule="${b64(token.content)}"`,
           events && `events="${b64(events)}"`,
-          pipeline && `pipeline="${b64(pipeline)}"`,
+          pipelines.length && `pipelines="${b64(JSON.stringify(pipelines))}"`,
           info.attrs.targets && `targets="${attr(info.attrs.targets)}"`,
           info.attrs.title && `title="${attr(info.attrs.title)}"`,
+          info.attrs.focus && `focus="${attr(info.attrs.focus)}"`,
         ].filter(Boolean);
         out.push(html(state, `<LiveDetection ${props.join(" ")} />`));
         continue;

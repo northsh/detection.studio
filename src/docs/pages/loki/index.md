@@ -67,7 +67,7 @@ detection:
   condition: selection
 level: high
 ```
-```yaml pipeline
+```yaml pipeline focus="8"
 name: Loki count over time
 priority: 100
 allowed_backends:

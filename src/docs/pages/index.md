@@ -1,12 +1,12 @@
 ---
 icon: start
 title: Detection engineering, by example
-description: Write each detection once in Sigma and convert it for the SIEM you run. Every example on these pages converts and runs in your browser.
+description: How SPL, KQL, ES|QL, LogQL and SQL really behave, with the quirks and habits that decide whether a detection fires.
 ---
 
-You can edit the rule below. The converted query and the test results update as you type.
+These pages are for detection engineers who write rules for more than one platform. Each example is a Sigma rule next to the query it becomes, so you can see what each language does with the same logic. Edit the rule and the query and test results update as you type.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite"
+```sigma live targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite" focus="6-12"
 title: Whoami spawned by a web server
 logsource:
   product: windows
@@ -36,11 +36,25 @@ Try adding `'\explorer.exe'` to the `ParentImage` list. The second test event wi
 <Cards>
 <Card title="Your first rule" icon="rule" href="/docs/first-rule" tag="5 min">A walk through each part of a real rule and what it does.</Card>
 <Card title="Test before you ship" icon="test" href="/docs/testing" tag="5 min">Check that a rule matches the attack and ignores normal activity.</Card>
+<Card title="Pipelines" icon="pipeline" href="/docs/pipelines" tag="8 min">Map fields to your schema and fail the build on misnamed ones.</Card>
+<Card title="Scope a rule to some hosts" icon="target" href="/docs/pipelines/scope" tag="6 min">Run a rule only on domain controllers or developer workstations.</Card>
 </Cards>
+
+## Quirks worth knowing
+
+The same condition can mean different things on different platforms. These are the differences that most often turn a correct rule into a silent one.
+
+| Language | Quirk | Read more |
+| --- | --- | --- |
+| SPL | Field names are case-sensitive, but values are not. A scheduled search filters on `_time`, so events that arrive late fall outside its window. | [Late events](/docs/splunk/late-events) |
+| KQL | `==` is case-sensitive and `=~` is not. `has` uses the term index, while `contains` scans every value. | [Defender](/docs/defender) |
+| ES\|QL, EQL, Lucene | Lucene matches `keyword` fields case-sensitively. EQL's `:` and ES\|QL's `TO_LOWER` are the usual ways around it. | [Elastic](/docs/elastic) |
+| LogQL | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. | [Loki](/docs/loki) |
+| SQLite | `LIKE` ignores case for ASCII letters only, so `É` and `é` differ. | [SQLite](/docs/sqlite) |
 
 ## Pick your SIEM
 
-Each SIEM runs the same Sigma rule differently. Each track explains what can go wrong on that platform and how to fix it.
+Each track goes deeper into one platform: how it stores events, what its query language is good at, and the habits experienced engineers rely on.
 
 <Cards>
 <Card title="Splunk" icon="splunk" href="/docs/splunk">How scheduled searches miss late events, and how to scope queries.</Card>
@@ -49,12 +63,6 @@ Each SIEM runs the same Sigma rule differently. Each track explains what can go 
 <Card title="SQLite" icon="sqlite" href="/docs/sqlite">Run rules over exported logs on your own machine.</Card>
 <Card title="Microsoft Defender" icon="defender" href="/docs/defender">Hunting with KQL, and turning a query into a custom detection.</Card>
 </Cards>
-
-## How the examples work
-
-- Rules are [Sigma](https://sigmahq.io/docs/basics/rules.html). Queries come from [pySigma](https://github.com/SigmaHQ/pySigma), the converter SigmaHQ maintains, running in your browser with [Pyodide](https://pyodide.org/).
-- Test events are matched by [rsigma](https://crates.io/crates/rsigma-eval), a Rust Sigma engine compiled to WebAssembly. Your rules and events never leave your browser.
-- **Studio** opens any example as a new workspace, with the same target selected.
 
 ## References
 

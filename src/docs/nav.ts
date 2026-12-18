@@ -25,6 +25,7 @@ export interface NavGroup {
 
 export const NAV: NavGroup[] = [
   { title: "Start here", icon: "start", pages: ["", "first-rule", "testing"] },
+  { title: "Pipelines", icon: "pipeline", pages: ["pipelines", "pipelines/scope"] },
   { title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/windows", "splunk/late-events"] },
   { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/agent"] },
   { title: "Grafana Loki", icon: "loki", pages: ["loki"] },
