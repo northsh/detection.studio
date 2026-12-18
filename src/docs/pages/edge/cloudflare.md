@@ -2,7 +2,7 @@
 icon: edge
 title: Cloudflare WAF
 description: Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
-badges: ["webserver", "cloudflare"]
+badges: ["webserver", "cloudflare", "terraform"]
 ---
 
 ARTEX is an open-source penetration testing framework in which LLM-driven agents run scanners such as nuclei, ffuf and sqlmap against a target. It was written for authorised testing, but threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have both reported campaigns built on it. Its agents leave fingerprints in web requests: distinctive user agents, probe paths that should never exist, and malformed OAuth callbacks that test how an application handles errors.
@@ -113,13 +113,14 @@ Cloudflare's string operators are case-sensitive, so a plain `contains` would mi
 
 ## Rules to the edge
 
-One rule is easy to paste into the dashboard. Thirty rules with different actions need a build. The setup below converts a repository of Sigma web rules into one Cloudflare ruleset, where the folder a rule sits in decides its action, and CI deploys it on merge.
+One rule is easy to paste into the dashboard. Thirty rules with different actions need a build and a reviewable deploy. The setup below converts a repository of Sigma web rules into one Cloudflare ruleset, where the folder a rule sits in decides its action. Terraform shows the change to the zone in every pull request and applies it on merge.
 
 <Flow :steps="[
   { label: 'rules/', sub: 'a folder per action', code: true },
   { label: 'sigma convert', sub: 'one run per folder', code: true, via: 'per folder' },
   { label: 'ruleset.json', sub: 'merged in order', code: true, via: 'jq' },
-  { label: 'Cloudflare', sub: 'custom rules phase', via: 'PUT on merge', accent: true },
+  { label: 'terraform plan', sub: 'on the pull request', code: true, via: 'reads' },
+  { label: 'Cloudflare', sub: 'custom rules phase', via: 'apply on merge', accent: true },
 ]" />
 
 | Folder | Action | Use it for |
@@ -129,7 +130,7 @@ One rule is easy to paste into the dashboard. Thirty rules with different action
 | `rules/block/` | `block` | Tool fingerprints and exploit strings that no real user sends |
 | `rules/challenge/` | `managed_challenge` | Reported addresses, whose next tenant may be a customer |
 
-Moving a file between folders is the whole promotion process, so a rule's action is visible in the pull request that changes it.
+Moving a file between folders is the whole promotion process, so a rule's action is visible in the pull request that changes it, and the Terraform plan beside it shows the same change on the zone.
 
 ### Build
 
@@ -178,18 +179,53 @@ With five sample rules, the build produces this, trimmed to the first and last r
 }
 ```
 
-### Deploy
+### Deploy with Terraform
 
-A `PUT` to the phase entry point [replaces the whole rule list](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/), which is what you want: a rule deleted from the repository disappears from the zone. The workflow checks and builds on every pull request, and deploys only from `main`.
+The zone's custom rules live in one `cloudflare_ruleset` resource, and its `rules` come straight from the build. Terraform keeps state, so the plan on a pull request lists exactly which rules change, and a rule deleted from the repository disappears from the zone on the next apply.
+
+```hcl [main.tf]
+terraform {
+  required_providers {
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.30"
+    }
+  }
+  backend "s3" {
+    bucket = "contoso-terraform-state"
+    key    = "cloudflare/waf-custom-rules.tfstate"
+    region = "eu-west-1"
+  }
+}
+
+variable "cloudflare_zone_id" {
+  type = string
+}
+
+resource "cloudflare_ruleset" "sigma_custom_rules" {
+  zone_id = var.cloudflare_zone_id
+  name    = "Custom rules converted from Sigma"
+  kind    = "zone"
+  phase   = "http_request_firewall_custom"
+  rules   = jsondecode(file("${path.module}/build/ruleset.json")).rules
+}
+```
+
+The provider reads `CLOUDFLARE_API_TOKEN` from the environment. The state must persist between CI runs, so use a remote backend; a fresh state on every run would try to create the zone's entry point again and fail. If the zone already has custom rules, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once with `terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>`.
+
+The workflow builds and plans on every pull request, and applies only from `main`.
 
 ```yaml [.github/workflows/cloudflare.yml]
 name: Cloudflare rules
 on:
-  pull_request: { paths: ["rules/**", "build.sh"] }
-  push: { branches: [main], paths: ["rules/**", "build.sh"] }
+  pull_request: { paths: ["rules/**", "build.sh", "main.tf"] }
+  push: { branches: [main], paths: ["rules/**", "build.sh", "main.tf"] }
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -197,24 +233,32 @@ jobs:
       - run: pip install sigma-cli==4.2.0 pysigma-backend-cloudflare==0.1.0
       - run: sigma check --fail-on-error --fail-on-issues rules/
       - run: ./build.sh
-      - uses: actions/upload-artifact@v4
-        with: { name: ruleset, path: build/ruleset.json }
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform init -input=false
+      - run: terraform plan -input=false -out=tfplan
       - if: github.event_name == 'push'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
-        run: |
-          curl --fail-with-body -X PUT \
-            "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_firewall_custom/entrypoint" \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            -H "Content-Type: application/json" \
-            --data @build/ruleset.json
+        run: terraform apply -input=false tfplan
 ```
 
-The `sigma check`, convert and `jq` steps were run against the sample repository with sigma-cli 4.2.0 and pysigma-backend-cloudflare 0.1.0. The final `curl` needs a real zone and an API token with permission to edit the zone's WAF.
+The state backend also needs credentials, such as AWS keys for the S3 bucket above. `main.tf` passes `terraform validate` with Terraform 1.17 and provider 5.30.0; `plan` and `apply` need a real zone.
+
+The plan also checks the rules with Cloudflare. Provider 5.30 [sends the new rule list](https://github.com/cloudflare/terraform-provider-cloudflare/blob/v5.30.0/internal/services/ruleset/resource.go) to the API with `dry_run=true`. When the ruleset already exists, an expression Cloudflare rejects fails the plan, so a broken rule fails the pull request instead of the deploy. The dry run calls the same create and update endpoints as the apply, so the token for plans needs the same WAF edit permission.
 
 > [!WARNING] The repository owns the phase
-> The `PUT` removes any custom rule that is not in the file, including rules someone added in the dashboard. Export the zone's existing custom rules into the repository first, or keep Sigma as the only source of custom rules for that zone. The backend's `terraform` format has the same effect through a `cloudflare_ruleset` resource.
+> Terraform manages the whole rule list, so an apply removes any custom rule that is not in the build, including rules someone added in the dashboard. Import the zone's existing custom rules into the repository first, or keep Sigma as the only source of custom rules for that zone.
+
+### Without Terraform
+
+Two smaller routes reach the same phase. A `PUT` of `build/ruleset.json` to the phase entry point [replaces the whole rule list](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/) with no state to keep, but nothing shows the change before it lands.
+
+```bash
+curl --fail-with-body -X PUT \
+  "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_firewall_custom/entrypoint" \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+  --data @build/ruleset.json
+```
+
+If every rule in the zone takes one action, skip the build: `sigma convert -t cloudflare -f terraform -O rule_action=log rules/` writes a complete `cloudflare_ruleset` resource, with each rule's `ref` set to its Sigma `id`. It is the format the Studio opens with for the Cloudflare WAF target.
 
 > [!WARNING] Expressions have limits
 > A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) that the expression references.

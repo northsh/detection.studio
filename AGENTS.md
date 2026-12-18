@@ -64,6 +64,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - Global components can be used in markdown: `Card`, `Cards`, `Steps`, `CodeGroup`, `IngestLagDiagram`, and the explorables `Base64Explorer`, `CidrExplorer`, `CorrelationExplorer` and `PyramidExplorer` (`src/components/docs/explorables`, with logic and tests in `src/lib/explorables`).
   - `## References` lists become link cards, so give each item exactly one link (a unit test enforces this).
 - **Per-rule settings:** pySigma keeps unknown top-level rule keys as `custom_attributes`; a `template` postprocessing step reads them with Jinja (`rule.custom_attributes.get(...)`, `pipeline.vars`). Postprocessing runs after the output format: in Splunk `savedsearches` it sees the whole stanza, in Elastic `siem_rule*` a dict (templates break it).
+- **Cloudflare deploys with Terraform.** The Studio opens the Cloudflare target in the backend's `terraform` format (`DEFAULT_OUTPUT_FORMATS` in `src/types/SIEMs.ts`). `/docs/edge/cloudflare` builds `build/ruleset.json` per action folder and feeds it to one `cloudflare_ruleset` with `jsondecode(file(...)).rules`; the API PUT and single-action `-f terraform` are the alternatives. Provider 5.30's plan runs a `dry_run=true` API call, so the plan token needs WAF edit rights. `registry.terraform.io` is allowed here, api.cloudflare.com is not, so only `terraform validate` can run in the container.
 - **Known limitation:** `LiveDetection` appends page pipelines after built-in ones and ignores `priority`. A page pipeline therefore cannot pre-map fields before a built-in pipeline runs.
 - **Tests that pin docs behaviour:** `tests/docs.spec.ts` checks live blocks on the home page, pipelines/filters and pipelines/index (strict mapping, and the per-rule custom attribute template). Read it before changing a live block it covers.
 
@@ -93,7 +94,7 @@ Keep this list current. Remove items only when they are shipped.
    - Splunk `savedsearches.conf`
    - Elastic `siem_rule_ndjson` import
    - Sentinel and Defender custom detections
-   - Cloudflare Terraform
+   - Cloudflare Terraform (link to `/docs/edge/cloudflare#deploy-with-terraform`)
 3. **Unverified facts on the PR #126 Digging deeper pages** (vendor hosts were blocked; verify from the originals):
    - Sysdig "AI agent at the wheel" (May 2026): marimo CVE-2026-39987, eight SSH sessions, 12 calls across 11 IPs in 22 seconds, the langflow-style schema (machine-speed, lineage, identity-grouping, hallucinations, weak-signals).
    - Elastic Security Labs "36 hours, no isolation" and the CyberStrikeAI figures (agent-banners, identity-grouping).

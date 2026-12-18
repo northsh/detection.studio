@@ -11,7 +11,7 @@ import { SigmaConverter, type BackendDescription, type FieldMapping } from "@nor
 import { planRename, suggestName, parseRule } from "@/lib/renamePipeline";
 import { dropFieldPipeline, exclusionFilter, ruleInfo, withRuleId, type Exclusion } from "@/lib/fieldFilter";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
-import { SIGMA_TARGETS } from "@/types/SIEMs";
+import { DEFAULT_OUTPUT_FORMATS, SIGMA_TARGETS } from "@/types/SIEMs";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import { createFileStore } from "@/stores/CreateFileStore";
 import { createDataStore } from "@/stores/CreateDataStore";
@@ -505,7 +505,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
       const selected_format = computed<string>({
         get: () => {
-          const format = output_formats.value[selected_siem.value] || "default";
+          const format = output_formats.value[selected_siem.value] || DEFAULT_OUTPUT_FORMATS[selected_siem.value] || "default";
           // A format the backend no longer offers (e.g. after a stack change) falls back
           const offered = backend_description.value?.formats;
           return offered && !(format in offered) ? "default" : format;

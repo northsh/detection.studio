@@ -43,13 +43,14 @@ test.describe("Output formats and backend options", () => {
     });
 });
 
-test("Cloudflare WAF converts a web rule and writes Terraform", async ({ page }) => {
+test("Cloudflare WAF writes Terraform by default and a plain expression on request", async ({ page }) => {
     await open(page);
     await newRule(page, /Process Creation/);
     await setFileContent(page, "sigma", "title: Probe\nlogsource:\n  category: webserver\ndetection:\n  probe:\n    cs-uri-query|contains: whoami\n  condition: probe\n");
     await selectSiem(page, "Cloudflare WAF");
-    await expectOutput(page, 'lower(http.request.uri.query) contains "whoami"');
-    await page.locator('[data-test-id="output-format"]').click();
-    await page.locator('[data-format="terraform"]').click();
     await expectOutput(page, 'resource "cloudflare_ruleset"');
+    await expectOutput(page, 'lower(http.request.uri.query) contains \\"whoami\\"');
+    await page.locator('[data-test-id="output-format"]').click();
+    await page.locator('[data-format="default"]').click();
+    await expectOutput(page, 'lower(http.request.uri.query) contains "whoami"');
 });

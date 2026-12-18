@@ -114,6 +114,14 @@ export const supportedSiems: Array<Siem> = [
 ];
 
 /**
+ * The output format a target opens with, when it is not the backend's "default".
+ * Cloudflare WAF rules are deployed with Terraform, so its target starts there.
+ */
+export const DEFAULT_OUTPUT_FORMATS: Record<string, string> = {
+    cloudflare: "terraform",
+};
+
+/**
  * Conversion targets offered in the UI. Backend packages, version pins and the
  * pySigma stack each backend runs on come from @northsh/pysigma-node's
  * registry (the single source of truth); only the display name is the app's.
