@@ -127,6 +127,13 @@ Keep this list current. Remove items only when they are shipped.
    - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
 0d. **Sweep the docs and components for the banned prose patterns** (2026-12-18), starting with diagram labels such as the coverage diagram's.
+0f. **"Do better overall" pass (2026-12-18):**
+   - Natural, human, less stunted language on every page.
+   - 20 to 30 more Digging deeper techniques, defensive and offensive.
+   - SIEM guides with their own flow, more backends, opinionated (SQLite: start with the table name, then real hunts over a dummy dataset).
+   - Methodology: use the Sigma taxonomy and the ATT&CK matrix for custom log sources, logging capture and TTP coverage.
+   - Integrate the docs with the Studio much more.
+   - Keep it in a review loop with independent reviewer agents and take their feedback.
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`
