@@ -127,7 +127,6 @@ Keep this list current. Remove items only when they are shipped.
    - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
 0d. **Sweep the docs and components for the banned prose patterns** (2026-12-18), starting with diagram labels such as the coverage diagram's.
-0c. **Two new Evasion pages (2026-12-18):** `deeper/silent-hosts` (a host goes quiet, or blocks its own log endpoint with firewall rules, hosts-file entries, routes, or L4/L7 filtering on a router or proxy) and `deeper/time-tampering` (setting the clock back so events land in the past, outside scheduled search windows).
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`
@@ -140,6 +139,7 @@ Keep this list current. Remove items only when they are shipped.
    - `kibana.alert.rule.name` as the Elastic rule-name field (weak-signals); session field names for Sysmon for Linux, auditd and Elastic Defend (machine-speed).
    - The eland Platinum requirement (anomaly-scoring); the GCP `service-accounts/default/token` path (metadata-credentials).
    - From the ten technique pages added 2026-12-18 (written from SigmaHQ rules; these rest on memory): the 4662 `%%7688`/`%%7684` access codes (dcsync), the PDQ runner path (remote-services), Cobalt Strike's `\\127.0.0.1\ADMIN$\` service path (only a SigmaHQ rule comment), the SysWOW64 WmiPrvSE parent (wmi-execution), the Set-MpPreference aliases (SigmaHQ only), Sysmon logging `REG_EXPAND_SZ` unexpanded (run-keys), event 104's `Channel` field and auditpol writing 4719 (log-tampering).
+   - Silent hosts and time tampering (2026-12-18): the four hand-written silence queries and the three lag queries were never run; Windows Firewall `Direction` 2 as outbound; the SCCM path `C:\Windows\CCM\CcmExec.exe`; 4616's `PreviousTime`/`NewTime`; whether the rollback's own 4616 carries the false time; `net time /set` syntax; Sentinel `SecurityEvent.TimeGenerated` as host time. SigmaHQ now tags firewall tampering with newer ATT&CK IDs (T1686.003, T1685); the pages keep T1562.004/.006 and T1070.006.
    - Kusto gaps found: `microsoft_xdr` has no table for System 7045, the Defender log, Security events or `dns_query`, and turns `\CurrentVersion\Run\` into `RegistryKey endswith "...Run*"`, which matches nothing (add to the upstream report).
 4. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
 5. **Pending follow-ups:**

@@ -75,7 +75,7 @@ export const NAV: NavGroup[] = [
     title: "Evasion and impact",
     icon: "target",
     accent: "#d97706",
-    pages: ["deeper/log-tampering", "deeper/defender-tampering", "deeper/shadow-copies"],
+    pages: ["deeper/log-tampering", "deeper/time-tampering", "deeper/silent-hosts", "deeper/defender-tampering", "deeper/shadow-copies"],
   },
   { title: "Network and cloud", icon: "cloud", accent: "#d97706", pages: ["deeper/egress", "deeper/dns-tunnelling", "deeper/identity-grouping"] },
   { title: "Agent-driven intrusions", icon: "agent", accent: "#d97706", pages: ["deeper/machine-speed", "deeper/agent-banners", "deeper/hallucinations"] },
