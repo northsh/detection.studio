@@ -30,6 +30,18 @@ detection:
     condition: selection
 `;
 
+/** Targets for web traffic only (no process_creation fields) convert a web rule. */
+const WEB_RULE = `title: Whoami in a Query String
+status: test
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-uri-query|contains: whoami
+    condition: selection
+`;
+const WEB_TARGETS = new Set(["cloudflare"]);
+
 // Booting Pyodide + installing wheels over the network is slow; give each hook
 // and test plenty of headroom.
 const BOOT_TIMEOUT = 180_000;
@@ -108,7 +120,8 @@ describe("integration: every default target converts on its pinned stack", () =>
     it.each(order.map((t) => [t.id, t.stack ?? "default"]))(
         "%s (%s stack)",
         async (id, stack) => {
-            const result = await engine.convert({ rule: SIGMA_RULE, target: id });
+            const rule = WEB_TARGETS.has(id) ? WEB_RULE : SIGMA_RULE;
+            const result = await engine.convert({ rule, target: id });
             expect(result.error).toBeUndefined();
             expect(result.result).toMatch(/whoami/i);
             expect(engine.getStatus()).toMatchObject({
@@ -143,6 +156,41 @@ describe("integration: every default target converts on its pinned stack", () =>
             }
         },
         CONVERT_TIMEOUT * 2,
+    );
+});
+
+describe("integration: bundled Cloudflare backend", () => {
+    it(
+        "installs from the bundled wheel and converts typed fields, headers and the rule format",
+        async () => {
+            const engine = new PyodideSigmaEngine({ preloadTargets: ["cloudflare"] });
+            await engine.init();
+            const rule = `title: Scanner
+status: test
+logsource:
+    category: webserver
+detection:
+    selection:
+        c-useragent|contains: sqlmap
+        cs(X-Forwarded-For): 192.0.2.1
+        sc-status: [403, '404']
+    condition: selection
+`;
+            const plain = await engine.convert({ rule, target: "cloudflare" });
+            expect(plain.error).toBeUndefined();
+            expect(plain.result).toBe(
+                'lower(http.user_agent) contains "sqlmap" and ' +
+                    'any(lower(http.request.headers["x-forwarded-for"][*])[*] eq "192.0.2.1") and ' +
+                    "http.response.code in {403 404}",
+            );
+            const json = await engine.convert({ rule, target: "cloudflare", format: "rule" });
+            expect(json.error).toBeUndefined();
+            expect(JSON.parse(String(json.result))).toMatchObject({
+                action: "log",
+                description: "Scanner",
+            });
+        },
+        BOOT_TIMEOUT,
     );
 });
 

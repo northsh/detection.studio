@@ -1,8 +1,10 @@
 import type { PyodideInterface } from "pyodide";
 import { describe, expect, it, vi } from "vitest";
 import {
+    BUNDLED_BACKEND_WHEELS,
     BUNDLED_WHEELS,
     installBundledWheels,
+    resolveBundledRequirements,
     installJq,
     JQ_WHEEL,
 } from "./native-packages";
@@ -91,5 +93,33 @@ describe("installBundledWheels", () => {
         expect(pyodide.FS.unlink).toHaveBeenCalledTimes(1);
         expect(micropip.install).not.toHaveBeenCalled();
         expect(micropip.destroy).toHaveBeenCalledOnce();
+    });
+});
+
+describe("bundled backend wheels", () => {
+    it("bundles a pure-Python wheel for each in-repo backend", () => {
+        for (const [requirement, wheel] of Object.entries(BUNDLED_BACKEND_WHEELS)) {
+            const [name, version] = requirement.split("==");
+            expect(wheel.filename).toBe(`${name.replaceAll("-", "_")}-${version}-py3-none-any.whl`);
+            expect(Array.from(wheel.bytes.slice(0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04]);
+        }
+    });
+
+    it("installs bundled requirements from their wheel and the rest from PyPI", () => {
+        const { wheels, requirements } = resolveBundledRequirements([
+            "pysigma-backend-splunk==3.2.0",
+            "pysigma-backend-cloudflare==0.1.0",
+        ]);
+        expect(wheels.map((w) => w.filename)).toEqual([
+            "pysigma_backend_cloudflare-0.1.0-py3-none-any.whl",
+        ]);
+        expect(requirements).toEqual(["pysigma-backend-splunk==3.2.0"]);
+    });
+
+    it("leaves other versions of a bundled backend to PyPI", () => {
+        expect(resolveBundledRequirements(["pysigma-backend-cloudflare==9.9.9"])).toEqual({
+            wheels: [],
+            requirements: ["pysigma-backend-cloudflare==9.9.9"],
+        });
     });
 });

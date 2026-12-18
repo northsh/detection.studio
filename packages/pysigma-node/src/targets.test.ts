@@ -33,6 +33,13 @@ describe("DEFAULT_SIGMA_TARGETS", () => {
 });
 
 describe("DEFAULT_TARGETS", () => {
+    it("pins every in-repo backend to the version of its bundled wheel", async () => {
+        const { BUNDLED_BACKEND_WHEELS } = await import("./native-packages");
+        const cloudflare = DEFAULT_SIGMA_TARGETS.get("cloudflare");
+        expect(cloudflare?.backend).toBe("pysigma-backend-cloudflare");
+        expect(BUNDLED_BACKEND_WHEELS[cloudflare?.requirement as string]).toBeDefined();
+    });
+
     it("has unique ids", () => {
         const ids = DEFAULT_TARGETS.map((t) => t.id);
         expect(new Set(ids).size).toBe(ids.length);

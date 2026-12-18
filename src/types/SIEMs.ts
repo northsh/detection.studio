@@ -102,6 +102,7 @@ export const supportedSiems: Array<Siem> = [
     {id: "tenzir", name: "Tenzir (TQL)", icon: null, backend: "pysigma-backend-tenzir"},
     {id: "trellix_helix", name: "Trellix Helix", icon: null, backend: "pysigma-backend-trellix-helix"},
     {id: "victoria_logs", name: "VictoriaLogs", icon: null, backend: "pysigma-backend-victorialogs"},
+    {id: "cloudflare", name: "Cloudflare WAF", icon: null, backend: "pysigma-backend-cloudflare"},
 ];
 
 /**

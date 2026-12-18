@@ -2,6 +2,7 @@ import type { PyodideInterface } from "pyodide";
 import jqWheel from "./wheels/jq-1.13.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl";
 import re2Wheel from "./wheels/google_re2-1.1.20261208-cp314-cp314-pyemscripten_2026_0_wasm32.whl";
 import pyyamlWheel from "./wheels/pyyaml-6.0.5-cp314-cp314-pyemscripten_2026_0_wasm32.whl";
+import cloudflareWheel from "./wheels/pysigma_backend_cloudflare-0.1.0-py3-none-any.whl";
 
 /**
  * A wheel cross-built for Pyodide and bundled into this package, so installs
@@ -35,6 +36,35 @@ export const PYYAML_WHEEL: BundledWheel = {
 
 /** Every bundled wheel, in install order. */
 export const BUNDLED_WHEELS: readonly BundledWheel[] = [PYYAML_WHEEL, JQ_WHEEL, RE2_WHEEL];
+
+/**
+ * Pure-Python backends that live in this repository (`packages/pysigma-backend-*`)
+ * and are not on PyPI, keyed by the requirement a target names. Installing such
+ * a requirement installs the bundled wheel instead of asking PyPI.
+ */
+export const BUNDLED_BACKEND_WHEELS: Readonly<Record<string, BundledWheel>> = {
+    "pysigma-backend-cloudflare==0.1.0": {
+        filename: "pysigma_backend_cloudflare-0.1.0-py3-none-any.whl",
+        bytes: cloudflareWheel,
+    },
+};
+
+/**
+ * Split requirements into bundled backend wheels and requirements for PyPI.
+ */
+export function resolveBundledRequirements(requirements: readonly string[]): {
+    wheels: BundledWheel[];
+    requirements: string[];
+} {
+    const wheels: BundledWheel[] = [];
+    const rest: string[] = [];
+    for (const requirement of requirements) {
+        const wheel = BUNDLED_BACKEND_WHEELS[requirement];
+        if (wheel) wheels.push(wheel);
+        else rest.push(requirement);
+    }
+    return { wheels, requirements: rest };
+}
 
 /**
  * Install bundled wheels from Pyodide's virtual filesystem, together with any

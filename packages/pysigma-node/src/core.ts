@@ -1,6 +1,6 @@
 import type { PyodideInterface } from "pyodide";
 import pythonSource from "./python/sigma_converter.py";
-import { BUNDLED_WHEELS, installBundledWheels } from "./native-packages";
+import { BUNDLED_WHEELS, installBundledWheels, resolveBundledRequirements } from "./native-packages";
 import {
     DEFAULT_PYSIGMA_STACKS,
     DEFAULT_SIGMA_TARGETS,
@@ -180,11 +180,12 @@ export class PyodideSigmaEngine {
                 const t = this.targets.get(id)!;
                 return t.requirement ?? t.backend;
             });
-            await installBundledWheels(this.pyodide, BUNDLED_WHEELS, [
-                `pysigma==${stack.pysigma}`,
-                ...stack.pipelines,
-                ...preload,
-            ]);
+            const bundled = resolveBundledRequirements(preload);
+            await installBundledWheels(
+                this.pyodide,
+                [...BUNDLED_WHEELS, ...bundled.wheels],
+                [`pysigma==${stack.pysigma}`, ...stack.pipelines, ...bundled.requirements],
+            );
             this.activeStack = DEFAULT_STACK;
             this.preloadTargets.forEach((id) => this.installedBackends.add(id));
             this.updateStatus({ stack: DEFAULT_STACK, pysigmaVersion: stack.pysigma });
@@ -314,12 +315,10 @@ export class PyodideSigmaEngine {
         try {
             this.updateStatus({ ready: false });
             await this.ensureStack(this.stackFor(target));
-            const micropip = this.pyodide!.pyimport("micropip");
-            try {
-                await micropip.install(targetInfo.requirement ?? targetInfo.backend);
-            } finally {
-                micropip.destroy();
-            }
+            const bundled = resolveBundledRequirements(
+                [targetInfo.requirement ?? targetInfo.backend].flat(),
+            );
+            await installBundledWheels(this.pyodide!, bundled.wheels, bundled.requirements);
             this.installedBackends.add(target);
 
             // Re-run the module so plugin autodiscovery picks up the new backend.

@@ -42,3 +42,5 @@ public/sigma-rules-index.json
 /.playwright-mcp/
 /.jq-xbuildenv/
 __pycache__/
+.pytest_cache/
+*.egg-info/
