@@ -78,7 +78,7 @@ Splunk gets the index as a search term, while ES|QL takes it from pipeline state
 
 ## Mappings from your field list
 
-Writing mappings by hand from the vendor's schema is how most teams start, and it goes wrong because your data can differ from that schema. A rule only matches if its fields exist in your SIEM under those exact names, so I build the mapping from the fields the data holds. Export them for one log source and turn the list into a pipeline you fill in.
+Writing mappings by hand from the vendor's schema is how most teams start, and it goes wrong because your data can differ from that schema. A rule only matches if its fields exist in your SIEM under those exact names, so build the mapping from the fields the data holds. Export them for one log source and turn the list into a pipeline you fill in.
 
 ```spl [Splunk]
 index=sysmon EventCode=1 earliest=-24h

@@ -46,7 +46,7 @@ Use the same values in your own repository, with meanings your team can check.
 > [!FIELD] FireEye, 2020
 > When FireEye disclosed in December 2020 that its red team tools had been stolen, it [published hundreds of countermeasures](https://cloud.google.com/blog/topics/threat-intelligence/unauthorized-access-of-fireeye-red-team-tools) in the same post. The [repository](https://github.com/mandiant/red_team_tool_countermeasures) labels each rule Production, meaning it should work with minimal tuning, or Supplemental, meaning it needs environment-specific tuning and suits hunting. Even a rushed release benefits from saying how far to trust each rule.
 
-These are the definitions I use, and each one names a check you can run.
+Each definition below names a check you can run.
 
 | Status | Meaning in your repository | Where it runs |
 | --- | --- | --- |
@@ -262,7 +262,7 @@ For rules that page someone, a short written strategy helps the analyst at 3 a.m
 
 ## Coverage mapping
 
-Before you share an ATT&CK heat map, filter it by status and level so shadow rules don't count as coverage. [Logging and technique coverage](/docs/method/coverage#counting-rules-with-sigma-analyze) has the commands and the numbers I'd report instead.
+Before you share an ATT&CK heat map, filter it by status and level so shadow rules don't count as coverage. [Logging and technique coverage](/docs/method/coverage#counting-rules-with-sigma-analyze) has the commands and the numbers worth reporting instead.
 
 ## References
 

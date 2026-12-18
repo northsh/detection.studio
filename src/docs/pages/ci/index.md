@@ -195,7 +195,7 @@ Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the 
 2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
 ```
 
-Every check before this job passed, so only the real engine found the miss. I'd keep that event in the attack file for good, because it pins the backend behaviour you depend on, and a backend upgrade that regresses it will fail the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
+Every check before this job passed, so only the real engine found the miss. That event belongs in the attack file for good, because it pins the backend behaviour you depend on, and a backend upgrade that regresses it will fail the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
 
 > [!NOTE] Splunk and KQL
 > The matrix covers engines with small public images. Splunk's image runs too, but it takes minutes to start and needs a licence acceptance, so run it on a schedule rather than on every pull request. For KQL, test in a Log Analytics workspace or with the Kusto emulator on a schedule as well.

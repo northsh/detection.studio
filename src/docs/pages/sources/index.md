@@ -5,7 +5,7 @@ description: How to collect Windows, syslog, API, SaaS and cloud audit logs so y
 badges: ["onboarding"]
 ---
 
-A rule only fires if its events exist, carry the fields it names, and arrive before the search runs. All three are decided by how you collect the log, long before anyone writes a rule, so collection is where I'd spend the first week with any new source. This page goes source by source, from Windows hosts to cloud audit logs.
+A rule only fires if its events exist, carry the fields it names, and arrive before the search runs. All three are decided by how you collect the log, long before anyone writes a rule, so collection deserves the first week with any new source. This page goes source by source, from Windows hosts to cloud audit logs.
 
 > [!NOTE] Self-managed collection
 > This page assumes you run the agents, relays and inputs yourself. Cloud-native SIEMs hide some of these hops, but most of the advice carries over: check the fields, the delay and what happens during an outage.
@@ -80,7 +80,7 @@ Few teams write that configuration from scratch. Most start from one of three pu
 | [Neo23x0/sysmon-config](https://github.com/Neo23x0/sysmon-config) | Florian Roth's fork. It merged the open pull requests of the original and adds coverage such as Cobalt Strike named pipes |
 | [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular) | One module per technique, merged into a config. Easier to review and maintain |
 
-Treat any of them as a starting point rather than a finished product. Both sysmon-config READMEs say to test on a few hosts first and to exclude your own noise, such as your antivirus. I would start from Florian Roth's fork, run it on a pilot group for a week, and then add exclusions for your backup agent, endpoint detection and response (EDR) sensor and deployment tooling based on what that week shows.
+Treat any of them as a starting point rather than a finished product. Both sysmon-config READMEs say to test on a few hosts first and to exclude your own noise, such as your antivirus. The best start is Florian Roth's fork, run on a pilot group for a week, and then add exclusions for your backup agent, endpoint detection and response (EDR) sensor and deployment tooling based on what that week shows.
 
 An AI assistant speeds up that tuning a lot. Give it the configuration and a sample of your noisiest events, ask for exclusions that are as narrow as possible (full path plus signer or parent, never a bare process name), and review each one as you would a [filter](/docs/pipelines/filters#filters-for-exclusions). Keep the configuration in Git too, so every exclusion has a reviewer and a reason.
 
@@ -192,7 +192,7 @@ Firewalls, proxies, hypervisors and Linux VMs usually send syslog to a central r
 | TCP | 514 | Back-pressure, so the sender blocks or drops | Trusted internal links |
 | TLS over TCP | 6514 | As TCP, plus encryption and authentication | Anything crossing networks or sites |
 
-I'd use TLS for anything that leaves the rack. This rsyslog configuration forwards from a host or relay to the central server over TLS, with a disk-assisted queue that holds events while the server is down and octet-counted framing that keeps multi-line messages in one piece.
+Anything that leaves the rack should go over TLS. This rsyslog configuration forwards from a host or relay to the central server over TLS, with a disk-assisted queue that holds events while the server is down and octet-counted framing that keeps multi-line messages in one piece.
 
 ```text [/etc/rsyslog.d/60-forward.conf]
 global(workDirectory="/var/spool/rsyslog" maxMessageSize="64k")
@@ -226,9 +226,9 @@ SaaS apps such as Okta, GitHub and Google Workspace expose audit logs through an
 | Collector down | Catches up from its checkpoint | Events are lost unless the vendor retries |
 | Setup | Outbound only | A public HTTPS endpoint that checks signatures |
 
-Polling is the safer default for audit logs, because the API keeps the history and the collector can catch up after an outage. I'd use webhooks for fast alerting on top, never as the only copy.
+Polling is the safer default for audit logs, because the API keeps the history and the collector can catch up after an outage. Webhooks are for fast alerting on top, never the only copy.
 
-Polling is not trouble-free, though, and these are the failures I see most often.
+Polling is not trouble-free, though, and these are the most common failures.
 
 - **Rate limits.** A busy tenant hits the API limit and the collector falls behind. Watch for HTTP 429 in the collector logs, honour `Retry-After`, and give the collector its own API token so other integrations don't eat its quota.
 - **Pagination gaps.** Follow the cursor or `next` link the API returns until it runs out. Building pages from timestamps yourself skips or repeats events that share a timestamp.
@@ -239,7 +239,7 @@ Polling intervals vary a lot, so check yours before you set a rule's look-back. 
 
 ## Hunting in SaaS logs
 
-The collection path decides an identity provider's field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and Loki's built-in pipeline prefixes every field with `event_`. [Okta System Log hunts](/docs/deeper/saas-hunting) converts SigmaHQ's MFA reset rule for all three and lists the hunts I'd run first.
+The collection path decides an identity provider's field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and Loki's built-in pipeline prefixes every field with `event_`. [Okta System Log hunts](/docs/deeper/saas-hunting) converts SigmaHQ's MFA reset rule for all three and lists the hunts to run first.
 
 ## Cloud audit logs
 
@@ -265,7 +265,7 @@ Cloud providers write audit logs to their own service first, and from there you 
 | Re-ingest | Only within stream retention | Any time within bucket retention |
 | Original copy | None unless you add one | The bucket is the archive |
 
-I would write every cloud audit log to a bucket, even when you also stream it. The bucket is the copy you trust, and the SIEM index becomes a working copy you can rebuild whenever a parser or an input goes wrong.
+Every cloud audit log belongs in a bucket, even when it is also streamed. The bucket is the copy you trust, and the SIEM index becomes a working copy you can rebuild whenever a parser or an input goes wrong.
 
 ### Keep the original
 

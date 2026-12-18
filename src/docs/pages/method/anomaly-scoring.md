@@ -150,12 +150,12 @@ IsolationForest finds rows that are easy to isolate, and it knows nothing about 
 
 It also misses anything that looks normal row by row. Beaconing that opens one ordinary connection every 60 seconds produces sessions that are each unremarkable, and catching it needs a periodicity test across sessions, which this feature set doesn't measure. An agent told to sleep two to ten seconds between commands passes too.
 
-Finally, the model needs a few hundred sessions to be stable. With fewer rows, `contamination="auto"` and the score scale shift from run to run, so a fixed threshold drifts. The script fits and scores the same hour with a fixed `random_state`, which suits a busy fleet, but on a small one I'd train on a rolling week and score only the last hour.
+Finally, the model needs a few hundred sessions to be stable. With fewer rows, `contamination="auto"` and the score scale shift from run to run, so a fixed threshold drifts. The script fits and scores the same hour with a fixed `random_state`, which suits a busy fleet, but a small one is better trained on a rolling week and scored on the last hour only.
 
 > [!NOTE] In-cluster inference
 > [eland](https://github.com/elastic/eland) can import scikit-learn models into Elasticsearch for use in an ingest pipeline. Check your licence tier before you plan on that, because the script above runs on Basic by scoring outside the cluster.
 
-Given those limits, I'd run this as a hunting feed for two weeks before any rule fires on it. Look at the top ten sessions each day, add filters for the automation you find, and only then wire the rule into the correlation.
+Given those limits, this should run as a hunting feed for two weeks before any rule fires on it. Look at the top ten sessions each day, add filters for the automation you find, and only then wire the rule into the correlation.
 
 ## References
 

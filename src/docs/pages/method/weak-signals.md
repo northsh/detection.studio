@@ -158,7 +158,7 @@ The test events check what each base rule passes to the count. The administrator
 
 The correlation needs a field that says which rule matched, and the Sigma correlation specification has no standard one. The Splunk output shows what the backend does instead. Each base search ends with `eval event_type="<rule name>"`, so `dc(event_type)` counts distinct rules, and that makes `event_type` the field to name in `condition`.
 
-ES|QL is different. Its output combines the base rules with `or` and never sets `event_type`, so `count_distinct(event_type)` has nothing to count. On Elastic, I'd run the base rules as their own detection rules and count distinct `kibana.alert.rule.name` per host over the alerts index. Splunk Enterprise Security does the same with the risk index, as [Splunk tuning](/docs/splunk/tuning#risk-based-alerting) covers. Set `generate: true` in the correlation when you want the converter to emit each base rule as a standalone query for that purpose.
+ES|QL is different. Its output combines the base rules with `or` and never sets `event_type`, so `count_distinct(event_type)` has nothing to count. On Elastic, run the base rules as their own detection rules and count distinct `kibana.alert.rule.name` per host over the alerts index. Splunk Enterprise Security does the same with the risk index, as [Splunk tuning](/docs/splunk/tuning#risk-based-alerting) covers. Set `generate: true` in the correlation when you want the converter to emit each base rule as a standalone query for that purpose.
 
 ## Distinct rules beat event count
 
@@ -171,7 +171,7 @@ You might try an `event_count` correlation over the same four `rules`, which add
 
 Choose the window from the attacker's tempo, which [Machine-speed sessions](/docs/deeper/machine-speed) measures directly. The agent in the Sysdig case went from first access to the database in about an hour, issuing commands seconds apart, so its habits cluster within minutes. A 30-minute window catches that and leaves out an administrator's habits spread across a shift. Splunk and ES|QL both count in fixed buckets, though, so a burst from 10:28 to 10:33 splits in two. If your threshold is close to the number of habits, run a second correlation with a 2-hour window to cover that edge.
 
-The threshold should sit just above the number of distinct habits a human on that host type reaches in a normal window. To find it, run the correlation with `gte: 1` over a month, read the distribution of distinct counts per host, and set the alert one above the busiest legitimate host. With four habits, 3 is where I would start on application servers. Jump hosts run hotter, so add more habit rules there before you raise the threshold.
+The threshold should sit just above the number of distinct habits a human on that host type reaches in a normal window. To find it, run the correlation with `gte: 1` over a month, read the distribution of distinct counts per host, and set the alert one above the busiest legitimate host. With four habits, 3 is a sensible start on application servers. Jump hosts run hotter, so add more habit rules there before you raise the threshold.
 
 ## Pyramid level and evasion
 

@@ -199,7 +199,7 @@ Adding the onboarding role as a second value is enough. Every rule in the filter
 > [!WARNING] Pin the whole role
 > `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Choosing the key](/docs/method/baselines#choosing-the-key) for other fields.
 
-I keep filters in a folder next to the rules and convert with `sigma convert -t splunk --filter filters/ rules/`. [Filters](/docs/pipelines/filters) goes further into how they match rules and when a pipeline is the better place for an exception.
+Filters belong in a folder next to the rules, converted with `sigma convert -t splunk --filter filters/ rules/`. [Filters](/docs/pipelines/filters) goes further into how they match rules and when a pipeline is the better place for an exception.
 
 ## Rules that never fire
 

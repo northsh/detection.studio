@@ -29,7 +29,7 @@ David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the
 The bottom three levels are what most people call IOCs. They describe one attacker at one moment, which makes them useful in incident response and retro-hunts, but they go stale within weeks as standing detections.
 
 > [!NOTE] Agent-driven intrusions age IOCs faster
-> An [agent-driven intrusion](/docs/deeper/machine-speed) can rebuild its tooling and rotate its infrastructure for each target, which shortens the life of hash, network and tool rules further, so I'd write core rules against techniques. Even then, fidelity varies inside a technique. The access-mask rule below is a TTP rule that still depends on one tool's habits, and only the read-bit rule after it covers the technique itself.
+> An [agent-driven intrusion](/docs/deeper/machine-speed) can rebuild its tooling and rotate its infrastructure for each target, which shortens the life of hash, network and tool rules further, so core rules belong against techniques. Even then, fidelity varies inside a technique. The access-mask rule below is a TTP rule that still depends on one tool's habits, and only the read-bit rule after it covers the technique itself.
 
 ## An LSASS dump example
 
@@ -63,7 +63,7 @@ The rule catches the renamed copy, because renaming doesn't change the contents,
 
 ### Keeping IOCs out of rules
 
-Hash rules turn every threat feed update into a commit, and a repository of thousands of them is hard to review even though each carries a `status`, a `modified` date and `references`. Where your SIEM can match against a list, I'd keep IOCs there with an expiry on each entry. Splunk does it with lookups and an `inputlookup` subsearch, and Elastic Security does it with indicator match rules. Grafana Loki and plain Elasticsearch have no lookup tables, so there an IOC rule is the practical option. Give it a review date and put it with the campaign rules, as SigmaHQ does in [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats).
+Hash rules turn every threat feed update into a commit, and a repository of thousands of them is hard to review even though each carries a `status`, a `modified` date and `references`. Where your SIEM can match against a list, IOCs belong there, with an expiry on each entry. Splunk does it with lookups and an `inputlookup` subsearch, and Elastic Security does it with indicator match rules. Grafana Loki and plain Elasticsearch have no lookup tables, so there an IOC rule is the practical option. Give it a review date and put it with the campaign rules, as SigmaHQ does in [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats).
 
 ## Matching the tool
 
@@ -72,7 +72,7 @@ One level up, a tool rule looks for Mimikatz itself, through its `module::comman
 > [!FIELD] Microsoft Threat Intelligence, 2022
 > Between March and August 2022, Microsoft saw tracked actors dump LSASS with the `comsvcs.dll` MiniDump export, ProcDump's `-ma` switch, Task Manager and modified Mimikatz builds, as its [LSASS credential dumping post](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) describes. Only one of those four would trip a Mimikatz tool rule.
 
-I still keep tool rules as high-precision alerts, because the analyst knows which tool ran when one fires. I wouldn't count them as coverage of the technique, though.
+Tool rules still earn their place as high-precision alerts, because the analyst knows which tool ran when one fires. They don't count as coverage of the technique, though.
 
 ## Matching the behaviour
 
@@ -149,7 +149,7 @@ These events are made up, so run the rule against your own logs and field names 
 
 The bit rule is harder to evade, and it is also noisier. MITRE's Center for Threat-Informed Defense (CTID) found in field testing that most benign LSASS access uses full access (`0x1fffff`), while `0x1010` and `0x1410` are rare, so any rule that includes full access fires on EDR sensors, backup agents and installers.
 
-That leaves a choice about how to split the alerts. I would alert on the exact-mask rule first and run the bit rule as a hunt, reviewing its hits by `SourceImage` for a few weeks and adding each confirmed product to a [filter file](/docs/pipelines/filters). Once those filters settle, promote the bit rule to alerting.
+That leaves a choice about how to split the alerts. The better order is to alert on the exact-mask rule first and run the bit rule as a hunt, reviewing its hits by `SourceImage` for a few weeks and adding each confirmed product to a [filter file](/docs/pipelines/filters). Once those filters settle, promote the bit rule to alerting.
 
 > [!FIELD] Red Canary, 2023
 > Red Canary's [LSASS Memory analysis](https://redcanary.com/threat-detection-report/techniques/lsass-memory/) recommends learning which tools access LSASS for legitimate reasons in your environment first, then alerting on deviations. It names cross-process events, which event ID 10 provides, as some of the best telemetry for this technique.
@@ -172,7 +172,7 @@ The same field can score differently depending on what it describes. `OriginalFi
 
 The `and` rule is what catches people during tuning. MITRE's CAR analytic adds a Mimikatz-specific `CallTrace` (level 2) to its mask check (level 4), so the whole analytic scores 2. The three rules on this page score 1, 2 and 4, and every tuning change can move a score, so score the rule again after each one.
 
-A score only helps if the next engineer can see it, so write the score and the blind spots into the rule itself. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) lists the sections I'd keep, and most of them map to existing Sigma fields.
+A score only helps if the next engineer can see it, so write the score and the blind spots into the rule itself. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) lists the sections worth keeping, and most of them map to existing Sigma fields.
 
 ```yaml [rules/lsass-memory-read.yml]
 description: |

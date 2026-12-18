@@ -136,7 +136,7 @@ It runs as a step of the [CI workflow](/docs/ci).
 <details>
 <summary>Filter, pipeline or rule?</summary>
 
-I think of it this way. The rule describes the attack, the filter describes your environment, and the pipeline describes your SIEM. Anything you would delete before contributing the rule to SigmaHQ belongs in a filter or a pipeline.
+The rule describes the attack, the filter describes your environment, and the pipeline describes your SIEM. Anything you would delete before contributing the rule to SigmaHQ belongs in a filter or a pipeline.
 
 | Where | Use it when | Example |
 | --- | --- | --- |

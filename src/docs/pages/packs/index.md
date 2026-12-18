@@ -5,7 +5,7 @@ description: Start from a pinned SigmaHQ package, tune it with filters, and vet 
 badges: ["SigmaHQ", "releases", "filters", "vetting"]
 ---
 
-The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 rules, and importing all of them is the fastest way to bury an alert queue. A rule that is quiet in one network can fire hundreds of times a day in the next over a single management tool. I'd start small with SigmaHQ's release packages, tune them without editing them, and put every rule from anywhere else through the same tests before it can page anyone.
+The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 rules, and importing all of them is the fastest way to bury an alert queue. A rule that is quiet in one network can fire hundreds of times a day in the next over a single management tool. The better start is small, with SigmaHQ's release packages tuned without editing them, and every rule from anywhere else put through the same tests before it can page anyone.
 
 > [!TIP] Do this
 > 1. Download `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest), or pin the repository at a release tag.
@@ -242,7 +242,7 @@ filter:
   condition: not selection
 ```
 
-The upstream rule is untouched, so the next release replaces it without a merge, and a third patching server becomes a one-line pull request. After a week in production, I'd sort rules by alert count and write one filter each for the top five.
+The upstream rule is untouched, so the next release replaces it without a merge, and a third patching server becomes a one-line pull request. After a week in production, sort rules by alert count and write one filter each for the top five.
 
 ## Other rule sources
 
@@ -264,7 +264,7 @@ Rules published with a threat report are emerging threats by nature. Run them ov
 
 ## Vendor repositories
 
-The vendors' own repositories are a different kind of source. None of them is Sigma, but each is tested across many customers, so I read them for logic, exclusions and investigation notes and then write what I keep as Sigma.
+The vendors' own repositories are a different kind of source. None of them is Sigma, but each is tested across many customers, so they are worth reading for logic, exclusions and investigation notes, with anything kept rewritten as Sigma.
 
 | Repository | Format | Licence | Read it for |
 | --- | --- | --- | --- |
@@ -365,7 +365,7 @@ level: high
 ]
 ```
 
-Sigma values are case-insensitive, so `\winword.exe` matches `WINWORD.EXE`, and the ES|QL output keeps that by wrapping the field in `to_lower`. The rule is still a narrow copy of SigmaHQ's [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), which also lists `msdt.exe`, the child Follina used, so I'd adopt the maintained rule instead.
+Sigma values are case-insensitive, so `\winword.exe` matches `WINWORD.EXE`, and the ES|QL output keeps that by wrapping the field in `to_lower`. The rule is still a narrow copy of SigmaHQ's [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), which also lists `msdt.exe`, the child Follina used, so the maintained rule is the better one to adopt.
 
 ## A rule that matches too much
 

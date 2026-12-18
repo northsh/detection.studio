@@ -64,7 +64,7 @@ Notice how the collection path decides the field names. Splunk keeps Okta's `eve
 
 ## First hunts in the System Log
 
-If you're new to the Okta System Log, these are the hunts I'd run first. Each one is a SigmaHQ rule.
+If you're new to the Okta System Log, these are the hunts to run first. Each one is a SigmaHQ rule.
 
 | Hunt | `eventType` |
 | --- | --- |

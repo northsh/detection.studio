@@ -34,7 +34,7 @@ Before you baseline anything, decide how broad the rule should be. Every rule si
 
 A rule that targets only clearly malicious behaviour misses attacks, because it is too precise to catch the next variant. A rule on suspicious behaviour catches more of them, at the cost of starting out noisy, so every technique forces a choice about how wide to cast the net.
 
-I would start wide. With a baseline and some tuning, a suspicious-behaviour rule can still end up with few false positives and high confidence, and the rest of this page walks through that tuning on one rule.
+Starting wide is the better choice. With a baseline and some tuning, a suspicious-behaviour rule can still end up with few false positives and high confidence, and the rest of this page walks through that tuning on one rule.
 
 ## Finding the behaviour
 
@@ -60,7 +60,7 @@ On a 4,000-host fleet the result might look like this (the numbers are illustrat
 | `C:\ProgramData\Contoso\Updater\updater.exe` | 2 | `NT AUTHORITY\SYSTEM` | Investigate |
 | `C:\Users\Public\updater.exe` | 1 | `CONTOSO\alice` | Investigate |
 
-The top row is the updater doing its job, and the long tail is where the incidents are. I'd triage any entry seen on one or two hosts before approving it, however benign its name sounds.
+The top row is the updater doing its job, and the long tail is where the incidents are. Any entry seen on one or two hosts deserves triage before approval, however benign its name sounds.
 
 ## Approving by process name
 
@@ -195,7 +195,7 @@ A stack count approves whatever is already running. If an intruder has been on t
 
 A baseline also goes stale. A new golden image, an upgraded agent in a versioned folder or a new EDR changes the paths, and the old entries then exclude nothing while the new ones alert. Rerun the hunt when the image changes or the review date passes, and diff the result against the filter in a pull request. The `author` and `date` fields say who to ask.
 
-For behaviours too common to list by hand, score first-seen values statistically instead, as [anomaly scoring](/docs/method/anomaly-scoring) does. For rare behaviours like this one, I would keep the explicit list, because it is short enough to review and anything missing from it alerts.
+For behaviours too common to list by hand, score first-seen values statistically instead, as [anomaly scoring](/docs/method/anomaly-scoring) does. For rare behaviours like this one, the explicit list is better, because it is short enough to review and anything missing from it alerts.
 
 ## References
 

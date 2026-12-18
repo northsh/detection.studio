@@ -23,7 +23,7 @@ None of these values point at an index or a table. The backend learns that from 
 
 Most organisations have at least one application an attacker wants more than any Windows host, the admin portal that creates customer accounts, issues API tokens and changes billing. Contoso calls theirs Backstage, and it writes one JSON record per admin action. SigmaHQ will never ship rules for it, so the detection team owns the log source, the field names and the rules.
 
-I'd pick `product` for the organisation and `service` for the application, so every in-house log shares `product: contoso` and a pipeline can match all of them at once. Use the log's own field names in the rule, flattened, because no Sigma taxonomy exists to translate from, and write a `definition` that tells the next engineer which log this is. The spec says values are lower case with underscores, so `backstage_audit` rather than `Backstage-Audit`.
+The better split is `product` for the organisation and `service` for the application, so every in-house log shares `product: contoso` and a pipeline can match all of them at once. Use the log's own field names in the rule, flattened, because no Sigma taxonomy exists to translate from, and write a `definition` that tells the next engineer which log this is. The spec says values are lower case with underscores, so `backstage_audit` rather than `Backstage-Audit`.
 
 The rule below catches an administrator creating an admin-scoped API token for somebody else, which is a quiet way to keep access after a password reset ([T1098](https://attack.mitre.org/techniques/T1098/)). The `fieldref` modifier compares two fields of the same event, so a token an administrator creates for themselves doesn't match. Each pipeline maps the flat rule fields to where the SIEM stores them and names the index or the table.
 
@@ -117,7 +117,7 @@ Splunk gets the index and sourcetype as search terms and the field comparison as
 
 ### Hunting the table first
 
-Before a rule like this goes live, I'd load a week of the audit log into SQLite and look at it, because a new log source always holds surprises. Hunting a table you just built is cheap, and it tells you whether the field values in your rule exist at all. This hand-written query stacks tokens created for other people by actor and source address, run against the five test events above:
+Before a rule like this goes live, load a week of the audit log into SQLite and look at it, because a new log source always holds surprises. Hunting a table you just built is cheap, and it tells you whether the field values in your rule exist at all. This hand-written query stacks tokens created for other people by actor and source address, run against the five test events above:
 
 ```sql
 SELECT actor_email, client_ip, COUNT(*) AS tokens,
@@ -152,7 +152,7 @@ ATT&CK describes what a defender has to collect through data components, such as
   { label: 'Sigma rule', sub: 'tags attack.t1098', via: 'tags', accent: true },
 ]" />
 
-The mapping from your log sources to data components is a human judgement, and I keep it in a YAML file in the rule repository so it gets reviewed like code. Each entry also carries the Sigma log source it corresponds to and the ATT&CK platforms it covers, because an analytic for Windows says nothing about CloudTrail.
+The mapping from your log sources to data components is a human judgement, and it belongs in a YAML file in the rule repository so it gets reviewed like code. Each entry also carries the Sigma log source it corresponds to and the ATT&CK platforms it covers, because an analytic for Windows says nothing about CloudTrail.
 
 ```yaml [examples/coverage/sources.yml]
 sources:
@@ -213,9 +213,9 @@ Without cloudtrail, 10 techniques go dark: T1082 T1087 T1136.003 T1528 T1555.006
 Without backstage_audit, 9 techniques go dark: T1213.004 T1213.005 T1534 T1621 T1684.001 T1687 T1698 T1699 ...
 ```
 
-The two "seen" columns bracket the truth, and the gap between 486 and 196 is wide because most ATT&CK analytics correlate several components. [T1003.001](https://attack.mitre.org/techniques/T1003/001/) is the clearest case. Its only Windows analytic wants Sysmon events 1, 10, 11 and 13 plus Security event 4673. This estate doesn't map 4673 (DC0013), so the strict count calls LSASS dumping unobservable even though 17 rules in the slice match Sysmon event 10. I'd quote the strict number to leadership and use the optimistic one to find techniques where one extra event ID would close a gap.
+The two "seen" columns bracket the truth, and the gap between 486 and 196 is wide because most ATT&CK analytics correlate several components. [T1003.001](https://attack.mitre.org/techniques/T1003/001/) is the clearest case. Its only Windows analytic wants Sysmon events 1, 10, 11 and 13 plus Security event 4673. This estate doesn't map 4673 (DC0013), so the strict count calls LSASS dumping unobservable even though 17 rules in the slice match Sysmon event 10. The strict number is the one to quote to leadership, and the optimistic one is for finding to find techniques where one extra event ID would close a gap.
 
-The "go dark" lines are the part I find most useful. They say what you lose when a source stops arriving, which is a better argument for a log pipeline's budget than a heat map, and a reason to alert on [silent hosts](/docs/deeper/silent-hosts). The 53 auditd rules are the opposite problem: they are tagged, they show up on every coverage chart, and they will never fire because nobody ships auditd.
+The "go dark" lines are the most useful part. They say what you lose when a source stops arriving, which is a better argument for a log pipeline's budget than a heat map, and a reason to alert on [silent hosts](/docs/deeper/silent-hosts). The 53 auditd rules are the opposite problem: they are tagged, they show up on every coverage chart, and they will never fire because nobody ships auditd.
 
 ## Counting rules with sigma analyze
 
@@ -232,7 +232,7 @@ sigma analyze attack count --min-status test --min-level high layer_high.json ru
 | `test` status or better, `high` level or above | 79 | 11 on T1003.001, T1027 and T1059.001 |
 | Rules on a log source we ingest (`reach.py`) | 118 | 17 on T1685 and T1003.001 |
 
-The layer declares ATT&CK 20.1 and opens in the Navigator as a heat map, which is what most people mean by a coverage chart. It knows nothing about your logs, so the 53 auditd rules count the same as the rest. `sigma analyze logsource` prints rule counts by level per log source, but it groups by `category` alone, so every CloudTrail, Security and Backstage rule goes into one row labelled `None`. For anything past a first look, I'd parse the rules myself as `reach.py` does. `sigma analyze fields -t splunk -p <pipeline>` is the other useful one, because it lists the fields a set of rules needs after your pipeline, which you can diff against the SIEM's field list.
+The layer declares ATT&CK 20.1 and opens in the Navigator as a heat map, which is what most people mean by a coverage chart. It knows nothing about your logs, so the 53 auditd rules count the same as the rest. `sigma analyze logsource` prints rule counts by level per log source, but it groups by `category` alone, so every CloudTrail, Security and Backstage rule goes into one row labelled `None`. For anything past a first look, parse the rules directly, as `reach.py` does. `sigma analyze fields -t splunk -p <pipeline>` is the other useful one, because it lists the fields a set of rules needs after your pipeline, which you can diff against the SIEM's field list.
 
 Tags only count if they are current. SigmaHQ has moved firewall and tool tampering to newer IDs such as T1685, and a rule tagged with a revoked technique drops out of a fresh layer without a warning. Run [`sigma check`](/docs/ci) in CI so that a bad tag fails the build.
 
@@ -240,7 +240,7 @@ Tags only count if they are current. SigmaHQ has moved firewall and tool tamperi
 
 A technique with one rule is covered in the heat map and nearly uncovered against an attacker who knows the rule. In the slice above, 67 of the 118 covered techniques rest on a single rule, and many of those rules match a tool name or a command line, which score at the bottom of the [robustness scale](/docs/method#scoring-rules). Five rules on one technique are not five times the coverage either, because they usually read the same field from the same log and fail together when that log stops.
 
-So I'd report three numbers per tactic: techniques your logs can observe, techniques with a rule that has been [tested against events](/docs/first-rule#prove-it-with-events), and techniques whose best rule scores 3 or higher. Colour the Navigator layer by the third number, and the chart stops rewarding whoever writes the most hash rules.
+The numbers worth reporting are three per tactic: techniques your logs can observe, techniques with a rule that has been [tested against events](/docs/first-rule#prove-it-with-events), and techniques whose best rule scores 3 or higher. Colour the Navigator layer by the third number, and the chart stops rewarding whoever writes the most hash rules.
 
 ## References
 
