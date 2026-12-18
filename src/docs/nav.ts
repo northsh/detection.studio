@@ -29,7 +29,14 @@ export interface NavGroup {
 
 export const NAV: NavGroup[] = [
   { title: "Start here", icon: "start", pages: ["", "first-rule", "testing"] },
-  { title: "Digging deeper", icon: "hunt", accent: "#e11d48", pages: ["deeper/encoded"] },
+  { title: "Method", icon: "target", accent: "#d97706", pages: ["method", "method/robustness"] },
+  { title: "Rule packs", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "packs/sources"] },
+  {
+    title: "Digging deeper",
+    icon: "hunt",
+    accent: "#e11d48",
+    pages: ["deeper/encoded", "deeper/obfuscation", "deeper/renamed", "deeper/masquerading", "deeper/spraying", "deeper/egress"],
+  },
   { title: "Sources", icon: "onboard", accent: "#14b8a6", pages: ["sources", "sources/aws"] },
   { title: "Beyond the SIEM", icon: "edge", accent: "#f38020", pages: ["edge/cloudflare"] },
   { title: "Pipelines", icon: "pipeline", accent: "#8b5cf6", pages: ["pipelines", "pipelines/filters", "pipelines/scope"] },

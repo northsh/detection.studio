@@ -1,0 +1,190 @@
+---
+icon: hunt
+title: Network egress
+description: Find system tools connecting to public addresses with the cidr modifier.
+badges: ["cidr", "network_connection", "filters"]
+---
+
+Some Windows programs have no business talking to the internet. `rundll32.exe` loads a DLL and runs one of its functions, and on most hosts it only ever connects to internal addresses, if it connects at all. When it opens a connection to a public address, the usual explanation is a malicious DLL calling home, which ATT&CK tracks under [T1218.011 Rundll32](https://attack.mitre.org/techniques/T1218/011/) and [T1071 Application Layer Protocol](https://attack.mitre.org/techniques/T1071/). The same reasoning applies to `regsvr32.exe`, `mshta.exe`, `certutil.exe` and outbound SMB, RDP or WinRM.
+
+The detection idea is simple: alert on connections from these programs, except to private address space. The hard part is the "except". IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. This page shows a text-based exclusion failing, fixes it with Sigma's `cidr` modifier, and then excludes the organisation's own public servers with a filter keyed on something the attacker cannot change.
+
+## Private address space
+
+Private addresses are defined by network ranges written in CIDR notation, such as `172.16.0.0/12`. The number after the slash is how many leading bits are fixed. A `/8` fixes the first octet, so `10.0.0.0/8` is everything that starts with `10.`. A `/12` fixes only half of the second octet, so `172.16.0.0/12` runs from `172.16.0.0` to `172.31.255.255`, and no single text prefix describes it.
+
+| Range | Purpose | Text prefix that matches it |
+| --- | --- | --- |
+| `10.0.0.0/8` | Private ([RFC 1918](https://datatracker.ietf.org/doc/html/rfc1918)) | `10.` |
+| `172.16.0.0/12` | Private (RFC 1918) | None: sixteen prefixes from `172.16.` to `172.31.` |
+| `192.168.0.0/16` | Private (RFC 1918) | `192.168.` |
+| `127.0.0.0/8` | Loopback | `127.` |
+| `169.254.0.0/16` | Link-local | `169.254.` |
+| `::1/128` | IPv6 loopback | `::1`, if always written in that form |
+| `fe80::/10` | IPv6 link-local | None: `fe8`, `fe9`, `fea` and `feb` |
+| `fc00::/7` | IPv6 unique local ([RFC 4193](https://datatracker.ietf.org/doc/html/rfc4193)) | `fc` and `fd`, as long as addresses are stored in text form |
+
+The examples on this page use the [documentation ranges](https://datatracker.ietf.org/doc/html/rfc5737) `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`, and `2001:db8::/32` for IPv6. They are reserved for examples and never routed, but a rule treats them as public, which is what the examples need.
+
+## The naive rule
+
+The rule below is a simplified version of SigmaHQ's [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads Sysmon event 3, which Sigma calls the `network_connection` category, and excludes private destinations with `startswith`. The test events include two public destinations that should alert and four internal ones that should not.
+
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-15"
+title: Rundll32 connects to a public address
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Image|endswith: '\rundll32.exe'
+    Initiated: 'true'
+  filter_main_private:
+    DestinationIp|startswith:
+      - '10.'
+      - '192.168.'
+      - '172.16.'
+      - '127.'
+  condition: selection and not filter_main_private
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "public IPv4", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "203.0.113.50", "DestinationPort": 443},
+  {"_expect": true, "_note": "public IPv6", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "2001:db8:4::20", "DestinationPort": 443},
+  {"_expect": false, "_note": "10.x file server", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "10.20.30.40", "DestinationPort": 445},
+  {"_expect": false, "_note": "172.20.x proxy", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "172.20.1.15", "DestinationPort": 8080},
+  {"_expect": false, "_note": "link-local", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "169.254.169.254", "DestinationPort": 80},
+  {"_expect": false, "_note": "IPv6 unique local", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "fd12:3456:789a::10", "DestinationPort": 445}
+]
+```
+
+Three of the six events behave as expected. The proxy at `172.20.1.15` is private but does not start with `172.16.`, and the link-local and IPv6 addresses are not covered at all. Before reading on, try to fix the filter. Replace `startswith` with `cidr` and write each range from the table in CIDR notation.
+
+## The `cidr` modifier
+
+With `cidr`, the converter treats each value as a network range and asks the backend to compare addresses numerically. A `/12` is no harder than a `/8`, and IPv6 ranges use the same syntax. The list below is the one SigmaHQ uses across its network rules, so a rule you write this way excludes the same space as the rules you import.
+
+```sigma live targets="splunk,esql,kusto@microsoft_xdr,eql,sqlite" focus="10-19"
+title: Rundll32 connects to a public address
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Image|endswith: '\rundll32.exe'
+    Initiated: 'true'
+  filter_main_private:
+    DestinationIp|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+      - '127.0.0.0/8'
+      - '169.254.0.0/16'
+      - '::1/128'
+      - 'fe80::/10'
+      - 'fc00::/7'
+  condition: selection and not filter_main_private
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "public IPv4", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "203.0.113.50", "DestinationPort": 443},
+  {"_expect": true, "_note": "public IPv6", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "2001:db8:4::20", "DestinationPort": 443},
+  {"_expect": false, "_note": "10.x file server", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "10.20.30.40", "DestinationPort": 445},
+  {"_expect": false, "_note": "172.20.x proxy", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "172.20.1.15", "DestinationPort": 8080},
+  {"_expect": false, "_note": "link-local", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "169.254.169.254", "DestinationPort": 80},
+  {"_expect": false, "_note": "IPv6 unique local", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "fd12:3456:789a::10", "DestinationPort": 445}
+]
+```
+
+All six events now behave as expected. The `Initiated: 'true'` condition matters as much as the ranges. Sysmon logs both directions, and without it the rule would also match inbound connections to a host where `rundll32.exe` happens to be listening.
+
+## How each backend compares ranges
+
+`cidr` is one of the modifiers where the converted query depends most on the backend, because some query languages have native IP types and others only have text. Switch the target in the example above and compare.
+
+| Backend | Converted form | Notes |
+| --- | --- | --- |
+| Splunk | `DestinationIp="10.0.0.0/8"` | The `search` command matches IPv4 CIDR values natively. Community reports say it does not do the same for IPv6, where `cidrmatch()` in `where` is the documented route. |
+| ES\|QL | `cidr_match(DestinationIp, "10.0.0.0/8")` | Works for IPv4 and IPv6 on `ip` fields. |
+| EQL | `cidrMatch(DestinationIp, "10.0.0.0/8")` | As for ES\|QL. |
+| Lucene | `DestinationIp:10.0.0.0\/8` | Elasticsearch only treats this as a range on fields mapped as `ip`. On a `keyword` field it is a literal string. |
+| KQL | `ipv4_is_in_range(RemoteIP, "10.0.0.0/8")` | This converter also uses `ipv4_is_in_range` for the IPv6 ranges. Kusto has a separate `ipv6_is_in_range` function, so check the output before deploying. |
+| SQLite | `DestinationIp LIKE '10.%'` | No IP type, so ranges are expanded into text prefixes. `172.16.0.0/12` becomes sixteen `LIKE` clauses, IPv6 ranges become patterns such as `fe8_:%`, and `::1` is checked in its short and long forms. |
+
+The Kusto row deserves extra care. In this build the `microsoft_xdr` pipeline also drops the `Initiated` condition, so the KQL query does not distinguish inbound from outbound connections. Read the converted query for every target you deploy to, and keep test events for both directions.
+
+> [!TIP] Check the field type first
+> On Elastic, `cidr` only works if the destination address field is mapped as `ip`. The Elastic Common Schema maps `destination.ip` that way, but a custom index that stores addresses as `keyword` turns every range into a string comparison that never matches. A rule whose exclusion silently matches nothing fires on every internal connection, which is noisy but at least visible. The reverse mistake, in an inclusion rule, is silent.
+
+## Excluding your own public servers
+
+Many organisations own public address space and run services on it, such as a software distribution server. Here Contoso's update servers live in `198.51.100.0/24`, and a Contoso agent loads a DLL with `rundll32.exe` that checks them for updates. Those connections are public, so the rule fires, and the team wants them excluded.
+
+There are two tempting ways to do this, and one of them is unsafe. Sysmon records a `DestinationHostname` field, and an exclusion on `*.contoso.com` reads well. But Sysmon fills that field with a reverse DNS lookup of the destination address, and whoever controls an IP range controls its reverse DNS. An attacker can make their own server's address resolve to `update.contoso.com`. The destination address is different, because traffic to an address only reaches whoever is routed that range. Excluding Contoso's range by `cidr` is therefore the safe choice. The last test event below is a server with a convincing host name on someone else's address.
+
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2"
+title: Rundll32 connects to a public address
+id: 7a2d4e60-3f1b-4c8d-9e5a-6b7c8d9e0f12
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Image|endswith: '\rundll32.exe'
+    Initiated: 'true'
+  filter_main_private:
+    DestinationIp|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+      - '127.0.0.0/8'
+      - '169.254.0.0/16'
+      - '::1/128'
+      - 'fe80::/10'
+      - 'fc00::/7'
+  condition: selection and not filter_main_private
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "public IPv4", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "203.0.113.50", "DestinationHostname": "", "DestinationPort": 443},
+  {"_expect": false, "_note": "Contoso update server", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "198.51.100.25", "DestinationHostname": "update.contoso.com", "DestinationPort": 443},
+  {"_expect": false, "_note": "internal", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "10.20.30.40", "DestinationHostname": "fs01.corp.contoso.com", "DestinationPort": 445},
+  {"_expect": true, "_note": "fake host name", "Image": "C:\\Windows\\System32\\rundll32.exe", "Initiated": "true", "DestinationIp": "203.0.113.80", "DestinationHostname": "update.contoso.com", "DestinationPort": 443}
+]
+```
+```yaml filter focus="8-9"
+title: Contoso public servers
+logsource:
+  product: windows
+  category: network_connection
+filter:
+  rules:
+    - 7a2d4e60-3f1b-4c8d-9e5a-6b7c8d9e0f12 # Rundll32 connects to a public address
+  selection:
+    DestinationIp|cidr: '198.51.100.0/24'
+  condition: not selection
+```
+
+All four events behave as expected. The update server is excluded by address, and the server that only claims the Contoso name still alerts. Keeping the range in a filter has a second benefit: Contoso's address space is a fact about Contoso, and the same filter can list every network rule that needs it. When the company adds a second range, one line changes in one file.
+
+> [!WARNING] Cloud ranges are not your ranges
+> SigmaHQ's version of this rule excludes a few large Microsoft ranges because they caused false positives. Excluding a cloud provider's range also excludes every attacker who rents a server from that provider. Prefer exclusions on the process and its command line for those cases, and keep `cidr` exclusions for address space your organisation actually controls.
+
+## Why keep it in Sigma
+
+The final rule is 21 lines, and every range in it is written the way network engineers write ranges. The queries it becomes range from a set of `cidr_match` calls to sixteen `LIKE` clauses for a single `/12`, and in at least one backend the IPv6 ranges convert to a function that only understands IPv4. Writing the ranges once in Sigma, with test events for each kind of address, means a backend change that breaks one of them shows up as a failing test rather than as months of missed alerts.
+
+## References
+
+- [Sigma specification: Modifiers](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md)
+- [SigmaHQ: Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml)
+- [SigmaHQ: Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml)
+- [Sysmon event 3: Network connection](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-3-network-connection)
+- [RFC 1918: Private address space](https://datatracker.ietf.org/doc/html/rfc1918)
+- [RFC 4193: IPv6 unique local addresses](https://datatracker.ietf.org/doc/html/rfc4193)
+- [RFC 5737: IPv4 documentation ranges](https://datatracker.ietf.org/doc/html/rfc5737)
+- [Splunk community: cidrmatch with IPv6](https://community.splunk.com/t5/Splunk-Search/How-to-use-the-cidrmatch-function-with-IPV6-IP-addresses/td-p/134337)
+- [ATT&CK T1218.011: Rundll32](https://attack.mitre.org/techniques/T1218/011/)

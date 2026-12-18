@@ -55,12 +55,36 @@ A Sigma rule says what to match, but each backend decides how the comparison act
 | LogQL | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. | [Loki](/docs/loki) |
 | SQLite | `LIKE` ignores case for ASCII letters only, so `É` and `é` differ. | [SQLite](/docs/sqlite) |
 
+## Method
+
+Before writing more rules, it helps to decide what each one should look for. These pages compare detecting indicators, tools and behaviour, and show how to choose observables that an attacker cannot easily change.
+
+<Cards>
+<Card title="Pyramid of Pain" icon="target" href="/docs/method" tag="10 min">One LSASS dump detected by hash, by tool and by behaviour.</Card>
+<Card title="Robustness" icon="shield" href="/docs/method/robustness" tag="10 min">Score your rules and move them up the pyramid.</Card>
+</Cards>
+
+## Rule packs
+
+Most teams start with rules someone else wrote. These pages cover choosing a SigmaHQ package, tuning it without editing upstream files, and running a rule repository as code.
+
+<Cards>
+<Card title="Rule packs" icon="book" href="/docs/packs" tag="10 min">Which SigmaHQ package to start with, and how to pull it in.</Card>
+<Card title="Managing detections" icon="database" href="/docs/packs/managing" tag="12 min">Status, forks, deprecations and staged rollout.</Card>
+<Card title="Other rule sources" icon="shield" href="/docs/packs/sources" tag="8 min">Vet a third-party rule before you trust it.</Card>
+</Cards>
+
 ## Deeper topics
 
 These pages take one problem each and follow it all the way through. They are where the docs stop explaining Sigma and start using it to solve problems that plain queries handle badly.
 
 <Cards>
 <Card title="Base64-encoded commands" icon="hunt" href="/docs/deeper/encoded" tag="10 min">Why one URL has three encodings, and how to exclude safely.</Card>
+<Card title="Command-line obfuscation" icon="hunt" href="/docs/deeper/obfuscation" tag="8 min">Dash variants, carets and quotes, and when to reach for a regex.</Card>
+<Card title="Renamed binaries" icon="hunt" href="/docs/deeper/renamed" tag="8 min">Match OriginalFileName, not Image, to catch a renamed rundll32.</Card>
+<Card title="Process masquerading" icon="hunt" href="/docs/deeper/masquerading" tag="8 min">System process names in the wrong folder or under the wrong parent.</Card>
+<Card title="Password spraying" icon="hunt" href="/docs/deeper/spraying" tag="8 min">Correlation rules that count accounts per source address.</Card>
+<Card title="Network egress" icon="hunt" href="/docs/deeper/egress" tag="7 min">Use cidr to find LOLBins talking to the internet.</Card>
 <Card title="Log sources" icon="onboard" href="/docs/sources" tag="8 min">The audit settings and collectors your rules depend on.</Card>
 <Card title="AWS root login" icon="cloud" href="/docs/sources/aws" tag="8 min">One CloudTrail rule in four SIEMs.</Card>
 <Card title="Cloudflare WAF" icon="edge" href="/docs/edge/cloudflare" tag="7 min">Hunt in Cloudflare logs, then block at the edge.</Card>
