@@ -9,6 +9,7 @@ import type { ValidationMetadata } from "@/stores/CreateDataStore";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
 import { SigmaConverter, type BackendDescription, type FieldMapping } from "@northsh/pysigma-node";
+import { planRename, suggestName } from "@/lib/renamePipeline";
 import { dropFieldPipeline, exclusionFilter, ruleInfo, withRuleId, type Exclusion } from "@/lib/fieldFilter";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { SIGMA_TARGETS } from "@/types/SIEMs";
@@ -551,7 +552,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         suffix: string,
         type: "filter" | "pipeline",
         build: (rule: { id: string; title?: string; logsource: Record<string, unknown> }, existing?: string) => string,
-      ): { success: boolean; fileName?: string; error?: string } {
+      ): { success: boolean; fileName?: string; fileId?: string; error?: string } {
         const ruleFile = fs.value.getFile(active_sigma_rule_file_id.value);
         if (!ruleFile) return { success: false, error: "No active rule" };
         let info = ruleInfo(ruleFile.content);
@@ -563,14 +564,15 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         const fileName = `${ruleFile.name}_${suffix}`;
         const existing = fs.value.files.find((f: FileItem) => f.type === type && f.name === fileName);
         const content = build({ ...info, id: info.id! }, existing?.content);
+        let fileId = existing?.id;
         if (existing) {
           fs.value.updateFile(existing.id, content);
         } else {
           const previous = fs.value.currentlyOpenFileId;
-          fs.value.addFile({ name: fileName, content, type });
+          fileId = fs.value.addFile({ name: fileName, content, type });
           if (previous) fs.value.openFile(previous);
         }
-        return { success: true, fileName };
+        return { success: true, fileName, fileId };
       }
 
       /** Exclude events by a field's value, in the rule's exclusions filter. */
@@ -581,6 +583,21 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       /** Remove a field (by its rule and output names) from the rule's query, with a pipeline. */
       function removeField(fields: string[]) {
         return writeRuleFile("removed_fields", "pipeline", (rule, existing) => dropFieldPipeline(rule, fields, existing));
+      }
+
+      /**
+       * Rename a field for every rule, in a pipeline: the entry of a pipeline
+       * that already renames it, or added to one that renames fields, or a new
+       * one. Returns the file and the key whose value is the new name.
+       */
+      function renameField(field: string, output: string) {
+        const pipelines = (fs.value?.files ?? []).filter((f: FileItem) => f.type === "pipeline");
+        const plan = planRename(pipelines, field, output, suggestName(field));
+        if (plan.kind === "update") fs.value.updateFile(plan.fileId, plan.content);
+        const fileId =
+          plan.kind === "create" ? fs.value.addFile({ name: plan.name, content: plan.content, type: "pipeline" }) : plan.fileId;
+        const fileName = fs.value.getFile(fileId)?.name ?? "";
+        return { kind: plan.kind, fileId, fileName, key: plan.key };
       }
 
       // Every filter file, as one YAML stream
@@ -718,6 +735,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         siem_fields,
         addExclusion,
         removeField,
+        renameField,
         pipeline_files,
         convertWithCurrentSettings,
         siem_query,

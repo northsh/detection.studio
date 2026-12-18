@@ -11,6 +11,7 @@ import {highlightBracketPairs} from "prism-code-editor/highlight-brackets"
 import {indentGuides} from "prism-code-editor/guides";
 import {createEditor} from "prism-code-editor";
 import {setSelection} from "prism-code-editor/utils";
+import {valueRange} from "@/lib/reveal";
 import {autoComplete, fuzzyFilter} from "prism-code-editor/autocomplete";
 
 // Import Sigma autocomplete (side-effect: registers completions for "yaml" language)
@@ -162,7 +163,19 @@ function goToLine(line: number) {
     (editor.lines?.[target] as HTMLElement | undefined)?.scrollIntoView({ block: "center" });
 }
 
-defineExpose({ goToLine });
+/** Select the value of a YAML key (its last occurrence), for quick edits. */
+function selectValue(key: string): boolean {
+    if (!editor) return false;
+    const range = valueRange(editor.value, key);
+    if (!range) return false;
+    editor.textarea?.focus();
+    setSelection(editor, range[0], range[1]);
+    const line = editor.value.slice(0, range[0]).split("\n").length;
+    (editor.lines?.[line] as HTMLElement | undefined)?.scrollIntoView({ block: "center" });
+    return true;
+}
+
+defineExpose({ goToLine, selectValue });
 
 onBeforeUnmount(() => {
     cleanups.forEach(cleanup => cleanup());

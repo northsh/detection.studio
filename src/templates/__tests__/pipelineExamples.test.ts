@@ -74,6 +74,13 @@ const RENAMES_FIELDS = new Set([
   "lucene-keyword",
   "kusto-defender",
   "kusto-custom-log",
+  "kusto-hunting",
+  "kusto-custom-detection",
+  "kusto-device-info",
+  "kusto-sentinel-security-event",
+  "kusto-summarize",
+  "kusto-bin",
+  "kusto-stacking",
 ]);
 
 /** Every (example, SIEM) pair the menu can produce. */

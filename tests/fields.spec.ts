@@ -1,50 +1,97 @@
 import { test, expect, type Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 import { open, newRule, selectSiem, expectOutput, output } from "./helpers";
+
+const EVENTS = fileURLToPath(new URL("./fixtures/events.json", import.meta.url));
+
+const menu = (page: Page) => page.locator('[data-test-id="field-actions"]');
 
 /**
  * Click a field in the output (the editor's textarea covers the text, so
- * click by position) and wait for the field popover. A menu that just closed
+ * click by position) and wait for its quick actions. A menu that just closed
  * blocks pointer events while it animates out, so the click is retried.
  */
 async function clickField(page: Page, name: string) {
     const field = output(page).locator(".token.ds-field", { hasText: new RegExp(`^${name.replace(/\./g, "\\.")}$`) }).first();
     await expect(field).toBeVisible({ timeout: 60000 });
-    const popover = page.locator('[data-test-id="field-exclude"]');
     await expect(async () => {
         const box = (await field.boundingBox())!;
         await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-        await expect(popover).toBeVisible({ timeout: 2000 });
+        await expect(menu(page)).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 30000 });
 }
 
-test.describe("Clickable output fields", () => {
+/** The text selected in the focused editor, which typing replaces. */
+const selection = (page: Page) =>
+    page.evaluate(() => {
+        const t = document.activeElement as HTMLTextAreaElement | null;
+        return t?.value ? t.value.slice(t.selectionStart, t.selectionEnd) : null;
+    });
+
+/** Run a quick action that opens a file with `selected` selected, and type over it. */
+async function actAndType(page: Page, action: string, selected: string, text: string) {
+    await menu(page).locator(`[data-action="${action}"]`).click();
+    await expect.poll(() => selection(page)).toBe(selected);
+    await page.keyboard.type(text);
+}
+
+test.describe("Field quick actions", () => {
     test.use({ viewport: { width: 1440, height: 1000 } });
 
-    test("excludes a value of a clicked field through a Sigma filter", async ({ page }) => {
+    test("exclude a value: the filter opens with the value selected", async ({ page }) => {
         await open(page);
         await newRule(page, /Process Creation/);
         await selectSiem(page, /^Splunk/);
         await expectOutput(page, "CommandLine=");
 
         await clickField(page, "CommandLine");
-        const popover = page.locator('[data-test-id="field-exclude"]');
-        await expect(popover).toContainText("Exclude events where CommandLine");
-        await popover.getByLabel("How to match").click();
-        await page.getByRole("option", { name: "contains" }).click();
-        await popover.getByLabel("Value to exclude").fill("backup.ps1");
-        await popover.locator('[data-test-id="field-exclude-add"]').click();
+        await expect(menu(page)).toContainText("CommandLine");
+        await actAndType(page, "exclude-other", "CHANGE_ME", "backup.ps1");
+        await expectOutput(page, /NOT .*CommandLine="backup\.ps1"/);
 
-        // The filter is applied to the query, and a second exclusion joins the same filter
-        await expectOutput(page, /NOT .*CommandLine="\*backup\.ps1\*"/);
-        await expect(page.getByText("new_sigma_rule_exclusions").first()).toBeVisible();
+        // A second exclusion joins the same filter
         await clickField(page, "EventID");
-        await popover.getByLabel("Value to exclude").fill("4689");
-        await popover.getByLabel("Value to exclude").press("Enter");
+        await actAndType(page, "exclude-other", "CHANGE_ME", "4689");
         await expectOutput(page, /EventID=4689/);
         await expect(page.getByRole("button", { name: "new_sigma_rule_exclusions.yml" })).toHaveCount(1);
     });
 
-    test("shows the rule's field name when a pipeline renamed it", async ({ page }) => {
+    test("exclude a value seen in the sample data", async ({ page }) => {
+        await open(page);
+        await newRule(page, /Process Creation/);
+        await expectOutput(page, "CommandLine=");
+        const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByText("Upload Sample Data").click()]);
+        await chooser.setFiles(EVENTS);
+
+        await clickField(page, "CommandLine");
+        await menu(page).locator('[data-action="exclude"]').hover();
+        await page.locator('[data-action="exclude-value"]', { hasText: "run suspicious_command now" }).click();
+        await expectOutput(page, /NOT CommandLine="run suspicious_command now"/);
+    });
+
+    test("rename a field: one rename pipeline, the new name selected", async ({ page }) => {
+        await open(page);
+        await newRule(page, /Process Creation/);
+        await selectSiem(page, /^Splunk/);
+        await expectOutput(page, "CommandLine=");
+
+        await clickField(page, "CommandLine");
+        await actAndType(page, "rename", "command_line", "process_cmd");
+        await expectOutput(page, /process_cmd="\*suspicious_command\*"/);
+
+        // The next rename goes to the same pipeline
+        await clickField(page, "EventID");
+        await actAndType(page, "rename", "event_id", "event_code");
+        await expectOutput(page, /event_code=4688 process_cmd=/);
+        await expect(page.getByRole("button", { name: "field_renames.yml" })).toHaveCount(1);
+
+        // A field it already renames is edited where it is
+        await clickField(page, "process_cmd");
+        await actAndType(page, "rename", "process_cmd", "cmdline");
+        await expectOutput(page, /cmdline="\*suspicious_command\*"/);
+    });
+
+    test("rename a field a SIEM pipeline already renamed", async ({ page }) => {
         await open(page);
         await newRule(page, /Process Creation/);
         await selectSiem(page, "ES | QL");
@@ -54,25 +101,26 @@ test.describe("Clickable output fields", () => {
         await expectOutput(page, "process.command_line");
 
         await clickField(page, "process.command_line");
-        const popover = page.locator('[data-test-id="field-exclude"]');
-        await expect(popover).toContainText("Exclude events where CommandLine");
-        await expect(popover).toContainText("Shown as process.command_line in the query");
+        await expect(menu(page)).toContainText("Shown as process.command_line");
+        await actAndType(page, "rename", "command_line", "cmd");
+        await expectOutput(page, /cmd like/);
+        await expect(output(page)).not.toContainText("process.command_line");
     });
 
-    test("removes a clicked field from the query with a pipeline", async ({ page }) => {
+    test("remove a field from the query", async ({ page }) => {
         await open(page);
         await newRule(page, /Process Creation/);
         await selectSiem(page, /^Splunk/);
         await expectOutput(page, "CommandLine=");
 
         await clickField(page, "CommandLine");
-        await page.locator('[data-test-id="field-remove"]').click();
+        await menu(page).locator('[data-action="remove"]').click();
         await expect(output(page)).not.toContainText("CommandLine", { timeout: 120000 });
         await expectOutput(page, "EventID=4688");
         await expect(page.getByRole("button", { name: "new_sigma_rule_removed_fields.yml" })).toHaveCount(1);
     });
 
-    test("removes a field the pipeline renamed, by its rule name", async ({ page }) => {
+    test("remove a field the pipeline renamed, by its rule name", async ({ page }) => {
         await open(page);
         await newRule(page, /Process Creation/);
         await selectSiem(page, "ES | QL");
@@ -82,7 +130,7 @@ test.describe("Clickable output fields", () => {
         await expectOutput(page, "process.command_line");
 
         await clickField(page, "process.command_line");
-        await page.locator('[data-test-id="field-remove"]').click();
+        await menu(page).locator('[data-action="remove"]').click();
         await expect(output(page)).not.toContainText("process.command_line", { timeout: 120000 });
         await expectOutput(page, /event\.code/);
     });

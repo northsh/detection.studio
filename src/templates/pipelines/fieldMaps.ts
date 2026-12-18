@@ -97,6 +97,17 @@ export const DEFENDER_FIELDS: Record<string, string> = {
   ComputerName: "DeviceName",
 };
 
+/** Microsoft Sentinel SecurityEvent columns for Windows Security events (4688 and friends). */
+export const SENTINEL_SECURITY_EVENT_FIELDS: Record<string, string> = {
+  Image: "NewProcessName",
+  ParentImage: "ParentProcessName",
+  User: "SubjectUserName",
+  ProcessId: "NewProcessId",
+  ParentProcessId: "ProcessId",
+  IntegrityLevel: "MandatoryLabel",
+  ComputerName: "Computer",
+};
+
 /** Defender XDR advanced hunting table per Sigma log source category. */
 export const DEFENDER_TABLES: Record<string, string> = {
   process_creation: "DeviceProcessEvents",

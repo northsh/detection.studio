@@ -23,6 +23,7 @@ import {
   DEFENDER_FIELDS,
   DEFENDER_TABLES,
   ECS_FIELDS,
+  SENTINEL_SECURITY_EVENT_FIELDS,
   SPLUNK_CIM_FIELDS,
   SYSMON_EVENT_IDS,
   snakeCase,
@@ -151,6 +152,44 @@ const PATH_FIELDS = ["Image", "ParentImage", "TargetFilename", "ImageLoaded", "C
 
 const ELASTIC = ["esql", "eql", "lucene", "opensearch"] as const;
 const SQL = ["sqlite", "athena", "clickhouse"] as const;
+
+// Defender XDR advanced hunting ------------------------------------------
+
+function defenderTable(ctx: RuleContext): string {
+  return DEFENDER_TABLES[ctx.logsource.category ?? ""] ?? "DeviceEvents";
+}
+
+/**
+ * Rename the rule's fields to Defender's columns. Defender tables have no
+ * EventID (the table says what happened), so it is dropped, unless it alone
+ * makes up a selection: rsigma rejects the empty selection that would leave.
+ */
+function defenderFields(ctx: RuleContext): Record<string, unknown>[] {
+  const steps: Record<string, unknown>[] = [
+    { id: "defender_fields", type: "field_name_mapping", mapping: mapRuleFields(ctx, DEFENDER_FIELDS), ...scope(ctx) },
+  ];
+  if (ctx.fields.includes("EventID") && !ctx.standalone.includes("EventID")) {
+    steps.push({
+      id: "defender_no_event_id",
+      type: "drop_detection_item",
+      field_name_conditions: [{ type: "include_fields", fields: ["EventID"] }],
+      ...scope(ctx),
+    });
+  }
+  return steps;
+}
+
+/** A Defender hunting query: table, time range, the rule, then `after`. */
+function defenderQuery(ctx: RuleContext, lookback: string, after: string[]): string {
+  return [defenderTable(ctx), `| where Timestamp > ago(${lookback})`, "| where {query}", ...after].join("\n");
+}
+
+/** Columns worth returning from a Defender table, the rule's own among them. */
+function defenderColumns(ctx: RuleContext, required: string[]): string {
+  const network = ctx.logsource.category === "network_connection" || ctx.logsource.category === "dns_query";
+  const context = network ? ["RemoteIP", "RemotePort", "RemoteUrl"] : ["AccountName", "InitiatingProcessFileName"];
+  return [...new Set([...required, "DeviceName", ...context, ...ruleFields(ctx, 4, DEFENDER_FIELDS)])].join(", ");
+}
 
 // ── catalogue ────────────────────────────────────────────────────────────
 
@@ -450,6 +489,50 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
       ],
     }),
   },
+  {
+    id: "splunk-timechart",
+    title: "Timechart by host",
+    description: "Chart matches per hour with | timechart count by host",
+    siems: ["splunk"],
+    build: (ctx) => ({
+      name: "Splunk timechart",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "splunk_timechart",
+          type: "simple_template",
+          template: ["{query}", "| timechart span=1h count by host limit=10 useother=true"].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "splunk-rare",
+    title: "Rare values (stacking)",
+    description: "Count hosts per value and keep the rare ones, rarest first",
+    siems: ["splunk"],
+    build: (ctx) => {
+      const field = ruleFields(ctx, 1)[0];
+      return {
+        name: "Splunk rare values",
+        priority: 100,
+        postprocessing: [
+          {
+            id: "splunk_rare",
+            type: "simple_template",
+            template: [
+              "{query}",
+              `| stats count dc(host) as hosts values(host) as host_list by ${field}`,
+              "| where hosts <= 3",
+              "| sort 0 hosts count",
+            ].join("\n"),
+            ...scope(ctx),
+          },
+        ],
+      };
+    },
+  },
 
   // Elastic ---------------------------------------------------------------
   {
@@ -551,6 +634,54 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     }),
   },
   {
+    id: "esql-bucket",
+    title: "Count per hour (BUCKET)",
+    description: "STATS COUNT(*) BY BUCKET(@timestamp, 1 hour), host.name",
+    siems: ["esql"],
+    build: (ctx) => ({
+      name: "ES|QL count per hour",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "esql_bucket",
+          type: "simple_template",
+          template: [
+            "{query}",
+            "| STATS events = COUNT(*) BY hour = BUCKET(@timestamp, 1 hour), host.name",
+            "| SORT hour DESC, events DESC",
+          ].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "esql-rare",
+    title: "Rare values (stacking)",
+    description: "Count distinct hosts per value and keep the rare ones",
+    siems: ["esql"],
+    build: (ctx) => {
+      const field = ruleFields(ctx, 1)[0];
+      return {
+        name: "ES|QL rare values",
+        priority: 100,
+        postprocessing: [
+          {
+            id: "esql_rare",
+            type: "simple_template",
+            template: [
+              "{query}",
+              `| STATS hosts = COUNT_DISTINCT(host.name), events = COUNT(*) BY ${field}`,
+              "| WHERE hosts <= 3",
+              "| SORT hosts ASC, events ASC",
+            ].join("\n"),
+            ...scope(ctx),
+          },
+        ],
+      };
+    },
+  },
+  {
     id: "lucene-keyword",
     title: "Keyword sub-fields",
     description: "Suffix fields with .keyword for exact, case-sensitive matches",
@@ -615,6 +746,63 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
       ],
     }),
   },
+  {
+    id: "loki-rate",
+    title: "Rate by host",
+    description: "Events per second, summed by host: sum by (host) (rate(…[5m]))",
+    siems: ["loki"],
+    build: (ctx) => ({
+      name: "Loki rate by host",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "loki_rate",
+          type: "simple_template",
+          template: "sum by (host) (rate({query} [5m]))",
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "loki-topk",
+    title: "Top 10 hosts",
+    description: "topk(10, …) of the hosts with the most matches in the last hour",
+    siems: ["loki"],
+    build: (ctx) => ({
+      name: "Loki top hosts",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "loki_topk",
+          type: "simple_template",
+          template: "topk(10, sum by (host) (count_over_time({query} [1h])))",
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "loki-line-format",
+    title: "Line format",
+    description: "Show matches as one readable line with | line_format",
+    siems: ["loki"],
+    build: (ctx) => ({
+      name: "Loki line format",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "loki_line_format",
+          type: "simple_template",
+          // Quadrupled braces: Python's format() halves them, leaving LogQL's {{.field}}.
+          template: `{query} | line_format "{{{{.host}}}} ${ruleFields(ctx, 2)
+            .map((f) => `${f}={{{{.${f}}}}}`)
+            .join(" ")}"`,
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
 
   // SQL -------------------------------------------------------------------
   {
@@ -662,8 +850,73 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
       ],
     }),
   },
+  {
+    id: "sql-group-by",
+    title: "GROUP BY count",
+    description: "Count matches per value with GROUP BY, most frequent first",
+    siems: SQL,
+    build: (ctx) => {
+      const field = ruleFields(ctx, 1)[0];
+      return {
+        name: "GROUP BY count",
+        priority: 100,
+        postprocessing: [
+          {
+            id: "group_by_count",
+            type: "replace",
+            pattern: "^SELECT \\*",
+            replacement: `SELECT ${field}, COUNT(*) AS events`,
+            ...scope(ctx),
+          },
+          { id: "group_by", type: "embed", prefix: "", suffix: ` GROUP BY ${field} ORDER BY events DESC`, ...scope(ctx) },
+        ],
+      };
+    },
+  },
 
   // Kusto -----------------------------------------------------------------
+  {
+    id: "kusto-hunting",
+    title: "Advanced hunting query",
+    description: "Defender table, last 7 days, Defender columns and | project, ready for the portal",
+    siems: ["kusto"],
+    build: (ctx) => ({
+      name: "Defender advanced hunting query",
+      priority: 100,
+      transformations: defenderFields(ctx),
+      postprocessing: [
+        {
+          id: "defender_hunting",
+          type: "simple_template",
+          template: defenderQuery(ctx, "7d", [
+            `| project ${defenderColumns(ctx, ["Timestamp"])}`,
+            "| order by Timestamp desc",
+          ]),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "kusto-custom-detection",
+    title: "Custom detection rule",
+    description: "Returns Timestamp, DeviceId and ReportId, which Defender custom detections require",
+    siems: ["kusto"],
+    build: (ctx) => ({
+      name: "Defender custom detection rule",
+      priority: 100,
+      transformations: defenderFields(ctx),
+      postprocessing: [
+        {
+          id: "defender_custom_detection",
+          type: "simple_template",
+          // Run hourly: look back a little further than the frequency
+          template: defenderQuery(ctx, "1h", [`| project ${defenderColumns(ctx, ["Timestamp", "DeviceId", "ReportId"])}`]),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
   {
     id: "kusto-defender",
     title: "Defender XDR table & fields",
@@ -717,14 +970,120 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     build: (ctx) => ({
       name: "KQL summarize",
       priority: 100,
+      transformations: defenderFields(ctx),
       postprocessing: [
         {
           id: "kql_summarize",
           type: "simple_template",
-          template: [
-            "{query}",
+          template: defenderQuery(ctx, "7d", [
             "| summarize Events = count(), FirstSeen = min(Timestamp), LastSeen = max(Timestamp) by DeviceName",
             "| order by Events desc",
+          ]),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "kusto-device-info",
+    title: "Enrich with DeviceInfo",
+    description: "Join the device's OS, group and exposure from DeviceInfo",
+    siems: ["kusto"],
+    build: (ctx) => ({
+      name: "Defender DeviceInfo enrichment",
+      priority: 100,
+      transformations: defenderFields(ctx),
+      postprocessing: [
+        {
+          id: "defender_device_info",
+          type: "simple_template",
+          template: defenderQuery(ctx, "7d", [
+            "| join kind=leftouter (",
+            "    DeviceInfo",
+            "    | summarize arg_max(Timestamp, OSPlatform, MachineGroup, ExposureLevel, PublicIP) by DeviceId",
+            "    | project-away Timestamp",
+            ") on DeviceId",
+            "| project-away DeviceId1",
+          ]),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "kusto-bin",
+    title: "Count per hour (bin)",
+    description: "summarize count() by bin(Timestamp, 1h) and chart it",
+    siems: ["kusto"],
+    build: (ctx) => ({
+      name: "KQL count per hour",
+      priority: 100,
+      transformations: defenderFields(ctx),
+      postprocessing: [
+        {
+          id: "kql_bin",
+          type: "simple_template",
+          template: defenderQuery(ctx, "7d", [
+            "| summarize Events = count() by bin(Timestamp, 1h), DeviceName",
+            "| render timechart",
+          ]),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "kusto-stacking",
+    title: "Rare process stacking",
+    description: "Group by parent and process, count devices and keep the rare pairs",
+    siems: ["kusto"],
+    build: (ctx) => {
+      const value = ruleFields(ctx, 1, DEFENDER_FIELDS)[0];
+      return {
+        name: "KQL rare process stacking",
+        priority: 100,
+        transformations: defenderFields(ctx),
+        postprocessing: [
+          {
+            id: "kql_stacking",
+            type: "simple_template",
+            template: defenderQuery(ctx, "30d", [
+              `| summarize Events = count(), Devices = dcount(DeviceName), Examples = make_set(${value}, 5) by InitiatingProcessFileName, FileName`,
+              "| where Devices <= 3",
+              "| order by Devices asc, Events asc",
+            ]),
+            ...scope(ctx),
+          },
+        ],
+      };
+    },
+  },
+  {
+    id: "kusto-sentinel-security-event",
+    title: "Sentinel SecurityEvent",
+    description: "Windows Security events in Sentinel: SecurityEvent, TimeGenerated and its columns",
+    siems: ["kusto"],
+    build: (ctx) => ({
+      name: "Sentinel SecurityEvent",
+      priority: 100,
+      transformations: [
+        {
+          id: "security_event_fields",
+          type: "field_name_mapping",
+          mapping: mapRuleFields(ctx, SENTINEL_SECURITY_EVENT_FIELDS),
+          ...scope(ctx),
+        },
+      ],
+      postprocessing: [
+        {
+          id: "security_event_table",
+          type: "simple_template",
+          template: [
+            "SecurityEvent",
+            "| where TimeGenerated > ago(1d)",
+            ...(ctx.logsource.category === "process_creation" ? ["| where EventID == 4688"] : []),
+            "| where {query}",
+            "| project TimeGenerated, Computer, SubjectUserName, NewProcessName, CommandLine, ParentProcessName",
           ].join("\n"),
           ...scope(ctx),
         },
@@ -769,6 +1128,42 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
           type: "simple_template",
           // Braces are doubled: the template is a Python format string.
           template: `_stream:{{job="${tableName(ctx)}"}} {query} | stats by (host) count() hits`,
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "logscale-timechart",
+    title: "timeChart per hour",
+    description: "Chart matches per host with timeChart(span=1h)",
+    siems: ["log_scale"],
+    build: (ctx) => ({
+      name: "LogScale timeChart",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "logscale_timechart",
+          type: "simple_template",
+          template: ["{query}", "| timeChart(ComputerName, span=1h, function=count(), limit=10)"].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "victorialogs-top",
+    title: "Last hour, top hosts",
+    description: "_time:1h, then the 10 hosts with the most hits",
+    siems: ["victoria_logs"],
+    build: (ctx) => ({
+      name: "VictoriaLogs top hosts",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "victorialogs_top",
+          type: "simple_template",
+          template: "_time:1h {query} | stats by (host) count() hits | sort by (hits desc) | limit 10",
           ...scope(ctx),
         },
       ],

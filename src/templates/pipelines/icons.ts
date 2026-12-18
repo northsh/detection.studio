@@ -1,6 +1,16 @@
 import type { Component } from "vue";
 import {
   Activity,
+  AlignLeft,
+  ChartLine,
+  ChartNoAxesColumnIncreasing,
+  Crosshair,
+  Gauge,
+  Layers,
+  Link,
+  Radar,
+  ShieldAlert,
+  Trophy,
   ArrowRightLeft,
   Ban,
   Braces,
@@ -44,26 +54,42 @@ export const PIPELINE_EXAMPLE_ICONS: Record<string, Component> = {
   "splunk-eval-table": Table2,
   "splunk-lookup": ShieldCheck,
   "splunk-index-time": Clock,
+  "splunk-timechart": ChartLine,
+  "splunk-rare": Layers,
   // Elastic
   "elastic-index": Database,
   "elastic-ecs": Shapes,
   "esql-stats": ChartColumn,
   "esql-keep": Columns3,
   "esql-relative-time": CalendarClock,
+  "esql-bucket": ChartNoAxesColumnIncreasing,
+  "esql-rare": Layers,
   "lucene-keyword": KeyRound,
   // Loki
   "loki-stream": Waves,
   "loki-metric": Activity,
+  "loki-rate": Gauge,
+  "loki-topk": Trophy,
+  "loki-line-format": AlignLeft,
   // SQL
   "sql-table": TableProperties,
   "sql-columns": Columns3,
+  "sql-group-by": Group,
   // Kusto
   "kusto-defender": Shapes,
   "kusto-custom-log": ScrollText,
   "kusto-summarize": ChartColumn,
+  "kusto-hunting": Radar,
+  "kusto-custom-detection": ShieldAlert,
+  "kusto-device-info": Link,
+  "kusto-bin": ChartLine,
+  "kusto-stacking": Layers,
+  "kusto-sentinel-security-event": Crosshair,
   // Others
   "logscale-groupby": Group,
   "victorialogs-stream": Filter,
+  "logscale-timechart": ChartLine,
+  "victorialogs-top": Trophy,
 };
 
 export const pipelineExampleIcon = (id: string): Component => PIPELINE_EXAMPLE_ICONS[id] ?? Workflow;

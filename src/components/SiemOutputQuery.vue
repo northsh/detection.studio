@@ -6,7 +6,7 @@ import {useHead} from "@unhead/vue";
 import PrismEditor from "./PrismEditor.vue";
 import {ScrollArea} from "@/components/ui/scroll-area";
 import BackendOutputControls from "./BackendOutputControls.vue";
-import FieldExcludePopover from "./FieldExcludePopover.vue";
+import FieldActionsMenu from "./FieldActionsMenu.vue";
 import type {PrismEditor as PrismEditorInstance} from "prism-code-editor";
 import {FIELD_TOKEN, markFieldTokens, outputNames} from "@/lib/outputFields";
 
@@ -138,23 +138,23 @@ function onMouseLeave() {
     hovered.value = null;
 }
 
-const excludeOpen = ref(false);
-const excludeField = ref("");
-const excludeAnchor = ref<{ left: number; top: number; width: number; height: number } | null>(null);
+const actionsOpen = ref(false);
+const actionsField = ref("");
+const actionsAnchor = ref<{ left: number; top: number; width: number; height: number } | null>(null);
 const panelRef = ref<HTMLElement | null>(null);
 function onOutputClick(event: MouseEvent) {
     const el = fieldAt(event);
     if (!el) return;
-    excludeField.value = el.textContent ?? "";
+    actionsField.value = el.textContent ?? "";
     const r = el.getBoundingClientRect();
     const panel = panelRef.value?.getBoundingClientRect();
-    excludeAnchor.value = {
+    actionsAnchor.value = {
         left: r.left - (panel?.left ?? 0),
         top: r.top - (panel?.top ?? 0),
         width: r.width,
         height: r.height,
     };
-    excludeOpen.value = true;
+    actionsOpen.value = true;
 }
 
 const siem_title = computed(() => {
@@ -398,7 +398,7 @@ const showRawError = ref(false);
       </ScrollArea>
     </div>
 
-    <FieldExcludePopover v-model:open="excludeOpen" :output="excludeField" :anchor="excludeAnchor" />
+    <FieldActionsMenu v-model:open="actionsOpen" :output="actionsField" :anchor="actionsAnchor" />
     <PrismEditor
       id="siem-query-editor"
       @ready="onEditorReady"
@@ -415,7 +415,7 @@ const showRawError = ref(false);
 </template>
 
 <style>
-/* Rule fields in the output can be clicked to exclude values */
+/* Rule fields in the output can be clicked for quick actions */
 #siem-query-editor .token.ds-field {
     text-decoration: underline dotted;
     text-underline-offset: 3px;

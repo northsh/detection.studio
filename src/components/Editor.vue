@@ -8,7 +8,8 @@ import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 import FileList from "./FileList.vue";
 import PipelineProblems from "./PipelineProblems.vue";
 import {ScrollArea, ScrollBar} from "@/components/ui/scroll-area";
-import {computed, type ComputedRef, ref} from "vue";
+import {computed, type ComputedRef, nextTick, ref, watch} from "vue";
+import {revealRequest} from "@/lib/reveal";
 import {useWorkspaceStore} from "@/stores/WorkspaceStore";
 import {breakpointsTailwind, useBreakpoints, useElementSize, useWindowSize} from '@vueuse/core'
 import {useAppColorMode} from "@/composables/useAppColorMode";
@@ -42,11 +43,25 @@ const autoSaveId = computed(() => isDesktop.value ? 'editor-desktop' : 'editor-m
 
 const { isDark } = useAppColorMode();
 // Editor instances by file, so problems can move the cursor
-const editors = new Map<string, { goToLine: (line: number) => void }>();
+type EditorHandle = { goToLine: (line: number) => void; selectValue: (key: string) => boolean };
+const editors = new Map<string, EditorHandle>();
 function bindEditor(fileId: string, el: unknown) {
-    if (el) editors.set(fileId, el as { goToLine: (line: number) => void });
+    if (el) editors.set(fileId, el as EditorHandle);
     else editors.delete(fileId);
 }
+
+// Quick actions open a file and select the value to change
+watch(revealRequest, async (request) => {
+    if (!request) return;
+    revealRequest.value = null;
+    fs.value.openFile(request.fileId);
+    // The tab's editor mounts and takes the new content over a few frames
+    for (let i = 0; i < 20; i++) {
+        await nextTick();
+        await new Promise((r) => requestAnimationFrame(r));
+        if (editors.get(request.fileId)?.selectValue(request.key)) return;
+    }
+});
 
 const editorBg = computed(() => isDark.value ? '#0D1116' : '#f6f8fa');
 </script>
