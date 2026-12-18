@@ -83,6 +83,8 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 Keep this list current. Remove items only when they are shipped.
 
+0. **Combine pages into fewer, longer, cohesive pages** with shorter sections and a narrative that carries the reader through (user request). Target structure, 38 → about 22 pages: first-rule+testing; why+why/ai; pipelines+filters+scope; sources+sources/aws; method+robustness; deeper encoded+obfuscation; deeper renamed+masquerading; packs+packs/sources+packs/community; splunk+windows+late-events; elastic+agent+elastalert; defender+hunting; sentinel+sentinel/tuning. Old URLs redirect to the new page and anchor.
+0b. **Testing in CI, SIEM-specific** (user request): a second job that loads the test events into the real engine (Elasticsearch, Loki, SQLite, Splunk if practical) and runs the converted queries, because `sigma match` cannot see field names, case sensitivity or backend quirks.
 1. **Less prose, more designed for use.** The docs hold about 60,000 words of prose. Cut the generic pages (method, packs, testing, pipelines, deeper, why) by about half:
    - Open each page with a short "Do this" block: the answer, the command and the rule.
    - Follow with the live example, then only the explanation needed to apply it.
