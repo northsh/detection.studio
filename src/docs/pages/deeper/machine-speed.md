@@ -177,7 +177,7 @@ Three effects push the counts around:
 | Scripts a human runs produce bursts at machine speed | Exclude known admin scripts by parent in the filter file |
 | Fixed buckets split a burst that crosses a boundary | Use a window about twice the burst length, as on [Password spraying](/docs/deeper/spraying) |
 
-A fixed threshold is a coarse tempo model. For a per-user baseline that scores how far each session sits from normal, see [Anomaly scoring](/docs/deeper/anomaly-scoring).
+A fixed threshold is a coarse tempo model. For a per-user baseline that scores how far each session sits from normal, see [Anomaly scoring](/docs/method/anomaly-scoring).
 
 > [!FIELD] Elastic, 2026
 > Elastic Security Labs traced an AI-assisted AWS intrusion to a CyberStrikeAI server and described agentic frameworks as keeping the usual tools while replacing the operator's thinking time with a planning loop. Within a burst, the loop issues steps seconds apart. The tools look like any red team's, so the tempo is the stable signal.

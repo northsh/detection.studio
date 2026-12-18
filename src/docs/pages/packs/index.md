@@ -11,7 +11,7 @@ The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000
 > 1. Download `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest), or pin the repository at a release tag.
 > 2. Drop the rules whose log source you do not collect.
 > 3. Convert with a status gate: `sigma convert -t splunk -p splunk_windows -p pipelines/production-gate.yml -s rules/`
-> 4. Tune with [filter files](/docs/pipelines#filters-for-exclusions) that name upstream rules by `id`. Never edit an upstream rule.
+> 4. Tune with [filter files](/docs/pipelines/filters) that name upstream rules by `id`. Never edit an upstream rule.
 > 5. Before adopting any other rule, search SigmaHQ for the same behaviour.
 
 ## What SigmaHQ ships
@@ -129,7 +129,7 @@ Three changes move your alert volume. Rules moved to `deprecated/` vanish from t
 
 ## Tune without editing
 
-Editing an upstream rule means merging every future release into your copy by hand, and most teams then stop upgrading. Keep upstream rules byte-for-byte identical and put exceptions in [Sigma filters](/docs/pipelines#filters-for-exclusions) that name rules by `id`.
+Editing an upstream rule means merging every future release into your copy by hand, and most teams then stop upgrading. Keep upstream rules byte-for-byte identical and put exceptions in [Sigma filters](/docs/pipelines/filters) that name rules by `id`.
 
 Below is SigmaHQ's `medium` PsExec rule, trimmed for space. A patch tool runs PsExec nightly as `svc_patch` from two servers. The filter was written when only `PATCH01` existed, and `PATCH02` arrived last month.
 
@@ -372,7 +372,7 @@ level: high
 ]
 ```
 
-Sigma values are case-insensitive, so `\winword.exe` matches `WINWORD.EXE`. The ES|QL output compares with case, as the [Elastic page](/docs/elastic) explains, so mixed-case paths need `TO_LOWER` there. The rule is still a narrow copy of SigmaHQ's [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), which also lists `msdt.exe`, the child Follina used. Adopt the maintained rule.
+Sigma values are case-insensitive, so `\winword.exe` matches `WINWORD.EXE`, and the ES|QL output keeps that by wrapping the field in `to_lower`. The rule is still a narrow copy of SigmaHQ's [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), which also lists `msdt.exe`, the child Follina used. Adopt the maintained rule.
 
 ## A rule that matches too much
 

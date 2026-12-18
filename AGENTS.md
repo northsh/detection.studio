@@ -21,6 +21,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - The target registry is `packages/pysigma-node/src/targets.ts`, with exact `requirement`s and a `stack` per target.
   - App names and icons are in `src/types/SIEMs.ts`.
   - After changing the package, run `bun run build:lib`.
+- **Elasticsearch backend 2.3.0:** ES|QL output wraps fields in `to_lower` and lowers values (regexes stay case-sensitive without `|i`). Lucene still compares `keyword` fields exactly; EQL ignores case.
 - **Evaluator:** rsigma WASM (`rsigma-wasm/`).
   - It does not evaluate correlation thresholds.
   - It ignores `scope` and `rule_attribute`; the docs work around this with a `resolveRuleAttributes` shim.
@@ -52,7 +53,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 - **Audience:** staff and senior detection engineers protecting their organisation. They are smart and short of time: respect it, always. No duplication across pages, no explaining what they already know.
 - **Scope:** detection engineers who want to understand their query languages, quirks, tips and tricks. The docs are not a manual for the app; they use the app's live conversion as a teaching tool.
-- **Pages:** markdown in `src/docs/pages/**`, routed at `/docs/<path>`. Fewer, longer pages with short sections and one narrative each (the user's request); 22 pages after the merge. Merged-away paths live in `REDIRECTS` in `src/docs/nav.ts`, which `main.ts` turns into redirect routes: add an entry whenever a page is merged or moved. Nav order, groups, accents and icons are in `src/docs/nav.ts`; icon keys are in `src/docs/icons.ts`.
+- **Pages:** markdown in `src/docs/pages/**`, routed at `/docs/<path>`. Pages have short sections and one narrative each. Digging deeper is one technique per page (the user's request). Nav (user's order): Prologue, Getting started, Basics (pipelines and filters as separate pages), Methodology (architectural: Pyramid of Pain, scoring, baselines, weak signals, anomaly scoring), Running detections, then a "Digging deeper" section of actionable techniques, one per page, in third-level groups (Command lines, Processes, Credentials, Cloud and network, Agent-driven intrusions), then the SIEM guides. Merged-away paths live in `REDIRECTS` in `src/docs/nav.ts`, which `main.ts` turns into redirect routes: add an entry whenever a page is merged or moved. Nav order, groups, accents and icons are in `src/docs/nav.ts`; icon keys are in `src/docs/icons.ts`.
 - **Frontmatter:** `icon`, `title` and `description` (no `": "` inside it), plus optional `badges`.
 - **Markdown extensions** (`src/docs/markdown.ts`):
   - ` ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="5-9" ` gives an editable rule converted live. `target@pipeline` picks a built-in pipeline.
@@ -92,20 +93,14 @@ Keep this list current. Remove items only when they are shipped.
    - Elastic `siem_rule_ndjson` import
    - Sentinel and Defender custom detections
    - Cloudflare Terraform
-3. **Sidebar restructure (requested 2026-12-18):**
-   - Home page title "Detection engineering, by example" becomes the Prologue.
-   - Order: Prologue, Getting started, Basics (pipelines and filters as separate pages, so the concepts and why to keep them stand alone), Methodology (Pyramid of Pain, scoring and other architectural pages), Digging deeper (actionable techniques only, one page each, grouped into third-level sets the way an engineer thinks: base64 offset, windash, renamed binaries, and the PR #126 pages), then the SIEM guides.
-   - Compact the Sigma and AI material (why page "When a model writes it").
-   - Upgrade the site's pysigma-backend-elasticsearch to 2.3.0 (approved) and rewrite the pages that teach ES|QL case sensitivity.
-4. **Unverified facts on the PR #126 Digging deeper pages** (vendor hosts were blocked; verify from the originals):
+3. **Unverified facts on the PR #126 Digging deeper pages** (vendor hosts were blocked; verify from the originals):
    - Sysdig "AI agent at the wheel" (May 2026): marimo CVE-2026-39987, eight SSH sessions, 12 calls across 11 IPs in 22 seconds, the langflow-style schema (machine-speed, lineage, identity-grouping, hallucinations, weak-signals).
    - Elastic Security Labs "36 hours, no isolation" and the CyberStrikeAI figures (agent-banners, identity-grouping).
    - `kibana.alert.rule.name` as the Elastic rule-name field (weak-signals); session field names for Sysmon for Linux, auditd and Elastic Defend (machine-speed).
    - The eland Platinum requirement (anomaly-scoring); the GCP `service-accounts/default/token` path (metadata-credentials).
    - Later batch for the same group: Kerberoasting, DCSync, LSASS access masks, DNS tunnelling, log tampering.
-5. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
-6. **Pending follow-ups:**
-   - Re-check the third live block on deeper/obfuscation, which showed "-" once.
+4. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
+5. **Pending follow-ups:**
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
    - Sort page pipelines by priority in `LiveDetection` and the converter.

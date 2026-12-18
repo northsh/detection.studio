@@ -242,7 +242,7 @@ Add the PDQ runner as a second `ParentImage` value. Every rule in the `rules:` l
 +      - 'C:\Windows\AdminArsenal\PDQDeployRunner\service-1\PDQDeployRunner-1.exe'
 ```
 
-Keep filters in a folder next to the rules and convert with `sigma convert -t splunk --filter filters/ rules/`. [Filters](/docs/pipelines#filters-for-exclusions) covers how they match rules and when to use a pipeline instead.
+Keep filters in a folder next to the rules and convert with `sigma convert -t splunk --filter filters/ rules/`. [Filters](/docs/pipelines/filters) covers how they match rules and when to use a pipeline instead.
 
 ## Why rules don't fire
 

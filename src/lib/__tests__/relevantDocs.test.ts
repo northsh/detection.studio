@@ -36,7 +36,7 @@ describe("relevantDocs", () => {
   });
 
   it.each<[string, StudioContext, string]>([
-    ["filters", { hasFilters: true }, "pipelines"],
+    ["filters", { hasFilters: true }, "pipelines/filters"],
     ["pipelines", { hasPipelines: true }, "pipelines"],
   ])("suggests the page on %s in the workspace", (_, ctx, path) => {
     expect(relevantDocs(ctx, ALL)).toContain(path);

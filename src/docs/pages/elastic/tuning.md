@@ -54,15 +54,15 @@ detection:
 ]
 ```
 
-Both events pass here, because the test engine follows Sigma's rules, and Sigma says both should match. Now look at the converted queries. The ES|QL output uses `ends_with()` and `like` on the raw fields, so in Elasticsearch it would miss the uppercase event. The Lucene output has the same problem on `keyword` fields. The EQL output is the only one that keeps Sigma's promise, because EQL's `:` operator and `like~` ignore case.
+Both events pass here, because the test engine follows Sigma's rules, and Sigma says both should match. Now look at the converted queries. The ES|QL output wraps each field in `to_lower()` and lowers the value, so it matches the uppercase event. The EQL output keeps the promise with its `:` operator and `like~`. The Lucene output compares `keyword` fields byte for byte, so in Elasticsearch it would miss the uppercase event.
 
-The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/pipelines), which moves `process.executable` and the parent fields to their `.caseless` subfields. In Elastic Defend data these are `keyword` fields with a `lowercase` normalizer. Elasticsearch [applies the normalizer](https://github.com/elastic/elasticsearch/blob/main/docs/reference/elasticsearch/mapping-reference/normalizer.md) to the search term in query parsers and term-level queries, so Lucene and KQL searches on `.caseless` ignore case. The documentation makes no such promise for ES|QL, so when you edit an ES|QL query by hand, write the value in lowercase or wrap the field in `to_lower()`.
+The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/pipelines), which moves `process.executable` and the parent fields to their `.caseless` subfields. In Elastic Defend data these are `keyword` fields with a `lowercase` normalizer. Elasticsearch [applies the normalizer](https://github.com/elastic/elasticsearch/blob/main/docs/reference/elasticsearch/mapping-reference/normalizer.md) to the search term in query parsers and term-level queries, so Lucene and KQL searches on `.caseless` ignore case. Use it for Lucene and KQL rules. The documentation makes no such promise for ES|QL, which is why the backend lowers both sides there instead.
 
 > [!WARNING] `.caseless` stops at 1,024 characters
 > In the [Elastic Defend mapping](https://github.com/elastic/endpoint-package/blob/main/package/endpoint/data_stream/process/fields/fields.yml), `process.command_line.caseless` has `ignore_above: 1024`. A longer command line is stored in the main field but not in `.caseless`, so a query on `.caseless` never sees it. Encoded PowerShell often runs past that length, so test long command lines against the main field before you rely on the subfield.
 
 > [!FIELD] SigmaHQ, 2026
-> [pySigma-backend-elasticsearch 2.3.0](https://pypi.org/project/pysigma-backend-elasticsearch/2.3.0/), released on 17 December 2026, makes ES|QL output case-insensitive by wrapping each field in `to_lower()` and lowering the value. The output on this page comes from 2.2.1, which this site runs, so if your queries look different after an upgrade, that change is the reason.
+> [pySigma-backend-elasticsearch 2.3.0](https://pypi.org/project/pysigma-backend-elasticsearch/2.3.0/), released on 17 December 2026, made ES|QL output case-insensitive. Rules converted with 2.2.1 or earlier still compare raw fields, so reconvert and redeploy them. Regular expressions (`re`) stay case-sensitive, as Sigma specifies, unless the rule adds `|i`.
 
 ## Interval and look-back
 
@@ -97,7 +97,7 @@ The cap matters most when something goes wrong at scale. A rule that fires on th
 
 ## Exceptions or Sigma filters
 
-Elastic and Sigma each have their own way to exclude known-good activity. Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) are stored in Kibana and attached to a rule or to a shared exception list. Sigma [filters](/docs/pipelines#filters-for-exclusions) are files in your repository that are merged into the query at conversion time. Both stop the alert from being created, and they differ in where the exclusion lives and how it matches.
+Elastic and Sigma each have their own way to exclude known-good activity. Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) are stored in Kibana and attached to a rule or to a shared exception list. Sigma [filters](/docs/pipelines/filters) are files in your repository that are merged into the query at conversion time. Both stop the alert from being created, and they differ in where the exclusion lives and how it matches.
 
 | | Elastic exception | Sigma filter |
 |---|---|---|
@@ -188,7 +188,7 @@ filter:
   condition: not selection
 ```
 
-All three events now behave as expected. Compare the `NOT` clause across the three outputs, too. In the ES|QL and Lucene versions the parent path is compared with case, so a deployment tool that reports `C:\PROGRAM FILES\...` would slip out of the exclusion and alert. In Elastic Defend data, the `ecs_windows_elastic_defend` pipeline moves that comparison to `process.parent.executable.caseless`.
+All three events now behave as expected. Compare the `NOT` clause across the three outputs, too. In the Lucene version the parent path is compared with case, so a deployment tool that reports `C:\PROGRAM FILES\...` would slip out of the exclusion and alert. In Elastic Defend data, the `ecs_windows_elastic_defend` pipeline moves that comparison to `process.parent.executable.caseless`.
 
 ## Alert suppression
 

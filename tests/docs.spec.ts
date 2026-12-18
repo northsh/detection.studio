@@ -37,8 +37,8 @@ test.describe("Docs", () => {
     });
 
     test("adding a rule id to a filter applies its exclusion", async ({ page }) => {
-        await page.goto("/docs/pipelines");
-        const live = page.locator("[data-test-id=live-detection]").nth(4);
+        await page.goto("/docs/pipelines/filters");
+        const live = page.locator("[data-test-id=live-detection]").nth(1);
         await live.scrollIntoViewIfNeeded();
         await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("1/2", { timeout: 120000 });
 
@@ -57,7 +57,7 @@ test.describe("Docs", () => {
 
     test("a scoped example shows each target's pipeline and tests the scope", async ({ page }) => {
         await page.goto("/docs/pipelines");
-        const live = page.locator("[data-test-id=live-detection]").nth(5);
+        const live = page.locator("[data-test-id=live-detection]").nth(3);
         await live.scrollIntoViewIfNeeded();
         await expect(live.locator("[data-test-id=live-output]")).toContainText('host="DC*"', { timeout: 120000 });
         await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("3/3", { timeout: 60000 });

@@ -141,7 +141,7 @@ With RBA in place, throttle the risk incident rule rather than every risk rule. 
 
 ## Lookups or Sigma filters
 
-Every exclusion needs a home, and Splunk offers two. A lookup is a CSV or KV store table that a search consults at run time. A [Sigma filter](/docs/pipelines#filters-for-exclusions) is a YAML file that the converter merges into the query. Both work, and teams argue about them because they suit different kinds of facts.
+Every exclusion needs a home, and Splunk offers two. A lookup is a CSV or KV store table that a search consults at run time. A [Sigma filter](/docs/pipelines/filters) is a YAML file that the converter merges into the query. Both work, and teams argue about them because they suit different kinds of facts.
 
 Use lookups for facts about your environment that change often and that someone else owns. The list of vulnerability scanners, the jump hosts, and the VIP users all qualify. The asset team updates them without touching detection code, and every rule that consults the lookup gets the change at once. ESCU builds this in: every detection ends in a filter macro whose shipped definition is `search *`, and you put your lookup there.
 
@@ -278,4 +278,4 @@ When you convert a Sigma rule for Splunk, look up the ESCU equivalent for the sa
 - [ESCU: summariesonly_config macro](https://github.com/splunk/security_content/blob/develop/macros/summariesonly_config.yml)
 - [splunk/attack_data](https://github.com/splunk/attack_data)
 - [SigmaHQ threat hunting rules](https://github.com/SigmaHQ/sigma/tree/master/rules-threat-hunting)
-- [Sigma filters](/docs/pipelines#filters-for-exclusions)
+- [Sigma filters](/docs/pipelines/filters)

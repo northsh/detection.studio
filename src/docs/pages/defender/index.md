@@ -231,7 +231,7 @@ Paste the converted query into Advanced Hunting with `| summarize count() by Dev
 
 ### Tune
 
-Add exclusions to the Sigma rule as [filters](/docs/pipelines#filters-for-exclusions), not to the KQL, so they survive conversion to other platforms.
+Add exclusions to the Sigma rule as [filters](/docs/pipelines/filters), not to the KQL, so they survive conversion to other platforms.
 
 ### Promote
 

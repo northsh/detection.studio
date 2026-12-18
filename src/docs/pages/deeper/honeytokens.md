@@ -38,7 +38,7 @@ level: high
 ]
 ```
 
-The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to `service.name`. ES|QL compares strings case-sensitively, so write the name exactly as it is stored in Active Directory.
+The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to `service.name`.
 
 ## Why decoys work
 
@@ -107,7 +107,7 @@ What would I do? Keep the RC4 rule at `informational` as hunting input and as a 
 | `description` | Something plausible, such as `SQL reporting, do not disable` | Real admins leave passwords there, so attackers read it closely |
 | Audit | Kerberos Service Ticket Operations and Authentication Service, success and failure, on every DC | Without the audit policy the rule never fires |
 
-Keep the decoy's name out of every allowlist, filter file and dashboard an attacker could read from a compromised share. Then request a ticket for it yourself once a quarter from a test host and confirm the alert arrives, as on the [testing page](/docs/testing).
+Keep the decoy's name out of every allowlist, filter file and dashboard an attacker could read from a compromised share. Then request a ticket for it yourself once a quarter from a test host and confirm the alert arrives, as on the [testing page](/docs/first-rule#prove-it-with-events).
 
 > [!NOTE] Built-in support
 > Microsoft Defender for Identity has a [Honeytoken entity tag](https://github.com/MicrosoftDocs/ATADocs/blob/main/ATPDocs/entity-tags.md). Its documentation says any authentication associated with a tagged account triggers an alert. The Sigma rule above gives you the same alert in any SIEM that collects Security events.
@@ -144,7 +144,7 @@ level: high
 ]
 ```
 
-The second event matters most. A decoy key has no permissions, so every call fails, and a rule that only looks at successful calls would miss all of them. How each SIEM stores CloudTrail fields is on the [AWS sources page](/docs/sources/aws). If you would rather not run the infrastructure, [Thinkst Canarytokens](https://github.com/thinkst/canarytokens) issues AWS keys, documents and DNS tokens that alert for you.
+The second event matters most. A decoy key has no permissions, so every call fails, and a rule that only looks at successful calls would miss all of them. How each SIEM stores CloudTrail fields is on the [AWS sources page](/docs/sources#cloud-audit-logs). If you would rather not run the infrastructure, [Thinkst Canarytokens](https://github.com/thinkst/canarytokens) issues AWS keys, documents and DNS tokens that alert for you.
 
 ## References
 

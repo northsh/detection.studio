@@ -8,7 +8,7 @@ badges: ["IsolationForest", "ES|QL", "bulk", "lt"]
 > [!TIP] Do this
 > 1. Pull one hour of process starts with the `elasticsearch` client and group them by host, user and 5-minute window.
 > 2. Fit `IsolationForest` on command count, distinct commands and median gap, then bulk-write the scores to `anomaly-scores-*`.
-> 3. Alert on that index with the Sigma rule below, at `level: low`, and feed it into a [weak-signals correlation](/docs/deeper/weak-signals).
+> 3. Alert on that index with the Sigma rule below, at `level: low`, and feed it into a [weak-signals correlation](/docs/method/weak-signals).
 >
 > `python score.py https://es.example.com:9200` from cron every 5 minutes. It runs on a Basic licence.
 
@@ -140,7 +140,7 @@ level: low
 
 Before reading on, try to write the rule with `anomaly_score|lt: -0.6` and no gap condition, and see which test events it flags. The one-command session at -0.625 matches, and in production that is the shape of most false positives: rare is not the same as hostile.
 
-Point the converted query at `anomaly-scores-*` with a [pipeline](/docs/pipelines) that sets the index, then keep the rule at `level: low`. Give it a `name` and count it as one input in the [weak-signals correlation](/docs/deeper/weak-signals), next to discovery commands and new outbound destinations from the same host.
+Point the converted query at `anomaly-scores-*` with a [pipeline](/docs/pipelines) that sets the index, then keep the rule at `level: low`. Give it a `name` and count it as one input in the [weak-signals correlation](/docs/method/weak-signals), next to discovery commands and new outbound destinations from the same host.
 
 ## Limits
 

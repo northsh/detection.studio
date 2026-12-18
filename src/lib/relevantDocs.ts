@@ -32,8 +32,11 @@ const TOPICS: [RegExp, string][] = [
   [/\|\s*cidr/, "deeper/egress"],
   [/category\s*:\s*webserver/, "edge/cloudflare"],
   [/product\s*:\s*aws/, "sources"],
-  [/\|\s*windash|CommandLine/, "deeper/encoded"],
+  [/\|\s*windash/, "deeper/windash"],
+  [/\|\s*re\b/, "deeper/obfuscation"],
+  [/CommandLine/, "deeper/windash"],
   [/OriginalFileName/, "deeper/renamed"],
+  [/ParentImage/, "deeper/masquerading"],
   [/category\s*:\s*process_creation/, "deeper/renamed"],
 ];
 
@@ -47,7 +50,8 @@ export function relevantDocs(ctx: StudioContext, exists: (path: string) => boole
   // The track's first two pages lead; its others fill in at the end
   track.slice(0, 2).forEach(add);
   if (ctx.rule) for (const [re, path] of TOPICS) if (re.test(ctx.rule)) add(path);
-  if (ctx.hasFilters || ctx.hasPipelines) add("pipelines");
+  if (ctx.hasFilters) add("pipelines/filters");
+  if (ctx.hasPipelines) add("pipelines");
   track.slice(2).forEach(add);
   for (const path of ["first-rule", "ci", "method"]) add(path);
   return picks;

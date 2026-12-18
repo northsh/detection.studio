@@ -10,7 +10,7 @@ badges: ["re", "filters", "event_count", "linux"]
 > 2. Match numbered task identifiers such as `i39350_secrets` with a second `re` selection.
 > 3. Exclude your CI runner with a [filter file](/docs/pipelines/filters) on user and parent image together, then count matches per host with an `event_count` correlation.
 >
-> Treat a hit as a session marker. Pair it with the [machine-speed](/docs/deeper/machine-speed) and [weak-signals](/docs/deeper/weak-signals) rules, which survive a change of prompt.
+> Treat a hit as a session marker. Pair it with the [machine-speed](/docs/deeper/machine-speed) and [weak-signals](/docs/method/weak-signals) rules, which survive a change of prompt.
 
 An LLM agent that drives a shell has to parse what comes back. Agent frameworks solve this by wrapping each step in labels: `echo '===SQL_CTX==='`, the command, then `echo '===END==='`. Some also stamp working files with a numbered task identifier such as `i39350_secrets`. Humans rarely type either, and admin scripts rarely chain them in one command line.
 
@@ -121,7 +121,7 @@ On the [Summiting the Pyramid](/docs/method/robustness) scale, a banner is a lev
 
 It earns its place anyway, for two reasons. Operators who run an off-the-shelf agent framework rarely edit its output format, so the same banners recur across unrelated intrusions. And when a banner does match, it ties scattered alerts on many hosts into one session, which turns a pile of medium findings into one incident.
 
-My recommendation is to ship it at `medium`, never as an automatic containment trigger on its own, and to feed it into a [weak-signals](/docs/deeper/weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Tempo is expensive for an agent to give up, and the banner is cheap; together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
+My recommendation is to ship it at `medium`, never as an automatic containment trigger on its own, and to feed it into a [weak-signals](/docs/method/weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Tempo is expensive for an agent to give up, and the banner is cheap; together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
 
 ## References
 

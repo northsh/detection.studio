@@ -17,7 +17,7 @@ A baseline rule makes no claim about which tool the attacker uses. It says "this
 
 `rundll32.exe` loads a DLL export named on its command line. Started with no arguments, it does nothing useful, which is why process injection frameworks spawn it as a sacrificial process. SigmaHQ's [Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike, and Splunk ships the same idea as [Suspicious Rundll32 no Command Line Arguments](https://github.com/splunk/security_content/blob/develop/detections/endpoint/suspicious_rundll32_no_command_line_arguments.yml).
 
-Some software does start it this way, so the rule needs a baseline before it can page anyone. Hunt first. Each SIEM's tuning page shows how: [Splunk](/docs/splunk/tuning), [Sentinel](/docs/sentinel/tuning) and [Elastic](/docs/elastic/tuning). The hand-written SPL below stacks by parent and counts hosts.
+Some software does start it this way, so the rule needs a baseline before it can page anyone. Hunt first. Each SIEM's tuning page shows how: [Splunk](/docs/splunk/tuning), [Sentinel](/docs/sentinel#schedule-and-late-events) and [Elastic](/docs/elastic/tuning). The hand-written SPL below stacks by parent and counts hosts.
 
 ```spl
 index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE
@@ -130,7 +130,7 @@ filter:
   condition: not selection
 ```
 
-All four events now behave as expected. Compare the tabs: Kusto splits the account into `AccountName` and `AccountDomain`, and ES|QL compares `process.parent.executable` with `==`, so the path's case has to match what Elastic Agent records ([case sensitivity](/docs/elastic/tuning)). Check a baseline value against real events on each platform before you trust it.
+All four events now behave as expected. Compare the tabs: Kusto splits the account into `AccountName` and `AccountDomain`, and ES|QL lowers both sides of each comparison with `to_lower`. Check a baseline value against real events on each platform before you trust it.
 
 If your EDR records the parent's code signer, add it as a third field. A signer is the strongest key you can baseline on, because matching it takes a stolen certificate.
 
@@ -167,7 +167,7 @@ A stack count approves whatever is already running. If an intruder has been on t
 
 A baseline also goes stale. A new golden image, an upgraded agent in a versioned folder or a new EDR changes the paths, and the old entries then exclude nothing while the new ones alert. Rerun the hunt when the image changes or the review date passes, and diff the result against the filter in a pull request. The `author` and `date` fields say who to ask.
 
-For behaviours too common to list by hand, score first-seen values statistically instead ([anomaly scoring](/docs/deeper/anomaly-scoring)). For rare behaviours like this one, I would keep the explicit list. It is short, reviewable and fails closed.
+For behaviours too common to list by hand, score first-seen values statistically instead ([anomaly scoring](/docs/method/anomaly-scoring)). For rare behaviours like this one, I would keep the explicit list. It is short, reviewable and fails closed.
 
 ## References
 

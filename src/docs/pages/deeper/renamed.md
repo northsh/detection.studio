@@ -1,16 +1,15 @@
 ---
 icon: hunt
-title: Binaries that lie
-description: Catch renamed system tools by their PE metadata, and fake system processes by their folder and parent.
-badges: ["OriginalFileName", "startswith", "contains|all", "filters"]
+title: Renamed binaries
+description: Catch renamed system tools by the original file name compiled into them.
+badges: ["OriginalFileName", "contains|all", "filters"]
 ---
 
-A process name is the one thing an attacker controls for free. They copy `rundll32.exe` to `notepad.exe` to dodge path rules, or name their malware `svchost.exe` so that analysts skim past it. In both cases something else about the process gives the lie away: the metadata compiled into the file, the folder it runs from, or the parent that started it.
+Attackers copy `rundll32.exe` to `notepad.exe` so path rules miss it. The rename changes the path and nothing else: the version resource compiled into the file still says `RUNDLL32.EXE`.
 
 > [!TIP] Do this
 > 1. Identify built-in tools with `- Image|endswith: '\rundll32.exe'` or `- OriginalFileName: 'RUNDLL32.EXE'` as a list of alternatives.
-> 2. Check system process names against exact folders with `startswith` and exact parents, never `contains`.
-> 3. Put exclusions in a [filter file](/docs/pipelines#filters-for-exclusions) keyed on a full path in `C:\Program Files` and the parent. Never exclude a renamed Microsoft binary by hash.
+> 2. Exclude a vendor's renamed copy in a [filter file](/docs/pipelines/filters) keyed on its full path. Never exclude a renamed Microsoft binary by hash.
 
 ## What a rename keeps
 
@@ -155,175 +154,17 @@ filter:
   condition: not selection
 ```
 
-All six events pass, and the same file name in a temp folder still alerts. Sigma ignores case, so the upper-case system path is not a rename. Copy `OriginalFileName` values with the developer's casing anyway, because the [ES|QL](/docs/elastic) query uses `in (...)`, which is case-sensitive on keyword fields. An empty `OriginalFileName` never alerts here, so pair this rule with one for unsigned executables in user-writable folders.
-
-## Fake system processes
-
-Malware named `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)) gets the name right and usually the folder or parent wrong. The SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) lists what normal looks like.
-
-| Process | Expected path | Expected parent |
-| --- | --- | --- |
-| `smss.exe` | `C:\Windows\System32\` | `System` |
-| `wininit.exe` | `C:\Windows\System32\` | `smss.exe`, which then exits |
-| `services.exe` | `C:\Windows\System32\` | `wininit.exe` |
-| `lsass.exe` | `C:\Windows\System32\` | `wininit.exe` |
-| `svchost.exe` | `C:\Windows\System32\` or `C:\Windows\SysWOW64\` | `services.exe` |
-
-The rule below flags `svchost.exe` outside the system folders. Its author excluded any path containing `System32`, and one test event is an attacker who made a `System32` folder in a writable directory.
-
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-11"
-title: Svchost outside the system folders
-logsource:
-  product: windows
-  category: process_creation
-detection:
-  selection:
-    Image|endswith: '\svchost.exe'
-  filter_main_system:
-    Image|contains: '\System32\'
-  condition: selection and not filter_main_system
-level: high
-```
-```json events
-[
-  {"_expect": true, "_note": "A cmd session starts a fake svchost.exe from the Windows Temp folder", "Image": "C:\\Windows\\Temp\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe"},
-  {"_expect": true, "_note": "A user launches a fake svchost.exe from their roaming profile", "Image": "C:\\Users\\alice\\AppData\\Roaming\\svchost.exe", "ParentImage": "C:\\Windows\\explorer.exe"},
-  {"_expect": false, "_note": "The service manager starts the real svchost.exe from System32", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\services.exe"},
-  {"_expect": false, "_note": "The service manager starts the 32-bit svchost.exe from SysWOW64", "Image": "C:\\Windows\\SysWOW64\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\services.exe"},
-  {"_expect": true, "_note": "A cmd session starts svchost.exe from a fake System32 folder in Public", "Image": "C:\\Users\\Public\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe"}
-]
-```
-
-The `SysWOW64` copy alerts and the fake `System32` folder slips through. Before reading on, try to fix the filter so that only the two real folders are excluded.
-
-## Anchoring the path
-
-Anchor the exclusion with `startswith` and list each real folder in full. Passing the check now means writing to `C:\Windows\System32`, which needs administrator rights. SigmaHQ's [Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml) goes further and compares the two exact paths, which is the better choice when you know every legitimate path.
-
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-12"
-title: Svchost outside the system folders
-logsource:
-  product: windows
-  category: process_creation
-detection:
-  selection:
-    Image|endswith: '\svchost.exe'
-  filter_main_system:
-    Image|startswith:
-      - 'C:\Windows\System32\'
-      - 'C:\Windows\SysWOW64\'
-  condition: selection and not filter_main_system
-level: high
-```
-```json events
-[
-  {"_expect": true, "_note": "A cmd session starts a fake svchost.exe from the Windows Temp folder", "Image": "C:\\Windows\\Temp\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe"},
-  {"_expect": true, "_note": "A user launches a fake svchost.exe from their roaming profile", "Image": "C:\\Users\\alice\\AppData\\Roaming\\svchost.exe", "ParentImage": "C:\\Windows\\explorer.exe"},
-  {"_expect": false, "_note": "The service manager starts the real svchost.exe from System32", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\services.exe"},
-  {"_expect": false, "_note": "The service manager starts the 32-bit svchost.exe from SysWOW64", "Image": "C:\\Windows\\SysWOW64\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\services.exe"},
-  {"_expect": true, "_note": "A cmd session starts svchost.exe from a fake System32 folder in Public", "Image": "C:\\Users\\Public\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe"},
-  {"_expect": false, "_note": "The service manager starts the real svchost, logged with a lower-case path", "Image": "c:\\windows\\system32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\services.exe"}
-]
-```
-
-All six events pass, including the lower-case path. In ES|QL the query uses `starts_with`, which compares exactly, so read the [Elastic](/docs/elastic) guide before deploying path rules there. Keep the backslash in `endswith: '\svchost.exe'`, or `notsvchost.exe` matches too.
-
-## Checking the parent
-
-An administrator can drop a real `svchost.exe` copy into `System32`, but the genuine service host is only started by `services.exe`. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents seen in practice, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`.
-
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
-title: Svchost with an unexpected parent
-logsource:
-  product: windows
-  category: process_creation
-detection:
-  selection:
-    Image|endswith: '\svchost.exe'
-  filter_main_services:
-    ParentImage: 'C:\Windows\System32\services.exe'
-  filter_main_defender:
-    ParentImage|endswith: '\MsMpEng.exe'
-  condition: selection and not 1 of filter_main_*
-level: medium
-```
-```json events
-[
-  {"_expect": false, "_note": "The service manager starts svchost.exe with a normal service group", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\services.exe", "CommandLine": "C:\\Windows\\system32\\svchost.exe -k netsvcs -p"},
-  {"_expect": true, "_note": "A cmd session starts svchost.exe directly, which services.exe would normally do", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "svchost.exe"},
-  {"_expect": true, "_note": "Word starts svchost.exe, which a document should never do", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE", "CommandLine": "svchost.exe -k LocalService"},
-  {"_expect": false, "_note": "Microsoft Defender starts svchost.exe from its real platform folder", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.24090.11-0\\MsMpEng.exe", "CommandLine": "svchost.exe"},
-  {"_expect": true, "_note": "A fake MsMpEng.exe in the Public folder starts svchost.exe", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Users\\Public\\Windows Defender\\MsMpEng.exe", "CommandLine": "svchost.exe"}
-]
-```
-
-The fake Defender parent in `C:\Users\Public` gets through. Before reading on, try to tighten `filter_main_defender` to Defender's own folders: `C:\ProgramData\Microsoft\Windows Defender\Platform\` after platform updates, and `C:\Program Files\Windows Defender\` before them.
-
-## Moving Defender to a filter
-
-The Defender exception is a fact about your security product and trips other parent-child rules too, so it belongs in a filter file. The filter anchors the folder with `startswith`, so the version folder can change, and checks the name with `endswith`. Both sit in one selection, so both must hold.
-
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2,8-9"
-title: Svchost with an unexpected parent
-id: 2c7e9f41-6a3b-4d5c-8e1f-9a0b1c2d3e4f
-logsource:
-  product: windows
-  category: process_creation
-detection:
-  selection:
-    Image|endswith: '\svchost.exe'
-  filter_main_services:
-    ParentImage: 'C:\Windows\System32\services.exe'
-  condition: selection and not filter_main_services
-level: medium
-```
-```json events
-[
-  {"_expect": false, "_note": "The service manager starts svchost.exe with a normal service group", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\services.exe", "CommandLine": "C:\\Windows\\system32\\svchost.exe -k netsvcs -p"},
-  {"_expect": true, "_note": "A cmd session starts svchost.exe directly, which services.exe would normally do", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "svchost.exe"},
-  {"_expect": true, "_note": "Word starts svchost.exe, which a document should never do", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE", "CommandLine": "svchost.exe -k LocalService"},
-  {"_expect": false, "_note": "Microsoft Defender starts svchost.exe from its real platform folder", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.24090.11-0\\MsMpEng.exe", "CommandLine": "svchost.exe"},
-  {"_expect": true, "_note": "A fake MsMpEng.exe in the Public folder starts svchost.exe", "Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Users\\Public\\Windows Defender\\MsMpEng.exe", "CommandLine": "svchost.exe"}
-]
-```
-```yaml filter focus="9-13"
-title: Microsoft Defender starts system processes
-logsource:
-  product: windows
-  category: process_creation
-filter:
-  rules:
-    - 2c7e9f41-6a3b-4d5c-8e1f-9a0b1c2d3e4f # Svchost with an unexpected parent
-  selection:
-    ParentImage|startswith:
-      - 'C:\ProgramData\Microsoft\Windows Defender\Platform\'
-      - 'C:\Program Files\Windows Defender\'
-    ParentImage|endswith: '\MsMpEng.exe'
-  condition: not selection
-```
-
-All five events pass. Some sources leave `ParentImage` empty, and this rule alerts on those. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. Choose deliberately which way to fail.
-
-> [!FIELD] Mandiant, 2020
-> In the SolarWinds intrusion, the attackers [replaced a legitimate utility](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor) with their own, ran it, and restored the original. Their tool had the right name in the right folder, so name and path checks saw nothing. Mandiant's suggested detection looked for SMB sessions that delete, create, execute, delete and create a file in quick succession.
+All six events pass, and the same file name in a temp folder still alerts. Sigma ignores case, so the upper-case system path is not a rename. Copy `OriginalFileName` values with the developer's casing anyway, because [Lucene](/docs/elastic/tuning#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. An empty `OriginalFileName` never alerts here, so pair this rule with one for unsigned executables in user-writable folders.
 
 ## References
 
 - [SigmaHQ: Process Memory Dump Via Comsvcs.DLL](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_process_dump_via_comsvcs.yml)
 - [SigmaHQ: Potential Defense Evasion Via Rename Of Highly Relevant Binaries](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary_highly_relevant.yml)
 - [SigmaHQ: Potential Defense Evasion Via Binary Rename](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary.yml)
-- [SigmaHQ: Suspicious Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml)
-- [SigmaHQ: Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml)
-- [SigmaHQ: System File Execution Location Anomaly](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_system_exe_anomaly.yml)
-- [SigmaHQ: Windows Processes Suspicious Parent Directory](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_proc_wrong_parent.yml)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
-- [Microsoft: Solorigate second-stage activation, from SUNBURST to TEARDROP and Raindrop](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/)
 - [Microsoft: Detecting and preventing LSASS credential dumping attacks](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/)
-- [Mandiant: SUNBURST and the SolarWinds supply chain](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor)
 - [modexp: MiniDumpWriteDump via COM+ Services DLL](https://modexp.wordpress.com/2019/08/30/minidumpwritedump-via-com-services-dll/)
-- [SANS: Hunt Evil poster](https://www.sans.org/posters/hunt-evil/)
 - [Sysmon event 1: Process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation)
 - [ATT&CK T1036.003: Rename Legitimate Utilities](https://attack.mitre.org/techniques/T1036/003/)
-- [ATT&CK T1036.005: Match Legitimate Name or Location](https://attack.mitre.org/techniques/T1036/005/)
 - [ATT&CK T1003.001: LSASS Memory](https://attack.mitre.org/techniques/T1003/001/)
 - [ATT&CK T1218.011: Rundll32](https://attack.mitre.org/techniques/T1218/011/)

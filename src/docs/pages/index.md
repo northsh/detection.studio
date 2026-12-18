@@ -1,6 +1,6 @@
 ---
 icon: start
-title: Detection engineering, by example
+title: Prologue
 description: How SPL, KQL, ES|QL, LogQL and SQL behave, and the quirks that stop rules from firing.
 ---
 
@@ -38,7 +38,7 @@ Each event carries a verdict: **Caught** and **Ignored** are correct, **Missed**
 > [!FIELD] Microsoft Security, 2021
 > During the ProxyLogon attacks on Exchange, Microsoft's hunting guidance included a query for [processes started by the IIS worker process](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/), `w3wp.exe`, and another for PowerShell started by it. A web server has little reason to start a shell or a discovery tool, so this parent and child pair stays a dependable first rule.
 
-## Start here
+## Getting started
 
 <Cards>
 <Card title="Your first rule" icon="rule" href="/docs/first-rule" tag="10 min">Write a rule, prove it with events, and move its exclusion into a filter.</Card>
@@ -53,25 +53,26 @@ A Sigma rule says what to match, but each backend decides how the comparison hap
 | --- | --- | --- |
 | SPL | Field names are case-sensitive, but values are not. A scheduled search filters on `_time`, so events that arrive late fall outside its window. | [Late events](/docs/splunk#late-events) |
 | KQL | `==` is case-sensitive and `=~` is not. `has` uses the term index, while `contains` scans every value. | [Defender](/docs/defender) |
-| ES\|QL, EQL, Lucene | Lucene matches `keyword` fields case-sensitively. EQL's `:` and ES\|QL's `TO_LOWER` are the usual ways around it. | [Elastic](/docs/elastic) |
+| ES\|QL, EQL, Lucene | Lucene matches `keyword` fields case-sensitively. EQL's `:` ignores case, and backend 2.3.0 wraps ES\|QL fields in `to_lower`. | [Elastic](/docs/elastic) |
 | LogQL | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. | [Loki](/docs/loki) |
 | SQLite | `LIKE` ignores case for ASCII letters only, so `É` and `é` differ. | [SQLite](/docs/sqlite) |
 
-## Your environment
+## Basics
 
 <Cards>
-<Card title="Pipelines and filters" icon="pipeline" href="/docs/pipelines" tag="12 min">Map fields, fail on unknown ones, keep exclusions in filter files and scope rules to hosts.</Card>
+<Card title="Pipelines" icon="pipeline" href="/docs/pipelines" tag="8 min">Map fields to your schema, fail on unknown ones and scope rules to hosts.</Card>
+<Card title="Filters" icon="filter" href="/docs/pipelines/filters" tag="6 min">Keep exclusions for your own tools out of the rule, and check their rule IDs.</Card>
 <Card title="Log sources" icon="onboard" href="/docs/sources" tag="10 min">Which path your events take, and what each hop does to them.</Card>
 </Cards>
 
-## Writing robust rules
+## Methodology
 
 <Cards>
-<Card title="Pyramid of Pain" icon="target" href="/docs/method" tag="12 min">One LSASS dump detected by hash, by tool and by behaviour, and how to score a rule.</Card>
-<Card title="Hidden command lines" icon="hunt" href="/docs/deeper/encoded" tag="12 min">Base64, dash variants, carets and quotes.</Card>
-<Card title="Binaries that lie" icon="hunt" href="/docs/deeper/renamed" tag="10 min">Renamed tools by PE metadata, fake system processes by folder and parent.</Card>
-<Card title="Password spraying" icon="hunt" href="/docs/deeper/spraying" tag="10 min">Correlation rules that count accounts per source.</Card>
-<Card title="Network egress" icon="hunt" href="/docs/deeper/egress" tag="8 min">Use cidr to find system tools talking to the internet.</Card>
+<Card title="Pyramid of Pain" icon="target" href="/docs/method" tag="10 min">One LSASS dump detected by hash, by tool and by behaviour.</Card>
+<Card title="Scoring rules" icon="target" href="/docs/method/robustness" tag="6 min">Score each field by who controls it, and write the score into the rule.</Card>
+<Card title="Baselining to a standard" icon="target" href="/docs/method/baselines">Stack-count a behaviour, approve what you find in a filter, alert on the rest.</Card>
+<Card title="Chaining weak signals" icon="target" href="/docs/method/weak-signals">Count distinct low-fidelity rules per host.</Card>
+<Card title="Anomaly scoring in Python" icon="target" href="/docs/method/anomaly-scoring">Score session tempo outside the SIEM, alert on the scores with Sigma.</Card>
 </Cards>
 
 ## Running detections
@@ -81,6 +82,28 @@ A Sigma rule says what to match, but each backend decides how the comparison hap
 <Card title="Managing detections" icon="database" href="/docs/packs/managing" tag="12 min">Status, forks, deprecations and staged rollout.</Card>
 <Card title="Testing in CI" icon="ci" href="/docs/ci" tag="8 min">Lint, test against events, then run the queries in Elasticsearch, Loki and SQLite.</Card>
 </Cards>
+
+## Digging deeper
+
+One technique per page, each with a broken rule to fix and the filter that keeps it quiet.
+
+| Area | Technique | What it catches |
+| --- | --- | --- |
+| Command lines | [Base64 offset](/docs/deeper/encoded) | Encoded commands at any alignment, PowerShell's UTF-16 included |
+| | [Windash switches](/docs/deeper/windash) | `/urlcache` and Unicode dashes in place of `-urlcache` |
+| | [Carets and quotes](/docs/deeper/obfuscation) | `c^e^r^t^u^t^i^l` and `"cer"tutil` |
+| Processes | [Renamed binaries](/docs/deeper/renamed) | System tools copied under another name |
+| | [Fake system processes](/docs/deeper/masquerading) | `svchost.exe` in the wrong folder or under the wrong parent |
+| | [Process lineage](/docs/deeper/lineage) | A server process that starts a shell or a recon tool |
+| Credentials | [Password spraying](/docs/deeper/spraying) | Many accounts from one source, or many guesses at one account |
+| | [Honey credentials](/docs/deeper/honeytokens) | Any use of a decoy account, key or file |
+| | [Secrets sweeps](/docs/deeper/secrets-sweeps) | One identity reading many credential stores |
+| Cloud and network | [Instance metadata](/docs/deeper/metadata-credentials) | A shell or web app pulling cloud role credentials |
+| | [Group by identity](/docs/deeper/identity-grouping) | Cloud API enumeration spread across rotating addresses |
+| | [Network egress](/docs/deeper/egress) | System tools connecting to public addresses |
+| Agent-driven intrusions | [Machine-speed sessions](/docs/deeper/machine-speed) | Shell sessions faster than a person types |
+| | [Agent output banners](/docs/deeper/agent-banners) | Labels an LLM agent echoes around command output |
+| | [Hallucination tells](/docs/deeper/hallucinations) | Actions on accounts, paths and tables that never existed |
 
 ## SIEM guides
 

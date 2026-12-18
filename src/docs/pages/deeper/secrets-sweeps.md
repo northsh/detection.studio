@@ -128,7 +128,7 @@ filter:
   condition: not 1 of owner_*
 ```
 
-The test events check which reads reach the count. The threshold runs in the converted query, because counting needs a time series. Each filter selection pairs a tool with its own store, so `kubectl` reading `~/.ssh` still counts, and a copy of `kubectl` in `/tmp` fails the pinned path. The [testing page](/docs/testing) explains why exclusions pin full paths. Python stays in the count on purpose. `gcloud` and a boto3 script add one store each, and an agent reading three stores through Python crosses the threshold.
+The test events check which reads reach the count. The threshold runs in the converted query, because counting needs a time series. Each filter selection pairs a tool with its own store, so `kubectl` reading `~/.ssh` still counts, and a copy of `kubectl` in `/tmp` fails the pinned path. The [testing page](/docs/first-rule#prove-it-with-events) explains why exclusions pin full paths. Python stays in the count on purpose. `gcloud` and a boto3 script add one store each, and an agent reading three stores through Python crosses the threshold.
 
 The agent in this example reads AWS, Kubernetes and SSH secrets within a minute, which is 3 distinct keys for `auid` 1000 on `dev01.contoso.com`. The engineer who ran the CLI, `kubectl` and `git` contributes nothing after the filter.
 

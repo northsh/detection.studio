@@ -123,7 +123,7 @@ jobs:
 | Step | Fails when | Note |
 | --- | --- | --- |
 | Lint | A rule has an error or breaks a SigmaHQ convention | `sigma check` reports issues and exits 0 unless `--fail-on-issues` is set |
-| Filters name real rules | A filter lists a rule `id` that doesn't exist, which Sigma ignores silently | [check_filters.py](/docs/pipelines#checking-filter-ids) |
+| Filters name real rules | A filter lists a rule `id` that doesn't exist, which Sigma ignores silently | [check_filters.py](/docs/pipelines/filters#checking-filter-ids) |
 | Attacks match | A rule misses a line of its attack file | |
 | Benign events stay quiet | Any rule matches any benign line | `sigma match` exits 0 on matches unless `--fail-on-match` is set |
 | Convert | A pipeline or filter can't apply, or the backend rejects a rule | |

@@ -30,7 +30,7 @@ export const DEFAULT_PYSIGMA_STACKS: Readonly<Record<string, PySigmaStack>> = {
     },
 };
 
-const ELASTICSEARCH = "pysigma-backend-elasticsearch==2.2.1";
+const ELASTICSEARCH = "pysigma-backend-elasticsearch==2.3.0";
 
 /**
  * Framework-agnostic registry of conversion targets and their pySigma backend

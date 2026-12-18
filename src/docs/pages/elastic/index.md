@@ -10,7 +10,7 @@ Elastic accepts detections in three query languages, stores Windows data under E
 > [!TIP] Do this
 > 1. Convert with the `ecs_windows` pipeline and pick the language by job: EQL for string matching and sequences, ES|QL for counts.
 > 2. Ship rules to Kibana with `sigma convert -t esql -p ecs_windows -f siem_rule_ndjson rules/` and import the file.
-> 3. Replace `from *` with your data streams, and lowercase fields before any ES|QL string comparison.
+> 3. Replace `from *` with your data streams. Pin pySigma-backend-elasticsearch 2.3.0 or later, and lowercase fields yourself in any ES|QL you edit by hand.
 
 ## Three query languages
 
@@ -34,17 +34,17 @@ Sigma promises that `contains` ignores case. Only some of the Elastic languages 
 
 | Language | Use it for | Case-insensitive `contains` |
 |---|---|---|
-| ES\|QL | Stats, hunting, rare values | No. `like` is case-sensitive. |
+| ES\|QL | Stats, hunting, rare values | Yes from backend 2.3.0, which wraps fields in `to_lower`. `re` stays case-sensitive unless you add `\|i`. |
 | EQL | Sequences (`sequence by host.id`) | Yes. The backend emits `like~`. |
 | Lucene / KQL | Discover, dashboards, simple rules | Depends on the field's mapping. |
 
-> [!DANGER] ES|QL output is case-sensitive
-> The [ES|QL docs](https://www.elastic.co/docs/reference/query-languages/esql/functions-operators/operators#esql-like) say `LIKE` and `RLIKE` match the exact string indexed. A command line written as `CERTUTIL -URLCACHE` does not match the converted rule.
+> [!WARNING] ES|QL itself is case-sensitive
+> The [ES|QL docs](https://www.elastic.co/docs/reference/query-languages/esql/functions-operators/operators#esql-like) say `LIKE` and `RLIKE` match the exact string indexed. Backend 2.3.0 hides this by emitting `` ends_with(to_lower(`process.executable`), "\\certutil.exe") ``. Version 2.2.1 and earlier compared the raw field and missed `CERTUTIL -URLCACHE`, which the [CI engines job](/docs/ci#run-it-in-the-siem) catches in a real Elasticsearch.
 
-Normalise the field with `TO_LOWER(process.command_line)` and compare against lowercase patterns, or use EQL for rules that depend on string matching.
+Pin the backend version in CI and keep an uppercase event in your tests, so a regression fails the build. When you edit converted ES|QL by hand, keep the `to_lower` calls and write the value in lowercase.
 
 > [!FIELD] Elastic detection-rules, 2026
-> In December 2026, 87 rule files in [elastic/detection-rules](https://github.com/elastic/detection-rules) call `TO_LOWER` before they compare strings, for example `EVAL cmdline_lower = TO_LOWER(process.command_line)`. If the people who build ES|QL lowercase by hand, a converted rule needs the same step.
+> In December 2026, 87 rule files in [elastic/detection-rules](https://github.com/elastic/detection-rules) call `TO_LOWER` before they compare strings, for example `EVAL cmdline_lower = TO_LOWER(process.command_line)`. Hand-written ES|QL needs the step that 2.3.0 now adds for you.
 
 ## ECS fields
 
@@ -232,20 +232,20 @@ Licensing drives most of the debate. Prebuilt rules work on Basic, but [rule act
 > [!FIELD] CISA Logging Made Easy, 2025
 > CISA's free [Logging Made Easy](https://github.com/cisagov/lme-docs/blob/main/docs/integrations/elastalert.md) keeps detection in Kibana and uses ElastAlert 2 only to watch `.alerts-security.alerts-*` and send notifications, because Elastic needs a paid licence to send security alerts to Slack, Teams or email.
 
-What I would do: on Elastic's own stack, run detections in Elastic Security on any tier, import `siem_rule_ndjson`, keep Sigma in git, and keep exclusions in [Sigma filters](/docs/pipelines#filters-for-exclusions) so they survive a reimport. On the free tier, add ElastAlert 2 as a notifier on the alerts index, as CISA does. Use ElastAlert 2 as the engine only on OpenSearch, on a platform built on it such as [Security Onion](https://github.com/Security-Onion-Solutions/securityonion-docs/blob/master/elastalert.rst), or when you need `flatline` or `spike`. Generate those rules from Sigma so you can move again.
+What I would do: on Elastic's own stack, run detections in Elastic Security on any tier, import `siem_rule_ndjson`, keep Sigma in git, and keep exclusions in [Sigma filters](/docs/pipelines/filters) so they survive a reimport. On the free tier, add ElastAlert 2 as a notifier on the alerts index, as CISA does. Use ElastAlert 2 as the engine only on OpenSearch, on a platform built on it such as [Security Onion](https://github.com/Security-Onion-Solutions/securityonion-docs/blob/master/elastalert.rst), or when you need `flatline` or `spike`. Generate those rules from Sigma so you can move again.
 
 ## Converting for ElastAlert
 
 The ElastAlert backend lives inside [pySigma-backend-elasticsearch](https://github.com/SigmaHQ/pySigma-backend-elasticsearch) as the `elastalert` target. The `siem_rule_ndjson` formats are what the Kibana importer accepts.
 
-| Target | Formats in backend 2.2.1 |
+| Target | Formats in backend 2.3.0 |
 |---|---|
 | `lucene` | `default`, `kibana_ndjson`, `dsl_lucene`, `siem_rule`, `siem_rule_ndjson` |
 | `eql` | `default`, `eqlapi`, `siem_rule`, `siem_rule_ndjson` |
 | `esql` | `default`, `kibana_ndjson`, `siem_rule`, `siem_rule_ndjson` |
 | `elastalert` | `default` (one ElastAlert rule per Sigma rule) |
 
-`ecs_windows` is not marked for `elastalert`, so `sigma-cli` needs `--disable-pipeline-check`. The pipeline still works, because the ElastAlert backend builds on the Lucene one. This is the certutil rule with `sigma-cli` 4.2.0 and backend 2.2.1:
+`ecs_windows` is not marked for `elastalert`, so `sigma-cli` needs `--disable-pipeline-check`. The pipeline still works, because the ElastAlert backend builds on the Lucene one. This is the certutil rule with `sigma-cli` 4.2.0 and backend 2.3.0:
 
 ```bash
 sigma convert -t elastalert -p ecs_windows --disable-pipeline-check rules/certutil_download.yml
