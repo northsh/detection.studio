@@ -1,6 +1,6 @@
 import { test, expect } from "./test";
 import { fileURLToPath } from "node:url";
-import { open, newRule, newPipeline, fileEditor, setFileContent, expectOutput } from "./helpers";
+import { open, newRule, newPipeline, fileEditor, setFileContent, expectOutput, selectSiem } from "./helpers";
 
 const EVENTS = fileURLToPath(new URL("./fixtures/events.json", import.meta.url));
 
@@ -66,5 +66,20 @@ test.describe("Studio", () => {
         await expect(notice).toBeVisible({ timeout: 60000 });
         await page.getByRole("button", { name: "Details" }).click();
         await expect(page.getByRole("dialog")).toContainText("strict_pipeline");
+    });
+
+    test("the sidebar suggests docs for the target and the rule", async ({ page }) => {
+        await open(page);
+        const docs = page.locator('[data-test-id="sidebar-doc"]');
+        await expect(docs.first()).toHaveText("Splunk");
+
+        await selectSiem(page, "ES | QL");
+        await expect(docs.first()).toHaveText("Elastic");
+
+        await newRule(page, /Process Creation/);
+        await setFileContent(page, "sigma", "title: t\nlogsource:\n  category: webserver\ndetection:\n  s:\n    c-ip|cidr: 10.0.0.0/8\n  condition: s\n");
+        await expect(docs.filter({ hasText: "Cloudflare WAF" })).toHaveCount(1);
+        await docs.filter({ hasText: "Cloudflare WAF" }).click();
+        await expect(page).toHaveURL(/\/docs\/edge\/cloudflare$/);
     });
 });

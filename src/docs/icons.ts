@@ -21,6 +21,10 @@ import {
   GitBranch,
   Globe,
   ListFilter,
+  Eye,
+  Sparkles,
+  SlidersHorizontal,
+  Users,
 } from "lucide-vue-next";
 import splunk from "@/images/splunk.svg?component";
 import elastic from "@/images/elasticsearch.svg?component";
@@ -63,6 +67,10 @@ export const DOCS_ICONS: Record<string, DocsIcon> = {
   ci: { icon: GitBranch, tint: tile("emerald") },
   edge: { icon: Globe, tint: tile("orange") },
   filter: { icon: ListFilter, tint: tile("violet") },
+  why: { icon: Eye, tint: tile("fuchsia") },
+  ai: { icon: Sparkles, tint: tile("fuchsia") },
+  tune: { icon: SlidersHorizontal, tint: tile("amber") },
+  community: { icon: Users, tint: tile("sky") },
 };
 
 /** Class names Tailwind must keep, since tile() builds them at runtime. */
@@ -76,6 +84,7 @@ text-teal-600 bg-teal-500/10 ring-teal-500/20 dark:text-teal-400
 text-orange-600 bg-orange-500/10 ring-orange-500/20 dark:text-orange-400
 text-blue-600 bg-blue-500/10 ring-blue-500/20 dark:text-blue-400
 text-rose-600 bg-rose-500/10 ring-rose-500/20 dark:text-rose-400
+text-fuchsia-600 bg-fuchsia-500/10 ring-fuchsia-500/20 dark:text-fuchsia-400
 text-zinc-600 bg-zinc-500/10 ring-zinc-500/20 dark:text-zinc-400
 `;
 

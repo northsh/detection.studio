@@ -1,23 +1,19 @@
 <script lang="ts" setup>
-import {Collapsible, CollapsibleContent, CollapsibleTrigger,} from "@/components/ui/collapsible";
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
     SidebarGroup, SidebarGroupContent,
-    SidebarGroupLabel,
     SidebarHeader,
     SidebarInset,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
-    SidebarMenuSub,
-    SidebarMenuSubButton,
-    SidebarMenuSubItem,
     SidebarProvider,
     SidebarRail,
 } from "@/components/ui/sidebar";
-import {BookOpen, ChevronRight, GlobeIcon, PaletteIcon, Settings2, FileText,} from "lucide-vue-next";
+import {GlobeIcon, PaletteIcon, Settings2, FileText} from "lucide-vue-next";
+import SidebarDocs from "@/components/SidebarDocs.vue";
 
 import {useWorkspaceStore} from "@/stores/WorkspaceStore";
 import {useSettingsStore} from "@/stores/SettingsStore";
@@ -27,79 +23,6 @@ import {ref} from "vue";
 import {useRoute} from "vue-router";
 import {Toaster} from "@/components/ui/sonner";
 import {useAppColorMode} from "@/composables/useAppColorMode";
-
-// This is sample data.
-const data = {
-    navMain: [
-        {
-            title: "Studio",
-            url: "#",
-            icon: PaletteIcon,
-            isActive: true,
-            items: [
-                {
-                    title: "History",
-                    url: "#",
-                },
-                {
-                    title: "Starred",
-                    url: "#",
-                },
-                {
-                    title: "Settings",
-                    url: "#",
-                },
-            ],
-        },
-        {
-            title: "Browser",
-            url: "#",
-            icon: GlobeIcon,
-            items: [
-                {
-                    title: "Recent",
-                    url: "#",
-                },
-                {
-                    title: "Saved",
-                    url: "#",
-                },
-            ],
-        },
-        {
-            title: "Settings",
-            url: "#",
-            icon: Settings2,
-            items: [
-                {
-                    title: "Profile",
-                    url: "#",
-                },
-                {
-                    title: "Team",
-                    url: "#",
-                },
-                {
-                    title: "Billing",
-                    url: "#",
-                },
-            ],
-        },
-    ],
-    documentation: [
-        {
-            title: "Documentation",
-            url: "#",
-            icon: BookOpen,
-            items: [
-                {
-                    title: "Sigma Documentation",
-                    url: "https://sigmahq.io/docs/",
-                },
-            ],
-        },
-    ],
-};
 
 /**
  * Sidebar
@@ -183,15 +106,6 @@ function openChangelog() {
               </SidebarMenuItem>
 
               <SidebarMenuItem>
-                <router-link v-slot="{ navigate }" custom to="/docs">
-                  <SidebarMenuButton tooltip="Docs" data-test-id="sidebar-docs" @click="navigate">
-                    <BookOpen />
-                    <span>Docs</span>
-                  </SidebarMenuButton>
-                </router-link>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
                 <router-link v-slot="{ isActive, navigate }" custom to="/settings">
                   <SidebarMenuButton
                     :active="isActive"
@@ -210,43 +124,7 @@ function openChangelog() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup class="group-data-[collapsible=icon]:hidden">
-          <SidebarGroupLabel class="text-muted-foreground">Documentation</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <Collapsible
-                v-for="item in data.documentation"
-                :key="item.title"
-                :default-open="true"
-                as-child
-                class="group/collapsible"
-              >
-                <SidebarMenuItem>
-                  <CollapsibleTrigger as-child>
-                    <SidebarMenuButton :tooltip="item.title">
-                      <component :is="item.icon" />
-                      <span>{{ item.title }}</span>
-                      <ChevronRight
-                        class="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90"
-                      />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      <SidebarMenuSubItem v-for="subItem in item.items" :key="subItem.title">
-                        <SidebarMenuSubButton as-child>
-                          <a :href="subItem.url" target="_blank">
-                            <span>{{ subItem.title }}</span>
-                          </a>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <SidebarDocs />
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
