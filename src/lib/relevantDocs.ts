@@ -25,7 +25,10 @@ const TRACKS: [RegExp, string[]][] = [
   [/^sqlite$/, ["sqlite"]],
   [/^kusto$/, ["defender", "sentinel"]],
   [/^cloudflare$/, ["edge/cloudflare"]],
-  [/^athena$/, ["sources"]],
+  [/^log_scale$/, ["crowdstrike"]],
+  [/^secops$/, ["secops"]],
+  [/^sentinel_one(_pq)?$/, ["sentinelone"]],
+  [/^(athena|databricks|clickhouse)$/, ["datalake", "sources"]],
 ];
 
 /** Topics a rule touches, by what its YAML contains */

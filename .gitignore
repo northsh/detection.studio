@@ -42,3 +42,6 @@ public/sigma-rules-index.json
 /.playwright-mcp/
 /.jq-xbuildenv/
 __pycache__/
+
+# Built locally by examples/sqlite-hunt/build.py
+examples/sqlite-hunt/hunt.db

@@ -32,6 +32,8 @@ import grafana from "@/images/grafana.svg?component";
 import kql from "@/images/kql.svg?component";
 import sqlite from "@/images/sqlite.svg?component";
 import sigma from "@/images/sigma.svg?component";
+import crowdstrike from "@/images/crowdstrike.svg?component";
+import secops from "@/images/secops.svg?component";
 
 export interface DocsIcon {
   icon: Component;
@@ -54,6 +56,8 @@ export const DOCS_ICONS: Record<string, DocsIcon> = {
   agent: { icon: Bot, tint: tile("teal") },
   loki: { icon: grafana, tint: tile("orange"), logo: true },
   sqlite: { icon: sqlite, tint: tile("sky"), logo: true },
+  crowdstrike: { icon: crowdstrike, tint: tile("rose"), logo: true },
+  secops: { icon: secops, tint: tile("blue"), logo: true },
   defender: { icon: kql, tint: tile("blue"), logo: true },
   hunt: { icon: ScanSearch, tint: tile("blue") },
   database: { icon: Database, tint: tile("sky") },

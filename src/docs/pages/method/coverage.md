@@ -135,7 +135,7 @@ ORDER BY tokens DESC;
 | dave@contoso.com | 203.0.113.24 | 1 | 1 | 2026-12-16T23:58:40Z |
 | helpdesk-07@contoso.com | 198.51.100.12 | 1 | 1 | 2026-12-15T09:41:55Z |
 
-Two different accounts used `203.0.113.24`, one of them at two in the morning and the other with a denied attempt. The rule skips denied attempts on purpose, so this pairing only shows up when you hunt, and it is a good argument for a second, lower-severity rule on `result: denied` grouped by address. The [SQLite guide](/docs/sqlite#import-json) shows how to load a JSON export into a table like this one.
+Two different accounts used `203.0.113.24`, one of them at two in the morning and the other with a denied attempt. The rule skips denied attempts on purpose, so this pairing only shows up when you hunt, and it is a good argument for a second, lower-severity rule on `result: denied` grouped by address. The [SQLite guide](/docs/sqlite#building-the-case-database) shows how to load a JSON export into a table like this one.
 
 ## Mapping log sources to data components
 

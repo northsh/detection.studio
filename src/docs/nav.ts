@@ -200,10 +200,16 @@ export const NAV: NavGroup[] = [
     accent: "#0078d4",
   },
   {
-    title: "Other targets",
-    icon: "edge",
+    title: "Other SIEMs",
+    icon: "hunt",
     accent: "#f46800",
-    pages: ["loki", "sqlite", "edge/cloudflare"],
+    pages: ["crowdstrike", "secops", "sentinelone", "loki"],
+  },
+  {
+    title: "Lakes and edge",
+    icon: "database",
+    accent: "#0ea5e9",
+    pages: ["datalake", "sqlite", "edge/cloudflare"],
   },
 ];
 
