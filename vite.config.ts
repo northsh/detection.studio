@@ -10,7 +10,7 @@ import tailwindcss from "@tailwindcss/vite";
 import Markdown from "unplugin-vue-markdown/vite";
 import anchor from "markdown-it-anchor";
 import type { PluginWithOptions } from "markdown-exit";
-import { createDocsHighlighter, docsFrontmatterPlugin, docsMarkdown } from "./src/docs/markdown.ts";
+import { createDocsHighlighter, docsFrontmatterPlugin, docsMarkdown, slugify } from "./src/docs/markdown.ts";
 
 const highlighter = await createDocsHighlighter();
 
@@ -29,7 +29,7 @@ export default defineConfig({
       markdownItOptions: { html: true, linkify: true, typographer: true },
       markdownItSetup(md) {
         // markdown-it-anchor is typed for markdown-it; markdown-exit is API-compatible
-        md.use(anchor as unknown as PluginWithOptions, { level: [2, 3], slugify: (s: string) => s.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") });
+        md.use(anchor as unknown as PluginWithOptions, { level: [2, 3], slugify });
         docsMarkdown(md, highlighter, base);
       },
     }),

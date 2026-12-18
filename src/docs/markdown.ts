@@ -262,6 +262,51 @@ function renderDiff(highlighter: Highlighter, content: string, title: string, la
   return `<CodeBlock lang="Diff" title="${attr(title)}">${code.replace("<pre ", "<pre v-pre ")}</CodeBlock>\n`;
 }
 
+/** The slug markdown-it-anchor gives a heading (vite.config.ts uses the same rule) */
+export const slugify = (s: string) => s.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
+
+/** A heading's text as the page shows it: markdown and HTML removed, apostrophes curled */
+function headingText(md: string): string {
+  return md
+    .replace(/<[^>]+>/g, "")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/(\*\*|__|\*|_)(\S[^*_]*?)\1/g, "$2")
+    .replace(/\\([|*_`\[\]])/g, "$1")
+    .replace(/(\w)'(\w)/g, "$1\u2019$2")
+    .trim();
+}
+
+/**
+ * The page's h2 and h3, read from its markdown at build time so the table of
+ * contents is in the prerendered HTML. Ids follow markdown-it-anchor: the
+ * slug, and "-1", "-2" for repeats.
+ */
+export function pageToc(source: string): { id: string; text: string; level: number }[] {
+  const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---/, "");
+  const toc: { id: string; text: string; level: number }[] = [];
+  const seen = new Map<string, number>();
+  let fence = "";
+  for (const line of body.split("\n")) {
+    const f = /^\s*(```+|~~~+)/.exec(line);
+    if (f) {
+      if (!fence) fence = f[1][0];
+      else if (f[1][0] === fence) fence = "";
+      continue;
+    }
+    if (fence) continue;
+    const h = /^(#{2,3})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (!h) continue;
+    const text = headingText(h[2]);
+    let id = slugify(text);
+    const n = seen.get(id);
+    seen.set(id, (n ?? 0) + 1);
+    if (n) id = `${id}-${n}`;
+    toc.push({ id, text, level: h[1].length });
+  }
+  return toc;
+}
+
 const FRONTMATTER_ID = "virtual:docs-frontmatter";
 
 /**
@@ -282,8 +327,9 @@ export function docsFrontmatterPlugin(pagesDir: string): Plugin {
           if (entry.isDirectory()) walk(full);
           else if (entry.name.endsWith(".md")) {
             this.addWatchFile(full);
-            const match = readFileSync(full, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
-            data["./pages/" + relative(pagesDir, full).split(sep).join("/")] = match ? parseYaml(match[1]) : {};
+            const source = readFileSync(full, "utf8");
+            const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+            data["./pages/" + relative(pagesDir, full).split(sep).join("/")] = { ...(match ? parseYaml(match[1]) : {}), toc: pageToc(source) };
           }
         }
       };

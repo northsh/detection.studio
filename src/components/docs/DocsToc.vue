@@ -1,23 +1,28 @@
 <script setup lang="ts">
-/** "On this page": the page's h2 and h3, highlighting the one being read. */
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+/**
+ * "On this page": the page's h2 and h3, read from its markdown at build time
+ * (see pageToc in src/docs/markdown.ts), so the list is in the prerendered
+ * HTML. In the browser it also highlights the heading being read.
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { pageFor } from "@/docs/nav";
 
 const props = defineProps<{
   container: HTMLElement | null;
   /** Inline: a plain list at the top of the page, for screens without the side column */
   inline?: boolean;
 }>();
-const headings = ref<{ id: string; text: string; level: number }[]>([]);
-const current = ref("");
+const route = useRoute();
+const headings = computed(() => pageFor(route.path)?.frontmatter.toc ?? []);
+const current = ref(headings.value[0]?.id ?? "");
 let observer: IntersectionObserver | null = null;
 
-async function collect() {
+async function watchHeadings() {
   observer?.disconnect();
   await nextTick();
-  const els = [...(props.container?.querySelectorAll<HTMLElement>(".docs-prose h2[id], .docs-prose h3[id]") ?? [])];
-  headings.value = els.map((el) => ({ id: el.id, text: el.textContent?.trim() ?? "", level: el.tagName === "H2" ? 2 : 3 }));
   current.value = headings.value[0]?.id ?? "";
+  const els = headings.value.map((h) => props.container?.querySelector<HTMLElement>(`[id="${h.id}"]`)).filter((el): el is HTMLElement => !!el);
   observer = new IntersectionObserver(
     (entries) => {
       const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
@@ -28,9 +33,8 @@ async function collect() {
   els.forEach((el) => observer!.observe(el));
 }
 
-const route = useRoute();
-// Client only: headings exist once the page has rendered in the browser
-onMounted(() => watch(() => [route.path, props.container], () => setTimeout(collect, 50), { immediate: true }));
+// The highlight needs the page's headings in the DOM, so it starts in the browser
+onMounted(() => watch(() => [route.path, props.container], () => setTimeout(watchHeadings, 50), { immediate: true }));
 onBeforeUnmount(() => observer?.disconnect());
 </script>
 

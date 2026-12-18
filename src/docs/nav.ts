@@ -15,6 +15,8 @@ export interface Frontmatter {
   badges?: string[];
   /** ATT&CK technique IDs the page detects ("T1003.006"), listed on the Prologue */
   attack?: string[];
+  /** The page's h2 and h3, read from the markdown at build time */
+  toc?: { id: string; text: string; level: number }[];
 }
 
 export interface NavGroup {
