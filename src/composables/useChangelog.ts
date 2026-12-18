@@ -11,7 +11,7 @@ export interface ChangelogManifest {
   releases: Release[];
 }
 
-const CHANGELOG_BASE_URL = "/changelogs";
+const CHANGELOG_BASE_URL = `${import.meta.env.BASE_URL}changelogs`;
 
 /**
  * Make changelog videos play inline. Without `playsinline`, iOS Safari takes

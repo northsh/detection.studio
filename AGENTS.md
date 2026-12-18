@@ -26,6 +26,8 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - It ignores `scope` and `rule_attribute`; the docs work around this with a `resolveRuleAttributes` shim.
 - **SIEM picker:** `src/components/SIEMSelector.vue`. It groups Splunk, Elasticsearch and Grafana; every other vendor goes in the "other" list.
 - **Studio sidebar docs:** `src/components/SidebarDocs.vue` plus `src/lib/relevantDocs.ts`. It suggests pages from the selected target, the rule's content, and the pipelines and filters in the workspace. Only pages listed in `src/docs/nav.ts` are suggested.
+- **Base path:** production is served from `/`. Pull request previews on GitHub Pages build with `VITE_BASE=/<repo>/pr-<n>/`. Write public asset URLs and fetches as `${import.meta.env.BASE_URL}...`, never as a hard-coded `/...`. Markdown links and `<img src="/...">` in templates get the base at build time.
+- **PR previews:** the `preview` job in `.github/workflows/deploy.yml` pushes each same-repo PR's build to `pr-<n>/` on the `gh-pages` branch and comments the link. `preview-cleanup` deletes it when the PR closes. GitHub Pages must be set to deploy from the `gh-pages` branch (repository Settings, Pages).
 - **Theme:** an inline script in `index.html` sets `dark`/`light` before first paint, from the `settings` key in localStorage. Keep it in step with `SettingsStore`.
 
 ## Checks
@@ -90,10 +92,21 @@ Keep this list current. Remove items only when they are shipped.
    - Elastic `siem_rule_ndjson` import
    - Sentinel and Defender custom detections
    - Cloudflare Terraform
-3. **Pending follow-ups:**
+3. **Sidebar restructure (requested 2026-12-18):**
+   - Home page title "Detection engineering, by example" becomes the Prologue.
+   - Order: Prologue, Getting started, Basics (pipelines and filters as separate pages, so the concepts and why to keep them stand alone), Methodology (Pyramid of Pain, scoring and other architectural pages), Digging deeper (actionable techniques only, one page each, grouped into third-level sets the way an engineer thinks: base64 offset, windash, renamed binaries, and the PR #126 pages), then the SIEM guides.
+   - Compact the Sigma and AI material (why page "When a model writes it").
+   - Upgrade the site's pysigma-backend-elasticsearch to 2.3.0 (approved) and rewrite the pages that teach ES|QL case sensitivity.
+4. **Unverified facts on the PR #126 Digging deeper pages** (vendor hosts were blocked; verify from the originals):
+   - Sysdig "AI agent at the wheel" (May 2026): marimo CVE-2026-39987, eight SSH sessions, 12 calls across 11 IPs in 22 seconds, the langflow-style schema (machine-speed, lineage, identity-grouping, hallucinations, weak-signals).
+   - Elastic Security Labs "36 hours, no isolation" and the CyberStrikeAI figures (agent-banners, identity-grouping).
+   - `kibana.alert.rule.name` as the Elastic rule-name field (weak-signals); session field names for Sysmon for Linux, auditd and Elastic Defend (machine-speed).
+   - The eland Platinum requirement (anomaly-scoring); the GCP `service-accounts/default/token` path (metadata-credentials).
+   - Later batch for the same group: Kerberoasting, DCSync, LSASS access masks, DNS tunnelling, log tampering.
+5. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
+6. **Pending follow-ups:**
    - Re-check the third live block on deeper/obfuscation, which showed "-" once.
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
-   - Ask the user before upgrading the site's pysigma-backend-elasticsearch to 2.3.0. It wraps ES|QL fields and values in `to_lower`, which fixes a real miss: 2.2.1 misses `C:\WINDOWS\...\PowerShell.exe -ENC` in a live Elasticsearch (proven by the `/docs/ci` engines job). Pages that teach ES|QL case sensitivity must change with it. The CI example already pins 2.3.0.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
    - Sort page pipelines by priority in `LiveDetection` and the converter.
    - Report the Kusto backend bugs upstream:

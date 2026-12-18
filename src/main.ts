@@ -74,6 +74,7 @@ export const createApp = ViteSSG(
   // vue-router options
   {
     routes,
+    base: import.meta.env.BASE_URL,
     // Docs anchors and page changes: land on the heading below the sticky header
     scrollBehavior(to, _from, saved) {
       if (saved) return saved;

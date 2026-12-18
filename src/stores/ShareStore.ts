@@ -181,8 +181,7 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
     const base64url = encodeSharePayload(shareData);
 
     // Generate the URL with the encoded data
-    const baseUrl = window.location.origin;
-    return `${baseUrl}/#${base64url}`;
+    return `${window.location.origin}${import.meta.env.BASE_URL}#${base64url}`;
   }
 
   // Reconstruct workspace from URL parameter
