@@ -176,9 +176,11 @@ Review the Sigma diff in a pull request, as you would any code. The converted qu
 
 ## References
 
-- [Sigma specification](https://github.com/SigmaHQ/sigma-specification) and [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md)
+- [Sigma specification](https://github.com/SigmaHQ/sigma-specification)
+- [Sigma taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md)
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
-- [SigmaHQ rule repository](https://github.com/SigmaHQ/sigma) and its [regression test data](https://github.com/SigmaHQ/sigma/tree/master/regression_data)
+- [SigmaHQ rule repository](https://github.com/SigmaHQ/sigma)
+- [SigmaHQ regression test data](https://github.com/SigmaHQ/sigma/tree/master/regression_data)
 - [SigmaHQ: Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml)
 - [pySigma ATT&CK tag validator](https://github.com/SigmaHQ/pySigma/blob/main/sigma/validators/core/tags.py)
 - [pySigma Kusto backend field validation](https://github.com/AttackIQ/pySigma-backend-kusto/blob/main/sigma/pipelines/kusto_common/errors.py)
@@ -188,6 +190,9 @@ Review the Sigma diff in a pull request, as you would any code. The converted qu
 - [LLMCloudHunter (arXiv 2407.05194)](https://arxiv.org/abs/2407.05194)
 - [Cai et al., From Texts to Rules (USENIX Security 2026)](https://www.usenix.org/conference/usenixsecurity26/presentation/cai)
 - [MITRE CTID: SigmaGen (APAC workshop, 2025)](https://ctid.mitre.org/events/apac-2025/07%20-%20SigmaGen.pdf)
-- [Microsoft: CTI-REALM benchmark](https://www.microsoft.com/en-us/security/blog/2026/03/20/cti-realm-a-new-benchmark-for-end-to-end-detection-rule-generation-with-ai-agents/) and [paper (arXiv 2603.13517)](https://arxiv.org/abs/2603.13517)
-- [detections.ai](https://detections.ai), [S Ventures investment post](https://www.sentinelone.com/s-ventures/blog/s-ventures-investment-in-detections-ai/) and [Intel to detection outcomes](https://medium.com/@harrisonpomeroy/intel-to-detection-outcomes-5bd0b4485ed1)
+- [Microsoft: CTI-REALM benchmark](https://www.microsoft.com/en-us/security/blog/2026/03/20/cti-realm-a-new-benchmark-for-end-to-end-detection-rule-generation-with-ai-agents/)
+- [CTI-REALM paper (arXiv 2603.13517)](https://arxiv.org/abs/2603.13517)
+- [detections.ai](https://detections.ai)
+- [S Ventures: investment in detections.ai](https://www.sentinelone.com/s-ventures/blog/s-ventures-investment-in-detections-ai/)
+- [Intel to detection outcomes](https://medium.com/@harrisonpomeroy/intel-to-detection-outcomes-5bd0b4485ed1)
 - [Box: Closing the intelligence-to-detection gap](https://blog.box.com/big-cybersecurity-bets-part-2)

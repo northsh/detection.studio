@@ -227,6 +227,9 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .docs-prose h2#references + ul a::after { position: absolute; display: none; }
+/* An item with several links stacks them; a full-height card each would spill into the next row */
+.docs-prose h2#references + ul > li:has(a + a) { display: flex; flex-direction: column; gap: 0.5rem; }
+.docs-prose h2#references + ul > li:has(a + a) a { height: auto; }
 
 /* Steps: each h3 is a numbered step on a rail */
 .docs-steps { counter-reset: step; margin: 1.5rem 0; padding-left: 2.25rem; position: relative; }
