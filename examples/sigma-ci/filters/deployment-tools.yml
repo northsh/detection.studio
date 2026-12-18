@@ -1,0 +1,13 @@
+title: Software deployment tools may encode
+description: SCCM and PDQ Deploy run encoded PowerShell as part of their normal work.
+logsource:
+  product: windows
+  category: process_creation
+filter:
+  rules:
+    - 9f6a1d2e-5b7c-4c1a-8e3d-2a6b4c8d0e11 # Encoded PowerShell
+  selection:
+    ParentImage:
+      - 'C:\Program Files\SCCM\CcmExec.exe'
+      - 'C:\Windows\AdminArsenal\PDQDeployRunner\service-1\PDQDeployRunner-1.exe'
+  condition: not selection

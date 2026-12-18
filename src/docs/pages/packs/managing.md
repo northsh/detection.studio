@@ -33,22 +33,7 @@ The rule for `rules/upstream/` is absolute: nobody edits it. If an upstream rule
 
 ## Checks in CI
 
-A useful CI pipeline for this repository runs four steps on every pull request, and fails the build if any of them fails.
-
-```bash
-sigma check --fail-on-issues rules/
-python scripts/check_filters.py
-sigma convert -t splunk -p splunk_windows -p pipelines/production-gate.yml \
-  --filter filters/ -s rules/ -o build/production.conf
-sigma match --filter filters/ --product windows --category process_creation \
-  --fail-on-match -e tests/events/benign-windows.jsonl rules/
-```
-
-Note the `--fail-on-issues` flag. By default `sigma check` reports validation issues, such as a detection that the condition never uses, and still exits with success, so a CI job without the flag passes rules with obvious mistakes. The [filters page](/docs/pipelines/filters) has `check_filters.py`, which fails the build when a filter names a rule `id` that does not exist.
-
-The last step is a false positive test. Recent versions of [sigma-cli](https://github.com/SigmaHQ/sigma-cli) include `sigma match`, which evaluates rules directly against JSON Lines, JSON, CSV or EVTX events without a SIEM. With `--fail-on-match` it exits with an error if any rule matches, so a file of known benign events from your own environment becomes a test that every new rule and every upgrade must pass.
-
-SigmaHQ runs the same idea on its own pull requests, matching every rule against baseline event logs from clean Windows installations. Checking [true positives](/docs/testing) needs a little more, because you have to compare each match with the rule it was meant for, but the JSON output (`-F jsonl`) makes that a short script.
+Every pull request should lint, prove each rule still fires on its recorded attack, prove nothing fires on benign events, and build the deployable output. [Testing in CI](/docs/ci) has the workflow, tested in GitHub Actions, for exactly this layout.
 
 > [!FIELD] Splunk Threat Research Team, 2026
 > Detections in Splunk's security_content carry a `tests` block that points at recorded attack logs in the [attack_data](https://github.com/splunk/attack_data) repository, often captured from Atomic Red Team runs. The [comsvcs LSASS dump detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/dump_lsass_via_comsvcs_dll.yml) is one example. Keeping a true positive recording next to every rule is what lets a large team change rules without fear.

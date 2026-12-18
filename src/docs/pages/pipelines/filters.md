@@ -107,7 +107,7 @@ This is the failure mode to plan for. A filter that points at a misspelled or de
 > [!FIELD] The DFIR Report, 2020
 > In [Ryuk in 5 Hours](https://thedfirreport.com/2020/10/18/ryuk-in-5-hours/), the operators ran `nltest /domain_trusts /all_trusts`, `nltest /dclist:` and `net group "Domain admins" /DOMAIN` early in the intrusion, the same commands as the two rules on this page. Discovery rules like these fire on real attacks as well as on inventory agents, so an exclusion that is too wide costs you one of the earliest signals in a ransomware case.
 
-## Checking IDs in CI
+## Checking filter IDs
 
 Because a broken reference produces no error, it is worth a check of its own. The script below collects every rule `id` in the repository and fails if any filter lists an ID that does not exist. It needs only Python and PyYAML.
 
@@ -132,12 +132,7 @@ if missing:
     sys.exit(1)
 ```
 
-Run it next to `sigma check`, and convert with the filters folder so production queries always include the exclusions:
-
-```bash
-python scripts/check_filters.py
-sigma convert -t splunk -p splunk_windows --filter filters/ rules/
-```
+It runs as a step of the [CI workflow](/docs/ci), which also converts and tests with the filters folder so production queries always include the exclusions.
 
 ## Filter, pipeline or rule?
 

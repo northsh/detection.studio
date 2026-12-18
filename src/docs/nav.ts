@@ -43,7 +43,7 @@ export const NAV: NavGroup[] = [
     accent: "#e11d48",
     pages: ["method", "method/robustness", "deeper/encoded", "deeper/obfuscation", "deeper/renamed", "deeper/masquerading", "deeper/spraying", "deeper/egress"],
   },
-  { title: "Running detections", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "packs/sources", "packs/community"] },
+  { title: "Running detections", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "ci", "packs/sources", "packs/community"] },
   { section: "SIEM guides", title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/windows", "splunk/late-events", "splunk/tuning"], brand: true, accent: "#65a637" },
   { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/agent", "elastic/tuning", "elastic/elastalert"], brand: true, accent: "#00a9a0" },
   { title: "Microsoft", icon: "defender", pages: ["defender", "defender/hunting", "sentinel", "sentinel/tuning"], brand: true, accent: "#0078d4" },

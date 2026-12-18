@@ -1,0 +1,41 @@
+name: Sigma
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install sigma-cli and the Splunk backend
+        run: pip install sigma-cli==4.2.0 pysigma-backend-splunk==3.2.0
+
+      - name: Lint
+        run: sigma check --fail-on-error --fail-on-issues rules/
+
+      - name: Filters name real rules
+        run: python scripts/check_filters.py
+
+      - name: Attacks match
+        run: ./scripts/check-attacks.sh
+
+      - name: Benign events stay quiet
+        run: >
+          sigma match --filter filters/ --product windows --category process_creation
+          --fail-on-match -e tests/benign/windows.jsonl rules/
+
+      - name: Convert
+        run: >
+          mkdir -p build && sigma convert -t splunk -p splunk_windows
+          -p pipelines/splunk-index.yml --filter filters/ -f savedsearches
+          rules/ -o build/savedsearches.conf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: splunk
+          path: build/

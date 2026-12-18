@@ -198,32 +198,7 @@ Here `failed_logon` matches event 4625, and the correlation groups those matches
 
 ## Testing in CI
 
-Testing by hand works for a single rule, but a rule repository changes constantly, and any change can break a rule that used to work. SigmaHQ checks every rule before it merges, and the same commands work for a private repository. The steps below start with the cheapest check.
-
-<Steps>
-
-### Validate syntax
-
-```bash
-sigma check --fail-on-error --fail-on-issues rules/
-```
-
-`sigma check` reads every rule in the folder and reports both syntax errors and departures from the SigmaHQ conventions. The two flags make it exit with an error in either case, so the CI job fails instead of printing a warning that nobody reads.
-
-### Run against clean logs
-
-A rule can be valid and still fire on ordinary activity. The [evtx-baseline](https://github.com/NextronSystems/evtx-baseline) project publishes event logs from freshly installed Windows hosts, which contain only normal operating system behaviour. Any rule that matches them will fire on ordinary machines too, so every match is a false positive to fix before the rule ships.
-
-### Keep test events
-
-The events you used while writing a rule are the best evidence that it works, and they are easy to lose once the rule is merged. Save a true positive and a true negative for each rule. [Zircolite](/docs/sqlite) can check them on every commit with `--test-rules`, and it exits with an error when a rule misses, so a later edit that breaks a detection also breaks the build.
-
-For true positives you did not capture yourself, [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) publishes small tests mapped to ATT&CK techniques that you can run in a lab and record.
-
-> [!FIELD] SigmaHQ, 2025
-> SigmaHQ now stores regression data next to its rules. A rule such as the [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) carries a `regression_tests_path` that points to an EVTX sample and the number of matches it must produce, and the [contributing guide](https://github.com/SigmaHQ/sigma/blob/master/CONTRIBUTING.md) runs those samples alongside the evtx-baseline false positive check.
-
-</Steps>
+Keep the events you used while writing a rule: they are the cheapest regression test you will ever get. [Testing in CI](/docs/ci) runs them on every pull request, next to a benign set that no rule may match.
 
 ## References
 

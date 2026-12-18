@@ -178,7 +178,7 @@ sigma convert -t splunk -p pipelines/splunk_cim.yml rules/
 # Error: The following fields are not mapped: Commandline
 ```
 
-Run it on every pull request and a misspelled field never reaches the SIEM. [Testing rules](/docs/testing) covers the rest of the checks.
+Run it on every pull request and a misspelled field never reaches the SIEM. [Testing in CI](/docs/ci) has the full workflow.
 
 ## References
 

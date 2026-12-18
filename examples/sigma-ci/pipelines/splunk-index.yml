@@ -1,0 +1,10 @@
+name: Windows index
+priority: 100
+transformations:
+  - id: windows_index
+    type: add_condition
+    conditions:
+      index: windows
+    rule_conditions:
+      - type: logsource
+        product: windows

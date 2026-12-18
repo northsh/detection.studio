@@ -1,0 +1,156 @@
+---
+icon: ci
+title: Testing in CI
+description: A pull request check that lints rules, proves each one fires, proves benign events stay quiet, and builds what you deploy.
+badges: ["github actions", "sigma-cli 4.2"]
+---
+
+A rule repository needs four answers on every pull request. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, and what exactly will be deployed? sigma-cli answers all four without a SIEM, because `sigma match` evaluates rules against JSON Lines, CSV or EVTX on the runner.
+
+> [!TIP] Do this
+> Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
+
+<Flow :steps="[
+  { label: 'Pull request', sub: 'rules, filters, events' },
+  { label: 'sigma check', sub: 'syntax and conventions', code: true, via: 'lint' },
+  { label: 'sigma match', sub: 'attacks fire, benign quiet', code: true, via: 'test' },
+  { label: 'sigma convert', sub: 'pipelines and filters', code: true, via: 'build' },
+  { label: 'build/', sub: 'savedsearches.conf to review', code: true, via: 'upload', accent: true },
+]" />
+
+## Repository
+
+```text
+rules/                      one Sigma rule per file
+  encoded-powershell.yml
+  whoami-web-server.yml
+filters/
+  deployment-tools.yml      exclusions, applied at conversion and in tests
+pipelines/
+  splunk-index.yml          adds index="windows"
+tests/
+  attacks/                  <rule file name>.jsonl, every line must match
+  benign/windows.jsonl      no rule may match any line
+scripts/check-attacks.sh
+scripts/check_filters.py    from the filters page
+.github/workflows/sigma.yml
+```
+
+Name each attack file after its rule, so the check needs no mapping file. Keep benign events in one place per log source, because every rule must survive all of them, including rules written next year.
+
+## Workflow
+
+```yaml [.github/workflows/sigma.yml]
+name: Sigma
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install sigma-cli and the Splunk backend
+        run: pip install sigma-cli==4.2.0 pysigma-backend-splunk==3.2.0
+
+      - name: Lint
+        run: sigma check --fail-on-error --fail-on-issues rules/
+
+      - name: Filters name real rules
+        run: python scripts/check_filters.py
+
+      - name: Attacks match
+        run: ./scripts/check-attacks.sh
+
+      - name: Benign events stay quiet
+        run: >
+          sigma match --filter filters/ --product windows --category process_creation
+          --fail-on-match -e tests/benign/windows.jsonl rules/
+
+      - name: Convert
+        run: >
+          mkdir -p build && sigma convert -t splunk -p splunk_windows
+          -p pipelines/splunk-index.yml --filter filters/ -f savedsearches
+          rules/ -o build/savedsearches.conf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: splunk
+          path: build/
+```
+
+| Step | Fails when | Note |
+| --- | --- | --- |
+| Lint | A rule has an error or breaks a SigmaHQ convention | `sigma check` reports issues and exits 0 unless `--fail-on-issues` is set |
+| Filters name real rules | A filter lists a rule `id` that doesn't exist, which Sigma ignores silently | [check_filters.py](/docs/pipelines/filters#checking-filter-ids) |
+| Attacks match | A rule misses a line of its attack file | |
+| Benign events stay quiet | Any rule matches any benign line | `sigma match` exits 0 on matches unless `--fail-on-match` is set |
+| Convert | A pipeline or filter can't apply, or the backend rejects a rule | |
+
+Pass the same `--filter filters/` to `sigma match` and `sigma convert`. The test then exercises the exclusions you deploy, and a filter that drops an attack fails the build.
+
+## Attack check
+
+`sigma match` has no "must match" flag, so a short script compares the match count with the number of events.
+
+```bash [scripts/check-attacks.sh]
+#!/usr/bin/env bash
+# Every rule must match every event in tests/attacks/<rule file name>.jsonl.
+set -euo pipefail
+status=0
+for events in tests/attacks/*.jsonl; do
+  rule="rules/$(basename "$events" .jsonl).yml"
+  want=$(grep -c . "$events")
+  got=$(sigma match -q --filter filters/ --product windows --category process_creation \
+        -F jsonl -e "$events" "$rule" | grep -c . || true)
+  if [ "$got" -ne "$want" ]; then
+    echo "FAIL $rule matched $got of $want attack events"; status=1
+  else
+    echo "ok   $rule matched $got of $want"
+  fi
+done
+exit $status
+```
+
+Before reading on, try to predict what happens when someone adds a web shell running under nginx to the attack file.
+
+```json [tests/attacks/whoami-web-server.jsonl, new line]
+{"Image": "C:\\Windows\\System32\\whoami.exe", "ParentImage": "C:\\Program Files\\nginx\\nginx.exe", "CommandLine": "whoami"}
+```
+
+```text
+ok   rules/encoded-powershell.yml matched 2 of 2
+FAIL rules/whoami-web-server.yml matched 1 of 2 attack events
+```
+
+The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so the build stays red until someone adds `'\nginx.exe'` to `ParentImage`. The attack file now records why that line exists, and the next person to trim the list finds out in CI.
+
+## ATT&CK tags
+
+> [!WARNING] Tags fail when ATT&CK changes
+> `sigma check` validates `attack.*` tags against ATT&CK data that pySigma downloads from GitHub at run time. The current release (20.1) has no Defense Evasion tactic: T1027 now sits under Stealth, so `attack.defense-evasion` fails `--fail-on-issues`. Expect an upstream ATT&CK release to break a build that changed nothing, and fix the tags instead of dropping the flag.
+
+> [!DANGER] No network, every tag invalid
+> On a runner that can't reach GitHub, pySigma loads empty ATT&CK data and reports every `attack.*` tag as invalid, with no download error. If every tag fails at once, check the runner's network before the rules.
+
+## True positives
+
+Recorded attacks are the expensive half. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) tests run in a lab give you events per technique, and Splunk's [attack_data](https://github.com/splunk/attack_data) publishes recordings you can convert to JSON Lines. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
+
+> [!FIELD] SigmaHQ, 2025
+> SigmaHQ stores regression data next to its rules. The [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) carries a `regression_tests_path` pointing at an EVTX sample and the match count it must produce, and every pull request also runs against the evtx-baseline false positive set.
+
+## References
+
+- [sigma-cli](https://github.com/SigmaHQ/sigma-cli)
+- [The example repository](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci)
+- [SigmaHQ: Contributing and testing](https://github.com/SigmaHQ/sigma/blob/master/CONTRIBUTING.md)
+- [Nextron: evtx-baseline](https://github.com/NextronSystems/evtx-baseline)
+- [Atomic Red Team tests](https://github.com/redcanaryco/atomic-red-team)
+- [Splunk: attack_data](https://github.com/splunk/attack_data)
+- [MITRE ATT&CK STIX data](https://github.com/mitre-attack/attack-stix-data)

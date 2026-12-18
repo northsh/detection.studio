@@ -1,0 +1,25 @@
+title: Whoami Spawned by a Web Server
+id: 3c1e7b52-8d4a-4f0e-9a6c-1b2d3e4f5a60
+status: test
+description: A web server process running whoami, a common first command after a web shell is planted.
+author: Detection Studio
+date: 2026-12-18
+tags:
+  - attack.discovery
+  - attack.t1033
+  - attack.persistence
+  - attack.t1505.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith:
+      - '\w3wp.exe'
+      - '\httpd.exe'
+      - '\tomcat9.exe'
+    Image|endswith: '\whoami.exe'
+  condition: selection
+falsepositives:
+  - Unlikely
+level: high

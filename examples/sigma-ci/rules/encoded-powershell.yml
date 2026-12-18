@@ -1,0 +1,27 @@
+title: Encoded PowerShell
+id: 9f6a1d2e-5b7c-4c1a-8e3d-2a6b4c8d0e11
+status: test
+description: PowerShell started with an encoded command, which hides the script from string matches.
+author: Detection Studio
+date: 2026-12-18
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.stealth
+  - attack.t1027
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains|windash:
+      - ' -e '
+      - ' -enc '
+      - ' -encodedcommand '
+  condition: selection
+falsepositives:
+  - Software deployment tools, excluded in filters/deployment-tools.yml
+level: medium

@@ -162,7 +162,7 @@ Give the model the threat report, the two or three closest SigmaHQ rules, and th
 
 ### Validate and convert
 
-Run `sigma check` to catch invalid tags and structure problems. Convert with a pipeline that fails on unknown fields, so an invented name stops the build. The [CI checks](/docs/pipelines#ci-checks) section shows how.
+Run `sigma check` to catch invalid tags and structure problems. Convert with a pipeline that fails on unknown fields, so an invented name stops the build. [Testing in CI](/docs/ci) runs both on every pull request.
 
 ### Test against events
 

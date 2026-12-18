@@ -39,6 +39,8 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 | Build | `bun run build` (vite-ssg prerenders every docs page) |
 | One docs page's live blocks | `node scripts/docs-check.cjs /docs/<page>` with the dev server running |
 
+- **ATT&CK data:** Locally, the ATT&CK download needs `set_url` to raw.githubusercontent.com (the github.com URL returns 403 through the proxy, and pySigma then reports every tag invalid).
+- **The CI example** in `examples/sigma-ci/` runs in Actions through `.github/workflows/sigma-example.yml`. Its steps must stay identical to `examples/sigma-ci/.github/workflows/sigma.yml` and to the workflow shown on `/docs/ci`.
 - **E2E is only for conversion and evaluation** (Pyodide, rsigma WASM) that a unit test cannot reach. The user asked for every other browser check (layout, nav, theme, menus, mobile widths, sidebar) to be removed; don't add new ones. Check visuals with a one-off screenshot instead.
 - **E2E in a cloud container:** start a dev server with `bunx vite --port 5199 --strictPort` and set `PLAYWRIGHT_PORT=5199`. Launch Chromium from `/opt/pw-browsers/chromium` with the HTTPS proxy, bypassing localhost.
 - **Fast verification:** to check a conversion, run pySigma or sigma-cli locally (pip install the backend versions pinned in `targets.ts`). It takes seconds, where a browser check takes minutes.
@@ -46,7 +48,8 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 ## Docs (`src/docs`)
 
-- **Audience:** detection engineers who want to understand their query languages, quirks, tips and tricks. The docs are not a manual for the app; they use the app's live conversion as a teaching tool.
+- **Audience:** staff and senior detection engineers protecting their organisation. They are smart and short of time: respect it, always. No duplication across pages, no explaining what they already know.
+- **Scope:** detection engineers who want to understand their query languages, quirks, tips and tricks. The docs are not a manual for the app; they use the app's live conversion as a teaching tool.
 - **Pages:** markdown in `src/docs/pages/**`, routed at `/docs/<path>`. Nav order, groups, accents and icons are in `src/docs/nav.ts`; icon keys are in `src/docs/icons.ts`.
 - **Frontmatter:** `icon`, `title` and `description` (no `": "` inside it), plus optional `badges`.
 - **Markdown extensions** (`src/docs/markdown.ts`):
@@ -61,6 +64,9 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Tests that pin docs behaviour:** `tests/docs.spec.ts` checks live blocks on the home page, filters, pipelines/scope and pipelines/index. Read it before changing a live block it covers.
 
 ### Writing style (the user's rules)
+
+- **Cross-link.** Link a topic at its first mention on a page when another page covers it.
+- **Respect the reader's time, always.** Say each thing once, on one page, and link to it everywhere else. Cut any sentence a senior engineer would skip.
 
 - **Write for people using the docs, not a textbook.** Less prose overall. Lead with the example, the command or the diagram. Use tables and short lists where a paragraph would only enumerate.
 - **Show it done instead of saying it can be done.** For example, the Cloudflare page should show a real automation that takes a folder of Sigma rules into Cloudflare with block, challenge and skip actions.
@@ -82,21 +88,16 @@ Keep this list current. Remove items only when they are shipped.
    - Follow with the live example, then only the explanation needed to apply it.
    - Keep one or two field notes per page, only those that change what you would do.
    - Lightly trim the SIEM pages.
-2. **Testing in CI page** (proven, example-led and diagram-led):
-   - A diagram of the pull request flow: `sigma check` → convert with pipelines and filters → match test events → artefacts.
-   - A full example repo layout.
-   - A GitHub Actions workflow that has actually been run.
-   - Then replace the CI sections in packs/managing, testing, pipelines/filters, pipelines/index, packs/index and why/ai with one command plus a link.
-3. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
+2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`
    - Elastic `siem_rule_ndjson` import
    - Sentinel and Defender custom detections
    - Cloudflare Terraform
-4. **Why Sigma readability page** (`why/index.md`): written with real measured outputs.
+3. **Why Sigma readability page** (`why/index.md`): written with real measured outputs.
    - Splunk is 210, 333 and 438 characters across the three steps; ES|QL is 385, 580 and 765.
    - It is committed as WIP on the session branch only, and its browser check is still pending.
    - Fold it into the shorter style, verify it, then ship it with its home card (also WIP).
-5. **Pending follow-ups:**
+4. **Pending follow-ups:**
    - Re-check the third live block on deeper/obfuscation, which showed "-" once.
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before upgrading pysigma-backend-elasticsearch to 2.3.0. It lowercases fields in ES|QL output, so pages that teach ES|QL case sensitivity must change with it.
