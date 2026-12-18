@@ -22,6 +22,7 @@ import Cards from "@/components/docs/Cards.vue";
 import Card from "@/components/docs/Card.vue";
 import Steps from "@/components/docs/Steps.vue";
 import IngestLagDiagram from "@/components/docs/IngestLagDiagram.vue";
+import Flow from "@/components/docs/Flow.vue";
 import Base64Explorer from "@/components/docs/explorables/Base64Explorer.vue";
 import CidrExplorer from "@/components/docs/explorables/CidrExplorer.vue";
 import CorrelationExplorer from "@/components/docs/explorables/CorrelationExplorer.vue";
@@ -116,6 +117,7 @@ export const createApp = ViteSSG(
     app.component("Card", Card);
     app.component("Steps", Steps);
     app.component("IngestLagDiagram", IngestLagDiagram);
+    app.component("Flow", Flow);
     app.component("Base64Explorer", Base64Explorer);
     app.component("CidrExplorer", CidrExplorer);
     app.component("CorrelationExplorer", CorrelationExplorer);

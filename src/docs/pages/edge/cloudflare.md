@@ -111,69 +111,113 @@ Cloudflare's string operators are case-sensitive, so a plain `contains` would mi
 > [!WARNING] Response fields need a response rule
 > The backend converts `sc-status` to `http.response.code`, but a request custom rule runs before the origin answers. Cloudflare evaluates response fields in [response custom rules](https://developers.cloudflare.com/waf/custom-rules/), which run in the `http_response_firewall_custom` phase and support only the `block`, `log` and `execute` actions. Every plan gets three per zone. The Terraform output targets the request phase, so move a rule like this one by hand.
 
-## Deploying the rule
+## Rules to the edge
 
-A bare expression is fine for pasting into the dashboard, but most teams manage WAF rules as code. The backend has two more output formats for that. The `rule` format returns the JSON body that Cloudflare's [Rulesets API](https://developers.cloudflare.com/ruleset-engine/rulesets-api/) expects, with the action taken from the `rule_action` option. The default action is `log`, which is the safe way to start: you see what the rule would have blocked before it blocks anything.
+One rule is easy to paste into the dashboard. Thirty rules with different actions need a build. The setup below converts a repository of Sigma web rules into one Cloudflare ruleset, where the folder a rule sits in decides its action, and CI deploys it on merge.
 
-```json [artex.rule.json]
-{
-  "action": "block",
-  "description": "ARTEX agent fingerprints",
-  "enabled": true,
-  "expression": "lower(http.user_agent) contains \"artex-pentest/\" or ..."
-}
+<Flow :steps="[
+  { label: 'rules/', sub: 'a folder per action', code: true },
+  { label: 'sigma convert', sub: 'one run per folder', code: true, via: 'per folder' },
+  { label: 'ruleset.json', sub: 'merged in order', code: true, via: 'jq' },
+  { label: 'Cloudflare', sub: 'custom rules phase', via: 'PUT on merge', accent: true },
+]" />
+
+| Folder | Action | Use it for |
+| --- | --- | --- |
+| `rules/skip/` | `skip` | Your own traffic, such as uptime monitors, that later rules must not touch |
+| `rules/log/` | `log` | New rules soaking before they block anything |
+| `rules/block/` | `block` | Tool fingerprints and exploit strings that no real user sends |
+| `rules/challenge/` | `managed_challenge` | Reported addresses, whose next tenant may be a customer |
+
+Moving a file between folders is the whole promotion process, so a rule's action is visible in the pull request that changes it.
+
+### Build
+
+The backend applies one `rule_action` to every rule in a run, so the script converts each folder separately with the `rule` format, then merges the results with `jq`.
+
+```bash [build.sh]
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p build
+for folder in skip log block challenge; do
+  action=$folder
+  [ "$folder" = challenge ] && action=managed_challenge
+  sigma convert -t cloudflare -f rule -O rule_action="$action" -o "build/$folder.json" "rules/$folder"
+done
+jq -s '{
+  description: "Custom rules converted from Sigma",
+  rules: map(if .action == "skip" then . + {action_parameters: {ruleset: "current"}} else . end)
+}' build/skip.json build/log.json build/block.json build/challenge.json > build/ruleset.json
 ```
 
-The `terraform` format writes a `cloudflare_ruleset` resource for the zone's custom rules phase. Convert a whole folder of rules at once and each one becomes an entry in `rules`, with its `ref` taken from the title, so the Sigma repository and the zone's rules change in the same pull request.
+The order of the files in the `jq` call is the order of evaluation. Cloudflare evaluates custom rules [top to bottom](https://developers.cloudflare.com/waf/custom-rules/), and `block` and `managed_challenge` stop evaluation. Skip rules come first so your monitors pass untouched, and log rules come next because `log` never stops evaluation, so they see every request the later rules would act on.
 
-```hcl [artex.tf]
-resource "cloudflare_ruleset" "sigma_custom_rules" {
-  zone_id = var.cloudflare_zone_id
-  name    = "Custom rules converted from Sigma"
-  kind    = "zone"
-  phase   = "http_request_firewall_custom"
+A skip rule needs to say what it skips, which the backend's output leaves out. The `jq` step adds [`ruleset: "current"`](https://developers.cloudflare.com/waf/custom-rules/skip/api-examples/), which skips the remaining custom rules.
 
-  rules = [
+With five sample rules, the build produces this, trimmed to the first and last rule:
+
+```json [build/ruleset.json]
+{
+  "description": "Custom rules converted from Sigma",
+  "rules": [
     {
-      ref         = "artex_agent_fingerprints"
-      description = "ARTEX agent fingerprints"
-      expression  = "lower(http.user_agent) contains \"artex-pentest/\" or ..."
-      action      = "block"
-      enabled     = true
+      "action": "skip",
+      "description": "Contoso uptime monitor",
+      "enabled": true,
+      "expression": "starts_with(lower(http.user_agent), \"contosouptime/\") and ip.src in {192.0.2.0/28}",
+      "action_parameters": { "ruleset": "current" }
     },
+    ...
+    {
+      "action": "managed_challenge",
+      "description": "ARTEX reported infrastructure",
+      "enabled": true,
+      "expression": "ip.src in {198.51.100.0/24} or ip.src in {203.0.113.0/24}"
+    }
   ]
 }
 ```
 
-> [!TIP] Overwriting the whole phase
-> A `cloudflare_ruleset` owns every rule in its phase. If someone has added custom rules in the dashboard, the first `terraform apply` removes them. Import the existing ruleset first, or keep the Sigma rules as the only source of custom rules for that zone.
+### Deploy
 
-## Block or challenge
+A `PUT` to the phase entry point [replaces the whole rule list](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/), which is what you want: a rule deleted from the repository disappears from the zone. The workflow checks and builds on every pull request, and deploys only from `main`.
 
-Fingerprints and addresses deserve different actions. A request with an ARTEX user agent or a probe path is almost certainly the tool itself, so `block` is a safe action for this rule. The probe paths are deliberately nonsensical, and no real user requests `/zzz-nonexistent`.
-
-The IP addresses in public reports are a different matter. Attackers rent them from hosting providers, and the next tenant of the same address may be a customer. ThreatDefence never blocks on addresses for this reason, and a [managed challenge](https://developers.cloudflare.com/waf/custom-rules/) is a better fit: a browser usually passes it without the user noticing, while an automated agent usually does not.
-
-```yaml [artex-infrastructure.yml]
-title: ARTEX reported infrastructure
-logsource:
-  category: webserver
-detection:
-  selection:
-    c-ip|cidr:
-      # Replace with the ranges from the report you are acting on
-      - '198.51.100.0/24'
-      - '203.0.113.0/24'
-  condition: selection
-level: medium
+```yaml [.github/workflows/cloudflare.yml]
+name: Cloudflare rules
+on:
+  pull_request: { paths: ["rules/**", "build.sh"] }
+  push: { branches: [main], paths: ["rules/**", "build.sh"] }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install sigma-cli==4.2.0 pysigma-backend-cloudflare==0.1.0
+      - run: sigma check --fail-on-error --fail-on-issues rules/
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: ruleset, path: build/ruleset.json }
+      - if: github.event_name == 'push'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          curl --fail-with-body -X PUT \
+            "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_firewall_custom/entrypoint" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data @build/ruleset.json
 ```
 
-The backend turns `c-ip|cidr` into `ip.src in {198.51.100.0/24} or ip.src in {203.0.113.0/24}` for Cloudflare, and the Logpush pipeline turns it into a CIDR match on `ClientIP` for the hunt. Convert it with `rule_action` set to `managed_challenge` rather than `block`. The rule stays the source of truth for both, and an address removed from the rule disappears from the edge and the hunt in the same change.
+The `sigma check`, convert and `jq` steps were run against the sample repository with sigma-cli 4.2.0 and pysigma-backend-cloudflare 0.1.0. The final `curl` needs a real zone and an API token with permission to edit the zone's WAF.
+
+> [!WARNING] The repository owns the phase
+> The `PUT` removes any custom rule that is not in the file, including rules someone added in the dashboard. Export the zone's existing custom rules into the repository first, or keep Sigma as the only source of custom rules for that zone. The backend's `terraform` format has the same effect through a `cloudflare_ruleset` resource.
 
 > [!WARNING] Expressions have limits
-> A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists should become a list that the expression references rather than a chain of `or` clauses.
-
-Fingerprints age as well. A user agent string costs the attacker nothing to change, so treat this rule as a snapshot of one tool at one point in time and review it when new reporting appears.
+> A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) that the expression references.
 
 > [!FIELD] Florian Roth, SigmaHQ, 2021
 > SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them obfuscated forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this kind of evasion, so the probe paths and user agents here should sit alongside behavioural rules rather than replace them.
