@@ -63,6 +63,12 @@ Three of the six events behave as expected. The proxy at `172.20.1.15` is privat
 
 ## The `cidr` modifier
 
+A CIDR range is a rule about bits, not characters. The number after the slash says how many leading bits of an address must match the network, and the remaining bits can be anything. A `/8` boundary falls between two octets, so a text prefix can describe it. A `/12` boundary falls inside the second octet, and no text prefix can.
+
+<CidrExplorer />
+
+Switch between the ranges and move the prefix. The `10` prefix also matches `100.64.1.1`, and `172.` matches public addresses in `172.64.0.0`, so both string exclusions hide traffic the rule should see.
+
 With `cidr`, the converter treats each value as a network range and asks the backend to compare addresses numerically. A `/12` is no harder than a `/8`, and IPv6 ranges use the same syntax. The list below is the one SigmaHQ uses across its network rules, so a rule you write this way excludes the same space as the rules you import.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,eql,sqlite" focus="10-19"

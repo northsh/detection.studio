@@ -26,6 +26,10 @@ The bottom three levels are what most people mean by indicators of compromise (I
 
 The pyramid does not say that the bottom levels are useless. Bianco's own summary is that the point of detecting indicators is to respond to them, and that some indicators are far more valuable than others. An IOC that arrives the day of an intrusion and catches the second stage of it is worth a great deal. The trouble starts when an IOC is treated as a durable detection and left in place for years.
 
+The pyramid is easiest to see as a sequence of moves. Each time a rule catches them, the attacker changes the cheapest thing that rule depends on. Step through the moves below and watch which levels stop detecting the attack, and what each change costs the attacker.
+
+<PyramidExplorer />
+
 ## One attack, three rules
 
 The attack for the rest of this page is credential dumping from LSASS, ATT&CK technique [T1003.001](https://attack.mitre.org/techniques/T1003/001/). The Local Security Authority Subsystem Service (`lsass.exe`) holds credential material for logged-on users, and an attacker with administrator rights on a workstation reads its memory to collect passwords and hashes for the next step. Mimikatz is the best-known tool for this, but ProcDump, the `comsvcs.dll` MiniDump export, Task Manager and many custom tools can all do it.

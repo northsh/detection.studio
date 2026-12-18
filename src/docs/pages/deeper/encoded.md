@@ -22,6 +22,10 @@ Here is that process for the first three letters of `http`.
 
 Joined together, the 24 bits are `011010 000111 010001 110100`. Those four groups are 26, 7, 17 and 52, which are the characters `a`, `H`, `R` and `0`. The fourth letter, `p`, starts a new group of three, and because nothing follows it the encoder pads the output with `=`. The full result is `aHR0cA==`, and you can check it yourself with `echo -n http | base64`.
 
+The explorer below does the same work for any short value. Hover a character, a byte or a group to trace its bits from one row to the next, and type your own value to see how it encodes.
+
+<Base64Explorer text="http" :offsets="false" />
+
 Two facts fall out of this, and the rest of the page depends on both. First, the encoded text shares no characters with the original, so `contains: 'http'` can never match it. Second, each output character depends on bits from neighbouring input bytes, so the encoding of a word changes depending on what comes before it.
 
 ## The naive rule
@@ -63,6 +67,10 @@ The `curl` and `wget` events have a second problem. Their URL follows a command 
 | A multiple of 3 | `http://203.0.113.7/z` | `aHR0cDovL` |
 | One more than a multiple of 3 | `wget -qO- https://...` (10 bytes) | `h0dHA6Ly`, or `h0dHBzOi8v` for https |
 | Two more than a multiple of 3 | `curl -s http://...` (8 bytes) | `odHRwOi8v` |
+
+Move `http://` along by one or two bytes in the explorer and watch the bottom row change completely. The dashed characters at each end mix in bits from the neighbouring bytes, and the solid ones in the middle are the fragment that `base64offset` searches for.
+
+<Base64Explorer text="http://" :offset="1" />
 
 The first and last characters of each form also mix in bits from the neighbouring bytes, so they cannot be part of the search. The `base64offset` modifier generates all three forms and trims those unstable edges, which leaves only the characters that are always the same. Change `|base64` to `|base64offset` in the editor above and all four events behave as expected. The fixed rule is below for reference.
 

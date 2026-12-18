@@ -22,6 +22,10 @@ import Cards from "@/components/docs/Cards.vue";
 import Card from "@/components/docs/Card.vue";
 import Steps from "@/components/docs/Steps.vue";
 import IngestLagDiagram from "@/components/docs/IngestLagDiagram.vue";
+import Base64Explorer from "@/components/docs/explorables/Base64Explorer.vue";
+import CidrExplorer from "@/components/docs/explorables/CidrExplorer.vue";
+import CorrelationExplorer from "@/components/docs/explorables/CorrelationExplorer.vue";
+import PyramidExplorer from "@/components/docs/explorables/PyramidExplorer.vue";
 import { defineAsyncComponent } from "vue";
 
 // The editor and converter load with the first docs page that uses them
@@ -112,6 +116,10 @@ export const createApp = ViteSSG(
     app.component("Card", Card);
     app.component("Steps", Steps);
     app.component("IngestLagDiagram", IngestLagDiagram);
+    app.component("Base64Explorer", Base64Explorer);
+    app.component("CidrExplorer", CidrExplorer);
+    app.component("CorrelationExplorer", CorrelationExplorer);
+    app.component("PyramidExplorer", PyramidExplorer);
 
     let pinia = createPinia();
 

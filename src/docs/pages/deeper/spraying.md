@@ -132,6 +132,10 @@ The `timespan` decides how slow an attacker can be. Many spraying tools wait bet
 
 There is one more effect to plan for. The Sigma specification allows backends to count in fixed time buckets, and both queries above do: Splunk uses `bin _time span=30m` and ES|QL uses `date_trunc`. A spray that starts at 10:25 and ends at 10:35 is split across two buckets, and each half may stay under the threshold. Set the threshold for roughly half the activity you want to catch, or use a window twice as long as the attack you expect.
 
+The timeline below shows an hour of failed logons from three addresses. Start with the defaults, which match the converted queries, then switch to a sliding window, lengthen the timespan and lower the threshold to see which sources each choice catches.
+
+<CorrelationExplorer />
+
 ## Spray followed by a success
 
 A spray that fails everywhere is an attempted intrusion. A spray followed by a successful logon from the same source is a likely compromise, and deserves a higher severity. The `temporal_ordered` correlation type expresses this: the listed rules must match in order, within the timespan, for the same `group-by` values.

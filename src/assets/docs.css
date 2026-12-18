@@ -255,3 +255,30 @@
 .docs-prose .not-prose ul, .docs-prose .not-prose ol { margin: 0; padding: 0; }
 .docs-prose .not-prose li { margin: 0; }
 .docs-prose .not-prose li::before { content: none; }
+
+/* Explorables: interactive explainers (src/components/docs/explorables) */
+.ex-range {
+  appearance: none;
+  height: 1rem;
+  background: transparent;
+  cursor: pointer;
+}
+.ex-range::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--muted); }
+.ex-range::-moz-range-track { height: 4px; border-radius: 999px; background: var(--muted); }
+.ex-range::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--background);
+  border: 2px solid var(--primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+  transition: transform 150ms;
+}
+.ex-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 999px; background: var(--background); border: 2px solid var(--primary); }
+.ex-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.ex-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .explorable * { transition: none !important; animation: none !important; }
+}

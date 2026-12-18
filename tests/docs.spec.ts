@@ -108,4 +108,28 @@ test.describe("Docs", () => {
         await page.keyboard.insertText(fixed);
         await expect(live.locator("[data-test-id=live-output]")).toContainText('process="*-urlcache*"');
     });
+
+    test("the explorables respond to their controls", async ({ page }) => {
+        await page.goto("/docs/deeper/encoded");
+        const b64 = page.locator("[data-test-id=base64-explorer]").nth(1);
+        await b64.getByRole("button", { name: "odHRwOi8v" }).click();
+        await expect(b64.locator("figcaption")).toContainText("starts 16 bits into a group of 24");
+
+        await page.goto("/docs/deeper/egress");
+        const cidr = page.locator("[data-test-id=cidr-explorer]");
+        await expect(cidr.locator("figcaption")).toContainText("gets 1 of 8 addresses wrong");
+        await cidr.getByRole("radio", { name: "192.168/16" }).click();
+        await expect(cidr.locator("figcaption")).toContainText("happens to agree");
+
+        await page.goto("/docs/deeper/spraying");
+        const corr = page.locator("[data-test-id=correlation-explorer]");
+        await expect(corr).toContainText("6 accounts < 10");
+        await corr.getByRole("radio", { name: "sliding" }).click();
+        await expect(corr).toContainText("12 accounts ≥ 10, alert");
+
+        await page.goto("/docs/method");
+        const pyramid = page.locator("[data-test-id=pyramid-explorer]");
+        for (let i = 0; i < 5; i++) await pyramid.locator("[data-test-id=pyramid-next]").click();
+        await expect(pyramid.locator("figcaption")).toContainText("only the rule on behaviour still detects the attack");
+    });
 });
