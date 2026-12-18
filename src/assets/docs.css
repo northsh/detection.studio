@@ -61,7 +61,7 @@
 .docs-prose ol > li::marker { color: var(--muted-foreground); font-size: 0.85em; font-variant-numeric: tabular-nums; }
 
 /* Inline code */
-.docs-prose :not(pre) > code {
+.docs-prose :not(pre) > code:not(.not-prose *) {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.85em;
   padding: 0.15em 0.35em;

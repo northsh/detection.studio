@@ -16,13 +16,13 @@ export interface StudioContext {
 
 /** A target's own track, first page first */
 const TRACKS: [RegExp, string[]][] = [
-  [/^splunk/, ["splunk", "splunk/windows", "splunk/late-events", "splunk/tuning"]],
-  [/^(esql|lucene|eql|opensearch)$/, ["elastic", "elastic/agent", "elastic/tuning", "elastic/elastalert"]],
+  [/^splunk/, ["splunk", "splunk/tuning"]],
+  [/^(esql|lucene|eql|opensearch)$/, ["elastic", "elastic/tuning"]],
   [/^loki$/, ["loki"]],
   [/^sqlite$/, ["sqlite"]],
-  [/^kusto$/, ["defender", "defender/hunting", "sentinel", "sentinel/tuning"]],
+  [/^kusto$/, ["defender", "sentinel"]],
   [/^cloudflare$/, ["edge/cloudflare"]],
-  [/^athena$/, ["sources/aws"]],
+  [/^athena$/, ["sources"]],
 ];
 
 /** Topics a rule touches, by what its YAML contains */
@@ -31,10 +31,10 @@ const TOPICS: [RegExp, string][] = [
   [/\|\s*(base64offset|base64|wide|utf16)/, "deeper/encoded"],
   [/\|\s*cidr/, "deeper/egress"],
   [/category\s*:\s*webserver/, "edge/cloudflare"],
-  [/product\s*:\s*aws/, "sources/aws"],
-  [/\|\s*windash|CommandLine/, "deeper/obfuscation"],
+  [/product\s*:\s*aws/, "sources"],
+  [/\|\s*windash|CommandLine/, "deeper/encoded"],
   [/OriginalFileName/, "deeper/renamed"],
-  [/category\s*:\s*process_creation/, "deeper/masquerading"],
+  [/category\s*:\s*process_creation/, "deeper/renamed"],
 ];
 
 export function relevantDocs(ctx: StudioContext, exists: (path: string) => boolean, limit = 5): string[] {
@@ -47,9 +47,8 @@ export function relevantDocs(ctx: StudioContext, exists: (path: string) => boole
   // The track's first two pages lead; its others fill in at the end
   track.slice(0, 2).forEach(add);
   if (ctx.rule) for (const [re, path] of TOPICS) if (re.test(ctx.rule)) add(path);
-  if (ctx.hasFilters) add("pipelines/filters");
-  if (ctx.hasPipelines) add("pipelines");
+  if (ctx.hasFilters || ctx.hasPipelines) add("pipelines");
   track.slice(2).forEach(add);
-  for (const path of ["first-rule", "testing", "method"]) add(path);
+  for (const path of ["first-rule", "ci", "method"]) add(path);
   return picks;
 }

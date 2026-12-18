@@ -2,10 +2,10 @@
 icon: ci
 title: Testing in CI
 description: A pull request check that lints rules, proves each one fires, proves benign events stay quiet, and builds what you deploy.
-badges: ["github actions", "sigma-cli 4.2"]
+badges: ["github actions", "sigma-cli 4.2", "elasticsearch", "loki", "sqlite"]
 ---
 
-A rule repository needs four answers on every pull request. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, and what exactly will be deployed? sigma-cli answers all four without a SIEM, because `sigma match` evaluates rules against JSON Lines, CSV or EVTX on the runner.
+A rule repository needs five answers on every pull request. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, does the query your SIEM runs behave like the rule, and what exactly will be deployed? sigma-cli answers the first three on the runner with `sigma match`. The fourth needs the real query engine, so a second job starts it in a container and runs the converted queries against the same events.
 
 > [!TIP] Do this
 > Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
@@ -14,6 +14,7 @@ A rule repository needs four answers on every pull request. Is every rule valid,
   { label: 'Pull request', sub: 'rules, filters, events' },
   { label: 'sigma check', sub: 'syntax and conventions', code: true, via: 'lint' },
   { label: 'sigma match', sub: 'attacks fire, benign quiet', code: true, via: 'test' },
+  { label: 'Engines', sub: 'Elasticsearch, Loki, SQLite', via: 'run queries' },
   { label: 'sigma convert', sub: 'pipelines and filters', code: true, via: 'build' },
   { label: 'build/', sub: 'savedsearches.conf to review', code: true, via: 'upload', accent: true },
 ]" />
@@ -32,6 +33,7 @@ tests/
   attacks/                  <rule file name>.jsonl, every line must match
   benign/windows.jsonl      no rule may match any line
 scripts/check-attacks.sh
+scripts/engine_test.py      loads events into an engine, runs the queries
 scripts/check_filters.py    from the filters page
 .github/workflows/sigma.yml
 ```
@@ -82,15 +84,50 @@ jobs:
         with:
           name: splunk
           path: build/
+
+  engines:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [elasticsearch, loki, sqlite]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install sigma-cli and the backends
+        run: >
+          pip install sigma-cli==4.2.0 pysigma-backend-elasticsearch==2.3.0
+          pysigma-backend-loki==0.17.0 pysigma-backend-sqlite==2.3.0
+
+      - name: Start Elasticsearch
+        if: matrix.engine == 'elasticsearch'
+        run: |
+          docker run -d -p 9200:9200 -e discovery.type=single-node \
+            -e xpack.security.enabled=false -e ES_JAVA_OPTS="-Xms512m -Xmx512m" \
+            elasticsearch:8.19.3
+          timeout 120 bash -c 'until curl -s localhost:9200 >/dev/null; do sleep 2; done'
+
+      - name: Start Loki
+        if: matrix.engine == 'loki'
+        run: |
+          docker run -d -p 3100:3100 grafana/loki:3.5.0
+          timeout 120 bash -c 'until curl -sf localhost:3100/ready >/dev/null; do sleep 2; done'
+
+      - name: Run the converted rules in ${{ matrix.engine }}
+        run: python scripts/engine_test.py ${{ matrix.engine }}
 ```
 
 | Step | Fails when | Note |
 | --- | --- | --- |
 | Lint | A rule has an error or breaks a SigmaHQ convention | `sigma check` reports issues and exits 0 unless `--fail-on-issues` is set |
-| Filters name real rules | A filter lists a rule `id` that doesn't exist, which Sigma ignores silently | [check_filters.py](/docs/pipelines/filters#checking-filter-ids) |
+| Filters name real rules | A filter lists a rule `id` that doesn't exist, which Sigma ignores silently | [check_filters.py](/docs/pipelines#checking-filter-ids) |
 | Attacks match | A rule misses a line of its attack file | |
 | Benign events stay quiet | Any rule matches any benign line | `sigma match` exits 0 on matches unless `--fail-on-match` is set |
 | Convert | A pipeline or filter can't apply, or the backend rejects a rule | |
+| Engines | A converted query misses an attack or matches a benign event in the real engine | One job per engine |
 
 Pass the same `--filter filters/` to `sigma match` and `sigma convert`. The test then exercises the exclusions you deploy, and a filter that drops an attack fails the build.
 
@@ -129,6 +166,37 @@ FAIL rules/whoami-web-server.yml matched 1 of 2 attack events
 ```
 
 The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so the build stays red until someone adds `'\nginx.exe'` to `ParentImage`. The attack file now records why that line exists, and the next person to trim the list finds out in CI.
+
+## Run it in the SIEM
+
+`sigma match` evaluates the rule. Your SIEM evaluates the query the backend wrote, with its own case rules, escaping and field types. The `engines` job loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events, so everything else is the backend's own output.
+
+Before reading on, try to predict which engines catch this event. Windows records the image path as `C:\WINDOWS\...` on many hosts, and attackers type switches in any case.
+
+```json [tests/attacks/encoded-powershell.jsonl, third line]
+{"Image": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\PowerShell.exe", "ParentImage": "C:\\WINDOWS\\system32\\cmd.exe", "CommandLine": "PowerShell.exe -NoP -W Hidden -ENC SQBFAFgA"}
+```
+
+With pysigma-backend-elasticsearch 2.2.1 the result was:
+
+```text
+ok   rules/encoded-powershell.yml matched 3 of 3                  # sigma match
+ok   sqlite encoded-powershell.yml: 3/3 attacks, 0 benign
+ok   loki encoded-powershell.yml: 3/3 attacks, 0 benign
+FAIL elasticsearch encoded-powershell.yml: 2/3 attacks, 0 benign
+```
+
+Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the Loki backend adds `(?i)` to every regular expression. ES|QL's `ends_with` and `like` compare case-sensitively, and 2.2.1 emitted them on the raw field. Version 2.3.0 wraps both sides in `to_lower`, and the same event passes:
+
+```text
+2.2.1  ends_with(Image, "\\powershell.exe")
+2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
+```
+
+Every check before this job passed, so only the real engine found the miss. Keep that event in the attack file: it pins the backend behaviour you depend on, and a backend upgrade that regresses it fails the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
+
+> [!NOTE] Splunk and KQL
+> The matrix covers engines with small public images. Splunk's image runs too, but it takes minutes to start and needs a licence acceptance, so run it on a schedule rather than on every pull request. For KQL, test in a Log Analytics workspace or with the Kusto emulator on a schedule as well.
 
 ## ATT&CK tags
 

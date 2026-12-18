@@ -50,7 +50,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 - **Audience:** staff and senior detection engineers protecting their organisation. They are smart and short of time: respect it, always. No duplication across pages, no explaining what they already know.
 - **Scope:** detection engineers who want to understand their query languages, quirks, tips and tricks. The docs are not a manual for the app; they use the app's live conversion as a teaching tool.
-- **Pages:** markdown in `src/docs/pages/**`, routed at `/docs/<path>`. Nav order, groups, accents and icons are in `src/docs/nav.ts`; icon keys are in `src/docs/icons.ts`.
+- **Pages:** markdown in `src/docs/pages/**`, routed at `/docs/<path>`. Fewer, longer pages with short sections and one narrative each (the user's request); 22 pages after the merge. Merged-away paths live in `REDIRECTS` in `src/docs/nav.ts`, which `main.ts` turns into redirect routes: add an entry whenever a page is merged or moved. Nav order, groups, accents and icons are in `src/docs/nav.ts`; icon keys are in `src/docs/icons.ts`.
 - **Frontmatter:** `icon`, `title` and `description` (no `": "` inside it), plus optional `badges`.
 - **Markdown extensions** (`src/docs/markdown.ts`):
   - ` ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="5-9" ` gives an editable rule converted live. `target@pipeline` picks a built-in pipeline.
@@ -66,6 +66,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 ### Writing style (the user's rules)
 
 - **Cross-link.** Link a topic at its first mention on a page when another page covers it.
+- **No AI-isms in design either.** No pastel multi-colour chips, rounded-full pill badges, tinted row backgrounds, glows or an icon on every line. Use type, weight and plain words; keep colour and icons for what is wrong or needs action.
 - **Respect the reader's time, always.** Say each thing once, on one page, and link to it everywhere else. Cut any sentence a senior engineer would skip.
 
 - **Write for people using the docs, not a textbook.** Less prose overall. Lead with the example, the command or the diagram. Use tables and short lists where a paragraph would only enumerate.
@@ -83,26 +84,16 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 Keep this list current. Remove items only when they are shipped.
 
-0. **Combine pages into fewer, longer, cohesive pages** with shorter sections and a narrative that carries the reader through (user request). Target structure, 38 → about 22 pages: first-rule+testing; why+why/ai; pipelines+filters+scope; sources+sources/aws; method+robustness; deeper encoded+obfuscation; deeper renamed+masquerading; packs+packs/sources+packs/community; splunk+windows+late-events; elastic+agent+elastalert; defender+hunting; sentinel+sentinel/tuning. Old URLs redirect to the new page and anchor.
-0b. **Testing in CI, SIEM-specific** (user request): a second job that loads the test events into the real engine (Elasticsearch, Loki, SQLite, Splunk if practical) and runs the converted queries, because `sigma match` cannot see field names, case sensitivity or backend quirks.
-1. **Less prose, more designed for use.** The docs hold about 60,000 words of prose. Cut the generic pages (method, packs, testing, pipelines, deeper, why) by about half:
-   - Open each page with a short "Do this" block: the answer, the command and the rule.
-   - Follow with the live example, then only the explanation needed to apply it.
-   - Keep one or two field notes per page, only those that change what you would do.
-   - Lightly trim the SIEM pages.
+1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`
    - Elastic `siem_rule_ndjson` import
    - Sentinel and Defender custom detections
    - Cloudflare Terraform
-3. **Why Sigma readability page** (`why/index.md`): written with real measured outputs.
-   - Splunk is 210, 333 and 438 characters across the three steps; ES|QL is 385, 580 and 765.
-   - It is committed as WIP on the session branch only, and its browser check is still pending.
-   - Fold it into the shorter style, verify it, then ship it with its home card (also WIP).
-4. **Pending follow-ups:**
+3. **Pending follow-ups:**
    - Re-check the third live block on deeper/obfuscation, which showed "-" once.
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
-   - Ask the user before upgrading pysigma-backend-elasticsearch to 2.3.0. It lowercases fields in ES|QL output, so pages that teach ES|QL case sensitivity must change with it.
+   - Ask the user before upgrading the site's pysigma-backend-elasticsearch to 2.3.0. It wraps ES|QL fields and values in `to_lower`, which fixes a real miss: 2.2.1 misses `C:\WINDOWS\...\PowerShell.exe -ENC` in a live Elasticsearch (proven by the `/docs/ci` engines job). Pages that teach ES|QL case sensitivity must change with it. The CI example already pins 2.3.0.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
    - Sort page pipelines by priority in `LiveDetection` and the converter.
    - Report the Kusto backend bugs upstream:

@@ -1,16 +1,21 @@
 ---
 icon: splunk
 title: Splunk
-description: Scope every search to the right data, and pick the timestamp it filters on.
+description: Scope every search to the right data, map Windows fields, and search late events by index time.
+badges: ["windows / security", "windows / process_creation"]
 ---
 
-Splunk accepts almost any search you give it, and that is both its convenience and its trap. A query with no index, a leading wildcard or the wrong field name still runs and still returns something. A converted Sigma rule can therefore look healthy while it reads the wrong data or scans far more events than it needs to.
+Splunk runs almost any search you give it. A converted rule with no index, the wrong field name or the wrong time window still runs and returns something, so a broken detection looks healthy. This page follows one rule from pipeline choice to a schedule that catches late events.
 
-Detection engineers who move rules into Splunk from another SIEM meet this first, because the rule logic carries over cleanly while the scoping does not. This page shows how a [pipeline](/docs/pipelines) shapes the converted search, which habits keep scheduled searches fast and complete, and what Splunk's own detection content teaches.
+> [!TIP] Do this
+> 1. Pick the pipeline that matches your collection: `splunk_windows` for add-on Security logs, `sysmon` for Sysmon, `splunk_cim` for accelerated data models.
+> 2. Add `index=` to every converted search, in a pipeline so no rule ships without it.
+> 3. Measure lag with `tstats`, then schedule with `_index_earliest` and a wide `earliest`.
+> 4. Ship with `sigma convert -t splunk -f savedsearches` and throttle on `dest,user`.
 
-## What the pipeline changes
+## Pick the pipeline
 
-The same Sigma rule can become several different Splunk searches, depending on how your Windows data was collected and which field names your add-ons produce. The pipeline is the part of the conversion that knows those details. Use the target menu on the example below to compare the same rule with four different pipelines.
+The same Sigma rule becomes a different search for each collection setup. Use the target menu to compare four pipelines.
 
 ```sigma live targets="splunk,splunk@sysmon,splunk@windows-audit,splunk@splunk_cim"
 title: Certutil download
@@ -26,8 +31,6 @@ detection:
   condition: img and cli
 ```
 
-Each pipeline fits a different collection setup, and the wrong one produces a search that runs without error but never matches.
-
 | Pipeline | Adds | Use when |
 |---|---|---|
 | none | nothing | You alias fields yourself in `props.conf`. |
@@ -36,38 +39,129 @@ Each pipeline fits a different collection setup, and the wrong one produces a se
 | `splunk_cim` | `Processes.*` data model fields | You search accelerated [CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) data with `tstats`. |
 
 > [!WARNING] The plain conversion has no index
-> The plain conversion has no `index=` or `sourcetype=` term. Splunk then searches the default indexes for your role, which is slow and often the wrong data. Add the index to the front of the search yourself, or add it in a pipeline so every converted rule gets it.
+> Without `index=` or `sourcetype=`, Splunk searches the default indexes for your role, which is slow and often the wrong data. Add the index in a pipeline so every converted rule gets it.
 
-The rule itself is also narrower than it looks. It only knows the `-urlcache` flag, and `certutil` has more than one way to fetch a file.
-
-> [!FIELD] LOLBAS Project, 2018
-> The [LOLBAS entry for certutil](https://lolbas-project.github.io/lolbas/Binaries/Certutil/), first written by Oddvar Moe, lists `-verifyctl` and `-URL` as download flags ([T1105](https://attack.mitre.org/techniques/T1105/)) next to `-urlcache`. Splunk's [Windows File Download Via CertUtil](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_file_download_via_certutil.yml) and SigmaHQ's [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) both match all three, so copy their flag list rather than the single flag you saw in one incident.
+The rule only knows `-urlcache`. The [LOLBAS entry for certutil](https://lolbas-project.github.io/lolbas/Binaries/Certutil/) also lists `-verifyctl` and `-URL`, and SigmaHQ's [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) matches all three. Copy that flag list.
 
 ## Search habits
 
-Most problems with converted rules in Splunk come from a few behaviours of the search language that differ from other SIEMs. Each one fails silently if you do not know about it.
+Field names are case-sensitive and values are not. `CommandLine="*urlcache*"` matches `URLCACHE`, while `commandline=...` matches nothing. When a rule returns nothing, check the case of its field names first.
 
-Field names are case-sensitive, but values are not. A search for `CommandLine="*urlcache*"` matches a command line that contains `URLCACHE`. The same search written as `commandline=...` matches nothing, because no field has that exact name. When a rule returns nothing, check the case of its field names first.
+Leading wildcards such as `Image="*\\certutil.exe"` cannot use the index lexicon, so Splunk scans every event in the range. Sigma's `endswith` produces exactly this term. Searching an accelerated data model with `tstats`, as `splunk_cim` does, avoids the scan, and the [Endpoint data model](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) gives you `process_name` for an exact match.
 
-Leading wildcards are expensive. A term such as `Image="*\\certutil.exe"` cannot use the index lexicon, so Splunk scans every event in the time range to evaluate it. Sigma's `endswith` modifier produces exactly this kind of term.
+## Windows field names
 
-> [!TIP] Let tstats do the scan
-> Searching an accelerated data model with `tstats`, as the `splunk_cim` pipeline does, avoids the raw event scan. The [Endpoint data model](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) also gives you `process_name`, which turns a leading wildcard into an exact match.
+The [Splunk Add-on for Microsoft Windows](https://splunkbase.splunk.com/app/742) extracts the event number as `EventCode`, while Sigma rules use `EventID`. A converted rule finds nothing on add-on data unless a pipeline or a field alias maps the name.
 
-Scheduled searches should filter on index time. A search over `earliest=-15m` misses any event that arrives late, and nothing reports the miss. [Late events](/docs/splunk/late-events) explains why and how to change the window.
+```sigma live targets="splunk@splunk_windows,splunk@windows-audit,splunk"
+title: Failed network logons
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+    LogonType: 3
+  condition: selection
+```
 
-For deployment, use the `savedsearches` output format. It writes a `savedsearches.conf` stanza that you can ship inside an app, so the schedule and alert settings travel with the query.
+Only `splunk_windows` rewrites the field and adds a source. The `source` prefix then depends on each forwarder's input setting.
 
-## In this track
+| Input | `source` | Notes |
+|---|---|---|
+| Classic (`renderXml = false`) | `WinEventLog:Security` | What `splunk_windows` expects. |
+| XML (`renderXml = true`) | `XmlWinEventLog:Security` | Pipelines that hard-code `WinEventLog:` miss it. |
+| Sysmon | `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational` | Always XML. Field names match Sigma's. |
 
-<Cards>
-<Card title="Windows in Splunk" icon="windows" href="/docs/splunk/windows">Sources and field names from the Windows add-on.</Card>
-<Card title="Late events" icon="clock" href="/docs/splunk/late-events">Why _time misses late events, and how index time fixes it.</Card>
-</Cards>
+Run `| tstats count where index=* by source, sourcetype` once and put the names you find in the pipeline. ESCU's [`wineventlog_security` macro](https://github.com/splunk/security_content/blob/develop/macros/wineventlog_security.yml) matches both classic and XML names for the same reason.
 
-## How Splunk's detections are built
+## Logon types
 
-Splunk publishes its own detection rules as the [Enterprise Security Content Update](https://github.com/splunk/security_content) (ESCU), written by the Splunk Threat Research Team. These rules run across many customer environments, so their structure reflects problems that show up at scale. Every ESCU detection follows the same pattern, and it is worth copying.
+`LogonType` on 4624 and 4625 says how the logon happened, and filtering on it turns a noisy logon rule into a useful one.
+
+| `LogonType` | Meaning | Watch for |
+|---|---|---|
+| 2 | Interactive | Admin logons on servers |
+| 3 | Network | [Password spraying](https://attack.mitre.org/techniques/T1110/003/), lateral movement (with 4625) |
+| 9 | NewCredentials | `runas /netonly`, [pass-the-hash](https://attack.mitre.org/techniques/T1550/002/) tooling |
+| 10 | RemoteInteractive | [RDP](https://attack.mitre.org/techniques/T1021/001/) from unusual sources |
+
+Type 9 is rare in normal use. SigmaHQ's [Overpass the Hash rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml) matches 4624 with `LogonType: 9`, `LogonProcessName: seclogo` and `AuthenticationPackageName: Negotiate`, the trace of Mimikatz `sekurlsa::pth`.
+
+> [!WARNING] NLA turns RDP failures into type 3
+> With Network Level Authentication, credentials are checked before the RDP session exists. Sophos X-Ops [notes](https://www.sophos.com/en-us/blog/remote-desktop-protocol-queries-for-investigation) that a failed RDP logon then appears as 4625 with `LogonType: 3`. Count type 3 failures per source too.
+
+## Late events
+
+Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it. A forwarder outage or a laptop off the VPN can put hours between them. Scheduled searches filter on `_time` by default, and that leaves a gap no error reports.
+
+<IngestLagDiagram />
+
+The search runs every 15 minutes over `earliest=-15m`. Event B happened at 10:08 and arrived at 10:37. The 10:15 run had already searched 10:08, and later runs only search newer windows, so no run ever checks event B.
+
+## Search by index time
+
+The `_index_earliest` and `_index_latest` modifiers pick the window by arrival, so each run sees everything that arrived since the last one. The [pipeline](/docs/pipelines) below adds them, plus an `index_lag_seconds` field.
+
+```sigma live targets="splunk"
+title: Certutil download
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  img:
+    - Image|endswith: '\certutil.exe'
+    - OriginalFileName: CertUtil.exe
+  cli:
+    CommandLine|contains|windash: '-urlcache'
+  condition: img and cli
+```
+```yaml pipeline focus="6-8,13"
+name: Splunk index-time window
+priority: 100
+allowed_backends:
+  - splunk
+vars:
+  earliest: -24h
+  index_earliest: -15m@m
+  index_latest: '@m'
+postprocessing:
+  - id: splunk_index_time
+    type: simple_template
+    template: |-
+      earliest={pipeline.vars[earliest]} _index_earliest={pipeline.vars[index_earliest]} _index_latest={pipeline.vars[index_latest]} {query}
+      | eval index_lag_seconds=_indextime-_time
+      | sort 0 - _indextime
+```
+
+| Setting | Value | Why |
+|---|---|---|
+| `_index_earliest` | `-15m@m` | It matches the schedule, so every arrival is searched once. |
+| `_index_latest` | `@m` | It snaps to the minute, so runs neither overlap nor leave a gap. |
+| `earliest` | `-24h` | Splunk still prunes buckets by `_time`, so this sets how late an event can be and still be found. Keep it wide. |
+
+> [!FIELD] Elastic detection-rules, 2026
+> Of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) in December 2026, 2,082 set `timestamp_override = "event.ingested"`. Elastic picks its window by arrival time, the same idea as `_index_earliest`.
+
+ESCU takes the other route. Its [default TTP schedule](https://github.com/splunk/contentctl/blob/main/contentctl/templates/deployments/escu_default_configuration_ttp.yml) runs hourly over `-70m@m` to `-10m@m`, so an event more than ten minutes late still falls between runs. An event stamped in the future sits outside every window until real time catches up, so fix timestamp parsing for any source with negative lag.
+
+## Measure lag
+
+Measure lag per source before you pick `earliest`. `tstats` reads `_indextime` from the index files, so this covers a day of every index in seconds.
+
+```spl [Lag by sourcetype]
+| tstats max(_indextime) as indextime where index=* earliest=-24h
+    by index, sourcetype, _time span=1s
+| eval lag=indextime-_time
+| stats perc95(lag) as p95 max(lag) as worst by index, sourcetype
+| sort - p95
+```
+
+The `span` goes on `_time` because `tstats` cannot bin `_indextime`. If `p95` for a source exceeds your schedule interval, `_time` searches already miss its events. Save the search as a daily report: a `worst` value that jumps from minutes to hours means a forwarder stopped and caught up.
+
+## Copy the ESCU pattern
+
+Splunk's [Enterprise Security Content Update](https://github.com/splunk/security_content) (ESCU) detections share one shape.
 
 ```spl [ESCU pattern]
 | tstats `security_content_summariesonly` count min(_time) as firstTime
@@ -78,20 +172,14 @@ Splunk publishes its own detection rules as the [Enterprise Security Content Upd
 | `certutil_download_filter`
 ```
 
-Each detection ends in its own filter macro, here `certutil_download_filter`. Allow-lists and other local tuning go inside that macro rather than in the search itself. A content update can then replace the detection without overwriting your exclusions.
-
-The summaries-only macro at the start decides between speed and completeness. Set to `true`, it makes `tstats` read only data that acceleration has already summarised, which leaves out the most recent events. ESCU now ships it as `false`, so searches also read raw events that are not summarised yet, and [Hunting and tuning](/docs/splunk/tuning) explains the trade. ESCU's default schedule still ends each window ten minutes in the past, as [Late events](/docs/splunk/late-events) shows.
-
-ESCU groups detections into analytic stories, one per campaign or technique family, and the stories show which data a threat demands.
+Each detection ends in its own filter macro, so local allow-lists survive a content update. The summaries-only macro now ships as `false`, so searches also read raw events not yet summarised; [Hunting and tuning](/docs/splunk/tuning) explains the trade. The [`sysmon` macro](https://github.com/splunk/security_content/blob/develop/macros/sysmon.yml) matches both `WinEventLog` and `XmlWinEventLog` sources, because one estate can contain both.
 
 > [!FIELD] Microsoft Threat Intelligence, 2023
-> Microsoft [reported](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) that Volt Typhoon relied almost exclusively on living-off-the-land techniques and hands-on-keyboard activity. Splunk's [Volt Typhoon analytic story](https://github.com/splunk/security_content/blob/develop/stories/volt_typhoon.yml) answers with 46 detections for LOLBin use, command-line activity and LSASS dumps. In December 2026, 25 of them searched the `Endpoint.Processes` data model, so without process creation data more than half of the story cannot run.
+> Microsoft [reported](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) that Volt Typhoon relied almost exclusively on living-off-the-land techniques. In December 2026, 25 of the 46 detections in Splunk's [Volt Typhoon analytic story](https://github.com/splunk/security_content/blob/develop/stories/volt_typhoon.yml) searched `Endpoint.Processes`, so without process creation data more than half the story cannot run.
 
-Source macros cover every format a forwarder might produce. The [`sysmon` macro](https://github.com/splunk/security_content/blob/develop/macros/sysmon.yml) matches both `WinEventLog` and `XmlWinEventLog` sources, because one environment can contain both. A rule that names only one of them misses the hosts that use the other.
+## Throttle per host
 
-## Throttling per host
-
-A scheduled search that keeps matching the same activity raises a new alert on every run, and analysts quickly learn to ignore a rule that repeats itself. Throttling suppresses repeat alerts that share the same values for a set time. Set it per entity rather than for the whole search, so one noisy host does not hide alerts about the others.
+Use the `savedsearches` output format so the schedule and alert settings ship inside an app. Then throttle per entity, so a rule that keeps matching does not train analysts to ignore it.
 
 ```ini [savedsearches.conf]
 alert.suppress = 1
@@ -99,10 +187,7 @@ alert.suppress.period = 1h
 alert.suppress.fields = dest,user
 ```
 
-Splunk now raises one alert for each combination of `dest` and `user`, then stays quiet about that combination for an hour. A different host or user in the same period still produces its own alert.
-
-> [!WARNING] Throttle on the entity, not the rule
-> Leaving `alert.suppress.fields` empty throttles the whole search. The first host to match then silences every other host for the full period, so a second compromised host in that hour raises no alert.
+Splunk raises one alert per `dest` and `user` pair, then stays quiet about that pair for an hour. Leaving `alert.suppress.fields` empty throttles the whole search, so the first host to match silences every other compromised host for the full period.
 
 ## References
 
@@ -110,11 +195,18 @@ Splunk now raises one alert for each combination of `dest` and `user`, then stay
 - [Splunk CIM: Endpoint data model](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint)
 - [pySigma Splunk backend](https://github.com/SigmaHQ/pySigma-backend-splunk)
 - [Splunk Add-on for Sysmon](https://splunkbase.splunk.com/app/5709)
+- [Splunk Add-on for Microsoft Windows](https://splunkbase.splunk.com/app/742)
 - [Splunk: security_content (ESCU)](https://github.com/splunk/security_content)
+- [Splunk ESCU: wineventlog_security macro](https://github.com/splunk/security_content/blob/develop/macros/wineventlog_security.yml)
 - [Splunk: Throttle alerts](https://docs.splunk.com/Documentation/Splunk/latest/Alert/ThrottleAlerts)
-- [Splunk: contentctl](https://github.com/splunk/contentctl)
-- [Splunk: Windows File Download Via CertUtil](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_file_download_via_certutil.yml)
+- [Splunk: Time modifiers (_index_earliest)](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/SearchTimeModifiers)
+- [Splunk: tstats](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/Tstats)
+- [Splunk contentctl: ESCU default TTP schedule](https://github.com/splunk/contentctl/blob/main/contentctl/templates/deployments/escu_default_configuration_ttp.yml)
+- [elastic/detection-rules](https://github.com/elastic/detection-rules)
 - [Microsoft: Volt Typhoon targets US critical infrastructure](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)
 - [Splunk: Volt Typhoon analytic story](https://github.com/splunk/security_content/blob/develop/stories/volt_typhoon.yml)
 - [LOLBAS: Certutil](https://lolbas-project.github.io/lolbas/Binaries/Certutil/)
 - [SigmaHQ: Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml)
+- [SigmaHQ: Successful Overpass the Hash Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml)
+- [Sophos X-Ops: RDP queries for investigation](https://www.sophos.com/en-us/blog/remote-desktop-protocol-queries-for-investigation)
+- [Event 4625: An account failed to log on](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625)

@@ -8,7 +8,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { useDebounceFn } from "@vueuse/core";
-import { ArrowUpRight, BookOpen, Check, CircleAlert, FlaskConical, ListFilter, LoaderCircle, Minus, Plus, RotateCcw, Workflow } from "lucide-vue-next";
+import { ArrowUpRight, ChevronRight, CircleAlert, FlaskConical, ListFilter, LoaderCircle, Plus, RotateCcw, TriangleAlert, Workflow } from "lucide-vue-next";
 import type { PrismEditor as Editor } from "prism-code-editor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SigmaLogo from "@/images/sigma.svg?component";
@@ -284,17 +284,37 @@ const passing = computed(() => tests.value.filter((t, i) => t.expect !== undefin
 const gradedCount = computed(() => tests.value.filter((t) => t.expect !== undefined).length);
 const solved = computed(() => graded.value && passing.value === gradedCount.value);
 
-/** An event's icon: green when it does what the page expects, red when it does not */
-function rowTone(i: number, expect?: boolean) {
+/**
+ * What an event's result means, in detection terms. Correctness leads: the
+ * verdict says whether the rule did what the page expects, and words and
+ * shapes carry it, so no one needs to tell green from red.
+ */
+type Verdict = "caught" | "ignored" | "missed" | "false-positive" | "matches" | "no-match" | "pending";
+function verdict(i: number, expect?: boolean): Verdict {
+  if (!evaluation.value || evalError.value) return "pending";
   const matched = matchByIndex.value.has(i);
-  if (expect === undefined || !evaluation.value) return matched ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground";
-  if (expect !== matched) return "bg-rose-500/15 text-rose-600 dark:text-rose-400";
-  return matched ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-muted text-emerald-600/70 dark:text-emerald-400/70";
+  if (expect === undefined) return matched ? "matches" : "no-match";
+  if (expect) return matched ? "caught" : "missed";
+  return matched ? "false-positive" : "ignored";
 }
-function rowTitle(i: number, expect?: boolean) {
-  const matched = matchByIndex.value.has(i) ? "Matches" : "Does not match";
-  if (expect === undefined) return matched;
-  return `${matched}. Expected to ${expect ? "match" : "be ignored"}.`;
+const VERDICT: Record<Verdict, { label: string; wrong?: boolean; graded: boolean; explain: string }> = {
+  caught: { label: "Caught", graded: true, explain: "Should match, and it does." },
+  ignored: { label: "Ignored", graded: true, explain: "Should be ignored, and it is." },
+  missed: { label: "Missed", wrong: true, graded: true, explain: "Should match, but the rule misses it." },
+  "false-positive": { label: "False positive", wrong: true, graded: true, explain: "Should be ignored, but the rule matches it." },
+  matches: { label: "Matches", graded: false, explain: "Matches the rule." },
+  "no-match": { label: "No match", graded: false, explain: "Does not match the rule." },
+  pending: { label: "", graded: false, explain: "" },
+};
+
+// Rows open to show the whole event, with the rule's fields picked out
+const openRows = reactive(new Set<number>());
+const toggleRow = (i: number) => (openRows.has(i) ? openRows.delete(i) : openRows.add(i));
+const usedFields = computed(() => new Set(ruleFields(rule.value)));
+function fieldsOf(event: Record<string, unknown>) {
+  return Object.entries(event)
+    .map(([key, value]) => ({ key, value: typeof value === "string" ? value : JSON.stringify(value), used: usedFields.value.has(key) }))
+    .sort((x, y) => Number(y.used) - Number(x.used));
 }
 
 /** One line per event: its most telling fields first. */
@@ -340,17 +360,35 @@ function refocus(scroll: boolean) {
 watch(focusFor, () => nextTick(() => refocus(true)));
 
 // ── Further reading on sigmahq.io, picked from what the example uses ──
+// sigmahq.io sections for what this rule uses (VitePress anchors: lowercase,
+// punctuation runs become "-", a leading digit gains "_")
+const MODIFIER_ANCHORS: Record<string, string> = {
+  base64: "base64-base64offset", base64offset: "base64-base64offset",
+  utf16: "wide", utf16le: "wide", utf16be: "wide", wide: "wide",
+};
+const MODIFIERS = new Set(["all", "base64", "base64offset", "cased", "cidr", "contains", "endswith", "exists", "expand", "fieldref", "gt", "gte", "lt", "lte", "re", "startswith", "utf16", "utf16le", "utf16be", "wide", "windash"]);
 const learn = computed(() => {
   const text = rule.value;
+  const detection = text.split(/^detection:/m)[1]?.split(/^\S/m)[0] ?? "";
+  const condition = (text.match(/^\s*condition:\s*(.*)$/m)?.[1] ?? "").toLowerCase();
   const links: { label: string; href: string }[] = [];
-  const add = (label: string, path: string) => links.push({ label, href: `https://sigmahq.io/docs/${path}` });
-  if (/\|\w+/.test(text.split(/^detection:/m)[1] ?? "")) add("Modifiers", "basics/modifiers.html");
-  if (/^\s*condition:.*\b(not|of|or|and)\b/m.test(text)) add("Conditions", "basics/conditions.html");
-  if (/^correlation:/m.test(text)) add("Correlations", "meta/correlations.html");
-  if (/^filter:/m.test(text) || /filter_/.test(text) || pageFilters.length) add("Filters", "meta/filters.html");
-  if (tabs.value.length > 1) add("Pipelines", "digging-deeper/pipelines.html");
-  add("Log sources", "basics/log-sources.html");
-  return links.slice(0, 4);
+  const add = (label: string, path: string) => {
+    const href = `https://sigmahq.io/docs/${path}`;
+    if (!links.some((l) => l.href === href)) links.push({ label, href });
+  };
+  const used = [...new Set([...detection.matchAll(/\|([a-z0-9]+)/g)].map((m) => m[1]).filter((m) => MODIFIERS.has(m)))];
+  for (const m of used) add(`|${m}`, `basics/modifiers.html#${MODIFIER_ANCHORS[m] ?? m}`);
+  if (/\ball of them\b/.test(condition)) add("all of them", "basics/conditions.html#all-of-them");
+  else if (/\b1 of them\b/.test(condition)) add("1 of them", "basics/conditions.html#_1-of-them");
+  if (/\ball of \w+\*/.test(condition)) add("all of selection_*", "basics/conditions.html#all-of-search-pattern");
+  if (/\b1 of \w+\*/.test(condition)) add("1 of filter_*", "basics/conditions.html#_1-of-search-pattern");
+  if (/\bnot\b/.test(condition)) add("not", "basics/conditions.html#not");
+  const correlation = text.match(/^\s*type:\s*(event_count|value_count|temporal_ordered|temporal)\s*$/m)?.[1];
+  if (/^correlation:/m.test(text) && correlation) add(correlation, `meta/correlations.html#${correlation.replace(/_/g, "-")}`);
+  if (pageFilters.length) add("Filters", "meta/filters.html#referencing-rules-by-name-id");
+  if (tabs.value.length > 1) add("Pipelines", "digging-deeper/pipelines.html#how-a-pipeline-works");
+  if (links.length < 3) add("Log sources", "basics/log-sources.html#logsource-basics");
+  return links.slice(0, 6);
 });
 
 // ── Lifecycle: start the engines when the example is in view ──
@@ -440,7 +478,8 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
 </script>
 
 <template>
-  <div ref="root" class="live not-prose my-6 rounded-xl border bg-card shadow-xs overflow-hidden" data-test-id="live-detection">
+  <div ref="root" class="not-prose my-6" data-test-id="live-detection">
+  <div class="live rounded-xl border bg-card shadow-xs overflow-hidden">
     <!-- Header: title, actions -->
     <div class="flex items-center gap-2.5 border-b bg-muted/30 px-3 py-2">
       <span class="relative flex size-5 shrink-0 items-center justify-center rounded-md bg-sky-500/10 ring-1 ring-inset ring-sky-500/20" :title="converterReady ? 'Converter ready' : 'Loading pySigma'">
@@ -571,7 +610,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
     <!-- Events -->
     <div v-if="tests.length" class="border-t" data-test-id="live-events">
       <div class="flex items-center gap-2 px-3 pt-2 pb-1">
-        <FlaskConical class="size-3.5 text-emerald-600 dark:text-emerald-400" />
+        <FlaskConical class="size-3.5 text-muted-foreground" />
         <span class="text-xs font-medium">Test events</span>
         <!-- Completion: how many events behave as the page expects; the raw match count on hover -->
         <div v-if="evaluation && !evalError" class="group/progress relative ml-auto flex items-center gap-2" :title="`${matchCount} of ${tests.length} events match`">
@@ -590,55 +629,90 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             >
               <div
                 class="h-full rounded-full transition-[width] duration-500"
-                :class="solved ? 'bg-emerald-500' : 'bg-amber-500'"
+                :class="solved ? 'bg-foreground/70' : 'bg-orange-500'"
                 :style="{ width: `${(passing / gradedCount) * 100}%` }"
               ></div>
             </div>
             <span
               class="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums"
-              :class="solved ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'"
+              :class="solved ? 'text-foreground' : 'text-orange-700 dark:text-orange-300'"
               data-test-id="live-pass-count"
               :data-solved="solved"
             >
-              <Check v-if="solved" class="size-3" />{{ passing }}/{{ gradedCount }}<span class="sr-only"> as expected</span>
+              <TriangleAlert v-if="!solved" class="size-3" />{{ passing }}/{{ gradedCount }} correct<span class="sr-only">, as expected</span>
             </span>
           </template>
         </div>
         <span v-if="evalError" class="text-[11px] text-destructive truncate">{{ evalError }}</span>
       </div>
       <ul class="pb-1">
-        <li
-          v-for="({ event, expect, note }, i) in tests"
-          :key="i"
-          class="flex items-center gap-2 px-3 py-1 text-xs"
-          :data-match="matchByIndex.has(i) ? 'true' : 'false'"
-        >
-          <span
-            class="flex size-4 shrink-0 items-center justify-center rounded-full"
-            :class="rowTone(i, expect)"
-            :title="rowTitle(i, expect)"
+        <li v-for="({ event, expect, note }, i) in tests" :key="i" :data-match="matchByIndex.has(i) ? 'true' : 'false'" :data-verdict="verdict(i, expect)">
+          <button
+            type="button"
+            class="group/row flex w-full items-start gap-2 px-3 py-1.5 text-left text-xs transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none"
+                        :aria-expanded="openRows.has(i)"
+            :title="VERDICT[verdict(i, expect)].explain"
+            @click="toggleRow(i)"
           >
-            <Check v-if="matchByIndex.has(i)" class="size-3" />
-            <Minus v-else class="size-3" />
-          </span>
-          <span v-if="note" class="shrink-0 text-muted-foreground">{{ note }}</span>
-          <code class="truncate font-mono text-[12px]" :title="JSON.stringify(event, null, 2)">{{ summary(event) }}</code>
-          <span v-if="matchByIndex.get(i)" class="ml-auto hidden sm:flex gap-1">
+            <ChevronRight class="mt-0.5 size-3 shrink-0 text-muted-foreground transition-transform" :class="openRows.has(i) ? 'rotate-90' : ''" />
+            <!-- Verdict: a shape and a word, so it reads without colour -->
             <span
-              v-for="sel in (matchByIndex.get(i)!.matched_rules[0]?.matched_selections ?? []).filter((s) => !s.startsWith('__'))"
-              :key="sel"
-              class="font-mono text-[10px] text-muted-foreground"
-            >{{ sel }}</span>
-          </span>
+              v-if="verdict(i, expect) !== 'pending'"
+              class="inline-flex w-[6.5rem] shrink-0 items-center gap-1"
+              :class="
+                VERDICT[verdict(i, expect)].wrong ? 'font-semibold text-orange-700 dark:text-orange-300' : 'font-normal text-muted-foreground'
+              "
+            >
+              <TriangleAlert v-if="VERDICT[verdict(i, expect)].wrong" class="size-3.5 shrink-0" />
+              {{ VERDICT[verdict(i, expect)].label }}
+            </span>
+            <!-- What happens, in plain words, then the raw command it comes from -->
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span v-if="note" class="text-foreground/90">{{ note }}</span>
+              <code class="truncate bg-transparent p-0 font-mono text-[11.5px] text-muted-foreground group-hover/row:text-foreground/80">{{ summary(event) }}</code>
+            </span>
+          </button>
+          <div v-if="openRows.has(i)" class="mx-3 mb-2 ml-8 rounded-md border bg-muted/30 px-3 py-2 text-xs" data-test-id="live-event-detail">
+            <p v-if="verdict(i, expect) !== 'pending'" class="mb-1.5 text-muted-foreground">
+              {{ VERDICT[verdict(i, expect)].explain }}
+              <template v-if="matchByIndex.get(i)">
+                Matched
+                <code
+                  v-for="sel in (matchByIndex.get(i)!.matched_rules[0]?.matched_selections ?? []).filter((x) => !x.startsWith('__'))"
+                  :key="sel"
+                  class="mr-1 font-mono text-[11px] text-foreground"
+                  >{{ sel }}</code
+                >
+              </template>
+            </p>
+            <dl class="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-3 gap-y-0.5 font-mono text-[11.5px]">
+              <template v-for="f in fieldsOf(event)" :key="f.key">
+                <dt :class="f.used ? 'font-semibold text-foreground' : 'text-muted-foreground'">{{ f.key }}</dt>
+                <dd class="break-all" :class="f.used ? 'text-foreground' : 'text-muted-foreground'">{{ f.value }}</dd>
+              </template>
+            </dl>
+            <p class="mt-1.5 text-[10.5px] text-muted-foreground">Bold fields are the ones the rule reads.</p>
+          </div>
         </li>
       </ul>
     </div>
 
-    <!-- Further reading -->
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t bg-muted/20 px-3 py-1.5 text-[11px] text-muted-foreground" data-test-id="live-learn">
-      <span class="inline-flex items-center gap-1"><BookOpen class="size-3" /> sigmahq.io</span>
-      <a v-for="link in learn" :key="link.href" :href="link.href" target="_blank" rel="noopener" class="hover:text-primary">{{ link.label }}</a>
-    </div>
+  </div>
+
+    <!-- Further reading: outside the box, quiet, and plainly off-site -->
+    <p v-if="learn.length" class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-1 text-[11px] text-muted-foreground/80" data-test-id="live-learn">
+      <span>Sigma reference:</span>
+      <a
+        v-for="link in learn"
+        :key="link.href"
+        :href="link.href"
+        target="_blank"
+        rel="noopener"
+        class="inline-flex items-baseline gap-0.5 font-mono decoration-muted-foreground/40 underline-offset-2 hover:text-foreground hover:underline"
+        :title="`Opens ${link.href.replace('https://', '')} in a new tab`"
+        >{{ link.label }}<ArrowUpRight class="size-2.5 self-center opacity-60" /><span class="sr-only"> (sigmahq.io, opens in a new tab)</span></a
+      >
+    </p>
   </div>
 </template>
 

@@ -131,7 +131,7 @@ Application logs are where Loki is strongest, and they are also where attackers 
 > [!FIELD] Florian Roth, 2021
 > During Log4Shell, Florian Roth's [log4shell-detector](https://github.com/Neo23x0/log4shell-detector) checked log files for the characters of `${jndi:ldap:` in order, with anything in between. His reasoning was that the string can be obfuscated in so many ways that no reasonable regular expression covers them all. A Loki rule for `|= "${jndi:"` misses `${${lower:j}ndi:` for the same reason.
 
-On Loki, the practical answer is a regex line filter for the structure of the attack rather than its spelling, such as a `${` nested inside another `${`. [Command-line obfuscation](/docs/deeper/obfuscation) builds that rule step by step against real Log4Shell variants.
+On Loki, the practical answer is a regex line filter for the structure of the attack rather than its spelling, such as a `${` nested inside another `${`. [Command-line obfuscation](/docs/deeper/encoded#switches-with-many-spellings) builds that rule step by step against real Log4Shell variants.
 
 ## References
 

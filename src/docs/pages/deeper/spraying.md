@@ -42,11 +42,11 @@ level: informational
 ```
 ```json events
 [
-  {"_expect": true, "_note": "spray attempt", "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5", "SubStatus": "0xc000006a"},
-  {"_expect": true, "_note": "spray attempt", "EventID": 4625, "LogonType": 3, "TargetUserName": "bob", "IpAddress": "203.0.113.5", "SubStatus": "0xc0000064"},
-  {"_expect": false, "_note": "console typo", "EventID": 4625, "LogonType": 2, "TargetUserName": "carol", "IpAddress": "127.0.0.1", "SubStatus": "0xc000006a"},
-  {"_expect": false, "_note": "service account", "EventID": 4625, "LogonType": 5, "TargetUserName": "svc_backup", "IpAddress": "-", "SubStatus": "0xc000006a"},
-  {"_expect": false, "_note": "IPv6 loopback", "EventID": 4625, "LogonType": 3, "TargetUserName": "dave", "IpAddress": "::1", "SubStatus": "0xc000006a"}
+  {"_expect": true, "_note": "The same address tries bob, an account name that does not exist", "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5", "SubStatus": "0xc000006a"},
+  {"_expect": true, "_note": "The same address tries bob, an account name that does not exist", "EventID": 4625, "LogonType": 3, "TargetUserName": "bob", "IpAddress": "203.0.113.5", "SubStatus": "0xc0000064"},
+  {"_expect": false, "_note": "Carol mistypes her password at the console of her own machine", "EventID": 4625, "LogonType": 2, "TargetUserName": "carol", "IpAddress": "127.0.0.1", "SubStatus": "0xc000006a"},
+  {"_expect": false, "_note": "A service fails to start as svc_backup with a bad password", "EventID": 4625, "LogonType": 5, "TargetUserName": "svc_backup", "IpAddress": "-", "SubStatus": "0xc000006a"},
+  {"_expect": false, "_note": "A local process fails a network logon as dave over IPv6 loopback", "EventID": 4625, "LogonType": 3, "TargetUserName": "dave", "IpAddress": "::1", "SubStatus": "0xc000006a"}
 ]
 ```
 
@@ -61,7 +61,7 @@ Before reading on, try to fix the base rule so that only failures with a remote 
 
 With the local failures excluded, the base rule matches only attempts that came over the network, and it can feed a correlation. The rule below is a single file with two YAML documents separated by `---`. The first is the fixed base rule, which now has a `name`. The second is the correlation, which refers to the base rule by that name.
 
-The correlation type is `value_count`: it counts distinct values of a field, here `TargetUserName`, within each group. `group-by: IpAddress` makes one group per source address, and `timespan: 30m` limits each count to half an hour. The rule fires when one source has failed against 10 or more different accounts in that window. That is a different question from `event_count`, which counts failures regardless of account and suits classic guessing against one account, as in the [Testing rules](/docs/testing#correlation-rules) example.
+The correlation type is `value_count`: it counts distinct values of a field, here `TargetUserName`, within each group. `group-by: IpAddress` makes one group per source address, and `timespan: 30m` limits each count to half an hour. The rule fires when one source has failed against 10 or more different accounts in that window. That is a different question from `event_count`, which counts failures regardless of account and suits classic guessing against one account, as in [Guessing one account](#guessing-one-account).
 
 This environment also runs a vulnerability scanner at `192.0.2.10`, which logs on to hosts with its own account and fails on the ones where it is not permitted. Its failures all use the `svc_vulnscan` account, so they cannot make up a spray on their own, but they add noise and the team wants them out. The filter excludes the scanner only when both the address and the account match. If someone takes over the scanner and sprays from it, the failures name other accounts and still count.
 
@@ -99,13 +99,13 @@ level: high
 ```
 ```json events
 [
-  {"_expect": true, "_note": "spray attempt", "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5", "SubStatus": "0xc000006a"},
-  {"_expect": true, "_note": "spray attempt", "EventID": 4625, "LogonType": 3, "TargetUserName": "bob", "IpAddress": "203.0.113.5", "SubStatus": "0xc0000064"},
-  {"_expect": false, "_note": "console typo", "EventID": 4625, "LogonType": 2, "TargetUserName": "carol", "IpAddress": "127.0.0.1", "SubStatus": "0xc000006a"},
-  {"_expect": false, "_note": "service account", "EventID": 4625, "LogonType": 5, "TargetUserName": "svc_backup", "IpAddress": "-", "SubStatus": "0xc000006a"},
-  {"_expect": false, "_note": "IPv6 loopback", "EventID": 4625, "LogonType": 3, "TargetUserName": "dave", "IpAddress": "::1", "SubStatus": "0xc000006a"},
-  {"_expect": false, "_note": "scanner account", "EventID": 4625, "LogonType": 3, "TargetUserName": "svc_vulnscan", "IpAddress": "192.0.2.10", "SubStatus": "0xc000006a"},
-  {"_expect": true, "_note": "spray from scanner", "EventID": 4625, "LogonType": 3, "TargetUserName": "erin", "IpAddress": "192.0.2.10", "SubStatus": "0xc000006a"}
+  {"_expect": true, "_note": "The same address tries bob, an account name that does not exist", "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5", "SubStatus": "0xc000006a"},
+  {"_expect": true, "_note": "The same address tries bob, an account name that does not exist", "EventID": 4625, "LogonType": 3, "TargetUserName": "bob", "IpAddress": "203.0.113.5", "SubStatus": "0xc0000064"},
+  {"_expect": false, "_note": "Carol mistypes her password at the console of her own machine", "EventID": 4625, "LogonType": 2, "TargetUserName": "carol", "IpAddress": "127.0.0.1", "SubStatus": "0xc000006a"},
+  {"_expect": false, "_note": "A service fails to start as svc_backup with a bad password", "EventID": 4625, "LogonType": 5, "TargetUserName": "svc_backup", "IpAddress": "-", "SubStatus": "0xc000006a"},
+  {"_expect": false, "_note": "A local process fails a network logon as dave over IPv6 loopback", "EventID": 4625, "LogonType": 3, "TargetUserName": "dave", "IpAddress": "::1", "SubStatus": "0xc000006a"},
+  {"_expect": false, "_note": "The vulnerability scanner fails to log on with its own service account", "EventID": 4625, "LogonType": 3, "TargetUserName": "svc_vulnscan", "IpAddress": "192.0.2.10", "SubStatus": "0xc000006a"},
+  {"_expect": true, "_note": "The scanner host fails a network logon as erin, an ordinary user", "EventID": 4625, "LogonType": 3, "TargetUserName": "erin", "IpAddress": "192.0.2.10", "SubStatus": "0xc000006a"}
 ]
 ```
 ```yaml filter focus="8-10"
@@ -126,6 +126,29 @@ The test events check which failures the base rule passes on to the count, and a
 
 > [!NOTE] Not every backend supports correlations
 > Splunk and [ES|QL](/docs/elastic) convert this rule, and the [Microsoft Defender](/docs/defender) KQL backend refuses it with "Backend does not support correlation rules". On a backend without correlation support, convert the base rule and do the counting in that platform's own scheduled query or analytics rule, and keep the Sigma correlation as the documented intent.
+
+## Guessing one account
+
+Classic guessing has the opposite shape: many failures against one account. An `event_count` correlation on the same base rule counts matches per account, so a second document in the file covers it.
+
+```yaml [brute-force.yml]
+title: Many failed logons for one account
+correlation:
+  type: event_count
+  rules:
+    - failed_network_logon
+  group-by:
+    - TargetUserName
+  timespan: 5m
+  condition:
+    gte: 10
+level: medium
+```
+
+It fires when a single account reaches 10 failures within 5 minutes. Run it next to the spray rule, because a patient attacker stays under a per-account threshold.
+
+> [!WARNING] Spell it group-by
+> The key is `group-by`, with a hyphen. A rule that says `group_by` still loads without an error, but it counts every account together, so ten failures spread across ten different users raise the same alert as ten failures for one.
 
 ## Choosing group-by and timespan
 

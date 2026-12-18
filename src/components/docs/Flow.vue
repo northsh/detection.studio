@@ -26,28 +26,22 @@ export interface FlowStep {
 
 const props = defineProps<{ steps: FlowStep[]; caption?: string; title?: string; mode?: "push" | "pull" | "both" }>();
 
-const STAGES: { id: EtlStage; label: string; cls: string }[] = [
-  { id: "extract", label: "Extract", cls: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
-  { id: "transform", label: "Transform", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  { id: "load", label: "Load", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-  { id: "buffer", label: "Buffer", cls: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
+const STAGES: { id: EtlStage; label: string }[] = [
+  { id: "extract", label: "extract" },
+  { id: "transform", label: "transform" },
+  { id: "load", label: "load" },
+  { id: "buffer", label: "buffer" },
 ];
 const stagesOf = (step: FlowStep) => STAGES.filter((s) => step.etl?.includes(s.id));
 const hasEtl = computed(() => props.steps.some((s) => s.etl?.length));
-const MODE = {
-  push: { label: "Push", cls: "bg-primary/10 text-primary" },
-  pull: { label: "Pull", cls: "bg-orange-500/15 text-orange-700 dark:text-orange-300" },
-  both: { label: "Push and pull", cls: "bg-muted text-foreground" },
-};
+const MODE = { push: "push", pull: "pull", both: "push and pull" };
 </script>
 
 <template>
-  <figure class="not-prose my-6" :class="title ? 'rounded-xl border bg-card/40 p-3' : ''" data-test-id="docs-flow">
+  <figure class="not-prose my-6" :class="title ? 'border-t pt-3' : ''" data-test-id="docs-flow">
     <div v-if="title || mode" class="mb-3 flex flex-wrap items-center gap-2">
       <span v-if="title" class="text-sm font-medium">{{ title }}</span>
-      <span v-if="mode" class="ml-auto rounded-full px-2 py-0.5 text-[11px] font-medium" :class="MODE[mode].cls" data-test-id="flow-mode">
-        {{ MODE[mode].label }}
-      </span>
+      <span v-if="mode" class="ml-auto font-mono text-[11px] text-muted-foreground" data-test-id="flow-mode">{{ MODE[mode] }}</span>
     </div>
     <div class="flex flex-col items-stretch sm:flex-row sm:items-center" role="list">
       <template v-for="(step, i) in steps" :key="i">
@@ -64,9 +58,7 @@ const MODE = {
         >
           <div class="text-sm font-medium" :class="step.code ? 'font-mono text-xs [overflow-wrap:anywhere]' : ''">{{ step.label }}</div>
           <div v-if="step.sub" class="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ step.sub }}</div>
-          <div v-if="step.etl?.length" class="mt-1.5 flex flex-wrap justify-center gap-1">
-            <span v-for="s in stagesOf(step)" :key="s.id" class="rounded px-1.5 py-px text-[10px] font-medium" :class="s.cls">{{ s.label }}</span>
-          </div>
+          <div v-if="step.etl?.length" class="mt-1 font-mono text-[10.5px] text-foreground/70">{{ stagesOf(step).map((s) => s.label).join(" · ") }}</div>
         </div>
       </template>
     </div>

@@ -1,47 +1,129 @@
 ---
 icon: defender
 title: Microsoft Defender
-description: Convert rules to Advanced Hunting KQL and promote them to custom detections.
-badges: ["windows / process_creation", "windows / security"]
+description: Convert rules to Advanced Hunting KQL, avoid the column traps, and promote them to custom detections.
+badges: ["windows / process_creation", "windows / security", "DeviceProcessEvents"]
 ---
 
-Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL. Sigma rules convert to that KQL with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto), but the conversion has gaps, and a few of them fail silently. This page covers the mapping, the gaps and the path from a hunt to a scheduled detection.
+Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL. Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/pipelines), but Defender's tables follow their own rules, and some converted rules run cleanly while asking the wrong question. This page goes from the column traps to a scheduled custom detection.
 
-## Tables and fields
+> [!TIP] Do this
+> 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
+> 2. Before you deploy, check every Security log rule for a dropped `EventID` and every `cidr` rule for IPv6 ranges.
+> 3. Run each query over 30 days in Advanced Hunting, then promote it with `Timestamp`, `DeviceId` and `ReportId` in the output.
 
-Sigma rules for Windows are written against Windows event logs, with fields such as `Image` and `CommandLine`. Defender XDR does not store those logs. It stores its own tables, such as [`DeviceProcessEvents`](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table) and `DeviceLogonEvents`, with their own column names.
+## Two processes per row
 
-The `microsoft_xdr` [pipeline](/docs/pipelines) bridges the two by choosing the right table for the rule's [log source](/docs/sources) and renaming each field to its Defender column.
+Every row in `DeviceProcessEvents` names two processes. `FileName`, `FolderPath` and the `Process*` columns describe the new process, and the `InitiatingProcess*` columns describe its parent. Other tables have only the `InitiatingProcess*` columns, and there they mean the actor: the process that opened the connection or wrote the file.
 
-```sigma live targets="kusto@microsoft_xdr" [Certutil download]
-title: Certutil download
-logsource:
-  product: windows
-  category: process_creation
-detection:
-  img:
-    - Image|endswith: '\certutil.exe'
-    - OriginalFileName: CertUtil.exe
-  cli:
-    CommandLine|contains|windash: '-urlcache'
-  condition: img and cli
-```
+| Sigma field | `DeviceProcessEvents` | `DeviceNetworkEvents` | `DeviceFileEvents` |
+|---|---|---|---|
+| `Image` | `FolderPath` | `InitiatingProcessFolderPath` | `InitiatingProcessFolderPath` |
+| `ParentImage` | `InitiatingProcessFolderPath` | Not mapped | Not mapped |
+| `User` | `AccountName` | `InitiatingProcessAccountName` | `RequestAccountName` |
 
-[Sentinel](/docs/sentinel) uses KQL too, but its `SecurityEvent` table keeps the Windows event log fields under different names again. The table compares the mappings for the most common process fields. Sentinel has no column for the original file name, so a rule that needs it cannot convert there.
+For process rules, Defender and Sentinel's `SecurityEvent` table name the same fields differently:
 
-| Sigma | Defender XDR | Sentinel / Log Analytics |
+| Sigma | Defender XDR | Sentinel `SecurityEvent` |
 |---|---|---|
 | `Image` | `FolderPath` | `NewProcessName` |
 | `CommandLine` | `ProcessCommandLine` | `CommandLine` |
 | `OriginalFileName` | `ProcessVersionInfoOriginalFileName` | Not available. The pipeline refuses the rule. |
 | `ParentImage` | `InitiatingProcessFolderPath` | `ParentProcessName` |
 
-> [!NOTE] Same language, different tables
-> Defender XDR and Sentinel both use KQL, but they query different tables. Use the `microsoft_xdr` pipeline for the Defender portal and the `azure_monitor` pipeline for `SecurityEvent` in a Sentinel workspace.
+In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents) holds the account that started the activity remotely, so a file rule on a local user compares against the wrong column. [Sentinel](/docs/sentinel) uses the same KQL with other tables and pipelines.
+
+The trap bites hardest when you write a rule from a process tree in the portal. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters". Read which column each condition lands in.
+
+```sigma live targets="kusto@microsoft_xdr" focus="6-10" [Exercise]
+title: Follina from Word
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  word:
+    Image|endswith: '\WINWORD.EXE'
+  follina:
+    CommandLine|contains: 'IT_BrowseForFile='
+  condition: word and follina
+```
+```json events
+[
+  {"_expect": true, "_note": "Word launches msdt with a Follina style path traversal payload", "Image": "C:\\Windows\\System32\\msdt.exe", "OriginalFileName": "msdt.exe", "CommandLine": "msdt.exe ms-msdt:/id PCWDiagnostic /skip force /param \"IT_RebrowseForFile=? IT_LaunchMethod=ContextMenu IT_BrowseForFile=/../../$(calc).exe\"", "ParentImage": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"},
+  {"_expect": true, "_note": "The Windows script host launches msdt with the same Follina payload", "Image": "C:\\Windows\\System32\\msdt.exe", "OriginalFileName": "msdt.exe", "CommandLine": "msdt.exe ms-msdt:/id PCWDiagnostic /skip force /param \"IT_RebrowseForFile=? IT_LaunchMethod=ContextMenu IT_BrowseForFile=/../../$(calc).exe\"", "ParentImage": "C:\\Windows\\System32\\wscript.exe"},
+  {"_expect": false, "_note": "A user opens an invoice document in Word from Explorer", "Image": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE", "OriginalFileName": "WinWord.exe", "CommandLine": "\"WINWORD.EXE\" /n \"C:\\Users\\alice\\Documents\\invoice.docx\"", "ParentImage": "C:\\Windows\\explorer.exe"},
+  {"_expect": false, "_note": "A user starts the network troubleshooter from Explorer", "Image": "C:\\Windows\\System32\\msdt.exe", "OriginalFileName": "msdt.exe", "CommandLine": "msdt.exe -id NetworkDiagnosticsWeb", "ParentImage": "C:\\Windows\\explorer.exe"}
+]
+```
+
+Both conditions land on the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line never holds the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. Describe the process that carries the payload, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
+
+```sigma live targets="kusto@microsoft_xdr" focus="6-11" [Solution]
+title: Follina msdt launch
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  msdt:
+    - Image|endswith: '\msdt.exe'
+    - OriginalFileName: msdt.exe
+  follina:
+    CommandLine|contains: 'IT_BrowseForFile='
+  condition: msdt and follina
+```
+```json events
+[
+  {"_expect": true, "_note": "Word launches msdt with a Follina style path traversal payload", "Image": "C:\\Windows\\System32\\msdt.exe", "OriginalFileName": "msdt.exe", "CommandLine": "msdt.exe ms-msdt:/id PCWDiagnostic /skip force /param \"IT_RebrowseForFile=? IT_LaunchMethod=ContextMenu IT_BrowseForFile=/../../$(calc).exe\"", "ParentImage": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"},
+  {"_expect": true, "_note": "The Windows script host launches msdt with the same Follina payload", "Image": "C:\\Windows\\System32\\msdt.exe", "OriginalFileName": "msdt.exe", "CommandLine": "msdt.exe ms-msdt:/id PCWDiagnostic /skip force /param \"IT_RebrowseForFile=? IT_LaunchMethod=ContextMenu IT_BrowseForFile=/../../$(calc).exe\"", "ParentImage": "C:\\Windows\\System32\\wscript.exe"},
+  {"_expect": false, "_note": "A user opens an invoice document in Word from Explorer", "Image": "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE", "OriginalFileName": "WinWord.exe", "CommandLine": "\"WINWORD.EXE\" /n \"C:\\Users\\alice\\Documents\\invoice.docx\"", "ParentImage": "C:\\Windows\\explorer.exe"},
+  {"_expect": false, "_note": "A user starts the network troubleshooter from Explorer", "Image": "C:\\Windows\\System32\\msdt.exe", "OriginalFileName": "msdt.exe", "CommandLine": "msdt.exe -id NetworkDiagnosticsWeb", "ParentImage": "C:\\Windows\\explorer.exe"}
+]
+```
+
+## Accounts and logon IDs
+
+Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number. Sigma rules written for Sysmon assume neither. Read the converted query below, a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml), for the two conditions that cannot match.
+
+```sigma live targets="kusto@microsoft_xdr" focus="11-15" [System shells]
+title: Elevated system shell
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_shell:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+  selection_user:
+    User|contains:
+      - 'AUTHORI'
+      - 'AUTORI'
+    LogonId: '0x3e7'
+  filter_main_svchost:
+    ParentImage|endswith: '\svchost.exe'
+  condition: all of selection_* and not filter_main_svchost
+```
+```json events
+[
+  {"_expect": true, "_note": "The service control manager starts a cmd shell running as SYSTEM", "Image": "C:\\Windows\\System32\\cmd.exe", "User": "NT AUTHORITY\\SYSTEM", "LogonId": "0x3e7", "ParentImage": "C:\\Windows\\System32\\services.exe"},
+  {"_expect": false, "_note": "A logged-on user opens a cmd shell from Explorer", "Image": "C:\\Windows\\System32\\cmd.exe", "User": "CONTOSO\\alice", "LogonId": "0x4c2a1", "ParentImage": "C:\\Windows\\explorer.exe"},
+  {"_expect": false, "_note": "A Windows service host starts cmd as SYSTEM", "Image": "C:\\Windows\\System32\\cmd.exe", "User": "NT AUTHORITY\\SYSTEM", "LogonId": "0x3e7", "ParentImage": "C:\\Windows\\System32\\svchost.exe"}
+]
+```
+
+"NT AUTHORITY" sits in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so Sigma tests alone miss this. Write the hunt in Defender's terms:
+
+```kusto [Hand-written: the same hunt in Defender's terms]
+DeviceProcessEvents
+| where FileName in~ ("cmd.exe", "powershell.exe", "pwsh.exe")
+| where AccountDomain =~ "nt authority" and LogonId == 999
+| where InitiatingProcessFileName !~ "svchost.exe"
+```
 
 ## No EventID
 
-Many Sigma rules for the Windows Security log identify the event by its `EventID`. Defender's tables have no Windows Event IDs, so when the `microsoft_xdr` pipeline converts such a rule, it drops `EventID` and keeps the other conditions. The rule below converts for both Defender XDR and Sentinel, so you can compare what each target keeps.
+Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning.
 
 ```sigma live targets="kusto@microsoft_xdr,kusto@azure_monitor" [Failed network logons]
 title: Failed network logons
@@ -56,41 +138,104 @@ detection:
 ```
 
 > [!DANGER] The converted rule matches every network logon
-> Event 4625 means a failed logon. Without it, the XDR query also returns successful logons. Add the outcome yourself with `| where ActionType == "LogonFailed"`.
+> Event 4625 means a failed logon. Without it, the XDR query also returns successful logons. Add `| where ActionType == "LogonFailed"` yourself.
 
-The conversion gives no warning when it drops `EventID`, so the only way to catch the problem is to check every converted Security rule for it before you deploy.
+`DeviceLogonEvents` also mixes aggregated reports with real logons. Count `ActionType` values before you filter on them.
+
+## DeviceEvents
+
+`DeviceEvents` holds antivirus events, named pipes, PowerShell commands and more, each with its own `ActionType` and details in the `AdditionalFields` JSON string. The pipeline sends Sysmon pipe and WMI events there but cannot reach inside `AdditionalFields`, so the rule below fails to convert: `PipeName` is not a column.
+
+```sigma live targets="kusto@microsoft_xdr" focus="6-8" [Named pipe]
+title: PsExec service pipe
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection:
+    EventID: 17
+    PipeName|contains: '\PSEXESVC'
+  condition: selection
+```
+```json events
+[
+  {"_expect": true, "_note": "PsExec creates its stdin named pipe on host WS01", "EventID": 17, "PipeName": "\\PSEXESVC-WS01-4412-stdin"},
+  {"_expect": false, "_note": "A Microsoft antimalware process creates its own named pipe", "EventID": 17, "PipeName": "\\MSSE-1234-server"}
+]
+```
+
+Microsoft's [C2 named pipe hunting query](https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/Microsoft%20365%20Defender/Command%20and%20Control/C2-NamedPipe.yaml) shows the KQL you need instead:
+
+```kusto [Hand-written: named pipes in DeviceEvents]
+DeviceEvents
+| where ActionType == "NamedPipeEvent"
+| extend ParsedFields = parse_json(AdditionalFields)
+| where ParsedFields.PipeName has "psexesvc"
+| project Timestamp, DeviceName, InitiatingProcessFolderPath, PipeName = tostring(ParsedFields.PipeName)
+```
 
 ## What does not convert
 
-Dropping `EventID` is the quiet failure. The others are loud, which is better: the backend refuses the rule and tells you why. We tested the cases below with pySigma-backend-kusto 1.0.1 and the `microsoft_xdr` pipeline.
+Tested with pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
 
 | Rule uses | Result | What to do |
 | --- | --- | --- |
-| `category: process_access` | Error. No table is mapped for the category. | Write the KQL by hand against `DeviceEvents`, after checking which `ActionType` values your tenant records. |
-| A correlation rule | Error. The backend does not support correlations. | Convert the base rule, then add `summarize` and a threshold yourself. |
-| A filter on `Computer` | Error. The field has no Defender column. | Map `Computer` to `DeviceName` in your own pipeline. |
-| `cidr` with an IPv6 range | Converts, but wraps the range in `ipv4_is_in_range`. | Use `ipv6_is_in_range` by hand, or keep IPv6 ranges out of the rule. |
+| `category: process_access` | Error. No table is mapped. | Write KQL against `DeviceEvents` after checking your `ActionType` values. |
+| A correlation rule | Error. Not supported. | Convert the base rule, then add `summarize` and a threshold. |
+| A filter on `Computer` | Error. No Defender column. | Map `Computer` to `DeviceName` in your own pipeline. |
+| `cidr` with an IPv6 range | Wraps it in `ipv4_is_in_range`, which never matches IPv6. | Use `ipv6_is_in_range` by hand. [Egress](/docs/deeper/egress) covers CIDR logic. |
 
-> [!WARNING] IPv6 ranges never match
-> `ipv4_is_in_range(RemoteIP, "2001:db8::/32")` is valid KQL, so the query runs and returns nothing for IPv6 traffic. [Egress](/docs/deeper/egress) covers the CIDR logic in more depth. Check every converted rule that uses `cidr` before you deploy it.
+## Case and operators
+
+In KQL, `=~`, `contains` and `endswith` ignore case, but `==` does not. The backend picks the right operator, and hand edits often do not.
+
+> [!FIELD] Microsoft Threat Intelligence, 2021
+> Microsoft's [HAFNIUM write-up](https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/) shipped a hunting query for children of `UMWorkerProcess.exe` that compared names with `==`, so a differently cased name would slip past.
+
+Before reading on, switch the target and compare the operators with Microsoft's `==`.
+
+```sigma live targets="kusto@microsoft_xdr,splunk,esql" focus="5-11"
+title: Exchange UM worker spawning a process
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith: '\UMWorkerProcess.exe'
+  filter:
+    Image|endswith:
+      - '\wermgr.exe'
+      - '\WerFault.exe'
+  condition: selection and not filter
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "The Exchange UM worker spawns cmd to run whoami, a web shell sign", "ParentImage": "C:\\Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\UMWorkerProcess.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "cmd.exe /c whoami"},
+  {"_expect": true, "_note": "The Exchange UM worker, logged in uppercase, spawns hidden PowerShell", "ParentImage": "C:\\Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\UMWORKERPROCESS.EXE", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "powershell -nop -w hidden"},
+  {"_expect": false, "_note": "The Exchange UM worker starts Windows Error Reporting after a crash", "ParentImage": "C:\\Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\UMWorkerProcess.exe", "Image": "C:\\Windows\\System32\\WerFault.exe", "CommandLine": "WerFault.exe -u -p 4120"}
+]
+```
+
+The second event matches in KQL, where Microsoft's `InitiatingProcessFileName == "UMWorkerProcess.exe"` missed it. The ES|QL tab has the same trap, as the [Elastic](/docs/elastic#three-query-languages) page explains. When you tune by hand, prefer `has` and `has_all` for whole terms: they use the term index, and `has_all ("ntdsutil", "create full")` survives reordered arguments.
 
 ## Hunt to detection
 
-[Advanced Hunting](/docs/defender/hunting) is the place to try a converted rule against real data, but a hunt only runs when someone runs it. Once a query proves useful, you can promote it to a custom detection rule that runs on a schedule. The steps below take the certutil rule from a first sweep to a rule that Defender accepts.
+A hunt only runs when someone runs it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs it on a schedule and must return `Timestamp`, `DeviceId` and `ReportId` from the same event.
 
 <Steps>
 
 ### Sweep
 
-Paste the converted query into Advanced Hunting and add `| summarize count() by DeviceName, ProcessCommandLine`. Grouping the results this way brings the most common matches to the top, and most of the noise shows up in the first few rows.
+Paste the converted query into Advanced Hunting with `| summarize count() by DeviceName, ProcessCommandLine`. The noise shows up in the first rows.
 
 ### Tune
 
-When you find benign matches, add exclusions to the Sigma rule as filters rather than editing the KQL. The exclusions then stay with the rule, so it still works when you convert it for other platforms. [Testing rules](/docs/testing) shows how to add a filter and test it.
+Add exclusions to the Sigma rule as [filters](/docs/pipelines#filters-for-exclusions), not to the KQL, so they survive conversion to other platforms.
 
 ### Promote
 
-A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) must return the `Timestamp`, `DeviceId` and `ReportId` columns, and a plain conversion does not guarantee them. The pipeline below maps the fields and adds those columns to the output.
+The pipeline below maps the fields and projects the required columns.
 
 ```sigma live targets="kusto"
 title: Certutil download
@@ -126,85 +271,48 @@ postprocessing:
       | project Timestamp, DeviceId, ReportId, DeviceName, AccountName, FolderPath, ProcessCommandLine
 ```
 
-> [!WARNING] Leave the time filter out
-> Microsoft's guidance is to avoid filtering a custom detection on `Timestamp`. Defender already limits the data to the rule's frequency, and a hand-written `ago()` can cut that window short. Use the time filter in Advanced Hunting while you sweep, then remove it before you promote.
-
 </Steps>
 
-## Where Defender fits
-
-Advanced Hunting keeps a limited window of data, and custom detections run on a fixed schedule. That makes Defender a good place to hunt but a limited place for long-term alerting. If you also run Sentinel or another SIEM, stream the Defender tables there and keep the long-term rules in that SIEM.
-
-Case handling is the other thing to watch. In KQL, `=~` and `contains` ignore case, but `==` does not. The backend picks the right operator when it converts a rule, but hand edits often use `==` by habit and then miss events with different casing.
-
-> [!FIELD] Microsoft Threat Intelligence, 2021
-> During the ProxyLogon attacks on Exchange, Microsoft's [HAFNIUM write-up](https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/) shipped a hunting query for child processes of `UMWorkerProcess.exe` that excluded only `wermgr.exe` and `WerFault.exe`. It compared names with `==`, which is case-sensitive, so a differently cased name would slip past.
-
-The same idea is a short Sigma rule, and the conversion picks case-insensitive operators for you. Before reading on, switch the target and compare the operators with Microsoft's `==`.
-
-```sigma live targets="kusto@microsoft_xdr,splunk,esql" focus="5-11"
-title: Exchange UM worker spawning a process
-logsource:
-  product: windows
-  category: process_creation
-detection:
-  selection:
-    ParentImage|endswith: '\UMWorkerProcess.exe'
-  filter:
-    Image|endswith:
-      - '\wermgr.exe'
-      - '\WerFault.exe'
-  condition: selection and not filter
-level: high
-```
-```json events
-[
-  {"_expect": true, "_note": "web shell child", "ParentImage": "C:\\Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\UMWorkerProcess.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "cmd.exe /c whoami"},
-  {"_expect": true, "_note": "upper case", "ParentImage": "C:\\Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\UMWORKERPROCESS.EXE", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "powershell -nop -w hidden"},
-  {"_expect": false, "_note": "error reporting", "ParentImage": "C:\\Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\UMWorkerProcess.exe", "Image": "C:\\Windows\\System32\\WerFault.exe", "CommandLine": "WerFault.exe -u -p 4120"}
-]
-```
-
-Defender's `endswith` ignores case, so the second event matches in KQL as well as in the test above. Microsoft's original query used `InitiatingProcessFileName == "UMWorkerProcess.exe"` and would have missed it. The ES|QL tab has the same trap, because `ends_with` there is case-sensitive, which the [Elastic](/docs/elastic) track explains.
-
-## KQL tips
-
-The tips below come up most often when you edit converted queries or write custom detections by hand. Each one fixes a mistake that is easy to make and hard to notice, because the query still runs and returns the wrong rows.
-
-Use `has` for whole words when you tune a query by hand. `has` uses the term index, while `contains` scans every value, so `has` is much faster. The results can differ as well, because `has` matches whole terms only: `"KustoExplorerQueryRun" has "Explorer"` is false.
-
-> [!FIELD] Microsoft Threat Intelligence, 2023
-> The [Volt Typhoon hunting queries](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) are one line each, such as `ProcessCommandLine has_all ("ntdsutil", "create full", "pro")`. `has_all` requires every term in any order, which survives reordered arguments that a single `contains` string would miss.
-
-Keep the required columns when you aggregate. `summarize` drops every column that is not grouped or computed, which removes the `Timestamp`, `DeviceId` and `ReportId` columns that a custom detection needs. Use `arg_max` to take them from one real event, as the first example below does.
-
-Know which command line you mean. `ProcessCommandLine` belongs to the new process, and `InitiatingProcessCommandLine` belongs to its parent. Mixing the two makes a rule look at the wrong process.
-
-Profile logon events before you write rules on them. `DeviceLogonEvents` contains aggregated report types besides `LogonSuccess` and `LogonFailed`, so count the values of `ActionType` first, as the second example does, and filter on the ones you need.
-
-Swap the time column when you port a query between products. Defender XDR uses `Timestamp`, and Sentinel uses `TimeGenerated`.
+A `summarize` drops the required columns, so keep one real event per group with `arg_max`:
 
 ```kusto [Keep the required columns]
 DeviceProcessEvents
 | where FileName =~ "certutil.exe" and ProcessCommandLine has "urlcache"
 | summarize arg_max(Timestamp, ReportId, DeviceId), count() by DeviceName
 ```
-```kusto [Profile logon events]
-DeviceLogonEvents
-| where Timestamp > ago(7d)
-| summarize count() by ActionType, LogonType
-```
+
+| Frequency | Data checked |
+|---|---|
+| Continuous (NRT) | Events as they are processed |
+| Every hour | Past 4 hours |
+| Every 3 hours | Past 12 hours |
+| Every 12 hours | Past 48 hours |
+| Every 24 hours | Past 30 days |
+
+A new rule first checks the past 30 days, so a noisy rule floods the queue on day one. Leave out any `Timestamp` filter, because Defender already limits the data to the frequency and a hand-written `ago()` can cut the window short.
+
+## Limits and missing events
+
+Advanced Hunting holds 30 days of data. A query runs for up to 10 minutes and returns at most 100,000 rows and 64 MB, and a query that hits a cap returns partial results. Aggregate early, filter on `Timestamp` first in hunts, and stream the tables to [Sentinel](/docs/sentinel) or another SIEM for long-term rules.
+
+> [!FIELD] FalconForce, 2022
+> Olaf Hartong tested what Defender for Endpoint uploads and found [caps and sampling](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f) on several event types, with DLL loads sampled heavily. Treat an empty result on `DeviceImageLoadEvents` or `DeviceNetworkEvents` as "not seen", and anchor important rules on `DeviceProcessEvents`.
 
 ## References
 
-- [Advanced Hunting overview](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview)
-- [DeviceProcessEvents table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table)
-- [DeviceLogonEvents table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicelogonevents-table)
-- [Create custom detection rules](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules)
-- [KQL string operators](https://learn.microsoft.com/en-us/kusto/query/datatypes-string-operators)
+- [Microsoft Learn: Advanced hunting overview](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview)
+- [Microsoft Learn: Advanced hunting limits](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-limits)
+- [Microsoft Learn: Advanced hunting best practices](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-best-practices)
+- [Microsoft Learn: Create custom detection rules](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules)
+- [Microsoft Learn: DeviceProcessEvents table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table)
+- [Microsoft Learn: DeviceLogonEvents table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicelogonevents-table)
+- [Microsoft Learn: DeviceEvents table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceevents-table)
+- [Microsoft Learn: DeviceFileEvents reference](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents)
+- [Microsoft Learn: KQL string operators](https://learn.microsoft.com/en-us/kusto/query/datatypes-string-operators)
 - [pySigma Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto)
+- [Azure-Sentinel: C2 named pipe hunting query](https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/Microsoft%20365%20Defender/Command%20and%20Control/C2-NamedPipe.yaml)
+- [SigmaHQ: Follina msdt rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml)
+- [SigmaHQ: Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml)
+- [Microsoft: HAFNIUM targeting Exchange Servers](https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/)
+- [FalconForce: MDE telemetry unreliability](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f)
 - [Bert-Jan Pals: Hunting queries and detection rules](https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules)
-- [Rod Trent: Must Learn KQL](https://github.com/rod-trent/MustLearnKQL)
-- [Advanced Hunting best practices](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-best-practices)
-- [Microsoft: HAFNIUM targeting Exchange Servers (2021)](https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/)
-- [Microsoft: Volt Typhoon living-off-the-land techniques (2023)](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)

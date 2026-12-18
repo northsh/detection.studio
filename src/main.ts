@@ -15,7 +15,7 @@ import "@fontsource-variable/dm-sans/index.css";
 import { ViteSSG } from "vite-ssg";
 import * as Sentry from "@sentry/vue";
 import { installStaleChunkReload } from "@/lib/staleChunkReload";
-import { PAGES } from "@/docs/nav";
+import { PAGES, REDIRECTS } from "@/docs/nav";
 import CodeBlock from "@/components/docs/CodeBlock.vue";
 import CodeGroup from "@/components/docs/CodeGroup.vue";
 import Cards from "@/components/docs/Cards.vue";
@@ -57,7 +57,14 @@ const routes = [
     path: "/docs",
     component: () => import("@/views/docs/DocsLayout.vue"),
     meta: { docs: true },
-    children: PAGES.map((page) => ({ path: page.path, component: page.load, meta: { docs: true } })),
+    children: [
+      ...PAGES.map((page) => ({ path: page.path, component: page.load, meta: { docs: true } })),
+      // Merged pages: send old links to the section that replaced them
+      ...Object.entries(REDIRECTS).map(([from, to]) => {
+        const [path, hash] = to.split("#");
+        return { path: from, redirect: { path: `/docs/${path}`, hash: hash ? `#${hash}` : "" } };
+      }),
+    ],
   },
 ];
 

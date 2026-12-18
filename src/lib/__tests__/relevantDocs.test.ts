@@ -15,10 +15,10 @@ const LIVE = (path: string) => live.has(path);
 
 describe("relevantDocs", () => {
   it.each<[string, StudioContext, string[]]>([
-    ["Splunk leads with its track", { siem: "splunk" }, ["splunk", "splunk/windows"]],
-    ["every Elastic dialect gets the Elastic track", { siem: "eql" }, ["elastic", "elastic/agent"]],
-    ["ES|QL", { siem: "esql" }, ["elastic", "elastic/agent"]],
-    ["Kusto gets Defender", { siem: "kusto" }, ["defender", "defender/hunting"]],
+    ["Splunk leads with its track", { siem: "splunk" }, ["splunk", "splunk/tuning"]],
+    ["every Elastic dialect gets the Elastic track", { siem: "eql" }, ["elastic", "elastic/tuning"]],
+    ["ES|QL", { siem: "esql" }, ["elastic", "elastic/tuning"]],
+    ["Kusto gets Defender", { siem: "kusto" }, ["defender", "sentinel"]],
     ["Cloudflare", { siem: "cloudflare" }, ["edge/cloudflare"]],
   ])("%s", (_, ctx, first) => {
     expect(relevantDocs(ctx, ALL).slice(0, first.length)).toEqual(first);
@@ -29,14 +29,14 @@ describe("relevantDocs", () => {
     ["base64offset", "detection:\n  s:\n    CommandLine|base64offset|contains: http\n", "deeper/encoded"],
     ["cidr", "detection:\n  s:\n    DestinationIp|cidr: 10.0.0.0/8\n", "deeper/egress"],
     ["a web log source", "logsource:\n  category: webserver\n", "edge/cloudflare"],
-    ["an AWS log source", "logsource:\n  product: aws\n  service: cloudtrail\n", "sources/aws"],
+    ["an AWS log source", "logsource:\n  product: aws\n  service: cloudtrail\n", "sources"],
     ["OriginalFileName", "detection:\n  s:\n    OriginalFileName: whoami.exe\n", "deeper/renamed"],
   ])("suggests a topic for %s", (_, rule, path) => {
     expect(relevantDocs({ siem: "splunk", rule }, ALL)).toContain(path);
   });
 
   it.each<[string, StudioContext, string]>([
-    ["filters", { hasFilters: true }, "pipelines/filters"],
+    ["filters", { hasFilters: true }, "pipelines"],
     ["pipelines", { hasPipelines: true }, "pipelines"],
   ])("suggests the page on %s in the workspace", (_, ctx, path) => {
     expect(relevantDocs(ctx, ALL)).toContain(path);
@@ -52,7 +52,7 @@ describe("relevantDocs", () => {
   });
 
   it("falls back to the basics with nothing open", () => {
-    expect(relevantDocs({}, ALL)).toEqual(["first-rule", "testing", "method"]);
+    expect(relevantDocs({}, ALL)).toEqual(["first-rule", "ci", "method"]);
   });
 
   it.each(["splunk", "esql", "kusto", "loki", "sqlite", "cloudflare", "athena", "unknown", undefined])(

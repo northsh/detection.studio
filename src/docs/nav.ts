@@ -30,23 +30,23 @@ export interface NavGroup {
 }
 
 export const NAV: NavGroup[] = [
-  { title: "Start here", icon: "start", pages: ["", "first-rule", "testing", "why", "why/ai"] },
+  { title: "Start here", icon: "start", pages: ["", "first-rule", "why"] },
   {
     title: "Your environment",
     icon: "pipeline",
     accent: "#8b5cf6",
-    pages: ["pipelines", "pipelines/filters", "pipelines/scope", "sources", "sources/aws"],
+    pages: ["pipelines", "sources"],
   },
   {
     title: "Writing robust rules",
     icon: "target",
     accent: "#e11d48",
-    pages: ["method", "method/robustness", "deeper/encoded", "deeper/obfuscation", "deeper/renamed", "deeper/masquerading", "deeper/spraying", "deeper/egress"],
+    pages: ["method", "deeper/encoded", "deeper/renamed", "deeper/spraying", "deeper/egress"],
   },
-  { title: "Running detections", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "ci", "packs/sources", "packs/community"] },
-  { section: "SIEM guides", title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/windows", "splunk/late-events", "splunk/tuning"], brand: true, accent: "#65a637" },
-  { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/agent", "elastic/tuning", "elastic/elastalert"], brand: true, accent: "#00a9a0" },
-  { title: "Microsoft", icon: "defender", pages: ["defender", "defender/hunting", "sentinel", "sentinel/tuning"], brand: true, accent: "#0078d4" },
+  { title: "Running detections", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "ci"] },
+  { section: "SIEM guides", title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/tuning"], brand: true, accent: "#65a637" },
+  { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/tuning"], brand: true, accent: "#00a9a0" },
+  { title: "Microsoft", icon: "defender", pages: ["defender", "sentinel"], brand: true, accent: "#0078d4" },
   { title: "Other targets", icon: "edge", accent: "#f46800", pages: ["loki", "sqlite", "edge/cloudflare"] },
 ];
 
@@ -95,3 +95,23 @@ export function pageFor(url: string): DocPage | undefined {
   const path = url.replace(/^\/docs\/?/, "").replace(/\/$/, "");
   return byPath.get(path);
 }
+
+/** Pages merged into others: old path → new path and anchor, kept so old links still land. */
+export const REDIRECTS: Record<string, string> = {
+  "testing": "first-rule#prove-it-with-events",
+  "why/ai": "why#when-a-model-writes-it",
+  "pipelines/filters": "pipelines#filters-for-exclusions",
+  "pipelines/scope": "pipelines#scoping-to-hosts",
+  "sources/aws": "sources#cloud-audit-logs",
+  "method/robustness": "method#scoring-a-rule",
+  "deeper/obfuscation": "deeper/encoded#switches-with-many-spellings",
+  "deeper/masquerading": "deeper/renamed#fake-system-processes",
+  "packs/sources": "packs#other-rule-sources",
+  "packs/community": "packs#community-platforms",
+  "splunk/windows": "splunk#windows-field-names",
+  "splunk/late-events": "splunk#late-events",
+  "elastic/agent": "elastic#ecs-fields",
+  "elastic/elastalert": "elastic#elastalert-or-elastic-security",
+  "defender/hunting": "defender#two-processes-per-row",
+  "sentinel/tuning": "sentinel#schedule-and-late-events",
+};

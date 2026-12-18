@@ -15,7 +15,7 @@ A rule only fires if its events exist, carry the fields it names, and arrive bef
 
 ## Reading the diagrams
 
-Each diagram shows one path from source to search. The badge says who starts the transfer: **push** means the source or its agent sends events, and **pull** means a collector polls an API on a schedule. The chips on each hop show which stage of ETL happens there.
+Each diagram shows one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. Chips show the ETL stage at each hop.
 
 | Stage | What it does | Why a rule cares |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Pulled sources add a delay equal to the polling interval. Pushed sources lose ev
 
 ## Windows audit settings
 
-Windows records process creation in two ways, and both need configuration. Security event 4688 is built in but leaves `CommandLine` empty until a second policy is set. Sysmon event 1 adds hashes, the parent command line and `OriginalFileName`, and no SIEM agent installs it for you.
+Security event 4688 leaves `CommandLine` empty until a second policy is set. Sysmon event 1 adds hashes, the parent command line and `OriginalFileName`, and no SIEM agent installs it for you.
 
 ```powershell [Process creation with command lines]
 # 1. Record process creation (Advanced Audit Policy > Detailed Tracking)
@@ -40,7 +40,7 @@ reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\Audit" /
 ```
 
 > [!WARNING] Event 4688 without command lines
-> The events still arrive, so dashboards look healthy, while every rule that inspects `CommandLine` matches nothing. Check one 4688 event by hand after rollout.
+> Dashboards look healthy while every rule on `CommandLine` matches nothing. Check one 4688 event by hand after rollout.
 
 | Sigma log source | Produced by | Must be enabled |
 | --- | --- | --- |
@@ -49,10 +49,10 @@ reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\Audit" /
 | `windows / security` | The Security channel | The relevant audit subcategories |
 | `windows / sysmon` | The Sysmon channel | Sysmon installed with a configuration |
 
-Start Sysmon from [sysmon-modular](https://github.com/olafhartong/sysmon-modular) or [sysmon-config](https://github.com/Neo23x0/sysmon-config). I prefer sysmon-modular, because each telemetry choice is a small module you can review in a pull request.
+Start Sysmon from [sysmon-modular](https://github.com/olafhartong/sysmon-modular) or [sysmon-config](https://github.com/Neo23x0/sysmon-config). I prefer sysmon-modular, because each choice is a module you can review.
 
 > [!FIELD] Microsoft Threat Intelligence, 2023
-> Volt Typhoon worked almost entirely with built-in tools such as `ntdsutil`, `netsh` and `wmic`, and the [hunting queries Microsoft published](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) match on command-line arguments alone. Without command lines, none of them can fire.
+> Volt Typhoon used built-in tools such as `ntdsutil` and `netsh`, and the [hunting queries Microsoft published](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) match on command-line arguments alone. Without command lines, none of them fire.
 
 ## Splunk Universal Forwarder
 
@@ -63,7 +63,7 @@ Start Sysmon from [sysmon-modular](https://github.com/olafhartong/sysmon-modular
   { label: 'Search', sub: 'add-on extractions', via: 'search time', etl: ['transform'], accent: true },
 ]" />
 
-The forwarder ships raw events and leaves parsing to the indexer. Most field names come from the add-on at search time, so the [Splunk](/docs/splunk) Add-on for Sysmon must be installed on the search head as well as the indexers. A rule that searches `Image` on a search head without the add-on matches nothing.
+The forwarder ships raw events and most field names come from the add-on at search time. Install the [Splunk](/docs/splunk) Add-on for Sysmon on the search head as well as the indexers, or a rule on `Image` matches nothing.
 
 ## Elastic Agent
 
@@ -74,7 +74,7 @@ The forwarder ships raw events and leaves parsing to the indexer. Most field nam
   { label: 'Data stream', sub: 'logs-windows.*', via: 'writes', etl: ['load'], accent: true },
 ]" />
 
-The ingest pipeline inside Elasticsearch does the renaming, so `Image` becomes `process.executable` and `CommandLine` becomes `process.command_line`. The backend's `ecs_windows` [pipeline](/docs/pipelines) knows these names, and the [Elastic Agent](/docs/elastic/agent) page shows how to target the data stream. Agent buffers in memory only, because Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md).
+The ingest pipeline inside Elasticsearch does the renaming, so `Image` becomes `process.executable` and `CommandLine` becomes `process.command_line`. The backend's `ecs_windows` [pipeline](/docs/pipelines) knows these names, and the [Elastic Agent](/docs/elastic#ecs-fields) page shows how to target the data stream. Agent buffers in memory only, because Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md).
 
 ## Filebeat and Logstash
 
@@ -126,7 +126,7 @@ output {
   { label: 'Log Analytics', sub: 'SecurityEvent, Event', via: 'writes', etl: ['load'], accent: true },
 ]" />
 
-The data collection rule decides which events are extracted, through XPath queries, and which columns are kept, through an optional KQL transformation. Security events land in `SecurityEvent` and Sysmon events land in `Event`, so the Kusto backend's pipeline choice must match. The [Sentinel](/docs/sentinel) page covers that choice.
+The data collection rule picks events with XPath and can drop columns with KQL. Security events land in `SecurityEvent` and Sysmon events in `Event`, so the Kusto pipeline must match; the [Sentinel](/docs/sentinel) page covers that choice.
 
 ## Syslog and appliances
 
@@ -147,9 +147,9 @@ Appliances push and don't retry, so UDP loses events whenever the relay is busy 
   { label: 'Data stream', sub: 'logs-okta.system-*', via: 'writes', etl: ['load'], accent: true },
 ]" />
 
-Okta, GitHub and Google Workspace are pulled. Elastic's Okta integration polls every 60 seconds by default, its GitHub audit integration polls every hour, and Google publishes some Workspace reports hours late. A search over the last five minutes by event time misses most of these events; the [Late events](/docs/splunk/late-events) page shows the fix.
+Okta, GitHub and Workspace are pulled. Elastic's Okta integration polls every 60 seconds by default, its GitHub audit integration every hour, and Google publishes some Workspace reports hours late. A five-minute search by event time misses most of them; see [Late events](/docs/splunk#late-events).
 
-The path also decides the field names. Splunk's Okta add-on keeps Okta's `eventType`, Elastic renames it to `event.action`, and the [Loki](/docs/loki) backend has a built-in pipeline for Okta JSON. Switch tabs to see each.
+The path also decides field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and [Loki](/docs/loki) has a built-in Okta pipeline.
 
 ```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="5-9"
 title: Okta MFA reset or deactivated
@@ -166,8 +166,8 @@ level: medium
 ```
 ```json events
 [
-  {"_expect": true, "_note": "factor removed", "eventType": "user.mfa.factor.deactivate", "actor": {"alternateId": "helpdesk@example.com"}, "outcome": {"result": "SUCCESS"}},
-  {"_expect": false, "_note": "normal login", "eventType": "user.session.start", "actor": {"alternateId": "alice@example.com"}, "outcome": {"result": "SUCCESS"}}
+  {"_expect": true, "_note": "The helpdesk account removes a user's MFA factor", "eventType": "user.mfa.factor.deactivate", "actor": {"alternateId": "helpdesk@example.com"}, "outcome": {"result": "SUCCESS"}},
+  {"_expect": false, "_note": "Alice starts a normal sign-in session", "eventType": "user.session.start", "actor": {"alternateId": "alice@example.com"}, "outcome": {"result": "SUCCESS"}}
 ]
 ```
 ```yaml pipeline target="splunk" focus="7"
@@ -198,6 +198,106 @@ postprocessing:
 
 The Loki tab uses the built-in `loki_okta_system_log` pipeline, which expects each event under an `event` key and prefixes every field with `event_`.
 
+## Cloud audit logs
+
+<Flow title="CloudTrail to SIEM" mode="pull" :steps="[
+  { label: 'CloudTrail', sub: 'management events', etl: ['extract'] },
+  { label: 'S3 bucket', sub: 'files every few minutes', via: 'delivers', etl: ['load', 'buffer'] },
+  { label: 'SIEM input', sub: 'SQS notification', via: 'polls', etl: ['extract', 'transform'] },
+  { label: 'Index or table', sub: 'per-SIEM names', via: 'writes', etl: ['load'], accent: true },
+]" />
+
+CloudTrail records every console sign-in as a [`ConsoleLogin` event](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html) and marks root sessions with `userIdentity.type: Root`. The rule is short, and the field names differ in every SIEM.
+
+```sigma live targets="splunk,esql,kusto,loki" focus="5-9"
+title: AWS root console login
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: signin.amazonaws.com
+    eventName: ConsoleLogin
+    userIdentity.type: Root
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "Someone signs in to the AWS console as the root user", "eventSource": "signin.amazonaws.com", "eventName": "ConsoleLogin", "userIdentity": {"type": "Root", "arn": "arn:aws:iam::111122223333:root"}, "sourceIPAddress": "198.51.100.23", "responseElements": {"ConsoleLogin": "Success"}},
+  {"_expect": false, "_note": "The IAM user alice signs in to the AWS console", "eventSource": "signin.amazonaws.com", "eventName": "ConsoleLogin", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/alice"}, "sourceIPAddress": "203.0.113.10", "responseElements": {"ConsoleLogin": "Success"}},
+  {"_expect": false, "_note": "The root user creates an access key with an API call", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "Root", "arn": "arn:aws:iam::111122223333:root"}, "sourceIPAddress": "198.51.100.23"}
+]
+```
+```yaml pipeline target="splunk" focus="4-7"
+name: CloudTrail in Splunk
+priority: 100
+transformations:
+  - id: cloudtrail_sourcetype
+    type: add_condition
+    conditions:
+      sourcetype: aws:cloudtrail
+    rule_conditions:
+      - type: logsource
+        product: aws
+        service: cloudtrail
+```
+```yaml pipeline target="esql" focus="7-9,13-14"
+name: CloudTrail in Elastic
+priority: 100
+transformations:
+  - id: cloudtrail_ecs
+    type: field_name_mapping
+    mapping:
+      eventSource: event.provider
+      eventName: event.action
+      userIdentity.type: aws.cloudtrail.user_identity.type
+postprocessing:
+  - id: cloudtrail_data_stream
+    type: replace
+    pattern: '^from \*'
+    replacement: 'from logs-aws.cloudtrail-*'
+```
+```yaml pipeline target="kusto" focus="7-9,14-15"
+name: CloudTrail in Sentinel
+priority: 100
+transformations:
+  - id: cloudtrail_columns
+    type: field_name_mapping
+    mapping:
+      eventSource: EventSource
+      eventName: EventName
+      userIdentity.type: UserIdentityType
+postprocessing:
+  - id: cloudtrail_table
+    type: simple_template
+    template: |-
+      AWSCloudTrail
+      | where {query}
+```
+```yaml pipeline target="loki" focus="7,11"
+name: CloudTrail in Loki
+priority: 100
+transformations:
+  - id: cloudtrail_stream
+    type: set_custom_attribute
+    attribute: logsource_loki_selection
+    value: '{job="aws/cloudtrail"}'
+  - id: cloudtrail_json
+    type: set_custom_attribute
+    attribute: loki_parser
+    value: json
+```
+
+[Splunk](/docs/splunk)'s AWS add-on keeps CloudTrail's JSON names and needs only the sourcetype. Elastic renames them to ECS, and no built-in Sigma pipeline knows that mapping. [Sentinel](/docs/sentinel) uses the `AWSCloudTrail` table with its own columns, and [Loki](/docs/loki) keeps raw JSON, so its pipeline only picks the stream and parser.
+
+The third event is root API use, which SigmaHQ's [AWS Root Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_root_account_usage.yml) rule covers. Failed root sign-ins match too; add `responseElements.ConsoleLogin: Success` to alert on successes alone.
+
+> [!NOTE] Check the trail before the rule
+> Trails record management events by default. Data events such as S3 object reads cost extra and are off until enabled per trail. Console sign-ins are global service events, so use a multi-region trail.
+
+A stopped trail looks like a quiet account. Pair each cloud rule with a silence alert, such as Loki's `absent_over_time({job="aws/cloudtrail"}[15m])`, and with SigmaHQ's [CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) rule for `StopLogging` and `DeleteTrail`.
+
 ## Edge logs
 
 <Flow title="Cloudflare to a bucket or SIEM" mode="push" :steps="[
@@ -206,10 +306,10 @@ The Loki tab uses the built-in `loki_okta_system_log` pipeline, which expects ea
   { label: 'R2, S3 or HEC', sub: 'batched files', via: 'pushes batches', etl: ['load'], accent: true },
 ]" />
 
-Logpush selects fields and filters records, then pushes batches, so events reach the destination in groups. Field names stay as Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. The [Cloudflare](/docs/edge/cloudflare) page converts rules for the edge itself instead.
+Logpush filters records and pushes them in batches. Field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. The [Cloudflare](/docs/edge/cloudflare) page converts rules for the edge itself instead.
 
 > [!FIELD] Microsoft, 2023
-> After Storm-0558 used forged tokens to read mail in Exchange Online, Microsoft [moved detailed mail access logs](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/) into the standard licence tier. Until then, most tenants had no record of which mail an attacker opened. Check what your licence produces before you write the rule.
+> After Storm-0558 read mail in Exchange Online with forged tokens, Microsoft [moved detailed mail access logs](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/) into the standard licence tier. Before that, most tenants had no record of which mail was opened. Check what your licence produces before you write the rule.
 
 ## References
 
@@ -219,6 +319,9 @@ Logpush selects fields and filters records, then pushes batches, so events reach
 - [Elastic Agent and Beats comparison](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md)
 - [Filebeat: Configure the output](https://github.com/elastic/beats/blob/main/docs/reference/filebeat/configuring-output.md)
 - [Logstash: Pipeline-to-pipeline communication](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md)
+- [AWS CloudTrail: Console sign-in events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html)
+- [SigmaHQ: AWS Root Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_root_account_usage.yml)
+- [SigmaHQ: AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml)
 - [Okta: System Log API](https://developer.okta.com/docs/reference/api/system-log/)
 - [Olaf Hartong: sysmon-modular](https://github.com/olafhartong/sysmon-modular)
 - [Neo23x0: sysmon-config](https://github.com/Neo23x0/sysmon-config)
