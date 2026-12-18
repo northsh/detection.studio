@@ -6,7 +6,7 @@ badges: ["event_count", "group-by", "timespan", "filters"]
 attack: ["T1059.004"]
 ---
 
-An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before a human analyst opens the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/method/robustness).
+An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before a human analyst opens the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/method).
 
 > [!TIP] Do this
 > Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, never by host alone. Exclude automation with a [filter file](/docs/pipelines/filters) that matches account and parent together.

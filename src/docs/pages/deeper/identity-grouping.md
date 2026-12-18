@@ -15,7 +15,7 @@ badges: ["value_count", "group-by", "aws / cloudtrail", "filter"]
 | Exclude | Known automation roles, by role ARN and source range together, in a [filter file](/docs/pipelines/filters) |
 | Keep IP grouping for | Pre-authentication attacks such as [password spraying](/docs/deeper/spraying), where no identity exists yet |
 
-An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers, Lambda URLs and residential proxies all give one per request at no cost. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation, and on the [Pyramid of Pain](/docs/method/robustness) it sits at the level of tools and behaviour instead of IP addresses.
+An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers, Lambda URLs and residential proxies all give one per request at no cost. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation, and on the [Pyramid of Pain](/docs/method) it sits at the level of tools and behaviour instead of IP addresses.
 
 > [!FIELD] Sysdig, 2026
 > Sysdig's [AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) report describes an intrusion in May 2026 where an LLM agent ran the post-exploitation steps. It used Cloudflare Workers as a rotating egress pool and spread 12 cloud API calls across 11 IP addresses in 22 seconds. A rule that counts per source address sees one or two calls each and stays quiet.

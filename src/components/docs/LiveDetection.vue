@@ -511,7 +511,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
           data-test-id="open-in-studio"
           @click="openInStudio"
         >
-          Open in Studio <ArrowUpRight class="size-3" />
+          <span class="hidden sm:inline">Open in Studio</span><span class="sr-only sm:hidden">Open in Studio</span> <ArrowUpRight class="size-3" />
         </button>
       </div>
     </div>
@@ -526,7 +526,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             type="button"
             role="tab"
             :aria-selected="tab === t.id"
-            class="inline-flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 px-2 py-1 font-mono text-[11px] transition-colors"
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 px-2 py-1 text-xs transition-colors"
             :class="tab === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'"
             :data-test-id="`live-tab-${t.kind}`"
             :title="t.title"
@@ -545,8 +545,8 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
           </template>
           <template v-else>
             Built into {{ siemName(activeTarget.target) }}. Your edits replace it for this example.
-            <span v-if="currentBuiltIn.skipped.length" class="text-amber-700 dark:text-amber-400">
-              Python steps not shown: {{ currentBuiltIn.skipped.join(", ") }}.
+            <span v-if="currentBuiltIn.skipped.length" :title="currentBuiltIn.skipped.join(', ')">
+              {{ currentBuiltIn.skipped.length }} Python-only {{ currentBuiltIn.skipped.length === 1 ? "step" : "steps" }} not shown.
             </span>
           </template>
         </div>
@@ -641,6 +641,11 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
       <div class="flex items-center gap-2 px-3 pt-2 pb-1">
         <ListChecks class="size-3.5 text-muted-foreground" />
         <span class="text-xs font-medium">Test events</span>
+        <!-- An unfinished exercise: a quiet ping that something is left to do -->
+        <span v-if="graded && evaluation && !evalError && !solved" class="relative flex size-2" aria-hidden="true">
+          <span class="absolute inline-flex size-full animate-ping rounded-full bg-orange-400 opacity-60 motion-reduce:animate-none"></span>
+          <span class="relative inline-flex size-2 rounded-full bg-orange-500"></span>
+        </span>
         <!-- Completion: how many events behave as the page expects; the raw match count on hover -->
         <div v-if="evaluation && !evalError" class="group/progress relative ml-auto flex items-center gap-2" :title="`${matchCount} of ${tests.length} events match`">
           <span
@@ -758,8 +763,12 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
   height: auto;
 }
 .live-output {
-  min-height: 4rem;
   max-height: 22rem;
+  overflow: auto;
+}
+/* Built-in pipelines run to hundreds of lines: cap them on phones too */
+.live-file.is-pipeline {
+  max-height: 24rem;
   overflow: auto;
 }
 /* Side by side, both panes share the rule's height */

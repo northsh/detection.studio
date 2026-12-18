@@ -36,12 +36,12 @@ export interface NavGroup {
 export const NAV: NavGroup[] = [
   { title: "Prologue", icon: "start", pages: [""] },
   { title: "Getting started", icon: "rule", pages: ["first-rule", "why"] },
-  { title: "Basics", icon: "pipeline", accent: "#8b5cf6", pages: ["pipelines", "pipelines/filters", "sources"] },
+  { title: "Basics", icon: "pipeline", accent: "#a78bfa", pages: ["sources", "pipelines", "pipelines/filters"] },
   {
     title: "Methodology",
     icon: "target",
     accent: "#e11d48",
-    pages: ["method", "method/robustness", "method/baselines", "method/weak-signals", "method/anomaly-scoring"],
+    pages: ["method", "method/baselines", "method/weak-signals", "method/anomaly-scoring"],
   },
   { title: "Running detections", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "ci"] },
   {
@@ -134,6 +134,7 @@ export function pageFor(url: string): DocPage | undefined {
 /** Pages merged into others: old path → new path and anchor, kept so old links still land. */
 export const REDIRECTS: Record<string, string> = {
   "testing": "first-rule#prove-it-with-events",
+  "method/robustness": "method#scoring-rules",
   "why/ai": "why#when-a-model-writes-it",
   "pipelines/scope": "pipelines#settings-per-rule",
   "sources/aws": "sources#cloud-audit-logs",

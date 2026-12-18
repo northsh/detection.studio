@@ -89,20 +89,22 @@ test.describe("Docs", () => {
         await page.keyboard.insertText(PER_RULE_WITHOUT_LAG);
         await expect(output).toContainText("earliest=-24h");
 
-        await live.locator("[data-test-id=live-target]").click();
-        await page.getByRole("option", { name: /ecs_windows/ }).click();
-        await expect(output).toContainText("from logs-windows.sysmon_operational-*");
-        await expect(output).toContainText("| keep @timestamp, user.name");
+        // The ES|QL block keeps the rule's fields, mapped to ECS
+        const esql = page.locator("[data-test-id=live-detection]").nth(4);
+        await esql.scrollIntoViewIfNeeded();
+        const esqlOutput = esql.locator("[data-test-id=live-output]");
+        await expect(esqlOutput).toContainText("from logs-windows.sysmon_operational-*", { timeout: 120000 });
+        await expect(esqlOutput).toContainText("| keep @timestamp, user.name");
     });
 
     test("a strict pipeline fails on a misnamed field until it is fixed", async ({ page }) => {
         await page.goto("/docs/pipelines");
         const live = page.locator("[data-test-id=live-detection]").nth(1);
         await live.scrollIntoViewIfNeeded();
-        await expect(live.locator("[data-test-id=live-error]")).toContainText("not mapped: Commandline", { timeout: 120000 });
+        await expect(live.locator("[data-test-id=live-error]")).toContainText("not mapped: CmdLine", { timeout: 120000 });
 
         const editor = live.locator(".prism-code-editor textarea").first();
-        const fixed = (await editor.inputValue()).replace("Commandline", "CommandLine");
+        const fixed = (await editor.inputValue()).replace("CmdLine", "CommandLine");
         await editor.focus();
         await page.keyboard.press("ControlOrMeta+a");
         await page.keyboard.insertText(fixed);

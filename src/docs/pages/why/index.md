@@ -242,7 +242,7 @@ Character counts of the real converted queries. The Splunk column includes the s
 | Task | Sigma | Native query |
 | --- | --- | --- |
 | Review an exclusion | A two-line diff in a titled filter file | A changed character range in a long string |
-| Ownership | Engineers own rules, the platform team owns pipelines, the SOC owns filters | Everyone edits the same line |
+| Ownership | Engineers own rules, the platform team owns pipelines, the SOC (security operations centre) owns filters | Everyone edits the same line |
 | Add a new agent exclusion | One line in one filter that names every rule | Find and edit every search that mentions it |
 | Move SIEMs | Change the pipeline once | Rewrite every detection |
 

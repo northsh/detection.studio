@@ -47,8 +47,7 @@ The rule looks for `whoami.exe` started by a web server, a common first command 
 ## Methodology
 
 <Cards>
-<Card title="Pyramid of Pain" icon="target" href="/docs/method" tag="10 min">One LSASS dump detected by hash, by tool and by behaviour.</Card>
-<Card title="Scoring rules" icon="target" href="/docs/method/robustness" tag="6 min">Score each field by who controls it, and write the score into the rule.</Card>
+<Card title="The Pyramid of Pain" icon="target" href="/docs/method" tag="10 min">One LSASS dump detected by hash, by tool and by behaviour.</Card>
 <Card title="Baselining to a standard" icon="target" href="/docs/method/baselines">Stack-count a behaviour, approve what you find in a filter, alert on the rest.</Card>
 <Card title="Chaining weak signals" icon="target" href="/docs/method/weak-signals">Count distinct low-fidelity rules per host.</Card>
 <Card title="Anomaly scoring in Python" icon="target" href="/docs/method/anomaly-scoring">Score session tempo outside the SIEM, alert on the scores with Sigma.</Card>

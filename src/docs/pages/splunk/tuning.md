@@ -13,7 +13,7 @@ This page covers the four tools that fix that, in the order most teams adopt the
 
 A plain Splunk search reads raw events from the index and extracts fields at search time. That is flexible, but a rule with `Image|endswith` becomes a leading wildcard, and Splunk has to read every event in the window to evaluate it. On a busy endpoint index this turns a 15-minute schedule into a search that runs for minutes.
 
-The [Common Information Model](https://docs.splunk.com/Documentation/CIM/latest/User/Overview) (CIM) solves this in two steps. Add-ons map each vendor's fields onto shared names, so [Sysmon](/docs/sources)'s `Image` and an EDR's own path field both become `Processes.process_path` in the `Endpoint` data model. [Data model acceleration](https://docs.splunk.com/Documentation/Splunk/latest/Knowledge/Acceleratedatamodels) then builds summaries of those fields in the background. The `tstats` command searches the summaries instead of the raw events, which is usually much faster.
+The [Common Information Model](https://docs.splunk.com/Documentation/CIM/latest/User/Overview) (CIM) solves this in two steps. Add-ons map each vendor's fields onto shared names, so [Sysmon](/docs/sources)'s `Image` and the path field of an EDR (endpoint detection and response) both become `Processes.process_path` in the `Endpoint` data model. [Data model acceleration](https://docs.splunk.com/Documentation/Splunk/latest/Knowledge/Acceleratedatamodels) then builds summaries of those fields in the background. The `tstats` command searches the summaries instead of the raw events, which is usually much faster.
 
 The [Splunk backend](https://github.com/SigmaHQ/pySigma-backend-splunk) supports this with two parts that work together. The `splunk_cim` [pipeline](/docs/pipelines) renames Sigma fields to data model fields. The `data_model` output format wraps the result in a `tstats` search. The live editor on this site shows the default format, so the next snippet is the output of `sigma convert -t splunk -p splunk_cim -f data_model` for a certutil rule, with line breaks added for reading.
 
@@ -95,7 +95,7 @@ Pairs seen on one or two hosts are where a hunter starts reading. A pair that ru
 
 ## Risk-based alerting
 
-The traditional SOC model raises an alert every time a rule matches. That works when rules are precise, but behaviour rules such as "certutil downloaded a file" or "net.exe listed domain admins" match benign activity every day. Teams either tune them until they miss real attacks or leave them noisy until analysts ignore them.
+The traditional SOC (security operations centre) model raises an alert every time a rule matches. That works when rules are precise, but behaviour rules such as "certutil downloaded a file" or "net.exe listed domain admins" match benign activity every day. Teams either tune them until they miss real attacks or leave them noisy until analysts ignore them.
 
 [Risk-based alerting](https://github.com/splunk/rba) (RBA) in Enterprise Security breaks that trade-off. Each rule writes a risk event, scored and tied to a risk object such as a host or user, into a risk index. Nobody is paged for a single risk event. A separate risk incident rule fires when one object collects enough risk, or enough different rules, in a time window. Five weak signals on one laptop in an hour become one alert with the whole story attached.
 

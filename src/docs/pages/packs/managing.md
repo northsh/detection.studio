@@ -85,7 +85,7 @@ Deploy `shadow.conf` as searches that write to a summary index or a low-priority
 
 ## Forking an upstream rule
 
-Sometimes a filter is not enough. You might need the rule to match a variant that upstream does not cover, or to run at a different level, or to use a field that only your EDR records. In that case the rule must be forked, and forking has a convention that keeps the history clear.
+Sometimes a filter is not enough. You might need the rule to match a variant that upstream does not cover, or to run at a different level, or to use a field that only your EDR (endpoint detection and response) records. In that case the rule must be forked, and forking has a convention that keeps the history clear.
 
 The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#identification) says a rule should get a new `id` when its logic changes substantially or when a rule is derived from another and both may remain active. The fork records where it came from in `related`, with type `derived`. Keeping the upstream `id` on a changed rule is the common mistake: two different rules then share an identifier, filters written for one apply to the other, and your next upgrade overwrites the fork or collides with it.
 

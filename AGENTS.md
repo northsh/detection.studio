@@ -128,6 +128,14 @@ Keep this list current. Remove items only when they are shipped.
      - Reorganise the page. Don't flag the hash test as Missed (the reader isn't meant to fix it). Show pyramid position with a small icon by each heading instead of a section per level.
      - IOCs: don't claim Sigma has no expiry or confidence (it has severity); most SIEMs lack lookup tables, though Splunk and Elastic can feed IOCs from lookups or subsearches.
      - Link the bit rule to testing with your own logs (CI). Rewrite "Run both rules..." naturally: arranging them is your call.
+0b. **Voice memo 5 (2026-12-18).**
+   - Scoring rules: fold a short version into the bottom of the Pyramid of Pain and drop the page (redirect). Skip the MITRE-heavy detail. Cite detection governance from ASD, NIST or similar agencies only if verified.
+   - Baselining:
+     - Natural subheadline ("Not every rule fires the same in every organisation...").
+     - An opinion section with a diagram from suspicious (left) to malicious (right): only targeting malicious misses things, and a tuned suspicious-behaviour approach can still have few false positives with care.
+     - Open pages with a short "Context" line. Add a callout explaining rundll32 (legitimately common, also abused). Colour the long-tail table if it helps.
+     - No editorialised, news-style headings such as "The broken baseline".
+   - CI (Vale): flag two-word sentences, and remove all semicolons.
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`

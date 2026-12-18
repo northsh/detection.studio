@@ -42,7 +42,7 @@ The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to
 
 ## Why decoys work
 
-Most detections sit in the middle of the [Pyramid of Pain](/docs/method/robustness): they describe how a tool behaves, and a new tool changes the behaviour. A decoy sits at the top. It describes the goal. An attacker who wants service account hashes must request service tickets, and an attacker who enumerates every SPN in the domain cannot tell the decoy from a real one without asking for it.
+Most detections sit in the middle of the [Pyramid of Pain](/docs/method): they describe how a tool behaves, and a new tool changes the behaviour. A decoy sits at the top. It describes the goal. An attacker who wants service account hashes must request service tickets, and an attacker who enumerates every SPN in the domain cannot tell the decoy from a real one without asking for it.
 
 Exhaustive enumeration is exactly how automated and AI-driven intrusions operate. A human operator might pick two juicy targets by hand. An agent given "find credentials" runs the query, gets every SPN account, and roasts all of them, because skipping one has no cost from its point of view. The same holds for an agent that [sweeps credential stores](/docs/deeper/secrets-sweeps) and tests each key it finds, or opens every file called `passwords.xlsx`. The more thorough the attacker, the more certain the alert.
 

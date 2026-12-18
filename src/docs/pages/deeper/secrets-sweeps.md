@@ -13,7 +13,7 @@ attack: ["T1552.001"]
 
 An intruder who lands on a developer laptop or a build worker reads every secret within reach before doing anything else. Humans do it with a script, and autonomous agents do it as a matter of course: list the home directory, `cat` whatever looks like a key, try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
 
-The signal sits high on the [Pyramid of Pain](/docs/method/robustness). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
+The signal sits high on the [Pyramid of Pain](/docs/method). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
 
 ## Watch the stores
 
@@ -29,7 +29,7 @@ Sigma has no `file_access` category for Linux. SigmaHQ's Linux rules split into 
 -w /home/alice/.ssh                  -p r -k cred_ssh
 ```
 
-Watches take fixed paths, so generate these lines per user from your configuration management. Project `.env` files and browser profiles have no fixed path, so cover them with EDR file-open telemetry instead. The key appears on the `SYSCALL` record, which also carries `exe`, `auid` (the login identity, which survives `sudo` and new shells) and `node` (the host, when `name_format` is set).
+Watches take fixed paths, so generate these lines per user from your configuration management. Project `.env` files and browser profiles have no fixed path, so cover them with EDR (endpoint detection and response) file-open telemetry instead. The key appears on the `SYSCALL` record, which also carries `exe`, `auid` (the login identity, which survives `sudo` and new shells) and `node` (the host, when `name_format` is set).
 
 ## The broken rule
 

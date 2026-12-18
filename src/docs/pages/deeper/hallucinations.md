@@ -10,7 +10,7 @@ badges: ["0xC0000064", "42P01", "filters", "ai attackers"]
 
 LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which no langflow release has. A human operator with a foothold checks first; an agent often guesses, and each wrong guess leaves an error in a log.
 
-This page is the site's own synthesis from those two reports. Neither report publishes these detections, and we know of no vendor rule that frames them this way. The traces are high on the [Pyramid of Pain](/docs/method/robustness): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+This page is the site's own synthesis from those two reports. Neither report publishes these detections, and we know of no vendor rule that frames them this way. The traces are high on the [Pyramid of Pain](/docs/method): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
 ## Accounts that never existed
 

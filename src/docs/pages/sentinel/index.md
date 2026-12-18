@@ -8,7 +8,7 @@ badges: ["kusto", "sentinel_asim", "analytics rules"]
 Microsoft Sentinel queries a Log Analytics workspace that holds whatever you connect to it, and [Defender XDR](/docs/defender) queries Defender's own telemetry. Both answer to KQL in the same portal, yet they differ in tables, retention, cost and schedule. A Sigma rule needs the right pipeline for its tables, then a schedule, exclusions and entity mappings that the Sigma file does not hold.
 
 > [!TIP] Do this
-> 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/` for Defender tables, `-p sentinel_asim` for mixed EDR data, and `-p azure_monitor` only for `service: security` rules.
+> 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/` for Defender tables, `-p sentinel_asim` for mixed EDR (endpoint detection and response) data, and `-p azure_monitor` only for `service: security` rules.
 > 2. Set the lookup period equal to the frequency, and add an `ingestion_time()` filter for sources that arrive late.
 > 3. Keep permanent exclusions in Sigma filters, and use watchlists and automation rules only for lists that change often.
 
@@ -194,7 +194,7 @@ SecurityEvent
 
 ## Filters or watchlists
 
-Before you schedule, run the converted query over 14 days and group by host, parent and command line. Each benign pattern you find becomes an exclusion. Detection-as-code teams keep exclusions in [Sigma filters](/docs/pipelines/filters), reviewed and tested with the rule. SOC teams prefer [watchlists](https://learn.microsoft.com/en-us/azure/sentinel/watchlists-queries), which analysts edit in the portal.
+Before you schedule, run the converted query over 14 days and group by host, parent and command line. Each benign pattern you find becomes an exclusion. Detection-as-code teams keep exclusions in [Sigma filters](/docs/pipelines/filters), reviewed and tested with the rule. SOC (security operations centre) teams prefer [watchlists](https://learn.microsoft.com/en-us/azure/sentinel/watchlists-queries), which analysts edit in the portal.
 
 I keep structural exclusions, such as a build agent that fetches its CRL daily, in Sigma filters. I use watchlists for lists that change weekly and that other teams own, such as approved scanners. A pipeline adds the watchlist check to every converted query:
 

@@ -25,7 +25,7 @@ const attackUrl = (id: string) => `https://attack.mitre.org/techniques/${id.repl
             {{ page.frontmatter.title }}
           </RouterLink>
           <span class="text-[13px] leading-snug text-muted-foreground">{{ page.frontmatter.description }}</span>
-          <span class="flex gap-2 font-mono text-[11.5px] text-muted-foreground sm:justify-end">
+          <span class="flex gap-2 text-xs text-muted-foreground tabular-nums sm:justify-end">
             <a
               v-for="id in page.frontmatter.attack ?? []"
               :key="id"

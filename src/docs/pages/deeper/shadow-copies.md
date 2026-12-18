@@ -134,7 +134,7 @@ All eight events pass. Backup products create a snapshot, read from it and delet
 
 ## What I would deploy
 
-Run this rule at `high` on every Windows host and route it to whoever can isolate a host within minutes. The volume is a handful of events a week outside backup agents, and a single hit on two hosts in the same minute is an incident. Ransomware that deletes snapshots through COM calls from its own process starts no `vssadmin` or `wmic`, so this rule cannot see it. Keep your EDR's own ransomware protection switched on for that case.
+Run this rule at `high` on every Windows host and route it to whoever can isolate a host within minutes. The volume is a handful of events a week outside backup agents, and a single hit on two hosts in the same minute is an incident. Ransomware that deletes snapshots through COM calls from its own process starts no `vssadmin` or `wmic`, so this rule cannot see it. Keep the ransomware protection switched on for that case.
 
 ## References
 

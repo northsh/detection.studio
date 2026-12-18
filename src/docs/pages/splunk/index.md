@@ -143,7 +143,7 @@ postprocessing:
 > [!FIELD] Elastic detection-rules, 2026
 > Of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) in December 2026, 2,082 set `timestamp_override = "event.ingested"`. Elastic picks its window by arrival time, the same idea as `_index_earliest`.
 
-ESCU takes the other route. Its [default TTP schedule](https://github.com/splunk/contentctl/blob/main/contentctl/templates/deployments/escu_default_configuration_ttp.yml) runs hourly over `-70m@m` to `-10m@m`, so an event more than ten minutes late still falls between runs. An event stamped in the future sits outside every window until real time catches up, so fix timestamp parsing for any source with negative lag.
+ESCU takes the other route. Its [default TTP (tactics, techniques and procedures) schedule](https://github.com/splunk/contentctl/blob/main/contentctl/templates/deployments/escu_default_configuration_ttp.yml) runs hourly over `-70m@m` to `-10m@m`, so an event more than ten minutes late still falls between runs. An event stamped in the future sits outside every window until real time catches up, so fix timestamp parsing for any source with negative lag.
 
 ## Measure lag
 

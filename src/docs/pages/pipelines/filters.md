@@ -1,21 +1,22 @@
 ---
 icon: filter
-title: Filters
-description: Keep exclusions for your own tools in filter files, check their rule IDs, and decide what goes in a rule, a filter or a pipeline.
-badges: ["filters"]
+title: Filtering out false positives
+description: Keep exclusions for your own tools in filter files, check their rule IDs, and silence a rule until a set date.
 ---
 
 > [!TIP] Do this
 > 1. Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
-> 2. Convert with `sigma convert -t splunk -p pipelines/splunk_cim.yml --filter filters/ rules/`, and fail CI when a filter names a rule ID that does not exist.
+> 2. Convert with `sigma convert -t splunk --filter filters/ rules/`, and fail CI when a filter names a rule ID that does not exist.
+
+<Cards><Card title="Sigma filters" icon="book" href="https://sigmahq.io/docs/meta/filters.html">The SigmaHQ guide to filter files and how converters apply them.</Card></Cards>
 
 ## Filters for exclusions
 
-Asset inventory agents, scanners and deployment tools trip several rules each. Copying the exclusion into every rule breaks upstream updates and drifts between copies. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) is a separate file that lists rule IDs, and the converter adds its condition with `and` to each listed rule whose log source matches.
+In our environment, the inventory agent runs `net group "domain admins"` nightly as the `svc_inventory` account, so the domain admin enumeration rule fires every night. We could add an exception to the rule, but then every upstream update overwrites it. So we write a [Sigma filter](https://sigmahq.io/docs/meta/filters.html) instead: a separate file that names the rules it applies to, and the converter adds its condition with `and` to each of them.
 
-Here an inventory agent runs `net group "domain admins"` nightly as a service account. The filter needs both the parent and the account, because an attacker can reproduce either one alone.
+Open the filter tab first. It matches both the agent's path and its account, because an attacker can copy either one alone.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2"
+```sigma live targets="splunk,esql,kusto@microsoft_xdr"
 title: Domain admin group enumeration
 id: 6d1e2a4b-0c3f-4e8a-9b7d-1f2e3a4b5c6d
 logsource:
@@ -35,9 +36,9 @@ level: medium
 ```
 ```json events
 [
-  {"_expect": true, "_note": "An attacker in jsmith's session lists the Domain Admins group", "Image": "C:\\Windows\\System32\\net.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "User": "CONTOSO\\jsmith", "CommandLine": "net group \"domain admins\" /domain"},
-  {"_expect": false, "_note": "The inventory agent queries Domain Admins under its service account", "Image": "C:\\Windows\\System32\\net.exe", "ParentImage": "C:\\Program Files\\Contoso\\Inventory\\inventory-agent.exe", "User": "CONTOSO\\svc_inventory", "CommandLine": "net group \"Domain Admins\" /domain"},
-  {"_expect": true, "_note": "An attacker uses the stolen inventory service account from a cmd prompt", "Image": "C:\\Windows\\System32\\net.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "User": "CONTOSO\\svc_inventory", "CommandLine": "net group \"domain admins\" /domain"}
+  {"_expect": true, "_note": "Attacker as jsmith", "Image": "C:\\Windows\\System32\\net.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "User": "CONTOSO\\jsmith", "CommandLine": "net group \"domain admins\" /domain"},
+  {"_expect": false, "_note": "Inventory agent", "Image": "C:\\Windows\\System32\\net.exe", "ParentImage": "C:\\Program Files\\Contoso\\Inventory\\inventory-agent.exe", "User": "CONTOSO\\svc_inventory", "CommandLine": "net group \"Domain Admins\" /domain"},
+  {"_expect": true, "_note": "Stolen service account", "Image": "C:\\Windows\\System32\\net.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "User": "CONTOSO\\svc_inventory", "CommandLine": "net group \"domain admins\" /domain"}
 ]
 ```
 ```yaml filter focus="6-11"
@@ -54,7 +55,7 @@ filter:
   condition: not selection
 ```
 
-The query ends in a `NOT (...)` clause. The third event is an attacker with the stolen service account password, running from their own shell, and it still alerts.
+The query ends in a `NOT (...)` clause. The third event is an attacker who stole the service account password and runs `net` from their own shell. It still alerts, because the parent is wrong.
 
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the actor named its servers after [legitimate hostnames in each victim's environment](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor). An exclusion on one field an attacker controls, such as a host or account name, is the first thing that kind of actor copies.
@@ -80,8 +81,8 @@ level: medium
 ```
 ```json events
 [
-  {"_expect": true, "_note": "An attacker in jsmith's session lists every domain trust with nltest", "Image": "C:\\Windows\\System32\\nltest.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "User": "CONTOSO\\jsmith", "CommandLine": "nltest /domain_trusts /all_trusts"},
-  {"_expect": false, "_note": "The inventory agent lists domain trusts under its service account", "Image": "C:\\Windows\\System32\\nltest.exe", "ParentImage": "C:\\Program Files\\Contoso\\Inventory\\inventory-agent.exe", "User": "CONTOSO\\svc_inventory", "CommandLine": "nltest /domain_trusts"}
+  {"_expect": true, "_note": "Attacker as jsmith", "Image": "C:\\Windows\\System32\\nltest.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "User": "CONTOSO\\jsmith", "CommandLine": "nltest /domain_trusts /all_trusts"},
+  {"_expect": false, "_note": "Inventory agent", "Image": "C:\\Windows\\System32\\nltest.exe", "ParentImage": "C:\\Program Files\\Contoso\\Inventory\\inventory-agent.exe", "User": "CONTOSO\\svc_inventory", "CommandLine": "nltest /domain_trusts"}
 ]
 ```
 ```yaml filter focus="6-7"
@@ -100,7 +101,8 @@ filter:
 
 The query has no `NOT` clause, because this rule's `id` is not in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` in the filter tab and both events pass. A misspelled or deleted ID raises no error, so keep the rule title as a comment next to each one.
 
-## Checking filter IDs
+<details id="checking-filter-ids">
+<summary>Check filter IDs in CI</summary>
 
 This script collects every rule `id` and fails if a filter lists one that does not exist. It needs Python and PyYAML.
 
@@ -127,7 +129,10 @@ if missing:
 
 It runs as a step of the [CI workflow](/docs/ci).
 
-## Filter, pipeline or rule?
+</details>
+
+<details>
+<summary>Filter, pipeline or rule?</summary>
 
 The rule describes the attack, the filter describes your environment, and the pipeline describes your SIEM. Anything you would delete before contributing the rule to SigmaHQ belongs in a filter or a pipeline.
 
@@ -138,6 +143,48 @@ The rule describes the attack, the filter describes your environment, and the pi
 | Pipeline (`add_condition`) | It applies to every rule for a target or log source | Index names, [schedules and triage columns](/docs/pipelines#settings-per-rule) |
 
 The SigmaHQ [rule conventions](https://github.com/SigmaHQ/sigma-specification/blob/main/sigmahq/sigmahq-rule-convention.md) draw the same line with `filter_main_*` and `filter_optional_*`.
+
+</details>
+
+## Silence a rule until a date
+
+A pentest runs for two weeks and trips the same rule all day. You want the alerts back the morning it ends, without anyone having to remember. Give the filter an `expires` date, which pySigma ignores, and fail CI once it has passed.
+
+```yaml [filters/pentest-2027-01.yml]
+title: January pentest from the red team jump host
+expires: 2027-02-01
+logsource:
+  product: windows
+  category: process_creation
+filter:
+  rules:
+    - 6d1e2a4b-0c3f-4e8a-9b7d-1f2e3a4b5c6d # Domain admin group enumeration
+  selection:
+    Computer: 'REDTEAM-JUMP01.contoso.com'
+  condition: not selection
+```
+```python [scripts/check_expiry.py]
+import datetime, pathlib, sys, yaml
+
+today = datetime.date.today()
+expired = []
+for path in pathlib.Path("filters").rglob("*.yml"):
+    for doc in yaml.safe_load_all(path.read_text()):
+        expires = (doc or {}).get("expires")
+        if expires and datetime.date.fromisoformat(str(expires)) <= today:
+            expired.append(f"{path}: expired {expires}")
+
+if expired:
+    print("Remove or renew these filters:", *expired, sep="\n  ")
+    sys.exit(1)
+```
+
+Run it on a daily schedule as well as on pull requests, so the failure shows up on the day the filter expires.
+
+Sigma has no date type, so a filter can't compare an event's timestamp to a date. In Splunk you can get close with epoch seconds on `_time`: `_time|lt: 1801440000` converts to `NOT _time<1801440000`, and the silence lifts on its own on 1 February 2027. ES|QL and KQL store time as a datetime, so the same number does not work there. Use the CI check.
+
+> [!NOTE] Coming later
+> Detection Studio will let you apply one filter to many rules at once. For now, list each rule ID in the filter.
 
 > [!WARNING] Filters are visible to anyone who reads your repository
 > A filter tells an attacker what to imitate. Prefer fields they cannot easily set, such as the parent path, a signer or a host group. The [encoded commands page](/docs/deeper/encoded) shows a URL filter walked past with a decoy.
