@@ -69,7 +69,7 @@ test.describe("Docs", () => {
         await page.locator("[data-test-id=docs-search]").click();
         await page.locator("[data-test-id=docs-search-input]").fill("index time");
         // Headings load on first open; wait for the match before choosing it
-        await expect(page.getByRole("dialog").getByText("Search by index time instead")).toBeVisible();
+        await expect(page.getByRole("dialog").getByText("Search by index time", { exact: true })).toBeVisible();
         await page.keyboard.press("Enter");
         await expect(page).toHaveURL(/\/docs\/splunk\/late-events/);
     });

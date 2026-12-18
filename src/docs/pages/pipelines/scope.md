@@ -1,7 +1,7 @@
 ---
 icon: target
-title: Scope a rule to some hosts
-description: The rule says which kinds of machine it is for, and a pipeline knows how to find those machines in each SIEM.
+title: Scoping to hosts
+description: Run a rule only on domain controllers or developer workstations.
 badges: ["scope", "add_condition"]
 ---
 
@@ -9,7 +9,7 @@ Some rules only make sense on a few machines. A new scheduled task on a domain c
 
 The rule should not say how to find those machines, though. Every SIEM stores hosts differently, and every organization names and groups them in its own way, so a host list written into the rule would tie it to one environment. That knowledge belongs in a [pipeline](https://sigmahq.io/docs/digging-deeper/pipelines.html), which is written once for your environment and applied to every rule that asks for it.
 
-## What if we only want domain controllers?
+## Domain controllers only
 
 Domain controllers are the simplest case, because they often follow a naming convention such as `DC01`, `DC02` and so on. Start with the rule. It asks for domain controllers through `scope` and says nothing about host names.
 
@@ -88,7 +88,7 @@ Splitting the work this way keeps each pipeline simple. The scope pipeline only 
 > [!TIP] Prefer asset data over name patterns
 > A naming convention breaks the day someone builds a domain controller called `ADS03`, and the rule then misses it without any warning. If your SIEM knows which hosts are domain controllers, use that instead. The next example shows how to read an asset list.
 
-## What if we only want developer workstations?
+## Developer workstations only
 
 Developer laptops rarely follow a naming convention, so a name pattern will not find them. The answer has to come from asset data, and every SIEM keeps that somewhere different. The rule still only says what it wants, and each SIEM gets a pipeline that knows where to look.
 
@@ -185,7 +185,7 @@ The first two test events match: `node.exe` starts TruffleHog directly, and `bun
 > [!NOTE]
 > Rows without a match in the asset list are dropped. A laptop that is missing from the list is therefore invisible to this rule, so keep the list current or alert on hosts that have no category.
 
-## Excluding a group of hosts
+## Excluding hosts
 
 The opposite need is just as common: a rule should run everywhere except on one group of machines, where the behaviour is expected. The same asset join handles this if you flip the last line of the pipeline: `where isnull(category) OR category!="developer"` in Splunk, or `kind=leftanti` in KQL. The `isnull` test in Splunk keeps hosts that are missing from the asset list, so they stay covered.
 

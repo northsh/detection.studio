@@ -1,7 +1,7 @@
 ---
 icon: onboard
-title: Get the logs in first
-description: Most rules that never fire are missing data, not logic. This page covers the settings and collection paths that decide which fields your rules can see.
+title: Log sources
+description: The audit settings and collectors that your rules depend on.
 badges: ["onboarding"]
 ---
 
@@ -9,7 +9,7 @@ A Sigma rule assumes that its log source exists, that it contains the fields the
 
 This page works through the common sources from the collector's side. For each one it covers what must be switched on, which path the events take into the SIEM, and what that path does to the field names your rules depend on.
 
-## Windows: three settings that rules depend on
+## Windows audit settings
 
 Most Windows rules in SigmaHQ use the `process_creation` category, and Windows can produce those events in two ways. Security event 4688 is built in, and Sysmon event 1 comes from a separate Microsoft tool. Both need configuration before they are useful.
 
@@ -35,7 +35,7 @@ PowerShell rules in the `ps_script` category read event 4104, which only exists 
 | `windows / security` | The Security channel | The relevant audit subcategories |
 | `windows / sysmon` | The Sysmon channel | Sysmon installed with a configuration |
 
-## Elastic Agent: integrations and data streams
+## Elastic Agent
 
 Elastic Agent collects data through integrations, and each integration writes to data streams named `logs-<integration>.<dataset>-<namespace>`. Sysmon events land in `logs-windows.sysmon_operational-default`, and the Security log lands in `logs-system.security-default`. Pointing a converted rule at the right data stream is the cheapest performance improvement available in Elastic, and the [Elastic Agent](/docs/elastic/agent) page shows the pipeline that does it.
 
@@ -43,7 +43,7 @@ The integrations also rename fields into the [Elastic Common Schema](https://www
 
 [osquery](https://osquery.io/) is available as an integration as well. It runs scheduled SQL queries against the host and stores the results, which makes it good for inventory and hunting. Sigma has no standard log source for osquery results, so treat it as a hunting tool rather than a target for converted rules.
 
-## Filebeat, Logstash and a second destination
+## Filebeat and Logstash
 
 Many teams want their logs in two places: Elasticsearch for detection, and a cheap bucket such as S3 for retention and later hunting. Filebeat cannot do this alone, because it allows only one output. The usual answer is to send Filebeat to Logstash and let Logstash write to both.
 
@@ -75,7 +75,7 @@ output {
 
 This layout has two costs that are easy to miss. Filebeat only loads its index template and ingest pipelines automatically when it talks to Elasticsearch directly, so with Logstash in between you must run `filebeat setup` yourself, or the events arrive without the field mappings your rules expect. And by default Logstash stops all outputs when one of them is down, so an S3 outage also stops detection. The [output isolator pattern](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md) gives each output its own persisted queue, at the cost of extra disk.
 
-## API sources arrive late, and in someone else's field names
+## API sources
 
 Okta, GitHub and Google Workspace are not shipped by an agent on a host. A collector polls their APIs on a schedule, and the schedule sets the earliest moment a rule can see an event. Elastic's Okta integration polls every 60 seconds by default, its GitHub audit integration polls every hour, and Google publishes some Workspace reports hours after the activity. A detection that searches the last five minutes by event time will miss most of these events, which is the same problem the [Late events](/docs/splunk/late-events) page solves for Splunk.
 

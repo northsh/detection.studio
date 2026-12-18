@@ -1,7 +1,7 @@
 ---
 icon: cloud
-title: AWS root login, everywhere
-description: One CloudTrail rule converted for four SIEMs, then taken as far as each platform allows, from Splunk webhooks to Elastic new-terms rules and Sentinel entity mapping.
+title: AWS root login
+description: One CloudTrail rule in four SIEMs, with each SIEM's own alerting on top.
 badges: ["aws / cloudtrail"]
 ---
 
@@ -9,7 +9,7 @@ The root user of an AWS account can do anything, including closing the account, 
 
 CloudTrail records every console sign-in as a `ConsoleLogin` event from `signin.amazonaws.com`, and it marks root sessions with `userIdentity.type: Root`. That makes the detection simple to write. The interesting part is that each SIEM stores CloudTrail differently, and each one offers something extra once the basic rule works.
 
-## The rule, converted for four SIEMs
+## The rule
 
 ```sigma live targets="splunk,esql,kusto,loki" focus="5-9"
 title: AWS root console login
@@ -98,7 +98,7 @@ The third test event is root activity too, but through the API rather than the c
 > [!NOTE] Management events are on, data events are not
 > A CloudTrail trail records management events, including console sign-ins, by default. Data events such as S3 object reads cost extra and must be enabled per trail, so rules that depend on them find nothing until someone turns them on.
 
-## Splunk: a scheduled search that calls a webhook
+## Splunk: webhook alert
 
 A converted query is only half of a detection in Splunk. It still has to run on a schedule, survive late events, avoid paging the team twice for the same login and tell someone. All of that lives in `savedsearches.conf`, which is where Splunk stores every saved search and alert, and the pySigma Splunk backend can write that file directly with its `savedsearches` output format.
 
@@ -127,7 +127,7 @@ Each block of settings solves a separate problem. The `dispatch.index_*` pair se
 
 In Enterprise Security the same search usually becomes a risk rule instead of a direct alert. [Risk-based alerting](https://github.com/splunk/rba) adds a risk score to the user and the source IP, and a separate rule raises a notable event when the total crosses a threshold. A root login then adds to the picture alongside other activity from the same address, instead of paging on its own.
 
-## Elastic: thresholds and first-seen values
+## Elastic: threshold and new terms
 
 Elastic Security runs detection rules inside Kibana, and its rule types go beyond "run this query". Elastic's own [prebuilt rules](https://github.com/elastic/detection-rules/tree/main/rules/integrations/aws) for AWS show two of them well, and both are worth copying for any account that matters.
 
@@ -171,7 +171,7 @@ missing_fields_strategy = "doNotSuppress"
 
 Sigma describes the matching logic and leaves the rule type to you. Convert the query with `esql` or `lucene`, then wrap it in the rule type that fits: a plain query for "any root login", a threshold for spraying, or `new_terms` for "a source we have not seen before".
 
-## Sentinel: entities and a readable alert title
+## Sentinel: entities and titles
 
 Microsoft Sentinel turns query results into incidents, and an incident is only as useful as the entities attached to it. Entity mapping tells Sentinel which columns hold the account and the IP, so it can link the alert to other incidents involving the same address and show them on the investigation graph. Sentinel's own [AWS console login rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Amazon%20Web%20Services/Analytic%20Rules/AWS_ConsoleLogonWithoutMFA.yaml) uses the same entity mapping and alert title settings, and they fit the root rule just as well.
 
@@ -195,7 +195,7 @@ alertDetailsOverride:
 
 `kind: NRT` makes it a near-real-time rule, which runs about once a minute instead of on a schedule, and suits a rare, high-value event like this one. The `alertDisplayNameFormat` puts the source IP in the incident title, so the analyst sees where the login came from before opening anything.
 
-## Loki: alert in the ruler, and alert on silence
+## Loki: ruler and silence alerts
 
 Loki evaluates alerts with its ruler, which accepts Prometheus-style rule files with LogQL as the expression. The Sigma backend's `ruler` output writes these files, and the parameterised `json` parser extracts only the fields the rule needs.
 

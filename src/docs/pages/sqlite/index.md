@@ -1,7 +1,7 @@
 ---
 icon: sqlite
 title: SQLite
-description: SQLite needs no server or licence, which makes it a practical way to run Sigma rules over exported logs during an investigation. This page shows how to load the logs into a table and how the converted SQL handles case.
+description: Run Sigma rules over exported logs, with no server.
 badges: ["incident response", "offline hunting"]
 ---
 
@@ -36,7 +36,7 @@ postprocessing:
     suffix: ' ORDER BY timestamp DESC LIMIT 100'
 ```
 
-## Load the data
+## Loading data
 
 The converted query expects a `logs` table with the Sigma field names as columns, so the first job is to build that table from your exported events. The steps below create the table, import a JSON export and run a rule against it.
 
@@ -116,7 +116,7 @@ Add indexes on `Image` and `EventID` before you run rules over a large export. O
 
 When you need to run many rules, use the `zircolite` output format. It writes a JSON ruleset that [Zircolite](https://github.com/wagga40/Zircolite) runs over EVTX files directly, so you skip the manual loading steps.
 
-## From EVTX to SQLite
+## EVTX to SQLite
 
 Windows event logs usually arrive as EVTX files, which SQLite cannot read. Two tools bridge the gap. [evtx_dump](https://github.com/omerbenamram/evtx) parses the files using every CPU core, and [sqlite-utils](https://sqlite-utils.datasette.io/) loads the output into a table. The `--flatten` option turns nested keys into separate columns, which gives the rules the flat field names they expect.
 
@@ -127,7 +127,7 @@ sqlite-utils insert hunt.db logs security.jsonl --nl --flatten
 
 The `--separate-json-attributes` option keeps `EventID` as a plain number, so rules can compare it directly. If an attacker cleared the log, add `--recover-records` to recover records that were left in the file's free space.
 
-## Tools built on the same idea
+## Related tools
 
 Several open source tools run Sigma rules over exported logs without a SIEM, and they are worth knowing when SQLite alone is too manual. Each one is built for a slightly different job.
 

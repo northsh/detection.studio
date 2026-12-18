@@ -1,10 +1,10 @@
 ---
 icon: elastic
 title: Elastic
-description: Elastic offers several query languages for detection rules, and each one handles strings and case differently. This page shows which language suits which job and how to avoid the case trap in ES|QL.
+description: When to use ES|QL, EQL or Lucene, and how each one handles case.
 ---
 
-## The same rule in three languages
+## ES|QL, EQL and Lucene
 
 Elastic Security accepts detection rules written in more than one query language, so a Sigma rule can be converted to whichever one fits the job. Most teams meet this choice the first time they convert a rule and see three different outputs for the same logic. The example below converts the certutil download rule from the first rule guide to ES|QL, EQL and Lucene, all with the `ecs_windows` pipeline, so you can compare them side by side.
 
@@ -33,7 +33,7 @@ The three outputs look alike, but they do not behave alike. Sigma promises that 
 > [!DANGER] ES|QL output is case-sensitive
 > Sigma's `contains` ignores case, but the ES|QL output uses `like`, which does not. A command line written as `CERTUTIL -URLCACHE` would therefore not match. You can normalise the field in the query with `TO_LOWER(process.command_line)`, or you can use EQL for rules that depend mostly on string matching.
 
-## Practical advice for converted rules
+## Converted rule tips
 
 A converted rule is a starting point, and a few defaults in the Elastic backend need attention before the rule goes into production. These are the ones that cause the most trouble for people who deploy Sigma rules to Elastic.
 
@@ -45,7 +45,7 @@ Rule exports in the `siem_rule` format default to a 5 minute interval with 1 min
 
 Sequences are the main reason to choose EQL. A pattern such as several failed logons followed by a success takes three lines of EQL, while the same pattern is hard to express in the other languages.
 
-## Choosing the rule type
+## Rule types
 
 Elastic Security has several rule types, and each one is built around a different question. Choosing the type before you write the query saves rework, because a query that suits one type often cannot be moved to another. Match what you want to find with the rule type in the table.
 
@@ -57,7 +57,7 @@ Elastic Security has several rule types, and each one is built around a differen
 | A burst of volume | Threshold |
 | A value seen for the first time | New terms |
 
-## Tips from Elastic's own rules
+## Lessons from Elastic's rules
 
 Elastic publishes its prebuilt detection rules in the [elastic/detection-rules](https://github.com/elastic/detection-rules) repository. They are written by people who know the platform's edge cases, so the patterns they repeat are a good guide for your own rules.
 

@@ -1,7 +1,7 @@
 ---
 icon: rule
 title: Your first rule
-description: Build a rule that catches certutil downloads, and learn what each part of a Sigma rule is for along the way.
+description: A rule that catches certutil downloads, explained part by part.
 badges: ["windows / process_creation"]
 ---
 
@@ -42,7 +42,7 @@ The rule matches the first two events and ignores the third. The sections below 
 
 <Steps>
 
-### logsource: where the rule looks
+### logsource
 
 ```yaml
 logsource:
@@ -54,7 +54,7 @@ A detection is only useful if it runs against the right data, but every SIEM sto
 
 This only works when the rule uses one of the [standard log sources](https://sigmahq.io/docs/basics/log-sources.html). A custom category such as `windows_process` converts without an error, but no pipeline knows where to find it, so the query searches everything or nothing.
 
-### Selections: what must match
+### Selections
 
 ```yaml
 img:
@@ -66,7 +66,7 @@ Attackers know that defenders watch for `certutil.exe`, so they often copy the b
 
 The structure decides how the alternatives combine. Keys inside one map must all match, so a map works as AND. Items in a list need only one match, so a list works as OR. Here `img` is a list of two single-key maps, which reads as "the path ends with certutil.exe, or the original name is CertUtil.exe".
 
-### Modifiers: how values compare
+### Modifiers
 
 The `cli` selection looks for the download switch in the command line. Windows programs accept switches with a dash or a slash, and attackers swap between them, or use Unicode dashes that look the same, to slip past string matches. The `windash` modifier expands each value into every one of those forms, so `-urlcache` also matches `/urlcache`.
 
@@ -84,7 +84,7 @@ The `cli` selection looks for the download switch in the command line. Windows p
 
 Sigma compares values without regard to case unless you add `cased`. Not every backend keeps that promise, because some query languages compare case by default. The [SQLite](/docs/sqlite) and [Elastic](/docs/elastic) tracks show where the difference appears and how to work around it.
 
-### condition: how selections combine
+### condition
 
 ```yaml
 condition: img and cli
@@ -92,9 +92,9 @@ condition: img and cli
 
 The condition joins the selections into one decision. This rule needs both the right binary and the download switch, because either one alone is too common: certutil runs every day without downloading anything, and other tools accept a `-urlcache` switch. Requiring both keeps the rule quiet on ordinary hosts.
 
-Larger rules use `1 of img*` or `all of cli*` to refer to several selections by prefix. Exclusions use `not`, as in `selection and not filter`, and [Test before you ship](/docs/testing) shows how to add one for a known false positive.
+Larger rules use `1 of img*` or `all of cli*` to refer to several selections by prefix. Exclusions use `not`, as in `selection and not filter`, and [Testing rules](/docs/testing) shows how to add one for a known false positive.
 
-### Metadata: what the analyst sees
+### Metadata
 
 The detection logic decides when the rule fires. The metadata decides what happens next, because the person who receives the alert reads these fields before anything else.
 
@@ -110,7 +110,7 @@ The detection logic decides when the rule fires. The metadata decides what happe
 > [!TIP] Remove a modifier and watch the events
 > Delete `|windash` from the live rule above. The renamed copy stops matching, because its command line uses `/urlcache` and the rule now only looks for `-urlcache`.
 
-## Writing rules the SigmaHQ way
+## SigmaHQ conventions
 
 The SigmaHQ repository reviews thousands of rules from different authors, and it has settled on a few habits that make rules easier to share and tune. They are worth following in a private repository too, because the people who maintain your rules change over time.
 
@@ -127,8 +127,8 @@ Prerequisites go in `logsource.definition`. A note such as "Script Block Logging
 ## Next
 
 <Cards>
-<Card title="Test before you ship" icon="test" href="/docs/testing">Add a false positive to the tests and filter it out.</Card>
-<Card title="Pick your SIEM" icon="hunt" href="/docs#pick-your-siem">See what changes when this rule runs on your platform.</Card>
+<Card title="Testing rules" icon="test" href="/docs/testing">Add a false positive to the tests and filter it out.</Card>
+<Card title="SIEM guides" icon="hunt" href="/docs#siem-guides">See what changes when this rule runs on your platform.</Card>
 </Cards>
 
 ## References

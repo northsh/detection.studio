@@ -1,7 +1,7 @@
 ---
 icon: edge
-title: Block ARTEX agents at the Cloudflare edge
-description: One Sigma rule for web traffic can hunt through Cloudflare's logs in your SIEM and also become a WAF rule that stops the same requests before they reach your origin.
+title: Cloudflare WAF
+description: Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 badges: ["webserver", "cloudflare"]
 ---
 
@@ -80,7 +80,7 @@ The first pipeline maps the W3C names to the fields of Cloudflare's [Logpush](ht
 
 The second test event uses `ARTEX-Worker` with a capital W. Sigma matches case-insensitively, and Splunk and Athena keep that promise, Athena by lowering both sides. Switch the target to ES|QL and look at the query: `like` in ES|QL is case-sensitive, so `"*ARTEX-worker/*"` would miss that event in Elastic. The [Elastic](/docs/elastic) track shows how to work around it.
 
-## The same rule as a WAF expression
+## As a WAF expression
 
 Cloudflare's WAF evaluates custom rules written in the [Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/), a filter syntax similar to Wireshark's. Each custom rule has an expression and an action, and the expression sees the request as it arrives at the edge. A Sigma backend for Cloudflare is [in development](https://github.com/sifex/pySigma-backend-cloudflare), and the expression below is what it produces for this rule.
 
@@ -103,7 +103,7 @@ The backend has to make a few decisions that a person writing the rule by hand o
 > [!WARNING] Expressions have limits
 > A custom rule expression can be at most 4,096 characters, and the number of custom rules depends on the plan, from 5 on Free to 1,000 on Enterprise. Long indicator lists should become a list that the expression references rather than a chain of `or` clauses.
 
-## Block the agents, challenge the addresses
+## Block or challenge
 
 Fingerprints and addresses deserve different actions. A request with an ARTEX user agent or a probe path is almost certainly the tool itself, so `block` is a safe action for this rule. The probe paths are deliberately nonsensical, and no real user requests `/zzz-nonexistent`.
 
@@ -125,7 +125,7 @@ level: medium
 
 The backend turns `c-ip|cidr` into `ip.src in {...}` for Cloudflare and into a CIDR match on `ClientIP` for the Logpush hunt. The rule stays the source of truth for both, and an address removed from the rule disappears from the edge and the hunt in the same change.
 
-## Other places one rule can run
+## Other targets
 
 Cloudflare is one example of a target that is not a SIEM. The same idea works wherever an engine can evaluate a condition on an event, and several Sigma backends already exist for that purpose.
 

@@ -1,7 +1,7 @@
 ---
 icon: hunt
-title: Find payloads hidden in Base64
-description: Attackers encode commands so that plain string matches miss them. Sigma's encoding modifiers search the encoded text directly, and the rule stays readable while the query grows.
+title: Base64-encoded commands
+description: Match URLs inside encoded commands, and exclude safe ones without leaving a gap.
 badges: ["base64", "base64offset", "wide", "filters"]
 ---
 
@@ -9,7 +9,7 @@ Attackers rarely type a download URL in plain text on a command line. They encod
 
 Decoding every command line at search time is expensive, and most SIEMs cannot do it inside a detection at all. The practical alternative is to search for the encoded form of the string you care about. This page starts with how Base64 works, because every later decision depends on it. It then breaks a rule on purpose, fixes it with `base64offset`, adds PowerShell's UTF-16 twist, and finishes by excluding a noisy monitoring agent with a filter file that several rules can share.
 
-## How Base64 turns `http` into `aHR0cA`
+## How Base64 works
 
 Base64 exists so that arbitrary bytes can travel through systems that only expect printable text. It takes the input three bytes at a time, which is 24 bits, and splits those bits into four groups of six. Each six-bit group is a number from 0 to 63, and each number maps to one character from the alphabet `A-Z`, `a-z`, `0-9`, `+` and `/`.
 
@@ -24,7 +24,7 @@ Joined together, the 24 bits are `011010 000111 010001 110100`. Those four group
 
 Two facts fall out of this, and the rest of the page depends on both. First, the encoded text shares no characters with the original, so `contains: 'http'` can never match it. Second, each output character depends on bits from neighbouring input bytes, so the encoding of a word changes depending on what comes before it.
 
-## A rule that misses every attack
+## The naive rule
 
 The rule below looks for URLs on Linux command lines. The test events are real patterns in which a script is decoded and piped straight into a shell. Three of them should alert and one should not, and the completion bar shows how many behave as expected.
 
@@ -52,7 +52,7 @@ level: medium
 
 Only the harmless event passes, and it passes for the wrong reason. The rule matches nothing because none of the command lines contain the literal text `http://`. Before reading on, try to fix the rule in the editor above. Add `|base64` between `CommandLine` and `|contains` and watch the completion bar.
 
-## Why `base64` is not enough
+## `base64` versus `base64offset`
 
 The `base64` modifier encodes the whole value once, padding included, so `http://` becomes `aHR0cDovLw==`. That string only appears in an event whose encoded text is exactly `http://` and nothing else. Even the Python event, where the URL starts at byte zero, encodes to `aHR0cDovLzIw...`, because the characters after `aHR0cDov` already mix in bits from the address that follows. The edit you just made still matches nothing.
 
@@ -93,7 +93,7 @@ Look at the converted query. Two values in the rule became six wildcard patterns
 > [!TIP] Use `base64` only for values that start the encoded text
 > The plain `base64` modifier is right when the value is always at the start of the encoded text, such as a fixed file header or a known script prefix. For a URL or a keyword that could appear anywhere in a script, use `base64offset` with `contains`.
 
-## PowerShell encodes UTF-16 first
+## PowerShell and UTF-16
 
 PowerShell's `-EncodedCommand` switch takes Base64, but of the command in UTF-16LE rather than ASCII. Every character becomes two bytes, with a zero byte after each ASCII letter, so the Base64 of `http://` looks different again. The `wide` modifier converts the value to UTF-16LE before `base64offset` encodes it, and the two modifiers together cover every offset of the PowerShell form.
 
@@ -135,7 +135,7 @@ The rule catches both downloads and ignores the health check, but the last test 
 
 The problem is that `filter_local` trusts text the attacker writes. Anyone who reads the rule, or guesses at it, can add a harmless local request to their command and walk past the detection. Before reading on, try to fix it in the editor. The health check comes from a specific parent process, and the decoy does not.
 
-## Move the exclusion into a filter file
+## Excluding health checks
 
 The safer exclusion depends on something the attacker does not control. Here that is the parent process: the health check always runs under `monitor-agent.exe`, and the decoy runs under `cmd.exe`. Requiring both the parent and the local URL keeps the health check out while the decoy still alerts.
 
@@ -192,7 +192,7 @@ The `rules:` list is what makes this scale. When the agent starts tripping a thi
 > [!WARNING] Filters on content are a promise to the attacker
 > Every exclusion tells an attacker what to include to stay hidden. Before you filter on a command line, a URL or a file name, ask whether the attacker can write that value. If they can, pair it with a condition they cannot easily change, such as the parent process, the user or the code signer.
 
-## Why this rule belongs in Sigma
+## Why keep it in Sigma
 
 The final rule is 16 lines of YAML and the filter is 13, and every line says what it means. The queries it becomes are a different matter. The table shows the length of the converted query on each platform.
 
@@ -215,7 +215,7 @@ Nobody can review the SPL version by reading it. A change to the exclusion shows
 
 Storing the rule in Sigma also keeps the encoding correct. The modifiers generate every offset for every value, so a new URL in the list cannot be added with two of its three forms. The same file converts for each SIEM you run, and the test events above travel with it, so a change that breaks the decoy case fails in review rather than in production.
 
-## Other encodings worth knowing
+## Other encoding modifiers
 
 | Modifier | What it handles | Typical use |
 | --- | --- | --- |

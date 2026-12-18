@@ -1,7 +1,7 @@
 ---
 icon: agent
 title: Elastic Agent
-description: Elastic Agent integrations write ECS fields into named data streams. This page shows which fields and streams a converted rule should use.
+description: The ECS fields and data streams that converted rules should use.
 badges: ["windows / process_creation", "windows / security"]
 ---
 

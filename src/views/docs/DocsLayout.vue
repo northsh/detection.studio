@@ -134,6 +134,8 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
             <p v-if="page.frontmatter.description" class="mt-3 text-lg text-muted-foreground text-pretty">{{ page.frontmatter.description }}</p>
           </header>
 
+          <DocsToc :container="content" inline class="xl:hidden" />
+
           <router-view />
 
           <nav v-if="prev || next" class="mt-16 grid gap-3 border-t pt-8 sm:grid-cols-2" aria-label="Previous and next page">

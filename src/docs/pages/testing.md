@@ -1,7 +1,7 @@
 ---
 icon: test
-title: Test before you ship
-description: A rule is ready when it matches the attack it was written for and stays quiet during normal activity. This page shows how to prove both before the rule reaches production.
+title: Testing rules
+description: Prove that a rule catches the attack and ignores normal activity.
 ---
 
 A rule that converts without errors is not yet a rule you can trust. It can miss the attack because a field has a different name in your SIEM, or it can fire every hour on a management tool that does the same thing for legitimate reasons. Both problems are easy to find while you write the rule and hard to find once it is deployed, because by then the first sign is a missed incident or an analyst who has learned to ignore the alert. The way to catch them early is to test every rule with two kinds of event: events it must match, and events it must ignore.
@@ -38,7 +38,7 @@ The first event is the attack: PowerShell started from `cmd.exe` with a hidden w
 
 Before reading on, try to make the bar complete. The attack and the configuration manager both run PowerShell with `-enc`, so the command line cannot tell them apart. Look at the other fields in the second event for something the attacker's event does not share.
 
-## Tune with filters
+## Exclusions in the rule
 
 When a known tool causes false positives, the usual fix is an exclusion inside the rule. Sigma has no special syntax for this: an exclusion is an ordinary selection that the condition negates. The SigmaHQ convention is to name these selections `filter_*` and keep them next to the selection they tune, so a reviewer can see in one place what the rule matches and what it deliberately skips. The condition `selection and not 1 of filter_*` also covers any filter added later, so tuning the rule does not mean editing the condition.
 
@@ -73,7 +73,7 @@ The `filter_sccm` selection matches the configuration manager by its full parent
 > [!WARNING] Filter on full paths
 > An exclusion that only checks the end of a path is easy to slip past. `ParentImage|endswith: '\CcmExec.exe'` also passes `C:\Users\Public\CcmExec.exe`, so any program with that name in any folder would be excluded too. Pin the full path, or add a signer field if your log has one.
 
-## Shared exclusions: Sigma filters
+## Shared exclusions
 
 An exclusion inside the rule works well when it belongs to that rule. It works less well when the same tool trips many rules, which configuration managers always do. Every copy of the exclusion has to be kept in step by hand, and when the rules come from a shared repository such as SigmaHQ, editing them means carrying a patch through every update.
 
@@ -131,7 +131,7 @@ The configuration manager is excluded and the attack still matches, but PDQ Depl
 
 Keep filters in their own folder next to the rules, and pass both to the converter with `sigma convert -t splunk --filter filters/ rules/`. A reviewer then sees environment-specific exclusions in one place, and a rule pulled from SigmaHQ stays byte-for-byte identical to upstream. The [filters page](/docs/pipelines/filters) covers how filters match rules and when to use one instead of a pipeline.
 
-## Why rules never fire
+## Why rules don't fire
 
 A rule that never fires is harder to notice than one that fires too often, because its silence looks the same as a quiet network. When a rule that matches its test events finds nothing in production, the cause is usually a mismatch between the rule and the data it runs on. The table lists the common symptoms and where to look first.
 
@@ -145,7 +145,7 @@ A rule that never fires is harder to notice than one that fires too often, becau
 > [!TIP]
 > Most of these causes show up as soon as the rule meets real data. Upload a sample of your events in the [Studio](/), and it lists the rule fields that your data does not have.
 
-## Correlation rules for patterns across events
+## Correlation rules
 
 Some attacks are invisible in any single event. One failed logon is ordinary, because people mistype passwords, but ten failed logons for one account in five minutes suggests that someone is guessing. A correlation rule handles this by counting or ordering the matches of other rules. The base rule describes the single event and needs a `name`, and the correlation refers to the base rule by that name. The correlation usually sits after the base rule in the same file, separated by `---`.
 
@@ -177,13 +177,13 @@ Here `failed_logon` matches event 4625, and the correlation groups those matches
 > [!WARNING] Spell it group-by
 > The key is `group-by`, with a hyphen. A rule that says `group_by` still loads without an error, but it counts every account together, so ten failures spread across ten different users raise the same alert as ten failures for one.
 
-## Test in CI
+## Testing in CI
 
 Testing by hand works for a single rule, but a rule repository changes constantly as people add and tune rules, and any change can break a rule that used to work. SigmaHQ checks every rule before it merges, and the same commands work for a private rule repository. The steps below start with the cheapest check and end with the most thorough one.
 
 <Steps>
 
-### Validate the syntax and conventions
+### Validate syntax
 
 ```bash
 sigma check --fail-on-error --fail-on-issues rules/
@@ -191,11 +191,11 @@ sigma check --fail-on-error --fail-on-issues rules/
 
 `sigma check` reads every rule in the folder and reports both syntax errors and departures from the SigmaHQ conventions. The two flags make it exit with an error in either case, so the CI job fails instead of printing a warning that nobody reads.
 
-### Run the rules against clean logs
+### Run against clean logs
 
 A rule can be valid and still fire on ordinary activity. The [evtx-baseline](https://github.com/NextronSystems/evtx-baseline) project publishes event logs from freshly installed Windows hosts, which contain only normal operating system behaviour. Any rule that matches them will fire on ordinary machines too, so every match is a false positive to fix before the rule ships.
 
-### Keep the events that prove each rule
+### Keep test events
 
 The events you used while writing a rule are the best evidence that it works, and they are easy to lose once the rule is merged. Save a true positive and a true negative for each rule. [Zircolite](/docs/sqlite) can check them on every commit with `--test-rules`, and it exits with an error when a rule misses, so a later edit that breaks a detection also breaks the build.
 

@@ -1,7 +1,7 @@
 ---
 icon: filter
-title: One exclusion, many rules
-description: Sigma filters keep environment-specific exclusions out of your detection rules. One filter file can tune every rule a noisy tool trips, and the rules stay identical to upstream.
+title: Filters
+description: Keep exclusions in one file and apply them to every rule they name.
 badges: ["filters", "rules", "CI"]
 ---
 
@@ -9,7 +9,7 @@ Every environment has tools that behave like attackers. Asset inventory agents e
 
 The obvious place for that exclusion is inside each rule, and that is where it causes the most trouble. The same exclusion ends up copied into five rules, one copy gets updated and the others do not, and rules pulled from SigmaHQ can no longer be updated without merging your edits back in. Sigma filters solve this by moving the exclusion into a separate file that names the rules it applies to. This page shows how a filter attaches to rules, how it fails when it names the wrong rule, and how to decide between a filter, a pipeline and an in-rule exclusion.
 
-## How a filter attaches to a rule
+## How filters attach
 
 A filter file looks like a small rule. It has a `title`, a `logsource`, and a `filter` block that holds a `rules` list, one or more selections and a condition. At conversion time, the converter looks at each rule it is about to convert, and if the rule's `id` appears in the filter's `rules` list and the log sources are compatible, it adds the filter's condition to the rule with `and`.
 
@@ -56,7 +56,7 @@ filter:
 
 The converted query ends in a `NOT (...)` clause built from the filter, exactly as if the selection had been written into the rule. The third event shows why the filter checks two fields. An attacker who has stolen the service account's password can run `net group` as `svc_inventory`, but they run it from their own shell, so the parent does not match and the alert still fires.
 
-## A filter that names the wrong rule does nothing
+## Wrong IDs fail silently
 
 The inventory agent also runs `nltest` to list domain trusts, which trips a second rule. The rule below has its own `id`, and the filter on this block is the same file as above. Look at the events before you read on.
 
@@ -99,7 +99,7 @@ The inventory agent's event shows in red, and the converted query has no `NOT` c
 
 This is the failure mode to plan for. A filter that points at a misspelled or deleted rule ID is silently ignored, and the first sign is the alert queue filling up again. Keep the rule's title as a comment next to each ID, as above, so a reviewer can see what each line is meant to reach.
 
-## Catch dangling IDs in CI
+## Checking IDs in CI
 
 Because a broken reference produces no error, it is worth a check of its own. The script below collects every rule `id` in the repository and fails if any filter lists an ID that does not exist. It needs only Python and PyYAML, and it runs in a second.
 
@@ -131,7 +131,7 @@ python scripts/check_filters.py
 sigma convert -t splunk -p splunk_windows --filter filters/ rules/
 ```
 
-## Filter, pipeline or in-rule exclusion
+## Filter, pipeline or rule?
 
 Sigma gives you three places to put an exclusion, and each one answers a different question. The rule describes the attack, the filter describes your environment, and the pipeline describes your SIEM. Putting an exclusion in the wrong layer is how rules become impossible to share or to update.
 

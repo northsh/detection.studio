@@ -3,7 +3,11 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
-const props = defineProps<{ container: HTMLElement | null }>();
+const props = defineProps<{
+  container: HTMLElement | null;
+  /** Inline: a plain list at the top of the page, for screens without the side column */
+  inline?: boolean;
+}>();
 const headings = ref<{ id: string; text: string; level: number }[]>([]);
 const current = ref("");
 let observer: IntersectionObserver | null = null;
@@ -31,7 +35,14 @@ onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
-  <nav v-if="headings.length" class="text-sm" aria-label="On this page">
+  <nav v-if="headings.length && inline" class="mb-10 border-b pb-6 text-sm" aria-label="On this page" data-test-id="docs-toc-inline">
+    <ul class="space-y-1.5">
+      <li v-for="h in headings" :key="h.id" :class="h.level === 3 && 'pl-4'">
+        <a :href="`#${h.id}`" class="docs-toc-link text-primary hover:underline" :class="h.level === 3 && 'text-[13px]'">{{ h.text }}</a>
+      </li>
+    </ul>
+  </nav>
+  <nav v-else-if="headings.length" class="text-sm" aria-label="On this page">
     <div class="mb-3 text-xs font-semibold text-foreground">On this page</div>
     <ul class="space-y-2 border-l">
       <li v-for="h in headings" :key="h.id">

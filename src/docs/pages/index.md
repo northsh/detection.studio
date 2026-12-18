@@ -1,7 +1,7 @@
 ---
 icon: start
 title: Detection engineering, by example
-description: How SPL, KQL, ES|QL, LogQL and SQL really behave, with the quirks and habits that decide whether a detection fires.
+description: How SPL, KQL, ES|QL, LogQL and SQL behave, and the quirks that stop rules from firing.
 ---
 
 Many detection teams work in more than one SIEM. Endpoint data may live in one platform, cloud and application logs in another, and the same detection idea has to be written in each of their query languages. Those languages look alike at first, but they disagree about case, about time windows and about how much data a filter has to read, so a rule that works on one platform can stay silent on the next. These pages are for the engineers who write those rules. Each example puts a Sigma rule next to the queries it becomes, so you can compare how each language expresses the same logic, and when you edit the rule the queries and the test results change with it.
@@ -36,14 +36,14 @@ The rule looks for `whoami.exe` started by a web server process. Only the first 
 If you are new to Sigma, these five pages cover the ground every other page builds on. They explain how a rule is put together, how to prove that it works, and how pipelines and filters adapt it to your field names, your hosts and your noisy tools.
 
 <Cards>
-<Card title="Your first rule" icon="rule" href="/docs/first-rule" tag="5 min">A walk through each part of a real rule and what it does.</Card>
-<Card title="Test before you ship" icon="test" href="/docs/testing" tag="5 min">Check that a rule matches the attack and ignores normal activity.</Card>
-<Card title="Pipelines" icon="pipeline" href="/docs/pipelines" tag="8 min">Map fields to your schema and fail the build on misnamed ones.</Card>
-<Card title="One exclusion, many rules" icon="filter" href="/docs/pipelines/filters" tag="6 min">Keep environment exclusions in one filter file that tunes every rule it names.</Card>
-<Card title="Scope a rule to some hosts" icon="target" href="/docs/pipelines/scope" tag="6 min">Run a rule only on domain controllers or developer workstations.</Card>
+<Card title="Your first rule" icon="rule" href="/docs/first-rule" tag="5 min">A certutil download rule, explained part by part.</Card>
+<Card title="Testing rules" icon="test" href="/docs/testing" tag="5 min">Catch the attack, ignore normal activity.</Card>
+<Card title="Pipelines" icon="pipeline" href="/docs/pipelines" tag="8 min">Map fields to your schema and fail on misnamed ones.</Card>
+<Card title="Filters" icon="filter" href="/docs/pipelines/filters" tag="6 min">One file of exclusions for every rule it names.</Card>
+<Card title="Scoping to hosts" icon="target" href="/docs/pipelines/scope" tag="6 min">Only domain controllers, or only developer workstations.</Card>
 </Cards>
 
-## Quirks worth knowing
+## Language quirks
 
 A Sigma rule says what to match, but each backend decides how the comparison actually happens. The same condition can therefore mean different things on different platforms, and the conversion gives no warning when it does. The table lists the differences that most often turn a correct rule into a silent one, with a link to the page that explains each in detail.
 
@@ -55,27 +55,27 @@ A Sigma rule says what to match, but each backend decides how the comparison act
 | LogQL | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. | [Loki](/docs/loki) |
 | SQLite | `LIKE` ignores case for ASCII letters only, so `É` and `é` differ. | [SQLite](/docs/sqlite) |
 
-## Go further
+## Deeper topics
 
 These pages take one problem each and follow it all the way through. They are where the docs stop explaining Sigma and start using it to solve problems that plain queries handle badly.
 
 <Cards>
-<Card title="Find payloads hidden in Base64" icon="hunt" href="/docs/deeper/encoded" tag="10 min">Why one URL has three encodings, and how to exclude a health check without opening a hole.</Card>
-<Card title="Get the logs in first" icon="onboard" href="/docs/sources" tag="8 min">The audit settings and collectors that decide which fields your rules can see.</Card>
-<Card title="AWS root login, everywhere" icon="cloud" href="/docs/sources/aws" tag="8 min">One CloudTrail rule converted for four SIEMs, then pushed as far as each one goes.</Card>
-<Card title="Block ARTEX agents at the edge" icon="edge" href="/docs/edge/cloudflare" tag="7 min">Hunt in Cloudflare logs and turn the same rule into a WAF expression.</Card>
+<Card title="Base64-encoded commands" icon="hunt" href="/docs/deeper/encoded" tag="10 min">Why one URL has three encodings, and how to exclude safely.</Card>
+<Card title="Log sources" icon="onboard" href="/docs/sources" tag="8 min">The audit settings and collectors your rules depend on.</Card>
+<Card title="AWS root login" icon="cloud" href="/docs/sources/aws" tag="8 min">One CloudTrail rule in four SIEMs.</Card>
+<Card title="Cloudflare WAF" icon="edge" href="/docs/edge/cloudflare" tag="7 min">Hunt in Cloudflare logs, then block at the edge.</Card>
 </Cards>
 
-## Pick your SIEM
+## SIEM guides
 
 Once the basics are in place, most of the remaining work is specific to the platform you deploy to. Each track goes deeper into one SIEM, covering how it stores events, what its query language does well, and the habits that experienced engineers rely on when they write detections for it.
 
 <Cards>
-<Card title="Splunk" icon="splunk" href="/docs/splunk">How scheduled searches miss late events, and how to scope queries.</Card>
-<Card title="Elastic" icon="elastic" href="/docs/elastic">When to use ES|QL, EQL or Lucene, and how each handles case.</Card>
-<Card title="Grafana Loki" icon="loki" href="/docs/loki">Why stream labels decide the cost of every query.</Card>
-<Card title="SQLite" icon="sqlite" href="/docs/sqlite">Run rules over exported logs on your own machine.</Card>
-<Card title="Microsoft Defender" icon="defender" href="/docs/defender">Hunting with KQL, and turning a query into a custom detection.</Card>
+<Card title="Splunk" icon="splunk" href="/docs/splunk">Late events and scoping searches.</Card>
+<Card title="Elastic" icon="elastic" href="/docs/elastic">ES|QL, EQL or Lucene, and how each handles case.</Card>
+<Card title="Grafana Loki" icon="loki" href="/docs/loki">Stream labels decide what every query costs.</Card>
+<Card title="SQLite" icon="sqlite" href="/docs/sqlite">Run rules over exported logs locally.</Card>
+<Card title="Microsoft Defender" icon="defender" href="/docs/defender">Hunt with KQL, then promote to a custom detection.</Card>
 </Cards>
 
 ## References

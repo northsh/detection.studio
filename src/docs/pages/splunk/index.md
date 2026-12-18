@@ -1,12 +1,12 @@
 ---
 icon: splunk
 title: Splunk
-description: Splunk runs loosely scoped queries without complaint, but they are slow and expensive. Scope every search to the right data and choose which timestamp it filters on.
+description: Scope every search to the right data, and pick the timestamp it filters on.
 ---
 
 Splunk accepts almost any search you give it, and that is both its convenience and its trap. A query with no index, a leading wildcard or the wrong field name still runs and still returns something, so a converted Sigma rule can look healthy while it reads the wrong data or scans far more events than it needs to. Detection engineers who move rules into Splunk from another SIEM meet this first, because the rule logic carries over cleanly while the scoping does not. This page shows how a pipeline decides what the converted search looks like, which habits keep scheduled searches fast and complete, and how Splunk's own detection content is structured.
 
-## How the pipeline changes the query
+## What the pipeline changes
 
 The same Sigma rule can become several different Splunk searches, depending on how your Windows data was collected and which field names your add-ons produce. The pipeline is the part of the conversion that knows those details. Use the target menu on the example below to compare the same rule with four different pipelines.
 
@@ -36,7 +36,7 @@ Each pipeline fits a different collection setup, and choosing the wrong one prod
 > [!WARNING] The plain conversion has no index
 > The plain conversion has no `index=` or `sourcetype=` term. Splunk then searches the default indexes for your role, which is slow and often the wrong data. Add the index to the front of the search yourself, or add it in a pipeline so every converted rule gets it.
 
-## Habits that keep Splunk searches fast and correct
+## Search habits
 
 Most problems with converted rules in Splunk come from a few behaviours of the search language that differ from other SIEMs. Each one is easy to handle once you know about it, and each one fails silently if you do not.
 
@@ -51,11 +51,11 @@ For deployment, use the `savedsearches` output format. It writes a `savedsearche
 ## In this track
 
 <Cards>
-<Card title="Windows in Splunk" icon="windows" href="/docs/splunk/windows">Which sources and field names the Windows add-on produces, and how pipelines have to match them.</Card>
-<Card title="Late events" icon="clock" href="/docs/splunk/late-events">Why searches on _time miss events that arrive late, and how to search by index time instead.</Card>
+<Card title="Windows in Splunk" icon="windows" href="/docs/splunk/windows">Sources and field names from the Windows add-on.</Card>
+<Card title="Late events" icon="clock" href="/docs/splunk/late-events">Why _time misses late events, and how index time fixes it.</Card>
 </Cards>
 
-## The pattern Splunk's own detections follow
+## How Splunk's detections are built
 
 Splunk publishes its own detection rules as the [Enterprise Security Content Update](https://github.com/splunk/security_content) (ESCU). These rules are written by people who run them across many customer environments, so their structure reflects problems that show up at scale. Every ESCU detection follows the same pattern, and it is worth copying in your own rules.
 
@@ -74,7 +74,7 @@ The summaries-only macro at the start trades completeness for speed. It makes `t
 
 Source macros cover both Windows formats. The `sysmon` macro matches both `WinEventLog` and `XmlWinEventLog` sources, because collection settings differ between forwarders and a single environment can contain both. A rule that names only one of them misses events from the hosts that use the other.
 
-## Throttling alerts per host
+## Throttling per host
 
 A scheduled search that keeps matching the same activity raises a new alert on every run, and analysts quickly learn to ignore a rule that repeats itself. Throttling solves this by suppressing repeat alerts that share the same values for a set time. Set it per entity rather than for the whole search, so one noisy host does not hide alerts about the others.
 

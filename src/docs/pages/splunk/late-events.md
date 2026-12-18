@@ -1,7 +1,7 @@
 ---
 icon: clock
 title: Late events
-description: Scheduled searches filter on _time, which records when an event happened. An event that arrives after its time window has already been searched is never checked by any run.
+description: Why scheduled searches miss late events, and how index time fixes it.
 ---
 
 Every event in Splunk carries two timestamps. `_time` records when the event happened on the source host, and `_indextime` records when Splunk indexed it. Most of the time the two are close together, but a forwarder outage, a laptop that is off the VPN or a backed-up queue can put hours between them. Scheduled detection searches filter on `_time` by default, and that choice creates a gap that no alert or error will tell you about.
@@ -10,7 +10,7 @@ Every event in Splunk carries two timestamps. `_time` records when the event hap
 
 The diagram shows a search scheduled every 15 minutes over `earliest=-15m`. Each run checks the previous 15 minutes of `_time`, so every window is searched exactly once. Event B happened at 10:08 but only arrived at 10:37. By then the 10:15 run had already searched the window that contains 10:08, and every later run only searches newer windows, so no run ever checks event B. The rule would have matched it, but the event fell between searches.
 
-## Search by index time instead
+## Search by index time
 
 The fix is to choose the window by arrival rather than by occurrence. The `_index_earliest` and `_index_latest` modifiers filter on `_indextime`, so each run sees every event that arrived since the previous run, however old the event itself is. The pipeline below adds those modifiers to the converted rule, along with an `index_lag_seconds` field that shows how late each match was.
 
@@ -56,7 +56,7 @@ The three time settings work together, and each value has a specific reason behi
 > [!WARNING] Keep earliest wide
 > The `earliest` setting still matters when you search by index time. Without a wide value, Splunk skips the buckets that hold late events before it ever checks `_indextime`, and the late events are missed again.
 
-## Measure your lag before choosing the window
+## Measuring lag
 
 The right value for `earliest` depends on how late your data actually arrives, and that differs from one source to the next, because each one reaches Splunk by a different path. Measure the lag before you pick numbers. The search below uses `tstats`, which reads `_indextime` from the index files rather than from raw events, so it covers a day of every index in seconds.
 

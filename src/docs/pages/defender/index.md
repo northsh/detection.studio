@@ -1,11 +1,11 @@
 ---
 icon: defender
 title: Microsoft Defender
-description: Advanced Hunting in Defender XDR is built for interactive hunting with KQL. This page shows how converted Sigma rules map to Defender's tables and how to turn a useful hunt into a custom detection.
+description: Convert rules to Advanced Hunting KQL and promote them to custom detections.
 badges: ["windows / process_creation", "windows / security"]
 ---
 
-## Defender tables and field names
+## Tables and fields
 
 Sigma rules for Windows are written against Windows event logs, with fields such as `Image` and `CommandLine`. Defender XDR does not store those logs. It stores its own tables, such as `DeviceProcessEvents` and `DeviceLogonEvents`, with their own column names. The `microsoft_xdr` pipeline bridges the two by choosing the right table for the rule's log source and renaming each field to its Defender column.
 
@@ -35,7 +35,7 @@ Sentinel uses KQL too, but its `SecurityEvent` table keeps the Windows event log
 > [!NOTE] Same language, different tables
 > Defender XDR and Sentinel both use KQL, but they query different tables. Use the `microsoft_xdr` pipeline for the Defender portal and the `azure_monitor` pipeline for `SecurityEvent` in a Sentinel workspace.
 
-## The pipeline drops EventID
+## No EventID
 
 Many Sigma rules for the Windows Security log identify the event by its `EventID`. Defender's tables have no Windows Event IDs, so when the `microsoft_xdr` pipeline converts such a rule, it drops `EventID` and keeps the other conditions. The rule below converts for both Defender XDR and Sentinel, so you can compare what each target keeps.
 
@@ -56,7 +56,7 @@ detection:
 
 The conversion gives no warning when it drops `EventID`, so the only way to catch the problem is to check every converted Security rule for it before you deploy.
 
-## From hunt to detection
+## Hunt to detection
 
 Advanced Hunting is the place to try a converted rule against real data, but a hunt only runs when someone runs it. Once a query proves useful, you can promote it to a custom detection rule that runs on a schedule. The steps below take the certutil rule from a first sweep to a rule that Defender accepts.
 
@@ -68,7 +68,7 @@ Paste the converted query into Advanced Hunting and add `| summarize count() by 
 
 ### Tune
 
-When you find benign matches, add exclusions to the Sigma rule as filters rather than editing the KQL. The exclusions then stay with the rule, so it still works when you convert it for other platforms. [Test before you ship](/docs/testing) shows how to add a filter and test it.
+When you find benign matches, add exclusions to the Sigma rule as filters rather than editing the KQL. The exclusions then stay with the rule, so it still works when you convert it for other platforms. [Testing rules](/docs/testing) shows how to add a filter and test it.
 
 ### Promote
 
@@ -111,13 +111,13 @@ postprocessing:
 
 </Steps>
 
-## Where Defender fits in a detection program
+## Where Defender fits
 
 Advanced Hunting keeps a limited window of data, and custom detections run on a fixed schedule. That makes Defender a good place to hunt but a limited place for long-term alerting. If you also run Sentinel or another SIEM, stream the Defender tables there and keep the long-term rules in that SIEM.
 
 Case handling is the other thing to watch. In KQL, `=~` and `contains` ignore case, but `==` does not. The backend picks the right operator when it converts a rule, but hand edits often use `==` by habit and then miss events with different casing.
 
-## Tips for KQL
+## KQL tips
 
 The tips below come up most often when you edit converted queries or write custom detections by hand. Each one fixes a mistake that is easy to make and hard to notice, because the query still runs and simply returns the wrong rows.
 
