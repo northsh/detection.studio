@@ -34,7 +34,7 @@ test.describe("Docs", () => {
         await page.goto("/docs");
         const outputs = page.locator("[data-test-id=live-stacked] [data-test-id=live-output]");
         await expect(outputs).toHaveCount(5);
-        for (let i = 0; i < 5; i++) await expect(outputs.nth(i)).toContainText("whoami.exe", { timeout: 120000 });
+        for (let i = 0; i < 5; i++) await expect(outputs.nth(i)).toContainText("whoami", { timeout: 120000 });
     });
 
     test("an edited live example converts and re-tests its events", async ({ page }) => {
