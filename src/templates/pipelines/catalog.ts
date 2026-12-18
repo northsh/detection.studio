@@ -532,18 +532,19 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
   {
     id: "esql-relative-time",
     title: "Relative time range",
-    description: "Only search recent events: WHERE @timestamp >= NOW() - 24 hours",
+    description: "Only search recent events: WHERE @timestamp >= NOW() - 24 hours, right after FROM",
     siems: ["esql"],
     build: (ctx) => ({
       name: "ES|QL relative time range",
       priority: 100,
-      // Any ES|QL time span: "15 minutes", "1 hour", "7 days"
-      vars: { lookback: "24 hours" },
       postprocessing: [
         {
+          // The time range goes first, straight after FROM, ahead of the
+          // rule's own WHERE. Change "24 hours" to any ES|QL time span.
           id: "esql_relative_time",
-          type: "simple_template",
-          template: ["{query}", "| WHERE @timestamp >= NOW() - {pipeline.vars[lookback]}"].join("\n"),
+          type: "replace",
+          pattern: "^(from [^|]*?)\\s*\\|\\s*where ",
+          replacement: "\\1\n| WHERE @timestamp >= NOW() - 24 hours\n| where ",
           ...scope(ctx),
         },
       ],

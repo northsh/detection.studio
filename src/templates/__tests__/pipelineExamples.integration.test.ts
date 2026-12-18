@@ -37,7 +37,7 @@ const EXPECTED: Record<string, RegExp> = {
   "elastic-ecs": /process\.executable.*process\.command_line/,
   "esql-stats": /\n\| STATS events = COUNT\(\*\).* BY host\.name\n\| SORT events DESC$/,
   "esql-keep": /\n\| KEEP @timestamp, host\.name, Image, CommandLine\n\| SORT @timestamp DESC\n\| LIMIT 100$/,
-  "esql-relative-time": /^from .* \| where .*\n\| WHERE @timestamp >= NOW\(\) - 24 hours$/,
+  "esql-relative-time": /^from \* metadata [^\n|]*\n\| WHERE @timestamp >= NOW\(\) - 24 hours\n\| where .*Image.*CommandLine.*$/,
   "lucene-keyword": /Image\.keyword:.*CommandLine\.keyword:/,
   "loki-stream": /^\{job="windows_process_creation", env="prod"\} \| json /,
   "loki-metric": /^sum by \(host\) \(count_over_time\(\{.*\[5m\]\)\) > 0$/,
@@ -114,6 +114,21 @@ integration("pipeline examples convert with real backends", () => {
         }
       }
       expect(failures).toEqual([]);
+    },
+    timeout,
+  );
+
+  it(
+    "puts the ES|QL time range straight after FROM, with other examples too",
+    async () => {
+      const pipelineYmls = ["elastic-index", "esql-stats", "esql-relative-time"].map((id) =>
+        renderPipelineExample(findExample(id)!, RULE, "esql"),
+      );
+      const result = await engine.convert({ rule: RULE, target: "esql", pipelineYmls });
+      expect(result.error).toBeUndefined();
+      expect(String(result.result)).toMatch(
+        /^from logs-windows\.sysmon_operational-\* metadata [^\n|]*\n\| WHERE @timestamp >= NOW\(\) - 24 hours\n\| where .*\n\| STATS /,
+      );
     },
     timeout,
   );
