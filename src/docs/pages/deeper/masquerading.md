@@ -84,7 +84,7 @@ All six events pass, including the lower-case path. The ES|QL output lowers the 
 
 ## Checking the parent
 
-An administrator can drop a real `svchost.exe` copy into `System32`, but the genuine service host is only started by `services.exe`. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents seen in practice, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`.
+An administrator can drop a real `svchost.exe` copy into `System32`, but Windows only starts its own service host from `services.exe`. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents seen on real hosts, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Svchost with an unexpected parent

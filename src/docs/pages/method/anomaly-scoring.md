@@ -138,7 +138,7 @@ level: low
 ]
 ```
 
-Before reading on, try to write the rule with `anomaly_score|lt: -0.6` and no gap condition, and see which test events it flags. The one-command session at -0.625 matches, and in production that is the shape of most false positives: rare is not the same as hostile.
+Before reading on, try to write the rule with `anomaly_score|lt: -0.6` and no gap condition, and see which test events it flags. The one-command session at -0.625 matches, and in production most false positives look like it: rare is not the same as hostile.
 
 Point the converted query at `anomaly-scores-*` with a [pipeline](/docs/pipelines) that sets the index, then keep the rule at `level: low`. Give it a `name` and count it as one input in the [weak-signals correlation](/docs/method/weak-signals), next to discovery commands and new outbound destinations from the same host.
 

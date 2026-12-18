@@ -46,7 +46,7 @@ Before reading on, try to change the rule so it only fires for names an outsider
 
 ## Guessed names, minus your convention
 
-The fix has two parts. The rule lists the shapes that guessers reach for: default administrator names with digits appended, underscore service accounts, database logins, and `root`. A [filter file](/docs/pipelines/filters) then removes names that follow your own convention, because a missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
+The fix has two parts. The rule lists the shapes that guessers try first: default administrator names with digits appended, underscore service accounts, database logins, and `root`. A [filter file](/docs/pipelines/filters) then removes names that follow your own convention, because a missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="10-22"
 title: Logon for a guessed account name
@@ -99,7 +99,7 @@ filter:
   condition: not selection
 ```
 
-The filter holds the one fact about your domain that the attacker lacks, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, swap the guessed prefix for `svc-`: the point is that the two lists never overlap.
+The filter holds your real naming convention, which the attacker does not know, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, swap the guessed prefix for `svc-` so the two lists never overlap.
 
 > [!NOTE] Machine accounts
 > Splunk's version adds `TargetUserName!=*$` to drop computer accounts. A guessed name never ends in `$`, so the `guessed` selection already excludes them here.

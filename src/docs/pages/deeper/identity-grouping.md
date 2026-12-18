@@ -1,7 +1,7 @@
 ---
 icon: hunt
 title: Group by identity
-description: Count cloud API enumeration per credential, because the attacker rotates source addresses for free.
+description: Count cloud API enumeration per credential, because the attacker rotates source addresses at no cost.
 badges: ["value_count", "group-by", "aws / cloudtrail", "filter"]
 ---
 

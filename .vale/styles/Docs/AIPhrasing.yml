@@ -1,0 +1,25 @@
+# Words that models, Claude in particular, reach for out of habit. Each has honest uses
+# in detection docs ("fails silently", "exactly one event"), so these are warnings:
+# keep the word when it states a fact, replace it when it only sets a tone.
+extends: existence
+message: "'%s' is a habitual AI phrasing. Keep it only if it states a fact."
+level: warning
+ignorecase: true
+tokens:
+  - silently
+  - exactly
+  - cleanly
+  - entirely
+  - lands?
+  - landed
+  - sits? (on|in|at|between|behind)
+  - lives? (in|on)
+  - on its own
+  - by design
+  - (this|that) is (where|why|how|what)
+  - (that's|here's) (where|why|how|what)
+  - (note|keep in mind|bear in mind|remember) that
+  - the rest is
+  - in short
+  - surfaces?
+  - surfaced

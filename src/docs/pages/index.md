@@ -4,7 +4,7 @@ title: Prologue
 description: An introduction to detection engineering with Sigma, for people who already run a SIEM.
 ---
 
-Detection engineering is the work of deciding what an attacker would have to do in your environment, making sure those actions reach a log, and writing the searches that alert when they happen. The searches get the attention, but most of the effort goes into the first two parts. Picking behaviour worth alerting on takes judgement, and finding out which events your SIEM receives takes digging through forwarders, parsers and index settings.
+Detection engineering means deciding what an attacker would have to do in your environment, making sure those actions reach a log, and writing the searches that alert when they happen. The searches get the attention, but most of the effort goes into the first two parts. Picking behaviour worth alerting on takes judgement, and finding out which events your SIEM receives takes digging through forwarders, parsers and index settings.
 
 These pages follow that order. [Methodology](/docs/method) covers choosing what to detect, [Log sources](/docs/sources) covers getting the events in, and the rest covers writing, testing, tuning and running the rules.
 
@@ -33,7 +33,7 @@ level: high
 The rule looks for `whoami.exe` started by a web server, a common first command after an attacker lands a [web shell](https://attack.mitre.org/techniques/T1505/003/). Edit it and all five queries change with it.
 
 > [!FIELD] Microsoft Security, 2021
-> During the ProxyLogon attacks on Exchange, Microsoft's hunting guidance included a query for [processes started by the IIS worker process](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/), `w3wp.exe`, and another for PowerShell started by it. A web server has little reason to start a shell or a discovery tool, so this parent and child pair stays a dependable first rule.
+> During the ProxyLogon attacks on Exchange, Microsoft's hunting guidance included a query for [processes started by the IIS worker process](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/), `w3wp.exe`, and another for PowerShell started by it. A web server has little reason to start a shell or a discovery tool, so this parent and child pair makes a good first rule with few false positives.
 
 Sigma is a tool, and these pages treat it as one. [Hayabusa](https://github.com/Yamato-Security/hayabusa) and [Chainsaw](https://github.com/WithSecureLabs/chainsaw) run Sigma rules straight over Windows event logs during an investigation. Elastic, Splunk and Microsoft publish large rule libraries in their own languages, such as [Elastic's detection-rules](https://github.com/elastic/detection-rules) and [Splunk Security Content](https://github.com/splunk/security_content), and plenty of strong teams write only SPL or KQL. If native queries are what your team reads and reviews, keep writing them.
 

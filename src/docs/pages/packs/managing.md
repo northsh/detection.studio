@@ -49,7 +49,7 @@ Use the same values in your own repository, but give them meanings your team can
 > [!FIELD] FireEye, 2020
 > When FireEye disclosed in December 2020 that its red team tools had been stolen, it [published hundreds of countermeasures](https://cloud.google.com/blog/topics/threat-intelligence/unauthorized-access-of-fireeye-red-team-tools) in the same post. The [repository](https://github.com/mandiant/red_team_tool_countermeasures) labels each rule Production, meaning it should work with minimal tuning, or Supplemental, meaning it needs environment-specific tuning and suits hunting. Even a rushed release benefits from saying how far to trust each rule.
 
-The definitions below work well in practice:
+Use these definitions:
 
 | Status | Meaning in your repository | Where it runs |
 | --- | --- | --- |

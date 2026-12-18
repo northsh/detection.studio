@@ -273,7 +273,7 @@ Whatever the source, keep a Sigma copy of each rule you adopt. The SIEM query is
 
 None of these is Sigma, but each is tested across many customers. Read them for logic, exclusions and investigation notes, then write what you keep as Sigma.
 
-| Repository | Format | Licence | Worth reading for |
+| Repository | Format | Licence | Read it for |
 | --- | --- | --- | --- |
 | [elastic/detection-rules](https://github.com/elastic/detection-rules) | TOML with KQL, EQL or ES\|QL | Elastic License 2.0 | Investigation guides in each rule's `note` |
 | [splunk/security_content](https://github.com/splunk/security_content) | YAML with SPL | Apache 2.0 | Risk scoring, filter macros, tests on recorded attack data |

@@ -1,0 +1,9 @@
+# Claude in particular writes "A → B" in prose. Use a verb: "A becomes B", "A sends to B".
+extends: existence
+message: "Avoid '%s' in prose: say what happens with a verb."
+level: error
+nonword: true
+tokens:
+  - '→'
+  - '⇒'
+  - '⟶'

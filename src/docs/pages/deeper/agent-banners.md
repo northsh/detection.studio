@@ -119,7 +119,7 @@ The regexes use literal spaces and explicit character classes so that they keep 
 
 On the [Summiting the Pyramid](/docs/method#scoring-rules) scale, a banner is a level 2 observable: an implementation detail of the attacker's own tooling. Changing it costs one line in a system prompt or framework template. Elastic saw this happen within a single intrusion: one command loop had dropped its label six hours after the peak hour.
 
-It earns its place anyway, for two reasons. Operators who run an off-the-shelf agent framework rarely edit its output format, so the same banners recur across unrelated intrusions. And when a banner does match, it ties scattered alerts on many hosts into one session, which turns a pile of medium findings into one incident.
+Deploy it anyway, for two reasons. Operators who run an off-the-shelf agent framework rarely edit its output format, so the same banners recur across unrelated intrusions. And when a banner does match, it ties scattered alerts on many hosts into one session, which turns a pile of medium findings into one incident.
 
 My recommendation is to ship it at `medium`, never as an automatic containment trigger on its own, and to feed it into a [weak-signals](/docs/method/weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Tempo is expensive for an agent to give up, and the banner is cheap. Together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
 

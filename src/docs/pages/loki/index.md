@@ -98,7 +98,7 @@ If a value is high-cardinality but you filter on it often, Loki 3.0 (April 2024)
 
 ## Where Loki fits
 
-Loki works well for detection when the logs already arrive with good labels, because the stream selector can then do most of the narrowing. If everything arrives in one `job="syslog"` stream, every rule has to read all of it, and detection will be slow whatever you do to the query. In practice this makes Loki a good fit for Linux and application logs. For Windows event logs, a SIEM with field indexing is the better tool.
+Loki works well for detection when the logs already arrive with good labels, because the stream selector can then do most of the narrowing. If everything arrives in one `job="syslog"` stream, every rule has to read all of it, and detection will be slow whatever you do to the query. This makes Loki a good fit for Linux and application logs. For Windows event logs, a SIEM with field indexing is the better tool.
 
 When you convert rules for deployment, prefer the `ruler` or `grafana_alerting` output formats. Both produce YAML that you can deploy as alert rules, rather than a bare query that you still have to wrap yourself.
 

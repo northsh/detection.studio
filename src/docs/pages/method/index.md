@@ -26,10 +26,10 @@ David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the
 | Tools | `OriginalFileName`, tool arguments, `Imphash` | A different tool |
 | Tactics, techniques and procedures (TTPs) | Access rights, process lineage | Dropping the technique |
 
-The bottom three levels are what most people call IOCs. They describe one attacker at one moment, so they pay off in incident response and retro-hunts and go stale as standing detections.
+The bottom three levels are what most people call IOCs. They describe one attacker at one moment, so they help in incident response and retro-hunts and go stale as standing detections.
 
 > [!NOTE] AI-driven attacks make TTPs the only durable layer
-> An [agent-driven intrusion](/docs/deeper/machine-speed) can rebuild its tooling and rotate its infrastructure for every target, which ages hash, network and tool rules in hours. Write your core rules against techniques. Even then, fidelity varies inside a technique: the access-mask rule below is a TTP rule that still leans on one tool's habits, and the read-bit rule after it covers the technique itself.
+> An [agent-driven intrusion](/docs/deeper/machine-speed) can rebuild its tooling and rotate its infrastructure for every target, which ages hash, network and tool rules in hours. Write your core rules against techniques. Even then, fidelity varies inside a technique: the access-mask rule below is a TTP rule that still depends on one tool's habits, and the read-bit rule after it covers the technique itself.
 
 ## An LSASS dump example
 
@@ -172,7 +172,7 @@ The same field can score differently. `OriginalFileName` is level 3 for `rundll3
 
 The `and` rule bites during tuning. MITRE's CAR analytic adds a Mimikatz-specific `CallTrace` (level 2) to its mask check (level 4), so the whole analytic scores 2. The three rules on this page score 1, 2 and 4. Score a rule again after every tuning change.
 
-Write the score and the blind spots into the rule, so the next engineer sees what it misses. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) lists the sections worth keeping, and most of them map to existing Sigma fields.
+Write the score and the blind spots into the rule, so the next engineer sees what it misses. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) lists the sections a rule should document, and most of them map to existing Sigma fields.
 
 ```yaml [rules/lsass-memory-read.yml]
 description: |

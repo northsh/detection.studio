@@ -8,7 +8,7 @@ attack: ["T1071"]
 
 Some Windows programs have no business talking to the internet. `rundll32.exe` loads a DLL and runs one of its functions, and on most hosts it only ever connects to internal addresses, if it connects at all. When it opens a connection to a public address, the usual explanation is a malicious DLL calling home, which ATT&CK tracks under [T1218.011 Rundll32](https://attack.mitre.org/techniques/T1218/011/) and [T1071 Application Layer Protocol](https://attack.mitre.org/techniques/T1071/). The same reasoning applies to `regsvr32.exe`, `mshta.exe`, `certutil.exe` and outbound SMB, RDP or WinRM.
 
-The detection idea is to alert on connections from these programs, except to private address space. The hard part is the "except". IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. This page fixes a text-based exclusion with Sigma's `cidr` modifier, then excludes the organisation's own public servers with a filter the attacker cannot satisfy.
+The detection idea is to alert on connections from these programs, except to private address space. The "except" causes the trouble. IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. This page fixes a text-based exclusion with Sigma's `cidr` modifier, then excludes the organisation's own public servers with a filter the attacker cannot satisfy.
 
 ## Private address space
 

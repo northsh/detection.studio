@@ -34,7 +34,7 @@ A hunt answers a question once, and a rule answers it on every run. When a hunt 
 
 Sigma's string matching ignores case by default. Elasticsearch's usually does not, and how it behaves depends on the field's mapping. A `keyword` field compares exact bytes. A `text` field is analysed into lowercase tokens, which suits full-text search but not exact patterns. A `wildcard` field, which Elastic Defend uses for `process.command_line`, is case-sensitive unless a query asks otherwise.
 
-ES|QL adds its own rule. The documentation for [`LIKE` and `RLIKE`](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/esql/functions-operators/operators.md) says that both treat even a `text` field as `keyword`, so pattern matching is case-sensitive. The rule below converts to four Elastic outputs, and the uppercase event shows why that matters.
+ES|QL adds its own rule. The documentation for [`LIKE` and `RLIKE`](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/esql/functions-operators/operators.md) says that both treat even a `text` field as `keyword`, so pattern matching is case-sensitive. The rule below converts to four Elastic outputs, and the uppercase event shows which of them miss it.
 
 ```sigma live targets="esql@ecs_windows,eql@ecs_windows,lucene@ecs_windows,esql@ecs_windows+ecs_windows_elastic_defend" focus="7-9"
 title: Certutil download
@@ -93,7 +93,7 @@ The aggregating case in the table needs care. Elastic's [ES|QL rule guide](https
 
 Each rule has a **Max alerts per run** setting, called `max_signals` in the API, which defaults to 100. The Kibana setting `xpack.alerting.rules.run.alerts.max` caps it for every rule, and the lower of the two wins. For ES|QL rules, the query's `LIMIT` also applies, and the rule uses the lowest of the three.
 
-The cap matters most when something goes wrong at scale. A rule that fires on thousands of hosts during a worm outbreak stops at 100 alerts in that run, and the rest of the matches are never turned into alerts. Raising the limit for a handful of high-fidelity rules is reasonable. Raising it everywhere usually means a noisy rule needs suppression or a better filter instead.
+The cap matters most when something goes wrong across the fleet. A rule that fires on thousands of hosts during a worm outbreak stops at 100 alerts in that run, and the rest of the matches are never turned into alerts. Raising the limit for a few high-fidelity rules is reasonable. Raising it everywhere usually means a noisy rule needs suppression or a better filter instead.
 
 ## Exceptions or Sigma filters
 

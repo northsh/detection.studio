@@ -13,7 +13,7 @@ A rule that is quiet in one organisation can page someone every hour in another,
 > 3. Put each approved entry in a [filter file](/docs/pipelines/filters) with an `author`, a `date` and a review date.
 > 4. Alert on everything outside the filter at `high`. Review the filter when the date passes or the golden image changes.
 
-A baseline rule makes no claim about which tool the attacker uses. It says "this behaviour, from anything other than the approved set", so it fires on a new loader, a renamed beacon or an autonomous agent that improvises its own tooling. That puts it near the top of the [Pyramid of Pain](/docs/method). The hard part is choosing what goes in the approved set.
+A baseline rule makes no claim about which tool the attacker uses. It says "this behaviour, from anything other than the approved set", so it fires on a new loader, a renamed beacon or an autonomous agent that improvises its own tooling. That puts it near the top of the [Pyramid of Pain](/docs/method). Most of the work goes into choosing what belongs in the approved set.
 
 ## How wide to cast the net
 

@@ -31,7 +31,7 @@ Pulled sources add a delay equal to the polling interval. Pushed sources lose ev
 
 ## Windows audit policy
 
-Out of the box, Windows logs little of what detection needs. Security event 4688 leaves `CommandLine` empty until a second policy is set, and PowerShell event 4104 needs script block logging. Set all three through Group Policy so new hosts get them too. The commands below show the exact settings.
+With default audit policy, Windows logs little of what detection needs. Security event 4688 leaves `CommandLine` empty until a second policy is set, and PowerShell event 4104 needs script block logging. Set all three through Group Policy so new hosts get them too. The commands below show the exact settings.
 
 ```powershell [Process creation and PowerShell logging]
 # 1. Record process creation (Advanced Audit Policy > Detailed Tracking)

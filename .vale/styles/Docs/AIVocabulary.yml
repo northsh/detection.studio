@@ -1,0 +1,129 @@
+# Words and stock phrases that language models, Claude in particular, overuse. Say the
+# concrete thing instead. Sources: ossa-ma's "AI Writing Tropes to Avoid" gist, the
+# Wikipedia "Signs of AI writing" guide (via press coverage), and the banned list in AGENTS.md.
+# Technical senses that collide with these words are left out (registry "key",
+# ATT&CK "framework", "underscore" as a character, Microsoft's CTI-REALM).
+extends: existence
+message: "'%s' reads as AI-written. Name the specific fact, field or number instead."
+level: error
+ignorecase: true
+tokens:
+  # Claude's own favourites
+  - lack(s|ed|ing)?
+  - genuine(ly)?
+  - honestly
+  - straightforward(ly)?
+  - nuanced?
+  - comprehensive(ly)?
+  - dependabl[ey]
+  - load[- ]bearing
+  - quietly
+  - (this|that|it|why (this|that|it)) matters
+  - why [a-z]+ matters
+  - matters (more|most) than
+  - worth (noting|mentioning|calling out)
+  - (it's|it is) important to (note|remember|understand)
+  - key (points?|takeaways?|insights?|to)
+  - the short version
+  - the one (fact|thing|place|rule|question|piece|step|change|part|difference) (that|you|about|to|which)
+  - the (real|actual|hard|tricky|interesting|important) (part|question|problem|work|issue|point|lesson|risk)
+  - the (catch|trick|upshot|takeaway) (is|here)
+  - the (bottom line|good news|bad news)
+  - the point is
+  - the work of
+  - the shape of
+  - earns? (its|their) (place|keep)
+  - pays? off
+  - for free
+  - worth (it|knowing|reading|keeping|having)
+  - in practice
+  - in other words
+  - put (simply|differently|another way)
+  - that said
+  - to be (clear|fair|honest)
+  - a handful of
+  - at scale
+  - reach(es)? for
+  - lean(s)? on
+  - heavy lifting
+  - does the (work|job)
+  - sharp edges?
+  - foot-?guns?
+  - first-class
+  - under the hood
+  - rule of thumb
+  - north star
+  - sweet spot
+  - low-hanging fruit
+  - moving parts
+  - nothing more than
+  - no more, no less
+  - as you can see
+  - (that's|this is|here is|here's) (where|why) (it|things|this) gets
+  - concretely
+  - crucially
+  - essentially
+  - effectively
+  - inherently
+  - largely
+  - precisely
+  - non-?trivial(ly)?
+  - trivially
+  - tricky
+  - gotchas?
+  - subtle|subtly
+  - crisp(ly)?
+  # Intensifiers and stance adverbs
+  - deeply
+  - fundamentally
+  - remarkably
+  - arguably
+  - certainly
+  - importantly
+  - interestingly
+  - notably
+  - truly
+  - ultimately
+  # Inflated vocabulary
+  - utili[sz](e|es|ed|ing|ation)
+  - robust(ly)?
+  - streamlin(e|es|ed|ing)
+  - tapestry
+  - landscape
+  - paradigm
+  - synerg(y|ies)
+  - ecosystem
+  - pivotal
+  - vital
+  - powerful
+  - holistic
+  - meticulous(ly)?
+  - intricate
+  - showcas(e|es|ed|ing)
+  - foster(s|ed|ing)?
+  - bolster(s|ed|ing)?
+  - journey
+  - (serves|stands) as
+  - a testament to
+  - plays? an? (key|vital|crucial|pivotal|central) role
+  - underscor(es|ed|ing) (the|how|that|why)
+  # Stock transitions and summaries
+  - here's (the thing|the kicker|the deal|the catch|what|where|why|how)
+  - let's (dive|unpack|explore|break|walk|take a look)
+  - think of it as
+  - imagine a world
+  - in (conclusion|summary|essence)
+  - to sum up
+  - at its core
+  - boils down to
+  - despite these challenges
+  - what (most people|nobody) (miss|mention)(es|s)?
+  # Clichés
+  - deep[- ]dive
+  - game[- ]changer
+  - smoking gun
+  - perfect storm
+  - move the needle
+  - double[- ]edged sword
+  - tip of the iceberg
+  - out of the box

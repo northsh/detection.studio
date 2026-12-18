@@ -134,7 +134,7 @@ The `--separate-json-attributes` option keeps `EventID` as a plain number, so ru
 
 ## Related tools
 
-Several open source tools run Sigma rules over exported logs without a SIEM, and they are worth knowing when SQLite alone is too manual. Each one is built for a slightly different job.
+Several open source tools run Sigma rules over exported logs without a SIEM, and they help when SQLite alone is too manual. Each one is built for a slightly different job.
 
 | Tool | Use it for |
 |---|---|
