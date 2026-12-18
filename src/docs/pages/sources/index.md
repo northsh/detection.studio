@@ -344,7 +344,7 @@ aws s3api put-object-lock-configuration --bucket security-log-archive \
 
 Keep the bucket in a separate logging account that the workload accounts can write to but not delete from.
 
-### When ingestion fails
+### Ingestion failures
 
 A broken input, an expired credential or a full queue stops ingestion while files keep landing in the bucket. Alert on silence for each source, then re-ingest the gap:
 

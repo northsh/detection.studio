@@ -1,0 +1,8 @@
+# Bullets that each open with a bold phrase are a common AI layout. Keep bold for what
+# is wrong or needs action, and let a table carry term and definition pairs.
+extends: existence
+message: "Bullet opens with a bold lead-in. Use a table or plain text."
+level: warning
+scope: raw
+raw:
+  - '(?m)^[ \t]*(?:[-*+]|\d+\.)[ \t]+\*\*[^*\n]+\*\*'

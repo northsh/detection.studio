@@ -135,7 +135,7 @@ export function pageFor(url: string): DocPage | undefined {
 export const REDIRECTS: Record<string, string> = {
   "testing": "first-rule#prove-it-with-events",
   "method/robustness": "method#scoring-rules",
-  "why/ai": "why#when-a-model-writes-it",
+  "why/ai": "why#model-written-queries",
   "pipelines/scope": "pipelines#settings-per-rule",
   "sources/aws": "sources#cloud-audit-logs",
   "packs/sources": "packs#other-rule-sources",

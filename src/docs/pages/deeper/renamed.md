@@ -12,7 +12,7 @@ Attackers copy `rundll32.exe` to `notepad.exe` so path rules miss it. The rename
 > 1. Identify built-in tools with `- Image|endswith: '\rundll32.exe'` or `- OriginalFileName: 'RUNDLL32.EXE'` as a list of alternatives.
 > 2. Exclude a vendor's renamed copy in a [filter file](/docs/pipelines/filters) keyed on its full path. Never exclude a renamed Microsoft binary by hash.
 
-## What a rename keeps
+## Fields a rename keeps
 
 Every Windows executable carries a version resource with the `OriginalFileName` the developer gave it. Renaming the file changes its path and nothing else. [Sysmon](/docs/sources) event 1 records the resource in `OriginalFileName`, and the [pipeline](/docs/pipelines) maps it to each backend's column. Windows Security event 4688 does not record it, so these rules need Sysmon or an EDR (endpoint detection and response).
 

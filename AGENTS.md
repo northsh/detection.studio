@@ -37,7 +37,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 | --- | --- |
 | Types | `bun run typecheck` |
 | Unit tests | `bunx vitest run` (about 1,700 tests, a few seconds) |
-| Prose | `vale src/docs/pages`. CI downloads Vale 3.9.1. Errors (dashes, filler words) fail CI; warnings are annotations |
+| Prose | `bun run lint:prose`: Vale on `src/docs/pages`, then `scripts/lint-ui-prose.ts`, which runs the word-level rules (`.vale/ui.ini`) on Vue component and view strings, `nav.ts` and page titles and descriptions. CI downloads Vale 3.9.1. Errors (dashes, AI vocabulary, What/Why/How headings) fail CI; warnings are annotations |
 | E2E | Push and let GitHub Actions run it (the user's preference: lean on CI, don't run browser suites locally). Locally: `bunx playwright test tests/<file> --trace off --reporter=line` |
 | Build | `bun run build` (vite-ssg prerenders every docs page) |
 | One docs page's live blocks | `node scripts/docs-check.cjs /docs/<page>` with the dev server running |
@@ -108,7 +108,7 @@ These patterns make text read as machine-written. Don't use them in pages, diagr
 
 **Filler, hedges and intensifiers.** crucial, key, vital, powerful, robust, seamless, leverage, delve, unlock, empower, journey, landscape, ecosystem, very, really, simply, basically, actually, just, of course, truly. Delete the word and keep the sentence.
 
-**AI vocabulary (Vale `Docs.AIVocabulary`, an error in CI).** Words and stock phrases models overuse, Claude above all: lacks, genuine, honestly, straightforward, nuanced, comprehensive, dependable, load-bearing, quietly, "this matters" and "why X matters", "worth noting", notably, arguably, ultimately, serves as, here's the thing, let's dive in, in summary, the one fact, the hard part, earns its place, pays off, for free, in practice, a handful of, leans on, and clichés such as smoking gun. `Docs.Arrows` bans `→` in prose. `Docs.AIPhrasing` warns on habits with honest uses (silently, exactly, lands, sits in, "this is where"). Keep adding tells to `.vale/styles/Docs/AIVocabulary.yml` as you meet them (the user's request).
+**AI vocabulary (Vale `Docs.AIVocabulary`, an error in CI).** Words and stock phrases models overuse, Claude above all: lacks, genuine, honestly, straightforward, nuanced, comprehensive, dependable, load-bearing, quietly, "this matters" and "why X matters", "worth noting", notably, arguably, ultimately, serves as, here's the thing, let's dive in, in summary, the one fact, the hard part, earns its place, pays off, for free, in practice, a handful of, leans on, and clichés such as smoking gun. `Docs.Arrows` bans `→` in prose. `Docs.AIPhrasing` warns on habits with honest uses (silently, exactly, lands, sits in, "this is where"). Keep adding tells to `.vale/styles/Docs/AIVocabulary.yml` as you meet them (the user's request). `Docs.SloganHeadings` fails headings, diagram titles and labels that start with What, Why, How, When, Where or Who. `Docs.BoldLeadIns` warns on bullets that open in bold.
 
 **Punctuation tells.** No em or en dashes, no semicolons, and no colon-led reveals in running prose ("The answer: filters."). Use full stops, commas and plain sentences.
 
@@ -128,8 +128,7 @@ Keep this list current. Remove items only when they are shipped.
    - Sources page facts from memory: RFC 3164 time zones, the S3 CLI lifecycle JSON and `GLACIER_IR`, rsyslog `StreamDriverAuthMode` values.
    - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
-0d. **Sweep the docs and components for the banned prose patterns** (2026-12-18), starting with diagram labels such as the coverage diagram's.
-0e. **More AI-tell checks in CI** (2026-12-18, proposed, not yet approved): a Vale rule for "What/Why/How ..." slogan headings (28 today), bold lead-in bullets, and the same checks on Vue component text, `nav.ts` and frontmatter, which Vale never reads.
+0d. **Sweep the docs and components for the banned prose patterns** (2026-12-18). CI now checks the word-level patterns everywhere, components included. Still manual: matched sets of three, the vague "you", abstraction instead of detail, and the 73 `Docs.AIPhrasing` and 27 `Docs.BoldLeadIns` warnings.
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`

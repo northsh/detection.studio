@@ -11,7 +11,7 @@ attack: ["T1047"]
 > 2. Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
 > 3. Exclude your management agent by its service account and script path in a [filter file](/docs/pipelines/filters).
 
-## What each side logs
+## Events on each host
 
 `Win32_Process.Create` called over DCOM starts the new process as a child of the WMI provider host on the target, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` wraps every command in `cmd.exe` and writes the output to a file on `ADMIN$`, which it reads back over SMB. [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
 
@@ -117,7 +117,7 @@ filter:
 
 All seven events pass. The filter pins the account and the exact script, so the stolen account running anything else still alerts.
 
-## What I would deploy
+## Recommended rules
 
 Deploy the target-side half everywhere and the `wmic` half where you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell `Invoke-CimMethod`, which this rule does not see. The target side catches both.
 

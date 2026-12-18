@@ -11,7 +11,7 @@ attack: ["T1070.001", "T1562.002"]
 > 2. Add a process rule for `wevtutil`, the PowerShell cmdlets and `auditpol`, with every short form of each switch.
 > 3. Exclude your image build in a [filter file](/docs/pipelines/filters) by its full parent path.
 
-## What the logs show
+## Tampering commands and events
 
 | Action | Command | Evidence |
 | --- | --- | --- |

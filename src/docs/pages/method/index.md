@@ -61,7 +61,7 @@ level: high
 
 The rule catches the renamed copy, because renaming doesn't change the contents, and misses the rebuild. Adding the new hash only restarts a race the attacker wins. The [Microsoft Defender](/docs/defender) tab shows the converter turning the match into a lookup on Defender's own `SHA256` column.
 
-### Where IOCs belong
+### Storing IOCs
 
 A Sigma rule can carry a `level`, a `status`, `date` and `modified`, and `references`, but a repository of thousands of hash rules still turns every feed update into a commit. Where your SIEM can match against a list, keep IOCs there with an expiry on each entry: Splunk does it with lookups and an `inputlookup` subsearch, Elastic Security with indicator match rules. Grafana Loki and plain Elasticsearch have no lookup tables, so there an IOC rule is the practical option. Give it a review date, and put it with the campaign rules, as SigmaHQ does in [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats).
 

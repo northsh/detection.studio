@@ -20,7 +20,7 @@
     "test:wasm": "cd rsigma-wasm && cargo test",
     "build:wasm": "cd rsigma-wasm && wasm-pack build --target web --release --out-dir ../src/lib/rsigma-wasm/pkg",
     "lint": "oxlint",
-    "lint:prose": "vale src/docs/pages",
+    "lint:prose": "vale src/docs/pages && bun scripts/lint-ui-prose.ts",
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt ."

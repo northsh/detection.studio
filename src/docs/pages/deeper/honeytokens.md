@@ -40,7 +40,7 @@ level: high
 
 The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to `service.name`.
 
-## Why decoys work
+## Decoys on the Pyramid of Pain
 
 Most detections sit in the middle of the [Pyramid of Pain](/docs/method): they describe how a tool behaves, and a new tool changes the behaviour. A decoy sits at the top. It describes the goal. An attacker who wants service account hashes must request service tickets, and an attacker who enumerates every SPN in the domain cannot tell the decoy from a real one without asking for it.
 

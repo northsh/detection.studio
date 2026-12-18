@@ -96,7 +96,7 @@ Grafana's own documentation calls out this mistake, and Loki ships a tool to fin
 
 If a value is high-cardinality but you filter on it often, Loki 3.0 (April 2024) offers a middle path. [Structured metadata](https://github.com/grafana/loki/blob/main/docs/sources/get-started/labels/structured-metadata.md) attaches values such as a process ID or a pod name to each line without creating streams, and a label filter can still match them without a parser.
 
-## Where Loki fits
+## Loki for detection
 
 Loki works well for detection when the logs already arrive with good labels, because the stream selector can then do most of the narrowing. If everything arrives in one `job="syslog"` stream, every rule has to read all of it, and detection will be slow whatever you do to the query. This makes Loki a good fit for Linux and application logs. For Windows event logs, a SIEM with field indexing is the better tool.
 

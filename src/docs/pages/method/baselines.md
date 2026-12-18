@@ -15,7 +15,7 @@ A rule that is quiet in one organisation can page someone every hour in another,
 
 A baseline rule makes no claim about which tool the attacker uses. It says "this behaviour, from anything other than the approved set", so it fires on a new loader, a renamed beacon or an autonomous agent that improvises its own tooling. That puts it near the top of the [Pyramid of Pain](/docs/method). Most of the work goes into choosing what belongs in the approved set.
 
-## How wide to cast the net
+## Scope of the approved set
 
 Every rule sits somewhere between suspicious and clearly malicious behaviour.
 

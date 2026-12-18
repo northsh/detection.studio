@@ -14,7 +14,7 @@ The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000
 > 4. Tune with [filter files](/docs/pipelines/filters) that name upstream rules by `id`. Never edit an upstream rule.
 > 5. Before adopting any other rule, search SigmaHQ for the same behaviour.
 
-## What SigmaHQ ships
+## SigmaHQ rule folders
 
 The folder tells you how a rule is meant to be used.
 

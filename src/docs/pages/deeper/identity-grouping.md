@@ -148,7 +148,7 @@ Your posture scanner, CSPM and inventory tools enumerate every account on a sche
 
 The [AWS root login](/docs/sources#cloud-audit-logs) page maps these CloudTrail names to Elastic's ECS and Sentinel's `AWSCloudTrail` columns. Splunk's AWS add-on keeps them as they are, so the Splunk output runs unchanged.
 
-## When IP grouping still works
+## Cases for IP grouping
 
 Group by the field the attacker pays to change. Before authentication there is no trusted identity, only a claimed user name, so the source is the only stable key and per-IP counting is right. After authentication the credential is the stable key and the address is free.
 

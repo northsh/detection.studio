@@ -203,7 +203,7 @@ level: critical
 
 The first entry in `rules` is the spray correlation from the previous section, given the `name` `password_spray_from_one_source`, because correlations can refer to other correlations. Support for ordered correlations varies more than for counts. In this build, Splunk converts the whole chain into one search: a `multisearch` runs the spray count and the successful logon search side by side, and a final `where` clause checks that the spray came first. ES|QL refuses `temporal_ordered` as unsupported, and KQL refuses all correlations. Test the conversion for your backend before you depend on it.
 
-## Why keep it in Sigma
+## Correlation in Sigma
 
 A correlation in Sigma separates three decisions that a hand-written SIEM query tangles together. They are which single events count, how those events are grouped and over what time, and what threshold matters. Each lives in its own place. A change to the scanner exclusion is a change to the filter, a change to the window is one line in the correlation, and neither touches the base rule that other correlations may share. The base rule's test events stay meaningful too, because they check the part of the logic that individual events can prove.
 

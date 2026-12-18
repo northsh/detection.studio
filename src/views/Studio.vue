@@ -53,7 +53,7 @@ import {Badge} from "@/components/ui/badge";
  * Head
  */
 useHead({
-    title: 'Detection Studio – detection.studio',
+    title: 'Detection Studio | detection.studio',
     meta: [
         {
             name: 'description',

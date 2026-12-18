@@ -54,6 +54,11 @@ jobs:
                   jq -r 'to_entries[] | .key as $f | .value[] | "::\(if .Severity == "error" then "error" else "warning" end) file=\($f),line=\(.Line),col=\(.Span[0]),title=\(.Check)::\(.Message)"' /tmp/vale.json
                   test "$(jq '[.[][] | select(.Severity == "error")] | length' /tmp/vale.json)" -eq 0
 
+            # The same word-level rules over text Vale cannot read on its own: strings in
+            # Vue components and views, docs/nav.ts and each page's title and description.
+            - name: Lint component and frontmatter prose
+              run: VALE=/tmp/vale bun scripts/lint-ui-prose.ts --github
+
             # The WASM build only changes with the Rust sources, so most runs
             # restore it and skip the Rust toolchain, its tests and wasm-pack.
             - name: Restore the WASM build

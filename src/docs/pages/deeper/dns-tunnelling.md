@@ -11,7 +11,7 @@ attack: ["T1071.004"]
 > 2. Exclude the few services that put hashes in DNS names with a [filter file](/docs/pipelines/filters) that anchors on the parent domain.
 > 3. Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
 
-## What a tunnel looks like
+## Tunnel query patterns
 
 A DNS tunnel encodes data into the labels of names under a domain the attacker controls, and the attacker's name server decodes each query. Every query is new, so resolvers forward all of them. Two shapes follow, and Sigma has no entropy function to measure randomness directly.
 

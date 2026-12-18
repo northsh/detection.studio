@@ -1,0 +1,8 @@
+# Headless "What X does", "Why it matters", "How it works" headings read as slogans.
+# Name the thing the section covers: "Events on the target", "Rules to deploy".
+extends: existence
+message: "Heading starts with '%s'. Name the section's subject as a noun phrase instead."
+level: error
+scope: heading
+raw:
+  - '^(What|Why|How|When|Where|Who)\b'

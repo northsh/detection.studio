@@ -38,7 +38,7 @@ The `by` clause lists every field the pipeline knows for process creation, so ea
 > [!FIELD] Splunk Threat Research, 2024
 > Splunk's own content routes this choice through a [`summariesonly_config` macro](https://github.com/splunk/security_content/blob/develop/macros/summariesonly_config.yml), added in June 2024, whose shipped value is `false`. The vendor that wrote `tstats` chose completeness by default. A detection that misses the newest ten minutes of data is the kind of gap nobody notices until an incident review.
 
-## What the data model cannot hold
+## Data model limits
 
 The data model is a fixed schema. The `Endpoint.Processes` dataset has no field for a file's description, its company name or its hashes as Sysmon writes them. The `splunk_cim` pipeline refuses any Sigma field it cannot map, so the conversion fails instead of producing a search that never matches.
 

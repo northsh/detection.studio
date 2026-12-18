@@ -45,7 +45,7 @@ The examples use Sigma because one rule shows the same idea in every SIEM at onc
 
 <Cards>
 <Card title="Getting started with Sigma" icon="rule" href="/docs/first-rule" tag="10 min">Write a rule for AWS root sign-ins, prove it with events, and keep false positives out with a filter.</Card>
-<Card title="Why Sigma" icon="why" href="/docs/why" tag="12 min">One rule's native query grows with every filter and threshold, and models write those queries now.</Card>
+<Card title="Sigma versus native queries" icon="why" href="/docs/why" tag="12 min">One rule's native query grows with every filter and threshold, and models write those queries now.</Card>
 </Cards>
 
 ## Basics

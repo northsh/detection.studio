@@ -110,7 +110,7 @@ All six events now behave as expected. The `Initiated: 'true'` condition matters
 > [!TIP] Pair it with a process rule
 > A network rule only fires once the connection happens. SigmaHQ's [Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) catches an earlier step: `rundll32.exe` started with no DLL to load, which the rule's author tied to Cobalt Strike beacon activity.
 
-## How each backend compares ranges
+## CIDR support per backend
 
 `cidr` is one of the modifiers where the converted query depends most on the backend, because some query languages have native IP types and others only have text. Switch the target in the example above and compare.
 
@@ -191,7 +191,7 @@ The opposite mistake is to trust residential or domestic addresses. Attackers re
 > [!FIELD] Microsoft, 2023
 > Microsoft reported that [Volt Typhoon](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) proxied all of its network traffic to targets through compromised small office and home office routers, to blend into normal network activity. Reputation and geolocation lists see an ordinary broadband customer, so a rule that only flags known-bad addresses stays quiet.
 
-## Why keep it in Sigma
+## Ranges in Sigma
 
 The final rule is 21 lines, and every range in it is written the way network engineers write ranges. The queries it becomes range from a set of `cidr_match` calls to sixteen `LIKE` clauses for a single `/12`, and in at least one backend the IPv6 ranges convert to a function that only understands IPv4. Writing the ranges once in Sigma, with test events for each kind of address, means a backend change that breaks one of them shows up as a failing test rather than as months of missed alerts.
 

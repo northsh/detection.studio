@@ -174,7 +174,7 @@ DeviceEvents
 | project Timestamp, DeviceName, InitiatingProcessFolderPath, PipeName = tostring(ParsedFields.PipeName)
 ```
 
-## What does not convert
+## Unsupported conversions
 
 Tested with pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
 

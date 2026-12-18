@@ -10,7 +10,7 @@ attack: ["T1003.006"]
 > 1. Audit the replication rights on the domain root, then alert on event 4662 with any of the replication GUIDs in `Properties`.
 > 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](/docs/pipelines/filters). Never exclude every account that ends in `$`.
 
-## What DCSync leaves
+## Replication event 4662
 
 DCSync asks a domain controller to replicate password data, the way a second domain controller would. The request needs the replication extended rights on the domain object, and the domain controller logs their use as event 4662 when the domain root carries an auditing ACE for them. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup: an ACE for Everyone on the domain root for both rights, plus `auditpol /set /subcategory:"Directory Service Access" /success:enable`.
 

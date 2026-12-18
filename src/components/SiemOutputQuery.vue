@@ -15,7 +15,7 @@ import {FIELD_TOKEN, markFieldTokens, outputNames} from "@/lib/outputFields";
  * Head
  */
 useHead({
-    title: 'Detection Studio – detection.studio',
+    title: 'Detection Studio | detection.studio',
     meta: [
         {
             name: 'description',
@@ -315,7 +315,7 @@ function parseSigmaError(raw: string): ParsedError {
         return {
             category: "YAML Error",
             message: yamlMatch[1].trim(),
-            hint: "Check your YAML syntax — look for incorrect indentation, missing colons, or invalid characters.",
+            hint: "Check your YAML syntax. Look for incorrect indentation, missing colons or invalid characters.",
         };
     }
 

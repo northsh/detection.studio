@@ -169,7 +169,7 @@ const surviving = computed(() => LEVELS.length - step.value);
         choosing a different technique, which is the pain the pyramid is named for.
       </template>
       <template v-else>
-        {{ surviving }} of {{ LEVELS.length }} levels still detect the attack. Each move costs the attacker {{ step === 0 ? "little" : LEVELS[step - 1].cost }} and quietly retires every rule below it. </template>
+        {{ surviving }} of {{ LEVELS.length }} levels still detect the attack. Each move costs the attacker {{ step === 0 ? "little" : LEVELS[step - 1].cost }} and retires every rule below it. </template>
     </template>
   </Explorable>
 </template>

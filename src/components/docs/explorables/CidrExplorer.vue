@@ -63,7 +63,7 @@ const fmt = (n: number) => n.toLocaleString("en");
 </script>
 
 <template>
-  <Explorable title="What a CIDR range really matches" test-id="cidr-explorer">
+  <Explorable title="Addresses a CIDR range matches" test-id="cidr-explorer">
     <template #controls>
       <ExSegmented
         v-model="preset"

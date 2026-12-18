@@ -115,7 +115,7 @@ The regexes use literal spaces and explicit character classes so that they keep 
 > [!WARNING] Case matters here
 > `re` is case-sensitive unless you add `|i`. Leave it off. The upper-case label is part of what makes the shape rare, and `|i` lets `===build===` and every lower-case log header back in.
 
-## Where it sits on the pyramid
+## Place on the pyramid
 
 On the [Summiting the Pyramid](/docs/method#scoring-rules) scale, a banner is a level 2 observable: an implementation detail of the attacker's own tooling. Changing it costs one line in a system prompt or framework template. Elastic saw this happen within a single intrusion: one command loop had dropped its label six hours after the peak hour.
 

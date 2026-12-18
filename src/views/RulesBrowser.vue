@@ -83,7 +83,7 @@ import ShareSigmaRuleButton from "@/components/ShareSigmaRuleButton.vue";
  * Head
  */
 useHead({
-    title: 'Sigma Browser – detection.studio',
+    title: 'Sigma Browser | detection.studio',
     meta: [
         {
             name: 'description',

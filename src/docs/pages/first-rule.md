@@ -201,7 +201,7 @@ Add the onboarding role as a second value. Every rule in the filter's `rules:` l
 
 Keep filters in a folder next to the rules and convert with `sigma convert -t splunk --filter filters/ rules/`. [Filters](/docs/pipelines/filters) covers how they match rules and when to use a pipeline instead.
 
-## Why rules don't fire
+## Rules that never fire
 
 A silent rule looks the same as a quiet network. When a rule passes its test events and finds nothing in production, the rule and the data disagree.
 

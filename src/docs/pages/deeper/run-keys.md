@@ -11,7 +11,7 @@ attack: ["T1547.001"]
 > 2. Alert when the value's data points at a user-writable folder or a script host.
 > 3. Exclude named software in a [filter file](/docs/pipelines/filters) that checks the writing process, the value name and the data together.
 
-## What the logs show
+## Sysmon registry events
 
 A Run value starts its program at every logon. A RunOnce value starts it once and is then deleted. Both exist under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records the write: `TargetObject` is the full key and value name, `Details` is the command line stored in it, and `Image` is the process that wrote it.
 

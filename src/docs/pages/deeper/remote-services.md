@@ -10,7 +10,7 @@ attack: ["T1021.002", "T1569.002"]
 > 1. Collect the System log and alert on event 7045 whose `ImagePath` runs a shell, sits in `C:\Windows` outside `System32`, or names `PSEXESVC`.
 > 2. Exclude your deployment tool by service name and install folder together in a [filter file](/docs/pipelines/filters).
 
-## What the target logs
+## Events on the target
 
 PsExec, Impacket and Cobalt Strike all do the same thing on the target. They copy a payload over the `ADMIN$` share, or put a command line straight into the service, then ask the Service Control Manager to create and start the service. The Service Control Manager writes event 7045 to the System log on the target, with `Provider_Name` `Service Control Manager`. [T1569.002](https://attack.mitre.org/techniques/T1569/002/) and [T1021.002](https://attack.mitre.org/techniques/T1021/002/) cover the pair.
 
@@ -117,7 +117,7 @@ filter:
 
 All seven events pass. [PDQ Deploy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_pdqdeploy_runner.yml) installs a `PDQDeployRunner-<n>` service on each target, the same mechanism as PsExec. The filter needs both the name and the install folder, so the last event, a copied name in the Windows root, still alerts.
 
-## What I would deploy
+## Recommended rules
 
 Keep PsExec in scope rather than allowlisting it: an administrator using it from a jump host is a five-second triage, and an attacker using it is the alert you most want. Allowlist your deployment tools by folder, one filter file each, so a reviewer sees every exception in one directory.
 

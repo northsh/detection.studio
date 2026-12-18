@@ -11,7 +11,7 @@ attack: ["T1562.001"]
 > 2. Back it with events 5001 and 5007 from the Defender operational log, which fire however the setting changed.
 > 3. Allow your deployment tool's exclusions in a [filter file](/docs/pipelines/filters) by parent and exact path.
 
-## What tampering leaves behind
+## Tampering routes and events
 
 An intruder who wants to run a payload on a host with Microsoft Defender turns off real-time protection or excludes the folder the payload sits in. The PowerShell route is the most common, because it needs one line and administrator rights. Registry edits, Group Policy and WMI reach the same settings without a command line.
 

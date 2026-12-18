@@ -11,7 +11,7 @@ attack: ["T1558.003"]
 > 2. Allow each legacy RC4 client in a [filter file](/docs/pipelines/filters) by service name and source IP, then set AES on that account.
 > 3. Plant a [honey SPN](/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
 
-## What a roast leaves
+## Ticket requests in 4769
 
 Any domain user can request a service ticket for any account with an SPN. Part of the ticket is encrypted with the service account's password hash, so the attacker cracks it offline. Cracking tools prefer RC4 (`0x17`), because an RC4 key is an unsalted NT hash. The domain controller logs each request as event 4769.
 
@@ -102,7 +102,7 @@ filter:
 
 All six events pass. In the `esql@ecs_windows` tab, `ServiceName` becomes `service.name` while the other fields stay under `winlog.event_data`, so check both against your own index before you deploy.
 
-## What I would deploy
+## Recommended rules
 
 Run this rule at `medium` and treat every filter entry as a ticket to fix the account: set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line. The filter file is then a short, shrinking list of accounts that need a long password.
 

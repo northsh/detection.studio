@@ -101,7 +101,7 @@ filter:
 
 All seven events pass. Teams that pre-stage new domain controllers or keep offline AD copies run `ntdsutil ifm` on a schedule, so the filter needs both the account and the output folder. The last event shows why: an attacker holding the backup account still writes somewhere else, unless they read the filter first. Keep the backup volume's ACLs as tight as the domain controller's. The Kusto tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`. The ES|QL tab compares `user.name` with the whole string, so on Elastic write the account without the domain.
 
-## What it misses
+## Coverage gaps
 
 An operator who opens `ntdsutil` interactively types `ifm` at a prompt, and the process creation event shows a bare `ntdsutil.exe`. SigmaHQ's [ntdsutil invocation rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_ntdsutil_usage.yml) alerts on every run at `medium`. On domain controllers I would deploy both: the rule above to page, and the invocation rule as a low-volume hunting feed, since admins run `ntdsutil` a few times a year. Pair them with [shadow copy creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_creation.yml) on domain controllers, where nothing else should call `vssadmin create shadow`. Attackers who delete their snapshot afterwards also trip the [shadow copy deletion](/docs/deeper/shadow-copies) rule.
 
