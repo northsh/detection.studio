@@ -1,15 +1,18 @@
 ---
 icon: start
 title: Prologue
-description: Detection engineers decide which steps of an attack to look for, then write rules that find them in every SIEM they run.
+description: An introduction to detection engineering with Sigma, for people who already run a SIEM.
 ---
+
+Detection engineering is the work of deciding what an attacker would have to do in your environment, making sure those actions reach a log, and writing the searches that alert when they happen. The searches get the attention, but most of the effort goes into the first two parts. Picking behaviour worth alerting on takes judgement, and finding out which events your SIEM receives takes digging through forwarders, parsers and index settings.
+
+These pages follow that order. [Methodology](/docs/method) covers choosing what to detect, [Log sources](/docs/sources) covers getting the events in, and the rest covers writing, testing, tuning and running the rules.
 
 <CoverageExplorer />
 
-These pages work top-down. [Methodology](/docs/method) picks the steps worth detecting, and the rest show how to write each rule once and run it everywhere. Every example is a [Sigma](https://sigmahq.io/docs/basics/rules.html) rule converted live into the languages your SIEMs speak: Splunk SPL, Elastic ES|QL, Kusto KQL for Microsoft Sentinel and Defender, Grafana LogQL and SQL.
+## Sigma as the working language
 
-> [!TIP] Follow along in the Studio
-> Every rule on these pages is editable, and the [Studio](/) converts the same way with your own rules, pipelines and filters. To run the converter on your machine instead, `uvx --from sigma-cli --with pysigma-backend-splunk sigma convert -t splunk -p splunk_windows rule.yml` needs nothing installed beyond [uv](https://docs.astral.sh/uv/). With pipx, run `pipx install sigma-cli`, then `sigma plugin install splunk`.
+Every SIEM has its own query language. A team on Splunk writes SPL, a team on Microsoft Sentinel writes KQL, and a team that runs both ends up writing each detection twice. [Sigma](https://sigmahq.io/docs/basics/rules.html) is a YAML format for the detection logic itself, and the pySigma converter turns each rule into the query language of the SIEM you run. The rule below converts in your browser into five languages, and the queries change as you edit it.
 
 ```sigma live stacked tutorial targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite" focus="6-12"
 title: Whoami spawned by a web server
@@ -31,6 +34,12 @@ The rule looks for `whoami.exe` started by a web server, a common first command 
 
 > [!FIELD] Microsoft Security, 2021
 > During the ProxyLogon attacks on Exchange, Microsoft's hunting guidance included a query for [processes started by the IIS worker process](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/), `w3wp.exe`, and another for PowerShell started by it. A web server has little reason to start a shell or a discovery tool, so this parent and child pair stays a dependable first rule.
+
+Sigma is a tool, and these pages treat it as one. [Hayabusa](https://github.com/Yamato-Security/hayabusa) and [Chainsaw](https://github.com/WithSecureLabs/chainsaw) run Sigma rules straight over Windows event logs during an investigation. Elastic, Splunk and Microsoft publish large rule libraries in their own languages, such as [Elastic's detection-rules](https://github.com/elastic/detection-rules) and [Splunk Security Content](https://github.com/splunk/security_content), and plenty of strong teams write only SPL or KQL. If native queries are what your team reads and reviews, keep writing them.
+
+The examples use Sigma because one rule shows the same idea in every SIEM at once, and because its filter files and test events make the tuning work visible. The techniques carry over to whichever language you write detections in.
+
+<StudioCta />
 
 ## Getting started
 

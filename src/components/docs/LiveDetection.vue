@@ -807,6 +807,11 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
 .live-stacked-output :deep(.prism-code-editor) {
   padding-block: 5px;
 }
+/* Stacked outputs sit on the panel's muted background, without the editor theme's own */
+.live-stacked-output :deep(.prism-code-editor) {
+  background: transparent;
+  font-size: 13px;
+}
 .live-editor :deep(.prism-code-editor) {
   height: 100%;
   background: transparent;

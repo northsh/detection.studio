@@ -20,6 +20,7 @@ import CodeBlock from "@/components/docs/CodeBlock.vue";
 import CodeGroup from "@/components/docs/CodeGroup.vue";
 import Cards from "@/components/docs/Cards.vue";
 import Card from "@/components/docs/Card.vue";
+import StudioCta from "@/components/docs/StudioCta.vue";
 import Steps from "@/components/docs/Steps.vue";
 import IngestLagDiagram from "@/components/docs/IngestLagDiagram.vue";
 import Flow from "@/components/docs/Flow.vue";
@@ -129,6 +130,7 @@ export const createApp = ViteSSG(
     app.component("Steps", Steps);
     app.component("IngestLagDiagram", IngestLagDiagram);
     app.component("Flow", Flow);
+    app.component("StudioCta", StudioCta);
     app.component("CoverageExplorer", CoverageExplorer);
     app.component("TechniqueIndex", TechniqueIndex);
     app.component("SiemIcons", SiemIcons);
