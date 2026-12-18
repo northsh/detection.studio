@@ -66,7 +66,7 @@ test.describe("Field quick actions", () => {
         await clickField(page, "process.command_line");
         await expect(menu(page)).toContainText("Shown as process.command_line");
         await actAndType(page, "rename", "command_line", "cmd");
-        await expectOutput(page, /cmd like/);
+        await expectOutput(page, /`cmd`\) like/);
         await expect(output(page)).not.toContainText("process.command_line");
     });
 
