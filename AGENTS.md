@@ -64,7 +64,8 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - Global components can be used in markdown: `Card`, `Cards`, `Steps`, `CodeGroup`, `IngestLagDiagram`, and the explorables `Base64Explorer`, `CidrExplorer`, `CorrelationExplorer` and `PyramidExplorer` (`src/components/docs/explorables`, with logic and tests in `src/lib/explorables`).
   - `## References` lists become link cards, so give each item exactly one link (a unit test enforces this).
 - **Per-rule settings:** pySigma keeps unknown top-level rule keys as `custom_attributes`; a `template` postprocessing step reads them with Jinja (`rule.custom_attributes.get(...)`, `pipeline.vars`). Postprocessing runs after the output format: in Splunk `savedsearches` it sees the whole stanza, in Elastic `siem_rule*` a dict (templates break it).
-- **Cloudflare deploys with Terraform.** The Studio opens the Cloudflare target in the backend's `terraform` format (`DEFAULT_OUTPUT_FORMATS` in `src/types/SIEMs.ts`). `/docs/edge/cloudflare` builds `build/ruleset.json` per action folder and feeds it to one `cloudflare_ruleset` with `jsondecode(file(...)).rules`; the API PUT and single-action `-f terraform` are the alternatives. Provider 5.30's plan runs a `dry_run=true` API call, so the plan token needs WAF edit rights. `registry.terraform.io` is allowed here, api.cloudflare.com is not, so only `terraform validate` can run in the container.
+- **Cloudflare deploys with Terraform.** The Studio opens the Cloudflare target in the backend's `terraform` format (`DEFAULT_OUTPUT_FORMATS` in `src/types/SIEMs.ts`). Backend 0.2.0 takes each rule's action from a `cloudflare_action` key (default `rule_action`, `log`) and writes one grouped `cloudflare_ruleset`; it has no `skip`, so `/docs/edge/cloudflare` excludes the uptime monitor with a `rules: any` filter. Rules are emitted in input order, so pass `rules/*.yml` for a stable order. Provider 5.30's plan runs a `dry_run=true` API call, so the plan token needs WAF edit rights. `registry.terraform.io` is allowed here, api.cloudflare.com is not, so only `terraform validate` can run in the container.
+- **E2E network cache** (`tests/test.ts`) keeps Pyodide and wheels only. It used to cache pypi.org's index too, which hid newly published backend versions.
 - **Known limitation:** `LiveDetection` appends page pipelines after built-in ones and ignores `priority`. A page pipeline therefore cannot pre-map fields before a built-in pipeline runs.
 - **Tests that pin docs behaviour:** `tests/docs.spec.ts` checks live blocks on the home page, pipelines/filters and pipelines/index (strict mapping, and the per-rule custom attribute template). Read it before changing a live block it covers.
 
@@ -75,7 +76,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Respect the reader's time, always.** Say each thing once, on one page, and link to it everywhere else. Cut any sentence a senior engineer would skip.
 
 - **Write for people using the docs, not a textbook.** Less prose overall. Lead with the example, the command or the diagram. Use tables and short lists where a paragraph would only enumerate.
-- **Show it done instead of saying it can be done.** For example, the Cloudflare page should show a real automation that takes a folder of Sigma rules into Cloudflare with block, challenge and skip actions.
+- **Show it done instead of saying it can be done.** For example, the Cloudflare page should show a real automation that takes a folder of Sigma rules into Cloudflare with block, challenge and log actions.
 - **Link to one proven page instead of re-explaining.** CI, testing and deploying each get one example-led, diagram-led page, and other pages link to it with one command.
 - **No AI-isms:** no em or en dashes, no filler words (crucial, leverage, seamless, delve), no hedges (very, really, simply, basically, actually), no slogan or fragment sentences, and no "not X but Y" constructions.
 - **Balanced paragraphs** of 2 to 4 sentences that give context, then the problem, then the solution.
@@ -102,9 +103,8 @@ Keep this list current. Remove items only when they are shipped.
    - The eland Platinum requirement (anomaly-scoring); the GCP `service-accounts/default/token` path (metadata-credentials).
    - From the ten technique pages added 2026-12-18 (written from SigmaHQ rules; these rest on memory): the 4662 `%%7688`/`%%7684` access codes (dcsync), the PDQ runner path (remote-services), Cobalt Strike's `\\127.0.0.1\ADMIN$\` service path (only a SigmaHQ rule comment), the SysWOW64 WmiPrvSE parent (wmi-execution), the Set-MpPreference aliases (SigmaHQ only), Sysmon logging `REG_EXPAND_SZ` unexpanded (run-keys), event 104's `Channel` field and auditpol writing 4719 (log-tampering).
    - Kusto gaps found: `microsoft_xdr` has no table for System 7045, the Defender log, Security events or `dns_query`, and turns `\CurrentVersion\Run\` into `RegistryKey endswith "...Run*"`, which matches nothing (add to the upstream report).
-4. **Cloudflare backend 0.2.0** (tag `v0.2.0` in sifex/pysigma-backend-cloudflare; PyPI publish in progress on 2026-12-18): its `terraform` output groups the ruleset's rules by action. Once it is on PyPI, pin it in `targets.ts`, run `bun run build:lib`, and replace the `build.sh`/`jq` merge on `/docs/edge/cloudflare` with the backend's own Terraform output, verified locally first.
-5. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
-6. **Pending follow-ups:**
+4. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
+5. **Pending follow-ups:**
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
    - Sort page pipelines by priority in `LiveDetection` and the converter.

@@ -1,8 +1,10 @@
 /**
  * The Playwright `test` every spec uses: the same as @playwright/test's, plus a
  * disk cache for the big downloads that never change between runs (Pyodide from
- * jsDelivr, pySigma wheels and their metadata from PyPI). Without it every test,
- * in its own fresh browser context, downloads them all again.
+ * jsDelivr, pySigma wheels from files.pythonhosted.org). Without it every test,
+ * in its own fresh browser context, downloads them all again. PyPI's index on
+ * pypi.org is not cached: it changes whenever a backend publishes a release, and
+ * a stale copy makes a newly pinned version impossible to install.
  *
  * Cached under node_modules/.cache/playwright-net. Delete it to refetch.
  * PW_NET_CACHE=0 turns the cache off.
@@ -16,7 +18,7 @@ const DIR = fileURLToPath(
   new URL("../node_modules/.cache/playwright-net/", import.meta.url),
 );
 const HOSTS =
-  /^https:\/\/(cdn\.jsdelivr\.net|pypi\.org|files\.pythonhosted\.org)\//;
+  /^https:\/\/(cdn\.jsdelivr\.net|files\.pythonhosted\.org)\//;
 
 interface Entry {
   status: number;

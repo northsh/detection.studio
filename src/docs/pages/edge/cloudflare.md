@@ -113,75 +113,103 @@ Cloudflare's string operators are case-sensitive, so a plain `contains` would mi
 
 ## Rules to the edge
 
-One rule is easy to paste into the dashboard. Thirty rules with different actions need a build and a reviewable deploy. The setup below converts a repository of Sigma web rules into one Cloudflare ruleset, where the folder a rule sits in decides its action. Terraform shows the change to the zone in every pull request and applies it on merge.
+One rule is easy to paste into the dashboard. Thirty rules with different actions need a reviewable deploy. The setup below converts a folder of Sigma web rules into one Cloudflare ruleset in a single `sigma convert` run. Terraform shows the change to the zone in every pull request and applies it on merge.
 
 <Flow :steps="[
-  { label: 'rules/', sub: 'a folder per action', code: true },
-  { label: 'sigma convert', sub: 'one run per folder', code: true, via: 'per folder' },
-  { label: 'ruleset.json', sub: 'merged in order', code: true, via: 'jq' },
+  { label: 'rules/', sub: 'action set per rule', code: true },
+  { label: 'sigma convert', sub: '-f terraform', code: true, via: 'with filters/' },
+  { label: 'sigma_rules.tf', sub: 'one cloudflare_ruleset', code: true },
   { label: 'terraform plan', sub: 'on the pull request', code: true, via: 'reads' },
   { label: 'Cloudflare', sub: 'custom rules phase', via: 'apply on merge', accent: true },
 ]" />
 
-| Folder | Action | Use it for |
-| --- | --- | --- |
-| `rules/skip/` | `skip` | Your own traffic, such as uptime monitors, that later rules must not touch |
-| `rules/log/` | `log` | New rules soaking before they block anything |
-| `rules/block/` | `block` | Tool fingerprints and exploit strings that no real user sends |
-| `rules/challenge/` | `managed_challenge` | Reported addresses, whose next tenant may be a customer |
+### Actions per rule
 
-Moving a file between folders is the whole promotion process, so a rule's action is visible in the pull request that changes it, and the Terraform plan beside it shows the same change on the zone.
+Each rule names its action in a `cloudflare_action` key. A rule without one takes the backend's `rule_action` option, which defaults to `log`, so a new rule soaks until someone promotes it. Promotion is a one-line change in the pull request, with the Terraform plan beside it showing the same change on the zone.
 
-### Build
-
-The backend applies one `rule_action` to every rule in a run, so the script converts each folder separately with the `rule` format, then merges the results with `jq`.
-
-```bash [build.sh]
-#!/usr/bin/env bash
-set -euo pipefail
-mkdir -p build
-for folder in skip log block challenge; do
-  action=$folder
-  [ "$folder" = challenge ] && action=managed_challenge
-  sigma convert -t cloudflare -f rule -O rule_action="$action" -o "build/$folder.json" "rules/$folder"
-done
-jq -s '{
-  description: "Custom rules converted from Sigma",
-  rules: map(if .action == "skip" then . + {action_parameters: {ruleset: "current"}} else . end)
-}' build/skip.json build/log.json build/block.json build/challenge.json > build/ruleset.json
+```yaml [rules/artex-fingerprints.yml]
+title: ARTEX agent fingerprints
+id: 3b7e9a2c-1f4d-4a8b-9e6c-7d2a5b8f1c03
+status: stable
+cloudflare_action: block
+logsource:
+  category: webserver
+detection:
+  agent:
+    cs-user-agent|contains:
+      - 'artex-pentest/'
+      - 'artex-readonly/'
+      - 'ARTEX-worker/'
+  probe:
+    cs-uri-stem|contains: 'zzz-nonexistent'
+  condition: 1 of them
+level: high
 ```
 
-The order of the files in the `jq` call is the order of evaluation. Cloudflare evaluates custom rules [top to bottom](https://developers.cloudflare.com/waf/custom-rules/), and `block` and `managed_challenge` stop evaluation. Skip rules come first so your monitors pass untouched, and log rules come next because `log` never stops evaluation, so they see every request the later rules would act on.
+| `cloudflare_action` | Use it for |
+| --- | --- |
+| none (`log`) | New rules soaking before they act |
+| `block` | Tool fingerprints and exploit strings that no real user sends |
+| `managed_challenge` | Reported addresses, whose next tenant may be a customer |
 
-A skip rule needs to say what it skips, which the backend's output leaves out. The `jq` step adds [`ruleset: "current"`](https://developers.cloudflare.com/waf/custom-rules/skip/api-examples/), which skips the remaining custom rules.
+The backend accepts `block`, `challenge`, `js_challenge`, `managed_challenge` and `log`, and fails the conversion on anything else, so a typo fails the pull request. If your rules already carry ATT&CK tags, a pipeline can set the key instead with a `set_custom_attribute` transformation and a `tag` rule condition. The [backend's README](https://github.com/sifex/pySigma-backend-cloudflare#actions-per-rule) shows one.
 
-With five sample rules, the build produces this, trimmed to the first and last rule:
+### Your own traffic
 
-```json [build/ruleset.json]
-{
-  "description": "Custom rules converted from Sigma",
-  "rules": [
+Cloudflare's `skip` action needs parameters the backend does not write. A [filter](/docs/pipelines/filters) does the same job before conversion: it adds the exclusion to every rule, so your uptime checks never match one.
+
+```yaml [filters/uptime-monitor.yml]
+title: Contoso uptime monitor
+logsource:
+  category: webserver
+filter:
+  rules: any
+  selection:
+    cs-user-agent|startswith: 'ContosoUptime/'
+    c-ip|cidr: '192.0.2.0/28'
+  condition: not selection
+```
+
+`rules: any` applies the filter to every rule with a matching log source. Each expression ends in `and not (starts_with(lower(http.user_agent), "contosouptime/") and ip.src in {192.0.2.0/28})`.
+
+### Deploy with Terraform
+
+```bash
+sigma convert -t cloudflare -f terraform \
+  --filter filters/uptime-monitor.yml rules/*.yml > sigma_rules.tf
+```
+
+The output is a complete `cloudflare_ruleset` for the zone's custom rules phase, trimmed here to one rule:
+
+```hcl [sigma_rules.tf]
+variable "cloudflare_zone_id" {
+  description = "ID of the Cloudflare zone the custom rules apply to"
+  type        = string
+}
+
+resource "cloudflare_ruleset" "sigma_custom_rules" {
+  zone_id     = var.cloudflare_zone_id
+  name        = "Custom rules converted from Sigma"
+  description = "Converted from Sigma rules by pySigma-backend-cloudflare"
+  kind        = "zone"
+  phase       = "http_request_firewall_custom"
+
+  rules = [
     {
-      "action": "skip",
-      "description": "Contoso uptime monitor",
-      "enabled": true,
-      "expression": "starts_with(lower(http.user_agent), \"contosouptime/\") and ip.src in {192.0.2.0/28}",
-      "action_parameters": { "ruleset": "current" }
+      ref         = "3b7e9a2c-1f4d-4a8b-9e6c-7d2a5b8f1c03"
+      description = "ARTEX agent fingerprints"
+      expression  = "(lower(http.user_agent) contains \"artex-pentest/\" or lower(http.user_agent) contains \"artex-readonly/\" or lower(http.user_agent) contains \"artex-worker/\" or lower(http.request.uri.path) contains \"zzz-nonexistent\") and not (starts_with(lower(http.user_agent), \"contosouptime/\") and ip.src in {192.0.2.0/28})"
+      action      = "block"
+      enabled     = true
     },
     ...
-    {
-      "action": "managed_challenge",
-      "description": "ARTEX reported infrastructure",
-      "enabled": true,
-      "expression": "ip.src in {198.51.100.0/24} or ip.src in {203.0.113.0/24}"
-    }
   ]
 }
 ```
 
-### Deploy with Terraform
+Each rule's `ref` is its Sigma `id`, so Cloudflare keeps the rule's identity when you edit it and the plan shows an in-place change. Rules are written in the order sigma-cli reads them, and `rules/*.yml` makes that file name order. Cloudflare evaluates custom rules [top to bottom](https://developers.cloudflare.com/waf/custom-rules/), and `block` and `managed_challenge` stop evaluation, so a `log` rule only sees requests that no earlier rule stopped.
 
-The zone's custom rules live in one `cloudflare_ruleset` resource, and its `rules` come straight from the build. Terraform keeps state, so the plan on a pull request lists exactly which rules change, and a rule deleted from the repository disappears from the zone on the next apply.
+The generated file sits beside a hand-written `main.tf` that pins the provider and keeps state:
 
 ```hcl [main.tf]
 terraform {
@@ -197,29 +225,17 @@ terraform {
     region = "eu-west-1"
   }
 }
-
-variable "cloudflare_zone_id" {
-  type = string
-}
-
-resource "cloudflare_ruleset" "sigma_custom_rules" {
-  zone_id = var.cloudflare_zone_id
-  name    = "Custom rules converted from Sigma"
-  kind    = "zone"
-  phase   = "http_request_firewall_custom"
-  rules   = jsondecode(file("${path.module}/build/ruleset.json")).rules
-}
 ```
 
 The provider reads `CLOUDFLARE_API_TOKEN` from the environment. The state must persist between CI runs, so use a remote backend; a fresh state on every run would try to create the zone's entry point again and fail. If the zone already has custom rules, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once with `terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>`.
 
-The workflow builds and plans on every pull request, and applies only from `main`.
+The workflow converts and plans on every pull request, and applies only from `main`.
 
 ```yaml [.github/workflows/cloudflare.yml]
 name: Cloudflare rules
 on:
-  pull_request: { paths: ["rules/**", "build.sh", "main.tf"] }
-  push: { branches: [main], paths: ["rules/**", "build.sh", "main.tf"] }
+  pull_request: { paths: ["rules/**", "filters/**", "main.tf"] }
+  push: { branches: [main], paths: ["rules/**", "filters/**", "main.tf"] }
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -230,9 +246,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install sigma-cli==4.2.0 pysigma-backend-cloudflare==0.1.0
+      - run: pip install sigma-cli==4.2.0 pysigma-backend-cloudflare==0.2.0
       - run: sigma check --fail-on-error --fail-on-issues rules/
-      - run: ./build.sh
+      - run: sigma convert -t cloudflare -f terraform --filter filters/uptime-monitor.yml rules/*.yml > sigma_rules.tf
       - uses: hashicorp/setup-terraform@v3
       - run: terraform init -input=false
       - run: terraform plan -input=false -out=tfplan
@@ -240,7 +256,7 @@ jobs:
         run: terraform apply -input=false tfplan
 ```
 
-The state backend also needs credentials, such as AWS keys for the S3 bucket above. `main.tf` passes `terraform validate` with Terraform 1.17 and provider 5.30.0; `plan` and `apply` need a real zone.
+The state backend also needs credentials, such as AWS keys for the S3 bucket above. The generated `sigma_rules.tf` with this `main.tf` passes `terraform validate` and `terraform fmt -check` with Terraform 1.17 and provider 5.30.0; `plan` and `apply` need a real zone.
 
 The plan also checks the rules with Cloudflare. Provider 5.30 [sends the new rule list](https://github.com/cloudflare/terraform-provider-cloudflare/blob/v5.30.0/internal/services/ruleset/resource.go) to the API with `dry_run=true`. When the ruleset already exists, an expression Cloudflare rejects fails the plan, so a broken rule fails the pull request instead of the deploy. The dry run calls the same create and update endpoints as the apply, so the token for plans needs the same WAF edit permission.
 
@@ -249,16 +265,16 @@ The plan also checks the rules with Cloudflare. Provider 5.30 [sends the new rul
 
 ### Without Terraform
 
-Two smaller routes reach the same phase. A `PUT` of `build/ruleset.json` to the phase entry point [replaces the whole rule list](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/) with no state to keep, but nothing shows the change before it lands.
+The `rule` format writes the same rules, with their actions and `ref`s, as a stream of JSON objects. A `PUT` to the phase entry point [replaces the whole rule list](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/) with no state to keep, but nothing shows the change before it lands.
 
 ```bash
-curl --fail-with-body -X PUT \
-  "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_firewall_custom/entrypoint" \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
-  --data @build/ruleset.json
+sigma convert -t cloudflare -f rule --filter filters/uptime-monitor.yml rules/*.yml \
+  | jq -s '{rules: .}' \
+  | curl --fail-with-body -X PUT \
+      "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/rulesets/phases/http_request_firewall_custom/entrypoint" \
+      -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+      --data @-
 ```
-
-If every rule in the zone takes one action, skip the build: `sigma convert -t cloudflare -f terraform -O rule_action=log rules/` writes a complete `cloudflare_ruleset` resource, with each rule's `ref` set to its Sigma `id`. It is the format the Studio opens with for the Cloudflare WAF target.
 
 > [!WARNING] Expressions have limits
 > A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) that the expression references.
