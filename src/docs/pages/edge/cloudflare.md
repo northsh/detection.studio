@@ -7,7 +7,10 @@ badges: ["webserver", "cloudflare"]
 
 ARTEX is an open-source penetration testing framework in which LLM-driven agents run scanners such as nuclei, ffuf and sqlmap against a target. It was written for authorised testing, but threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have both reported campaigns built on it. Its agents leave fingerprints in web requests: distinctive user agents, probe paths that should never exist, and malformed OAuth callbacks that test how an application handles errors.
 
-Those fingerprints are useful in two places. In your SIEM they answer the question "did these agents visit us before we noticed?", and at the edge they let you stop the requests before they reach the application. Most teams write those as two separate artefacts, a hunting query and a WAF rule, and the two drift apart. This page writes the logic once in Sigma and converts it for both.
+Those fingerprints are useful in two places. In your SIEM they answer the question "did these agents visit us before we noticed?", and at the edge they stop the requests before they reach the application. Most teams write a hunting query and a WAF rule separately, and the two drift apart. This page writes the logic once in Sigma and converts it for both.
+
+> [!FIELD] Mandiant, 2023
+> The earliest [MOVEit Transfer exploitation](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft) Mandiant found was on 27 May 2023, four days before Progress announced the flaw. A WAF rule written after disclosure protects you from then on, while the same logic run over stored web logs tells you whether you were already a victim.
 
 ## The rule
 
@@ -77,7 +80,9 @@ postprocessing:
     replacement: cloudflare_logs.http_requests
 ```
 
-The first pipeline maps the W3C names to the fields of Cloudflare's [Logpush](https://developers.cloudflare.com/logs/logpush/) `http_requests` dataset, which is what you have if Cloudflare ships its request logs to your SIEM or to a bucket. The test events are Logpush records, so they use those field names too. Its `allowed_backends` line keeps it away from the WAF target, which needs the W3C names untouched. The other two pipelines point the query at the right place: a sourcetype in Splunk, or a table in Athena for logs delivered to S3.
+The first pipeline maps the W3C names to the fields of Cloudflare's [Logpush](https://developers.cloudflare.com/logs/logpush/) `http_requests` dataset, which is what you have if Cloudflare ships its request logs to your SIEM or to a bucket. The test events are Logpush records, so they use those field names too.
+
+Its `allowed_backends` line keeps it away from the WAF target, which needs the W3C names untouched. The other two pipelines point the query at the right place: a sourcetype in Splunk, or a table in Athena for logs delivered to S3.
 
 The second test event uses `ARTEX-Worker` with a capital W. Sigma matches case-insensitively, and Splunk and Athena keep that promise, Athena by lowering both sides. Switch the target to ES|QL and look at the query: `like` in ES|QL is case-sensitive, so `"*ARTEX-worker/*"` would miss that event in Elastic. The [Elastic](/docs/elastic) track shows how to work around it.
 
@@ -105,9 +110,6 @@ Cloudflare's string operators are case-sensitive, so a plain `contains` would mi
 
 > [!WARNING] Response fields need a response rule
 > The backend converts `sc-status` to `http.response.code`, but a request custom rule runs before the origin answers. Cloudflare evaluates response fields in [response custom rules](https://developers.cloudflare.com/waf/custom-rules/), which run in the `http_response_firewall_custom` phase and support only the `block`, `log` and `execute` actions. Every plan gets three per zone. The Terraform output targets the request phase, so move a rule like this one by hand.
-
-> [!WARNING] Expressions have limits
-> A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists should become a list that the expression references rather than a chain of `or` clauses.
 
 ## Deploying the rule
 
@@ -168,6 +170,14 @@ level: medium
 
 The backend turns `c-ip|cidr` into `ip.src in {198.51.100.0/24} or ip.src in {203.0.113.0/24}` for Cloudflare, and the Logpush pipeline turns it into a CIDR match on `ClientIP` for the hunt. Convert it with `rule_action` set to `managed_challenge` rather than `block`. The rule stays the source of truth for both, and an address removed from the rule disappears from the edge and the hunt in the same change.
 
+> [!WARNING] Expressions have limits
+> A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists should become a list that the expression references rather than a chain of `or` clauses.
+
+Fingerprints age as well. A user agent string costs the attacker nothing to change, so treat this rule as a snapshot of one tool at one point in time and review it when new reporting appears.
+
+> [!FIELD] Florian Roth, SigmaHQ, 2021
+> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them obfuscated forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this kind of evasion, so the probe paths and user agents here should sit alongside behavioural rules rather than replace them.
+
 ## Other targets
 
 Cloudflare is one example of a target that is not a SIEM. The same idea works wherever an engine can evaluate a condition on an event, and several Sigma backends already exist for that purpose.
@@ -184,6 +194,8 @@ Each target accepts a different subset of Sigma, just as the WAF refuses fields 
 ## References
 
 - [ThreatDefence: Agentic attack detections](https://github.com/ThreatDefence/agentic-attack-detections)
+- [Mandiant: Zero-day vulnerability in MOVEit Transfer (2023)](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft)
+- [SigmaHQ: Log4j RCE CVE-2021-44228 Generic](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml)
 - [Wiz: ARTEX in the wild](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors)
 - [Cloudflare: Rules language operators](https://developers.cloudflare.com/ruleset-engine/rules-language/operators/)
 - [Cloudflare: Custom rules](https://developers.cloudflare.com/waf/custom-rules/)

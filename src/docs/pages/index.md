@@ -4,7 +4,9 @@ title: Detection engineering, by example
 description: How SPL, KQL, ES|QL, LogQL and SQL behave, and the quirks that stop rules from firing.
 ---
 
-Many detection teams work in more than one SIEM. Endpoint data may live in one platform, cloud and application logs in another, and the same detection idea has to be written in each of their query languages. Those languages look alike at first, but they disagree about case, about time windows and about how much data a filter has to read, so a rule that works on one platform can stay silent on the next. These pages are for the engineers who write those rules. Each example puts a Sigma rule next to the queries it becomes, so you can compare how each language expresses the same logic, and when you edit the rule the queries and the test results change with it.
+Many detection teams work in more than one SIEM. Endpoint data may live in one platform and cloud and application logs in another, so the same detection idea has to be written in several query languages. Those languages look alike, but they disagree about case, about time windows and about how much data a filter has to read. A rule that works on one platform can stay silent on the next.
+
+These pages are for the engineers who write those rules. Each example puts a [Sigma](https://github.com/SigmaHQ/sigma-specification) rule next to the queries it becomes, so you can compare how each language expresses the same logic. When you edit the rule, the queries and the test results change with it.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite" focus="6-12"
 title: Whoami spawned by a web server
@@ -29,7 +31,12 @@ level: high
 ]
 ```
 
-The rule looks for `whoami.exe` started by a web server process. Only the first test event matches: the second has Explorer as its parent, and the third comes from Apache but runs `cmd.exe` rather than whoami. Each event is marked with whether the rule should match it, and the bar above the events shows how many behave as expected. Try adding `'\explorer.exe'` to the `ParentImage` list. The second event starts to match and turns red, because a user running whoami at their desk is exactly the noise this rule is meant to avoid.
+The rule looks for `whoami.exe` started by a web server process, a common first command after an attacker lands a [web shell](https://attack.mitre.org/techniques/T1505/003/). Only the first test event matches. The second has Explorer as its parent, and the third comes from Apache but runs `cmd.exe` rather than whoami.
+
+Each event is marked with whether the rule should match it, and the bar above the events shows how many behave as expected. Try adding `'\explorer.exe'` to the `ParentImage` list. The second event starts to match and turns red, because a user running whoami at their desk is exactly the noise this rule is meant to avoid.
+
+> [!FIELD] Microsoft Security, 2021
+> During the ProxyLogon attacks on Exchange, Microsoft's hunting guidance included a query for [processes started by the IIS worker process](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/), `w3wp.exe`, and another for PowerShell started by it. A web server has little reason to start a shell or a discovery tool, so this parent and child pair stays a dependable first rule.
 
 ## Start here
 
@@ -43,9 +50,17 @@ If you are new to Sigma, these five pages cover the ground every other page buil
 <Card title="Scoping to hosts" icon="target" href="/docs/pipelines/scope" tag="6 min">Only domain controllers, or only developer workstations.</Card>
 </Cards>
 
+## Why Sigma
+
+Sigma is one more layer between you and your SIEM, so it has to earn its place. This page makes the case in light of models that can now write SPL and KQL for you.
+
+<Cards>
+<Card title="Sigma in the age of AI" icon="ai" href="/docs/why/ai" tag="12 min">Why AI-written detections should be Sigma rules you can review and test.</Card>
+</Cards>
+
 ## Language quirks
 
-A Sigma rule says what to match, but each backend decides how the comparison actually happens. The same condition can therefore mean different things on different platforms, and the conversion gives no warning when it does. The table lists the differences that most often turn a correct rule into a silent one, with a link to the page that explains each in detail.
+A Sigma rule says what to match, but each backend decides how the comparison happens. The same condition can therefore mean different things on different platforms, and the conversion gives no warning when it does. The table lists the differences that most often turn a correct rule into a silent one, with a link to the page that explains each in detail.
 
 | Language | Quirk | Read more |
 | --- | --- | --- |
@@ -68,10 +83,14 @@ Before writing more rules, it helps to decide what each one should look for. The
 
 Most teams start with rules someone else wrote. These pages cover choosing a SigmaHQ package, tuning it without editing upstream files, and running a rule repository as code.
 
+> [!FIELD] SigmaHQ, 2017
+> The upstream rule [Webshell Detection With Command Line Keywords](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_webshell_recon_commands_and_processes.yml) was first written in 2017 and is still being extended. Its parent list now covers `nginx.exe`, `php-cgi.exe` and Tomcat's `java.exe` as well as `w3wp.exe`, which is the kind of upkeep you inherit for free when you start from a shared pack.
+
 <Cards>
 <Card title="Rule packs" icon="book" href="/docs/packs" tag="10 min">Which SigmaHQ package to start with, and how to pull it in.</Card>
 <Card title="Managing detections" icon="database" href="/docs/packs/managing" tag="12 min">Status, forks, deprecations and staged rollout.</Card>
 <Card title="Other rule sources" icon="shield" href="/docs/packs/sources" tag="8 min">Vet a third-party rule before you trust it.</Card>
+<Card title="Community rules" icon="community" href="/docs/packs/community" tag="12 min">detections.ai, SOC Prime and vendor repositories, and how to vet what you take.</Card>
 </Cards>
 
 ## Deeper topics
@@ -95,11 +114,17 @@ These pages take one problem each and follow it all the way through. They are wh
 Once the basics are in place, most of the remaining work is specific to the platform you deploy to. Each track goes deeper into one SIEM, covering how it stores events, what its query language does well, and the habits that experienced engineers rely on when they write detections for it.
 
 <Cards>
-<Card title="Splunk" icon="splunk" href="/docs/splunk">Late events and scoping searches.</Card>
+<Card title="Splunk" icon="splunk" href="/docs/splunk">Search habits, macros and the CIM pipelines.</Card>
+<Card title="Splunk hunting and tuning" icon="tune" href="/docs/splunk/tuning">tstats over data models, risk-based alerting and where exclusions belong.</Card>
 <Card title="Elastic" icon="elastic" href="/docs/elastic">ES|QL, EQL or Lucene, and how each handles case.</Card>
+<Card title="Elastic hunting and tuning" icon="tune" href="/docs/elastic/tuning">Hunt with ES|QL, then fix look-back gaps, case traps and broad exceptions.</Card>
+<Card title="ElastAlert or Elastic Security?" icon="elastic" href="/docs/elastic/elastalert">When to run detections in ElastAlert 2, and what Sigma generates for each.</Card>
+<Card title="Microsoft Defender" icon="defender" href="/docs/defender">Hunt with KQL, then promote to a custom detection.</Card>
+<Card title="Advanced hunting" icon="hunt" href="/docs/defender/hunting">InitiatingProcess columns, DeviceEvents and custom detection limits.</Card>
+<Card title="Sentinel vs Defender" icon="shield" href="/docs/sentinel">Tables, retention, cost, rule types and three Kusto pipelines compared.</Card>
+<Card title="Sentinel tuning" icon="tune" href="/docs/sentinel/tuning">Query frequency, ingestion delay, watchlists and automation rules.</Card>
 <Card title="Grafana Loki" icon="loki" href="/docs/loki">Stream labels decide what every query costs.</Card>
 <Card title="SQLite" icon="sqlite" href="/docs/sqlite">Run rules over exported logs locally.</Card>
-<Card title="Microsoft Defender" icon="defender" href="/docs/defender">Hunt with KQL, then promote to a custom detection.</Card>
 </Cards>
 
 ## References
@@ -108,3 +133,6 @@ Once the basics are in place, most of the remaining work is specific to the plat
 - [SigmaHQ rule repository](https://github.com/SigmaHQ/sigma)
 - [pySigma backends](https://sigmahq.io/docs/digging-deeper/backends.html)
 - [MITRE ATT&CK](https://attack.mitre.org/)
+- [ATT&CK T1505.003: Web Shell](https://attack.mitre.org/techniques/T1505/003/)
+- [Microsoft: Analyzing attacks on Exchange Server vulnerabilities (2021)](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/)
+- [SigmaHQ: Webshell Detection With Command Line Keywords](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_webshell_recon_commands_and_processes.yml)

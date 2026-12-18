@@ -5,9 +5,9 @@ description: One CloudTrail rule in four SIEMs, with each SIEM's own alerting on
 badges: ["aws / cloudtrail"]
 ---
 
-The root user of an AWS account can do anything, including closing the account, and IAM policies cannot restrict it. AWS recommends locking the root credentials away and using them only for the handful of tasks that require them, so an interactive root login is rare in a well-run account. When one happens, someone should know within minutes, whether it was a planned billing change or an attacker who found the password.
+The root user of an AWS account can do anything, including closing the account, and IAM policies cannot restrict it. AWS [recommends](https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html) locking the root credentials away and using them only for the few tasks that require them. An interactive root login is therefore rare in a well-run account, and someone should know about it within minutes.
 
-CloudTrail records every console sign-in as a `ConsoleLogin` event from `signin.amazonaws.com`, and it marks root sessions with `userIdentity.type: Root`. That makes the detection simple to write. The interesting part is that each SIEM stores CloudTrail differently, and each one offers something extra once the basic rule works.
+CloudTrail records every console sign-in as a [`ConsoleLogin` event](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html) from `signin.amazonaws.com`, and it marks root sessions with `userIdentity.type: Root`. That makes the rule simple to write. The interesting part is that each SIEM stores CloudTrail differently, and each one offers something extra once the basic rule works.
 
 ## The rule
 
@@ -91,12 +91,17 @@ transformations:
     value: json
 ```
 
-Switch the target to see how differently the four platforms name the same three fields. Splunk's AWS add-on keeps CloudTrail's own JSON names and only needs the sourcetype. Elastic's AWS integration renames them to ECS, so `eventName` becomes `event.action`, and no built-in Sigma pipeline knows that mapping. Sentinel stores CloudTrail in the `AWSCloudTrail` table with its own column names. Loki keeps the raw JSON, so the pipeline only has to choose the stream and the parser.
+Switch the target to see how differently the four platforms name the same three fields. Splunk's AWS add-on keeps CloudTrail's own JSON names and only needs the sourcetype. Elastic's AWS integration renames them to ECS, so `eventName` becomes `event.action`, and no built-in Sigma pipeline knows that mapping.
 
-The third test event is root activity too, but through the API rather than the console. This rule ignores it on purpose. SigmaHQ's [AWS Root Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_root_account_usage.yml) rule covers any root activity, and [Console Login Without MFA](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_console_login_success_without_mfa.yml) covers the riskier case of a login with no second factor. Running all three gives the analyst a clear signal for each situation.
+Sentinel stores CloudTrail in the `AWSCloudTrail` table with its own column names. Loki keeps the raw JSON, so the pipeline only has to choose the stream and the parser.
 
 > [!NOTE] Management events are on, data events are not
-> A CloudTrail trail records management events, including console sign-ins, by default. Data events such as S3 object reads cost extra and must be enabled per trail, so rules that depend on them find nothing until someone turns them on.
+> A CloudTrail trail records management events, including console sign-ins, by default. Data events such as S3 object reads cost extra and must be enabled per trail, so rules that depend on them find nothing until someone turns them on. Console sign-ins are also [global service events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html), so use a multi-region trail rather than a single-region trail outside `us-east-1`.
+
+The third test event is root activity too, but through the API rather than the console, and this rule ignores it on purpose. SigmaHQ's [AWS Root Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_root_account_usage.yml) rule covers any root activity, and [Console Login Without MFA](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_console_login_success_without_mfa.yml) covers a successful login with `additionalEventData.MFAUsed: 'NO'`. Running all three gives the analyst a clear signal for each situation.
+
+> [!WARNING] Failed logins match too
+> AWS logs a failed root sign-in with the same `eventName`, `eventSource` and `userIdentity.type`, and only `responseElements.ConsoleLogin: Failure` tells it apart. This rule therefore fires on a wrong password as well. Keep it that way if any root attempt deserves a look, or add `responseElements.ConsoleLogin: Success` and leave failures to a [spraying rule](#elastic-threshold-and-new-terms).
 
 ## Splunk: webhook alert
 
@@ -123,15 +128,24 @@ action.webhook = 1
 action.webhook.param.url = https://hooks.example.com/soc/aws-root
 ```
 
-Each block of settings solves a separate problem. The `dispatch.index_*` pair searches by arrival time, so CloudTrail files that reach Splunk late are still checked, which the [Late events](/docs/splunk/late-events) page explains in detail. The `alert.suppress` settings throttle repeats from the same IP for an hour, because one person clicking through the console produces several sign-in events. The `action.webhook` settings post the result to a URL, which can be a SOAR playbook, a chat bridge or an on-call tool.
+Each block of settings solves a separate problem.
+
+| Settings | What they do |
+| --- | --- |
+| `dispatch.index_*` | Search by arrival time, so CloudTrail files that reach Splunk late are still checked. See [Late events](/docs/splunk/late-events). |
+| `alert.suppress*` | Throttle repeats from the same IP for an hour, because one person clicking through the console produces several sign-in events. |
+| `action.webhook*` | Post the result to a URL, such as a SOAR playbook, a chat bridge or an on-call tool. |
 
 In Enterprise Security the same search usually becomes a risk rule instead of a direct alert. [Risk-based alerting](https://github.com/splunk/rba) adds a risk score to the user and the source IP, and a separate rule raises a notable event when the total crosses a threshold. A root login then adds to the picture alongside other activity from the same address, instead of paging on its own.
+
+> [!FIELD] AWS GuardDuty documentation
+> GuardDuty's own [`Policy:IAMUser/RootCredentialUsage`](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_finding-types-iam.html) finding covers root API calls, and its default severity is Low. A vendor has to rate root use for every customer, including those who use it daily. You know how rare it is in your accounts, so set the level to match, as this rule does with `high`.
 
 ## Elastic: threshold and new terms
 
 Elastic Security runs detection rules inside Kibana, and its rule types go beyond "run this query". Elastic's own [prebuilt rules](https://github.com/elastic/detection-rules/tree/main/rules/integrations/aws) for AWS show two of them well, and both are worth copying for any account that matters.
 
-The first is a threshold with a cardinality condition. Elastic's root password spraying rule counts failed root logins per source IP, and fires when one IP fails against two or more accounts within the hour. A single typo produces one failure on one account, while a password spray across an organisation's accounts produces many.
+The first is a threshold with a cardinality condition. Elastic's root password spraying rule counts failed root logins per source IP, and fires when one IP fails against two or more accounts within the hour. A single typo produces one failure on one account, while a [password spray](https://attack.mitre.org/techniques/T1110/003/) across an organisation's accounts produces many.
 
 ```toml [threshold with cardinality]
 type = "threshold"
@@ -173,7 +187,10 @@ Sigma describes the matching logic and leaves the rule type to you. Convert the 
 
 ## Sentinel: entities and titles
 
-Microsoft Sentinel turns query results into incidents, and an incident is only as useful as the entities attached to it. Entity mapping tells Sentinel which columns hold the account and the IP, so it can link the alert to other incidents involving the same address and show them on the investigation graph. Sentinel's own [AWS console login rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Amazon%20Web%20Services/Analytic%20Rules/AWS_ConsoleLogonWithoutMFA.yaml) uses the same entity mapping and alert title settings, and they fit the root rule just as well.
+Microsoft Sentinel turns query results into incidents, and an incident is only as useful as the entities attached to it. Entity mapping tells Sentinel which columns hold the account and the IP, so it can link the alert to other incidents involving the same address and show them on the investigation graph. Sentinel's own [AWS console login without MFA rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Amazon%20Web%20Services/Analytic%20Rules/AWS_ConsoleLogonWithoutMFA.yaml) uses the same entity mapping and alert title settings, and they fit the root rule just as well.
+
+> [!FIELD] Mandiant, 2024
+> In the [Snowflake customer breaches](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion), UNC5537 logged in with passwords stolen by infostealers, some dating back to 2020, to accounts that had no MFA. About 165 organisations were notified. A login without a second factor is worth its own rule, whether the account is root or not, which is what Sentinel's rule below is for.
 
 ```yaml [analytics rule]
 kind: NRT
@@ -220,9 +237,16 @@ groups:
 
 The second rule covers a gap that every log-based detection shares. If CloudTrail stops arriving, because a trail was deleted or a collector failed, the root login rule finds nothing and stays quiet. `absent_over_time` alerts when the stream goes silent, which turns a missing log source into an incident rather than a blind spot.
 
+> [!TIP] Watch the trail itself
+> Silence alerts catch a broken collector, but an attacker who stops the trail leaves a record first. SigmaHQ's [AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) matches `StopLogging`, `UpdateTrail` and `DeleteTrail`, and GuardDuty raises `Stealth:IAMUser/CloudTrailLoggingDisabled` for the same change.
+
 ## References
 
 - [AWS: Root user best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/root-user-best-practices.html)
+- [AWS CloudTrail: Console sign-in events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html)
+- [AWS GuardDuty: IAM finding types](https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_finding-types-iam.html)
+- [Mandiant: UNC5537 targets Snowflake customer instances (2024)](https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion)
+- [SigmaHQ: AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml)
 - [SigmaHQ: AWS Root Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_root_account_usage.yml)
 - [Elastic: AWS Management Console Root Login](https://github.com/elastic/detection-rules/blob/main/rules/integrations/aws/initial_access_console_login_root.toml)
 - [Splunk: savedsearches.conf](https://docs.splunk.com/Documentation/Splunk/latest/Admin/Savedsearchesconf)

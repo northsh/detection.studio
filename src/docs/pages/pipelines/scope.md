@@ -11,7 +11,12 @@ The rule should not say how to find those machines, though. Every SIEM stores ho
 
 ## Domain controllers only
 
-Domain controllers are the simplest case, because they often follow a naming convention such as `DC01`, `DC02` and so on. Start with the rule. It asks for domain controllers through `scope` and says nothing about host names.
+Domain controllers are the simplest case, because they often follow a naming convention such as `DC01`, `DC02` and so on. They also deserve their own rules, because an attacker with a foothold there holds the whole domain.
+
+> [!FIELD] Microsoft Threat Intelligence, 2023
+> Volt Typhoon [frequently used `ntdsutil.exe`](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) to create installation media from domain controllers, which exposes the password hashes in the AD database. Tools like this leave no malware behind, so the signal is the command together with the host it runs on, which is the case for a scoped rule.
+
+Start with the rule. It asks for domain controllers through `scope` and says nothing about host names.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="2-3"
 title: Scheduled task created
@@ -78,12 +83,17 @@ transformations:
 
 The first test event creates a task on `DC01` and matches. The second creates the same task on a workstation, and the scope keeps it out. The third runs on `DC02` but only queries tasks, so the detection itself does not match.
 
+> [!FIELD] Mandiant, 2020
+> The SolarWinds actor did not always create new scheduled tasks. It also [updated an existing legitimate task](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor) to run its tools and then restored the original configuration. A rule on `/create` alone misses that, so pair it with one on `schtasks /change` or on task modification events.
+
 Two pipelines do the work, and the pipeline tabs above show both.
 
 - **`domain_controllers.yml`** adds `ComputerName: 'DC*'` to any rule whose `scope` contains `domain_controller`. The [`rule_attribute`](https://sigmahq.io/docs/digging-deeper/pipelines.html) condition reads the rule's own fields, so rules without that scope pass through unchanged.
 - **`host_field.yml`** maps `ComputerName` to the host field of the selected SIEM. Switch the target to see Splunk's `host`, Elastic's `host.name` and Defender's `DeviceName`.
 
-Splitting the work this way keeps each pipeline simple. The scope pipeline only knows how domain controllers are named, and the host pipeline only knows where each SIEM stores the host name. The priorities decide how they combine. The scope runs first at 10 and adds a condition on `ComputerName`, the host mapping runs at 11 and renames that field, and the built-in pipelines run after both. Each step sees the rule as the step before it left it, so the condition added at 10 is already in place when the rename at 11 runs.
+Splitting the work this way keeps each pipeline simple. The scope pipeline only knows how domain controllers are named, and the host pipeline only knows where each SIEM stores the host name.
+
+The priorities decide how they combine. The scope runs first at 10 and adds a condition on `ComputerName`, the host mapping runs at 11 and renames that field, and the built-in pipelines run after both. The condition added at 10 is therefore already in place when the rename at 11 runs.
 
 > [!TIP] Prefer asset data over name patterns
 > A naming convention breaks the day someone builds a domain controller called `ADS03`, and the rule then misses it without any warning. If your SIEM knows which hosts are domain controllers, use that instead. The next example shows how to read an asset list.
@@ -114,10 +124,10 @@ level: high
 ```
 ```json events
 [
-  {"_expect": true, "ParentImage": "C:\\Program Files\\nodejs\\node.exe", "Image": "C:\\Users\\dev\\AppData\\Local\\Temp\\trufflehog.exe", "CommandLine": "trufflehog.exe filesystem C:\\Users\\dev --json"},
-  {"_expect": true, "ParentImage": "C:\\Users\\dev\\.bun\\bin\\bun.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "cmd /c trufflehog git file://. --only-verified"},
-  {"_expect": false, "ParentImage": "C:\\Program Files\\nodejs\\node.exe", "Image": "C:\\Program Files\\Git\\cmd\\git.exe", "CommandLine": "git fetch --tags"},
-  {"_expect": false, "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Tools\\trufflehog.exe", "CommandLine": "trufflehog.exe github --org=example"}
+  {"_expect": true, "_note": "node runs scanner", "ParentImage": "C:\\Program Files\\nodejs\\node.exe", "Image": "C:\\Users\\dev\\AppData\\Local\\Temp\\trufflehog.exe", "CommandLine": "trufflehog.exe filesystem C:\\Users\\dev --json"},
+  {"_expect": true, "_note": "bun via cmd", "ParentImage": "C:\\Users\\dev\\.bun\\bin\\bun.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "cmd /c trufflehog git file://. --only-verified"},
+  {"_expect": false, "_note": "git fetch", "ParentImage": "C:\\Program Files\\nodejs\\node.exe", "Image": "C:\\Program Files\\Git\\cmd\\git.exe", "CommandLine": "git fetch --tags"},
+  {"_expect": false, "_note": "manual scan", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Tools\\trufflehog.exe", "CommandLine": "trufflehog.exe github --org=example"}
 ]
 ```
 ```yaml pipeline target="splunk" focus="8-9"
@@ -182,12 +192,14 @@ Each SIEM gets its own pipeline, and each one appends a join to its asset data. 
 
 The first two test events match: `node.exe` starts TruffleHog directly, and `bun.exe` starts it through `cmd.exe`, which the `CommandLine` alternative catches. The third is an ordinary `git fetch` from Node. The last is TruffleHog started from Explorer, which is a person scanning their own repositories, and the rule ignores it because the parent is not a package manager.
 
-> [!NOTE]
+> [!WARNING] Missing assets drop out
 > Rows without a match in the asset list are dropped. A laptop that is missing from the list is therefore invisible to this rule, so keep the list current or alert on hosts that have no category.
 
 ## Excluding hosts
 
-The opposite need is just as common: a rule should run everywhere except on one group of machines, where the behaviour is expected. The same asset join handles this if you flip the last line of the pipeline: `where isnull(category) OR category!="developer"` in Splunk, or `kind=leftanti` in KQL. The `isnull` test in Splunk keeps hosts that are missing from the asset list, so they stay covered.
+The opposite need is just as common: a rule should run everywhere except on one group of machines, where the behaviour is expected. The same asset join handles this if you flip the last line of the pipeline: `where isnull(category) OR category!="developer"` in Splunk, or `kind=leftanti` in KQL.
+
+The `isnull` test in Splunk keeps hosts that are missing from the asset list, so they stay covered.
 
 Sometimes the exception belongs to one environment rather than to the rule. A shared rule should not carry an exclusion for one team's build servers, for example. In that case, use a [Sigma filter](https://sigmahq.io/docs/meta/filters.html). A filter is a separate file that names the rules it applies to, so the shared rule stays untouched.
 
@@ -215,3 +227,6 @@ This filter targets one rule by its `id` and excludes hosts whose names start wi
 - [Defender XDR: DeviceInfo table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceinfo-table)
 - [Elastic: ES|QL LOOKUP JOIN](https://www.elastic.co/docs/reference/query-languages/esql/commands/lookup-join)
 - [Unit 42: Shai-Hulud npm supply chain attack](https://unit42.paloaltonetworks.com/npm-supply-chain-attack/)
+- [CISA: Widespread supply chain compromise impacting npm ecosystem (2025)](https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem)
+- [Microsoft: Volt Typhoon living-off-the-land techniques (2023)](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)
+- [Mandiant: SUNBURST backdoor (2020)](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor)

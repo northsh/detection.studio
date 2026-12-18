@@ -7,7 +7,7 @@ badges: ["cidr", "network_connection", "filters"]
 
 Some Windows programs have no business talking to the internet. `rundll32.exe` loads a DLL and runs one of its functions, and on most hosts it only ever connects to internal addresses, if it connects at all. When it opens a connection to a public address, the usual explanation is a malicious DLL calling home, which ATT&CK tracks under [T1218.011 Rundll32](https://attack.mitre.org/techniques/T1218/011/) and [T1071 Application Layer Protocol](https://attack.mitre.org/techniques/T1071/). The same reasoning applies to `regsvr32.exe`, `mshta.exe`, `certutil.exe` and outbound SMB, RDP or WinRM.
 
-The detection idea is simple: alert on connections from these programs, except to private address space. The hard part is the "except". IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. This page shows a text-based exclusion failing, fixes it with Sigma's `cidr` modifier, and then excludes the organisation's own public servers with a filter keyed on something the attacker cannot change.
+The detection idea is to alert on connections from these programs, except to private address space. The hard part is the "except". IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. This page fixes a text-based exclusion with Sigma's `cidr` modifier, then excludes the organisation's own public servers with a filter the attacker cannot satisfy.
 
 ## Private address space
 
@@ -106,6 +106,9 @@ level: medium
 
 All six events now behave as expected. The `Initiated: 'true'` condition matters as much as the ranges. Sysmon logs both directions, and without it the rule would also match inbound connections to a host where `rundll32.exe` happens to be listening.
 
+> [!TIP] Pair it with a process rule
+> A network rule only fires once the connection happens. SigmaHQ's [Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) catches an earlier step: `rundll32.exe` started with no DLL to load, which the rule's author tied to Cobalt Strike beacon activity.
+
 ## How each backend compares ranges
 
 `cidr` is one of the modifiers where the converted query depends most on the backend, because some query languages have native IP types and others only have text. Switch the target in the example above and compare.
@@ -129,6 +132,9 @@ The Kusto row deserves extra care. In this build the `microsoft_xdr` pipeline al
 Many organisations own public address space and run services on it, such as a software distribution server. Here Contoso's update servers live in `198.51.100.0/24`, and a Contoso agent loads a DLL with `rundll32.exe` that checks them for updates. Those connections are public, so the rule fires, and the team wants them excluded.
 
 There are two tempting ways to do this, and one of them is unsafe. Sysmon records a `DestinationHostname` field, and an exclusion on `*.contoso.com` reads well. But Sysmon fills that field with a reverse DNS lookup of the destination address, and whoever controls an IP range controls its reverse DNS. An attacker can make their own server's address resolve to `update.contoso.com`. The destination address is different, because traffic to an address only reaches whoever is routed that range. Excluding Contoso's range by `cidr` is therefore the safe choice. The last test event below is a server with a convincing host name on someone else's address.
+
+> [!FIELD] Mandiant, 2020
+> In the [SUNBURST intrusions](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor), the attackers set the hostnames of their own servers to match legitimate hostnames in each victim's environment, and mostly used addresses in the victim's own country. A name or a country tells you little about who owns a server.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2"
 title: Rundll32 connects to a public address
@@ -177,7 +183,12 @@ filter:
 All four events behave as expected. The update server is excluded by address, and the server that only claims the Contoso name still alerts. Keeping the range in a filter has a second benefit: Contoso's address space is a fact about Contoso, and the same filter can list every network rule that needs it. When the company adds a second range, one line changes in one file.
 
 > [!WARNING] Cloud ranges are not your ranges
-> SigmaHQ's version of this rule excludes a few large Microsoft ranges because they caused false positives. Excluding a cloud provider's range also excludes every attacker who rents a server from that provider. Prefer exclusions on the process and its command line for those cases, and keep `cidr` exclusions for address space your organisation actually controls.
+> SigmaHQ's version of this rule excludes a few large Microsoft ranges because they caused false positives. Excluding a cloud provider's range also excludes every attacker who rents a server from that provider. Prefer exclusions on the process and its command line for those cases, and keep `cidr` exclusions for address space your organisation controls.
+
+The opposite mistake is to trust residential or domestic addresses. Attackers rent or borrow addresses that look ordinary, so a destination that is neither private nor yours deserves the alert, wherever it appears to be.
+
+> [!FIELD] Microsoft, 2023
+> Microsoft reported that [Volt Typhoon](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) proxied all of its network traffic to targets through compromised small office and home office routers, to blend into normal network activity. Reputation and geolocation lists see an ordinary broadband customer, so a rule that only flags known-bad addresses stays quiet.
 
 ## Why keep it in Sigma
 
@@ -189,6 +200,9 @@ The final rule is 21 lines, and every range in it is written the way network eng
 - [SigmaHQ: Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml)
 - [SigmaHQ: Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml)
 - [Sysmon event 3: Network connection](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-3-network-connection)
+- [SigmaHQ: Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml)
+- [Mandiant: SUNBURST and the SolarWinds supply chain](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor)
+- [Microsoft: Volt Typhoon targets US critical infrastructure](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)
 - [RFC 1918: Private address space](https://datatracker.ietf.org/doc/html/rfc1918)
 - [RFC 4193: IPv6 unique local addresses](https://datatracker.ietf.org/doc/html/rfc4193)
 - [RFC 5737: IPv4 documentation ranges](https://datatracker.ietf.org/doc/html/rfc5737)

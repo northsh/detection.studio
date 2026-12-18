@@ -5,9 +5,9 @@ description: Match URLs inside encoded commands, and exclude safe ones without l
 badges: ["base64", "base64offset", "wide", "filters"]
 ---
 
-Attackers rarely type a download URL in plain text on a command line. They encode the command in Base64 first, because the encoded string contains no `http://` for a detection to find and it survives quoting in shells, scheduled tasks and registry values. A rule that looks for URLs in command lines therefore misses the very commands it was written for.
+Attackers rarely type a download URL in plain text on a command line. They encode the command in Base64 first, because the encoded string contains no `http://` for a detection to find and it survives quoting in shells, scheduled tasks and registry values. A rule that looks for URLs in command lines therefore misses the commands it was written for. ATT&CK files this under [T1027 Obfuscated Files or Information](https://attack.mitre.org/techniques/T1027/).
 
-Decoding every command line at search time is expensive, and most SIEMs cannot do it inside a detection at all. The practical alternative is to search for the encoded form of the string you care about. This page starts with how Base64 works, because every later decision depends on it. It then breaks a rule on purpose, fixes it with `base64offset`, adds PowerShell's UTF-16 twist, and finishes by excluding a noisy monitoring agent with a filter file that several rules can share.
+Decoding every command line at search time is expensive, and most SIEMs cannot do it inside a detection at all. The practical alternative is to search for the encoded form of the string you care about. This page explains how Base64 works, fixes a broken rule with `base64offset`, adds PowerShell's UTF-16 twist, and excludes a noisy monitoring agent with a shared filter file.
 
 ## How Base64 works
 
@@ -96,14 +96,19 @@ level: medium
 ]
 ```
 
-Look at the converted query. Two values in the rule became six wildcard patterns, one per offset per value. Writing them by hand is possible, but it is easy to get one wrong or to forget an offset, and that mistake never shows up as an error. The rule simply misses a third of the attacks.
+Look at the converted query. Two values in the rule became six wildcard patterns, one per offset per value. Writing them by hand is possible, but it is easy to get one wrong or to forget an offset, and that mistake never shows up as an error. The rule just misses a third of the attacks.
 
 > [!TIP] Use `base64` only for values that start the encoded text
 > The plain `base64` modifier is right when the value is always at the start of the encoded text, such as a fixed file header or a known script prefix. For a URL or a keyword that could appear anywhere in a script, use `base64offset` with `contains`.
 
 ## PowerShell and UTF-16
 
-PowerShell's `-EncodedCommand` switch takes Base64, but of the command in UTF-16LE rather than ASCII. Every character becomes two bytes, with a zero byte after each ASCII letter, so the Base64 of `http://` looks different again. The `wide` modifier converts the value to UTF-16LE before `base64offset` encodes it, and the two modifiers together cover every offset of the PowerShell form.
+PowerShell's [`-EncodedCommand`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh) switch takes Base64, but of the command in UTF-16LE rather than ASCII. Every character becomes two bytes, with a zero byte after each ASCII letter, so the Base64 of `http://` looks different again. The `wide` modifier converts the value to UTF-16LE before `base64offset` encodes it, and the two modifiers together cover every offset of the PowerShell form.
+
+> [!FIELD] Microsoft Security Intelligence, 2022
+> Microsoft's [Emotet entry](https://www.microsoft.com/en-us/wdsi/threats/malware-encyclopedia-description?Name=Trojan%3AWin32%2FEmotet) describes the delivery chain that made this pattern famous: a macro in a Word document generates a PowerShell script that runs a Base64-encoded command to download the payload. Rules that read only plain-text URLs saw a PowerShell process with a long random-looking argument and nothing else.
+
+The switch itself is also easy to disguise. The documentation lists `-e` and `-ec` as aliases, attackers also use shortened forms such as `-enc`, and that is why the SigmaHQ rule [Suspicious Execution of Powershell with Base64](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_encode.yml) lists five spellings. Matching the encoded content, as the rule below does, sidesteps that question entirely.
 
 This rule also needs an exclusion. A monitoring agent on these hosts calls `http://127.0.0.1` every few minutes with an encoded command, and the team wants those calls out of the alert queue. The first attempt filters on the local URL, which is the obvious thing to try.
 
@@ -200,6 +205,15 @@ The `rules:` list is what makes this scale. When the agent starts tripping a thi
 > [!WARNING] Filters on content are a promise to the attacker
 > Every exclusion tells an attacker what to include to stay hidden. Before you filter on a command line, a URL or a file name, ask whether the attacker can write that value. If they can, pair it with a condition they cannot easily change, such as the parent process, the user or the code signer.
 
+## Logging the decoded script
+
+Matching encoded text is a workaround for a missing log. When [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) is turned on, PowerShell 5 and later write the decoded script to event 4104 in the PowerShell Operational log. Rules on that log can then match plain text, such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml), and they see every layer of obfuscation the script peels off.
+
+> [!FIELD] Mandiant, 2016
+> Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. Ten years on, it is still the cheapest way to see what an encoded command did.
+
+Keep the process creation rule as well. Full script block logging needs a Group Policy or registry setting that many fleets never apply, attackers who gain administrator rights can turn it off, and the `-enc` command line is often the first event an analyst sees.
+
 ## Why keep it in Sigma
 
 The final rule is 16 lines of YAML and the filter is 13, and every line says what it means. The queries it becomes are a different matter. The table shows the length of the converted query on each platform.
@@ -239,5 +253,11 @@ Storing the rule in Sigma also keeps the encoding correct. The modifiers generat
 - [Sigma specification: Modifiers](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [PowerShell: about_PowerShell_exe and -EncodedCommand](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe)
+- [PowerShell: about_Logging_Windows](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows)
+- [PowerShell: about_Pwsh](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh)
+- [Microsoft Security Intelligence: Trojan:Win32/Emotet](https://www.microsoft.com/en-us/wdsi/threats/malware-encyclopedia-description?Name=Trojan%3AWin32%2FEmotet)
+- [Mandiant: Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility)
+- [SigmaHQ: Suspicious Execution of Powershell with Base64](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_encode.yml)
+- [SigmaHQ: Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml)
 - [ATT&CK T1027: Obfuscated Files or Information](https://attack.mitre.org/techniques/T1027/)
 - [ATT&CK T1059.001: PowerShell](https://attack.mitre.org/techniques/T1059/001/)

@@ -7,7 +7,9 @@ badges: ["IOCs", "tools", "behaviour", "T1003.001"]
 
 Every detection rule picks something to look for, and that choice decides how long the rule stays useful. A rule on a file hash is exact and almost never wrong, but it stops working the moment the attacker rebuilds the file. A rule on what the attack has to do to the operating system keeps working across tools and years, but it also fires on administrators and security products that do similar things. Most of the work in detection engineering is deciding where on that scale each rule should sit.
 
-David Bianco described this scale in 2013 as the Pyramid of Pain. His point was that indicators differ in how much it hurts the attacker when you detect them, and that defenders should spend more effort near the top. This page explains the levels in terms of Windows logs and Sigma fields, then detects one attack three ways: by indicator, by tool and by behaviour. Each rule comes with test events in which the attacker changes something, so you can watch each approach hold or break.
+David Bianco described this scale in 2013 as the [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html). His point was that indicators differ in how much it hurts the attacker when you detect them, and that defenders should spend more effort near the top.
+
+This page maps the levels to Windows logs and Sigma fields, then detects one attack three ways: by indicator, by tool and by behaviour. Each rule comes with test events in which the attacker changes something, so you can watch each approach hold or break.
 
 ## The six levels
 
@@ -60,15 +62,22 @@ level: high
 ]
 ```
 
-The rule catches the original binary and the renamed copy, because renaming a file does not change its contents. It misses the rebuilt binary, and the attacker needed only to change one string and recompile. There is nothing to fix in this rule. Adding the new hash only restarts the race, and the attacker can produce hashes faster than anyone can write them down. Look at the Microsoft Defender tab: the converter turned `Hashes|contains: 'SHA256=...'` into a match on Defender's own `SHA256` column, which shows how naturally a hash fits a column lookup rather than a text search.
+The rule catches the original binary and the renamed copy, because renaming a file does not change its contents. It misses the rebuilt binary, and the attacker needed only to change one string and recompile. There is nothing to fix in this rule. Adding the new hash only restarts the race, and the attacker can produce hashes faster than anyone can write them down.
+
+Look at the Microsoft Defender tab. The converter turned `Hashes|contains: 'SHA256=...'` into a match on Defender's own `SHA256` column, which shows how naturally a hash fits a column lookup rather than a text search.
 
 IP addresses and domain names behave the same way one level up. A rule with `DestinationIp` set to `203.0.113.7` stops working when the attacker moves to `198.51.100.24`, which costs them a few minutes with a cloud provider. Domains last a little longer because registering one leaves a trail, but not long enough to justify a hand-written rule.
 
 ### Where IOCs belong
 
-IOCs are worth collecting, and they are worth matching against all of your logs. They are not worth maintaining as individual Sigma rules. A Sigma rule has no expiry date, no confidence score and no record of which report the value came from, and a repository full of them turns into thousands of stale lines that nobody dares delete. Feed IOCs into a threat intelligence platform or a lookup table that your SIEM joins against, set an expiry on every entry, and run a retro-hunt over the last 30 to 90 days whenever a new batch arrives. A retro-hunt is often where IOCs pay off most, because the attacker who has since moved on may have used the old infrastructure in your network before anyone knew to look.
+IOCs are worth collecting, and they are worth matching against all of your logs. They are not worth maintaining as individual Sigma rules. A Sigma rule has no expiry date, no confidence score and no record of which report the value came from, and a repository full of them turns into thousands of stale lines that nobody dares delete.
 
-SigmaHQ follows a similar split. Its main `rules` folder holds generic detections for behaviours and implementations, while rules for specific campaigns, malware and zero-days go into a separate `rules-emerging-threats` folder because they are only relevant for a period of time. If you do write an IOC rule in Sigma, put it in an equivalent folder of your own and give it a review date.
+Feed IOCs into a threat intelligence platform or a lookup table that your SIEM joins against, and set an expiry on every entry. Whenever a new batch arrives, run a retro-hunt over the last 30 to 90 days. That is often where IOCs pay off most, because an attacker who has since moved on may have used the old infrastructure in your network before anyone knew to look.
+
+SigmaHQ follows a similar split. Its main `rules` folder holds generic detections for behaviours and implementations, while rules for specific campaigns, malware and zero-days go into a separate [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats) folder because they are only relevant for a period of time.
+
+> [!WARNING] IOC rules never expire on their own
+> If you do write an IOC rule in Sigma, put it in an equivalent folder of your own and give it a review date. Otherwise it keeps matching a value that may since have been reassigned to a cloud customer or a CDN, and the first sign is a false positive months later.
 
 ## Matching the tool
 
@@ -112,15 +121,20 @@ The `Image` field holds the path on disk, which the attacker chooses. The `Origi
 +    - OriginalFileName: 'mimikatz.exe'
 ```
 
-The list under `selection_img` is an `or` between the two fields. With that change all four events behave as expected. The rule is still a tool rule, though, and the attacker has two cheap ways past it. They can edit the version resource before compiling, which removes `mimikatz.exe` from `OriginalFileName`, and they can stop using Mimikatz. ProcDump with `-ma lsass.exe`, `rundll32.exe` calling the MiniDump export of `comsvcs.dll`, and Task Manager's "Create dump file" all produce an LSASS dump, and each would need a tool rule of its own. SigmaHQ maintains separate rules for most of them, which is a fair measure of how much upkeep this level takes.
+The list under `selection_img` is an `or` between the two fields. With that change all four events behave as expected.
+
+The rule is still a tool rule, though, and the attacker has two cheap ways past it. They can edit the version resource before compiling, which removes `mimikatz.exe` from `OriginalFileName`, and they can stop using Mimikatz. ProcDump with `-ma lsass.exe`, `rundll32.exe` calling the MiniDump export of `comsvcs.dll`, and Task Manager's "Create dump file" all produce an LSASS dump, and each would need a tool rule of its own. SigmaHQ maintains separate rules for most of them, which is a fair measure of how much upkeep this level takes.
+
+> [!FIELD] Microsoft Threat Intelligence, 2022
+> Between March and August 2022, Microsoft saw tracked actors dump LSASS with the `comsvcs.dll` MiniDump export, ProcDump's `-ma` switch, Task Manager and modified Mimikatz builds, as its [LSASS credential dumping post](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) describes. Only one of those four would trip a Mimikatz tool rule.
 
 Tool rules are still worth having. When one fires, the analyst knows exactly what ran and can respond at once, and false positives are rare because few legitimate programs pass `sekurlsa::` on a command line. Treat them as high-precision alerts that cover the common case, not as your coverage of the technique.
 
 ## Matching the behaviour
 
-Every LSASS dumping tool has to do the same thing at some point: open a handle to `lsass.exe` with the right to read its memory. On Windows that request goes through `OpenProcess`, and Sysmon logs it as event ID 10 (process access), which Sigma calls the `process_access` category. The `GrantedAccess` field records the access rights that were granted as a hex bit mask. The right that matters most here is `PROCESS_VM_READ` (`0x0010`), usually combined with one of the query rights, `PROCESS_QUERY_INFORMATION` (`0x0400`) or `PROCESS_QUERY_LIMITED_INFORMATION` (`0x1000`).
+Every LSASS dumping tool has to do the same thing at some point: open a handle to `lsass.exe` with the right to read its memory. On Windows that request goes through `OpenProcess`, and Sysmon logs it as [event ID 10](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-10-processaccess) (process access), which Sigma calls the `process_access` category. The `GrantedAccess` field records the access rights that were granted as a hex bit mask. The right that matters most here is `PROCESS_VM_READ` (`0x0010`), usually combined with one of the query rights, `PROCESS_QUERY_INFORMATION` (`0x0400`) or `PROCESS_QUERY_LIMITED_INFORMATION` (`0x1000`).
 
-The rule below looks for access to LSASS with the masks that MITRE's CAR analytic and the Summiting the Pyramid project list for Mimikatz-style memory reads, `0x1010` and `0x1410`, plus two masks that CAR adds. It also excludes an EDR agent that inspects LSASS with the same rights as part of its job. The source process names in the events are invented.
+The rule below looks for access to LSASS with the masks that MITRE's [CAR analytic](https://car.mitre.org/analytics/CAR-2019-04-004) and the [Summiting the Pyramid](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/analytics/lsass_memory/) project list for Mimikatz-style memory reads, `0x1010` and `0x1410`, plus two masks that CAR adds. It also excludes an EDR agent that inspects LSASS with the same rights as part of its job. The source process names in the events are invented.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-15"
 title: LSASS memory read access
@@ -152,9 +166,24 @@ level: high
 ]
 ```
 
-The rule does not care what the tool is called, what its hash is or how it was started. The original build, the rebuilt and renamed binary and an unknown dumper all match, because each of them asked Windows for the same rights on the same process. The attacker can only get past it by reading LSASS memory some other way, such as a driver or a different access pattern, and each of those costs far more than a recompile. The inventory agent in the last event asks only for `0x1000`, which lets it query basic information but not read memory, so the rule leaves it alone.
+The rule does not care what the tool is called, what its hash is or how it was started. The original build, the rebuilt and renamed binary and an unknown dumper all match, because each of them asked Windows for the same rights on the same process. The attacker can only get past it by reading LSASS memory some other way, such as a driver or a different access pattern, and each of those costs far more than a recompile.
 
-That durability comes with work. Many legitimate products open LSASS, including EDR sensors, backup agents and some monitoring tools, and you only learn which ones by running the rule in your environment and reading what it finds. The `filter_main_edr` selection pins the agent by its full path. An attacker who already has administrator rights could place a binary at that path, so a filter like this should be as narrow as possible, and if you can move it into a [Sigma filter file](/docs/pipelines/filters) it will be easier to review across rules. Process access logging also depends on your Sysmon configuration. Sysmon records event ID 10 only when its configuration includes rules for it, and most configurations limit it to a few target processes, so check that `lsass.exe` is one of them before you trust the silence.
+The inventory agent in the last event asks only for `0x1000`, which lets it query basic information but not read memory, so the rule leaves it alone.
+
+> [!FIELD] Microsoft Threat Intelligence, 2023
+> Microsoft's [Volt Typhoon report](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) describes an actor that worked through valid accounts and built-in binaries, including an attempt to dump credentials from LSASS. Microsoft's conclusion was that activity using normal sign-in channels and system binaries needs behavioural monitoring, because there is no attacker tool to match.
+
+### Tuning the behaviour rule
+
+That durability comes with work. Many legitimate products open LSASS, including EDR sensors, backup agents and some monitoring tools, and you only learn which ones by running the rule in your environment and reading what it finds.
+
+> [!FIELD] Red Canary, 2023
+> Red Canary's [LSASS Memory analysis](https://redcanary.com/threat-detection-report/techniques/lsass-memory/) recommends first learning which tools access LSASS for legitimate reasons in your environment, then alerting on deviations. It also names cross-process events as some of the best telemetry for this technique, which is exactly what event ID 10 provides.
+
+The `filter_main_edr` selection pins the agent by its full path. An attacker who already has administrator rights could place a binary at that path, so keep a filter like this as narrow as possible. If you can move it into a [Sigma filter file](/docs/pipelines/filters), it will be easier to review across rules.
+
+> [!WARNING] Check that Sysmon logs LSASS access
+> Sysmon records event ID 10 only when its configuration includes rules for it, and most configurations limit it to a few target processes. Check that `lsass.exe` is one of them before you trust the silence of this rule.
 
 The mask list has a weakness of its own. Dumping tools that ask for full access (`0x1fffff`) are not covered, and full access is also the most common mask in benign access to LSASS, so adding it here would flood the rule. The [robustness page](/docs/method/robustness) works through that trade-off.
 
@@ -175,7 +204,7 @@ The table summarises how the three rules compare on the attack above. The rating
 
 A detection program needs all three, used for different jobs. Build the core of your coverage from behaviour rules, because they are the only kind that keep working while you are busy with something else. Add tool rules for the common tools in each technique, because they give analysts a fast, unambiguous alert and catch the many attackers who never bother to customise anything. Keep IOCs out of the rule repository and in a lookup with an expiry date, and use them for fast response and for searching back through your logs.
 
-The layers also back each other up. When a behaviour rule fires on something new, the tool and hash it found become an IOC and possibly a new tool rule. When an IOC match turns up a binary nobody had seen, its behaviour points to the technique rule that should have caught it, and a miss there is a gap worth fixing. Writing every rule with [test events](/docs/testing) that include the attacker's next move, as the blocks on this page do, shows you which layer a rule really belongs to.
+The layers also back each other up. When a behaviour rule fires on something new, the tool and hash it found become an IOC and possibly a new tool rule. When an IOC match turns up a binary nobody had seen, its behaviour points to the technique rule that should have caught it, and a miss there is a gap worth fixing. Writing every rule with [test events](/docs/testing) that include the attacker's next move, as the blocks on this page do, shows you which layer a rule belongs to.
 
 <Cards>
 <Card title="Robustness" icon="shield" href="/docs/method/robustness">Score rules by what the attacker can change, and document them.</Card>
@@ -189,6 +218,9 @@ The layers also back each other up. When a behaviour rule fires on something new
 - [MITRE CTID: Summiting the Pyramid](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/)
 - [MITRE CAR-2019-04-004: Credential Dumping via Mimikatz](https://car.mitre.org/analytics/CAR-2019-04-004)
 - [ATT&CK T1003.001: LSASS Memory](https://attack.mitre.org/techniques/T1003/001/)
+- [Microsoft: Detecting and preventing LSASS credential dumping attacks (2022)](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/)
+- [Microsoft: Volt Typhoon targets US critical infrastructure with living-off-the-land techniques (2023)](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)
+- [Red Canary Threat Detection Report: LSASS Memory](https://redcanary.com/threat-detection-report/techniques/lsass-memory/)
 - [Microsoft: Process security and access rights](https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights)
 - [Sysmon event ID 10: ProcessAccess](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-10-processaccess)
 - [SigmaHQ rule types](https://github.com/SigmaHQ/sigma#-rule-types)

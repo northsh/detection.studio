@@ -7,7 +7,7 @@ badges: ["OriginalFileName", "contains|all", "filters"]
 
 A rule that identifies a program by its path, such as `Image|endswith: '\rundll32.exe'`, trusts the attacker to keep the file name. Copying `rundll32.exe` to `C:\Users\Public\notepad.exe` takes one command and needs no special rights, and the copy behaves exactly like the original. ATT&CK tracks this as [T1036.003 Rename Legitimate Utilities](https://attack.mitre.org/techniques/T1036/003/), and it defeats every rule that relies on the image name alone.
 
-This page uses a well-known credential theft technique, dumping LSASS memory with `comsvcs.dll`, to show how a path-based rule fails and how to fix it. The fix relies on metadata inside the executable that a rename does not change. The page then builds a general rule for renamed system binaries and explains why the obvious exclusion, a file hash, does not work for this kind of rule.
+This page uses a well-known credential theft technique, dumping LSASS memory with `comsvcs.dll`, to show a path-based rule failing. The fix uses metadata inside the executable that a rename does not change. The page then builds a general rule for renamed system binaries and explains why a file hash is the wrong exclusion for it.
 
 ## What a rename does not change
 
@@ -23,6 +23,9 @@ Sysmon reads the version resource when a process starts and records it in the `O
 
 An attacker can still edit the version resource, but doing so breaks the Microsoft signature on the file. A rule that checks the original name, combined with signature checks elsewhere, forces the attacker to choose between two things that are each easy to detect.
 
+> [!FIELD] Microsoft, 2021
+> In the [Solorigate second-stage analysis](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/), the attackers' tools were always renamed and placed in folders that mimicked existing software. AdFind ran as `SearchIndex.exe`, `sqlceip.exe` and `csrss.exe`, among others, and the custom loaders carried version information copied from legitimate Windows files. The version resource is only trustworthy for a file whose signature you also trust.
+
 ## How comsvcs.dll dumps LSASS
 
 The Windows system library `comsvcs.dll` exports a function called `MiniDumpW`, which writes a memory dump of any process. Attackers call it through `rundll32.exe` to dump the memory of `lsass.exe`, which holds credential material for logged-on users. This is [T1003.001 LSASS Memory](https://attack.mitre.org/techniques/T1003/001/), and the command looks like this.
@@ -30,6 +33,9 @@ The Windows system library `comsvcs.dll` exports a function called `MiniDumpW`, 
 ```bash
 rundll32.exe C:\Windows\System32\comsvcs.dll, MiniDump 624 C:\Windows\Temp\out.dmp full
 ```
+
+> [!FIELD] Microsoft, 2022
+> Microsoft's post on [LSASS credential dumping](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) found in its March to August 2022 threat data that LOLBins such as `comsvcs.dll`, `procdump.exe` and `taskmgr.exe` were still popular for this. It recommends the Defender attack surface reduction rule for LSASS, which acts on access to the LSASS process rather than on a file name or command line.
 
 The function name is not the only way to call it. `rundll32` also accepts an export ordinal, and `MiniDumpW` is ordinal 24 in `comsvcs.dll`, so `#24` does the same job. The SigmaHQ rule [Process Memory Dump Via Comsvcs.DLL](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_process_dump_via_comsvcs.yml) also covers `#+24`, `#-...` forms and `#65560`, which wraps around the 16-bit ordinal space back to 24.
 
@@ -176,6 +182,8 @@ Renamed-binary detection depends on fields that every vendor names differently. 
 - [SigmaHQ: Process Memory Dump Via Comsvcs.DLL](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_process_dump_via_comsvcs.yml)
 - [SigmaHQ: Potential Defense Evasion Via Rename Of Highly Relevant Binaries](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary_highly_relevant.yml)
 - [SigmaHQ: Potential Defense Evasion Via Binary Rename](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary.yml)
+- [Microsoft: Solorigate second-stage activation, from SUNBURST to TEARDROP and Raindrop](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/)
+- [Microsoft: Detecting and preventing LSASS credential dumping attacks](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/)
 - [modexp: MiniDumpWriteDump via COM+ Services DLL](https://modexp.wordpress.com/2019/08/30/minidumpwritedump-via-com-services-dll/)
 - [Sysmon event 1: Process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation)
 - [ATT&CK T1036.003: Rename Legitimate Utilities](https://attack.mitre.org/techniques/T1036/003/)

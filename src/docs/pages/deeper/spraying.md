@@ -7,9 +7,9 @@ badges: ["value_count", "group-by", "timespan", "cidr"]
 
 A password spray tries one or two common passwords against many accounts, instead of many passwords against one account. Each account sees only one or two failures, which stays under any lockout threshold, and with a large enough list of accounts the attacker usually finds one person who chose `Spring2026!`. ATT&CK tracks this as [T1110.003 Password Spraying](https://attack.mitre.org/techniques/T1110/003/), next to classic guessing as [T1110.001](https://attack.mitre.org/techniques/T1110/001/).
 
-No single event in a spray is suspicious. A failed logon is the most ordinary event in a Windows log, so a rule that matches one has nothing to say. The signal is the shape of many events together: one source, many different accounts, a short time. Sigma expresses that with a [correlation rule](https://sigmahq.io/docs/meta/correlations.html), which counts the matches of a simpler base rule. This page builds the base rule first, because a correlation can only be as good as the events it counts, and then adds the count, an exclusion and a follow-up rule for a successful logon.
+No single event in a spray is suspicious. A failed logon is the most ordinary event in a Windows log, so a rule that matches one has nothing to say. The signal is the shape of many events together: one source, many different accounts, a short time. Sigma expresses that with a [correlation rule](https://sigmahq.io/docs/meta/correlations.html), which counts the matches of a simpler base rule. This page builds the base rule first, because a correlation is only as good as the events it counts, then adds the count, an exclusion and a follow-up rule for a successful logon.
 
-## What a spray looks like in the logs
+## A spray in the logs
 
 When a network logon fails, the Windows host that refused it writes event 4625 to its Security log. The fields that matter for spraying are listed below. On domain controllers, failed Kerberos pre-authentication shows up as event 4771 and failed NTLM validation as event 4776, so a complete programme covers those too. This page uses 4625 because it has the clearest fields.
 
@@ -21,6 +21,9 @@ When a network logon fails, the Windows host that refused it writes event 4625 t
 | `SubStatus` | Why it failed | `0xC000006A` (wrong password) or `0xC0000064` (no such account) |
 
 The ratio of the two `SubStatus` values is useful during triage. Mostly `0xC0000064` means the attacker is guessing account names as well as passwords. Mostly `0xC000006A` means they already have a valid list of accounts, which tells you something about what they have already collected.
+
+> [!WARNING] Cloud sprays never reach event 4625
+> The sprays in the field notes below targeted Microsoft cloud accounts, and their failures appear in the Entra ID sign-in logs, not in any Windows Security log. The same correlation works there with a different base rule, so write one for each identity provider that faces the internet.
 
 ## The base rule
 
@@ -128,7 +131,13 @@ The test events check which failures the base rule passes on to the count, and a
 
 The `group-by` field decides what "one attacker" means, and each choice misses something. Grouping by `IpAddress` catches a spray from one machine, but not a spray distributed across many addresses, which is common when attackers use cloud hosts or residential proxies. Grouping by the host that logged the event, or not grouping at all, catches distributed sprays but also mixes unrelated users together. A practical setup runs two correlations on the same base rule: one per source with a low threshold, and one across the whole domain with a higher one.
 
+> [!FIELD] Microsoft, 2020
+> Microsoft's analysis of [STRONTIUM credential harvesting](https://www.microsoft.com/en-us/security/blog/2020/09/10/strontium-detecting-new-patters-credential-harvesting/) described a spray tool that made about four attempts per hour per account for days or weeks. It rotated through a pool of about 1,100 IP addresses, mostly Tor, so nearly every attempt came from a new source. Grouping by `IpAddress` sees one failure per address and never fires.
+
 The `timespan` decides how slow an attacker can be. Many spraying tools wait between rounds so that each account's failure counter resets before the next attempt, which defeats a short window. A 30-minute window catches a fast spray, and a second rule with a window of several hours and a higher threshold catches a patient one. Longer windows cost more to run, so schedule them less often.
+
+> [!FIELD] Microsoft, 2024
+> In the [Storm-0940 report](https://www.microsoft.com/en-us/security/blog/2024/10/31/chinese-threat-actor-storm-0940-uses-credentials-from-password-spray-attacks-from-a-covert-network/), the CovertNetwork-1658 botnet made only one sign-in attempt per account per day in about 80 percent of cases, from a rotating set of compromised routers. Microsoft states plainly that watching for repeated failures from one IP address or against one account will not detect it. A window of a day or more, grouped by tenant rather than by source, is the shape that can.
 
 There is one more effect to plan for. The Sigma specification allows backends to count in fixed time buckets, and both queries above do: Splunk uses `bin _time span=30m` and ES|QL uses `date_trunc`. A spray that starts at 10:25 and ends at 10:35 is split across two buckets, and each half may stay under the threshold. Set the threshold for roughly half the activity you want to catch, or use a window twice as long as the attack you expect.
 
@@ -138,7 +147,11 @@ The timeline below shows an hour of failed logons from three addresses. Start wi
 
 ## Spray followed by a success
 
-A spray that fails everywhere is an attempted intrusion. A spray followed by a successful logon from the same source is a likely compromise, and deserves a higher severity. The `temporal_ordered` correlation type expresses this: the listed rules must match in order, within the timespan, for the same `group-by` values.
+A spray that fails everywhere is an attempted intrusion. A spray followed by a successful logon from the same source is a likely compromise, and deserves a higher severity.
+
+> [!FIELD] Microsoft, 2024
+> The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor used a low number of attempts from residential proxies. One success on a forgotten account was enough, which is why the success matters more than the failures.
+ The `temporal_ordered` correlation type expresses this: the listed rules must match in order, within the timespan, for the same `group-by` values.
 
 ```yaml [rules/spray_then_success.yml]
 title: Successful network logon
@@ -166,10 +179,9 @@ level: critical
 
 The first entry in `rules` is the spray correlation from the previous section, given the `name` `password_spray_from_one_source`, because correlations can refer to other correlations. Support for ordered correlations varies more than for counts. In this build, Splunk converts the whole chain into one search: a `multisearch` runs the spray count and the successful logon search side by side, and a final `where` clause checks that the spray came first. ES|QL refuses `temporal_ordered` as unsupported, and KQL refuses all correlations. Test the conversion for your backend before you depend on it.
 
-
 ## Why keep it in Sigma
 
-A correlation in Sigma separates three decisions that a hand-written SIEM query tangles together: which single events count, how they are grouped and over what time, and what threshold matters. Each lives in its own place, so a change to the scanner exclusion is a change to the filter, a change to the window is one line in the correlation, and neither touches the base rule that other correlations may share. The base rule's test events stay meaningful too, because they check the part of the logic that individual events can actually prove.
+A correlation in Sigma separates three decisions that a hand-written SIEM query tangles together. They are which single events count, how those events are grouped and over what time, and what threshold matters. Each lives in its own place. A change to the scanner exclusion is a change to the filter, a change to the window is one line in the correlation, and neither touches the base rule that other correlations may share. The base rule's test events stay meaningful too, because they check the part of the logic that individual events can prove.
 
 ## References
 
@@ -179,4 +191,7 @@ A correlation in Sigma separates three decisions that a hand-written SIEM query 
 - [Microsoft: Event 4625, an account failed to log on](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625)
 - [Splunk Security Content: Windows Multiple Invalid Users Failed To Authenticate Using NTLM](https://research.splunk.com/endpoint/57ad5a64-9df7-11eb-a290-acde48001122/)
 - [Elastic: Multiple Logon Failure from the same Source Address](https://www.elastic.co/guide/en/security/current/multiple-logon-failure-from-the-same-source-address.html)
+- [Microsoft: STRONTIUM, detecting new patterns in credential harvesting](https://www.microsoft.com/en-us/security/blog/2020/09/10/strontium-detecting-new-patters-credential-harvesting/)
+- [Microsoft: Storm-0940 uses credentials from password spray attacks](https://www.microsoft.com/en-us/security/blog/2024/10/31/chinese-threat-actor-storm-0940-uses-credentials-from-password-spray-attacks-from-a-covert-network/)
+- [Microsoft: Midnight Blizzard, guidance for responders](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/)
 - [ATT&CK T1110.003: Password Spraying](https://attack.mitre.org/techniques/T1110/003/)

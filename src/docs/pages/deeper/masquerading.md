@@ -7,7 +7,7 @@ badges: ["endswith", "startswith", "filters"]
 
 Malware often names itself after a Windows system process, such as `svchost.exe` or `lsass.exe`, because those names appear dozens of times in any process list and an analyst skims past them. ATT&CK calls this [T1036.005 Match Legitimate Name or Location](https://attack.mitre.org/techniques/T1036/005/). The name is the only thing the attacker gets for free. A real system process also runs from a specific folder and is started by a specific parent, and a fake one usually gets at least one of those wrong.
 
-This page builds two rules around those facts. The first checks where a process runs from, and shows why a loose path check is easy to walk around. The second checks who started it, and uses a filter file to handle a legitimate exception without opening a gap. Both rules are simplified versions of SigmaHQ rules, linked as they come up.
+This page builds two rules around those facts, both simplified from SigmaHQ rules. The first checks where a process runs from, and shows why a loose path check is easy to walk around. The second checks who started it, and moves a legitimate exception into a filter file without opening a gap.
 
 ## What normal looks like
 
@@ -21,7 +21,10 @@ Windows starts its core processes in a fixed order, and each one has a known par
 | `lsass.exe` | `C:\Windows\System32\` | `wininit.exe` |
 | `svchost.exe` | `C:\Windows\System32\` or `C:\Windows\SysWOW64\` | `services.exe` |
 
-There are exceptions, and the rules below show how to handle them. The point is that the expected values are short, exact and stable across Windows versions, which makes them good detection material. A rule that says "this name, anywhere else" has very few legitimate matches.
+There are exceptions, and the rules below show how to handle them. The point is that the expected values are short, exact and stable across Windows versions, which makes them good detection material. A rule that says "this name, anywhere else" has few legitimate matches.
+
+> [!FIELD] MITRE ATT&CK, 2026
+> The [procedure examples](https://attack.mitre.org/techniques/T1036/005/) for this technique read like the table above in reverse. Carbanak named its malware `svchost.exe`, Sandworm Team named a binary `explorer.exe`, and the OutSteel stealer saved its next stage as `%TEMP%\svjhost.exe`. That last one is one letter off, so a rule on the exact name never fires; the [renamed binaries](/docs/deeper/renamed) page covers that gap with `OriginalFileName`.
 
 ## Checking the location
 
@@ -90,6 +93,9 @@ All six events now behave as expected, including the lower-case path, because Si
 > The selection is `endswith: '\svchost.exe'`, with the leading backslash. Without it, `endswith: 'svchost.exe'` also matches `notsvchost.exe` and `my-svchost.exe`. Those are not the process you care about, and every extra match is one more event the filter has to get right.
 
 ## Checking the parent
+
+> [!FIELD] Mandiant, 2020
+> During the SolarWinds intrusion, the attackers used a [temporary file replacement technique](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor): they replaced a legitimate utility with their own, ran it, and then restored the original. For as long as it ran, their tool had the right name in the right folder, so a check on name or path had nothing to see. Mandiant's suggested detection looked at behaviour instead: SMB sessions that delete, create, execute, delete and create a file in a short time.
 
 A copy of the genuine `svchost.exe` placed in `C:\Windows\System32` by an administrator passes the location check. It still has to be started by something, and the real service host is only ever started by `services.exe`. The SigmaHQ rule [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) builds on this, and its exclusions list the few other parents seen in practice, such as Microsoft Defender's `MsMpEng.exe`.
 
@@ -167,7 +173,7 @@ filter:
   condition: not selection
 ```
 
-All five events behave as expected. The genuine Defender parent is excluded by the filter, and the fake one under `C:\Users\Public` still alerts. Writing a fake `MsMpEng.exe` into either Defender folder needs administrator rights at the very least, which is a far higher bar than naming a file.
+All five events behave as expected. The genuine Defender parent is excluded by the filter, and the fake one under `C:\Users\Public` still alerts. Writing a fake `MsMpEng.exe` into either Defender folder needs administrator rights at least, which is a far higher bar than naming a file.
 
 > [!WARNING] Empty parents
 > Some event sources leave `ParentImage` empty, for example when the parent exited before the event was written or when the collector does not record it. In this rule an empty parent is not `services.exe`, so it alerts. The SigmaHQ rule adds `filter_main_parent_null` and `filter_main_parent_empty` to exclude those cases. Decide which way you want to fail: excluding empty parents reduces noise, but it also hides any process whose parent the attacker managed to remove.
@@ -201,6 +207,7 @@ Masquerading rules are mostly exclusions, and exclusions are where detection rul
 - [SigmaHQ: Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml)
 - [SigmaHQ: System File Execution Location Anomaly](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_system_exe_anomaly.yml)
 - [SigmaHQ: Windows Processes Suspicious Parent Directory](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_proc_wrong_parent.yml)
+- [Mandiant: SUNBURST and the SolarWinds supply chain](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor)
 - [SANS: Hunt Evil poster](https://www.sans.org/posters/hunt-evil/)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1036.005: Match Legitimate Name or Location](https://attack.mitre.org/techniques/T1036/005/)

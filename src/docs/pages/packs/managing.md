@@ -7,7 +7,9 @@ badges: ["detection-as-code", "status", "related"]
 
 Importing a rule pack takes an afternoon. Running it for two years is the real job. Over that time, upstream rules change and get deprecated, your own rules pile up next to them, exclusions accumulate, and the analyst who wrote half of them moves to another team. Without a structure, nobody can say which rules are in production, why a rule was changed, or whether a rule still fires at all.
 
-Detection-as-code is the practice of treating rules like software: every rule lives in a git repository, every change goes through a pull request, and a CI pipeline tests and converts the rules before anything reaches the SIEM. Splunk's [security_content](https://github.com/splunk/security_content) and Elastic's [detection-rules](https://github.com/elastic/detection-rules) repositories both work this way, and SigmaHQ itself runs schema checks, regression tests and false positive tests on every pull request. This page describes a repository layout for Sigma, a status lifecycle you can enforce, the right way to fork an upstream rule, and how to roll changes out without flooding the queue.
+Detection-as-code is the practice of treating rules like software: every rule lives in a git repository, every change goes through a pull request, and a CI pipeline tests and converts the rules before anything reaches the SIEM. Splunk's [security_content](https://github.com/splunk/security_content) and Elastic's [detection-rules](https://github.com/elastic/detection-rules) repositories both work this way, and SigmaHQ itself runs schema checks, [regression tests](https://github.com/SigmaHQ/sigma/blob/master/regression_data/README.md) and false positive tests on every pull request.
+
+This page covers a repository layout for Sigma, a status lifecycle you can enforce, and the right way to fork an upstream rule. It ends with rolling changes out without flooding the queue.
 
 ## Repository layout
 
@@ -44,13 +46,25 @@ sigma match --filter filters/ --product windows --category process_creation \
 
 Note the `--fail-on-issues` flag. By default `sigma check` reports validation issues, such as a detection that the condition never uses, and still exits with success, so a CI job without the flag passes rules with obvious mistakes. The [filters page](/docs/pipelines/filters) has `check_filters.py`, which fails the build when a filter names a rule `id` that does not exist.
 
-The last step is a false positive test. Recent versions of sigma-cli include `sigma match`, which evaluates rules directly against JSON Lines, JSON, CSV or EVTX events without a SIEM. With `--fail-on-match` it exits with an error if any rule matches, so a file of known benign events from your own environment becomes a test that every new rule and every upgrade must pass. SigmaHQ runs the same idea on its own pull requests, matching every rule against baseline event logs from clean Windows installations. Checking true positives needs a little more, because you have to compare each match with the rule it was meant for, but the JSON output (`-F jsonl`) makes that a short script.
+The last step is a false positive test. Recent versions of [sigma-cli](https://github.com/SigmaHQ/sigma-cli) include `sigma match`, which evaluates rules directly against JSON Lines, JSON, CSV or EVTX events without a SIEM. With `--fail-on-match` it exits with an error if any rule matches, so a file of known benign events from your own environment becomes a test that every new rule and every upgrade must pass.
+
+SigmaHQ runs the same idea on its own pull requests, matching every rule against baseline event logs from clean Windows installations. Checking true positives needs a little more, because you have to compare each match with the rule it was meant for, but the JSON output (`-F jsonl`) makes that a short script.
+
+> [!FIELD] Splunk Threat Research Team, 2026
+> Detections in Splunk's security_content carry a `tests` block that points at recorded attack logs in the [attack_data](https://github.com/splunk/attack_data) repository, often captured from Atomic Red Team runs. The [comsvcs LSASS dump detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/dump_lsass_via_comsvcs_dll.yml) is one example. Keeping a true positive recording next to every rule is what lets a large team change rules without fear.
 
 ## Status lifecycle
 
-The `status` field is the most useful field in a Sigma rule for operations, because it tells every tool and every person how far to trust the rule. The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#status) defines `experimental` (could be noisy), `test` (mostly stable, may need slight adjustments for an environment) and `stable` (fit for production), plus `deprecated` for rules replaced by another rule and `unsupported` for rules that cannot be used as written. SigmaHQ requires every new rule to start as `experimental`, and it has a script that promotes `experimental` rules to `test` once they have gone 300 days without a change.
+The `status` field is the most useful field in a Sigma rule for operations, because it tells every tool and every person how far to trust the rule. The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#status) defines `experimental` (could be noisy), `test` (mostly stable, may need slight adjustments for an environment) and `stable` (fit for production), plus `deprecated` for rules replaced by another rule and `unsupported` for rules that cannot be used as written.
 
-Use the same values in your own repository, but give them meanings your team can check. A status that nobody enforces drifts into decoration. The definitions below work well in practice:
+SigmaHQ requires every new rule to start as `experimental`, and it has a [script](https://github.com/SigmaHQ/sigma/blob/master/tests/promote_rules_status.py) that promotes `experimental` rules to `test` once they have gone 300 days without a change.
+
+Use the same values in your own repository, but give them meanings your team can check. A status that nobody enforces drifts into decoration.
+
+> [!FIELD] FireEye, 2020
+> When FireEye disclosed in December 2020 that its red team tools had been stolen, it [published hundreds of countermeasures](https://cloud.google.com/blog/topics/threat-intelligence/unauthorized-access-of-fireeye-red-team-tools) in the same post. The [repository](https://github.com/mandiant/red_team_tool_countermeasures) labels each rule Production, meaning it should work with minimal tuning, or Supplemental, meaning it needs environment-specific tuning and suits hunting. Even a rushed release benefits from saying how far to trust each rule.
+
+The definitions below work well in practice:
 
 | Status | Meaning in your repository | Where it runs |
 | --- | --- | --- |
@@ -159,7 +173,7 @@ Before reading on, find out why. Look at which selections the condition uses, an
 
 ## The fixed fork
 
-The two new selections were added to `detection`, but the condition was never updated, so they are defined and never evaluated. This is an easy mistake to make while editing someone else's rule, and the converted query gives no hint of it because unused selections simply do not appear. `sigma check` does catch it: it reports a `DanglingDetectionIssue`, "Rule defines detection that is not referenced from condition", which is one more reason to run it with `--fail-on-issues`.
+The two new selections were added to `detection`, but the condition was never updated, so they are defined and never evaluated. This is an easy mistake to make while editing someone else's rule, and the converted query gives no hint of it because unused selections do not appear in it. `sigma check` does catch it: it reports a `DanglingDetectionIssue`, "Rule defines detection that is not referenced from condition", which is one more reason to run it with `--fail-on-issues`.
 
 Adding `or all of selection_renamed_*` to the condition fixes it. Requiring both a copy verb and one of rclone's tuning flags keeps the new branch narrow, so a generic `copy` in a command line does not trigger it.
 
@@ -257,19 +271,22 @@ Lowering a rule's `level` in your fork is also a legitimate outcome. Many upstre
 
 ## Ownership and review
 
-Every rule needs an owner who answers when it misfires, and every change needs a reviewer who did not write it. GitHub and GitLab both support a `CODEOWNERS` file that assigns reviewers by path, which maps neatly onto the layout above: the detection team owns `rules/local/`, the platform team owns `pipelines/`, and changes to `filters/` need a second detection engineer, because a careless exclusion is the cheapest way to blind a rule.
+Every rule needs an owner who answers when it misfires, and every change needs a reviewer who did not write it. GitHub and GitLab both support a `CODEOWNERS` file that assigns reviewers by path, which maps neatly onto the layout above. The detection team owns `rules/local/`, and the platform team owns `pipelines/`.
+
+> [!WARNING] Filters need a second reviewer
+> Changes to `filters/` should need a second detection engineer. A careless exclusion is the cheapest way to blind a rule, and it raises no error: the rule goes quiet and looks well tuned.
 
 For rules that page someone, a short written strategy helps the analyst at 3 a.m. more than a perfect query does. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for a goal, categorisation, a strategy abstract, technical context, blind spots and assumptions, false positives, validation, priority and response. Most of those map onto Sigma fields you already have (`description`, `tags`, `falsepositives`, `level`), and the rest fit in a Markdown file next to the rule.
 
 ## Coverage mapping
 
-Teams are often asked what they cover. Sigma rules carry ATT&CK technique tags such as `attack.t1567.002`, and `sigma analyze attack` turns a folder of rules into an ATT&CK Navigator layer. Its `--min-status` and `--min-level` options matter here, because a heat map that counts `experimental` rules in shadow mode overstates what actually alerts.
+Teams are often asked what they cover. Sigma rules carry ATT&CK technique tags such as `attack.t1567.002`, and `sigma analyze attack` turns a folder of rules into an ATT&CK Navigator layer. Its `--min-status` and `--min-level` options matter here, because a heat map that counts `experimental` rules in shadow mode overstates what alerts.
 
 ```bash
 sigma analyze attack count --min-status test --min-level high coverage.json rules/
 ```
 
-Read the result with care. A technique with five rules is not five times better covered than a technique with one, and a rule only covers a technique if its log source is actually collected. The map is best used to find techniques with no rules at all, and to show which coverage depends on a single log source.
+Read the result with care. A technique with five rules is not five times better covered than a technique with one, and a rule only covers a technique if its log source is collected. The map is best used to find techniques with no rules at all, and to show which coverage depends on a single log source.
 
 ## References
 
@@ -285,4 +302,7 @@ Read the result with care. A technique with five rules is not five times better 
 - [Palantir Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework)
 - [Detection Engineering Maturity Matrix (Kyle Bailey)](https://github.com/k-bailey/detection-engineering-maturity-matrix)
 - [Splunk security_content](https://github.com/splunk/security_content)
+- [Splunk attack_data](https://github.com/splunk/attack_data)
+- [FireEye: Unauthorized access of FireEye red team tools (2020)](https://cloud.google.com/blog/topics/threat-intelligence/unauthorized-access-of-fireeye-red-team-tools)
+- [Mandiant: red_team_tool_countermeasures](https://github.com/mandiant/red_team_tool_countermeasures)
 - [Elastic detection-rules](https://github.com/elastic/detection-rules)

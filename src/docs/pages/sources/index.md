@@ -5,15 +5,18 @@ description: The audit settings and collectors that your rules depend on.
 badges: ["onboarding"]
 ---
 
-A Sigma rule assumes that its log source exists, that it contains the fields the rule names, and that events arrive soon enough to be searched. None of that is true by default. Windows does not record command lines unless you ask it to, Sysmon is not installed by any SIEM agent, and API-based sources such as Okta arrive on a polling schedule that can delay them by an hour. A rule written against data that is not there converts, deploys and stays silent, and nothing tells you why.
+A Sigma rule assumes that its log source exists, that it contains the fields the rule names, and that events arrive soon enough to be searched. None of that is true by default. Windows does not record command lines unless you ask it to, Sysmon is not installed by any SIEM agent, and API sources such as Okta arrive on a polling schedule.
 
-This page works through the common sources from the collector's side. For each one it covers what must be switched on, which path the events take into the SIEM, and what that path does to the field names your rules depend on.
+A rule written against data that is not there converts, deploys and stays silent, and nothing tells you why. This page covers the common sources from the collector's side: what must be switched on, which path the events take, and what that path does to field names.
+
+> [!FIELD] Microsoft, 2023
+> After Storm-0558 used forged tokens to read mail in Exchange Online, Microsoft [moved detailed email access logs](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/) from Purview Audit (Premium) into the standard tier. Until then, a tenant on a standard licence had no record of which mail an attacker had opened. Before you write a rule, check that your licence and settings produce the events it reads.
 
 ## Windows audit settings
 
 Most Windows rules in SigmaHQ use the `process_creation` category, and Windows can produce those events in two ways. Security event 4688 is built in, and Sysmon event 1 comes from a separate Microsoft tool. Both need configuration before they are useful.
 
-Event 4688 needs two policy settings, and missing the second one is the most common onboarding mistake in Windows detection. The first turns on the event itself. The second adds the command line, and without it the `CommandLine` field is empty, so every rule that inspects arguments matches nothing.
+Event 4688 needs two policy settings. The first turns on the event itself. The second adds the command line, and without it the `CommandLine` field is empty, so every rule that inspects arguments matches nothing.
 
 ```powershell [Process creation with command lines]
 # 1. Record process creation (Advanced Audit Policy > Detailed Tracking)
@@ -24,9 +27,14 @@ auditpol /set /subcategory:"Process Creation" /success:enable
 reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\Audit" /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1
 ```
 
-Sysmon records more than 4688, including hashes, the parent's command line and the original file name from the PE header, which is why SigmaHQ's [log source guide](https://github.com/SigmaHQ/sigma/tree/master/documentation/logsource-guides) recommends it. The Elastic and Splunk Windows integrations only read the Sysmon channel, so Sysmon itself has to be installed separately with a configuration that includes process creation. The widely used [sysmon-config](https://github.com/Neo23x0/sysmon-config) is a reasonable starting point.
+> [!WARNING] Event 4688 without command lines
+> Missing the second setting is the most common onboarding mistake in Windows detection. The events still arrive, so dashboards look healthy, while every rule that inspects `CommandLine` matches nothing.
 
-PowerShell rules in the `ps_script` category read event 4104, which only exists when Script Block Logging is enabled under Administrative Templates > Windows Components > Windows PowerShell. PowerShell 7 has its own policy for the same setting, so a host with both versions needs both.
+Sysmon records more than 4688, including hashes, the parent's command line and the original file name from the PE header. SigmaHQ's [log source guide](https://github.com/SigmaHQ/sigma/tree/master/documentation/logsource-guides) recommends it for that reason. The Elastic and Splunk Windows integrations only read the Sysmon channel, so Sysmon itself has to be installed separately with a configuration that includes process creation.
+
+For that configuration, Florian Roth's [sysmon-config](https://github.com/Neo23x0/sysmon-config) and Olaf Hartong's [sysmon-modular](https://github.com/olafhartong/sysmon-modular) are the usual starting points. sysmon-modular builds the file from small modules, which makes each choice of telemetry easier to review.
+
+PowerShell rules in the `ps_script` category read event 4104, which only exists when [Script Block Logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) is enabled under Administrative Templates > Windows Components > Windows PowerShell. PowerShell 7 has its own policy for the same setting, so a host with both versions needs both.
 
 | Sigma log source | Produced by | Must be enabled |
 | --- | --- | --- |
@@ -35,9 +43,14 @@ PowerShell rules in the `ps_script` category read event 4104, which only exists 
 | `windows / security` | The Security channel | The relevant audit subcategories |
 | `windows / sysmon` | The Sysmon channel | Sysmon installed with a configuration |
 
+> [!FIELD] Microsoft Threat Intelligence, 2023
+> Volt Typhoon worked almost entirely with built-in tools such as `ntdsutil`, `netsh` and `wmic`, and the [hunting queries Microsoft published](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) match on command-line arguments alone. Without command lines in 4688 or Sysmon, that kind of living off the land is close to invisible.
+
 ## Elastic Agent
 
-Elastic Agent collects data through integrations, and each integration writes to data streams named `logs-<integration>.<dataset>-<namespace>`. Sysmon events land in `logs-windows.sysmon_operational-default`, and the Security log lands in `logs-system.security-default`. Pointing a converted rule at the right data stream is the cheapest performance improvement available in Elastic, and the [Elastic Agent](/docs/elastic/agent) page shows the pipeline that does it.
+Elastic Agent collects data through integrations, and each integration writes to data streams named `logs-<integration>.<dataset>-<namespace>`. Sysmon events land in `logs-windows.sysmon_operational-default`, and the Security log lands in `logs-system.security-default`.
+
+Pointing a converted rule at the right data stream is the cheapest performance improvement available in Elastic. The [Elastic Agent](/docs/elastic/agent) page shows the pipeline that does it.
 
 The integrations also rename fields into the [Elastic Common Schema](https://www.elastic.co/docs/reference/ecs). `Image` becomes `process.executable` and `CommandLine` becomes `process.command_line`, and the `ecs_windows` pipeline in the Elasticsearch backend knows these mappings. Integrations for cloud and identity sources rename fields too, but the backend has no built-in pipeline for them, so CloudTrail and Okta rules need a pipeline that you write.
 
@@ -73,11 +86,16 @@ output {
 }
 ```
 
-This layout has two costs that are easy to miss. Filebeat only loads its index template and ingest pipelines automatically when it talks to Elasticsearch directly, so with Logstash in between you must run `filebeat setup` yourself, or the events arrive without the field mappings your rules expect. And by default Logstash stops all outputs when one of them is down, so an S3 outage also stops detection. The [output isolator pattern](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md) gives each output its own persisted queue, at the cost of extra disk.
+This layout has two costs that are easy to miss. Filebeat only loads its index template and ingest pipelines automatically when it talks to Elasticsearch directly. With Logstash in between you must run `filebeat setup` yourself, or the events arrive without the field mappings your rules expect.
+
+> [!WARNING] One full output stops both
+> By default Logstash stops all outputs when one of them is down, so an S3 outage also stops detection. The [output isolator pattern](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md) gives each output its own persisted queue, at the cost of extra disk.
 
 ## API sources
 
-Okta, GitHub and Google Workspace are not shipped by an agent on a host. A collector polls their APIs on a schedule, and the schedule sets the earliest moment a rule can see an event. Elastic's Okta integration polls every 60 seconds by default, its GitHub audit integration polls every hour, and Google publishes some Workspace reports hours after the activity. A detection that searches the last five minutes by event time will miss most of these events, which is the same problem the [Late events](/docs/splunk/late-events) page solves for Splunk.
+Okta, GitHub and Google Workspace are not shipped by an agent on a host. A collector polls their APIs on a schedule, and the schedule sets the earliest moment a rule can see an event. Elastic's Okta integration polls every 60 seconds by default, its GitHub audit integration polls every hour, and Google publishes some Workspace reports hours after the activity.
+
+A detection that searches the last five minutes by event time will miss most of these events. The [Late events](/docs/splunk/late-events) page solves the same problem for Splunk.
 
 The collection path also decides the field names. SigmaHQ's Okta rules use Okta's own names, such as `eventType`. Splunk's Okta add-on keeps them, Elastic's integration renames `eventType` to `event.action`, and the Loki backend has a built-in pipeline for Okta logs shipped as JSON.
 
@@ -141,3 +159,6 @@ The Loki tab shows the built-in `loki_okta_system_log` pipeline, which expects e
 - [Logstash S3 output plugin](https://github.com/logstash-plugins/logstash-output-s3)
 - [Okta: System Log API](https://developer.okta.com/docs/reference/api/system-log/)
 - [Neo23x0: sysmon-config](https://github.com/Neo23x0/sysmon-config)
+- [Olaf Hartong: sysmon-modular](https://github.com/olafhartong/sysmon-modular)
+- [Microsoft: Expanding cloud logging (2023)](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/)
+- [Microsoft: Volt Typhoon living-off-the-land techniques (2023)](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)

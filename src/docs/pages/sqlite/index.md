@@ -5,7 +5,9 @@ description: Run Sigma rules over exported logs, with no server.
 badges: ["incident response", "offline hunting"]
 ---
 
-During incident response you often have a set of exported logs on a laptop and no SIEM to load them into. SQLite fills that gap, because it runs from a single file and needs no server. The SQLite backend turns each Sigma rule into one `SELECT` statement against a table named `logs`, which has one column per field. The pipeline in the example below also chooses the columns to return, sorts the newest events first and limits the output to 100 rows.
+During incident response you often have a set of exported logs on a laptop and no SIEM to load them into. SQLite fills that gap, because it runs from a single file and needs no server.
+
+The [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns each Sigma rule into one `SELECT` statement against a table named `logs`, which has one column per field. The pipeline in the example below also chooses the columns to return, sorts the newest events first and limits the output to 100 rows.
 
 ```sigma live targets="sqlite" [Certutil download]
 title: Certutil download
@@ -44,7 +46,7 @@ The converted query expects a `logs` table with the Sigma field names as columns
 
 ### Create the table
 
-SQLite compares text with case by default, while Sigma expects comparisons that ignore case. Declare the text columns with `COLLATE NOCASE` to close that gap. Without it, `OriginalFileName='CertUtil.exe'` misses an event that records the name as `certutil.exe`.
+SQLite compares text with case by default, while Sigma expects comparisons that ignore case. Declare the text columns with [`COLLATE NOCASE`](https://www.sqlite.org/datatype3.html#collation) to close that gap. Without it, `OriginalFileName='CertUtil.exe'` misses an event that records the name as `certutil.exe`.
 
 ```sql [schema.sql]
 CREATE TABLE logs (
@@ -86,6 +88,9 @@ cat schema.sql load.sql | sqlite3 hunt.db
 sqlite3 -header -column hunt.db "$(cat certutil.sql)"
 ```
 
+> [!TIP] Check the time range first
+> Before running rules, query `SELECT min(timestamp), max(timestamp) FROM logs`. A busy server's Security log can roll over in hours, and a rule that finds nothing over a two-hour export proves much less than one that finds nothing over a month.
+
 </Steps>
 
 ## Case sensitivity
@@ -101,10 +106,7 @@ Sigma treats most comparisons as case-insensitive, but SQLite applies different 
 > [!WARNING] REGEXP isn't built in
 > SQLite parses the `REGEXP` operator, but it ships no implementation for it. The `sqlite3` shell from recent releases includes one, while Python's `sqlite3` module does not. Rules that use `|re` fail with an error until you register a function.
 
-`LIKE` has one more limit. It folds case only for ASCII letters, so the callout below matters when your logs contain names in other scripts.
-
-> [!NOTE] LIKE folds case for ASCII only
-> `LIKE` matches both `CERTUTIL` and `certutil`, but it does not match accented or non-Latin letters written in a different case. The `cased` modifier converts to `GLOB` instead, which always compares with case.
+`LIKE` has one more limit. It matches both `CERTUTIL` and `certutil`, but it folds case only for ASCII letters, so accented or non-Latin names written in a different case do not match. The `cased` modifier converts to `GLOB` instead, which always compares with case.
 
 ## Organising the database
 
@@ -126,6 +128,9 @@ sqlite-utils insert hunt.db logs security.jsonl --nl --flatten
 ```
 
 The `--separate-json-attributes` option keeps `EventID` as a plain number, so rules can compare it directly. If an attacker cleared the log, add `--recover-records` to recover records that were left in the file's free space.
+
+> [!FIELD] Microsoft, 2017
+> NotPetya [cleared the System, Setup, Security and Application logs](https://www.microsoft.com/en-us/security/blog/2017/06/27/new-ransomware-old-techniques-petya-adds-worm-capabilities/) and deleted the NTFS journal. Clearing the Security log writes event 1102, which SigmaHQ's [Security Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_audit_log_cleared.yml) rule looks for, and older records often survive in the file for `--recover-records` to find.
 
 ## Related tools
 
@@ -155,3 +160,5 @@ Hayabusa only loads the rules it needs. It reads the channel of each file and sk
 - [sqlite-utils CLI](https://sqlite-utils.datasette.io/en/stable/cli.html)
 - [Chainsaw](https://github.com/WithSecureLabs/chainsaw)
 - [Hayabusa](https://github.com/Yamato-Security/hayabusa)
+- [Microsoft: Petya adds worm capabilities (2017)](https://www.microsoft.com/en-us/security/blog/2017/06/27/new-ransomware-old-techniques-petya-adds-worm-capabilities/)
+- [SigmaHQ: Security Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_audit_log_cleared.yml)

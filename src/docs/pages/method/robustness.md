@@ -7,11 +7,13 @@ badges: ["process_access", "re", "scoring", "ADS"]
 
 The [Pyramid of Pain](/docs/method) tells you that behaviour rules last longer than indicator rules, but it does not tell you how to judge a particular rule. Two rules can both claim to detect LSASS credential dumping while one of them breaks when the attacker renames a file and the other survives a complete change of tooling. To tell them apart you need to look at each field the rule depends on and ask who controls its value.
 
-MITRE's Center for Threat-Informed Defense (CTID) turned that question into a method called Summiting the Pyramid. It scores each observable in a rule by how hard it is for an attacker to avoid producing it, and it combines those scores according to the rule's logic. This page applies that method to Sigma rules, walks through a rule whose fields are brittle and has you make it harder to evade, and ends with how to document a rule so the next engineer knows what it covers and what it misses.
+MITRE's Center for Threat-Informed Defense (CTID) turned that question into a method called [Summiting the Pyramid](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/), first released in 2023. It scores each observable in a rule by how hard it is for an attacker to avoid producing it, and it combines those scores according to the rule's logic.
+
+This page applies that method to Sigma rules and has you make a brittle rule harder to evade. It ends with how to document a rule so the next engineer knows what it covers and what it misses.
 
 ## Who controls the value
 
-Summiting the Pyramid defines five levels of analytic robustness. Each level describes what the attacker has to change to avoid the observable. The level names below are from the current CTID documentation, and earlier releases used the names in brackets.
+Summiting the Pyramid defines five [levels of analytic robustness](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/levels/). Each level describes what the attacker has to change to avoid the observable. The level names below are from the current CTID documentation, and earlier releases used the names in brackets.
 
 | Level | Name | Examples in Sigma fields | What the attacker changes |
 | --- | --- | --- | --- |
@@ -31,7 +33,7 @@ A field name alone does not decide the level. CTID's own example is `Image` agai
 
 ## Scoring a Sigma rule
 
-Scoring starts with the individual fields and then follows the rule's `condition`. CTID gives the rules for combining them, and they map directly to Sigma.
+Scoring starts with the individual fields and then follows the rule's `condition`. CTID gives the rules for [combining observables](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/detection-ttv/combiningobservables/), and they map directly to Sigma.
 
 | Logic in the rule | Score | Reason |
 | --- | --- | --- |
@@ -39,7 +41,10 @@ Scoring starts with the individual fields and then follows the rule's `condition
 | `A or B`, including a list of values or `1 of selection_*` | The higher of A and B | The attacker has to avoid both |
 | `not filter` | Scored on its own | The filter shows where the attacker could hide, not what the rule detects |
 
-The first rule has the biggest practical effect, and it is easy to break by accident. MITRE's CAR analytic for Mimikatz (CAR-2019-04-004) checks LSASS access masks and also requires a `CallTrace` that matches the default build of Mimikatz. CTID scores the mask check at `4U` and the call trace at `2U`. Because the two are joined with `and`, the whole analytic scores `2U`, and CTID's improved version simply removes the call trace. Every extra condition you add to make a rule more precise can lower its robustness to that condition's level.
+The first rule has the biggest practical effect, and it is easy to break by accident. MITRE's CAR analytic for Mimikatz ([CAR-2019-04-004](https://car.mitre.org/analytics/CAR-2019-04-004)) checks LSASS access masks and also requires a `CallTrace` that matches the default build of Mimikatz. CTID scores the mask check at `4U` and the call trace at `2U`. Because the two are joined with `and`, the whole analytic scores `2U`, and CTID's improved version removes the call trace.
+
+> [!WARNING] Precision can cost robustness
+> Every extra condition you add with `and` to make a rule more precise can lower its robustness to that condition's level. Score a rule again after each tuning change, not only when it is written.
 
 Applied to the three rules on the [Pyramid of Pain page](/docs/method), the scores come out as follows.
 
@@ -53,7 +58,7 @@ Applied to the three rules on the [Pyramid of Pain page](/docs/method), the scor
 
 Most Sigma rules in the wild match `CommandLine|contains` on tool names and switches. They are easy to write and easy to read, and for built-in Windows tools they can last well, because the tool's syntax is fixed by Microsoft. For tools the attacker brings, the command line is whatever the attacker types, and it often carries less of the attack than it seems.
 
-The SigmaHQ rule for ProcDump dumping LSASS is a good example. It looks for one of ProcDump's dump switches and for a process name that starts with `ls`, `keyiso` or `samss`.
+The [SigmaHQ rule for ProcDump dumping LSASS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_sysinternals_procdump_lsass.yml) is a good example. It looks for one of ProcDump's dump switches and for a process name that starts with `ls`, `keyiso` or `samss`.
 
 ```yaml [rules/procdump-lsass.yml]
 detection:
@@ -74,9 +79,12 @@ The rule is careful. It uses `windash` so that `/ma` matches as well as `-ma`, a
 
 ## Below the tool
 
-Jared Atkinson and the SpecterOps detection team describe a tool as an abstraction over the attacker's capability. Rubeus and Invoke-Kerberoast look nothing alike on a command line, but both end up making the same Windows API calls and sending the same Kerberos requests. Their "On Detection" series follows Mimikatz's `sekurlsa::logonPasswords` the same way, down to a sequence of functions: `NtQuerySystemInformation` to find the LSASS process, `OpenProcess` to get a handle to it, and `ReadProcessMemory` to read the credentials.
+Jared Atkinson and the SpecterOps detection team describe a tool as an abstraction over the attacker's capability. Their ["On Detection" series](https://specterops.io/blog/2022/07/19/on-detection-tactical-to-functional/) follows Mimikatz's `sekurlsa::logonPasswords` down to a sequence of functions: `NtQuerySystemInformation` to find the LSASS process, `OpenProcess` to get a handle to it, and `ReadProcessMemory` to read the credentials.
 
 That chain is the useful part for a detection engineer. The command line describes the top layer, which the attacker controls completely. `OpenProcess` sits several layers lower and is shared by every tool that reads LSASS through the documented route, and it is the call that produces Sysmon's process access event. Drawing a map like this for a technique, from tools down to the functions they share, is the most reliable way to find an observable that sits high on the pyramid.
+
+> [!FIELD] SpecterOps, 2020
+> The [Capability Abstraction](https://specterops.io/blog/2020/02/06/capability-abstraction/) post mapped Kerberoasting from Invoke-Kerberoast and Rubeus down through managed code, Windows API calls and the network protocol. The two tools look nothing alike on a command line but meet at the same lower layers, and a detection written there covers both and the next tool too.
 
 ## Rights, not numbers
 
@@ -115,6 +123,9 @@ level: high
 
 The process asking for full access (`0x1fffff`) and the one asking for `0x1418` both read memory, and neither is in the list. The inventory and backup agents ask only for query rights, which cannot read memory, and they should stay quiet.
 
+> [!FIELD] Microsoft Defender research, 2019
+> Microsoft described [modelling memory reads from lsass.exe](https://www.microsoft.com/en-us/security/blog/2019/05/09/detecting-credential-theft-through-memory-access-modelling-with-microsoft-defender-atp/) by their number and size, which it found highly predictable for credential theft. The approach catches many dumping tools without a signature for any of them. The bit test in the next section follows the same idea on a smaller scale, describing what every dumper must do rather than what one tool looks like.
+
 ### Matching the bit
 
 `GrantedAccess` is a bit mask written as a hex string. `0x1010` is `0x1000` (`PROCESS_QUERY_LIMITED_INFORMATION`) plus `0x0010` (`PROCESS_VM_READ`). The memory-read bit is the lowest bit of the second-to-last hex digit, so it is set whenever that digit is odd: `1`, `3`, `5`, `7`, `9`, `b`, `d` or `f`. Sigma has no bitwise operator, but a regular expression can test that one digit.
@@ -144,13 +155,20 @@ level: medium
 ]
 ```
 
-All six events now behave as expected. The rule asks the question the technique depends on, which is whether the process was allowed to read LSASS memory, instead of whether it used one tool's favourite numbers. Compare the Splunk and ES|QL tabs: both backends support regular expressions on this field, and the ES|QL backend rewrote the case-insensitive flag into explicit character classes. If one of your SIEMs cannot run regular expressions, SigmaHQ's rule for suspicious LSASS access flags expresses the same idea as a list of `GrantedAccess|endswith` values such as `10`, `30` and `50`, which is longer but converts everywhere.
+All six events now behave as expected. The rule asks the question the technique depends on, which is whether the process was allowed to read LSASS memory, instead of whether it used one tool's favourite numbers.
+
+Compare the Splunk and ES|QL tabs. Both backends support regular expressions on this field, and the ES|QL backend rewrote the case-insensitive flag into explicit character classes.
+
+> [!TIP] No regular expressions in your SIEM
+> SigmaHQ's rule for [suspicious LSASS access flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_susp_access_flag.yml) expresses the same idea as a list of `GrantedAccess|endswith` values such as `10`, `30` and `50`. It is longer but converts on every backend.
 
 ## Precision and robustness
 
-The new rule is harder to evade and also much noisier, and it is worth being honest about why. CTID's own field testing found that most benign access to LSASS uses the full-access mask `0x1fffff`, while `0x1010` and `0x1410` are rare. That is exactly why their improved analytic keeps those two masks and accepts that it will miss other implementations. A rule that includes full access will fire on every security product, backup agent and installer that opens LSASS, and in a large estate that can be hundreds of events a day before tuning.
+The new rule is harder to evade and also much noisier. CTID's own field testing found that most benign access to LSASS uses the full-access mask `0x1fffff`, while `0x1010` and `0x1410` are rare. That is exactly why their improved analytic keeps those two masks and accepts that it will miss other implementations. A rule that includes full access will fire on every security product, backup agent and installer that opens LSASS, and in a large estate that can be hundreds of events a day before tuning.
 
-CTID defines a robust detection as one that is accurate and resists evasion over time, and accuracy includes precision. A rule that nobody can triage does not meet that definition, however hard it is to evade. The practical answer is to run both rules. Keep the exact-mask rule as a `high` alert, because it is precise enough to page someone. Run the bit-mask rule as a `medium` or hunting rule, review its results by `SourceImage` for a few weeks, and move each legitimate product into a [filter file](/docs/pipelines/filters) as you confirm it. Once the filters are in place, the bit-mask rule can take over as the alert.
+CTID defines a robust detection as one that is accurate and resists evasion over time, and accuracy includes precision. A rule that nobody can triage does not meet that definition, however hard it is to evade.
+
+The practical answer is to run both rules. Keep the exact-mask rule as a `high` alert, because it is precise enough to page someone. Run the bit-mask rule as a `medium` or hunting rule, review its results by `SourceImage` for a few weeks, and move each legitimate product into a [filter file](/docs/pipelines/filters) as you confirm it. Once the filters are in place, the bit-mask rule can take over as the alert.
 
 Filters affect the score as well. CTID scores a filter on its own, by how hard it would be for the attacker to match it. A filter on a full program path is Level 1, because an administrator can write a file anywhere, while a filter on the account that runs the process (`SourceUser`) is Level 3. CTID chose to exclude `NT AUTHORITY\SYSTEM` in its improved LSASS analytic and accepted the gap that creates. Write down which choice you made and why, because the next engineer will need to know.
 
@@ -182,7 +200,10 @@ If you hold rules in a repository, consider recording the result as a custom fie
 
 ## Documenting the strategy
 
-A rule that scores well can still fail in production if the analyst who receives the alert does not know what it means or what it misses. Palantir's incident response team published the Alerting and Detection Strategy (ADS) framework for this reason. It requires nine sections for every alert before it goes to production: goal, categorization, strategy abstract, technical context, blind spots and assumptions, false positives, validation, priority and response.
+A rule that scores well can still fail in production if the analyst who receives the alert does not know what it means or what it misses. Palantir's incident response team published the [Alerting and Detection Strategy (ADS) framework](https://github.com/palantir/alerting-detection-strategy-framework) for this reason. It requires nine sections for every alert before it goes to production: goal, categorization, strategy abstract, technical context, blind spots and assumptions, false positives, validation, priority and response.
+
+> [!FIELD] Palantir, 2017
+> Palantir's [ADS repository](https://github.com/palantir/alerting-detection-strategy-framework) explains why the framework exists. Alerts had reached production without documentation or peer review, and some gained a reputation for low quality that led to alert fatigue and apathy among responders.
 
 Most of those sections already have a home in a Sigma rule. The table shows where each one fits, and the rule after it shows them filled in for the LSASS detection.
 
@@ -194,7 +215,7 @@ Most of those sections already have a home in a Sigma rule. The table shows wher
 | Technical context | `description`, `references` | What the fields mean and links to the research |
 | Blind spots and assumptions | `description`, or a custom field | What the rule misses and what it depends on, including its robustness score |
 | False positives | `falsepositives` | Each known benign source, named |
-| Validation | Test events, `references` | How to trigger a true positive, such as an Atomic Red Team test |
+| Validation | Test events, `references` | How to trigger a true positive, such as an [Atomic Red Team test](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.001/T1003.001.md) |
 | Priority | `level` | How urgent an alert is |
 | Response | A custom field or a link in `references` | The runbook for the analyst |
 
@@ -246,6 +267,8 @@ The description reads like a short ADS, and the analyst sees it next to the aler
 - [Summiting the Pyramid: LSASS memory analytic](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/analytics/lsass_memory/)
 - [SpecterOps: Capability Abstraction](https://specterops.io/blog/2020/02/06/capability-abstraction/)
 - [SpecterOps: On Detection, Tactical to Functional](https://specterops.io/blog/2022/07/19/on-detection-tactical-to-functional/)
+- [Microsoft: Detecting credential theft through memory access modelling (2019)](https://www.microsoft.com/en-us/security/blog/2019/05/09/detecting-credential-theft-through-memory-access-modelling-with-microsoft-defender-atp/)
+- [Atomic Red Team: T1003.001](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.001/T1003.001.md)
 - [Palantir: Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework)
 - [MITRE CAR-2019-04-004: Credential Dumping via Mimikatz](https://car.mitre.org/analytics/CAR-2019-04-004)
 - [SigmaHQ: ProcDump LSASS dump rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_sysinternals_procdump_lsass.yml)

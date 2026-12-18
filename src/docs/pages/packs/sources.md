@@ -7,7 +7,9 @@ badges: ["Hayabusa", "Chainsaw", "community", "vetting"]
 
 SigmaHQ is the largest public collection of Sigma rules, but it is not the only one. Forensic tools ship their own curated copies, threat intelligence teams attach rules to their reports, consultancies publish rule sets from their investigations, and vendors keep detection repositories in formats of their own. Sooner or later someone on your team will paste in a rule from a blog post after a big disclosure, usually under time pressure.
 
-These rules vary widely in quality. A SigmaHQ rule has been through schema checks, review by maintainers, and automated tests against baseline Windows logs. A rule from a blog post may never have been run against a single event. This page describes the main sources and how they differ, then gives a checklist for vetting any third-party rule, and finishes with a rule that looks correct and matches nothing.
+These rules vary widely in quality. A SigmaHQ rule has been through schema checks, review by maintainers, and automated tests against baseline Windows logs. A rule from a blog post may never have been run against a single event.
+
+This page describes the main sources and gives a checklist for vetting any third-party rule. It finishes with a rule that looks correct and matches nothing.
 
 ## Where rules come from
 
@@ -25,7 +27,7 @@ The table summarises the sources most teams meet. "Format" matters as much as qu
 
 ## Curated copies
 
-Hayabusa's repository is a useful example of what happens when a tool adapts SigmaHQ rules for its own needs. According to its README, it keeps only rules that most Sigma tools can parse, replaces the abstract `logsource` with the concrete event log channel and event ID, and adds converted copies of `process_creation` and `registry` rules so they work on built-in Windows logs as well as Sysmon. Here is the start of one of its converted rules:
+Hayabusa's repository is a useful example of what happens when a tool adapts SigmaHQ rules for its own needs. According to its [README](https://github.com/Yamato-Security/hayabusa-rules), it keeps only rules that most Sigma tools can parse and replaces the abstract `logsource` with the concrete event log channel and event ID. It also adds converted copies of `process_creation` and `registry` rules so they work on built-in Windows logs as well as Sysmon. Here is the start of one of its converted rules:
 
 ```yaml [sigma/builtin/network_connection/net_connection_win_remote_access_tools_anydesk_incoming_connection.yml]
 title: Remote Access Tool - AnyDesk Incoming Connection
@@ -54,11 +56,17 @@ Hayabusa follows the forking convention correctly: the converted rule has its ow
 
 Use these curated copies with the tool they were made for. If you want the same detection in your SIEM, take the SigmaHQ original that `related` points to and convert it with your own pipeline. That keeps the upstream `id`, so your filters, your deprecation checks and the next SigmaHQ release all line up.
 
+> [!WARNING] Filters do not follow a copy
+> A [Sigma filter](/docs/pipelines/filters) names rules by `id`. If you load a Hayabusa copy next to, or instead of, the SigmaHQ original, the filters you wrote for the original do not apply to the copy, and the exclusions you tuned come back as alerts.
+
 ## Rules in threat reports
 
 Rules published alongside a threat report have a different purpose from rules in a curated repository. They are written to find one campaign, often within days of its discovery, and their value is speed rather than polish. Many describe indicators, such as a specific file name, a mutex or a hard-coded path, which the attacker can change in their next build.
 
-Treat them as emerging-threat rules: run them retrospectively against the last 30 to 90 days of data first, because that is when they are most useful, and expect to retire them within months. If a report's rule describes behaviour rather than indicators, it is worth the extra work of generalising it into a rule for `rules/local/` with a reference back to the report.
+Treat them as emerging-threat rules. Run them retrospectively against the last 30 to 90 days of data first, because that is when they are most useful, and expect to retire them within months. If a report's rule describes behaviour rather than indicators, it is worth the extra work of generalising it into a rule for `rules/local/` with a reference back to the report.
+
+> [!FIELD] The DFIR Report, 2021
+> SigmaHQ's Office child process rule cites The DFIR Report's [2021 Sodinokibi (REvil) intrusion](https://thedfirreport.com/2021/03/29/sodinokibi-aka-revil-ransomware/) among its references, which is how report findings should end up: folded into a maintained rule. The DFIR Report's own [rule repository](https://github.com/The-DFIR-Report/Sigma-Rules) now says its public rules go straight to SigmaHQ, so search there for the report's name before you copy a rule out of a write-up.
 
 ## Vetting a third-party rule
 
@@ -66,17 +74,17 @@ Every external rule should pass the same checks before it reaches production, wh
 
 1. **It parses and validates.** Run `sigma check --fail-on-issues` on it. Rules that use the old aggregation syntax (`condition: selection | count() by Computer > 20` with a `timeframe`) are rejected by pySigma, which explains that the pipe syntax has been replaced by [correlation rules](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md). Rewrite them as correlations instead of deleting the aggregation.
 2. **It is valid YAML in the way you think.** YAML allows the same key twice in a mapping, and the parser silently keeps only the last one. A selection with two `CommandLine|contains:` keys loses its first list, converts without errors, and passes `sigma check`. SigmaHQ runs [yamllint](https://yamllint.readthedocs.io/) on its repository, and its default `key-duplicates` rule catches this.
-3. **Its log source exists in your data.** Check `product`, `category` and `service` against what your SIEM actually receives. A rule for `category: pipe_created` needs Sysmon event 17 or 18, and many Sysmon configurations do not log it.
+3. **Its log source exists in your data.** Check `product`, `category` and `service` against what your SIEM receives. A rule for `category: pipe_created` needs Sysmon event 17 or 18, and many Sysmon configurations do not log it.
 4. **Its field names follow the taxonomy.** Sigma rules for `process_creation` use Sysmon-style names (`Image`, `ParentImage`, `CommandLine`), and your pipeline maps those. A rule that uses `NewProcessName` from Windows event 4688 under `category: process_creation` bypasses that mapping and matches nothing in most SIEMs.
 5. **Its values use the right modifiers.** A field without a modifier is an exact, whole-value match. `ParentImage: 'winword.exe'` never matches a full path. The example below shows this bug.
-6. **Its level is honest.** Compare the `level` with what a match would actually mean in your environment. A rule that fires on every `whoami` is not `high`, however it is labelled.
+6. **Its level is honest.** Compare the `level` with what a match would mean in your environment. A rule that fires on every `whoami` is not `high`, however it is labelled.
 7. **Its false positives are written down.** `Unknown` is an acceptable answer from an author, but it means the testing is yours to do.
 8. **It has a licence and a reference.** Without a licence you may not be allowed to redistribute it, and without a reference you cannot check the behaviour it was written for.
 9. **It matches test events.** Build at least one event the rule must match and one it must ignore, from your own data where possible, and keep them with the rule.
 
 ## A rule that matches nothing
 
-The rule below is the kind of thing that circulates after a phishing campaign: Office applications starting a script host or a LOLBin, rated `high`. The idea is sound, and SigmaHQ has a much larger rule for the same behaviour ("Suspicious Microsoft Office Child Process"). This version has a bug that only shows up against real events.
+The rule below is the kind of thing that circulates after a phishing campaign: Office applications starting a script host or a LOLBin, rated `high`. The idea is sound, and SigmaHQ has a much larger rule for the same behaviour ([Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml)). This version has a bug that only shows up against real events.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-15"
 title: Office application spawns script host
@@ -148,7 +156,12 @@ level: high
 
 The leading backslash matters as much as the modifier. Without it, `|endswith: 'excel.exe'` would also match a parent called `notexcel.exe`. With both fixes in place, all four events behave as expected.
 
-This rule is still not ready for production. It is a narrower and older version of a rule SigmaHQ already maintains, and adopting the SigmaHQ rule instead means someone else keeps it current. That is the last check on the list, and often the most useful one: before adopting a third-party rule, search SigmaHQ for the same behaviour. If a maintained rule exists, use it and keep the third-party rule's extra ideas as a fork with `related: type: derived`, as described on the [managing detections page](/docs/packs/managing).
+> [!FIELD] Follina, 2022
+> In May 2022 the Follina exploit (CVE-2022-30190) made Word start `msdt.exe` through the `ms-msdt:` URL scheme, with no macro involved, as [Sophos X-Ops](https://www.sophos.com/en-us/blog/follina-word-doc-taps-previously-unknown-microsoft-office-vulnerability) and others showed. SigmaHQ's Office child process rule lists `msdt.exe` among its children and cites the [DoublePulsar write-up](https://doublepulsar.com/follina-a-microsoft-office-code-execution-vulnerability-1a47fce5629e). A three-entry list like the one above would have missed it.
+
+This rule is still not ready for production. It is a narrower and older version of a rule SigmaHQ already maintains, and adopting the SigmaHQ rule instead means someone else keeps it current.
+
+That is the last check on the list, and often the most useful one: before adopting a third-party rule, search SigmaHQ for the same behaviour. If a maintained rule exists, use it and keep the third-party rule's extra ideas as a fork with `related: type: derived`, as described on the [managing detections page](/docs/packs/managing).
 
 ## References
 
@@ -162,4 +175,7 @@ This rule is still not ready for production. It is a narrower and older version 
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [SigmaHQ yamllint configuration](https://github.com/SigmaHQ/sigma/blob/master/.yamllint)
 - [yamllint: key-duplicates](https://yamllint.readthedocs.io/en/stable/rules.html#module-yamllint.rules.key_duplicates)
+- [The DFIR Report: Sodinokibi (aka REvil) ransomware (2021)](https://thedfirreport.com/2021/03/29/sodinokibi-aka-revil-ransomware/)
+- [Sophos: Follina Word doc taps previously unknown Microsoft Office vulnerability (2022)](https://www.sophos.com/en-us/blog/follina-word-doc-taps-previously-unknown-microsoft-office-vulnerability)
+- [DoublePulsar: Follina, a Microsoft Office code execution vulnerability](https://doublepulsar.com/follina-a-microsoft-office-code-execution-vulnerability-1a47fce5629e)
 - [SigmaHQ: Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml)

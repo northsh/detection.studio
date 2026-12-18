@@ -29,8 +29,9 @@ export interface NavGroup {
 
 export const NAV: NavGroup[] = [
   { title: "Start here", icon: "start", pages: ["", "first-rule", "testing"] },
+  { title: "Why Sigma", icon: "why", accent: "#c026d3", pages: ["why", "why/ai"] },
   { title: "Method", icon: "target", accent: "#d97706", pages: ["method", "method/robustness"] },
-  { title: "Rule packs", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "packs/sources"] },
+  { title: "Rule packs", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "packs/sources", "packs/community"] },
   {
     title: "Digging deeper",
     icon: "hunt",
@@ -40,11 +41,11 @@ export const NAV: NavGroup[] = [
   { title: "Sources", icon: "onboard", accent: "#14b8a6", pages: ["sources", "sources/aws"] },
   { title: "Beyond the SIEM", icon: "edge", accent: "#f38020", pages: ["edge/cloudflare"] },
   { title: "Pipelines", icon: "pipeline", accent: "#8b5cf6", pages: ["pipelines", "pipelines/filters", "pipelines/scope"] },
-  { title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/windows", "splunk/late-events"], brand: true, accent: "#65a637" },
-  { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/agent"], brand: true, accent: "#00a9a0" },
+  { title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/windows", "splunk/late-events", "splunk/tuning"], brand: true, accent: "#65a637" },
+  { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/agent", "elastic/tuning", "elastic/elastalert"], brand: true, accent: "#00a9a0" },
   { title: "Grafana Loki", icon: "loki", pages: ["loki"], brand: true, accent: "#f46800" },
   { title: "SQLite", icon: "sqlite", pages: ["sqlite"], brand: true, accent: "#0f80cc" },
-  { title: "Microsoft Defender", icon: "defender", pages: ["defender"], brand: true, accent: "#0078d4" },
+  { title: "Microsoft", icon: "defender", pages: ["defender", "defender/hunting", "sentinel", "sentinel/tuning"], brand: true, accent: "#0078d4" },
 ];
 
 const components = import.meta.glob<Component>("./pages/**/*.md", { import: "default" });

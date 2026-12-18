@@ -5,9 +5,11 @@ description: Pick a SigmaHQ release package, pull it in, and tune it without edi
 badges: ["SigmaHQ", "releases", "filters"]
 ---
 
-The SigmaHQ repository holds more than 3,000 detection rules, and most teams meet Sigma by downloading all of them at once. That is the fastest way to bury an alert queue. The rules were written by hundreds of people for many different environments, and a rule that is quiet in one network can fire hundreds of times a day in the next because of one management tool.
+The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 detection rules, and most teams meet Sigma by downloading all of them at once. That is the fastest way to bury an alert queue. The rules were written by hundreds of people for many different environments, and a rule that is quiet in one network can fire hundreds of times a day in the next because of one management tool.
 
-The way out is to start with a small, trusted subset, deploy it, tune it, and then widen it one step at a time. SigmaHQ helps with this by publishing pre-built packages that cut the repository by rule status and level. This page explains what is in the repository, which package to start with and why, how to bring the rules into your own repository at a pinned version, and how to silence a noisy upstream rule without touching the upstream file.
+The way out is to start with a small, trusted subset, deploy it, tune it, and then widen it one step at a time. SigmaHQ helps with this by publishing pre-built packages that cut the repository by rule status and level.
+
+This page explains which package to start with and why, and how to bring the rules in at a pinned version. It ends with silencing a noisy upstream rule without touching the upstream file.
 
 ## What SigmaHQ ships
 
@@ -40,11 +42,17 @@ Each SigmaHQ release is tagged with its date in the form `rYYYY-MM-DD`, and rece
 
 Three things are missing from every package, and the omissions are deliberate. No package contains `low` or `informational` rules, no package contains the threat hunting, placeholder or compliance folders, and despite its name the "All rules" package is not every rule. The [package notes](https://github.com/SigmaHQ/sigma/blob/master/Releases.md) say SigmaHQ does not recommend alerting on anything outside these packages.
 
+> [!NOTE] `test`, not `testing`
+> The package notes describe Core as status "testing", but the status value in rules and in the packaging script is `test`. Use `test` in your own tooling.
+
 ## Choosing a starting pack
 
 Start with Core and nothing else, even if your team feels ready for more. Core rules have been in the repository long enough to reach `test` or `stable`, and they are rated `high` or `critical`, which means their authors expect a match to be worth an analyst's time. A Core deployment that produces a manageable queue tells you that your log sources, field mappings and pipelines work. A Core+ deployment that produces 400 alerts on day one tells you nothing, because you cannot separate mapping problems from genuinely noisy rules.
 
-Before you deploy even Core, drop the rules for log sources you do not collect. A rule for `product: windows, category: registry_set` converts without complaint into a query against an index that has no registry events, and it then sits in your SIEM looking like coverage while matching nothing. Group the rules by `logsource`, compare the list with what your SIEM actually receives, and keep only the matches.
+Before you deploy even Core, drop the rules for log sources you do not collect. A rule for `product: windows, category: registry_set` converts without complaint into a query against an index that has no registry events. It then sits in your SIEM looking like coverage while matching nothing. Group the rules by `logsource`, compare the list with what your SIEM receives, and keep only the matches.
+
+> [!FIELD] CISA and FBI, 2023
+> In the Storm-0558 intrusion, a US agency spotted the attacker through Exchange Online `MailItemsAccessed` audit events, which at the time needed a premium licence. The joint [advisory AA23-193A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a) said the agencies knew of no other logs that would have caught the activity. A rule pack cannot help with a log you do not have, so check what your licences and audit settings produce.
 
 Widen in this order, and give each step a few weeks of tuning before the next:
 
@@ -53,8 +61,8 @@ Widen in this order, and give each step a few weeks of tuning before the next:
 3. **Core+, one rule at a time.** The `medium` rules are where tuning work lives. Review each one against a few weeks of your own data before you enable it, rather than importing the whole package.
 4. **Core++ in shadow mode only.** Run `experimental` rules where their matches are recorded but nobody is paged, and promote individual rules once you have measured them. The [managing detections page](/docs/packs/managing) shows how.
 
-> [!NOTE] `test`, not `testing`
-> The package notes describe Core as status "testing", but the status value in rules and in the packaging script is `test`. Use `test` in your own tooling.
+> [!FIELD] SigmaHQ, 2021
+> SigmaHQ's generic [Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) is dated 10 December 2021, within days of the disclosure, and was last modified in February 2022. Its keyword list covers obfuscated lookups such as `${${lower:j}ndi:`, which attackers used to get past the first naive filters. Emerging threat rules are worth the most in exactly that window, which is why they come second in this list.
 
 ## Building your own package
 
@@ -70,7 +78,7 @@ python3 tests/sigma-package-release.py \
 
 The rule types are `generic` (also `core` or `rules`), `et` (`emerging-threats`) and `th` (`threat-hunting`). The example in the package notes uses `--min-status testing` and `--types`, which the script rejects, so copy the flags above instead.
 
-You can also enforce the same gate at conversion time, which is useful when the rules come from several places. A pySigma processing pipeline can refuse any rule below a given status or level with a `rule_failure` transformation and a `rule_attribute` condition. Run `sigma convert` with `-s` (`--skip-unsupported`) and the refused rules are listed as ignored instead of stopping the run.
+You can also enforce the same gate at conversion time, which is useful when the rules come from several places. A [pySigma processing pipeline](/docs/pipelines) can refuse any rule below a given status or level with a `rule_failure` transformation and a `rule_attribute` condition. Run `sigma convert` with `-s` (`--skip-unsupported`) and the refused rules are listed as ignored instead of stopping the run.
 
 ```yaml [pipelines/production-gate.yml]
 name: Production gate
@@ -136,6 +144,9 @@ Run the new release against your stored test events, and against a week of real 
 ## Tuning without editing upstream
 
 Once the rules are in, the first instinct is to open a noisy rule and add an exclusion to it. Resist it. The moment you edit an upstream file, every future release has to be merged by hand into your copy, and most teams eventually stop upgrading. Keep upstream rules byte-for-byte identical to the release, and put your environment's exceptions in [Sigma filters](/docs/pipelines/filters), which name the rules they apply to by `id`.
+
+> [!FIELD] CISA, NSA, FBI and partners, 2024
+> The joint guidance on [living off the land techniques](https://www.cisa.gov/resources-tools/resources/identifying-and-mitigating-living-land-techniques), written after the Volt Typhoon intrusions, found that many organisations lack baselines of normal administrative activity. Without one, a rule on an admin tool such as PsExec cannot tell your patching job from an attacker, and each filter you write is a piece of that baseline.
 
 The rule below is SigmaHQ's own PsExec rule (`730fc21b-eaff-474b-ad23-90fd265d4988`), with its references and regression test path trimmed for space. It is a `medium` rule, so it ships in Core+ but not in Core, and its listed false positive is "Administrative scripts". In this environment, a patch orchestration tool runs PsExec every night from two patching servers as the service account `svc_patch`. The filter was written when there was only one patching server, `PATCH01`, and `PATCH02` was added last month.
 
@@ -265,3 +276,6 @@ A host list in a filter goes stale, and that is the trade-off for keeping it rea
 - [Sigma filters specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-filters-specification.md)
 - [pySigma processing conditions](https://github.com/SigmaHQ/pySigma/blob/main/sigma/processing/conditions/rule.py)
 - [SigmaHQ: Psexec Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_sysinternals_psexec_execution.yml)
+- [SigmaHQ: Log4j RCE CVE-2021-44228 Generic](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml)
+- [CISA AA23-193A: Enhanced monitoring to detect APT activity targeting Outlook Online](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a)
+- [CISA and partners: Identifying and mitigating living off the land techniques (2024)](https://www.cisa.gov/resources-tools/resources/identifying-and-mitigating-living-land-techniques)
