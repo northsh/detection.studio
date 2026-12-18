@@ -131,12 +131,9 @@ Keep this list current. Remove items only when they are shipped.
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
 0d. **Sweep the docs and components for the banned prose patterns** (2026-12-18). CI now checks the word-level patterns everywhere, components included. Still manual: matched sets of three, the vague "you", abstraction instead of detail, and the 73 `Docs.AIPhrasing` and 27 `Docs.BoldLeadIns` warnings.
 0f. **"Do better overall" pass (2026-12-18):**
-   - Natural, human, less stunted language on every page.
-   - 20 to 30 more Digging deeper techniques, defensive and offensive.
-   - SIEM guides with their own flow, more backends, opinionated (SQLite: start with the table name, then real hunts over a dummy dataset).
-   - Methodology: use the Sigma taxonomy and the ATT&CK matrix for custom log sources, logging capture and TTP coverage.
-   - Integrate the docs with the Studio much more.
-   - Keep it in a review loop with independent reviewer agents and take their feedback.
+   - Shipped: prose rewrite of every page, 25 new technique pages, reworked SIEM guides plus CrowdStrike, Google SecOps, SentinelOne and data lake guides, SQLite and Loki as hunting guides, `method/coverage`, and Studio integration (example picker, `/?example=` links, events and source page carried into the Studio).
+   - Still open: the review loop. Round 1 reviewers (core path, technique pages, SIEM guides and Studio) report ranked fixes; fixers apply them; then a second round.
+   - Run `node scripts/docs-check.cjs` on the four new SIEM guides (their live blocks were checked with sigma-cli only), and check that a page pipeline's `vars:` reaches the built-in Athena pipeline.
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`
@@ -151,6 +148,8 @@ Keep this list current. Remove items only when they are shipped.
    - From the ten technique pages added 2026-12-18 (written from SigmaHQ rules; these rest on memory): the 4662 `%%7688`/`%%7684` access codes (dcsync), the PDQ runner path (remote-services), Cobalt Strike's `\\127.0.0.1\ADMIN$\` service path (only a SigmaHQ rule comment), the SysWOW64 WmiPrvSE parent (wmi-execution), the Set-MpPreference aliases (SigmaHQ only), Sysmon logging `REG_EXPAND_SZ` unexpanded (run-keys), event 104's `Channel` field and auditpol writing 4719 (log-tampering).
    - Silent hosts and time tampering (2026-12-18): the four hand-written silence queries and the three lag queries were never run; Windows Firewall `Direction` 2 as outbound; the SCCM path `C:\Windows\CCM\CcmExec.exe`; 4616's `PreviousTime`/`NewTime`; whether the rollback's own 4616 carries the false time; `net time /set` syntax; Sentinel `SecurityEvent.TimeGenerated` as host time. SigmaHQ now tags firewall tampering with newer ATT&CK IDs (T1686.003, T1685); the pages keep T1562.004/.006 and T1070.006.
    - Kusto gaps found: `microsoft_xdr` has no table for System 7045, the Defender log, Security events or `dns_query`, and turns `\CurrentVersion\Run\` into `RegistryKey endswith "...Run*"`, which matches nothing (add to the upstream report).
+   - New SIEM guides (2026-12-18), resting on memory: UDM search operator precedence (decides whether the SecOps windash chain is a bug), PowerQuery `(?i)` support, S1QL backslash escaping, OCSF field names in Security Lake, SentinelOne's move to its data lake.
+   - New technique pages (2026-12-18), resting on memory: `TargetOutboundUserName` (pass-the-hash), CloudTrail and Entra `modifiedProperties` field shapes, Okta push semantics (mfa-fatigue), ASR rule names, `\mojo.` pipe names, the OneDrive task name, BITS event fields, the CurVer UAC variant, Debian crontab temp files, the node_exporter command, Tetragon keys and `lokitool` (Loki), and "since ATT&CK v18" (coverage).
 4. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
 5. **Pending follow-ups:**
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`, `group` for one system, `branches` for fan-out) for path diagrams on other pages, such as CI and deploying.
@@ -160,7 +159,9 @@ Keep this list current. Remove items only when they are shipped.
      - `RunMRU*` with a trailing backslash;
      - `sentinel_asim` `OriginalFileName` and "Dvc fields";
      - `Initiated` mapped to `NetworkDirection =~ "true"`;
-     - azure_monitor sending Sysmon events to `SecurityEvent`.
+     - azure_monitor sending Sysmon events to `SecurityEvent`;
+     - `microsoft_xdr` keeping `\Debugger` in `RegistryKey` and rejecting `CurrentDirectory`; Kusto refusing `fieldref`.
+   - Report upstream: Loki 0.17.0 `-f ruler` and `grafana_alerting` write correlation rules as Python dict text. Splunk raises "ORing FieldRef matching is not yet supported".
    - Build the explorable ideas the writers suggested, where they fit:
      - a GrantedAccess bit explorer;
      - a schedule and look-back gap timeline;
