@@ -1,0 +1,149 @@
+---
+icon: hunt
+title: C2 named pipes
+description: Catch the named pipes that command and control frameworks create, including the renamed ones an operator's profile hides behind browser pipe names.
+badges: ["Sysmon 17", "Sysmon 18", "T1559", "filters"]
+attack: ["T1559", "T1071", "T1021.002"]
+---
+
+> [!TIP] Do this
+> 1. Collect Sysmon events 17 and 18 for every pipe, then alert on the default Cobalt Strike pipe names at critical severity.
+> 2. Alert on Chromium-style `\mojo.` pipes created by anything other than a browser or Electron app, and on Windows service pipe names with a hex suffix.
+> 3. Exclude Electron apps by their full install path under `Program Files` in a [filter file](/docs/pipelines/filters).
+
+## Pipes in post-exploitation
+
+Most command and control (C2) frameworks talk over named pipes in two places. An SMB beacon on a host with no internet access relays its traffic through a pipe to a beacon that has it, and the "fork and run" jobs such as `mimikatz` or `screenshot` start a sacrificial process that sends its output back to the beacon through a pipe. Cobalt Strike ships with fixed names for both, and those names are in every public Sysmon configuration and SigmaHQ's [CobaltStrike Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike.yml) rule.
+
+| Use | Default name | Created by |
+| --- | --- | --- |
+| Default artifact (stager) | `\MSSE-1234-server` | The beacon process |
+| SMB beacon listener | `\msagent_4f` | The beacon process |
+| Fork-and-run job output | `\postex_a1b2` | The sacrificial process, often `rundll32.exe` |
+| Older versions' job status | `\status_4f` | The beacon process |
+
+Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Neither is in the default Windows audit policy, and the SwiftOnSecurity configuration only logs a list of known-bad names, so check your Sysmon config before you trust any rule on this page. I would log every pipe event and filter at the SIEM, because the renamed pipes below only show up if you collect the ones you did not expect.
+
+## The broken rule
+
+This rule matches the defaults, which is what most deployments stop at.
+
+```sigma live targets="splunk,esql@ecs_windows" focus="6-14"
+title: Cobalt Strike named pipe
+logsource:
+  product: windows
+  category: pipe_created
+detection:
+  selection_msse:
+    PipeName|contains|all:
+      - '\MSSE-'
+      - '-server'
+  selection_prefix:
+    PipeName|startswith:
+      - '\msagent_'
+      - '\postex_'
+      - '\status_'
+  condition: 1 of selection_*
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "A default SMB beacon opens its listener pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\msagent_4f", "Image": "C:\\Windows\\System32\\rundll32.exe"},
+  {"_expect": true, "_note": "A fork-and-run job returns output through the default post-exploitation pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\postex_8a2c", "Image": "C:\\Windows\\System32\\rundll32.exe"},
+  {"_expect": true, "_note": "A malleable profile renames the SMB pipe to look like Chrome's IPC pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.5688.8052.183894939787088877e1", "Image": "C:\\Windows\\System32\\dllhost.exe"},
+  {"_expect": true, "_note": "A malleable profile names the post-exploitation pipe after the workstation service", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\wkssvc_5d", "Image": "C:\\Windows\\System32\\rundll32.exe"},
+  {"_expect": false, "_note": "Chrome opens one of its own IPC pipes", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.14528.10340.6431977716459718294", "Image": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"},
+  {"_expect": false, "_note": "The print spooler creates its own pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\spoolss", "Image": "C:\\Windows\\System32\\spoolsv.exe"}
+]
+```
+
+The two renamed pipes get through. Every name in this rule comes from a profile setting, `pipename` for the SMB listener and `post-ex.pipename` for jobs, so a red team changes them before their first engagement against you. Before reading on, try to catch the `mojo` pipe without matching Chrome, and the `wkssvc_5d` pipe without matching the real service.
+
+## The fix
+
+A renamed pipe still has to be created by some process, and the operator cannot hide that as easily. Chromium names its IPC pipes `\mojo.<pid>.<tid>.<random>`, so a mojo pipe from `dllhost.exe` or `rundll32.exe` is a beacon wearing a browser's clothes. The real Windows service pipes such as `\wkssvc`, `\ntsvcs` and `\spoolss` have no suffix at all, so the same names with two hex digits on the end are lookalikes, which is the idea behind SigmaHQ's [CobaltStrike Named Pipe Pattern Regex](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_re.yml).
+
+Contoso runs Microsoft Teams and Visual Studio Code, both Electron apps built on Chromium, so both create mojo pipes all day. The filter excludes them by their full path under `Program Files`. Per-user installs in `AppData` stay in scope, because any user can write there, and I would rather push those apps to a machine-wide install than exclude a writable path.
+
+```sigma live targets="splunk,esql@ecs_windows" focus="16-30"
+title: Cobalt Strike named pipe
+id: 8b3d6f21-4c7e-4a9d-b2e5-1f0a9c8d7e64
+logsource:
+  product: windows
+  category: pipe_created
+detection:
+  selection_msse:
+    PipeName|contains|all:
+      - '\MSSE-'
+      - '-server'
+  selection_prefix:
+    PipeName|startswith:
+      - '\msagent_'
+      - '\postex_'
+      - '\status_'
+  selection_lookalike:
+    PipeName|re: '^\\(wkssvc|ntsvcs|scerpc|spoolss|srvsvc|lsarpc|samr|netlogon)_?[0-9a-f]{2,4}$'
+  mojo:
+    PipeName|startswith: '\mojo.'
+  browser:
+    Image|endswith:
+      - '\chrome.exe'
+      - '\msedge.exe'
+      - '\msedgewebview2.exe'
+      - '\brave.exe'
+      - '\opera.exe'
+  condition: 1 of selection_* or (mojo and not browser)
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "A default SMB beacon opens its listener pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\msagent_4f", "Image": "C:\\Windows\\System32\\rundll32.exe"},
+  {"_expect": true, "_note": "A fork-and-run job returns output through the default post-exploitation pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\postex_8a2c", "Image": "C:\\Windows\\System32\\rundll32.exe"},
+  {"_expect": true, "_note": "A malleable profile renames the SMB pipe to look like Chrome's IPC pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.5688.8052.183894939787088877e1", "Image": "C:\\Windows\\System32\\dllhost.exe"},
+  {"_expect": true, "_note": "A malleable profile names the post-exploitation pipe after the workstation service", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\wkssvc_5d", "Image": "C:\\Windows\\System32\\rundll32.exe"},
+  {"_expect": false, "_note": "Chrome opens one of its own IPC pipes", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.14528.10340.6431977716459718294", "Image": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"},
+  {"_expect": false, "_note": "The print spooler creates its own pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\spoolss", "Image": "C:\\Windows\\System32\\spoolsv.exe"},
+  {"_expect": false, "_note": "Visual Studio Code, installed machine-wide, opens a mojo pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.9120.4412.2385507104223711530", "Image": "C:\\Program Files\\Microsoft VS Code\\Code.exe"},
+  {"_expect": true, "_note": "A beacon copied into a user profile and named Code.exe opens a mojo pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.5688.8052.35780273329370473a0", "Image": "C:\\Users\\alice\\AppData\\Local\\Temp\\Code.exe"}
+]
+```
+```yaml filter focus="8-12"
+title: Contoso Electron apps create mojo pipes
+logsource:
+  product: windows
+  category: pipe_created
+filter:
+  rules:
+    - 8b3d6f21-4c7e-4a9d-b2e5-1f0a9c8d7e64 # Cobalt Strike named pipe
+  selection:
+    PipeName|startswith: '\mojo.'
+    Image:
+      - 'C:\Program Files\Microsoft VS Code\Code.exe'
+      - 'C:\Program Files\WindowsApps\MSTeams_8wekyb3d8bbwe\ms-teams.exe'
+  condition: not selection
+```
+
+All eight events pass with the filter applied. The browser list in the rule matches on `endswith` because browsers install to several places, which means a beacon named `chrome.exe` in `Temp` would slip past the mojo check. If that worries you, move the browsers into the filter file with full paths too, at the cost of a longer list to maintain.
+
+## Red team variations
+
+| Variation | Effect | What still catches it |
+| --- | --- | --- |
+| Rename both pipes in the malleable profile | Default-name selections miss | The mojo and lookalike selections, if the new names copy Chrome or a Windows service |
+| Pick a random, unique name such as `\Contoso_SyncSvc` | Every name-based selection misses | A [baseline](/docs/method/baselines) of which `Image` creates which pipe prefix, and a pipe from `rundll32.exe` with no command line |
+| Use a TCP beacon for peer-to-peer | No SMB listener pipe | Network connections between workstations on an unusual port |
+| Run post-exploitation as a beacon object file (BOF) | No fork and run, so no job pipe | The behaviour of the job itself, such as [Kerberoasting](/docs/deeper/kerberoasting) or [DCSync](/docs/deeper/dcsync) |
+
+The second row is where most mature red teams end up, and it is why I treat the name rules as the cheap layer. The durable signal is a process that does not normally create pipes creating one, so after the first week of collecting events 17 and 18, list the pipe-creating images per host group and alert on new ones.
+
+## Severity
+
+The default names stay at critical, because no legitimate software uses them and a hit means an operator with a beacon on the host. The mojo and lookalike selections share that level in our environment after the Electron filter, though if you cannot install apps machine-wide they will need a week of tuning at high first.
+
+## References
+
+- [SigmaHQ: CobaltStrike Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike.yml)
+- [SigmaHQ: CobaltStrike Named Pipe Pattern Regex](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_re.yml)
+- [SigmaHQ: CobaltStrike Named Pipe Patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_susp_pipe_patterns.yml)
+- [Guide to Named Pipes and Hunting for Cobalt Strike Pipes](https://svch0st.medium.com/guide-to-named-pipes-and-hunting-for-cobalt-strike-pipes-dc46b2c5f575)
+- [ATT&CK T1559: Inter-Process Communication](https://attack.mitre.org/techniques/T1559/)

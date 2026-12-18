@@ -1,0 +1,172 @@
+---
+icon: hunt
+title: ISO and LNK delivery
+description: Catch disk images and shortcut files that deliver a payload around Mark of the Web, from the mount to the LOLBin the shortcut starts.
+badges: ["T1553.005", "T1204.002", "filters"]
+attack: ["T1553.005", "T1204.002", "T1566.001"]
+---
+
+> [!TIP] Do this
+> 1. Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](/docs/pipelines/filters).
+> 2. Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
+> 3. Block automatic mounting of ISO and VHD files by file association on machines whose users never need it.
+
+## Images, shortcuts and Mark of the Web
+
+Windows tags a downloaded file with a `Zone.Identifier` alternate data stream, the Mark of the Web, and SmartScreen, Office's macro block and the "are you sure" prompt all read it. Files inside a disk image historically did not inherit the mark when the image was mounted, so an operator who wrapped a DLL and a shortcut in an ISO got past every one of those checks with one double-click from the user. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.
+
+The chain on the endpoint looks the same whatever the loader:
+
+| Step | Evidence | Where to look |
+| --- | --- | --- |
+| The user opens `invoice.iso` from Downloads or an Outlook attachment | `invoice.iso.lnk` written to `%APPDATA%\Microsoft\Windows\Recent\` | Sysmon event 11, `file_event` |
+| Explorer mounts it as the next free drive letter, often `E:` | Event 4663 on `\Device\CdRom0\...` if removable storage auditing is on | Security log |
+| The user clicks `invoice.lnk` inside the image | `rundll32.exe E:\data\x.dll,Start` or `cmd.exe /c start x.bat`, parent `explorer.exe`, working directory `E:\` | Sysmon event 1, `process_creation` |
+
+The last row is where I would alert. The operator does not know which drive letter the image will get, so the shortcut almost always calls its payload with a relative path and relies on Windows starting it in the image's root, which puts the mounted drive in `CurrentDirectory`.
+
+## The broken rule
+
+This version assumes images mount at `D:` or `E:`, which is true on most desktops in a lab.
+
+```sigma live targets="splunk,esql@ecs_windows,sqlite" focus="15-18"
+title: LOLBin started from a mounted image
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+      - '\rundll32.exe'
+      - '\regsvr32.exe'
+      - '\cmd.exe'
+      - '\mshta.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\msiexec.exe'
+  selection_dir:
+    CurrentDirectory|startswith:
+      - 'D:\'
+      - 'E:\'
+  condition: all of selection_*
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "A Bumblebee-style shortcut runs a DLL from the image mounted at E", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\rundll32.exe", "CommandLine": "rundll32.exe data\\x.dll,IternalJob", "CurrentDirectory": "E:\\"},
+  {"_expect": true, "_note": "A laptop with an SD card in drive D mounts the image at F and the shortcut runs a batch file", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "cmd.exe /c start /min x.bat", "CurrentDirectory": "F:\\"},
+  {"_expect": true, "_note": "A shortcut runs a VBScript through wscript from an image mounted at G", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\wscript.exe", "CommandLine": "wscript.exe //B readme.vbs", "CurrentDirectory": "G:\\"},
+  {"_expect": false, "_note": "A user opens a command prompt from the Start menu", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "\"C:\\Windows\\System32\\cmd.exe\"", "CurrentDirectory": "C:\\Users\\alice\\"}
+]
+```
+
+Two of the three images are missed because they mounted at a later letter. Before reading on, try to rewrite `selection_dir` so the rule matches any drive except `C:`, then think about which of your servers will start firing.
+
+## The fix
+
+The fixed rule follows SigmaHQ's [LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml): it names the system drive and excludes it, so any other letter matches. It also excludes an empty or missing `CurrentDirectory`, because some endpoint detection and response (EDR) products do not record the field and a null value would otherwise fire on every LOLBin.
+
+Contoso's application servers keep scheduled batch jobs on a `D:` data drive, which is the false positive SigmaHQ warns about. The filter excludes that one folder, and only on servers, so a workstation with an image mounted at `D:` still alerts.
+
+```sigma live targets="splunk,esql@ecs_windows,sqlite" focus="16-22"
+title: LOLBin started from a mounted image
+id: 6e2b9c41-7d8a-4f35-b1c6-3a9e0f2d5b78
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+      - '\rundll32.exe'
+      - '\regsvr32.exe'
+      - '\cmd.exe'
+      - '\mshta.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\msiexec.exe'
+  filter_main_system_drive:
+    CurrentDirectory|startswith: 'C:\'
+  filter_main_empty:
+    CurrentDirectory: ''
+  filter_main_null:
+    CurrentDirectory: null
+  condition: selection_img and not 1 of filter_main_*
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "A Bumblebee-style shortcut runs a DLL from the image mounted at E", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\rundll32.exe", "CommandLine": "rundll32.exe data\\x.dll,IternalJob", "CurrentDirectory": "E:\\", "Computer": "ws042.contoso.com"},
+  {"_expect": true, "_note": "A laptop with an SD card in drive D mounts the image at F and the shortcut runs a batch file", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "cmd.exe /c start /min x.bat", "CurrentDirectory": "F:\\", "Computer": "lt017.contoso.com"},
+  {"_expect": true, "_note": "A shortcut runs a VBScript through wscript from an image mounted at G", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\wscript.exe", "CommandLine": "wscript.exe //B readme.vbs", "CurrentDirectory": "G:\\", "Computer": "ws042.contoso.com"},
+  {"_expect": false, "_note": "A user opens a command prompt from the Start menu", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "\"C:\\Windows\\System32\\cmd.exe\"", "CurrentDirectory": "C:\\Users\\alice\\", "Computer": "ws042.contoso.com"},
+  {"_expect": false, "_note": "The nightly export job on an application server runs from its data drive", "ParentImage": "C:\\Windows\\System32\\svchost.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "cmd.exe /c export.bat", "CurrentDirectory": "D:\\Jobs\\Export\\", "Computer": "app01.contoso.com"},
+  {"_expect": true, "_note": "An image mounted at D on a workstation runs its payload", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\rundll32.exe", "CommandLine": "rundll32.exe x.dll,Start", "CurrentDirectory": "D:\\", "Computer": "ws042.contoso.com"}
+]
+```
+```yaml filter focus="8-10"
+title: Contoso application server batch jobs
+logsource:
+  product: windows
+  category: process_creation
+filter:
+  rules:
+    - 6e2b9c41-7d8a-4f35-b1c6-3a9e0f2d5b78 # LOLBin started from a mounted image
+  selection:
+    Computer|startswith: 'app'
+    CurrentDirectory|startswith: 'D:\Jobs\'
+  condition: not selection
+```
+
+All six events pass with the filter applied. Keying the exclusion on host names is fragile, so if your SIEM tags assets by role, filter on that tag instead of a name prefix.
+
+The rule has no Defender XDR target because `DeviceProcessEvents` does not record the working directory, and the Kusto backend refuses `CurrentDirectory`. On Defender, the image-open rule below is the closest substitute.
+
+## Red team variations
+
+Once a team knows this rule exists, they change the shortcut so the payload no longer starts in the image. The common moves and what still sees them:
+
+| Variation | Effect on the rule | What still catches it |
+| --- | --- | --- |
+| Set the shortcut's "Start in" to `C:\Windows\System32` and loop over drive letters with `for %d in (D E F G H) do if exist %d:\x.dll ...` | `CurrentDirectory` is on `C:` | The mount itself, below, and `rundll32.exe` loading a DLL from a non-system drive |
+| Pad the shortcut's arguments with hundreds of spaces so the Properties dialog shows only the target | None, the rule does not read arguments | SigmaHQ's [Hidden Powershell in Link File Pattern](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lnk_exec_hidden_cmd.yml) |
+| Ship the payload as a signed EXE inside the image, with no LOLBin at all | No match | Any process whose `Image` starts with a mounted drive letter, which is rare enough to hunt weekly |
+| Use a ZIP or a VHDX instead of an ISO | None for the process rule | The Recent-folder rule, which covers `.vhd.lnk` and `.vhdx.lnk` |
+
+The mount leaves a trace that does not depend on the shortcut at all. When a user opens an image, Explorer writes a shortcut to it into the Recent folder, and that file write is what SigmaHQ's [ISO or Image Mount Indicator in Recent Files](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_iso_file_recent.yml) catches.
+
+```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
+title: Disk image opened by a user
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains: '\Microsoft\Windows\Recent\'
+    TargetFilename|endswith:
+      - '.iso.lnk'
+      - '.img.lnk'
+      - '.vhd.lnk'
+      - '.vhdx.lnk'
+  condition: selection
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "A user opens an ISO attachment saved from Outlook", "Image": "C:\\Windows\\explorer.exe", "TargetFilename": "C:\\Users\\alice\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\invoice_0412.iso.lnk"},
+  {"_expect": true, "_note": "A user opens a VHDX downloaded from a file-sharing link", "Image": "C:\\Windows\\explorer.exe", "TargetFilename": "C:\\Users\\alice\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\scan.vhdx.lnk"},
+  {"_expect": false, "_note": "A user opens a PDF", "Image": "C:\\Windows\\explorer.exe", "TargetFilename": "C:\\Users\\alice\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\report.pdf.lnk"}
+]
+```
+
+## Severity and prevention
+
+I run the mounted-drive rule at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations, and the image-open rule at medium as context for it. The two together tell an analyst which file the user opened and what it ran. Where the business never needs to mount images, remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
+
+## References
+
+- [SigmaHQ: LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml)
+- [SigmaHQ: ISO or Image Mount Indicator in Recent Files](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_iso_file_recent.yml)
+- [SigmaHQ: ISO Image Mounted](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_iso_mount.yml)
+- [SigmaHQ: Hidden Powershell in Link File Pattern](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lnk_exec_hidden_cmd.yml)
+- [ATT&CK T1553.005: Mark-of-the-Web Bypass](https://attack.mitre.org/techniques/T1553/005/)
+- [ATT&CK T1204.002: Malicious File](https://attack.mitre.org/techniques/T1204/002/)

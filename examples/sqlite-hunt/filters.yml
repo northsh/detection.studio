@@ -1,0 +1,13 @@
+title: Configuration Manager compliance scripts
+description: CcmExec runs CompliancePolicy.ps1 with -ExecutionPolicy Bypass on every machine, every day.
+logsource:
+  product: windows
+  category: process_creation
+filter:
+  rules:
+    - 87e3c4e8-a6a8-4ad9-bb4f-46e7ff99a180 # Change PowerShell Policies to an Insecure Level
+    - f4bbd493-b796-416e-bbf2-121235348529 # Non Interactive PowerShell Process Spawned
+  selection:
+    ParentImage: 'C:\Windows\CCM\CcmExec.exe'
+    CommandLine|contains: '\CCM\SystemTemp\'
+  condition: not selection

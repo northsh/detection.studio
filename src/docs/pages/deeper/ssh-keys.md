@@ -1,0 +1,147 @@
+---
+icon: hunt
+title: SSH authorized keys
+description: Catch keys added to authorized_keys, and the sshd_config changes that move the file somewhere you are not watching.
+badges: ["auditd", "file_event", "T1098.004", "filters"]
+attack: ["T1098.004"]
+---
+
+> [!TIP] Do this
+> 1. Watch every `.ssh/` directory you care about with auditd (`-w /root/.ssh/ -p wa -k ssh_keys`) and alert on the key, because auditd records appends that a file-creation sensor may not.
+> 2. Alert on writes to both `authorized_keys` and `authorized_keys2`, and on any change to `sshd_config` or `sshd_config.d/`.
+> 3. Hunt the sshd log for public key fingerprints that log in for the first time.
+
+## Keys as a backdoor
+
+An attacker who has root for a few minutes appends one line to `/root/.ssh/authorized_keys` and can come back through the front door whenever they like, with no implant to find and no beacon to block. The login looks like any other key-based login, and if they also stamp the file's old timestamp back with `touch -r`, a responder who runs `ls -la` sees nothing new. Cloud fleets make this worse, because an attacker with the instance metadata credentials can push a key through the cloud provider's own agent.
+
+The attacker's options are wider than the one file most rules watch. OpenSSH reads `authorized_keys2` as well unless `AuthorizedKeysFile` says otherwise, and anyone with root can point `AuthorizedKeysFile` or `AuthorizedKeysCommand` in `sshd_config` at a path nobody monitors. A good rule covers all three.
+
+## The auditd rule
+
+SigmaHQ has no Linux rule for `authorized_keys`, so the rules here follow the watches in Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules) and Elastic's [SSH Configuration File Activity](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_ssh_configuration_file_activity.toml). Roth's set watches `/root/.ssh` under the key `rootkey` and all of `/etc/ssh/` under `sshd`, so if you deployed it unchanged, match those keys instead. auditd cannot watch a wildcard such as `/home/*/.ssh/`, so the list below names root and each service account that accepts SSH, and configuration management adds a line for each new user.
+
+```bash
+# /etc/audit/rules.d/ssh.rules
+-w /root/.ssh/ -p wa -k ssh_keys
+-w /home/deploy/.ssh/ -p wa -k ssh_keys
+-w /etc/ssh/sshd_config -p wa -k sshd_config
+-w /etc/ssh/sshd_config.d/ -p wa -k sshd_config
+```
+
+auditd puts the key on the `SYSCALL` record, which also carries `exe` and `auid`, the login user who started the session even after `sudo`. Matching the key rather than a `PATH` name means the rule still fires when the attacker writes through a relative path or a temporary file that `sed -i` renames into place.
+
+```sigma live targets="splunk,esql" focus="6-10"
+title: SSH key or sshd configuration written
+id: 2c7e9a14-6f3b-4d58-a1e2-9b0d7c4f6e38
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type: 'SYSCALL'
+    key:
+      - 'ssh_keys'
+      - 'sshd_config'
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker appends a key to root's authorized_keys with echo", "type": "SYSCALL", "key": "ssh_keys", "syscall": "openat", "exe": "/usr/bin/bash", "auid": "1003", "uid": "0", "comm": "bash", "host": "web01.contoso.com"},
+  {"_expect": true, "_note": "An attacker points AuthorizedKeysFile at /var/tmp with sed -i", "type": "SYSCALL", "key": "sshd_config", "syscall": "rename", "exe": "/usr/bin/sed", "auid": "1003", "uid": "0", "comm": "sed", "host": "web01.contoso.com"},
+  {"_expect": false, "_note": "The PATH record that belongs to the first event", "type": "PATH", "name": "/root/.ssh/authorized_keys", "nametype": "NORMAL", "host": "web01.contoso.com"},
+  {"_expect": false, "_note": "Puppet writes the deploy user's managed keys", "type": "SYSCALL", "key": "ssh_keys", "syscall": "rename", "exe": "/opt/puppetlabs/puppet/bin/ruby", "auid": "4294967295", "uid": "0", "comm": "ruby", "host": "web01.contoso.com"},
+  {"_expect": true, "_note": "An attacker runs a copy of ruby from /dev/shm to write the key", "type": "SYSCALL", "key": "ssh_keys", "syscall": "openat", "exe": "/dev/shm/ruby", "auid": "1003", "uid": "0", "comm": "ruby", "host": "web01.contoso.com"}
+]
+```
+```yaml filter focus="8-10"
+title: Puppet manages SSH keys
+logsource:
+  product: linux
+  service: auditd
+filter:
+  rules:
+    - 2c7e9a14-6f3b-4d58-a1e2-9b0d7c4f6e38 # SSH key or sshd configuration written
+  selection:
+    exe: '/opt/puppetlabs/puppet/bin/ruby'
+    auid: '4294967295'
+  condition: not selection
+```
+
+The filter needs both the Puppet binary and an `auid` of `4294967295`, which auditd writes for processes that no login session started. An administrator who runs Puppet's `ruby` by hand from an SSH session keeps their own `auid`, so that write still alerts.
+
+## The broken file rule
+
+Hosts with Sysmon for Linux or Elastic Defend but no auditd rules need a `file_event` version. The rule below is the one most teams write first. Before reading on, try to find the two events it misses, then fix it.
+
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-8"
+title: SSH authorized_keys written
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|endswith: '/.ssh/authorized_keys'
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker drops a key file for root", "Image": "/usr/bin/cp", "User": "root", "TargetFilename": "/root/.ssh/authorized_keys", "Computer": "web01.contoso.com"},
+  {"_expect": true, "_note": "An attacker uses authorized_keys2, which sshd still reads by default", "Image": "/usr/bin/bash", "User": "root", "TargetFilename": "/root/.ssh/authorized_keys2", "Computer": "web01.contoso.com"},
+  {"_expect": true, "_note": "An attacker adds a drop-in that moves AuthorizedKeysFile", "Image": "/usr/bin/tee", "User": "root", "TargetFilename": "/etc/ssh/sshd_config.d/00-keys.conf", "Computer": "web01.contoso.com"},
+  {"_expect": false, "_note": "A user saves a host key to known_hosts", "Image": "/usr/bin/ssh", "User": "alice", "TargetFilename": "/home/alice/.ssh/known_hosts", "Computer": "web01.contoso.com"}
+]
+```
+
+## The fixed file rule
+
+Dropping the trailing `s` from the suffix catches both key files, and a second selection takes the server configuration and its drop-in directory. I leave `ssh_config`, the client configuration, out of this rule, because users edit it all the time and an attacker gains nothing on the server by changing it.
+
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-13"
+title: SSH authorized_keys or sshd configuration written
+id: 8e4b1d63-2a9f-4c7e-b5d0-3f6a9c2e1b47
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_keys:
+    TargetFilename|contains: '/.ssh/authorized_keys'
+  selection_sshd:
+    - TargetFilename: '/etc/ssh/sshd_config'
+    - TargetFilename|startswith: '/etc/ssh/sshd_config.d/'
+  condition: 1 of selection_*
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker drops a key file for root", "Image": "/usr/bin/cp", "User": "root", "TargetFilename": "/root/.ssh/authorized_keys", "Computer": "web01.contoso.com"},
+  {"_expect": true, "_note": "An attacker uses authorized_keys2, which sshd still reads by default", "Image": "/usr/bin/bash", "User": "root", "TargetFilename": "/root/.ssh/authorized_keys2", "Computer": "web01.contoso.com"},
+  {"_expect": true, "_note": "An attacker adds a drop-in that moves AuthorizedKeysFile", "Image": "/usr/bin/tee", "User": "root", "TargetFilename": "/etc/ssh/sshd_config.d/00-keys.conf", "Computer": "web01.contoso.com"},
+  {"_expect": false, "_note": "A user saves a host key to known_hosts", "Image": "/usr/bin/ssh", "User": "alice", "TargetFilename": "/home/alice/.ssh/known_hosts", "Computer": "web01.contoso.com"}
+]
+```
+
+Test your sensor before you trust this version. A file-creation event fires when a file is created or replaced, and whether an `echo >>` onto an existing `authorized_keys` produces one depends on the sensor and its version, which is why the auditd rule comes first on this page.
+
+## Hunting new fingerprints
+
+Every key login writes a line such as `Accepted publickey for root from 203.0.113.24 port 52144 ssh2: ED25519 SHA256:...` to `/var/log/auth.log` or `/var/log/secure`. The fingerprint identifies the key, so a key that logs in to an account for the first time is worth a look even when the file write was never logged. The search below is hand-written for the Splunk Add-on for Unix and Linux's `linux_secure` sourcetype and was not produced by a converter.
+
+```spl
+index=linux sourcetype=linux_secure "Accepted publickey"
+| rex "Accepted publickey for (?<user>\S+) from (?<src>\S+) port \d+ ssh2: (?<key_type>\S+) (?<fingerprint>SHA256:\S+)"
+| stats min(_time) as first_seen, values(src) as sources, dc(host) as hosts by user, fingerprint
+| where first_seen > relative_time(now(), "-24h")
+```
+
+Run it over 30 days so the baseline has every key your engineers rotate monthly. A new fingerprint for `root` from an address outside your bastion range is the alert I would page on, while a new fingerprint for a named engineer is usually a new laptop.
+
+## References
+
+- [Elastic: SSH Configuration File Activity](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_ssh_configuration_file_activity.toml)
+- [Elastic: Authorized Keys File Deletion](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_authorized_keys_file_deletion.toml)
+- [Neo23x0: auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules)
+- [OpenSSH: sshd_config manual](https://man.openbsd.org/sshd_config)
+- [ATT&CK T1098.004: SSH Authorized Keys](https://attack.mitre.org/techniques/T1098/004/)

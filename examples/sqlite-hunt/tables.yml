@@ -1,0 +1,17 @@
+name: hunt.db tables
+priority: 100
+transformations:
+  - id: process_creation_table
+    type: set_state
+    key: table
+    val: process_creation
+    rule_conditions:
+      - type: logsource
+        category: process_creation
+  - id: security_table
+    type: set_state
+    key: table
+    val: security
+    rule_conditions:
+      - type: logsource
+        service: security

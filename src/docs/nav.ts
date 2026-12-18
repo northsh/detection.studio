@@ -36,26 +36,72 @@ export interface NavGroup {
 export const NAV: NavGroup[] = [
   { title: "Prologue", icon: "start", pages: [""] },
   { title: "Getting started", icon: "rule", pages: ["first-rule", "why"] },
-  { title: "Basics", icon: "pipeline", accent: "#a78bfa", pages: ["sources", "pipelines", "pipelines/filters"] },
+  {
+    title: "Basics",
+    icon: "pipeline",
+    accent: "#a78bfa",
+    pages: ["sources", "pipelines", "pipelines/filters"],
+  },
   {
     title: "Methodology",
     icon: "target",
     accent: "#e11d48",
-    pages: ["method", "method/coverage", "method/baselines", "method/weak-signals", "method/anomaly-scoring"],
+    pages: [
+      "method",
+      "method/coverage",
+      "method/baselines",
+      "method/weak-signals",
+      "method/anomaly-scoring",
+    ],
   },
-  { title: "Running detections", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "ci"] },
+  {
+    title: "Running detections",
+    icon: "book",
+    accent: "#0284c7",
+    pages: ["packs", "packs/managing", "ci"],
+  },
   {
     section: "Digging deeper",
+    title: "Initial access",
+    icon: "target",
+    accent: "#d97706",
+    pages: ["deeper/office-child-processes", "deeper/iso-lnk-delivery"],
+  },
+  {
     title: "Execution",
     icon: "hunt",
     accent: "#d97706",
-    pages: ["deeper/encoded", "deeper/windash", "deeper/obfuscation", "deeper/renamed", "deeper/masquerading", "deeper/lineage"],
+    pages: [
+      "deeper/encoded",
+      "deeper/windash",
+      "deeper/lolbin-downloads",
+      "deeper/obfuscation",
+      "deeper/renamed",
+      "deeper/masquerading",
+      "deeper/lineage",
+    ],
   },
   {
     title: "Persistence and lateral movement",
     icon: "windows",
     accent: "#d97706",
-    pages: ["deeper/run-keys", "deeper/remote-services", "deeper/wmi-execution", "deeper/pass-the-hash", "deeper/rdp-tunnelling"],
+    pages: [
+      "deeper/run-keys",
+      "deeper/scheduled-tasks",
+      "deeper/bits-jobs",
+      "deeper/wmi-subscriptions",
+      "deeper/remote-services",
+      "deeper/wmi-execution",
+      "deeper/pass-the-hash",
+      "deeper/rdp-tunnelling",
+      "deeper/named-pipes",
+    ],
+  },
+  {
+    title: "Privilege escalation",
+    icon: "shield",
+    accent: "#d97706",
+    pages: ["deeper/uac-bypass", "deeper/accessibility-features"],
   },
   {
     title: "Credential access",
@@ -78,22 +124,100 @@ export const NAV: NavGroup[] = [
     title: "Evasion and impact",
     icon: "target",
     accent: "#d97706",
-    pages: ["deeper/log-tampering", "deeper/time-tampering", "deeper/silent-hosts", "deeper/defender-tampering", "deeper/shadow-copies"],
+    pages: [
+      "deeper/log-tampering",
+      "deeper/time-tampering",
+      "deeper/silent-hosts",
+      "deeper/defender-tampering",
+      "deeper/byovd",
+      "deeper/shadow-copies",
+    ],
   },
-  { title: "Network and cloud", icon: "cloud", accent: "#d97706", pages: ["deeper/egress", "deeper/dns-tunnelling", "deeper/identity-grouping", "deeper/cloudtrail-stopped", "deeper/kubernetes-exec"] },
-  { title: "Identity and SaaS", icon: "shield", accent: "#d97706", pages: ["deeper/iam-persistence", "deeper/mfa-fatigue", "deeper/oauth-consent"] },
-  { title: "Agent-driven intrusions", icon: "agent", accent: "#d97706", pages: ["deeper/machine-speed", "deeper/agent-banners", "deeper/hallucinations"] },
-  { section: "SIEM guides", title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/tuning"], brand: true, accent: "#65a637" },
-  { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/tuning"], brand: true, accent: "#00a9a0" },
-  { title: "Microsoft", icon: "defender", pages: ["defender", "sentinel"], brand: true, accent: "#0078d4" },
-  { title: "Other targets", icon: "edge", accent: "#f46800", pages: ["loki", "sqlite", "edge/cloudflare"] },
+  {
+    title: "Network and cloud",
+    icon: "cloud",
+    accent: "#d97706",
+    pages: [
+      "deeper/egress",
+      "deeper/dns-tunnelling",
+      "deeper/identity-grouping",
+      "deeper/cloudtrail-stopped",
+      "deeper/kubernetes-exec",
+    ],
+  },
+  {
+    title: "Identity and SaaS",
+    icon: "shield",
+    accent: "#d97706",
+    pages: [
+      "deeper/iam-persistence",
+      "deeper/mfa-fatigue",
+      "deeper/oauth-consent",
+    ],
+  },
+  {
+    title: "Linux and containers",
+    icon: "stream",
+    accent: "#d97706",
+    pages: [
+      "deeper/cron-persistence",
+      "deeper/ssh-keys",
+      "deeper/reverse-shells",
+      "deeper/ld-preload",
+      "deeper/container-escape",
+    ],
+  },
+  {
+    title: "Agent-driven intrusions",
+    icon: "agent",
+    accent: "#d97706",
+    pages: [
+      "deeper/machine-speed",
+      "deeper/agent-banners",
+      "deeper/hallucinations",
+    ],
+  },
+  {
+    section: "SIEM guides",
+    title: "Splunk",
+    icon: "splunk",
+    pages: ["splunk", "splunk/tuning"],
+    brand: true,
+    accent: "#65a637",
+  },
+  {
+    title: "Elastic",
+    icon: "elastic",
+    pages: ["elastic", "elastic/tuning"],
+    brand: true,
+    accent: "#00a9a0",
+  },
+  {
+    title: "Microsoft",
+    icon: "defender",
+    pages: ["defender", "sentinel"],
+    brand: true,
+    accent: "#0078d4",
+  },
+  {
+    title: "Other targets",
+    icon: "edge",
+    accent: "#f46800",
+    pages: ["loki", "sqlite", "edge/cloudflare"],
+  },
 ];
 
-const components = import.meta.glob<Component>("./pages/**/*.md", { import: "default" });
+const components = import.meta.glob<Component>("./pages/**/*.md", {
+  import: "default",
+});
 const frontmatters = frontmatterData as Record<string, Frontmatter>;
 
 /** "./pages/splunk/index.md" → "splunk"; "./pages/index.md" → "" */
-const toPath = (file: string) => file.replace(/^\.\/pages\//, "").replace(/\.md$/, "").replace(/(^|\/)index$/, "");
+const toPath = (file: string) =>
+  file
+    .replace(/^\.\/pages\//, "")
+    .replace(/\.md$/, "")
+    .replace(/(^|\/)index$/, "");
 
 export interface DocPage {
   path: string;
@@ -124,7 +248,9 @@ const byPath = new Map(PAGES.map((p) => [p.path, p]));
 /** The nav with its pages resolved (pages missing a file are left out). */
 export const NAV_PAGES = NAV.map((group) => ({
   ...group,
-  items: group.pages.flatMap((path) => (byPath.has(path) ? [byPath.get(path)!] : [])),
+  items: group.pages.flatMap((path) =>
+    byPath.has(path) ? [byPath.get(path)!] : [],
+  ),
 }));
 
 /** Pages in reading order, for previous / next links. */
@@ -137,7 +263,7 @@ export function pageFor(url: string): DocPage | undefined {
 
 /** Pages merged into others: old path → new path and anchor, kept so old links still land. */
 export const REDIRECTS: Record<string, string> = {
-  "testing": "first-rule#prove-it-with-events",
+  testing: "first-rule#prove-it-with-events",
   "method/robustness": "method#scoring-rules",
   "why/ai": "why#model-written-rules",
   "pipelines/scope": "pipelines#settings-per-rule",

@@ -1,0 +1,152 @@
+---
+icon: hunt
+title: Accessibility feature backdoors
+description: Catch the sticky keys and Utilman backdoor, set through an Image File Execution Options debugger or by replacing the binary.
+badges: ["registry_set", "process_creation", "T1546.008"]
+attack: ["T1546.008", "T1546.012"]
+---
+
+> [!TIP] Do this
+> 1. Alert on a `Debugger` value under Image File Execution Options for every accessibility binary, not only `sethc.exe` and `utilman.exe`.
+> 2. Add a process rule for a shell started by `winlogon.exe`, and for an accessibility binary whose `OriginalFileName` is a shell.
+> 3. Run both at critical severity with no filter file. Nothing legitimate does this.
+
+## SYSTEM shell at logon
+
+The Windows logon screen can start seven accessibility tools before anyone signs in. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe` starts them as SYSTEM, so if the operator can make one of them start `cmd.exe` instead, they have a SYSTEM shell at the lock screen of any host they can reach over Remote Desktop, with no password and no logon event.
+
+There are two ways to swap the program. The quiet one sets a `Debugger` value under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe`, which tells Windows to start the debugger with the original command line as its argument. The older one takes ownership of `C:\Windows\System32\sethc.exe` and copies `cmd.exe` over it. Both need administrator rights, so operators use it to get back into a host they already own. It suits servers exposed to Remote Desktop, where it outlives every password reset.
+
+Network Level Authentication (NLA) blunts the RDP half, because the client has to authenticate before the server draws a logon screen. Hosts with NLA turned off, and every console session, are still exposed.
+
+## The broken rule
+
+This registry rule covers the two binaries every write-up mentions.
+
+```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10"
+title: Accessibility binary debugger set
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+      - '\Image File Execution Options\sethc.exe\Debugger'
+      - '\Image File Execution Options\utilman.exe\Debugger'
+  condition: selection
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "An operator points sticky keys at cmd with reg add", "EventType": "SetValue", "Image": "C:\\Windows\\System32\\reg.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\sethc.exe\\Debugger", "Details": "C:\\Windows\\System32\\cmd.exe"},
+  {"_expect": true, "_note": "An operator points the Ease of Access button at PowerShell", "EventType": "SetValue", "Image": "C:\\Windows\\System32\\reg.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\utilman.exe\\Debugger", "Details": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"},
+  {"_expect": true, "_note": "An operator hijacks the on-screen keyboard instead", "EventType": "SetValue", "Image": "C:\\Windows\\System32\\reg.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\osk.exe\\Debugger", "Details": "C:\\Windows\\System32\\cmd.exe"},
+  {"_expect": true, "_note": "An operator hijacks the Windows+P display switcher, which opens from the logon screen", "EventType": "SetValue", "Image": "C:\\Windows\\regedit.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\DisplaySwitch.exe\\Debugger", "Details": "C:\\Windows\\System32\\cmd.exe"},
+  {"_expect": false, "_note": "A developer attaches the Visual Studio debugger to their own service", "EventType": "SetValue", "Image": "C:\\Windows\\regedit.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\contososvc.exe\\Debugger", "Details": "vsjitdebugger.exe"}
+]
+```
+
+The on-screen keyboard and the display switcher get through. Before reading on, try to list every binary the logon screen can start and add them to the rule.
+
+## The fix
+
+SigmaHQ's [Sticky Key Like Backdoor Usage](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_stickykey_like_backdoor.yml) lists eight names, adding `Magnify.exe`, `Narrator.exe`, `AtBroker.exe` and `HelpPane.exe`. Matching from `\Image File Execution Options\` onwards, without the `SOFTWARE\Microsoft` prefix, also catches the same value under `WOW6432Node`.
+
+```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-16"
+title: Accessibility binary debugger set
+id: 8c4f2d19-6a3e-4b07-9e51-7d2a0c6f8b14
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+      - '\Image File Execution Options\sethc.exe\Debugger'
+      - '\Image File Execution Options\utilman.exe\Debugger'
+      - '\Image File Execution Options\osk.exe\Debugger'
+      - '\Image File Execution Options\Magnify.exe\Debugger'
+      - '\Image File Execution Options\Narrator.exe\Debugger'
+      - '\Image File Execution Options\DisplaySwitch.exe\Debugger'
+      - '\Image File Execution Options\AtBroker.exe\Debugger'
+      - '\Image File Execution Options\HelpPane.exe\Debugger'
+  condition: selection
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "An operator points sticky keys at cmd with reg add", "EventType": "SetValue", "Image": "C:\\Windows\\System32\\reg.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\sethc.exe\\Debugger", "Details": "C:\\Windows\\System32\\cmd.exe"},
+  {"_expect": true, "_note": "An operator points the Ease of Access button at PowerShell", "EventType": "SetValue", "Image": "C:\\Windows\\System32\\reg.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\utilman.exe\\Debugger", "Details": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"},
+  {"_expect": true, "_note": "An operator hijacks the on-screen keyboard instead", "EventType": "SetValue", "Image": "C:\\Windows\\System32\\reg.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\osk.exe\\Debugger", "Details": "C:\\Windows\\System32\\cmd.exe"},
+  {"_expect": true, "_note": "An operator hijacks the Windows+P display switcher, which opens from the logon screen", "EventType": "SetValue", "Image": "C:\\Windows\\regedit.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\DisplaySwitch.exe\\Debugger", "Details": "C:\\Windows\\System32\\cmd.exe"},
+  {"_expect": true, "_note": "An operator sets the debugger in the 32-bit view of the key", "EventType": "SetValue", "Image": "C:\\Windows\\SysWOW64\\reg.exe", "TargetObject": "HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\Magnify.exe\\Debugger", "Details": "C:\\Windows\\System32\\cmd.exe"},
+  {"_expect": false, "_note": "A developer attaches the Visual Studio debugger to their own service", "EventType": "SetValue", "Image": "C:\\Windows\\regedit.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\contososvc.exe\\Debugger", "Details": "vsjitdebugger.exe"}
+]
+```
+
+All six events behave as expected in Sysmon terms, but look at the `kusto@microsoft_xdr` tab before you ship it to Defender. Defender keeps the value name in `RegistryValueName`, and the pipeline leaves `\Debugger` on the end of `RegistryKey`, so that query matches nothing, which is the same gap [Run keys](/docs/deeper/run-keys) shows. For Defender I'd write this one by hand.
+
+```kusto
+// Hand-written, not converter output
+DeviceRegistryEvents
+| where RegistryValueName =~ "Debugger"
+| where RegistryKey has "Image File Execution Options"
+| where RegistryKey has_any ("sethc.exe", "utilman.exe", "osk.exe", "Magnify.exe", "Narrator.exe", "DisplaySwitch.exe", "AtBroker.exe", "HelpPane.exe")
+```
+
+I would not write a filter file for this rule. Any exclusion would name a binary or a writer the operator can copy, and SigmaHQ lists the false positives for the same names as unlikely.
+
+## Replacing the binary
+
+An operator who expects the registry rule copies the binary instead, which writes no registry value at all. The process rule below covers that and the debugger route at the moment the backdoor is used. A debugger hijack shows up as a shell whose parent is `winlogon.exe` and whose command line holds the accessibility binary, as in SigmaHQ's [Sticky Key Like Backdoor Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_sticky_key_like_backdoor_execution.yml). A replaced binary keeps the name `sethc.exe` on disk, but Sysmon reads `OriginalFileName` from the file's version resource, which still says `Cmd.Exe`.
+
+```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-16,17-29"
+title: Accessibility backdoor used at the logon screen
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_debugger:
+    ParentImage|endswith: '\winlogon.exe'
+    Image|endswith:
+      - '\cmd.exe'
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains:
+      - 'sethc.exe'
+      - 'utilman.exe'
+      - 'osk.exe'
+      - 'Magnify.exe'
+  selection_replaced:
+    Image|endswith:
+      - '\sethc.exe'
+      - '\utilman.exe'
+      - '\osk.exe'
+      - '\Magnify.exe'
+      - '\Narrator.exe'
+      - '\DisplaySwitch.exe'
+      - '\AtBroker.exe'
+    OriginalFileName:
+      - 'Cmd.Exe'
+      - 'PowerShell.EXE'
+  condition: 1 of selection_*
+level: critical
+```
+```json events
+[
+  {"_expect": true, "_note": "Shift pressed five times at the logon screen starts cmd through the debugger value", "ParentImage": "C:\\Windows\\System32\\winlogon.exe", "Image": "C:\\Windows\\System32\\cmd.exe", "OriginalFileName": "Cmd.Exe", "CommandLine": "C:\\Windows\\System32\\cmd.exe C:\\Windows\\System32\\sethc.exe", "User": "NT AUTHORITY\\SYSTEM"},
+  {"_expect": true, "_note": "A cmd.exe copied over sethc.exe starts from the logon screen", "ParentImage": "C:\\Windows\\System32\\winlogon.exe", "Image": "C:\\Windows\\System32\\sethc.exe", "OriginalFileName": "Cmd.Exe", "CommandLine": "sethc.exe", "User": "NT AUTHORITY\\SYSTEM"},
+  {"_expect": false, "_note": "A user turns on sticky keys at the logon screen on an untouched host", "ParentImage": "C:\\Windows\\System32\\winlogon.exe", "Image": "C:\\Windows\\System32\\sethc.exe", "OriginalFileName": "sethc.exe", "CommandLine": "sethc.exe", "User": "NT AUTHORITY\\SYSTEM"},
+  {"_expect": false, "_note": "A user opens the on-screen keyboard from the Start menu", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\osk.exe", "OriginalFileName": "osk.exe", "CommandLine": "\"C:\\Windows\\System32\\osk.exe\"", "User": "CONTOSO\\alice"}
+]
+```
+
+All four events behave as expected. The copy itself is also visible, because `takeown` and `icacls` on a System32 binary are rare. I'd still spend the effort on this rule, since it fires however the file got there, including from an offline disk edit. The same IFEO key holds a second trick, `GlobalFlag` with a `SilentProcessExit` monitor, which runs a program when another one exits. SigmaHQ covers it in [Potential Persistence Via GlobalFlags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_persistence_globalflags.yml), and I'd deploy that alongside these two.
+
+## References
+
+- [SigmaHQ: Sticky Key Like Backdoor Usage - Registry](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_stickykey_like_backdoor.yml)
+- [SigmaHQ: Sticky Key Like Backdoor Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_sticky_key_like_backdoor_execution.yml)
+- [SigmaHQ: Persistence Via Sticky Key Backdoor](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_sticky_keys_replace.yml)
+- [SigmaHQ: Potential Persistence Via GlobalFlags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_persistence_globalflags.yml)
+- [ATT&CK T1546.008: Accessibility Features](https://attack.mitre.org/techniques/T1546/008/)
+- [ATT&CK T1546.012: Image File Execution Options Injection](https://attack.mitre.org/techniques/T1546/012/)
