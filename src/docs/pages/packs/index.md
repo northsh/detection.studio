@@ -241,7 +241,7 @@ filter:
   condition: not selection
 ```
 
-The upstream rule is untouched, so the next release replaces it without a merge. A third patching server is a one-line pull request. If your SIEM has an asset group for patching servers, a [processing pipeline](/docs/pipelines#scoping-to-hosts) can swap the list for a lookup. After a week in production, sort rules by alert count and write one filter each for the top five.
+The upstream rule is untouched, so the next release replaces it without a merge. A third patching server is a one-line pull request. After a week in production, sort rules by alert count and write one filter each for the top five.
 
 ## Other rule sources
 

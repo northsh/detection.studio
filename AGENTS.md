@@ -63,8 +63,9 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - Callouts: `> [!NOTE|TIP|WARNING|DANGER] Title` and `> [!FIELD] Source, year` (a sourced field note).
   - Global components can be used in markdown: `Card`, `Cards`, `Steps`, `CodeGroup`, `IngestLagDiagram`, and the explorables `Base64Explorer`, `CidrExplorer`, `CorrelationExplorer` and `PyramidExplorer` (`src/components/docs/explorables`, with logic and tests in `src/lib/explorables`).
   - `## References` lists become link cards, so give each item exactly one link (a unit test enforces this).
+- **Per-rule settings:** pySigma keeps unknown top-level rule keys as `custom_attributes`; a `template` postprocessing step reads them with Jinja (`rule.custom_attributes.get(...)`, `pipeline.vars`). Postprocessing runs after the output format: in Splunk `savedsearches` it sees the whole stanza, in Elastic `siem_rule*` a dict (templates break it).
 - **Known limitation:** `LiveDetection` appends page pipelines after built-in ones and ignores `priority`. A page pipeline therefore cannot pre-map fields before a built-in pipeline runs.
-- **Tests that pin docs behaviour:** `tests/docs.spec.ts` checks live blocks on the home page, filters, pipelines/scope and pipelines/index. Read it before changing a live block it covers.
+- **Tests that pin docs behaviour:** `tests/docs.spec.ts` checks live blocks on the home page, pipelines/filters and pipelines/index (strict mapping, and the per-rule custom attribute template). Read it before changing a live block it covers.
 
 ### Writing style (the user's rules)
 
@@ -87,20 +88,21 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 Keep this list current. Remove items only when they are shipped.
 
-1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
-2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
+1. **Digging deeper: broader groups, more pages (requested 2026-12-18).** The user asked why every group had exactly three pages. Use broader, tactic-like groups of uneven size, and add about ten new technique pages: the PR #126 "later batch" (Kerberoasting, DCSync, DNS tunnelling, log tampering) plus NTDS.dit extraction, remote service creation, WMI remote execution, run keys, Defender tampering and shadow copy deletion. The earlier 10-subagent research produced the 11 pages already shipped and only that later batch of five, not ten more.
+2. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
+3. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`
    - Elastic `siem_rule_ndjson` import
    - Sentinel and Defender custom detections
    - Cloudflare Terraform
-3. **Unverified facts on the PR #126 Digging deeper pages** (vendor hosts were blocked; verify from the originals):
+4. **Unverified facts on the PR #126 Digging deeper pages** (vendor hosts were blocked; verify from the originals):
    - Sysdig "AI agent at the wheel" (May 2026): marimo CVE-2026-39987, eight SSH sessions, 12 calls across 11 IPs in 22 seconds, the langflow-style schema (machine-speed, lineage, identity-grouping, hallucinations, weak-signals).
    - Elastic Security Labs "36 hours, no isolation" and the CyberStrikeAI figures (agent-banners, identity-grouping).
    - `kibana.alert.rule.name` as the Elastic rule-name field (weak-signals); session field names for Sysmon for Linux, auditd and Elastic Defend (machine-speed).
    - The eland Platinum requirement (anomaly-scoring); the GCP `service-accounts/default/token` path (metadata-credentials).
    - Later batch for the same group: Kerberoasting, DCSync, LSASS access masks, DNS tunnelling, log tampering.
-4. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
-5. **Pending follow-ups:**
+5. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
+6. **Pending follow-ups:**
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
    - Sort page pipelines by priority in `LiveDetection` and the converter.

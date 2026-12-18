@@ -134,8 +134,8 @@ The rule describes the attack, the filter describes your environment, and the pi
 | Where | Use it when | Example |
 | --- | --- | --- |
 | In the rule (`filter_*` selection) | The exclusion holds in every environment | Windows Update's own `wuauclt.exe` running signed binaries |
-| Filter file | It is specific to your environment and to named rules | Your inventory agent, scanner hosts, deployment tools |
-| Pipeline (`add_condition`) | It applies to every rule for a target or scope | Production indexes, [domain controllers](#scoping-to-hosts) |
+| Filter file | It is specific to your environment and to named rules | Your inventory agent, scanner hosts, a group of hosts such as domain controllers |
+| Pipeline (`add_condition`) | It applies to every rule for a target or log source | Index names, [schedules and triage columns](/docs/pipelines#settings-per-rule) |
 
 The SigmaHQ [rule conventions](https://github.com/SigmaHQ/sigma-specification/blob/main/sigmahq/sigmahq-rule-convention.md) draw the same line with `filter_main_*` and `filter_optional_*`.
 

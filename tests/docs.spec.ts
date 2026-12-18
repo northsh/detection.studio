@@ -18,6 +18,20 @@ detection:
 level: high
 `;
 
+const PER_RULE_WITHOUT_LAG = `title: Certutil download
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: '\\certutil.exe'
+    CommandLine|contains: '-urlcache'
+  condition: selection
+fields:
+  - User
+level: high
+`;
+
 test.describe("Docs", () => {
     test("an edited live example converts and re-tests its events", async ({ page }) => {
         await page.goto("/docs");
@@ -55,20 +69,24 @@ test.describe("Docs", () => {
         await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("2/2");
     });
 
-    test("a scoped example shows each target's pipeline and tests the scope", async ({ page }) => {
+    test("a custom rule attribute drives each target's template", async ({ page }) => {
         await page.goto("/docs/pipelines");
         const live = page.locator("[data-test-id=live-detection]").nth(3);
         await live.scrollIntoViewIfNeeded();
-        await expect(live.locator("[data-test-id=live-output]")).toContainText('host="DC*"', { timeout: 120000 });
-        await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("3/3", { timeout: 60000 });
+        const output = live.locator("[data-test-id=live-output]");
+        await expect(output).toContainText("earliest=-72h _index_earliest=-15m@m", { timeout: 120000 });
+
+        // Without the attribute, the pipeline's default applies
+        const editor = live.locator(".prism-code-editor textarea").first();
+        await editor.focus();
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.insertText(PER_RULE_WITHOUT_LAG);
+        await expect(output).toContainText("earliest=-24h");
 
         await live.locator("[data-test-id=live-target]").click();
-        await page.getByRole("option", { name: /microsoft_xdr/ }).click();
-        await expect(live.locator("[data-test-id=live-output]")).toContainText('DeviceName startswith "DC"');
-
-        // The pipeline tab opens on its highlighted lines
-        await live.locator("[data-test-id=live-tab-page]").first().click();
-        await expect(live.locator(".focus-line").first()).toContainText("add_condition");
+        await page.getByRole("option", { name: /ecs_windows/ }).click();
+        await expect(output).toContainText("from logs-windows.sysmon_operational-*");
+        await expect(output).toContainText("| keep @timestamp, user.name");
     });
 
     test("a strict pipeline fails on a misnamed field until it is fixed", async ({ page }) => {
