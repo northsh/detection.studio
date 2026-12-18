@@ -3,6 +3,7 @@ icon: hunt
 title: Defender tampering
 description: Catch Set-MpPreference switches, exclusions and the Defender events that record the change whatever route made it.
 badges: ["Set-MpPreference", "5001", "5007", "filters"]
+attack: ["T1562.001"]
 ---
 
 > [!TIP] Do this

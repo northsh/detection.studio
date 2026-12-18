@@ -3,6 +3,7 @@ icon: hunt
 title: Secrets sweeps
 description: Count distinct credential stores read by one identity, and exclude each store's owning tool with a filter.
 badges: ["auditd", "value_count", "filters", "credential access"]
+attack: ["T1552.001"]
 ---
 
 > [!TIP] Do this

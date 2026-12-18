@@ -8,7 +8,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { useDebounceFn } from "@vueuse/core";
-import { ArrowUpRight, ChevronRight, CircleAlert, FlaskConical, ListFilter, LoaderCircle, Plus, RotateCcw, TriangleAlert, Workflow } from "lucide-vue-next";
+import { ArrowUpRight, ChevronRight, CircleAlert, CircleCheck, ListChecks, ListFilter, LoaderCircle, Plus, RotateCcw, TriangleAlert, Workflow } from "lucide-vue-next";
 import type { PrismEditor as Editor } from "prism-code-editor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SigmaLogo from "@/images/sigma.svg?component";
@@ -34,8 +34,12 @@ const props = withDefaults(
     title?: string;
     /** Rule lines to highlight: "3,5-7" */
     focus?: string;
+    /** A teaching exercise: no Open in Studio button */
+    tutorial?: boolean;
+    /** Every target's query at once, below the rule, instead of a target picker */
+    stacked?: boolean;
   }>(),
-  { events: "", pipelines: "", filters: "", targets: "splunk,esql,kusto@microsoft_xdr", title: "", focus: "" },
+  { events: "", pipelines: "", filters: "", targets: "splunk,esql,kusto@microsoft_xdr", title: "", focus: "", tutorial: false, stacked: false },
 );
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -69,9 +73,9 @@ const specs = computed(() => props.targets.split(",").map((s) => s.trim()).filte
 const active = ref(specs.value[0] ?? "splunk");
 const activeTarget = computed(() => parseTarget(active.value));
 /** Indexes of the page pipelines that apply to the active target */
-const activePage = computed(() =>
-  pagePipelines.flatMap((p, i) => (!p.target || p.target === active.value || p.target === activeTarget.value.target ? [i] : [])),
-);
+const pageFor = (spec: string) =>
+  pagePipelines.flatMap((p, i) => (!p.target || p.target === spec || p.target === parseTarget(spec).target ? [i] : []));
+const activePage = computed(() => pageFor(active.value));
 
 function siemName(target: string) {
   return supportedSiems.find((s) => s.id === target)?.name ?? target;
@@ -82,12 +86,13 @@ function label(spec: string) {
 }
 
 const SQL = new Set(["sqlite", "athena", "clickhouse", "databricks", "openobserve", "surreal_ql"]);
-const outputLanguage = computed(() => {
-  const target = activeTarget.value.target;
+function languageOf(spec: string) {
+  const target = parseTarget(spec).target;
   if (SQL.has(target)) return "sql";
   if (target === "kusto") return "kusto";
   return "splunk-spl";
-});
+}
+const outputLanguage = computed(() => languageOf(active.value));
 
 const ruleTitle = computed(() => props.title || /^title:\s*(.+)$/m.exec(rule.value)?.[1]?.trim() || "Detection");
 
@@ -101,7 +106,7 @@ interface BuiltIn {
 }
 /** Built-in pipelines as YAML, keyed "target:name" */
 const builtIns = reactive<Record<string, BuiltIn>>({});
-const builtInKey = (name: string) => `${activeTarget.value.target}:${name}`;
+const builtInKey = (name: string, target = activeTarget.value.target) => `${target}:${name}`;
 
 const STARTER = `# This target uses no pipeline, so field names reach the query unchanged.
 # Remove the # signs below to rename a field for it.
@@ -201,39 +206,45 @@ const edited = computed(
  * by name until the reader edits its YAML; from then on the edited YAML
  * replaces it.
  */
-function conversionInputs() {
+function conversionInputs(spec = active.value) {
   const named: string[] = [];
   const yamls: string[] = [];
-  for (const name of activeTarget.value.pipelines) {
-    const b = builtIns[builtInKey(name)];
+  const target = parseTarget(spec);
+  for (const name of target.pipelines) {
+    const b = builtIns[builtInKey(name, target.target)];
     if (b && !b.loading && b.yaml !== b.original) yamls.push(b.yaml);
     else named.push(name);
   }
-  for (const i of activePage.value) if (pageTexts.value[i].trim()) yamls.push(pageTexts.value[i]);
+  for (const i of pageFor(spec)) if (pageTexts.value[i].trim()) yamls.push(pageTexts.value[i]);
   if (hasYaml(scratch.value)) yamls.push(scratch.value);
   return { named, yamls };
 }
 
 // ── Conversion ────────────────────────────────────────────────
-const output = ref<Conversion>();
+/** Conversions by target spec: the active one, or every one when stacked */
+const outputs = reactive<Record<string, Conversion | undefined>>({});
+const output = computed(() => outputs[active.value]);
 const converting = ref(false);
-let run = 0;
+const runs: Record<string, number> = {};
 
+async function convertSpec(spec: string) {
+  const { named, yamls } = conversionInputs(spec);
+  const mine = (runs[spec] = (runs[spec] ?? 0) + 1);
+  const result = await convertRule(rule.value, parseTarget(spec).target, named, yamls, activeFilters());
+  if (mine === runs[spec]) outputs[spec] = result;
+}
 async function convertActive() {
-  const { named, yamls } = conversionInputs();
-  const mine = ++run;
   converting.value = true;
-  const result = await convertRule(rule.value, activeTarget.value.target, named, yamls, activeFilters());
-  if (mine !== run) return;
-  output.value = result;
+  // One at a time: the converter runs in one worker
+  for (const spec of props.stacked ? specs.value : [active.value]) await convertSpec(spec);
   converting.value = false;
 }
 const outputText = computed(() => output.value?.query ?? "");
-const firstErrorLine = computed(() => {
-  const error = output.value?.error ?? "";
-  const lines = error.trim().split("\n").filter(Boolean);
+function errorLine(conversion?: Conversion) {
+  const lines = (conversion?.error ?? "").trim().split("\n").filter(Boolean);
   return (lines[lines.length - 1] ?? "").trim().replace(/^sigma\.exceptions\./, "");
-});
+}
+const firstErrorLine = computed(() => errorLine(output.value));
 
 // ── Evaluation against the events ─────────────────────────────
 interface TestEvent {
@@ -388,7 +399,7 @@ const learn = computed(() => {
   if (pageFilters.length) add("Filters", "meta/filters.html#referencing-rules-by-name-id");
   if (tabs.value.length > 1) add("Pipelines", "digging-deeper/pipelines.html#how-a-pipeline-works");
   if (links.length < 3) add("Log sources", "basics/log-sources.html#logsource-basics");
-  return links.slice(0, 6);
+  return links.slice(0, 3);
 });
 
 // ── Lifecycle: start the engines when the example is in view ──
@@ -435,7 +446,7 @@ watch(
 watch(scratch, reconvert);
 watch(() => Object.values(builtIns).map((b) => b.yaml).join("\0"), reconvert);
 watch(active, () => {
-  output.value = undefined;
+  if (!props.stacked) outputs[active.value] = undefined;
   convertActive();
 });
 watch(visible, (v) => {
@@ -474,6 +485,7 @@ function openInStudio() {
   window.location.href = `${import.meta.env.BASE_URL}#${payload}`;
 }
 
+const wrongCount = computed(() => gradedCount.value - passing.value);
 const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").length, 8), 24) * 1.5 + 1.5}rem`);
 </script>
 
@@ -482,13 +494,6 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
   <div class="live rounded-xl border bg-card shadow-xs overflow-hidden">
     <!-- Header: title, actions -->
     <div class="flex items-center gap-2.5 border-b bg-muted/30 px-3 py-2">
-      <span class="relative flex size-5 shrink-0 items-center justify-center rounded-md bg-sky-500/10 ring-1 ring-inset ring-sky-500/20" :title="converterReady ? 'Converter ready' : 'Loading pySigma'">
-        <SigmaLogo class="size-3" />
-        <span
-          class="absolute -right-0.5 -top-0.5 size-1.5 rounded-full ring-2 ring-card"
-          :class="converterReady ? 'bg-emerald-500' : visible ? 'animate-pulse bg-amber-400' : 'bg-muted-foreground/40'"
-        ></span>
-      </span>
       <span class="min-w-0 truncate text-sm font-medium">{{ ruleTitle }}</span>
       <div class="ml-auto flex shrink-0 items-center gap-1">
         <button
@@ -500,6 +505,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
           <RotateCcw class="size-3" /> Reset
         </button>
         <button
+          v-if="!tutorial"
           type="button"
           class="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-xs font-medium shadow-xs transition-colors hover:border-primary/40 hover:text-primary"
           data-test-id="open-in-studio"
@@ -510,7 +516,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
       </div>
     </div>
 
-    <div class="grid lg:grid-cols-2 lg:divide-x">
+    <div class="grid" :class="stacked ? '' : 'lg:grid-cols-2 lg:divide-x'">
       <!-- Files: the rule and its pipelines -->
       <div class="flex min-w-0 flex-col">
         <div class="live-tabs flex items-center gap-0.5 overflow-x-auto border-b px-1.5 pt-1.5" role="tablist" data-test-id="live-tabs">
@@ -544,7 +550,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             </span>
           </template>
         </div>
-        <div class="live-editor live-file" :class="{ 'is-pipeline': current.kind !== 'rule' }" :style="{ '--live-h': editorHeight }">
+        <div class="live-editor live-file" :class="{ 'is-pipeline': current.kind !== 'rule', 'is-stacked': stacked }" :style="{ '--live-h': editorHeight }">
           <div v-if="current.kind === 'builtin' && (!currentBuiltIn || currentBuiltIn.loading)" class="flex h-full min-h-24 items-center justify-center gap-2 text-xs text-muted-foreground">
             <LoaderCircle class="size-3.5 animate-spin" /> Exporting {{ current.label }}
           </div>
@@ -560,8 +566,32 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
         </div>
       </div>
 
+      <!-- Every target's query, one under another -->
+      <div v-if="stacked" class="grid min-w-0 border-t bg-muted/30 sm:grid-cols-2" data-test-id="live-stacked">
+        <div v-for="spec in specs" :key="spec" class="min-w-0 border-b px-3 py-2 sm:odd:border-r" data-test-id="live-output">
+          <div class="mb-1 flex items-center gap-1.5 text-xs font-medium">
+            <SiemMark :spec="spec" />
+            {{ label(spec) }}
+          </div>
+          <div v-if="!outputs[spec]" class="flex items-center gap-2 py-2 text-xs text-muted-foreground">
+            <LoaderCircle v-if="visible" class="size-3.5 animate-spin" />
+            {{ converterReady ? "Converting" : "Loading pySigma in your browser" }}
+          </div>
+          <div v-else-if="outputs[spec]!.error" class="font-mono text-xs text-destructive whitespace-pre-wrap">{{ errorLine(outputs[spec]) }}</div>
+          <PrismEditor
+            v-else
+            :model-value="outputs[spec]!.query"
+            :language="languageOf(spec)"
+            read-only
+            word-wrap
+            :enable-autocompletion="false"
+            class="live-stacked-output"
+          />
+        </div>
+      </div>
+
       <!-- Output -->
-      <div class="min-w-0 border-t lg:border-t-0 bg-muted/30">
+      <div v-else class="min-w-0 border-t lg:border-t-0 bg-muted/30">
         <div class="flex items-center gap-2 px-2 pt-2 pb-1">
           <Select v-if="specs.length > 1" v-model="active">
             <SelectTrigger size="sm" class="h-7 gap-1.5 bg-background px-2 text-xs font-medium" data-test-id="live-target" aria-label="Target">
@@ -584,7 +614,6 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
           <span class="ml-auto pr-1 text-[11px] text-muted-foreground tabular-nums">
             <template v-if="converting && !converterReady">loading pySigma</template>
             <template v-else-if="converting">converting</template>
-            <template v-else-if="output && !output.error">{{ output.ms }} ms</template>
           </span>
         </div>
         <div class="live-editor live-output relative" :style="{ '--live-h': editorHeight }" data-test-id="live-output">
@@ -610,7 +639,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
     <!-- Events -->
     <div v-if="tests.length" class="border-t" data-test-id="live-events">
       <div class="flex items-center gap-2 px-3 pt-2 pb-1">
-        <FlaskConical class="size-3.5 text-muted-foreground" />
+        <ListChecks class="size-3.5 text-muted-foreground" />
         <span class="text-xs font-medium">Test events</span>
         <!-- Completion: how many events behave as the page expects; the raw match count on hover -->
         <div v-if="evaluation && !evalError" class="group/progress relative ml-auto flex items-center gap-2" :title="`${matchCount} of ${tests.length} events match`">
@@ -620,26 +649,21 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             >{{ matchCount }} of {{ tests.length }} match</span
           >
           <template v-if="graded">
-            <div
-              class="h-1.5 w-20 overflow-hidden rounded-full bg-muted sm:w-28"
-              role="progressbar"
-              :aria-valuenow="passing"
-              :aria-valuemax="gradedCount"
-              aria-label="Events that behave as expected"
-            >
-              <div
-                class="h-full rounded-full transition-[width] duration-500"
-                :class="solved ? 'bg-foreground/70' : 'bg-orange-500'"
-                :style="{ width: `${(passing / gradedCount) * 100}%` }"
-              ></div>
-            </div>
+            <!-- One mark per graded event: a tick when it behaves as expected -->
             <span
-              class="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums"
-              :class="solved ? 'text-foreground' : 'text-orange-700 dark:text-orange-300'"
+              class="inline-flex items-center gap-0.5"
+              :class="solved ? 'text-muted-foreground' : 'text-orange-700 dark:text-orange-300'"
               data-test-id="live-pass-count"
               :data-solved="solved"
+              aria-live="polite"
             >
-              <TriangleAlert v-if="!solved" class="size-3" />{{ passing }}/{{ gradedCount }} correct<span class="sr-only">, as expected</span>
+              <template v-for="(t, i) in tests" :key="i">
+                <template v-if="t.expect !== undefined">
+                  <CircleCheck v-if="!VERDICT[verdict(i, t.expect)].wrong" class="size-3.5" :class="solved ? 'text-emerald-700/70 dark:text-emerald-400/70' : 'text-muted-foreground'" aria-hidden="true" />
+                  <TriangleAlert v-else class="size-3.5" aria-hidden="true" />
+                </template>
+              </template>
+              <span class="sr-only">{{ passing }}/{{ gradedCount }} correct, as expected</span>
             </span>
           </template>
         </div>
@@ -660,7 +684,11 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
               v-if="verdict(i, expect) !== 'pending'"
               class="inline-flex w-[6.5rem] shrink-0 items-center gap-1"
               :class="
-                VERDICT[verdict(i, expect)].wrong ? 'font-semibold text-orange-700 dark:text-orange-300' : 'font-normal text-muted-foreground'
+                VERDICT[verdict(i, expect)].wrong
+                  ? 'font-semibold text-orange-700 dark:text-orange-300'
+                  : verdict(i, expect) === 'ignored'
+                    ? 'font-normal text-emerald-800/70 dark:text-emerald-300/70'
+                    : 'font-normal text-muted-foreground'
               "
             >
               <TriangleAlert v-if="VERDICT[verdict(i, expect)].wrong" class="size-3.5 shrink-0" />
@@ -668,8 +696,8 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             </span>
             <!-- What happens, in plain words, then the raw command it comes from -->
             <span class="flex min-w-0 flex-1 flex-col">
-              <span v-if="note" class="text-foreground/90">{{ note }}</span>
-              <code class="truncate bg-transparent p-0 font-mono text-[11.5px] text-muted-foreground group-hover/row:text-foreground/80">{{ summary(event) }}</code>
+              <span v-if="note" class="text-[11.5px] text-foreground/90">{{ note }}</span>
+              <code class="truncate bg-transparent p-0 font-mono text-[11px] text-muted-foreground group-hover/row:text-foreground/80">{{ summary(event) }}</code>
             </span>
           </button>
           <div v-if="openRows.has(i)" class="mx-3 mb-2 ml-8 rounded-md border bg-muted/30 px-3 py-2 text-xs" data-test-id="live-event-detail">
@@ -695,12 +723,20 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
           </div>
         </li>
       </ul>
+      <p
+        v-if="graded && evaluation && !evalError && !solved"
+        class="flex items-center gap-1.5 border-t bg-orange-500/[0.06] px-3 py-1.5 text-xs font-medium text-orange-800 dark:text-orange-200"
+        data-test-id="live-unfinished"
+      >
+        <TriangleAlert class="size-3.5 shrink-0" />
+        Not finished: {{ wrongCount }} {{ wrongCount === 1 ? "event does" : "events do" }} not behave as expected yet.
+      </p>
     </div>
 
   </div>
 
     <!-- Further reading: outside the box, quiet, and plainly off-site -->
-    <p v-if="learn.length" class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-1 text-[11px] text-muted-foreground/80" data-test-id="live-learn">
+    <p v-if="learn.length" class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-1 text-[10.5px] text-muted-foreground/80" data-test-id="live-learn">
       <span>Sigma reference:</span>
       <a
         v-for="link in learn"
@@ -751,6 +787,16 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
 }
 .live-tabs {
   scrollbar-width: none;
+}
+/* Stacked: the rule spans the width at its own height */
+@media (min-width: 64rem) {
+  .live-editor.is-stacked {
+    height: auto;
+  }
+}
+.live-output :deep(.prism-code-editor),
+.live-stacked-output :deep(.prism-code-editor) {
+  padding-block: 5px;
 }
 .live-editor :deep(.prism-code-editor) {
   height: 100%;

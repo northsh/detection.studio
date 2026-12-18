@@ -3,6 +3,7 @@ icon: hunt
 title: DNS tunnelling
 description: Catch data and commands hidden in DNS names with a label-length regex and a distinct-name count per process.
 badges: ["dns_query", "regex", "value_count", "filters"]
+attack: ["T1071.004"]
 ---
 
 > [!TIP] Do this

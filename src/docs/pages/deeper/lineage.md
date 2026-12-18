@@ -3,6 +3,7 @@ icon: hunt
 title: Suspicious process lineage
 description: Alert when a process that serves requests starts a shell or a recon tool.
 badges: ["process_creation", "ParentImage", "filters"]
+attack: ["T1505.003"]
 ---
 
 > [!TIP] Do this

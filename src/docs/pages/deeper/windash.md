@@ -3,6 +3,7 @@ icon: hunt
 title: Windash switches
 description: Match Windows switches written with a slash or a Unicode dash as well as a hyphen.
 badges: ["windash", "filters"]
+attack: ["T1027.010"]
 ---
 
 > [!TIP] Do this

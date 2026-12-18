@@ -7,13 +7,10 @@ import { supportedSiems } from "@/types/SIEMs";
 import SqliteLogo from "@/images/sqlite.svg?component";
 
 const props = defineProps<{ spec: string }>();
-const icon = computed(() => {
-  const target = parseTarget(props.spec).target;
-  if (target === "sqlite") return SqliteLogo;
-  return supportedSiems.find((s) => s.id === target)?.icon ?? Database;
-});
+const siem = computed(() => supportedSiems.find((s) => s.id === parseTarget(props.spec).target));
+const icon = computed(() => (parseTarget(props.spec).target === "sqlite" ? SqliteLogo : siem.value?.icon ?? Database));
 </script>
 
 <template>
-  <component :is="icon" class="size-3.5 shrink-0" />
+  <component :is="icon" class="size-3.5 shrink-0" :class="siem?.colorClass" />
 </template>

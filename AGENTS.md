@@ -38,7 +38,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 | Types | `bun run typecheck` |
 | Unit tests | `bunx vitest run` (about 1,700 tests, a few seconds) |
 | Prose | `vale src/docs/pages`. CI downloads Vale 3.9.1. Errors (dashes, filler words) fail CI; warnings are annotations |
-| E2E | `bunx playwright test tests/<file> --trace off --reporter=line` |
+| E2E | Push and let GitHub Actions run it (the user's preference: lean on CI, don't run browser suites locally). Locally: `bunx playwright test tests/<file> --trace off --reporter=line` |
 | Build | `bun run build` (vite-ssg prerenders every docs page) |
 | One docs page's live blocks | `node scripts/docs-check.cjs /docs/<page>` with the dev server running |
 
@@ -60,8 +60,10 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - ` ```json events ` gives test events. Each can carry `"_expect": true|false` and `"_note"`. The bar shows "N/M as expected".
   - ` ```yaml pipeline [target=x] [focus=] ` is a page pipeline. With no target it applies to every target and to the event evaluation. A pipeline with `allowed_backends` is skipped for other targets.
   - ` ```yaml filter [focus=] ` is a Sigma filter file applied to the rule.
-  - Callouts: `> [!NOTE|TIP|WARNING|DANGER] Title` and `> [!FIELD] Source, year` (a sourced field note).
-  - Global components can be used in markdown: `Card`, `Cards`, `Steps`, `CodeGroup`, `IngestLagDiagram`, and the explorables `Base64Explorer`, `CidrExplorer`, `CorrelationExplorer` and `PyramidExplorer` (`src/components/docs/explorables`, with logic and tests in `src/lib/explorables`).
+  - Live fence flags: `tutorial` (no Open in Studio) and `stacked` (every target's query below the rule).
+  - ```` ```diff [file.yml] ```` highlights the file's language and marks changed lines.
+  - Callouts: `> [!NOTE|TIP|WARNING|DANGER|TASK] Title` and `> [!FIELD] Source, year` (a sourced field note).
+  - Global components can be used in markdown: `Card`, `Cards`, `Steps`, `CodeGroup`, `IngestLagDiagram`, and the explorables `Base64Explorer`, `CidrExplorer`, `CorrelationExplorer`, `CoverageExplorer` and `PyramidExplorer`, plus `TechniqueIndex` (reads `attack:` frontmatter) and `SiemIcons ids=... note=...` (`src/components/docs/explorables`, with logic and tests in `src/lib/explorables`).
   - `## References` lists become link cards, so give each item exactly one link (a unit test enforces this).
 - **Per-rule settings:** pySigma keeps unknown top-level rule keys as `custom_attributes`; a `template` postprocessing step reads them with Jinja (`rule.custom_attributes.get(...)`, `pipeline.vars`). Postprocessing runs after the output format: in Splunk `savedsearches` it sees the whole stanza, in Elastic `siem_rule*` a dict (templates break it).
 - **Cloudflare deploys with Terraform.** The Studio opens the Cloudflare target in the backend's `terraform` format (`DEFAULT_OUTPUT_FORMATS` in `src/types/SIEMs.ts`). Backend 0.2.0 takes each rule's action from a `cloudflare_action` key (default `rule_action`, `log`) and writes one grouped `cloudflare_ruleset`; it has no `skip`, so `/docs/edge/cloudflare` excludes the uptime monitor with a `rules: any` filter. Rules are emitted in input order, so pass `rules/*.yml` for a stable order. Provider 5.30's plan runs a `dry_run=true` API call, so the plan token needs WAF edit rights. `registry.terraform.io` is allowed here, api.cloudflare.com is not, so only `terraform validate` can run in the container.
@@ -90,29 +92,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 Keep this list current. Remove items only when they are shipped.
 
-0. **Voice-memo review of the Prologue and Your first rule (2026-12-18).** Transcribed locally with Whisper.
-   - Prologue (`src/docs/pages/index.md`):
-     - Headline about detection engineering in general, not Sigma.
-     - Name each language by vendor: Splunk SPL, Kusto KQL (Defender/Sentinel) versus Kibana KQL (Elastic), Grafana LogQL. Make the pipe in "ES|QL" taller.
-     - Open with a softly interactive, top-down diagram: all the logs an organisation captures, circles for what detections cover, attackers hiding outside or inside them, and an attacker's path as faint red connected dots that must all succeed (don't call it a kill chain). Focus moves gently from one idea to the next, like a carousel.
-     - Less Sigma-generic. Live blocks need per-block switches: no test events on the prologue, and several converted outputs side by side instead of the target dropdown.
-     - Field notes: browner background and border. Events bar: icons instead of "3/3 correct", and a different icon from the test tube.
-     - Don't jump into language quirks straight away; fix the quirk column's width on mobile.
-     - The page should mostly route people to areas.
-     - Digging deeper table: the technique column is too thin. Use a list component (unlike the Running detections cards) with ATT&CK tags.
-   - Your first rule (`src/docs/pages/first-rule.md`):
-     - Rename it "Getting started with Sigma". Rework the intro, replace "Do this" with a TL;DR, and add a card linking to the Sigma docs.
-     - Use AWS root console login instead of certutil, and keep it short; send readers to the Sigma docs for detail.
-     - Remove the header badges (windows / process_creation) and tags.
-     - Make "Prove it with events" an eye-catching task, and show a "not finished yet" callout while events are wrong.
-     - Live blocks in tutorials: no Open in Studio, no green dot or Sigma icon in the header, no render time by default.
-     - Replace encoded PowerShell with a simpler exercise. Don't teach in-rule exclusions; answer "How do I exclude false positives?" instead. Use a harmless example binary in place of ccmexec.exe.
-     - Callouts: slightly more saturated backgrounds; warnings more orange in both themes. The "ignored" verdict gets a subtle green tint.
-     - Event notes and references slightly smaller, with fewer references.
-     - `deployment-tools.yml` (the diff YAML block) needs syntax highlighting.
-     - Target picker: Splunk icon in green, ES|QL in the coloured Elastic icon.
-     - Query output on mobile: messy wrapping. Add about 5px of padding and match the output's background to its container.
-     - "Why rules don't fire": back each symptom with data, blog posts and references. Add the icons of the SIEMs each symptom affects, with a hover note, and rebalance the table.
+0. **Voice-memo review follow-ups (2026-12-18).** Shipped: coverage diagram, technique index with ATT&CK IDs, stacked and tutorial live blocks, events bar icons, the unfinished notice, callout colours, diff YAML, the ES|QL pipe, vendor language labels, and the AWS-based Getting started page. Still open: the CardinalOps "12% of rules never fire" figure (search summaries only, not published), and checking the new pages on mobile.
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`

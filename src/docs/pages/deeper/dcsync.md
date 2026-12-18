@@ -3,6 +3,7 @@ icon: hunt
 title: DCSync
 description: Alert when an account that is not a domain controller uses the directory replication rights.
 badges: ["4662", "replication", "filters"]
+attack: ["T1003.006"]
 ---
 
 > [!TIP] Do this

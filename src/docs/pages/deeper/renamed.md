@@ -3,6 +3,7 @@ icon: hunt
 title: Renamed binaries
 description: Catch renamed system tools by the original file name compiled into them.
 badges: ["OriginalFileName", "contains|all", "filters"]
+attack: ["T1036.003"]
 ---
 
 Attackers copy `rundll32.exe` to `notepad.exe` so path rules miss it. The rename changes the path and nothing else: the version resource compiled into the file still says `RUNDLL32.EXE`.

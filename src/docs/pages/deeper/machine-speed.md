@@ -3,6 +3,7 @@ icon: clock
 title: Machine-speed sessions
 description: Catch agent-driven intrusions by the tempo of their shell sessions.
 badges: ["event_count", "group-by", "timespan", "filters"]
+attack: ["T1059.004"]
 ---
 
 An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before a human analyst opens the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/method/robustness).

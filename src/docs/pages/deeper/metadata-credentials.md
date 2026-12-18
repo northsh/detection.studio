@@ -3,6 +3,7 @@ icon: cloud
 title: Instance metadata credentials
 description: Catch a shell or a web app pulling cloud role credentials from the metadata service.
 badges: ["T1552.005", "IMDS", "SSRF", "filters"]
+attack: ["T1552.005"]
 ---
 
 Every cloud VM can ask a link-local metadata service for the temporary credentials of its attached role. An attacker with a shell on the workload, or an SSRF bug in its web app, asks the same question and walks away with keys that work from anywhere. ATT&CK files this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/). Any attacker that lands on a cloud host, human or automated, has a reason to ask, because the answer is a working identity.

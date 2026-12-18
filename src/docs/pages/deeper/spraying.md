@@ -3,6 +3,7 @@ icon: hunt
 title: Password spraying
 description: Count failed logons per source with Sigma correlation rules.
 badges: ["value_count", "group-by", "timespan", "cidr"]
+attack: ["T1110.003"]
 ---
 
 A password spray tries one or two common passwords against many accounts, instead of many passwords against one account. Each account sees only one or two failures, which stays under any lockout threshold, and with a large enough list of accounts the attacker usually finds one person who chose `Spring2026!`. ATT&CK tracks this as [T1110.003 Password Spraying](https://attack.mitre.org/techniques/T1110/003/), next to classic guessing as [T1110.001](https://attack.mitre.org/techniques/T1110/001/).

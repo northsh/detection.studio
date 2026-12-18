@@ -3,6 +3,7 @@ icon: hunt
 title: Shadow copy deletion
 description: Catch the recovery wipe that ransomware runs minutes before it encrypts, whichever tool it uses.
 badges: ["T1490", "ransomware", "vssadmin", "filters"]
+attack: ["T1490"]
 ---
 
 > [!TIP] Do this

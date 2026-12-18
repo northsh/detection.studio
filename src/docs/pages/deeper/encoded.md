@@ -3,6 +3,7 @@ icon: hunt
 title: Base64 offset
 description: Match Base64-encoded commands at any byte alignment, including PowerShell's UTF-16 encoded commands.
 badges: ["base64offset", "wide", "filters"]
+attack: ["T1027", "T1059.001"]
 ---
 
 Attackers Base64-encode a command so the URL or tool name never appears in plain text, and the command still runs. A rule that looks for the literal string misses it, and the `base64` modifier alone only catches one of three alignments.

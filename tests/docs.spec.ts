@@ -2,20 +2,17 @@ import { test, expect } from "./test";
 
 // Docs components mark themselves with data-test-id
 
-const HERO_WITH_EXPLORER = `title: Whoami spawned by a web server
+const ACCESS_KEY_FIXED = `title: AWS access key created
+id: b267c62c-42d9-4f1b-8f64-e98c63485918
 logsource:
-  product: windows
-  category: process_creation
+  product: aws
+  service: cloudtrail
 detection:
   selection:
-    ParentImage|endswith:
-      - '\\w3wp.exe'
-      - '\\httpd.exe'
-      - '\\tomcat9.exe'
-      - '\\explorer.exe'
-    Image|endswith: '\\whoami.exe'
+    eventSource: iam.amazonaws.com
+    eventName: CreateAccessKey
   condition: selection
-level: high
+level: medium
 `;
 
 const PER_RULE_WITHOUT_LAG = `title: Certutil download
@@ -33,21 +30,30 @@ level: high
 `;
 
 test.describe("Docs", () => {
-    test("an edited live example converts and re-tests its events", async ({ page }) => {
+    test("the prologue converts one rule for every target at once", async ({ page }) => {
         await page.goto("/docs");
-        const live = page.locator("[data-test-id=live-detection]").first();
-        await expect(live.locator("[data-test-id=live-output]")).toContainText("whoami.exe", { timeout: 120000 });
-        await expect(live.locator("[data-test-id=live-match-count]")).toContainText("1 of 3", { timeout: 60000 });
+        const outputs = page.locator("[data-test-id=live-stacked] [data-test-id=live-output]");
+        await expect(outputs).toHaveCount(5);
+        for (let i = 0; i < 5; i++) await expect(outputs.nth(i)).toContainText("whoami.exe", { timeout: 120000 });
+    });
+
+    test("an edited live example converts and re-tests its events", async ({ page }) => {
+        await page.goto("/docs/first-rule");
+        const live = page.locator("[data-test-id=live-detection]").nth(1);
+        await live.scrollIntoViewIfNeeded();
+        await expect(live.locator("[data-test-id=live-output]")).toContainText("AccessKey", { timeout: 120000 });
+        await expect(live.locator("[data-test-id=live-match-count]")).toContainText("3 of 3", { timeout: 60000 });
+        await expect(live.locator("[data-test-id=live-unfinished]")).toBeVisible();
 
         const editor = live.locator(".prism-code-editor textarea").first();
         await editor.focus();
         await page.keyboard.press("ControlOrMeta+a");
-        await page.keyboard.insertText(HERO_WITH_EXPLORER);
+        await page.keyboard.insertText(ACCESS_KEY_FIXED);
 
-        await expect(live.locator("[data-test-id=live-output]")).toContainText("explorer.exe");
-        await expect(live.locator("[data-test-id=live-match-count]")).toContainText("2 of 3");
-        // The explorer event is marked as one to ignore, so completion drops
-        await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("2/3");
+        await expect(live.locator("[data-test-id=live-output]")).toContainText("CreateAccessKey");
+        await expect(live.locator("[data-test-id=live-match-count]")).toContainText("1 of 3");
+        await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("3/3");
+        await expect(live.locator("[data-test-id=live-unfinished]")).toHaveCount(0);
     });
 
     test("adding a rule id to a filter applies its exclusion", async ({ page }) => {

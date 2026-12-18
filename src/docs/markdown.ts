@@ -2,13 +2,15 @@
  * Markdown extensions for the docs (build time, used by vite.config.ts):
  *
  * - ```sigma live targets="splunk,esql" focus="5-7"   an editable rule, converted live in
- *   the page (LiveDetection). Fences straight after it add the events it is
+ *   the page (LiveDetection). Flags: `tutorial` (an exercise: no Open in Studio button),
+ *   `stacked` (every target's query below the rule, in place of a target picker). Fences straight after it add the events it is
  *   tested against (```json events) and pipelines (```yaml pipeline, or
  *   ```yaml pipeline target="kusto" for one target only) and Sigma filters
  *   (```yaml filter). `focus` (on the rule, a pipeline or a filter fence) lists
  *   the lines to highlight: "3,5-7".
  * - Consecutive fences titled with [Name] become one tabbed CodeGroup.
  * - > [!NOTE] / [!TIP] / [!WARNING] / [!DANGER] blockquotes become callouts;
+ *   > [!TASK] Title is an exercise for the reader, styled to stand out;
  *   > [!FIELD] Source, year is a field note: a lesson attributed to where it came from;
  *   text on the marker line, with more lines below, is the callout's title.
  * - External links open in a new tab and carry their domain (data-domain),
@@ -45,15 +47,15 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   yaml: "YAML",
   json: "JSON",
   jsonl: "JSONL",
-  spl: "SPL",
-  splunk: "SPL",
-  kql: "KQL",
-  kusto: "KQL",
-  esql: "ES|QL",
+  spl: "Splunk SPL",
+  splunk: "Splunk SPL",
+  kql: "Kusto KQL",
+  kusto: "Kusto KQL",
+  esql: "Elastic ES|QL",
   sql: "SQL",
-  logql: "LogQL",
+  logql: "Grafana LogQL",
   lucene: "Lucene",
-  eql: "EQL",
+  eql: "Elastic EQL",
   bash: "Shell",
   powershell: "PowerShell",
   xml: "XML",
@@ -125,6 +127,8 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
           info.attrs.targets && `targets="${attr(info.attrs.targets)}"`,
           info.attrs.title && `title="${attr(info.attrs.title)}"`,
           info.attrs.focus && `focus="${attr(info.attrs.focus)}"`,
+          info.flags.has("tutorial") && "tutorial",
+          info.flags.has("stacked") && "stacked",
         ].filter(Boolean);
         out.push(html(state, `<LiveDetection ${props.join(" ")} />`));
         continue;
@@ -154,7 +158,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
     for (let i = 0; i < tokens.length; i++) {
       if (tokens[i].type !== "blockquote_open") continue;
       const inline = tokens[i + 2];
-      const match = inline?.type === "inline" ? /^\[!(NOTE|TIP|WARNING|DANGER|FIELD)\]\s*/i.exec(inline.content) : null;
+      const match = inline?.type === "inline" ? /^\[!(NOTE|TIP|WARNING|DANGER|FIELD|TASK)\]\s*/i.exec(inline.content) : null;
       if (!match) continue;
       const kind = match[1].toLowerCase();
       inline.content = inline.content.slice(match[0].length);
@@ -166,6 +170,33 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
       state.md.inline.parse(inline.content, state.md, state.env, inline.children);
       tokens[i].attrSet("class", `callout callout-${kind}`);
       tokens[i].attrSet("data-callout", kind);
+    }
+  });
+
+  // "ES|QL" in prose: a taller pipe, which DM Sans draws shorter than the capitals
+  md.core.ruler.push("docs_esql", (state) => {
+    for (const block of state.tokens) {
+      if (block.type !== "inline" || !block.children) continue;
+      const children: Token[] = [];
+      for (const child of block.children) {
+        if (child.type !== "text" || !child.content.includes("ES|QL")) {
+          children.push(child);
+          continue;
+        }
+        child.content.split("ES|QL").forEach((part, i) => {
+          if (i) {
+            const tag = new state.Token("html_inline", "", 0);
+            tag.content = 'ES<span class="esql-pipe">|</span>QL';
+            children.push(tag);
+          }
+          if (part) {
+            const text = new state.Token("text", "", 0);
+            text.content = part;
+            children.push(text);
+          }
+        });
+      }
+      block.children = children;
     }
   });
 
@@ -187,6 +218,8 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
   md.renderer.rules.fence = (tokens, idx) => {
     const token = tokens[idx];
     const info = parseInfo(token.info);
+    const title = info.title ?? info.attrs.title ?? "";
+    if (info.lang === "diff") return renderDiff(highlighter, token.content, title, info.attrs.lang);
     const lang = info.lang || "text";
     const mapped = ALIASES[lang] ?? lang;
     const shikiLang = (LANGS as readonly string[]).includes(mapped) ? mapped : "text";
@@ -196,10 +229,37 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
       defaultColor: false,
     });
     const label = LANGUAGE_LABELS[lang] ?? lang.toUpperCase();
-    const title = info.title ?? info.attrs.title ?? "";
     // v-pre: query languages use {{ }} and braces Vue must not interpret
     return `<CodeBlock lang="${attr(label)}" title="${attr(title)}">${code.replace("<pre ", "<pre v-pre ")}</CodeBlock>\n`;
   };
+}
+
+/**
+ * A ```diff fence, highlighted in the language of the file it changes (from
+ * lang="yaml" or the title's extension), with the + and - lines marked.
+ */
+function renderDiff(highlighter: Highlighter, content: string, title: string, langAttr?: string): string {
+  const ext = /\.(\w+)$/.exec(title)?.[1] ?? "";
+  const lang = langAttr ?? ALIASES[ext] ?? ext;
+  const shikiLang = (LANGS as readonly string[]).includes(lang) ? lang : "text";
+  const lines = content.replace(/\n$/, "").split("\n");
+  const marks = lines.map((l) => (l[0] === "+" || l[0] === "-" ? l[0] : " "));
+  const code = highlighter.codeToHtml(lines.map((l) => l.slice(1)).join("\n"), {
+    lang: shikiLang,
+    themes: { light: "github-light", dark: "github-dark-default" },
+    defaultColor: false,
+    transformers: [
+      {
+        line(node, line) {
+          const mark = marks[line - 1];
+          if (mark === " ") return;
+          this.addClassToHast(node, mark === "+" ? "diff-add" : "diff-remove");
+          node.properties["data-diff"] = mark;
+        },
+      },
+    ],
+  });
+  return `<CodeBlock lang="Diff" title="${attr(title)}">${code.replace("<pre ", "<pre v-pre ")}</CodeBlock>\n`;
 }
 
 const FRONTMATTER_ID = "virtual:docs-frontmatter";

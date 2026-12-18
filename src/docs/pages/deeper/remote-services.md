@@ -3,6 +3,7 @@ icon: hunt
 title: Remote service creation
 description: Catch PsExec-style lateral movement from the System log event 7045 on the target host.
 badges: ["7045", "PsExec", "Impacket", "filters"]
+attack: ["T1021.002", "T1569.002"]
 ---
 
 > [!TIP] Do this

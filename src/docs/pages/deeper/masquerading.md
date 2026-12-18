@@ -3,6 +3,7 @@ icon: hunt
 title: Fake system processes
 description: Catch malware named like a system process by its folder and its parent.
 badges: ["startswith", "ParentImage", "filters"]
+attack: ["T1036.005"]
 ---
 
 > [!TIP] Do this

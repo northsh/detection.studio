@@ -3,6 +3,7 @@ icon: hunt
 title: Log tampering
 description: Catch cleared event logs and disabled audit policy from the command line and from the logs themselves.
 badges: ["1102", "104", "T1070.001", "filters"]
+attack: ["T1070.001", "T1562.002"]
 ---
 
 > [!TIP] Do this

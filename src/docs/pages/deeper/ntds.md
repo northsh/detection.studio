@@ -3,6 +3,7 @@ icon: hunt
 title: NTDS.dit extraction
 description: Catch the three ways attackers copy the Active Directory database off a domain controller.
 badges: ["T1003.003", "ntdsutil", "shadow copies", "filters"]
+attack: ["T1003.003"]
 ---
 
 > [!TIP] Do this

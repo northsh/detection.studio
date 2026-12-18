@@ -13,6 +13,8 @@ export interface Frontmatter {
   icon?: string;
   /** Shown above the title, e.g. the log source the page is about */
   badges?: string[];
+  /** ATT&CK technique IDs the page detects ("T1003.006"), listed on the Prologue */
+  attack?: string[];
 }
 
 export interface NavGroup {

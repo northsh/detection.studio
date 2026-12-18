@@ -3,6 +3,7 @@ icon: hunt
 title: WMI remote execution
 description: Catch wmiexec and wmic process call create from the parent on the target and the command line on the source.
 badges: ["process_creation", "Impacket", "windash", "filters"]
+attack: ["T1047"]
 ---
 
 > [!TIP] Do this

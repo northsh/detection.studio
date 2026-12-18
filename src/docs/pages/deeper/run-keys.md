@@ -3,6 +3,7 @@ icon: hunt
 title: Run keys
 description: Catch Run and RunOnce values that start a program from a user-writable folder or a script host.
 badges: ["registry_set", "T1547.001", "filters"]
+attack: ["T1547.001"]
 ---
 
 > [!TIP] Do this

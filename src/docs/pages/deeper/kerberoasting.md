@@ -3,6 +3,7 @@ icon: hunt
 title: Kerberoasting
 description: Alert on RC4 service tickets for user service accounts, keyed on the service and never on the requester.
 badges: ["4769", "kerberos", "filters"]
+attack: ["T1558.003"]
 ---
 
 > [!TIP] Do this
