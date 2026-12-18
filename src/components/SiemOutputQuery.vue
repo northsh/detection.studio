@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import {useWorkspaceStore} from "@/stores/WorkspaceStore.ts";
 import {computed, ref, onMounted, onBeforeUnmount, watch} from "vue";
-import { useChangeCase } from '@vueuse/integrations/useChangeCase'
+import { supportedSiems } from '@/types/SIEMs'
 import {useHead} from "@unhead/vue";
 import PrismEditor from "./PrismEditor.vue";
 import {ScrollArea} from "@/components/ui/scroll-area";
@@ -157,8 +157,10 @@ function onOutputClick(event: MouseEvent) {
     actionsOpen.value = true;
 }
 
+// The target's own name ("SQLite", "ES | QL"), as the SIEM picker shows it
 const siem_title = computed(() => {
-    return useChangeCase(sigma.value.selected_siem, 'sentenceCase')
+    const id = sigma.value.selected_siem;
+    return supportedSiems.find((s) => s.id === id)?.name ?? id;
 });
 
 /**
