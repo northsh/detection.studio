@@ -89,21 +89,31 @@ One technique per page, each with a broken rule to fix and the filter that keeps
 
 | Area | Technique | What it catches |
 | --- | --- | --- |
-| Command lines | [Base64 offset](/docs/deeper/encoded) | Encoded commands at any alignment, PowerShell's UTF-16 included |
-| | [Windash switches](/docs/deeper/windash) | `/urlcache` and Unicode dashes in place of `-urlcache` |
-| | [Carets and quotes](/docs/deeper/obfuscation) | `c^e^r^t^u^t^i^l` and `"cer"tutil` |
-| Processes | [Renamed binaries](/docs/deeper/renamed) | System tools copied under another name |
-| | [Fake system processes](/docs/deeper/masquerading) | `svchost.exe` in the wrong folder or under the wrong parent |
-| | [Process lineage](/docs/deeper/lineage) | A server process that starts a shell or a recon tool |
-| Credentials | [Password spraying](/docs/deeper/spraying) | Many accounts from one source, or many guesses at one account |
-| | [Honey credentials](/docs/deeper/honeytokens) | Any use of a decoy account, key or file |
-| | [Secrets sweeps](/docs/deeper/secrets-sweeps) | One identity reading many credential stores |
-| Cloud and network | [Instance metadata](/docs/deeper/metadata-credentials) | A shell or web app pulling cloud role credentials |
-| | [Group by identity](/docs/deeper/identity-grouping) | Cloud API enumeration spread across rotating addresses |
-| | [Network egress](/docs/deeper/egress) | System tools connecting to public addresses |
+| Execution | [Base64 offset](/docs/deeper/encoded) | Encoded commands at any alignment, PowerShell's UTF-16 included |
+|  | [Windash switches](/docs/deeper/windash) | `/urlcache` and Unicode dashes in place of `-urlcache` |
+|  | [Carets and quotes](/docs/deeper/obfuscation) | `c^e^r^t^u^t^i^l` and `"cer"tutil` |
+|  | [Renamed binaries](/docs/deeper/renamed) | System tools copied under another name |
+|  | [Fake system processes](/docs/deeper/masquerading) | `svchost.exe` in the wrong folder or under the wrong parent |
+|  | [Process lineage](/docs/deeper/lineage) | A server process that starts a shell or a recon tool |
+| Persistence and lateral movement | [Run keys](/docs/deeper/run-keys) | Autostart values that launch from user-writable folders or script hosts |
+|  | [Remote service creation](/docs/deeper/remote-services) | PsExec-style services installed over `ADMIN$` |
+|  | [WMI remote execution](/docs/deeper/wmi-execution) | wmiexec on the target and `wmic process call create` on the source |
+| Credential access | [Password spraying](/docs/deeper/spraying) | Many accounts from one source, or many guesses at one account |
+|  | [Kerberoasting](/docs/deeper/kerberoasting) | RC4 service tickets for user service accounts |
+|  | [DCSync](/docs/deeper/dcsync) | Directory replication by an account that is not a domain controller |
+|  | [NTDS.dit extraction](/docs/deeper/ntds) | Copies of the Active Directory database |
+|  | [Honey credentials](/docs/deeper/honeytokens) | Any use of a decoy account, key or file |
+|  | [Secrets sweeps](/docs/deeper/secrets-sweeps) | One identity reading many credential stores |
+|  | [Instance metadata](/docs/deeper/metadata-credentials) | A shell or web app pulling cloud role credentials |
+| Evasion and impact | [Log tampering](/docs/deeper/log-tampering) | Cleared event logs and disabled audit policy |
+|  | [Defender tampering](/docs/deeper/defender-tampering) | Disabled protection and new exclusions |
+|  | [Shadow copy deletion](/docs/deeper/shadow-copies) | The recovery wipe before ransomware encrypts |
+| Network and cloud | [Network egress](/docs/deeper/egress) | System tools connecting to public addresses |
+|  | [DNS tunnelling](/docs/deeper/dns-tunnelling) | Data hidden in long or numerous DNS names |
+|  | [Group by identity](/docs/deeper/identity-grouping) | Cloud API enumeration spread across rotating addresses |
 | Agent-driven intrusions | [Machine-speed sessions](/docs/deeper/machine-speed) | Shell sessions faster than a person types |
-| | [Agent output banners](/docs/deeper/agent-banners) | Labels an LLM agent echoes around command output |
-| | [Hallucination tells](/docs/deeper/hallucinations) | Actions on accounts, paths and tables that never existed |
+|  | [Agent output banners](/docs/deeper/agent-banners) | Labels an LLM agent echoes around command output |
+|  | [Hallucination tells](/docs/deeper/hallucinations) | Actions on accounts, paths and tables that never existed |
 
 ## SIEM guides
 

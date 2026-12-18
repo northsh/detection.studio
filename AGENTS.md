@@ -53,7 +53,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 - **Audience:** staff and senior detection engineers protecting their organisation. They are smart and short of time: respect it, always. No duplication across pages, no explaining what they already know.
 - **Scope:** detection engineers who want to understand their query languages, quirks, tips and tricks. The docs are not a manual for the app; they use the app's live conversion as a teaching tool.
-- **Pages:** markdown in `src/docs/pages/**`, routed at `/docs/<path>`. Pages have short sections and one narrative each. Digging deeper is one technique per page (the user's request). Nav (user's order): Prologue, Getting started, Basics (pipelines and filters as separate pages), Methodology (architectural: Pyramid of Pain, scoring, baselines, weak signals, anomaly scoring), Running detections, then a "Digging deeper" section of actionable techniques, one per page, in third-level groups (Command lines, Processes, Credentials, Cloud and network, Agent-driven intrusions), then the SIEM guides. Merged-away paths live in `REDIRECTS` in `src/docs/nav.ts`, which `main.ts` turns into redirect routes: add an entry whenever a page is merged or moved. Nav order, groups, accents and icons are in `src/docs/nav.ts`; icon keys are in `src/docs/icons.ts`.
+- **Pages:** markdown in `src/docs/pages/**`, routed at `/docs/<path>`. Pages have short sections and one narrative each. Digging deeper is one technique per page (the user's request). Nav (user's order): Prologue, Getting started, Basics (pipelines and filters as separate pages), Methodology (architectural: Pyramid of Pain, scoring, baselines, weak signals, anomaly scoring), Running detections, then a "Digging deeper" section of actionable techniques, one per page, in broad, uneven third-level groups (Execution, Persistence and lateral movement, Credential access, Evasion and impact, Network and cloud, Agent-driven intrusions), then the SIEM guides. Merged-away paths live in `REDIRECTS` in `src/docs/nav.ts`, which `main.ts` turns into redirect routes: add an entry whenever a page is merged or moved. Nav order, groups, accents and icons are in `src/docs/nav.ts`; icon keys are in `src/docs/icons.ts`.
 - **Frontmatter:** `icon`, `title` and `description` (no `": "` inside it), plus optional `badges`.
 - **Markdown extensions** (`src/docs/markdown.ts`):
   - ` ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="5-9" ` gives an editable rule converted live. `target@pipeline` picks a built-in pipeline.
@@ -88,21 +88,21 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 Keep this list current. Remove items only when they are shipped.
 
-1. **Digging deeper: broader groups, more pages (requested 2026-12-18).** The user asked why every group had exactly three pages. Use broader, tactic-like groups of uneven size, and add about ten new technique pages: the PR #126 "later batch" (Kerberoasting, DCSync, DNS tunnelling, log tampering) plus NTDS.dit extraction, remote service creation, WMI remote execution, run keys, Defender tampering and shadow copy deletion. The earlier 10-subagent research produced the 11 pages already shipped and only that later batch of five, not ten more.
-2. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
-3. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
+1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
+2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`
    - Elastic `siem_rule_ndjson` import
    - Sentinel and Defender custom detections
    - Cloudflare Terraform
-4. **Unverified facts on the PR #126 Digging deeper pages** (vendor hosts were blocked; verify from the originals):
+3. **Unverified facts on the PR #126 Digging deeper pages** (vendor hosts were blocked; verify from the originals):
    - Sysdig "AI agent at the wheel" (May 2026): marimo CVE-2026-39987, eight SSH sessions, 12 calls across 11 IPs in 22 seconds, the langflow-style schema (machine-speed, lineage, identity-grouping, hallucinations, weak-signals).
    - Elastic Security Labs "36 hours, no isolation" and the CyberStrikeAI figures (agent-banners, identity-grouping).
    - `kibana.alert.rule.name` as the Elastic rule-name field (weak-signals); session field names for Sysmon for Linux, auditd and Elastic Defend (machine-speed).
    - The eland Platinum requirement (anomaly-scoring); the GCP `service-accounts/default/token` path (metadata-credentials).
-   - Later batch for the same group: Kerberoasting, DCSync, LSASS access masks, DNS tunnelling, log tampering.
-5. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
-6. **Pending follow-ups:**
+   - From the ten technique pages added 2026-12-18 (written from SigmaHQ rules; these rest on memory): the 4662 `%%7688`/`%%7684` access codes (dcsync), the PDQ runner path (remote-services), Cobalt Strike's `\\127.0.0.1\ADMIN$\` service path (only a SigmaHQ rule comment), the SysWOW64 WmiPrvSE parent (wmi-execution), the Set-MpPreference aliases (SigmaHQ only), Sysmon logging `REG_EXPAND_SZ` unexpanded (run-keys), event 104's `Channel` field and auditpol writing 4719 (log-tampering).
+   - Kusto gaps found: `microsoft_xdr` has no table for System 7045, the Defender log, Security events or `dns_query`, and turns `\CurrentVersion\Run\` into `RegistryKey endswith "...Run*"`, which matches nothing (add to the upstream report).
+4. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
+5. **Pending follow-ups:**
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
    - Sort page pipelines by priority in `LiveDetection` and the converter.
