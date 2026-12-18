@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXCLUSION, PATH, RULES, STORY, VIEW, zoneAt } from "@/lib/explorables/coverage";
+import { DEVICES, EXCLUSION, PATH, RULES, STORY, VIEW, inAnyRule, inLogs, zoneAt } from "@/lib/explorables/coverage";
 
 describe("coverage explorer", () => {
   it("draws every step in the zone the story gives it", () => {
@@ -19,5 +19,12 @@ describe("coverage explorer", () => {
     const zones = new Set(PATH.map((s) => s.zone));
     expect([...zones].sort()).toEqual(["caught", "excluded", "uncovered", "unlogged"]);
     expect(STORY.at(-1)?.focus).toBe("caught");
+  });
+  it("draws logged devices inside the SIEM and the rest outside, clear of the rules", () => {
+    for (const d of DEVICES) {
+      expect(inLogs(d.x, d.y), `${d.icon} at ${d.x},${d.y}`).toBe(d.logged);
+      expect(inAnyRule(d.x, d.y)).toBe(false);
+      for (const s of PATH) expect(Math.hypot(s.x - d.x, s.y - d.y), `${d.icon} near ${s.label}`).toBeGreaterThan(30);
+    }
   });
 });

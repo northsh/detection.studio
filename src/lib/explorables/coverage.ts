@@ -66,6 +66,30 @@ export function zoneAt(x: number, y: number): Zone {
   return "uncovered";
 }
 
+/** Hosts, cloud services and apps in the organisation. `logged` says whether the SIEM receives their events. */
+export interface Device {
+  icon: "laptop" | "server" | "cloud" | "phone" | "printer" | "database" | "globe";
+  x: number;
+  y: number;
+  logged: boolean;
+}
+export const DEVICES: Device[] = [
+  { icon: "laptop", x: 44, y: 52, logged: false },
+  { icon: "phone", x: 118, y: 40, logged: false },
+  { icon: "printer", x: 42, y: 128, logged: false },
+  { icon: "cloud", x: 596, y: 40, logged: false },
+  { icon: "globe", x: 528, y: 34, logged: false },
+  { icon: "server", x: 606, y: 268, logged: false },
+  { icon: "laptop", x: 150, y: 278, logged: false },
+  { icon: "server", x: 320, y: 214, logged: true },
+  { icon: "laptop", x: 386, y: 248, logged: true },
+  { icon: "database", x: 200, y: 150, logged: true },
+  { icon: "cloud", x: 350, y: 78, logged: true },
+  { icon: "server", x: 370, y: 168, logged: true },
+];
+export const inLogs = (x: number, y: number) => inEllipse(LOGS, x, y);
+export const inAnyRule = (x: number, y: number) => RULES.some((c) => inCircle(c, x, y));
+
 /** The story, one idea at a time. `focus` names what the drawing brings forward. */
 export type Focus = "world" | "logs" | "rules" | "path" | "hide" | "caught";
 export const STORY: { focus: Focus; title: string; text: string }[] = [
