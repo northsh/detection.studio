@@ -149,3 +149,54 @@ describe("dataFileHandler", () => {
         });
     });
 });
+
+/** The bytes of `text` in an encoding, with its BOM. */
+function encoded(text: string, encoding: "utf-8" | "utf-8-bom" | "utf-16le" | "utf-16be"): Uint8Array<ArrayBuffer> {
+    if (encoding === "utf-8") return new Uint8Array(new TextEncoder().encode(text));
+    if (encoding === "utf-8-bom") return new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode(text)]);
+    const out = [encoding === "utf-16le" ? 0xff : 0xfe, encoding === "utf-16le" ? 0xfe : 0xff];
+    for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        out.push(...(encoding === "utf-16le" ? [c & 0xff, c >> 8] : [c >> 8, c & 0xff]));
+    }
+    return new Uint8Array(out);
+}
+
+describe("handleDataFile encodings", () => {
+    const samples = [
+        '[{"EventID":4688,"Image":"C:\\\\Windows\\\\whoami.exe"}]',
+        '{"User":"Jürgen"}\n{"User":"李"}\n',
+        "EventID,Image\n1,ü✓\n",
+        "",
+        "😀 astral",
+    ];
+    it.each(
+        (["utf-8", "utf-8-bom", "utf-16le", "utf-16be"] as const).flatMap((encoding) => samples.map((text) => [encoding, text] as const)),
+    )("reads %s %j", async (encoding, text) => {
+        const result = await handleDataFile(new File([encoded(text, encoding)], "events.json", { type: "application/json" }));
+        expect(result).toEqual({ kind: "text", content: text });
+    });
+
+    it("UTF-16 JSON parses after reading", async () => {
+        const json = JSON.stringify([{ EventID: 1, User: "SYSTEM" }]);
+        const result = await handleDataFile(new File([encoded(json, "utf-16le")], "ps.json", { type: "" }));
+        expect(JSON.parse(result.content)).toEqual([{ EventID: 1, User: "SYSTEM" }]);
+    });
+});
+
+describe("handleDataFile EVTX content", () => {
+    it.each([
+        ["events.json", "application/json"],
+        ["export", ""],
+        ["Security.log", "text/plain"],
+    ])("recognises an EVTX file named %j (%j) by its signature", async (name, type) => {
+        const bytes = new Uint8Array([...new TextEncoder().encode("ElfFile"), 0, 1, 2, 3, 0xff]);
+        const result = await handleDataFile(new File([bytes], name, { type }));
+        expect(result.kind).toBe("evtx");
+    });
+
+    it.each(["ElfFile", "ElfFile without the NUL", "Elf", "elffile\0"])("reads %j as text", async (text) => {
+        const result = await handleDataFile(new File([text], "x.txt", { type: "text/plain" }));
+        expect(result).toEqual({ kind: "text", content: text });
+    });
+});

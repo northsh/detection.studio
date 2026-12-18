@@ -9,11 +9,14 @@ function escape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Characters of a name: letters and digits of any script, `_`, dots, @, $ and -. */
+const NAME_CHAR = "[\\p{L}\\p{N}\\p{M}_.@$-]";
+
 /** Regex matching any of the names as a whole word (dots, @ and $ count as part of a name). */
 export function fieldPattern(names: string[]): RegExp | null {
   const unique = [...new Set(names.filter(Boolean))].sort((a, b) => b.length - a.length);
   if (!unique.length) return null;
-  return new RegExp(`(?<![\\w.@$-])(?:${unique.map(escape).join("|")})(?![\\w.@$-])`, "g");
+  return new RegExp(`(?<!${NAME_CHAR})(?:${unique.map(escape).join("|")})(?!${NAME_CHAR})`, "gu");
 }
 
 function splitText(text: string, pattern: RegExp): TokenStream | null {

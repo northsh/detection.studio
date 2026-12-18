@@ -1,60 +1,63 @@
 import JSZip from "jszip";
 import { SIGMA_TARGETS, supportedSiems } from "@/types/SIEMs";
 import type { FileItem } from "@/types/types";
+import { download } from "@/lib/bulkExport";
+
+/** A file name safe in a zip on every OS, without path separators. */
+function zipName(name: string): string {
+    // eslint-disable-next-line no-control-regex
+    return name.replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/^[\s.]+|[\s.]+$/g, "") || "file";
+}
+
+/** Folder of each file type: correlation rules go with the rules they refer to, so `sigma convert ./rules` finds both. */
+const FOLDERS: Record<FileItem["type"], string> = {
+    sigma: "rules",
+    correlation: "rules",
+    pipeline: "config",
+    filter: "filters",
+};
 
 /**
- * Download the workspace's files as a zip laid out for sigma-cli, with a
- * README for the selected SIEM.
+ * The workspace's files in a zip laid out for sigma-cli, with a README for
+ * the selected SIEM.
  */
+export function workspaceZip(files: FileItem[], selectedSiemId?: string): JSZip {
+    const zip = new JSZip();
+    for (const folder of new Set(Object.values(FOLDERS))) zip.folder(folder);
+
+    // Names in use per folder, lower case: one file on case-insensitive file systems
+    const used = new Set<string>();
+    for (const file of files) {
+        const folder = FOLDERS[file.type] ?? "";
+        const base = zipName(file.name);
+        let name = base;
+        for (let n = 1; used.has(`${folder}/${name}`.toLowerCase()); n++) name = `${base}_${n}`;
+        used.add(`${folder}/${name}`.toLowerCase());
+        zip.file(`${folder ? `${folder}/` : ""}${name}.yaml`, file.content);
+    }
+
+    zip.file("README.md", workspaceReadme(selectedSiemId));
+    return zip;
+}
+
+/** Download the workspace as a zip (see `workspaceZip`). */
 export function exportWorkspace(files: FileItem[], selectedSiemId?: string): void {
     if (!files.length) return;
+    workspaceZip(files, selectedSiemId)
+        .generateAsync({ type: "blob" })
+        .then((content) => download(content, "detection_studio_export.zip", "application/zip"));
+}
 
-    const zip = new JSZip();
-
-    // Create folders for different file types
-    const rulesFolder = zip.folder("rules")!;
-    const configFolder = zip.folder("config")!;
-    const filtersFolder = zip.folder("filters")!;
-
-    // Track file names to handle duplicates
-    const fileNameCounts: Record<string, number> = {};
-
-    // Add all files to the zip archive
-    files.forEach(file => {
-        // All files will have .yaml extension
-        const extension = '.yaml';
-
-        // Count occurrences of file names to handle duplicates
-        const baseFileName = file.name;
-        fileNameCounts[baseFileName] = (fileNameCounts[baseFileName] || 0) + 1;
-
-        // For duplicate file names, add a suffix
-        const fileName = fileNameCounts[baseFileName] > 1
-            ? `${baseFileName}_${fileNameCounts[baseFileName] - 1}${extension}`
-            : `${baseFileName}${extension}`;
-
-        // Add file to the appropriate folder based on type
-        if (file.type === 'sigma') {
-            rulesFolder.file(fileName, file.content);
-        } else if (file.type === 'pipeline') {
-            configFolder.file(fileName, file.content);
-        } else if (file.type === 'filter') {
-            filtersFolder.file(fileName, file.content);
-        } else {
-            // Default for correlation or any other types
-            zip.file(fileName, file.content);
-        }
-    });
-
+/** The README of an export, for the selected SIEM. */
+export function workspaceReadme(selectedSiemId?: string): string {
     // Create the dynamic README.md content based on the selected SIEM
     const generateReadme = () => {
-        // Get the currently selected SIEM
-        
         // Find the selected SIEM details from the imported types
         const siemDetails = supportedSiems.find(siem => siem.id === selectedSiemId);
 
         const backendPlugin = siemDetails?.backend || '<backend>';
-        const targetName = siemDetails?.name || '<target>';
+        // A target missing from the list is still named; with none, the text stays generic
+        const siemLabel = siemDetails?.name || selectedSiemId || 'your SIEM';
         // sigma-cli's --target takes the pySigma plugin name, which can differ
         // from the app's id (OpenSearch registers `opensearch_lucene`).
         const target = selectedSiemId ? SIGMA_TARGETS.get(selectedSiemId) : undefined;
@@ -95,16 +98,16 @@ To use these files with the Sigma CLI tool, you need to:
        ./rules
    \`\`\`
 
-## Specific Instructions for ${targetName}
+## Specific Instructions for ${siemLabel}
 
-${generateSiemSpecificInstructions(siemDetails?.id)}
+${generateSiemSpecificInstructions(selectedSiemId, siemLabel)}
 
 Visit https://sigmahq.io for more information about Sigma and its capabilities.
 `;
     };
 
     // Helper function to generate SIEM-specific instructions
-    const generateSiemSpecificInstructions = (siemId?: string) => {
+    const generateSiemSpecificInstructions = (siemId: string | undefined, name: string) => {
         // Add specific instructions based on the SIEM type
         switch (siemId) {
             case 'splunk':
@@ -128,26 +131,12 @@ Visit https://sigmahq.io for more information about Sigma and its capabilities.
 - For optimal performance, ensure your Loki deployment has appropriate index configurations`;
 
             default:
-                return `### For ${siemId}
-- The converted queries will be specific to your ${siemId} environment
+                return `### For ${name}
+- The converted queries will be specific to your ${siemId ? `${name} ` : ''}environment
 - Refer to your SIEM's documentation for best practices when importing these queries
 - Consider testing in a development environment before deploying to production`;
         }
     };
 
-    // Add the dynamically generated README to the zip
-    zip.file("README.md", generateReadme());
-
-    // Generate the zip file
-    zip.generateAsync({type: 'blob'})
-        .then(content => {
-            // Create a download link and trigger the download
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(content);
-            link.download = 'detection_studio_export.zip';
-            link.click();
-
-            // Clean up
-            URL.revokeObjectURL(link.href);
-        });
+    return generateReadme();
 }

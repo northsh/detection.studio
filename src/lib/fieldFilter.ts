@@ -29,14 +29,54 @@ function firstDocument(content: string): Mapping | null {
   }
 }
 
-/** A value as YAML would read it back: numbers stay numbers, the rest strings. */
+/** The first document of a file this module wrote earlier; throws rather than overwrite YAML that doesn't parse. */
+function existingDocument(content: string | undefined, what: string): Mapping | null {
+  if (!content?.trim()) return null;
+  let docs: unknown[];
+  try {
+    docs = yaml.loadAll(content);
+  } catch (e) {
+    throw new Error(`The ${what} has a YAML error; fix it first (${(e as Error).message.split("\n")[0]})`);
+  }
+  return isMapping(docs[0]) ? docs[0] : null;
+}
+
+/** Whether a filter's logsource covers the rule's, as pySigma checks before applying a filter. */
+function coversLogsource(filter: unknown, rule: Mapping): boolean {
+  if (!isMapping(filter)) return false;
+  return ["category", "product", "service"].every((k) => filter[k] === undefined || filter[k] === null || filter[k] === rule[k]);
+}
+
+/**
+ * A value as YAML would read it back: integers stay numbers, the rest
+ * strings. Only canonical integers: "007" or "-0" would not read back as
+ * written, so they stay strings.
+ */
 function typed(value: string): string | number {
-  return /^-?\d+$/.test(value.trim()) && value.trim().length < 16 ? Number(value.trim()) : value;
+  const text = value.trim();
+  return /^(0|-?[1-9]\d*)$/.test(text) && text.length < 16 ? Number(text) : value;
+}
+
+/**
+ * A literal value as a Sigma string: `*` and `?` are wildcards and `\`
+ * escapes them (and itself), so they are escaped to match as written.
+ * A backslash before any other character is literal and stays as it is.
+ */
+export function sigmaLiteral(value: string): string {
+  let out = "";
+  for (let i = 0; i < value.length; i++) {
+    const c = value[i];
+    if (c === "*" || c === "?") out += `\\${c}`;
+    else if (c === "\\" && /[*?\\]/.test(value[i + 1] ?? "")) out += "\\\\";
+    else out += c;
+  }
+  return out;
 }
 
 function entry(exclusion: Exclusion): Mapping {
   const key = exclusion.modifier === "equals" ? exclusion.field : `${exclusion.field}|${exclusion.modifier}`;
-  return { [key]: typed(exclusion.value) };
+  const value = typed(exclusion.value);
+  return { [key]: typeof value === "string" && exclusion.modifier !== "re" ? sigmaLiteral(value) : value };
 }
 
 /** The rule's id, title and logsource, or null if it doesn't parse. */
@@ -50,32 +90,107 @@ export function ruleInfo(ruleContent: string): { id?: string; title?: string; lo
   };
 }
 
-/** Give a rule an id (filters refer to rules by id), right after its title. */
+/** Lines after `start` that continue its value: indented (a block scalar, a multi-line string). */
+function valueEnd(lines: string[], start: number, end: number): number {
+  let last = start;
+  for (let i = start + 1; i < end; i++) {
+    if (/^[ \t]+\S/.test(lines[i])) last = i;
+    else if (lines[i].trim() !== "") break;
+  }
+  return last + 1;
+}
+
+/**
+ * Give a rule an id (filters refer to rules by id), right after its title.
+ * An `id:` that is there but empty (or not a string) gets the id as its value
+ * rather than a second `id:` key. Only the first YAML document is changed.
+ */
 export function withRuleId(ruleContent: string, id = uuid()): string {
-  if (/^title:.*$/m.test(ruleContent)) return ruleContent.replace(/^(title:.*)$/m, `$1\nid: ${id}`);
-  return `id: ${id}\n${ruleContent}`;
+  const lines = ruleContent.split("\n");
+  const cr = lines[0]?.endsWith("\r") ? "\r" : "";
+  // The first document's body: after directives, comments and a `---`
+  let start = 0;
+  while (start < lines.length && /^(\s*(#.*)?|%.*|---\s*)\r?$/.test(lines[start])) {
+    const marker = /^---/.test(lines[start]);
+    start++;
+    if (marker) break;
+  }
+  let end = lines.findIndex((l, i) => i >= start && /^(---|\.\.\.)(\s|$)/.test(l));
+  if (end < 0) end = lines.length;
+  const find = (key: string) => lines.findIndex((l, i) => i >= start && i < end && new RegExp(`^${key}:(\\s|$)`).test(l));
+  const line = `id: ${id}${cr}`;
+  const existing = find("id");
+  if (existing >= 0) {
+    lines.splice(existing, valueEnd(lines, existing, end) - existing, line);
+  } else {
+    const title = find("title");
+    lines.splice(title >= 0 ? valueEnd(lines, title, end) : start, 0, line);
+  }
+  return lines.join("\n");
+}
+
+/**
+ * The selection exclusions are added to: `x` in a condition `not x` or
+ * `(...) and not x` (the parenthesis closing at the end), so that adding to
+ * it excludes more events whatever the rest says.
+ */
+function exclusionKey(condition: string): string | null {
+  const alone = condition.match(/^not\s+([\w-]+)$/);
+  if (alone) return alone[1];
+  const anded = condition.match(/^(\(.*\))\s+and\s+not\s+([\w-]+)$/s);
+  if (!anded) return null;
+  let depth = 0;
+  const group = anded[1];
+  for (let i = 0; i < group.length; i++) {
+    depth += group[i] === "(" ? 1 : group[i] === ")" ? -1 : 0;
+    if (depth === 0 && i < group.length - 1) return null;
+  }
+  return anded[2];
 }
 
 /**
  * A Sigma filter excluding events where `field` matches `value` from the
  * rule. With `existing` (a filter made here earlier), the exclusion is added
- * to it: any one matching exclusion drops the event.
+ * to it: any one matching exclusion drops the event. The existing filter is
+ * kept applying to the rule: its id is referenced and its logsource covers
+ * the rule's. A condition edited by hand is kept and the exclusions are
+ * and-ed to it.
  */
 export function exclusionFilter(
   rule: { id: string; title?: string; logsource: Mapping },
   exclusion: Exclusion,
   existing?: string,
 ): string {
-  const doc = existing ? firstDocument(existing) : null;
+  const doc = existingDocument(existing, "filter");
   const filter = doc && isMapping(doc.filter) ? doc.filter : null;
-  if (doc && filter && filter.condition === "not selection") {
-    const selection = filter.selection;
+  if (doc && filter && typeof filter.condition === "string" && filter.condition.trim()) {
+    const condition = filter.condition.trim();
+    let key = exclusionKey(condition);
+    if (!key || key === "rules" || key === "condition" || (condition !== `not ${key}` && !(key in filter))) {
+      key = "exclusions";
+      for (let n = 2; key in filter; n++) key = `exclusions_${n}`;
+      filter.condition = `(${condition}) and not ${key}`;
+    }
+    const selection = filter[key];
     const items = Array.isArray(selection) ? selection : isMapping(selection) ? [selection] : [];
     const next = entry(exclusion);
-    if (!items.some((i) => JSON.stringify(i) === JSON.stringify(next))) items.push(next);
-    filter.selection = items;
-    const rules = Array.isArray(filter.rules) ? filter.rules : [];
-    if (!rules.includes(rule.id)) filter.rules = [...rules, rule.id];
+    const same = items.findIndex((i) => JSON.stringify(i) === JSON.stringify(next));
+    // A repeated exclusion moves to the end, where the editor looks for the key's last value
+    if (same >= 0) items.splice(same, 1);
+    items.push(next);
+    filter[key] = items;
+    const rules = filter.rules;
+    if (typeof rules === "string") {
+      // A single reference, or "any" (every rule of the logsource)
+      if (rules.toLowerCase() !== "any" && rules !== rule.id) filter.rules = [rules, rule.id];
+    } else if (Array.isArray(rules)) {
+      // An empty list means "any" to pySigma
+      if (rules.length && !rules.includes(rule.id)) filter.rules = [...rules, rule.id];
+    } else {
+      filter.rules = [rule.id];
+    }
+    // pySigma applies a filter only to rules whose logsource it covers
+    if (Object.keys(rule.logsource).length && !coversLogsource(doc.logsource, rule.logsource)) doc.logsource = rule.logsource;
     return yaml.dump(doc, { lineWidth: -1, noRefs: true });
   }
   const title = rule.title ? `Exclusions for ${rule.title}` : "Exclusions";
@@ -121,9 +236,12 @@ export function sampleValues(eventsJson: string | null | undefined, field: strin
     if (value === undefined && field.includes(".")) {
       value = field.split(".").reduce<unknown>((v, k) => (isMapping(v) ? v[k] : undefined), event);
     }
-    if (value === undefined || value === null || typeof value === "object") continue;
-    const text = String(value);
-    counts.set(text, (counts.get(text) ?? 0) + 1);
+    // A list matches by any of its values, as Sigma does
+    for (const v of Array.isArray(value) ? value : [value]) {
+      if (v === undefined || v === null || typeof v === "object") continue;
+      const text = String(v);
+      counts.set(text, (counts.get(text) ?? 0) + 1);
+    }
   }
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([v]) => v);
 }
@@ -145,14 +263,33 @@ export function dropFieldPipeline(
   fields: string[],
   existing?: string,
 ): string {
-  const doc = existing ? firstDocument(existing) : null;
+  const doc = existingDocument(existing, "pipeline");
   const steps = doc && Array.isArray(doc.transformations) ? doc.transformations : null;
-  const step = steps?.find((s): s is Mapping => isMapping(s) && s.id === DROP_STEP_ID);
-  const conditions = step && Array.isArray(step.field_name_conditions) ? step.field_name_conditions : null;
-  const include = conditions?.find((c): c is Mapping => isMapping(c) && c.type === "include_fields");
-  if (doc && include) {
-    const current = Array.isArray(include.fields) ? include.fields.map(String) : [];
+  const includeOf = (s: unknown) =>
+    isMapping(s) && Array.isArray(s.field_name_conditions)
+      ? s.field_name_conditions.find((c): c is Mapping => isMapping(c) && c.type === "include_fields")
+      : undefined;
+  const step = steps?.find((s): s is Mapping => isMapping(s) && s.id === DROP_STEP_ID && !!includeOf(s));
+  const include = step && includeOf(step);
+  const ruleCondition = { type: "rule_attribute", attribute: "id", value: rule.id };
+  if (doc && step && include) {
+    const current = Array.isArray(include.fields) ? include.fields.map(String) : typeof include.fields === "string" ? [include.fields] : [];
     include.fields = [...new Set([...current, ...fields])];
+    // The rule's id may have changed since: keep the step on this rule
+    const conditions = Array.isArray(step.rule_conditions) ? step.rule_conditions : null;
+    const byId = conditions?.find((c): c is Mapping => isMapping(c) && c.type === "rule_attribute" && c.attribute === "id");
+    if (byId) byId.value = rule.id;
+    return yaml.dump(doc, { lineWidth: -1, noRefs: true });
+  }
+  const newStep = {
+    id: DROP_STEP_ID,
+    type: "drop_detection_item",
+    rule_conditions: [ruleCondition],
+    field_name_conditions: [{ type: "include_fields", fields: [...new Set(fields)] }],
+  };
+  // A pipeline edited by hand keeps its other steps
+  if (doc && steps) {
+    steps.push(newStep);
     return yaml.dump(doc, { lineWidth: -1, noRefs: true });
   }
   return yaml.dump(
@@ -160,14 +297,7 @@ export function dropFieldPipeline(
       name: rule.title ? `Fields removed from ${rule.title}` : "Fields removed from the query",
       // Early, before backend pipelines; both field names are listed anyway
       priority: 1,
-      transformations: [
-        {
-          id: DROP_STEP_ID,
-          type: "drop_detection_item",
-          rule_conditions: [{ type: "rule_attribute", attribute: "id", value: rule.id }],
-          field_name_conditions: [{ type: "include_fields", fields: [...new Set(fields)] }],
-        },
-      ],
+      transformations: [newStep],
     },
     { lineWidth: -1, noRefs: true },
   );

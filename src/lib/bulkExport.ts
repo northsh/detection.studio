@@ -2,6 +2,7 @@
  * Assemble the queries of a bulk conversion into a single file or a zip.
  */
 import JSZip from "jszip";
+import * as yaml from "js-yaml";
 
 export interface BulkResult {
   /** File name the rule came from, without extension. */
@@ -28,7 +29,8 @@ export function queryKind(siem: string, format: string, sample = ""): QueryKind 
   const text = sample.trimStart();
   if (format.endsWith("ndjson")) return { extension: "ndjson", comment: null, merge: "ndjson" };
   if (format === "savedsearches") return { extension: "conf", comment: (t) => `# ${t}`, merge: "text" };
-  if (/^[[{]/.test(text) && !/^\[[^\]\n]*\]\s*\n/.test(text)) return { extension: "json", comment: null, merge: "json" };
+  // JSON only if it parses: LogQL starts with `{`, an INI stanza with `[`
+  if (/^[[{]/.test(text) && isJson(text)) return { extension: "json", comment: null, merge: "json" };
   if (format !== "default" && /^(---|[\w-]+:\s)/.test(text)) {
     return { extension: "yml", comment: (t) => `# ${t}`, merge: "text" };
   }
@@ -37,6 +39,15 @@ export function queryKind(siem: string, format: string, sample = ""): QueryKind 
   if (siem === "splunk") return { extension: "spl", comment: (t) => "```" + t.replace(/`/g, "'") + "```", merge: "text" };
   if (SLASH.has(siem)) return { extension: "txt", comment: (t) => `// ${t}`, merge: "text" };
   return { extension: "txt", comment: (t) => `# ${t}`, merge: "text" };
+}
+
+function isJson(text: string): boolean {
+  try {
+    parseJson(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function parseJson(text: string): unknown[] {
@@ -61,7 +72,8 @@ export function combinedFile(results: BulkResult[], kind: QueryKind): string {
   if (kind.merge === "ndjson") {
     return ok.flatMap((r) => parseJson(r.query!).map((v) => JSON.stringify(v))).join("\n") + "\n";
   }
-  const comment = kind.comment!;
+  // One line each, or the rest of a multi-line title would land in the query
+  const comment = (text: string) => kind.comment!(text.replace(/\s*[\r\n]+\s*/g, " "));
   const parts = ok.map((r) => `${comment(r.title ?? r.name)}\n${r.query!.trim()}`);
   const failed = results.filter((r) => r.error !== undefined);
   if (failed.length) {
@@ -78,9 +90,14 @@ export function firstLine(error: string): string {
   return (lines[lines.length - 1] ?? error).replace(/^[\w.]+Error:\s*/, "").slice(0, 300);
 }
 
-/** A file name safe on every OS. */
+/** Names Windows reserves for devices, whatever the extension. */
+const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
+
+/** A file name safe on every OS: letters of any script, digits, `_ . -`; not hidden, not a device name. */
 export function safeName(name: string): string {
-  return name.replace(/[^\w.-]+/g, "_").replace(/^_+|_+$/g, "") || "rule";
+  const safe = name.replace(/[^\p{L}\p{N}\p{M}_.-]+/gu, "_").replace(/^[_.]+|[_.]+$/g, "") || "rule";
+  // Windows reserves the device name before any extension: "nul.txt" too
+  return safe.replace(/^[^.]+/, (stem) => (RESERVED.test(stem) ? `${stem}_` : stem));
 }
 
 /** One file per rule, plus a summary of what failed. */
@@ -90,13 +107,15 @@ export async function zipQueries(
   meta: { siemName: string; format: string },
 ): Promise<Blob> {
   const zip = new JSZip();
-  const used = new Map<string, number>();
+  // Lower case: "Rule" and "rule" are one file on Windows and macOS
+  const used = new Set<string>();
   for (const r of results) {
     if (r.query === undefined || r.error !== undefined) continue;
     const base = safeName(r.name);
-    const n = (used.get(base) ?? 0) + 1;
-    used.set(base, n);
-    zip.file(`${n > 1 ? `${base}_${n - 1}` : base}.${kind.extension}`, r.query.trimEnd() + "\n");
+    let name = base;
+    for (let n = 1; used.has(name.toLowerCase()); n++) name = `${base}_${n}`;
+    used.add(name.toLowerCase());
+    zip.file(`${name}.${kind.extension}`, r.query.trimEnd() + "\n");
   }
   const failed = results.filter((r) => r.error !== undefined);
   const lines = [
@@ -113,10 +132,21 @@ export async function zipQueries(
   return zip.generateAsync({ type: "blob" });
 }
 
-/** Rule title from YAML, without a full parse. */
+/** Rule title from YAML, parsing only the `title:` key (and its continuation lines). */
 export function ruleTitle(content: string): string | undefined {
-  const m = content.match(/^title:\s*(.+)$/m);
-  return m?.[1].trim().replace(/^["']|["']$/g, "");
+  const lines = content.split("\n");
+  const start = lines.findIndex((l) => /^title:(\s|$)/.test(l));
+  if (start < 0) return undefined;
+  let end = start + 1;
+  while (end < lines.length && (/^[ \t]/.test(lines[end]) || !lines[end].trim())) end++;
+  let title: unknown;
+  try {
+    title = (yaml.load(lines.slice(start, end).join("\n")) as { title?: unknown }).title;
+  } catch {
+    title = lines[start].slice("title:".length).trim().replace(/^["']|["']$/g, "");
+  }
+  if (typeof title !== "string" && typeof title !== "number") return undefined;
+  return String(title).replace(/\s+/g, " ").trim() || undefined;
 }
 
 /** Save a blob or text as a file. */

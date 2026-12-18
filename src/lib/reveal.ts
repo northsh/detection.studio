@@ -25,15 +25,17 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  */
 export function valueRange(text: string, key: string): [number, number] | null {
   const k = escape(key);
-  const re = new RegExp(`^([ \\t]*(?:-[ \\t]+)?(?:${k}|"${k}"|'${k}'):[ \\t]*(?:&\\S+[ \\t]+)?)(.*)$`, "gm");
+  const re = new RegExp(`^([ \\t]*(?:-[ \\t]+)?(?:${k}|"${k}"|'${k}'):(?=[ \\t]|$)[ \\t]*(?:&\\S+[ \\t]+)?)(.*)$`, "gm");
   let found: [number, number] | null = null;
   for (const m of text.matchAll(re)) {
-    let start = m.index! + m[1].length;
-    let value = m[2].replace(/\s+#.*$/, "").trimEnd();
-    if (/^(["']).*\1$/.test(value)) {
-      start += 1;
-      value = value.slice(1, -1);
+    const start = m.index! + m[1].length;
+    // A quoted value ends at its closing quote (a `#` inside is not a comment)
+    const quoted = m[2].match(/^"((?:[^"\\]|\\.)*)"/) ?? m[2].match(/^'((?:[^']|'')*)'/);
+    if (quoted) {
+      found = [start + 1, start + 1 + quoted[1].length];
+      continue;
     }
+    const value = m[2].replace(/(^|\s+)#.*$/, "").trimEnd();
     found = [start, start + value.length];
   }
   return found;
