@@ -20,15 +20,15 @@ same in Node, browsers and workers, without a wheel CDN.
 
 | Wheel | Source |
 | --- | --- |
-| `pysigma_backend_cloudflare-0.1.0-py3-none-any.whl` | [sifex/pySigma-backend-cloudflare](https://github.com/sifex/pySigma-backend-cloudflare) at `523b8f0` |
+| `pysigma_backend_cloudflare-0.1.0-py3-none-any.whl` | [sifex/pySigma-backend-cloudflare](https://github.com/sifex/pySigma-backend-cloudflare) at `1214dcc` |
 
 The engine installs these from the bundled wheel when a target's requirement
 matches (`BUNDLED_BACKEND_WHEELS` in `native-packages.ts`). The build is
-reproducible (SHA-256 `839a7920dc930747ba607b5aca4d80a6b923f31c6dbe74ce976452b54a2b6906`):
+reproducible (SHA-256 `6e92b6a1850f123fe0bc9eb90c845f3d0bd3a239733b8f39246ae29fdb1e60f7`):
 
 ```sh
 git clone https://github.com/sifex/pySigma-backend-cloudflare && cd pySigma-backend-cloudflare
-git checkout 523b8f0 && uv build --wheel -o ../packages/pysigma-node/src/wheels
+git checkout 1214dcc && uv build --wheel -o ../packages/pysigma-node/src/wheels
 ```
 
 Once the backend is published, drop its wheel and entry: micropip then
