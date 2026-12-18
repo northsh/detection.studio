@@ -34,7 +34,7 @@ const linePoints = PATH.map((s) => `${s.x},${s.y}`).join(" ");
 <template>
   <svg :viewBox="`0 0 ${VIEW.width} ${VIEW.height}`" class="block w-full" role="img" aria-hidden="true">
     <defs>
-      <pattern :id="`hatch-${focus}`" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <pattern id="coverage-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <line x1="0" y1="0" x2="0" y2="6" class="stroke-foreground/40" stroke-width="1.5" />
       </pattern>
     </defs>
@@ -43,7 +43,7 @@ const linePoints = PATH.map((s) => `${s.x},${s.y}`).join(" ");
     <text :x="WORLD.x + 14" :y="WORLD.y + 22" class="fill-muted-foreground text-[12px] max-sm:text-[20px]">Your organisation</text>
 
     <!-- The part the SIEM receives -->
-    <g v-if="shown('logs')">
+    <g class="fade" :style="{ opacity: shown('logs') ? 1 : 0 }">
       <ellipse v-bind="LOGS" class="fill-foreground/[0.04] stroke-foreground/35" stroke-width="1.25" />
       <text :x="LOGS.cx" :y="LOGS.cy + LOGS.ry - 12" text-anchor="middle" class="fill-muted-foreground text-[12px] max-sm:text-[20px]">Events in your SIEM</text>
     </g>
@@ -58,44 +58,47 @@ const linePoints = PATH.map((s) => `${s.x},${s.y}`).join(" ");
       :width="18"
       :height="18"
       :stroke-width="1.5"
-      class="text-foreground"
+      class="fade text-foreground"
       :style="{ opacity: deviceOpacity(d.logged) }"
     />
 
     <!-- Slices that rules match, with a filter inside one -->
-    <g :style="{ opacity: ruleOpacity }">
+    <g class="fade" :style="{ opacity: ruleOpacity }">
       <circle v-for="(c, i) in RULES" :key="i" v-bind="c" class="fill-none stroke-foreground/60" stroke-width="1.25" stroke-dasharray="1 0" />
-      <circle v-bind="EXCLUSION" :fill="`url(#hatch-${focus})`" class="stroke-foreground/45" stroke-width="1" stroke-dasharray="3 2" />
+      <circle v-bind="EXCLUSION" fill="url(#coverage-hatch)" class="stroke-foreground/45" stroke-width="1" stroke-dasharray="3 2" />
       <text :x="RULES[0].cx" :y="RULES[0].cy - RULES[0].r - 7" text-anchor="middle" class="fill-muted-foreground text-[12px] max-sm:text-[20px]">Sigma rule</text>
       <text :x="EXCLUSION.cx + EXCLUSION.r + 5" :y="EXCLUSION.cy - EXCLUSION.r + 2" class="fill-muted-foreground text-[11px] max-sm:text-[19px]">filter</text>
     </g>
 
     <!-- The attack path -->
-    <g v-if="pathShown">
+    <g class="fade" :style="{ opacity: pathShown ? 1 : 0 }">
       <polyline :points="linePoints" fill="none" class="stroke-red-500/60" stroke-width="1.5" stroke-dasharray="5 4" />
-      <g v-for="s in PATH" :key="s.label" :style="{ opacity: stepOpacity(s.zone) }">
+      <g v-for="s in PATH" :key="s.label" class="fade" :style="{ opacity: stepOpacity(s.zone) }">
         <circle
           :cx="s.x"
           :cy="s.y"
           :r="s.zone === 'caught' && focus === 'caught' ? 8 : 5.5"
           :class="s.zone === 'caught' && focus === 'caught' ? 'fill-red-600 stroke-background' : 'fill-red-500 stroke-background'"
           stroke-width="2"
+          class="grow"
         />
         <text
-          v-if="labelled"
+          class="fade"
+          :style="{ opacity: labelled ? 1 : 0 }"
           :x="labelX(s)"
           :y="s.above ? s.y - 14 : s.y + 22"
           :text-anchor="s.anchor ?? 'middle'"
-          class="fill-foreground text-[13px] font-medium max-sm:text-[24px]"
+          :class="'fill-foreground text-[13px] font-medium max-sm:text-[24px]'"
         >
           {{ s.label }}
         </text>
         <text
-          v-if="zoned"
+          class="fade"
+          :style="{ opacity: zoned ? 1 : 0 }"
           :x="labelX(s)"
           :y="s.above ? s.y - 30 : s.y + 37"
           :text-anchor="s.anchor ?? 'middle'"
-          class="fill-muted-foreground text-[11px] max-sm:hidden"
+          :class="'fill-muted-foreground text-[11px] max-sm:hidden'"
         >
           {{ ZONE_LABELS[s.zone] }}
         </text>
@@ -103,3 +106,12 @@ const linePoints = PATH.map((s) => `${s.x},${s.y}`).join(" ");
     </g>
   </svg>
 </template>
+
+<style scoped>
+.fade {
+  transition: opacity 800ms ease;
+}
+.grow {
+  transition: r 600ms ease, fill 600ms ease;
+}
+</style>

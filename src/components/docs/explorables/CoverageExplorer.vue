@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
- * The Prologue's opening carousel: one slide per idea, each with its own frame
- * of the coverage picture. It advances on its own, with a progress bar in the
- * active indicator, until the reader pauses it. Swiping or tapping an
- * indicator moves to that slide. Reduced motion starts it paused.
+ * The Prologue's opening picture. One drawing animates from idea to idea:
+ * the organisation's hosts and services, the part the SIEM receives, the
+ * slices rules match, and an attack path through them. It plays on its own,
+ * with a progress bar in the active indicator, until the reader pauses it.
+ * Tapping an indicator or swiping the picture moves between ideas. Reduced
+ * motion starts it paused.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { Pause, Play } from "lucide-vue-next";
@@ -15,13 +17,11 @@ const index = ref(0);
 const progress = ref(0);
 const playing = ref(true);
 const visible = ref(false);
-const track = ref<HTMLElement | null>(null);
+const root = ref<HTMLElement | null>(null);
 
 let frame = 0;
 let last = 0;
 let observer: IntersectionObserver | null = null;
-let settle: ReturnType<typeof setTimeout> | undefined;
-let programmatic = false;
 
 function tick(now: number) {
   const dt = last ? now - last : 0;
@@ -33,78 +33,55 @@ function tick(now: number) {
   frame = requestAnimationFrame(tick);
 }
 
-function scrollTo(i: number) {
-  const el = track.value;
-  const slide = el?.children[i] as HTMLElement | undefined;
-  if (!el || !slide) return;
-  programmatic = true;
-  el.scrollTo({ left: slide.offsetLeft - el.offsetLeft, behavior: "smooth" });
-}
-
 function go(i: number) {
   index.value = (i + STORY.length) % STORY.length;
   progress.value = 0;
-  scrollTo(index.value);
-}
-
-/** After a swipe settles, follow the slide nearest the left edge */
-function onScroll() {
-  clearTimeout(settle);
-  settle = setTimeout(() => {
-    const el = track.value;
-    if (!el) return;
-    if (programmatic) {
-      programmatic = false;
-      return;
-    }
-    const slides = [...el.children] as HTMLElement[];
-    const nearest = slides.reduce(
-      (best, s, i) => (Math.abs(s.offsetLeft - el.offsetLeft - el.scrollLeft) < Math.abs(slides[best].offsetLeft - el.offsetLeft - el.scrollLeft) ? i : best),
-      0,
-    );
-    if (nearest !== index.value) {
-      index.value = nearest;
-      progress.value = 0;
-    }
-  }, 120);
 }
 
 function toggle() {
-  if (!playing.value && progress.value >= 1) progress.value = 0;
   playing.value = !playing.value;
+}
+
+/** A horizontal swipe on the picture steps forward or back */
+let startX = 0;
+let startY = 0;
+function onTouchStart(e: TouchEvent) {
+  startX = e.touches[0].clientX;
+  startY = e.touches[0].clientY;
+}
+function onTouchEnd(e: TouchEvent) {
+  const dx = e.changedTouches[0].clientX - startX;
+  const dy = e.changedTouches[0].clientY - startY;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(index.value + (dx < 0 ? 1 : -1));
 }
 
 onMounted(() => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) playing.value = false;
   observer = new IntersectionObserver(([entry]) => (visible.value = entry.isIntersecting), { threshold: 0.4 });
-  if (track.value) observer.observe(track.value);
+  if (root.value) observer.observe(root.value);
   frame = requestAnimationFrame(tick);
 });
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame);
   observer?.disconnect();
-  clearTimeout(settle);
 });
 watch(playing, () => (last = 0));
 </script>
 
 <template>
-  <section class="not-prose my-8" aria-roledescription="carousel" aria-label="Where detection happens" data-test-id="coverage-explorer">
-    <div ref="track" class="coverage-track flex snap-x snap-mandatory gap-3 overflow-x-auto pe-[10%] sm:pe-[22%]" @scroll.passive="onScroll">
-      <article
-        v-for="(s, i) in STORY"
-        :key="s.focus"
-        class="flex w-[90%] shrink-0 snap-start flex-col rounded-2xl border bg-card p-5 sm:w-[78%] sm:p-6"
-        aria-roledescription="slide"
-        :aria-label="`${i + 1} of ${STORY.length}`"
-        :aria-hidden="i !== index"
-      >
-        <h3 class="text-lg font-semibold leading-snug sm:text-xl">{{ s.title }}</h3>
-        <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-muted-foreground">{{ s.text }}</p>
-        <div class="-mx-2 mt-auto pt-4 sm:mx-0 sm:pt-5">
-          <CoverageScene :focus="s.focus" />
-        </div>
-      </article>
+  <section ref="root" class="not-prose my-8" aria-roledescription="carousel" aria-label="Where detection happens" data-test-id="coverage-explorer">
+    <div class="rounded-2xl border bg-card p-5 sm:p-7" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
+      <div class="relative min-h-[8.5rem] sm:min-h-[6.5rem]">
+        <Transition name="story" mode="out-in">
+          <div :key="index" aria-live="polite">
+            <h3 class="text-lg font-semibold leading-snug sm:text-xl">{{ STORY[index].title }}</h3>
+            <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-muted-foreground">{{ STORY[index].text }}</p>
+          </div>
+        </Transition>
+      </div>
+      <div class="-mx-2 mt-4 sm:mx-0 sm:mt-5">
+        <CoverageScene :focus="STORY[index].focus" />
+      </div>
     </div>
 
     <div class="mt-4 flex items-center justify-center gap-2">
@@ -115,7 +92,7 @@ watch(playing, () => (last = 0));
           type="button"
           class="relative h-2 overflow-hidden rounded-full bg-foreground/20 transition-all duration-500 hover:bg-foreground/35"
           :class="i === index ? 'w-8' : 'w-2'"
-          :aria-label="`Slide ${i + 1}: ${s.title}`"
+          :aria-label="`${i + 1} of ${STORY.length}: ${s.title}`"
           :aria-current="i === index ? 'true' : undefined"
           @click="go(i)"
         >
@@ -133,15 +110,22 @@ watch(playing, () => (last = 0));
         <Play v-else class="size-4" fill="currentColor" />
       </button>
     </div>
-    <p class="sr-only" aria-live="polite">{{ STORY[index].title }}</p>
   </section>
 </template>
 
 <style scoped>
-.coverage-track {
-  scrollbar-width: none;
+.story-enter-active,
+.story-leave-active {
+  transition:
+    opacity 350ms ease,
+    transform 350ms ease;
 }
-.coverage-track::-webkit-scrollbar {
-  display: none;
+.story-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.story-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 </style>

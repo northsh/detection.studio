@@ -86,7 +86,7 @@ export const DEVICES: Device[] = [
   { icon: "server", x: 606, y: 268, logged: false },
   { icon: "laptop", x: 150, y: 278, logged: false },
   { icon: "server", x: 320, y: 214, logged: true },
-  { icon: "laptop", x: 386, y: 248, logged: true },
+  { icon: "laptop", x: 250, y: 200, logged: true },
   { icon: "database", x: 200, y: 150, logged: true },
   { icon: "cloud", x: 350, y: 78, logged: true },
   { icon: "server", x: 370, y: 168, logged: true },
