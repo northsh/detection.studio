@@ -7,7 +7,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **An interruption is not a cancellation.** When the user stops you mid-task, they are adding instructions. Keep everything they asked for on the backlog below and finish it, unless they explicitly say to drop something.
 - **Write every request down here** (see "Backlog") as soon as it arrives, so nothing is lost between sessions.
 - **Do not create pull requests.** Push directly to `main` (it deploys via `.github/workflows/deploy.yml`) and to the session branch you were given. The remote prints "Changes must be made through a pull request"; that is a bypassed warning, not a failure.
-- **Don't push unfinished work to main.** Commit it as `WIP:` on the session branch only. Anything on the branch reaches main with the next `git push origin HEAD:main`, so finish or drop WIP commits before pushing to main.
+- **Commit and push everything to `main`** while the site is in beta (the user's instruction, 2026-12-18), work in progress included, as well as to the session branch.
 - **Commit trailer:** use the attribution lines the session gives you.
 - **Keep the user's email and other personal details out of** commits, pages and external requests.
 - **Never commit `src/templates/__tests__/zzcases.integration.test.ts`.** It is a local scratch harness.

@@ -116,6 +116,9 @@
   color: var(--foreground);
 }
 .docs-prose .callout p { margin: 0.25rem 0; }
+/* Lists in a callout line up with its title: the numbers and bullets hang in the icon column */
+.docs-prose .callout ul, .docs-prose .callout ol { margin: 0.25rem 0; padding-left: 0; }
+.docs-prose .callout li, .docs-prose .callout ol > li { margin: 0.2rem 0; padding-left: 0.15rem; }
 .docs-prose .callout::before {
   content: "";
   position: absolute;
