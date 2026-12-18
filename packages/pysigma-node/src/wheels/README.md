@@ -16,6 +16,24 @@ to Pyodide's virtual filesystem and installs them **in the same micropip call**
 as pySigma and its pipelines, then removes the temporary copies. This works the
 same in Node, browsers and workers, without a wheel CDN.
 
+## Pure-Python backends not on PyPI yet
+
+| Wheel | Source |
+| --- | --- |
+| `pysigma_backend_cloudflare-0.1.0-py3-none-any.whl` | [sifex/pySigma-backend-cloudflare](https://github.com/sifex/pySigma-backend-cloudflare) at `7b26cc4` |
+
+The engine installs these from the bundled wheel when a target's requirement
+matches (`BUNDLED_BACKEND_WHEELS` in `native-packages.ts`). The build is
+reproducible (SHA-256 `2bf98f17b4b75cc298965e2077ff8c70bfbebc915d0a8cf2fd24e6204dbef456`):
+
+```sh
+git clone https://github.com/sifex/pySigma-backend-cloudflare && cd pySigma-backend-cloudflare
+git checkout 7b26cc4 && pip wheel --no-deps -w ../packages/pysigma-node/src/wheels .
+```
+
+Once the backend is published, drop its wheel and entry: micropip then
+installs the pinned requirement from PyPI.
+
 ## Rebuilding
 
 From the repository root, with [uv](https://docs.astral.sh/uv/) installed:

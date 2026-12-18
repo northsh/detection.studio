@@ -129,8 +129,8 @@ export const DEFAULT_TARGETS: readonly SigmaTarget[] = [
         requirement: "pysigma-backend-tenzir==0.2.0",
     },
     {
-        // Lives in packages/pysigma-backend-cloudflare; installed from the wheel
-        // bundled in this package (see BUNDLED_BACKEND_WHEELS), not from PyPI.
+        // github.com/sifex/pySigma-backend-cloudflare; installed from the wheel
+        // bundled in this package (see BUNDLED_BACKEND_WHEELS) until it is on PyPI.
         id: "cloudflare",
         title: "Cloudflare (Rules language)",
         backend: "pysigma-backend-cloudflare",

@@ -38,8 +38,8 @@ export const PYYAML_WHEEL: BundledWheel = {
 export const BUNDLED_WHEELS: readonly BundledWheel[] = [PYYAML_WHEEL, JQ_WHEEL, RE2_WHEEL];
 
 /**
- * Pure-Python backends that live in this repository (`packages/pysigma-backend-*`)
- * and are not on PyPI, keyed by the requirement a target names. Installing such
+ * Pure-Python backends that are not on PyPI yet, keyed by the requirement a
+ * target names (see `src/wheels/README.md` for where each wheel comes from). Installing such
  * a requirement installs the bundled wheel instead of asking PyPI.
  */
 export const BUNDLED_BACKEND_WHEELS: Readonly<Record<string, BundledWheel>> = {

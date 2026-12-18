@@ -61,7 +61,7 @@ bun run build
 - Splunk SPL
 - Elasticsearch ES|QL
 - Grafana Loki
-- Cloudflare WAF (Rules language), via the in-repo [`pysigma-backend-cloudflare`](packages/pysigma-backend-cloudflare)
+- Cloudflare WAF (Rules language), via [pySigma-backend-cloudflare](https://github.com/sifex/pySigma-backend-cloudflare)
 - And more via the pySigma ecosystem
 
 ## Roadmap
