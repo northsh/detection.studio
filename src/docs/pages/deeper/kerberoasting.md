@@ -54,7 +54,7 @@ Three events come out wrong. Two noise tickets alert, and the roast run as SYSTE
 
 ## Filter on the service
 
-The noise comes from tickets for machine accounts, and the account whose password is at risk is the service, so the exclusion belongs on `ServiceName`. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account, so a filter on `TargetUserName` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well, and I would drop that part of it.
+The noise comes from tickets for machine accounts, and the account whose password is at risk is the service, so the exclusion belongs on `ServiceName`. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account, so a filter on `TargetUserName` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well, and that part of it is better dropped.
 
 Most domains have at least one legacy client that still needs RC4, and here it is an old ERP middleware host talking to `svc_erplegacy`. The filter file allows that service from that one host only, so a roast of the same account from any other machine still alerts.
 
@@ -100,13 +100,15 @@ filter:
   condition: not selection
 ```
 
-All six events pass. Look at the `esql@ecs_windows` tab before you deploy, because `ServiceName` becomes `service.name` there while the other fields stay under `winlog.event_data`, and you will want to confirm both against your own index.
+Look at the `esql@ecs_windows` tab before you deploy, because `ServiceName` becomes `service.name` there while the other fields stay under `winlog.event_data`, and you will want to confirm both against your own index.
 
 ## Severity and the AES gap
 
-I run this rule at `medium` and treat every filter entry as a ticket to fix the account. Set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line. Handled that way, the filter file stops being a list of permanent exceptions and becomes a short, shrinking list of accounts that still need a long password.
+This rule runs at `medium`, and every filter entry is a ticket to fix the account. Set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line. Handled that way, the filter file stops being a list of permanent exceptions and becomes a short, shrinking list of accounts that still need a long password.
 
-The rule has one gap you cannot tune away. A roast that asks for AES tickets looks like normal traffic, and dropping the encryption condition would alert on every service ticket in the domain. A [honey SPN](/docs/deeper/honeytokens) covers that case with no threshold at all, because nobody has a reason to request its ticket, so I would deploy both.
+The rule has one gap you cannot tune away. A roast that asks for AES tickets looks like normal traffic, and dropping the encryption condition would alert on every service ticket in the domain. A [honey SPN](/docs/deeper/honeytokens) covers that case with no threshold at all, because nobody has a reason to request its ticket, so deploy both.
+
+Accounts with Kerberos preauthentication turned off leak a crackable hash with no service ticket at all, through event 4768 instead of 4769. [AS-REP roasting](/docs/deeper/asrep-roasting) covers that variant.
 
 ## References
 

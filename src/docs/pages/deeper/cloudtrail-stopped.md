@@ -7,7 +7,7 @@ attack: ["T1562.008", "T1562.001"]
 ---
 
 > [!TIP] Do this
-> 1. Alert at high severity on `StopLogging`, `DeleteTrail`, `UpdateTrail` and `PutEventSelectors`, and on GuardDuty `DeleteDetector`, `UpdateDetector` with `enable: false`, and `CreateIPSet`.
+> 1. Alert at high severity on `StopLogging`, `DeleteTrail`, `UpdateTrail` and `PutEventSelectors`, on `PutBucketLifecycle` against the trail's bucket, and on GuardDuty `DeleteDetector`, `UpdateDetector` with `enable: false`, `CreateIPSet`, archive filters and leaving the administrator account.
 > 2. Exclude your infrastructure-as-code role by its role ARN in a [filter file](/docs/pipelines/filters), never by session name or user agent.
 > 3. Run the rule from a second account that owns an organization trail, because a member account cannot stop that trail.
 
@@ -52,13 +52,15 @@ level: high
 ]
 ```
 
-The third event gets through, and it is the one I would worry about most. `PutEventSelectors` leaves `GetTrailStatus` reporting `IsLogging: true`, so a health check that only watches the trail's status stays green while the trail records nothing useful. Before reading on, try to extend the rule so the selector change matches and the status read still does not.
+The third event gets through, and it is the one to worry about most. `PutEventSelectors` leaves `GetTrailStatus` reporting `IsLogging: true`, so a health check that only watches the trail's status stays green while the trail records nothing useful. Before reading on, try to extend the rule so the selector change matches and the status read still does not.
 
 ## The fixed rule
 
-Adding `PutEventSelectors` and `PutInsightSelectors` to the list closes the gap. I would not try to inspect the selectors themselves, because advanced event selectors can express the same "record nothing" in many shapes, and a legitimate selector change is rare enough that a human should look at every one. The GuardDuty calls come from SigmaHQ's [GuardDuty Detector Deleted Or Updated](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_guardduty_detector_deleted_or_updated.yml) and [GuardDuty Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_guardduty_disruption.yml), folded into one rule so that one filter file covers both services.
+Adding `PutEventSelectors` and `PutInsightSelectors` to the list closes the gap. Inspecting the selectors themselves is a losing game, because advanced event selectors can express the same "record nothing" in many shapes, and a legitimate selector change is rare enough that a human should look at every one. The GuardDuty calls come from SigmaHQ's [GuardDuty Detector Deleted Or Updated](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_guardduty_detector_deleted_or_updated.yml) and [GuardDuty Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_guardduty_disruption.yml), folded into one rule so that one filter file covers both services. Two more GuardDuty calls blind the detector without switching it off: a `CreateFilter` with the `ARCHIVE` action, which auto-archives findings before anyone sees them, and leaving the administrator account, which takes a member out of your central view.
 
-```sigma live targets="splunk,esql,athena" focus="7-25"
+The last selection covers Stratus `cloudtrail-lifecycle-rule`. `PutBucketLifecycle` is a bucket-level S3 call, which CloudTrail records as a management event by default, so the trail sees an attacker set the logging bucket to expire objects after a day. Lifecycle changes on other buckets are routine, so pin the selection to your trail's bucket name.
+
+```sigma live targets="splunk,esql,athena" focus="7-40"
 title: CloudTrail or GuardDuty switched off or narrowed
 id: 4b1f6a2e-8c3d-4e57-9a10-6d2c7e3f9b41
 logsource:
@@ -83,8 +85,21 @@ detection:
     eventSource: guardduty.amazonaws.com
     eventName: UpdateDetector
     requestParameters.enable: false
+  selection_guardduty_archive:
+    eventSource: guardduty.amazonaws.com
+    eventName: CreateFilter
+    requestParameters.action: ARCHIVE
+  selection_guardduty_leave:
+    eventSource: guardduty.amazonaws.com
+    eventName:
+      - DisassociateFromAdministratorAccount
+      - DisassociateFromMasterAccount
+  selection_log_bucket:
+    eventSource: s3.amazonaws.com
+    eventName: PutBucketLifecycle
+    requestParameters.bucketName: example-org-cloudtrail-logs
   filter_failed:
-    errorCode: AccessDenied
+    errorCode|exists: true
   condition: 1 of selection_* and not filter_failed
 level: high
 ```
@@ -94,13 +109,16 @@ level: high
   {"_expect": true, "_note": "An attacker keeps the trail running but drops every management event", "eventSource": "cloudtrail.amazonaws.com", "eventName": "PutEventSelectors", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}, "requestParameters": {"trailName": "main-trail", "eventSelectors": [{"readWriteType": "ReadOnly", "includeManagementEvents": false}]}, "sourceIPAddress": "203.0.113.45"},
   {"_expect": true, "_note": "An attacker suspends the GuardDuty detector", "eventSource": "guardduty.amazonaws.com", "eventName": "UpdateDetector", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}, "requestParameters": {"detectorId": "12abc34d567e8fa901bc2d34e56789f0", "enable": false}, "sourceIPAddress": "203.0.113.45"},
   {"_expect": true, "_note": "An attacker adds their own range as a trusted GuardDuty IP set", "eventSource": "guardduty.amazonaws.com", "eventName": "CreateIPSet", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}, "requestParameters": {"name": "corp-scanners", "format": "TXT", "activate": true}, "sourceIPAddress": "203.0.113.45"},
+  {"_expect": true, "_note": "An attacker auto-archives every GuardDuty finding", "eventSource": "guardduty.amazonaws.com", "eventName": "CreateFilter", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}, "requestParameters": {"detectorId": "12abc34d567e8fa901bc2d34e56789f0", "name": "noise", "action": "ARCHIVE"}, "sourceIPAddress": "203.0.113.45"},
+  {"_expect": true, "_note": "An attacker expires the trail's log bucket after one day", "eventSource": "s3.amazonaws.com", "eventName": "PutBucketLifecycle", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}, "requestParameters": {"bucketName": "example-org-cloudtrail-logs"}, "sourceIPAddress": "203.0.113.45"},
   {"_expect": false, "_note": "An administrator changes the GuardDuty finding frequency", "eventSource": "guardduty.amazonaws.com", "eventName": "UpdateDetector", "userIdentity": {"type": "AssumedRole", "arn": "arn:aws:sts::111122223333:assumed-role/ExampleSecurityAdmin/carol"}, "requestParameters": {"detectorId": "12abc34d567e8fa901bc2d34e56789f0", "findingPublishingFrequency": "FIFTEEN_MINUTES"}, "sourceIPAddress": "192.0.2.10"},
   {"_expect": false, "_note": "A low-privilege key tries to stop the trail and is denied", "eventSource": "cloudtrail.amazonaws.com", "eventName": "StopLogging", "errorCode": "AccessDenied", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/reporting"}, "requestParameters": {"name": "main-trail"}, "sourceIPAddress": "198.51.100.9"},
+  {"_expect": false, "_note": "A key without the right scope tries to delete the trail and fails", "eventSource": "cloudtrail.amazonaws.com", "eventName": "DeleteTrail", "errorCode": "TrailNotFoundException", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/reporting"}, "requestParameters": {"name": "main-trail"}, "sourceIPAddress": "198.51.100.9"},
   {"_expect": false, "_note": "A dashboard reads the trail's status", "eventSource": "cloudtrail.amazonaws.com", "eventName": "GetTrailStatus", "userIdentity": {"type": "AssumedRole", "arn": "arn:aws:sts::111122223333:assumed-role/ExampleAudit/dashboard"}, "requestParameters": {"name": "main-trail"}, "sourceIPAddress": "192.0.2.10"}
 ]
 ```
 
-I drop denied calls from this rule on purpose, because a denied `StopLogging` means the guardrail held. It is still a strong sign of a stolen key probing its permissions, so count it in an [identity-grouped correlation](/docs/deeper/identity-grouping) rather than paging someone for it here. The Athena tab is there for the day the trail really did stop: the S3 objects it delivered before the call are still queryable, and Athena reads them without a SIEM in the path.
+The rule drops every failed call on purpose, whatever its `errorCode`, because a denied or malformed `StopLogging` means the trail kept running. A denied call is still a strong sign of a stolen key probing its permissions, so count it in an [identity-grouped correlation](/docs/deeper/identity-grouping) rather than paging someone for it here. The Athena tab is there for the day the trail did stop: the S3 objects it delivered before the call are still queryable, and Athena reads them without a SIEM in the path.
 
 ## Excluding the Terraform role
 
@@ -119,15 +137,16 @@ filter:
   condition: not selection
 ```
 
-If your Terraform role can be assumed from every CI job in the organization, this filter turns into a bypass for anyone who can push to a pipeline. In that case I would keep the alert, route it to the platform team's channel at low severity, and rely on the change ticket to close it.
+If your Terraform role can be assumed from every CI job in the organization, this filter turns into a bypass for anyone who can push to a pipeline. In that case, keep the alert, route it to the platform team's channel at low severity, and rely on the change ticket to close it.
 
 ## Severity and blind spots
 
-I page on this rule. It fires a few times a year in a well-run estate, and each hit either matches a planned change or is the first step of an intrusion. It misses three things.
+This rule deserves a page. It fires a few times a year in a well-run estate, and each hit either matches a planned change or is the first step of an intrusion. It misses two things.
 
 - A member account in AWS Organizations cannot stop or change an organization trail, so the strongest control is an organization trail owned by a separate logging account, with this rule running there.
-- Removing VPC flow logs (`DeleteFlowLogs`), leaving the organization (`LeaveOrganization`) and a lifecycle rule that expires the trail's bucket after one day (`PutBucketLifecycle`) all blind you without touching CloudTrail. Add them once this rule is stable. The bucket call is a data event on the logging bucket, so it only appears if that trail records S3 data events for it.
-- An attacker in another region still shows up, because CloudTrail management events for global services and every region flow to a multi-region trail. If your trail is single-region, fix that before tuning anything here.
+- Removing VPC flow logs (`DeleteFlowLogs`) and leaving the organization (`LeaveOrganization`) both blind you without touching CloudTrail or GuardDuty. They belong in the same rule once it is stable.
+
+Regions are less of a worry than people expect. An attacker working in a region you never use still shows up, because a multi-region trail records management events from every region and from global services. If your trail is single-region, fix that before tuning anything here.
 
 ## References
 
@@ -136,5 +155,6 @@ I page on this rule. It fires a few times a year in a well-run estate, and each 
 - [SigmaHQ: AWS GuardDuty Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_guardduty_disruption.yml)
 - [Stratus Red Team: Stop CloudTrail Trail](https://stratus-red-team.cloud/attack-techniques/AWS/aws.defense-evasion.cloudtrail-stop/)
 - [Stratus Red Team: Disable CloudTrail Logging Through Event Selectors](https://stratus-red-team.cloud/attack-techniques/AWS/aws.defense-evasion.cloudtrail-event-selectors/)
+- [AWS: S3 bucket-level actions in CloudTrail](https://github.com/awsdocs/amazon-s3-developer-guide/blob/master/doc_source/cloudtrail-logging.md)
 - [AWS: Logging management events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-management-events-with-cloudtrail.html)
 - [ATT&CK T1562.008: Disable or Modify Cloud Logs](https://attack.mitre.org/techniques/T1562/008/)

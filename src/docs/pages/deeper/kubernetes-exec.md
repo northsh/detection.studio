@@ -8,8 +8,9 @@ attack: ["T1609", "T1611"]
 
 > [!TIP] Do this
 > 1. Match `pods/exec` and `pods/attach` with verb `create` or `get`. Recent kubectl versions exec over WebSockets, which the audit log records as `get`.
-> 2. Log pod creation at the `Request` level in your audit policy, or `requestObject` is empty and no privileged-pod rule can see `securityContext`.
-> 3. Exclude your CI service account and the on-call break-glass group in a [filter file](/docs/pipelines/filters), by `user.username` and `user.groups`.
+> 2. Alert on privileged specs in DaemonSets, Deployments, Jobs and CronJobs as well as pods, and on `pods/ephemeralcontainers` writes from `kubectl debug`.
+> 3. Log pod and workload creation at the `Request` level in your audit policy, or `requestObject` is empty and no privileged-pod rule can see `securityContext`.
+> 4. Exclude your CI service account and the built-in controllers' pods in a [filter file](/docs/pipelines/filters), by `user.username`.
 
 An attacker with a stolen kubeconfig, or a service account token lifted from a compromised pod, has two quick routes to more access. `kubectl exec` drops them into an existing container with whatever secrets and network reach it has. Creating a pod with `privileged: true`, `hostPID` or a `hostPath` mount of `/` gets them root on the node, and from there every pod on it. Both are in Microsoft's [Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/), and ATT&CK files them as [T1609 Container Administration Command](https://attack.mitre.org/techniques/T1609/) and [T1611 Escape to Host](https://attack.mitre.org/techniques/T1611/).
 
@@ -52,21 +53,22 @@ The WebSocket exec gets through. SPDY sent exec as an HTTP `POST`, which maps to
 
 ## The fixed rule
 
-Matching the subresource with either verb fixes it, and adding `attach` and `portforward` covers the two other ways into a running pod. Privileged pod creation goes in the same rule, because the response and the filter are the same for both. SigmaHQ's [Privileged Container Deployed](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_privileged_pod_creation.yml) matches a `capabilities` field that real audit events do not have, so this rule reads the pod spec in `requestObject` instead. The paths cross the `containers` array, which the evaluator searches element by element.
+Matching the subresource with either verb fixes it, and adding `attach` and `portforward` covers the two other ways into a running pod. `kubectl debug` adds an ephemeral container to a running pod by sending `update` or `patch` to `pods/ephemeralcontainers`, and with `--profile=sysadmin` that container runs privileged, so it gets the same treatment as exec.
+
+Privileged workloads go in the same rule, because the response and the filter are the same. SigmaHQ's [Privileged Container Deployed](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_privileged_pod_creation.yml) matches a `capabilities` field that real audit events do not have, so this rule reads the spec in `requestObject` instead. It checks pods and the workloads that create them, because a pod made by the DaemonSet controller carries the controller's identity, while the `create` on the DaemonSet carries the user who asked for it. The paths cross the `containers` and `volumes` arrays, which the evaluator searches element by element.
 
 ```yaml pipeline target="esql"
 name: Elastic Kubernetes audit request objects
 priority: 100
 transformations:
   - id: k8s_request_object
-    type: field_name_mapping
+    type: field_name_prefix_mapping
     mapping:
-      requestObject.spec.containers.securityContext.privileged: kubernetes.audit.requestObject.spec.containers.securityContext.privileged
-      requestObject.spec.hostPID: kubernetes.audit.requestObject.spec.hostPID
+      requestObject.: kubernetes.audit.requestObject.
 ```
 
-```sigma live targets="splunk,esql@ecs_kubernetes" focus="8-21"
-title: Exec into a pod or privileged pod created
+```sigma live targets="splunk,esql@ecs_kubernetes" focus="8-49"
+title: Exec into a pod or privileged workload created
 id: 8f3a1c6d-4e2b-4a97-b5d0-1e6f7a8b9c24
 logsource:
   category: application
@@ -82,13 +84,37 @@ detection:
       - exec
       - attach
       - portforward
-  selection_pod:
-    verb: create
+  selection_debug:
+    verb:
+      - update
+      - patch
     objectRef.resource: pods
+    objectRef.subresource: ephemeralcontainers
+  selection_create:
+    verb: create
+    objectRef.resource:
+      - pods
+      - daemonsets
+      - deployments
+      - statefulsets
+      - replicasets
+      - jobs
+      - cronjobs
   selection_privileged:
     - requestObject.spec.containers.securityContext.privileged: true
+    - requestObject.spec.initContainers.securityContext.privileged: true
     - requestObject.spec.hostPID: true
-  condition: selection_exec or (selection_pod and selection_privileged)
+    - requestObject.spec.hostNetwork: true
+    - requestObject.spec.volumes.hostPath.path|startswith: '/'
+    - requestObject.spec.template.spec.containers.securityContext.privileged: true
+    - requestObject.spec.template.spec.initContainers.securityContext.privileged: true
+    - requestObject.spec.template.spec.hostPID: true
+    - requestObject.spec.template.spec.hostNetwork: true
+    - requestObject.spec.template.spec.volumes.hostPath.path|startswith: '/'
+    - requestObject.spec.jobTemplate.spec.template.spec.containers.securityContext.privileged: true
+    - requestObject.spec.jobTemplate.spec.template.spec.hostPID: true
+    - requestObject.spec.jobTemplate.spec.template.spec.volumes.hostPath.path|startswith: '/'
+  condition: selection_exec or selection_debug or (selection_create and selection_privileged)
 level: high
 ```
 ```json events
@@ -96,39 +122,48 @@ level: high
   {"_expect": true, "_note": "An attacker execs into the payments pod over SPDY with an old kubectl", "kind": "Event", "verb": "create", "user": {"username": "system:serviceaccount:default:build-runner", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["203.0.113.45"], "objectRef": {"resource": "pods", "subresource": "exec", "namespace": "payments", "name": "payments-api-7d9f"}},
   {"_expect": true, "_note": "The same attacker execs over WebSockets with a current kubectl", "kind": "Event", "verb": "get", "user": {"username": "system:serviceaccount:default:build-runner", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["203.0.113.45"], "objectRef": {"resource": "pods", "subresource": "exec", "namespace": "payments", "name": "payments-api-7d9f"}},
   {"_expect": true, "_note": "The attacker creates a privileged pod that shares the node's process namespace", "kind": "Event", "verb": "create", "user": {"username": "system:serviceaccount:default:build-runner", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["203.0.113.45"], "objectRef": {"resource": "pods", "namespace": "default", "name": "debug-node"}, "requestObject": {"spec": {"hostPID": true, "containers": [{"name": "shell", "image": "alpine:3.20", "securityContext": {"privileged": true}}]}}},
-  {"_expect": false, "_note": "A deployment creates an ordinary web pod", "kind": "Event", "verb": "create", "user": {"username": "system:serviceaccount:kube-system:replicaset-controller", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["192.0.2.20"], "objectRef": {"resource": "pods", "namespace": "payments", "name": "payments-api-8a1c"}, "requestObject": {"spec": {"containers": [{"name": "api", "image": "registry.example.com/payments-api:4.2", "securityContext": {"privileged": false}}, {"name": "proxy", "image": "registry.example.com/proxy:1.9"}]}}},
+  {"_expect": true, "_note": "The attacker creates a DaemonSet that mounts each node's root filesystem", "kind": "Event", "verb": "create", "user": {"username": "system:serviceaccount:default:build-runner", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["203.0.113.45"], "objectRef": {"resource": "daemonsets", "namespace": "kube-system", "name": "node-metrics"}, "requestObject": {"spec": {"template": {"spec": {"containers": [{"name": "agent", "image": "alpine:3.20"}], "volumes": [{"name": "root", "hostPath": {"path": "/"}}]}}}}},
+  {"_expect": true, "_note": "The attacker runs kubectl debug with the sysadmin profile on a running pod", "kind": "Event", "verb": "patch", "user": {"username": "system:serviceaccount:default:build-runner", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["203.0.113.45"], "objectRef": {"resource": "pods", "subresource": "ephemeralcontainers", "namespace": "payments", "name": "payments-api-7d9f"}},
+  {"_expect": false, "_note": "A deployment creates an ordinary web pod", "kind": "Event", "verb": "create", "user": {"username": "system:serviceaccount:kube-system:replicaset-controller", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["192.0.2.20"], "objectRef": {"resource": "pods", "namespace": "payments", "name": "payments-api-8a1c"}, "requestObject": {"spec": {"containers": [{"name": "api", "image": "registry.example.com/payments-api:4.2", "securityContext": {"privileged": false}}, {"name": "proxy", "image": "registry.example.com/proxy:1.9"}], "volumes": [{"name": "cache", "emptyDir": {}}]}}},
+  {"_expect": false, "_note": "The DaemonSet controller creates the attacker's pod, already caught on the DaemonSet itself", "kind": "Event", "verb": "create", "user": {"username": "system:serviceaccount:kube-system:daemon-set-controller", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["192.0.2.20"], "objectRef": {"resource": "pods", "namespace": "kube-system", "name": "node-metrics-x7k2p"}, "requestObject": {"spec": {"containers": [{"name": "agent", "image": "alpine:3.20"}], "volumes": [{"name": "root", "hostPath": {"path": "/"}}]}}},
   {"_expect": false, "_note": "A dashboard lists the pods in payments", "kind": "Event", "verb": "list", "user": {"username": "system:serviceaccount:monitoring:dashboard", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["192.0.2.10"], "objectRef": {"resource": "pods", "namespace": "payments"}}
 ]
 ```
 
-Look at the Splunk tab before you deploy it. The converter writes `requestObject.spec.containers.securityContext.privileged`, while Splunk's JSON extraction names that field `requestObject.spec.containers{}.securityContext.privileged`, so add a `field_name_mapping` for your Splunk index the same way the ES|QL pipeline above does for Elastic's `kubernetes.audit.*` fields. Without it the privileged half of the rule matches nothing and never errors.
+Look at the Splunk tab before you deploy it. The converter writes `requestObject.spec.containers.securityContext.privileged`, while Splunk's JSON extraction names that field `requestObject.spec.containers{}.securityContext.privileged`, so add a `field_name_mapping` for your Splunk index the same way the ES|QL pipeline above adds Elastic's `kubernetes.audit.` prefix. Without it the privileged half of the rule matches nothing and never errors.
 
 ## Expected exec and privileged pods
 
-Two groups exec into pods for good reasons: your CI or GitOps controller during migrations, and on-call engineers during an incident. DaemonSets for logging, CNI and node monitoring create privileged pods in `kube-system` on every node. Exclude them by identity, never by namespace alone, because an attacker who can create pods in `kube-system` is exactly the case this rule exists for.
+Two groups exec into pods for good reasons: your CI or GitOps controller during migrations, and on-call engineers during an incident. DaemonSets for logging, CNI and node monitoring create privileged pods in `kube-system` on every node. The built-in controllers can be excluded, because their pods are copies of a workload whose `create` this rule already saw with the real user's name on it. Excluding by namespace is never safe, because the attacker's DaemonSet above sits in `kube-system` too.
 
-```yaml filter focus="8-15"
-title: Contoso cluster operators and node agents
+```yaml filter focus="8-18"
+title: Contoso cluster operators and workload controllers
 logsource:
   category: application
   product: kubernetes
   service: audit
 filter:
   rules:
-    - 8f3a1c6d-4e2b-4a97-b5d0-1e6f7a8b9c24 # Exec into a pod or privileged pod created
-  selection_daemonset:
-    user.username: 'system:serviceaccount:kube-system:daemon-set-controller'
-    objectRef.namespace: kube-system
+    - 8f3a1c6d-4e2b-4a97-b5d0-1e6f7a8b9c24 # Exec into a pod or privileged workload created
+  selection_controllers:
+    user.username:
+      - 'system:serviceaccount:kube-system:daemon-set-controller'
+      - 'system:serviceaccount:kube-system:replicaset-controller'
+      - 'system:serviceaccount:kube-system:statefulset-controller'
+      - 'system:serviceaccount:kube-system:job-controller'
+    objectRef.resource: pods
   selection_ci:
     user.username: 'system:serviceaccount:argocd:argocd-application-controller'
   condition: not 1 of selection_*
 ```
 
-I leave the on-call group out of this filter on purpose. An engineer exec-ing into production should raise a low-priority ticket that someone reads, and if your team runs `kubectl exec` dozens of times a day, the alert volume is telling you to build a debug workflow with ephemeral containers instead.
+Excluding the controllers is safe only because the rule watches the workload objects too. If you drop `daemonsets` or `jobs` from `selection_create` to cut noise, this filter turns into the bypass, since every privileged pod would then arrive under a controller's name. The Argo CD exclusion has the same weakness one level up: anyone who can merge to the repository it syncs can ship a privileged DaemonSet, so its privileged workloads are better alerted at low severity than dropped.
+
+The on-call group stays out of this filter on purpose. An engineer exec-ing into production should raise a low-priority ticket that someone reads, and if your team runs `kubectl exec` dozens of times a day, the alert volume is telling you to build a debug workflow with ephemeral containers instead.
 
 ## Severity and blind spots
 
-I run exec at medium and privileged pod creation at high. The rule only sees what the audit policy records, and the default policies on managed clusters often log pods at the `Metadata` level, which keeps the verb and `objectRef` but drops `requestObject`. Check yours before trusting the privileged half. It also misses an attacker who already runs code on a node, because `crictl exec` or `nsenter` there never touches the API server. Runtime sensors such as Falco or Tetragon cover that gap.
+Exec belongs at medium and privileged workload creation at high. The rule only sees what the audit policy records, and the default policies on managed clusters often log pods at the `Metadata` level, which keeps the verb and `objectRef` but drops `requestObject`. Check yours before trusting the privileged half. It also misses an attacker who already runs code on a node, because `crictl exec` or `nsenter` there never touches the API server. Runtime sensors such as Falco or Tetragon cover that gap, and [container escapes](/docs/deeper/container-escape) covers what a privileged pod does next on the node.
 
 ## References
 

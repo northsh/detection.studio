@@ -101,11 +101,11 @@ level: high
 ]
 ```
 
-All six events pass, and if you open the Defender tab you can see `OriginalFileName` became `ProcessVersionInfoOriginalFileName`. For production I would run the SigmaHQ rule, which is broader. The version here exists to show why each part of it is there.
+Open the Defender tab and you can see `OriginalFileName` became `ProcessVersionInfoOriginalFileName`. For production, the SigmaHQ rule is the better choice, because it is broader. The version here exists to show why each part of it is there.
 
 ## Catching the rename itself
 
-The comsvcs rule only covers one thing a renamed `rundll32` might do. A broader rule fires on the rename itself, whatever comes after it, by looking for an original name of `RUNDLL32.EXE` on a path that does not end in `rundll32.exe`. SigmaHQ's [Rename Of Highly Relevant Binaries](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary_highly_relevant.yml) does this for about twenty tools, and I would deploy it alongside the specific rules.
+The comsvcs rule only covers one thing a renamed `rundll32` might do. A broader rule fires on the rename itself, whatever comes after it, by looking for an original name of `RUNDLL32.EXE` on a path that does not end in `rundll32.exe`. SigmaHQ's [Rename Of Highly Relevant Binaries](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_binary_highly_relevant.yml) does this for about twenty tools, and it should be deployed alongside the specific rules.
 
 Rename rules do find legitimate software, and how you exclude it decides whether the rule survives. Here a Contoso support tool ships `rundll32.exe` as `contoso-helper.exe`. Its hash is identical to the real `rundll32.exe`, so excluding that hash would also exclude every attacker who copies the same file. The filter below pins the exact install path and parent instead, which an attacker cannot reuse without writing to Program Files.
 
@@ -155,7 +155,7 @@ filter:
   condition: not selection
 ```
 
-All six events pass, and the same file name dropped in a temp folder still alerts. The upper-case system path does not count as a rename because Sigma ignores case. Copy `OriginalFileName` values with the developer's casing anyway, because [Lucene](/docs/elastic/tuning#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. The blind spot to know about is an empty `OriginalFileName`, which never alerts here, so I would pair this rule with one for unsigned executables in user-writable folders.
+The same file name dropped in a temp folder still alerts. The upper-case system path does not count as a rename because Sigma ignores case. Copy `OriginalFileName` values with the developer's casing anyway, because [Lucene](/docs/elastic/tuning#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. The blind spot to know about is an empty `OriginalFileName`, which never alerts here, so this rule should be paired with one for unsigned executables in user-writable folders.
 
 ## References
 

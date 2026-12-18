@@ -24,7 +24,7 @@ The Security log sees all of these, because the Task Scheduler service writes th
 | TaskScheduler operational | 106, 140, 141 | Registered, updated and deleted, by name only |
 | TaskScheduler operational | 129 | The task started a process, with its `Path` |
 
-The TaskScheduler operational log is off by default, as SigmaHQ's [execution from suspicious locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/taskscheduler/win_taskscheduler_execution_from_susp_locations.yml) rule notes. I'd still turn it on, because event 129 tells you the task ran, which 4698 cannot.
+The TaskScheduler operational log is off by default, as SigmaHQ's [execution from suspicious locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/taskscheduler/win_taskscheduler_execution_from_susp_locations.yml) rule notes. It should still be turned on, because event 129 tells you the task ran, which 4698 cannot.
 
 ## The broken rule
 
@@ -69,7 +69,7 @@ level: medium
 
 Two of the four attacks get through. Before reading on, look at the `<Command>` values in those two events and work out which strings the rule needs.
 
-## The fix
+## The fixed rule
 
 `schtasks /tr` runs inside `cmd.exe`, which expands `%LocalAppData%` before the task is saved, so most rules only ever see the expanded path. PowerShell's `New-ScheduledTaskAction` and the COM API store the string as the operator typed it, and Task Scheduler expands it at run time, so the XML holds `%LocalAppData%` and `%ComSpec%` instead of the folder and binary names. The fix adds those forms, the same way SigmaHQ's [schtasks environment folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_schtasks_env_folder.yml) rule lists `%AppData%` and `%Public%`.
 
@@ -134,15 +134,15 @@ filter:
   condition: not selection
 ```
 
-All seven events behave as expected. The filter needs the task name and the exact command to agree, which is why the borrowed name still alerts. It still trusts a path the user can write to, so a payload saved as `OneDriveStandaloneUpdater.exe` in that folder would pass, which is the same trade-off as the Spotify filter on [Run keys](/docs/deeper/run-keys).
+The filter needs the task name and the exact command to agree, which is why the borrowed name still alerts. It still trusts a path the user can write to, so a payload saved as `OneDriveStandaloneUpdater.exe` in that folder would pass, which is the same trade-off as the Spotify filter on [Run keys](/docs/deeper/run-keys).
 
 ## Hijacked and hidden tasks
 
-An operator who knows about 4698 will edit an existing task instead, and that writes 4702 with the new XML in `TaskContentNew`. I deploy a second copy of the fixed rule with `EventID: 4702` and the field renamed, which is what SigmaHQ's [Suspicious Scheduled Task Update](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_update.yml) does, and I give it high severity, because administrators rarely repoint a Microsoft task at `AppData`.
+An operator who knows about 4698 will edit an existing task instead, and that writes 4702 with the new XML in `TaskContentNew`. Deploy a second copy of the fixed rule with `EventID: 4702` and the field renamed, which is what SigmaHQ's [Suspicious Scheduled Task Update](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_update.yml) does, and give it high severity, because administrators rarely repoint a Microsoft task at `AppData`.
 
 Tarrask, the HAFNIUM tool Microsoft described in 2022, hid its tasks from `schtasks /query` and the Task Scheduler console by deleting the task's security descriptor from the registry, and a related trick zeroes the task's `Index` value under `TaskCache\Tree`. Both need SYSTEM and both happen after creation, so the 4698 event is already in your SIEM by then. SigmaHQ's [index tamper rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_hide_scheduled_task_via_index_tamper.yml) catches the second with Sysmon registry events.
 
-I run the 4698 rule at medium and send it to triage rather than paging anyone, because enterprise software registers tasks all day. The two that page are the 4702 copy and the index tamper rule. If 4698 stops arriving from a host altogether, that is an audit policy change, which [Log tampering](/docs/deeper/log-tampering) covers with event 4719.
+The 4698 rule runs at medium and goes to triage rather than paging anyone, because enterprise software registers tasks all day. The two that page are the 4702 copy and the index tamper rule. If 4698 stops arriving from a host altogether, that is an audit policy change, which [Log tampering](/docs/deeper/log-tampering) covers with event 4719.
 
 ## References
 

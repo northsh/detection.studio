@@ -130,11 +130,13 @@ filter:
   condition: not selection
 ```
 
-All eight events pass. The false positives come from backup products, which create a snapshot, read from it and delete it afterwards, and a well-written one deletes the snapshot it made by ID. The filter allows that pattern and nothing wider, so an attacker who abuses the agent's remote execution feature to run `/all` still pages. Check how your own product deletes before you write the filter, and if it calls `/all`, push the vendor to change it before you allowlist it.
+The false positives come from backup products, which create a snapshot, read from it and delete it afterwards, and a well-written one deletes the snapshot it made by ID. The filter allows that pattern and nothing wider, so an attacker who abuses the agent's remote execution feature to run `/all` still pages. Check how your own product deletes before you write the filter, and if it calls `/all`, push the vendor to change it before you allowlist it.
 
 ## Severity and deployment
 
 Run this rule at `high` on every Windows host and route it to whoever can isolate a host within minutes. Outside backup agents it fires a few times a week at most, and a single hit on two hosts in the same minute is an incident. The gap is ransomware that deletes snapshots through COM calls from its own process. It starts no `vssadmin` or `wmic`, so this rule cannot see it, and you need the ransomware protection in your endpoint product switched on to cover that case.
+
+Shadow copies are also a read path, because an operator who creates one can copy the locked SAM, SYSTEM and SECURITY hives out of it. [Registry hive dumps](/docs/deeper/hive-dumps) covers that route.
 
 ## References
 

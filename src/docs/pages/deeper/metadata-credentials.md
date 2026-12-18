@@ -93,7 +93,7 @@ filter:
   condition: not selection
 ```
 
-All six events behave as expected. The one real caller on these hosts is AWS Systems Manager patching, which shells out to curl from a fixed working directory with an IMDSv2 token. Elastic's [IMDS command line rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_suspicious_instance_metadata_service_api_cli.toml) carries the same exception. Every field in the filter must match, so an attacker who copies the token header still has to run from that directory as curl. Defender's process table has no working directory, and the Kusto backend rejects this filter. There, key the exclusion on the parent command line.
+The one real caller on these hosts is AWS Systems Manager patching, which shells out to curl from a fixed working directory with an IMDSv2 token. Elastic's [IMDS command line rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_suspicious_instance_metadata_service_api_cli.toml) carries the same exception. Every field in the filter must match, so an attacker who copies the token header still has to run from that directory as curl. Defender's process table has no working directory, and the Kusto backend rejects this filter. There, key the exclusion on the parent command line.
 
 Process logs record arguments after the shell expands them, so `p=iam; curl .../$p/...` still logs the full path. A compiled implant that makes the request in-process leaves no command line. Cover that with the cloud side: the role's keys used from outside the instance, as in SigmaHQ's [IMDS credentials outside AWS](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_imds_malicious_usage.yml) rule over [CloudTrail](/docs/sources#cloud-audit-logs).
 
@@ -136,6 +136,8 @@ level: high
 The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6. A hit tells you someone tried. Whether it worked shows on the process side only if the app shelled out, and on the cloud side if the keys are used elsewhere.
 
 IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service. It does nothing against an attacker who already runs code on the instance, which is why the process rule above stays.
+
+Stolen instance credentials are usually spent quickly on something that lasts longer than the session token. [IAM persistence](/docs/deeper/iam-persistence) covers new access keys and users created with them, and [SSH keys](/docs/deeper/ssh-keys) covers keys pushed to instances through the metadata service and EC2 Instance Connect.
 
 ## References
 

@@ -8,7 +8,7 @@ attack: ["T1105", "T1197", "T1218.005"]
 
 > [!TIP] Do this
 > 1. Alert when `certutil.exe`, `mshta.exe`, `curl.exe`, `regsvr32.exe` or `rundll32.exe` opens a connection to an address outside your own ranges (Sysmon event 3).
-> 2. For BITS, alert on BITS-Client event 16403 instead of on `bitsadmin.exe`, because the download runs inside the BITS service whichever client asked for it.
+> 2. For BITS, alert on BITS-Client event 3 from programs outside an allowlist, as [BITS jobs](/docs/deeper/bits-jobs) sets out, instead of on `bitsadmin.exe`, because the download runs inside the BITS service whichever client asked for it.
 > 3. Keep the command-line rules as a cheap first layer, and exclude your own scripts by parent path in a [filter file](/docs/pipelines/filters).
 
 ## Downloads without a browser
@@ -59,7 +59,7 @@ level: medium
 
 The config file and the split string both get through, and an operator can produce endless variations of either. Before reading on, try to think of one field, outside the command line, that both of the missed downloads must produce.
 
-## The fix
+## The fixed rule
 
 Both missed downloads still connect to `203.0.113.9`, and Sysmon event 3 records that connection with the `Image` that made it. The fixed rule watches the connections instead of the arguments, which is the idea behind SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml), widened to the other download-capable LOLBins and limited to addresses outside the private ranges.
 
@@ -114,7 +114,7 @@ filter:
   condition: not selection
 ```
 
-All seven events pass with the filter applied. Sysmon's network events do not carry `ParentImage` themselves, so the filter only works where your pipeline enriches connections with the parent from event 1, as Defender for Endpoint does with `InitiatingProcessParentFileName` in `DeviceNetworkEvents`. Without that, exclude by the destination address instead and accept that an operator who finds the status page can reuse it.
+Sysmon's network events do not carry `ParentImage` themselves, so the filter only works where your pipeline enriches connections with the parent from event 1, as Defender for Endpoint does with `InitiatingProcessParentFileName` in `DeviceNetworkEvents`. Without that, exclude by the destination address instead and accept that an operator who finds the status page can reuse it.
 
 ## Red team variations
 
@@ -126,11 +126,11 @@ All seven events pass with the filter applied. Sysmon's network events do not ca
 | Fetch from an internal file share the operator already controls | The private-range filter hides it | Lateral movement rules, and SMB from workstations to workstations |
 | Use a domain fronted through a CDN | The connection looks like any HTTPS to a CDN | Only the process name, so the rule still fires, but analysts must not dismiss CDN addresses |
 
-The renamed copy is the row I would fix first, because it is the cheapest move for the operator and it breaks both rules at once. Sysmon event 3 carries only the `Image` path, and `OriginalFileName` is only on event 1, so a join on `ProcessGuid` between the two is the version that survives a rename, if your SIEM can run it cheaply.
+The renamed copy is the row to fix first, because it is the cheapest move for the operator and it breaks both rules at once. Sysmon event 3 carries only the `Image` path, and `OriginalFileName` is only on event 1, so a join on `ProcessGuid` between the two is the version that survives a rename, if your SIEM can run it cheaply.
 
 ## Severity
 
-I run the connection rule at high, since on a workstation `mshta.exe` or `rundll32.exe` reaching an external address is almost always hostile, and `certutil.exe` outside revocation checks is close behind. `curl.exe` is noisier because developers use it, so on developer machines I would split it into its own rule at medium and leave the others at high.
+Run the connection rule at high, since on a workstation `mshta.exe` or `rundll32.exe` reaching an external address is almost always hostile, and `certutil.exe` outside revocation checks is close behind. `curl.exe` is noisier because developers use it, so on developer machines split it into its own rule at medium and leave the others at high.
 
 ## References
 

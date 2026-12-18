@@ -146,7 +146,7 @@ filter:
   condition: not selection
 ```
 
-All eight events pass. The filter compares the parent's full path, which the attacker's command line can't change.
+The filter compares the parent's full path, which the attacker's command line can't change.
 
 Linux needs its own rule because the tools differ. This one narrows SigmaHQ's [Modify System Firewall](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/execve/lnx_auditd_modify_system_firewall.yml) to drops on the output chain.
 
@@ -223,7 +223,7 @@ A router ACL or L7 policy drops only the log traffic. The host keeps leasing add
 
 DNS query logs, firewall or NetFlow records and the EDR cloud console work the same way. A host that is silent everywhere is offline. A host that is silent only in the SIEM has been filtered, and that one deserves a page at night.
 
-I would build the silence check first. It catches every row of the table, including the network rows that no host rule can see, and the DHCP cross-check turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user, but only for changes made on the host.
+The silence check should come first. It catches every row of the table, including the network rows that no host rule can see, and the DHCP cross-check turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user, but only for changes made on the host.
 
 ## References
 

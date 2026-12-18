@@ -1,0 +1,11 @@
+# The docs speak in a passive but opinionated voice, never as "I" or "me".
+extends: existence
+message: "Avoid the first person ('%s'). State the opinion directly: 'The better choice is...'."
+level: error
+ignorecase: false
+tokens:
+  - '\bI\b'
+  - "\\bI['’](?:d|m|ve|ll)\\b"
+  - '\b[Mm]e\b'
+  - '\b[Mm]y\b'
+  - '\b[Mm]yself\b'

@@ -13,7 +13,7 @@ attack: ["T1204.002", "T1566.001", "T1218"]
 
 ## Office as a parent process
 
-A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is one of the few process trees that almost never happens on a normal working day. So this rule earns a high severity on most estates, and red teams put a lot of effort into breaking the parent link.
+A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is one of the few process trees that almost never happens on a normal working day. That rarity earns this rule a high severity on most estates, and red teams put a lot of effort into breaking the parent link.
 
 | Operator's launch method | Parent of the payload | What still catches it |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ A phishing document still needs to run something, and the cheapest way to do tha
 | COM `ShellWindows` or `ShellBrowserWindow` | `explorer.exe` | Office loading the WMI or COM scripting DLLs, as a hunt |
 | An XLL add-in or a DLL loaded in process | None, the code runs inside Excel | Image loads and network connections from `EXCEL.EXE` |
 
-The first two rows are the ones a commodity loader uses, and they are what this page's rule covers. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. I would cover the WMI row before anything else, because it is a one-line change to the macro and the parent it produces is easy to alert on.
+The first two rows are the ones a commodity loader uses, and they are what this page's rule covers. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. The WMI row comes before anything else, because it is a one-line change to the macro and the parent it produces is easy to alert on.
 
 ## The broken rule
 
@@ -64,7 +64,7 @@ level: high
 
 Two of the attacks get through. Before reading on, try to change the rule so that the Outlook launch and the renamed `rundll32.exe` both match, without matching the print helper.
 
-## The fix
+## The fixed rule
 
 Outlook belongs in the parent list, along with OneNote, which became the favourite carrier in early 2023 when macros from the internet were blocked by default. The renamed binary is caught by `OriginalFileName`, which comes from the file's version resource and survives a rename. The [renamed binaries](/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
 
@@ -134,13 +134,13 @@ filter:
   condition: not selection
 ```
 
-All eight events pass. The attacker who appends a second command to the approved one still fires, because the filter compares the whole command line instead of looking for the script name inside it.
+The attacker who appends a second command to the approved one still fires, because the filter compares the whole command line instead of looking for the script name inside it.
 
 ## Hiding the parent with WMI
 
 A red team that has been caught by this rule once will move the launch into WMI, because `Win32_Process.Create` hands the new process to `WmiPrvSE.exe` and the Office parent disappears from the process tree. The child then shows up in the [WMI execution](/docs/deeper/wmi-execution) rule instead, so make sure that rule covers script hosts as well as `cmd.exe`.
 
-To tie the launch back to the document, hunt for Office loading the WMI scripting library. SigmaHQ deprecated its rule for this, [Windows Management Instrumentation DLL Loaded Via Microsoft Word](https://github.com/SigmaHQ/sigma/blob/master/deprecated/windows/image_load_susp_winword_wmidll_load.yml), because add-ins and Office telemetry load these DLLs too. I would run it as a weekly hunt over `wbemdisp.dll`, the scripting interface a macro needs for `GetObject("winmgmts:")`, and join the hits to `WmiPrvSE.exe` children on the same host within a minute.
+To tie the launch back to the document, hunt for Office loading the WMI scripting library. SigmaHQ deprecated its rule for this, [Windows Management Instrumentation DLL Loaded Via Microsoft Word](https://github.com/SigmaHQ/sigma/blob/master/deprecated/windows/image_load_susp_winword_wmidll_load.yml), because add-ins and Office telemetry load these DLLs too. Run it as a weekly hunt over `wbemdisp.dll`, the scripting interface a macro needs for `GetObject("winmgmts:")`, and join the hits to `WmiPrvSE.exe` children on the same host within a minute.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
 title: Office loads the WMI scripting library
@@ -169,7 +169,9 @@ Image loads are expensive to collect, and many Sysmon configurations only log th
 
 ## Severity and blocking
 
-I keep the fixed rule at high and route it to a person. On a typical estate it fires a few times a month, and each hit is either a phishing document or a business macro the security team should know about. Microsoft's attack surface reduction rule "Block all Office applications from creating child processes" stops the same tree before it runs, so where it is in block mode this rule becomes a check that the block is still on. Where it only audits, which is common on finance and legal machines with old workbooks, this rule is the control.
+The fixed rule stays at high and goes to a person. On a typical estate it fires a few times a month, and each hit is either a phishing document or a business macro the security team should know about. Microsoft's attack surface reduction rule "Block all Office applications from creating child processes" stops the same tree before it runs, so where it is in block mode this rule becomes a check that the block is still on. Where it only audits, which is common on finance and legal machines with old workbooks, this rule is the control.
+
+Since Microsoft blocked macros in files from the internet, many phishing campaigns moved to disk images and shortcut files, which never start Office. [ISO and LNK delivery](/docs/deeper/iso-lnk-delivery) covers that route.
 
 ## References
 

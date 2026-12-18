@@ -65,7 +65,7 @@ Nothing matches, the phishing consent included, because no event has a field cal
 
 The fixed rule keys on `OperationName`, which is a real column, and looks for risky scopes inside the modified property values. The path `TargetResources.modifiedProperties.newValue` crosses two arrays, which the in-browser evaluator follows by checking every element. Kusto cannot index into a dynamic array by path, so the page pipeline maps that path to the whole `TargetResources` column, and KQL's `contains` searches its text.
 
-```sigma live targets="kusto,splunk,esql" focus="7-17"
+```sigma live targets="kusto,splunk,esql" focus="7-18"
 title: User consented to an app with mail or file access
 id: 5a9c3e71-2f4b-4d86-b1e0-7c3d9f2a6b18
 logsource:
@@ -80,9 +80,10 @@ detection:
       - 'Mail.Read'
       - 'Mail.Send'
       - 'MailboxSettings.ReadWrite'
-      - 'Files.Read.All'
-      - 'Files.ReadWrite.All'
+      - 'Files.Read'
       - 'full_access_as_user'
+      - 'EWS.AccessAsUser.All'
+      - 'IMAP.AccessAsUser.All'
   condition: all of selection*
 level: medium
 ```
@@ -95,11 +96,11 @@ level: medium
 ]
 ```
 
-`Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, which I count as a feature. The Splunk and ES|QL tabs keep the dotted path, so map it in a pipeline for your own ingest: Splunk's JSON extraction names array members with `{}`, and Elastic's Azure integration stores the audit log under `azure.auditlogs.properties`. The blocked consent is worth its own low-severity rule, SigmaHQ's [End User Consent Blocked](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_end_user_consent_blocked.yml), because it shows who received the phishing link.
+`Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, and `Files.Read` matches every `Files.Read*` and `Files.ReadWrite*` scope, which is the intent. `EWS.AccessAsUser.All` and `IMAP.AccessAsUser.All` give the same mailbox access through older protocols, so they belong in the list too. The Splunk and ES|QL tabs keep the dotted path, so map it in a pipeline for your own ingest: Splunk's JSON extraction names array members with `{}`, and Elastic's Azure integration stores the audit log under `azure.auditlogs.properties`. The blocked consent is worth its own low-severity rule, SigmaHQ's [End User Consent Blocked](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_end_user_consent_blocked.yml), because it shows who received the phishing link.
 
 ## Approved apps
 
-A tenant that allows user consent will see real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. Exclude those by the app's display name in a filter file, and review the list every quarter, because a display name is chosen by whoever registers the app. I would pair this with the app ID once your SIEM exposes it as a field, since an attacker can copy a name but not an ID.
+A tenant that allows user consent will see real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. Exclude those in a filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant, and never by display name, because whoever registers an app chooses its name and a phishing app can copy it. Find the ID in the consent event itself or under Enterprise applications, and review the list every quarter.
 
 ```yaml filter focus="8-9"
 title: Contoso approved mail apps
@@ -110,13 +111,13 @@ filter:
   rules:
     - 5a9c3e71-2f4b-4d86-b1e0-7c3d9f2a6b18 # User consented to an app with mail or file access
   selection:
-    TargetResources.displayName: 'Contoso CRM for Outlook'
+    TargetResources.id: '0b7c2f3e-5d41-4a8e-9c6b-2e1f0a9d8c47' # Contoso CRM for Outlook
   condition: not selection
 ```
 
 ## Severity and response
 
-I run this at medium and treat each hit as a phishing report that has already succeeded. The response is to revoke the grant (remove the app's delegated permission grant, then revoke the user's sessions), because resetting the password alone leaves the refresh token working. The better fix is in the tenant: set user consent to "verified publishers, low-impact permissions" and route everything else through the admin consent workflow. Admin consent then shows up as `Consent to application` with `IsAdminConsent` true, which is SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) territory and deserves a high-severity rule of its own.
+This rule runs at medium, and each hit counts as a phishing report that has already succeeded. The response is to revoke the grant (remove the app's delegated permission grant, then revoke the user's sessions), because resetting the password alone leaves the refresh token working. The better fix is in the tenant: set user consent to "verified publishers, low-impact permissions" and route everything else through the admin consent workflow. Admin consent then shows up as `Consent to application` with `IsAdminConsent` true, which is SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) territory and deserves a high-severity rule of its own.
 
 ## References
 

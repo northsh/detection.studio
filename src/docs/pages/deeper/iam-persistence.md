@@ -52,7 +52,7 @@ The third event is a false positive, and it is the most common way people create
 
 ## The fixed rule
 
-The response always names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works for them. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
+The response always names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works for them. A user changing their own password on the console's security credentials page calls `ChangePassword` instead, which this rule leaves alone, so a self-targeted `UpdateLoginProfile` mostly comes from administrators. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
 
 ```sigma live targets="esql,sqlite" focus="7-24"
 title: IAM user backdoored by another identity
@@ -85,14 +85,14 @@ level: high
   {"_expect": true, "_note": "A stolen key belonging to bob creates a second key for alice", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "IAMUser", "userName": "bob", "arn": "arn:aws:iam::111122223333:user/bob"}, "requestParameters": {"userName": "alice"}, "responseElements": {"accessKey": {"userName": "alice", "accessKeyId": "AKIAIOSFODNN7EXAMPLE", "status": "Active"}}, "sourceIPAddress": "203.0.113.45"},
   {"_expect": false, "_note": "Alice runs aws iam create-access-key with no user name", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "IAMUser", "userName": "alice", "arn": "arn:aws:iam::111122223333:user/alice"}, "requestParameters": null, "responseElements": {"accessKey": {"userName": "alice", "accessKeyId": "AKIAJ7EXAMPLEKEY2", "status": "Active"}}, "sourceIPAddress": "192.0.2.10"},
   {"_expect": true, "_note": "Bob gives the build user a console password it never had", "eventSource": "iam.amazonaws.com", "eventName": "CreateLoginProfile", "userIdentity": {"type": "IAMUser", "userName": "bob", "arn": "arn:aws:iam::111122223333:user/bob"}, "requestParameters": {"userName": "build-svc", "passwordResetRequired": false}, "sourceIPAddress": "203.0.113.45"},
-  {"_expect": false, "_note": "Alice changes her own console password", "eventSource": "iam.amazonaws.com", "eventName": "UpdateLoginProfile", "userIdentity": {"type": "IAMUser", "userName": "alice", "arn": "arn:aws:iam::111122223333:user/alice"}, "requestParameters": {"userName": "alice"}, "sourceIPAddress": "192.0.2.10"},
+  {"_expect": false, "_note": "Alice, an IAM administrator, resets her own console password through the admin API", "eventSource": "iam.amazonaws.com", "eventName": "UpdateLoginProfile", "userIdentity": {"type": "IAMUser", "userName": "alice", "arn": "arn:aws:iam::111122223333:user/alice"}, "requestParameters": {"userName": "alice"}, "sourceIPAddress": "192.0.2.10"},
   {"_expect": true, "_note": "Bob makes a new user an administrator", "eventSource": "iam.amazonaws.com", "eventName": "AttachUserPolicy", "userIdentity": {"type": "IAMUser", "userName": "bob", "arn": "arn:aws:iam::111122223333:user/bob"}, "requestParameters": {"userName": "support-backup", "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"}, "sourceIPAddress": "203.0.113.45"},
   {"_expect": false, "_note": "The onboarding role gives a new analyst read-only access", "eventSource": "iam.amazonaws.com", "eventName": "AttachUserPolicy", "userIdentity": {"type": "AssumedRole", "arn": "arn:aws:sts::111122223333:assumed-role/ExampleOnboarding/new-dave", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/ExampleOnboarding"}}}, "requestParameters": {"userName": "dave", "policyArn": "arn:aws:iam::aws:policy/ReadOnlyAccess"}, "sourceIPAddress": "192.0.2.20"},
   {"_expect": true, "_note": "The onboarding role creates a key for dave and still matches before the filter file", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "AssumedRole", "arn": "arn:aws:sts::111122223333:assumed-role/ExampleOnboarding/new-dave", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/ExampleOnboarding"}}}, "requestParameters": {"userName": "dave"}, "responseElements": {"accessKey": {"userName": "dave", "accessKeyId": "AKIAJ8EXAMPLEKEY3", "status": "Active"}}, "sourceIPAddress": "192.0.2.20"}
 ]
 ```
 
-The last event shows the limit of `fieldref`. An assumed role has no `userIdentity.userName`, so every key or password created by a role counts as "for another user". That is the behaviour I want, because a role creating long-lived IAM user credentials is unusual, and the few roles that do it belong in a filter file.
+The last event shows the limit of `fieldref`. An assumed role has no `userIdentity.userName`, so every key or password created by a role counts as "for another user". That is the right behaviour, because a role creating long-lived IAM user credentials is unusual, and the few roles that do it belong in a filter file.
 
 ```yaml filter focus="8-11"
 title: Contoso onboarding and key rotation roles
@@ -111,13 +111,17 @@ filter:
 
 ## Backend support for fieldref
 
-Check the tabs before you rely on this rule in production. ES|QL compares the two columns, and SQLite wraps the comparison in `COALESCE` so a missing field counts as "not equal". Splunk's backend 3.2 converts the first rule to a `where` clause but refuses the fixed one with "ORing FieldRef matching is not yet supported", so in Splunk I would deploy each `selection_*` as its own rule. The Kusto backend refuses `fieldref` outright, so in Sentinel I would hand-write `where tostring(parse_json(ResponseElements).accessKey.userName) != UserIdentityUserName` against the `AWSCloudTrail` table. Backends also disagree on whether a missing field fails the comparison or yields a null, so test the assumed-role event in your own SIEM before you trust either behaviour.
+Check the tabs before you rely on this rule in production. ES|QL compares the two columns, and SQLite wraps the comparison in `COALESCE` so a missing field counts as "not equal". Splunk's backend 3.2 converts the first rule to a `where` clause but refuses the fixed one with "ORing FieldRef matching is not yet supported", so in Splunk each `selection_*` should be deployed as its own rule. The Kusto backend refuses `fieldref` outright, so Sentinel needs a hand-written `where tostring(parse_json(ResponseElements).accessKey.userName) != UserIdentityUserName` against the `AWSCloudTrail` table. Backends also disagree on whether a missing field fails the comparison or yields a null, so test the assumed-role event in your own SIEM before you trust either behaviour.
 
 ## Severity and blind spots
 
-I run this at high severity and expect it to fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them: an account where every human signs in through IAM Identity Center has no access keys to backdoor, and any `CreateAccessKey` becomes an alert worth paging on.
+This rule runs at high severity and should fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them: an account where every human signs in through IAM Identity Center has no access keys to backdoor, and any `CreateAccessKey` becomes an alert worth paging on.
 
 The rule misses persistence that never touches an IAM user. A new role with a trust policy that names the attacker's own AWS account (`CreateRole`, then `UpdateAssumeRolePolicy`) gives them a way back with no keys at all, and so does an inline `PutUserPolicy` with `"Action": "*"`. Both deserve their own rules, and the [identity-grouped correlation](/docs/deeper/identity-grouping) catches the enumeration that usually comes before them.
+
+## Second key on one user
+
+The `fieldref` filter has a blind spot. An attacker holding Bob's key can create a second key for Bob himself, which the rule reads as Bob managing his own credentials. IAM allows two keys per user so that rotation can overlap, and CloudTrail does not say how many keys the user already had, so no single event shows the difference. The IAM credential report does: a user with both `access_key_1_active` and `access_key_2_active` set to `true` for more than a day is either mid-rotation for too long or carrying a key someone else added. A daily scheduled job that pulls `aws iam generate-credential-report` and alerts on that pair fills the gap the event rule leaves.
 
 ## References
 

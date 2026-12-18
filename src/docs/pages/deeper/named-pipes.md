@@ -22,7 +22,7 @@ Most command and control (C2) frameworks talk over named pipes in two places. An
 | Fork-and-run job output | `\postex_a1b2` | The sacrificial process, often `rundll32.exe` |
 | Older versions' job status | `\status_4f` | The beacon process |
 
-Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Neither is in the default Windows audit policy, and the SwiftOnSecurity configuration only logs a list of known-bad names, so check your Sysmon config before you trust any rule on this page. I would log every pipe event and filter at the SIEM, because the renamed pipes below only show up if you collect the ones you did not expect.
+Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Neither is in the default Windows audit policy, and the SwiftOnSecurity configuration only logs a list of known-bad names, so check your Sysmon config before you trust any rule on this page. Log every pipe event and filter at the SIEM, because the renamed pipes below only show up if you collect the ones you did not expect.
 
 ## The broken rule
 
@@ -59,11 +59,11 @@ level: critical
 
 The two renamed pipes get through. Every name in this rule comes from a profile setting, `pipename` for the SMB listener and `post-ex.pipename` for jobs, so a red team changes them before their first engagement against you. Before reading on, try to catch the `mojo` pipe without matching Chrome, and the `wkssvc_5d` pipe without matching the real service.
 
-## The fix
+## The fixed rule
 
 A renamed pipe still has to be created by some process, and the operator cannot hide that as easily. Chromium names its IPC pipes `\mojo.<pid>.<tid>.<random>`, so a mojo pipe from `dllhost.exe` or `rundll32.exe` is a beacon wearing a browser's clothes. The real Windows service pipes such as `\wkssvc`, `\ntsvcs` and `\spoolss` have no suffix at all, so the same names with two hex digits on the end are lookalikes, which is the idea behind SigmaHQ's [CobaltStrike Named Pipe Pattern Regex](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_re.yml).
 
-Contoso runs Microsoft Teams and Visual Studio Code, both Electron apps built on Chromium, so both create mojo pipes all day. The filter excludes them by their full path under `Program Files`. Per-user installs in `AppData` stay in scope, because any user can write there, and I would rather push those apps to a machine-wide install than exclude a writable path.
+Contoso runs Visual Studio Code, an Electron app built on Chromium, and the new Microsoft Teams, which renders through Edge WebView2, so both create mojo pipes all day. Most of the Teams pipes come from `msedgewebview2.exe`, which the rule already treats as a browser, and the filter covers `ms-teams.exe` itself. Teams installs as an MSIX package into a versioned folder such as `MSTeams_25153.1010.3727.5483_x64__8wekyb3d8bbwe`, so the filter matches the folder's prefix under `WindowsApps`, which only TrustedInstaller can write to. VS Code is excluded by its full machine-wide path. Per-user installs in `AppData` stay in scope, because any user can write there, and pushing those apps to a machine-wide install is the better fix than excluding a writable path.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="16-30"
 title: Cobalt Strike named pipe
@@ -104,26 +104,27 @@ level: critical
   {"_expect": false, "_note": "Chrome opens one of its own IPC pipes", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.14528.10340.6431977716459718294", "Image": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"},
   {"_expect": false, "_note": "The print spooler creates its own pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\spoolss", "Image": "C:\\Windows\\System32\\spoolsv.exe"},
   {"_expect": false, "_note": "Visual Studio Code, installed machine-wide, opens a mojo pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.9120.4412.2385507104223711530", "Image": "C:\\Program Files\\Microsoft VS Code\\Code.exe"},
+  {"_expect": false, "_note": "New Teams, installed from its MSIX package, opens a mojo pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.7344.2210.1187729900143265551", "Image": "C:\\Program Files\\WindowsApps\\MSTeams_25153.1010.3727.5483_x64__8wekyb3d8bbwe\\ms-teams.exe"},
   {"_expect": true, "_note": "A beacon copied into a user profile and named Code.exe opens a mojo pipe", "EventID": 17, "EventType": "CreatePipe", "PipeName": "\\mojo.5688.8052.35780273329370473a0", "Image": "C:\\Users\\alice\\AppData\\Local\\Temp\\Code.exe"}
 ]
 ```
-```yaml filter focus="8-12"
-title: Contoso Electron apps create mojo pipes
+```yaml filter focus="8-13"
+title: Contoso Electron and WebView2 apps create mojo pipes
 logsource:
   product: windows
   category: pipe_created
 filter:
   rules:
     - 8b3d6f21-4c7e-4a9d-b2e5-1f0a9c8d7e64 # Cobalt Strike named pipe
-  selection:
+  selection_mojo:
     PipeName|startswith: '\mojo.'
-    Image:
-      - 'C:\Program Files\Microsoft VS Code\Code.exe'
-      - 'C:\Program Files\WindowsApps\MSTeams_8wekyb3d8bbwe\ms-teams.exe'
-  condition: not selection
+  selection_image:
+    - Image: 'C:\Program Files\Microsoft VS Code\Code.exe'
+    - Image|startswith: 'C:\Program Files\WindowsApps\MSTeams_'
+  condition: not all of selection_*
 ```
 
-All eight events pass with the filter applied. The browser list in the rule matches on `endswith` because browsers install to several places, which means a beacon named `chrome.exe` in `Temp` would slip past the mojo check. If that worries you, move the browsers into the filter file with full paths too, at the cost of a longer list to maintain.
+The browser list in the rule matches on `endswith` because browsers install to several places, which means a beacon named `chrome.exe` in `Temp` would slip past the mojo check. If that worries you, move the browsers into the filter file with full paths too, at the cost of a longer list to maintain.
 
 ## Red team variations
 
@@ -134,11 +135,11 @@ All eight events pass with the filter applied. The browser list in the rule matc
 | Use a TCP beacon for peer-to-peer | No SMB listener pipe | Network connections between workstations on an unusual port |
 | Run post-exploitation as a beacon object file (BOF) | No fork and run, so no job pipe | The behaviour of the job itself, such as [Kerberoasting](/docs/deeper/kerberoasting) or [DCSync](/docs/deeper/dcsync) |
 
-The second row is where most mature red teams end up, and it is why I treat the name rules as the cheap layer. The durable signal is a process that does not normally create pipes creating one, so after the first week of collecting events 17 and 18, list the pipe-creating images per host group and alert on new ones.
+The second row is where most mature red teams end up, and it is why the name rules count as the cheap layer. The durable signal is a process that does not normally create pipes creating one, so after the first week of collecting events 17 and 18, list the pipe-creating images per host group and alert on new ones.
 
 ## Severity
 
-The default names stay at critical, because no legitimate software uses them and a hit means an operator with a beacon on the host. The mojo and lookalike selections share that level in our environment after the Electron filter, though if you cannot install apps machine-wide they will need a week of tuning at high first.
+The default names stay at critical, because no legitimate software uses them and a hit means an operator with a beacon on the host. The mojo and lookalike selections can share that level once the Electron and WebView2 filter is in place, though if you cannot install apps machine-wide they will need a week of tuning at high first.
 
 ## References
 

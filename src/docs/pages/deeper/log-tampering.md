@@ -25,7 +25,7 @@ Windows is good about recording its own clearing. Wiping the Security log writes
 
 ## The cleared-log events
 
-I would deploy these two rules first. They do not depend on a command line, so they also catch an attacker who calls the clearing API from their own binary, which no process rule will ever see.
+These two rules come first. They do not depend on a command line, so they also catch an attacker who calls the clearing API from their own binary, which no process rule will ever see.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
 title: Security event log cleared
@@ -71,7 +71,7 @@ SigmaHQ's 104 rule excludes the Security, System, PowerShell and Sysmon channels
 
 ## The broken process rule
 
-The cleared-log events only help where the log is forwarded, so I would add a process rule for hosts that never ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
+The cleared-log events only help where the log is forwarded, so add a process rule for hosts that never ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-8"
 title: Event log cleared or audit policy disabled
@@ -162,7 +162,7 @@ filter:
   condition: not selection
 ```
 
-All seven events pass. The filter compares the full parent path, and writing to that path needs administrator rights. I would not apply this filter to the 1102 and 104 rules, though. A cleared log on a production host has no innocent explanation worth trusting, so those two should page someone every time.
+The filter compares the full parent path, and writing to that path needs administrator rights. This filter should not apply to the 1102 and 104 rules, though. A cleared log on a production host has no innocent explanation worth trusting, so those two should page someone every time.
 
 ## References
 

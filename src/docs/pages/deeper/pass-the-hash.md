@@ -8,7 +8,7 @@ attack: ["T1550.002"]
 
 > [!TIP] Do this
 > 1. Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
-> 2. Allow admins who use `runas /netonly` in a [filter file](/docs/pipelines/filters) by `TargetOutboundUserName` and host, never by `TargetUserName`.
+> 2. Allow admins who use `runas /netonly` in a [filter file](/docs/pipelines/filters) by `TargetUserName`, `TargetOutboundUserName` and host together, never by `TargetUserName` alone.
 > 3. Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
 
 ## The attack
@@ -87,13 +87,13 @@ filter:
   condition: not selection
 ```
 
-All four events pass. The filter needs one entry per admin, which is tedious, but it keeps the exception as narrow as the habit it describes. If your admins work from privileged access workstations, filter on those hostnames instead and the file shrinks to a few lines.
+The filter needs one entry per admin, which is tedious, but it keeps the exception as narrow as the habit it describes. If your admins work from privileged access workstations, filter on those hostnames instead and the file shrinks to a few lines.
 
 ## Passing the hash from outside
 
 An operator who knows about the type 9 event avoids creating it. Impacket's `psexec.py -hashes`, `wmiexec.py` and `smbexec.py` send the hash straight from a Linux host through a SOCKS proxy, so no Windows host records a NewCredentials logon. What remains is on each target: event 4624 with `LogonType` `3` and `AuthenticationPackageName` `NTLM`, for an account that would normally use Kerberos.
 
-That is a hunt, not an alert, in most domains, because NTLM still turns up from printers, scanners and anything that connects by IP address. I would start with privileged accounts, since an admin account authenticating with NTLM to a server it usually reaches with Kerberos is rare and worth a look. SigmaHQ's [Pass the Hash Activity 2](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_pass_the_hash_2.yml) adds `KeyLength` `0` to narrow it further, which reduces noise but depends on how the client negotiated the session, so test it against your own logs first.
+That is a hunt, not an alert, in most domains, because NTLM still turns up from printers, scanners and anything that connects by IP address. Start with privileged accounts, since an admin account authenticating with NTLM to a server it usually reaches with Kerberos is rare and worth a look. SigmaHQ's [Pass the Hash Activity 2](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_pass_the_hash_2.yml) adds `KeyLength` `0` to narrow it further, which reduces noise but depends on how the client negotiated the session, so test it against your own logs first.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="6-13"
 title: NTLM network logon by an admin account
@@ -121,7 +121,7 @@ level: low
 
 ## Severity and blind spots
 
-I run the type 9 rule at `high` because outside `runas /netonly` nothing legitimate creates that logon. It misses passes made from outside Windows, and it misses overpass-the-hash with Rubeus `asktgt`, which turns the hash into a Kerberos ticket and shows up instead as an RC4 event 4768 from a host that normally asks for AES. The [Kerberoasting](/docs/deeper/kerberoasting) page covers reading encryption types on the domain controller. The lasting fix sits outside the SIEM, with unique local administrator passwords through LAPS and NTLM restricted for admin accounts, which leaves the hunt above with less noise to read through.
+The type 9 rule belongs at `high` because outside `runas /netonly` nothing legitimate creates that logon. It misses passes made from outside Windows, and it misses overpass-the-hash with Rubeus `asktgt`, which turns the hash into a Kerberos ticket and shows up instead as an RC4 event 4768 from a host that normally asks for AES. The [Kerberoasting](/docs/deeper/kerberoasting) page covers reading encryption types on the domain controller. The lasting fix sits outside the SIEM, with unique local administrator passwords through LAPS and NTLM restricted for admin accounts, which leaves the hunt above with less noise to read through.
 
 ## References
 

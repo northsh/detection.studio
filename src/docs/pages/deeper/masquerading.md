@@ -13,7 +13,7 @@ attack: ["T1036.005"]
 
 ## Fake system processes
 
-Naming malware `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)) works on a tired analyst scrolling a process list, and it is cheap, so attackers keep doing it. They almost always get the name right and the folder or the parent wrong, because the real processes only ever run from one place and start from one parent. The SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) lists the normal values, and the table below covers the ones I check first.
+Naming malware `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)) works on a tired analyst scrolling a process list, and it is cheap, so attackers keep doing it. They almost always get the name right and the folder or the parent wrong, because the real processes only ever run from one place and start from one parent. The SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) lists the normal values, and the table below covers the ones to check first.
 
 | Process | Expected path | Expected parent |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ So the legitimate `SysWOW64` copy alerts, and the fake `System32` folder slips t
 
 ## Anchoring the path
 
-The fix is to anchor the exclusion with `startswith` and list each real folder in full. An attacker who wants to pass the check now has to write to `C:\Windows\System32`, and that needs administrator rights, which is a much bigger ask than a folder in `%TEMP%`. SigmaHQ's [Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml) goes further and compares against the two full paths, and when you know every legitimate path that is the version I would run.
+The fix is to anchor the exclusion with `startswith` and list each real folder in full. An attacker who wants to pass the check now has to write to `C:\Windows\System32`, and that needs administrator rights, which is a much bigger ask than a folder in `%TEMP%`. SigmaHQ's [Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml) goes further and compares against the two full paths, and when you know every legitimate path that is the version to run.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-12"
 title: Svchost outside the system folders
@@ -80,7 +80,7 @@ level: high
 ]
 ```
 
-All six events pass, including the lower-case path, and the ES|QL output lowers the field before `starts_with`, so case does not matter there either. Also leave the backslash in `endswith: '\svchost.exe'`, because without it `notsvchost.exe` matches too.
+The lower-case path matches too, and the ES|QL output lowers the field before `starts_with`, so case does not matter there either. Also leave the backslash in `endswith: '\svchost.exe'`, because without it `notsvchost.exe` matches too.
 
 ## Checking the parent
 
@@ -115,7 +115,7 @@ Sure enough, a fake Defender parent in `C:\Users\Public` gets through. Before re
 
 ## Moving Defender to a filter
 
-Once the Defender exception is right, I would move it out of the rule altogether. It describes your security product rather than the technique, and it will trip your other parent-child rules too, so it belongs in a filter file that all of them share. The filter anchors the folder with `startswith`, which lets the version folder change with each platform update, and checks the file name with `endswith`. Both conditions are in one selection, so both have to hold.
+Once the Defender exception is right, it should move out of the rule altogether. It describes your security product rather than the technique, and it will trip your other parent-child rules too, so it belongs in a filter file that all of them share. The filter anchors the folder with `startswith`, which lets the version folder change with each platform update, and checks the file name with `endswith`. Both conditions are in one selection, so both have to hold.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2,8-9"
 title: Svchost with an unexpected parent
@@ -156,7 +156,7 @@ filter:
   condition: not selection
 ```
 
-All five events pass. The decision left to you is what to do with an empty `ParentImage`, which some sources produce and this rule alerts on. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. I would keep the alert, because a `svchost.exe` with no parent is rare enough to be worth a look, and add the filter only for a log source you know drops the parent.
+The decision left to you is what to do with an empty `ParentImage`, which some sources produce and this rule alerts on. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. Keeping the alert is the better default, because a `svchost.exe` with no parent is rare enough to be worth a look, and add the filter only for a log source you know drops the parent.
 
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the attackers [replaced a legitimate utility](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor) with their own, ran it, and restored the original. Their tool had the right name in the right folder, so name and path checks saw nothing. Mandiant's suggested detection looked for SMB sessions that delete, create, execute, delete and create a file in quick succession.

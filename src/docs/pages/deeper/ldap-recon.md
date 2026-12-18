@@ -53,11 +53,11 @@ Only the first event alerts. Before reading on, try to catch the renamed binary,
 
 ## The fixed rule
 
-AdFind's shortcuts such as `-sc trustdmp` and `-sc admincountdmp` are its own vocabulary, so matching them catches the tool under any name. The list below is a short slice of SigmaHQ's [PUA - AdFind Suspicious Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_adfind_susp_usage.yml) and [HackTool - Bloodhound/Sharphound Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_bloodhound_sharphound.yml). SharpHound accepts `-c All` as well as `--CollectionMethods All`, so the rule lists both spellings.
+AdFind's shortcuts such as `-sc trustdmp` and `-sc admincountdmp` are its own vocabulary, so matching them catches the tool under any name. A bare `objectcategory=` is plain LDAP filter syntax that `dsquery`, PowerShell and every admin script use too, so the rule only takes it after AdFind's `-f` switch. The list below is a short slice of SigmaHQ's [PUA - AdFind Suspicious Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_adfind_susp_usage.yml) and [HackTool - Bloodhound/Sharphound Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_bloodhound_sharphound.yml). SharpHound accepts `-c All` as well as `--CollectionMethods All`, so the rule lists both spellings.
 
 Contoso's identity team runs a nightly AdFind report from a scheduled job, which the filter file allows by its parent path.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-24"
+```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-25"
 title: AD enumeration with AdFind or SharpHound
 id: 6b2d9f41-3e7c-4a58-9c0d-8e1f5a7b2c63
 logsource:
@@ -66,7 +66,8 @@ logsource:
 detection:
   selection_adfind:
     CommandLine|contains:
-      - 'objectcategory='
+      - '-f "objectcategory='
+      - '-f objectcategory='
       - '-sc trustdmp'
       - '-sc dclist'
       - '-sc admincountdmp'
@@ -107,7 +108,7 @@ filter:
   condition: not selection
 ```
 
-All six events pass. ` -c All` also matches any other program that takes a `-c` switch with the value `All`, so expect the odd false positive from internal tools and add them to the same filter file by path.
+SharpHound started with no arguments runs its `Default` collection, which covers groups, sessions, local admins and trusts and matches none of these switches, so a renamed SharpHound run bare gets past this rule. The LDAP trace and event 1644 sections below catch that case, because the searches are the same whatever the command line says. ` -c All` also matches any other program that takes a `-c` switch with the value `All`, so expect the odd false positive from internal tools and add them to the same filter file by path.
 
 ## LDAP client traces
 
@@ -138,17 +139,17 @@ level: medium
 ]
 ```
 
-The first value is the AS-REP roasting search, the same flag the [AS-REP roasting](/docs/deeper/asrep-roasting) page detects being turned on. I would keep this list short and specific, because SigmaHQ's full list also matches `(objectClass=user)` and fires on every mail client in the building.
+The first value is the AS-REP roasting search, the same flag the [AS-REP roasting](/docs/deeper/asrep-roasting) page detects being turned on. Keep this list short and specific, because SigmaHQ's full list also matches `(objectClass=user)` and fires on every mail client in the building.
 
 ## Expensive searches on domain controllers
 
 Event 1644 in the Directory Service log records LDAP searches that cross a cost threshold, with the client IP, the filter, the base DN and the number of entries visited and returned. It is the one source that sees `bloodhound.py` running from an attacker's laptop, because the search still reaches your domain controller. It is off by default. Set `15 Field Engineering` to `5` under `HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Diagnostics`, and raise `Expensive Search Results Threshold` under `HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Parameters` so that only large result sets are logged.
 
-The event's fields arrive as positional data, so their names depend on your forwarder, and I would not write a Sigma rule against them until I had seen a few events in my own SIEM. I hunt in 1644 instead: group by client IP and filter, and look for one client that returned most of the user and computer objects in the domain within a few minutes. A collector run produces that pattern, while backup and identity sync servers produce it on a schedule you can learn in a week.
+The event's fields arrive as positional data, so their names depend on your forwarder, and a Sigma rule against them should wait until a few events have shown up in your own SIEM. Hunt in 1644 instead: group by client IP and filter, and look for one client that returned most of the user and computer objects in the domain within a few minutes. A collector run produces that pattern, while backup and identity sync servers produce it on a schedule you can learn in a week.
 
 ## Severity and blind spots
 
-I would run the process rule at `high`, because AdFind and SharpHound have no business on a user's workstation, and the LDAP client rule at `medium`, because some administration tools send the delegation searches too. Neither rule sees a collector that runs off your endpoints, which is why the 1644 hunt sits beside them. A [honey account](/docs/deeper/honeytokens) with `adminCount=1` and an SPN catches the next step, when the attacker acts on what the collector found.
+Run the process rule at `high`, because AdFind and SharpHound have no business on a user's workstation, and the LDAP client rule at `medium`, because some administration tools send the delegation searches too. Neither rule sees a collector that runs off your endpoints, which is why the 1644 hunt sits beside them. A [honey account](/docs/deeper/honeytokens) with `adminCount=1` and an SPN catches the next step, when the attacker acts on what the collector found.
 
 ## References
 

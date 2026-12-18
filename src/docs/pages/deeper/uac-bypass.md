@@ -23,7 +23,7 @@ reg add HKCU\Software\Classes\ms-settings\shell\open\command /v DelegateExecute 
 fodhelper.exe
 ```
 
-Microsoft does not treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. I'd still alert on them, because a high integrity process appearing with no consent prompt is one of the clearest signs that an interactive session is being driven by malware.
+Microsoft does not treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert, because a high integrity process appearing with no consent prompt is one of the clearest signs that an interactive session is being driven by malware.
 
 ## The broken rule
 
@@ -52,7 +52,7 @@ level: high
 
 The CurVer variant gets through. `CurVer` tells the shell to use another ProgID's handler, so the command now lives under `.contoso`, a key name the operator chose. Before reading on, decide which of the two writes you can match without knowing that name.
 
-## The fix
+## The fixed rule
 
 The `CurVer` value always sits under `ms-settings`, so it is the write to match. The ProgID it points to can be any name, which is why the fourth event stays a non-match here and is left to the process rule below. SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`.
 
@@ -79,11 +79,11 @@ level: high
 ]
 ```
 
-All five events behave as expected. An operator who writes through the registry API from their own process still produces these Sysmon events, so the registry rule holds up well. It does depend on Sysmon's registry configuration including `Classes`, which some trimmed configurations leave out for volume.
+An operator who writes through the registry API from their own process still produces these Sysmon events, so the registry rule holds up well. It does depend on Sysmon's registry configuration including `Classes`, which some trimmed configurations leave out for volume.
 
 ## The elevated child
 
-Whatever key the operator writes, the payload ends up as a child of the auto-elevating binary, which is what SigmaHQ's [Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml) matches. I'd add `ComputerDefaults.exe` to the same rule and run it at high severity. Neither binary starts other programs in normal use, so the only noise I'd expect is Windows Error Reporting when one of them crashes, which the filter removes by its full path.
+Whatever key the operator writes, the payload ends up as a child of the auto-elevating binary, which is what SigmaHQ's [Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml) matches. `ComputerDefaults.exe` belongs in the same rule, at high severity. Neither binary starts other programs in normal use, so the only expected noise is Windows Error Reporting when one of them crashes, which the filter removes by its full path.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-9"
 title: Child of an auto-elevating settings binary
@@ -121,9 +121,13 @@ filter:
   condition: not selection
 ```
 
-All five events behave as expected. The filter compares the full image path, which only an administrator can write to, so the payload named `WerFault.exe` in `C:\Users\Public` still alerts. An operator can run the payload through `cmd.exe /c start` to put one more process between it and `fodhelper.exe`, but `cmd.exe` is then the child, and the rule fires on that instead.
+The filter compares the full image path, which only an administrator can write to, so the payload named `WerFault.exe` in `C:\Users\Public` still alerts. An operator can run the payload through `cmd.exe /c start` to put one more process between it and `fodhelper.exe`, but `cmd.exe` is then the child, and the rule fires on that instead.
 
-The better fix sits outside the SIEM. Setting UAC to "Always notify" stops most auto-elevation bypasses, and a user who is not a local administrator has no full token to steal. Where neither is possible, I'd treat these two rules as a pair and page on either.
+The better fix sits outside the SIEM. Setting UAC to "Always notify" stops most auto-elevation bypasses, and a user who is not a local administrator has no full token to steal.
+
+## Severity
+
+The registry rule and the child-process rule both run at high, and either is enough to page. A UAC bypass needs code already running as a local administrator with a filtered token, so a hit means a foothold exists and the operator is now taking the full token. False positives come mostly from Windows Error Reporting, which the filter file excludes by full image path.
 
 ## References
 

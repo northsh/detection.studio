@@ -86,7 +86,7 @@ level: medium
 ]
 ```
 
-Look at the converted query and you will see two values turned into six wildcard patterns. You could write those by hand, but a missing offset never raises an error, it misses a third of the attacks with no warning, so I would always let the modifier generate them. Keep plain `base64` for values that always open the encoded text, such as a fixed file header.
+Look at the converted query and you will see two values turned into six wildcard patterns. You could write those by hand, but a missing offset never raises an error, it misses a third of the attacks with no warning, so always let the modifier generate them. Keep plain `base64` for values that always open the encoded text, such as a fixed file header.
 
 ## PowerShell and UTF-16
 
@@ -130,7 +130,7 @@ The last event shows the problem. It requests `http://127.0.0.1/` first and then
 
 ## Excluding by parent
 
-The parent process is a much better anchor, because it is not something the attacker gets to write into the command line. I would also move the exclusion out of the rule and into a filter file. The monitoring agent is a fact about this environment rather than about the technique, and it will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
+The parent process is a much better anchor, because it is not something the attacker gets to write into the command line. The exclusion also belongs out of the rule, in a filter file. The monitoring agent is a fact about this environment rather than about the technique, and it will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
 
 ```sigma live targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="2"
 title: Encoded PowerShell fetches a URL
@@ -174,9 +174,9 @@ filter:
   condition: not selection
 ```
 
-All five events now pass. The filter becomes a `NOT (...)` clause on the converted query, and the decoy still alerts because it runs under `cmd.exe` rather than the monitoring agent. The next time the agent trips a different rule, you add one ID to `rules:` and you are done.
+The filter becomes a `NOT (...)` clause on the converted query, and the decoy still alerts because it runs under `cmd.exe` rather than the monitoring agent. The next time the agent trips a different rule, you add one ID to `rules:` and you are done.
 
-It is worth looking at the converted Splunk query for this rule and filter, which runs to 542 characters with nine encoded fragments. Nobody reviewing that could tell `http://127.0.0.1` from `http://127.0.0.2`, whereas in the filter file the same change is a one-line diff that anyone can read. That reviewability is the main reason I keep exclusions for encoded rules in Sigma rather than in the SIEM.
+It is worth looking at the converted Splunk query for this rule and filter, which runs to 542 characters with nine encoded fragments. Nobody reviewing that could tell `http://127.0.0.1` from `http://127.0.0.2`, whereas in the filter file the same change is a one-line diff that anyone can read. That reviewability is the main reason to keep exclusions for encoded rules in Sigma rather than in the SIEM.
 
 ## References
 

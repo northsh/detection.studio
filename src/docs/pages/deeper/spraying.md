@@ -123,7 +123,7 @@ filter:
   condition: not selection
 ```
 
-The test events check which failures the base rule passes on to the count, and all seven behave as expected. The threshold itself is applied by the converted query, not by the test events, because counting needs a time series that seven sample events cannot provide. Read the Splunk output from the bottom up: `stats dc(TargetUserName)` counts distinct accounts, `by _time IpAddress` makes one group per source and time bucket, and `search value_count >= 10` keeps the groups over the threshold. The filter shows up as a `NOT` clause in the first line, before any counting happens.
+The test events check which failures the base rule passes on to the count. The threshold itself is applied by the converted query, not by the test events, because counting needs a time series that seven sample events cannot provide. Read the Splunk output from the bottom up: `stats dc(TargetUserName)` counts distinct accounts, `by _time IpAddress` makes one group per source and time bucket, and `search value_count >= 10` keeps the groups over the threshold. The filter shows up as a `NOT` clause in the first line, before any counting happens.
 
 > [!NOTE] Not every backend supports correlations
 > Splunk and [ES|QL](/docs/elastic) convert this rule, and the [Microsoft Defender](/docs/defender) KQL backend refuses it with "Backend does not support correlation rules". On a backend without correlation support, convert the base rule and do the counting in that platform's own scheduled query or analytics rule, and keep the Sigma correlation as the documented intent.
@@ -171,7 +171,7 @@ The timeline below shows an hour of failed logons from three addresses. Start wi
 
 ## Spray followed by a success
 
-A spray that fails everywhere is an attempted intrusion, and most teams will review it the next morning. A spray followed by a successful logon from the same source is a likely compromise, and I would page someone for it.
+A spray that fails everywhere is an attempted intrusion, and most teams will review it the next morning. A spray followed by a successful logon from the same source is a likely compromise, and it should page someone.
 
 > [!FIELD] Microsoft, 2024
 > The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor used a low number of attempts from residential proxies. One success on a forgotten account was enough, which is why the success deserves more attention than the failures.
@@ -206,7 +206,9 @@ The first entry in `rules` is the spray correlation from earlier on this page, r
 
 ## Keeping the count in Sigma
 
-I would keep spray detection in Sigma even on a backend that has to run the count natively, because a Sigma correlation separates three decisions that a hand-written SIEM query tangles together. Which single events count lives in the base rule, the grouping and window live in the correlation, and the exclusions live in a filter. So a change to the scanner exclusion touches only the filter, a change to the window is one line in the correlation, and neither touches the base rule that other correlations may share. The base rule's test events stay meaningful too, because they check the part of the logic that individual events can prove.
+Spray detection belongs in Sigma even on a backend that has to run the count natively, because a Sigma correlation separates three decisions that a hand-written SIEM query tangles together. Which single events count lives in the base rule, the grouping and window live in the correlation, and the exclusions live in a filter. So a change to the scanner exclusion touches only the filter, a change to the window is one line in the correlation, and neither touches the base rule that other correlations may share. The base rule's test events stay meaningful too, because they check the part of the logic that individual events can prove.
+
+A spray that finds a valid password often runs into MFA next, and the attacker's answer is to send pushes until the user approves one. [MFA fatigue](/docs/deeper/mfa-fatigue) counts those pushes with the same correlation approach.
 
 ## References
 

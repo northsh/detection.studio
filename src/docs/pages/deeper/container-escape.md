@@ -52,7 +52,7 @@ Four of the five escapes get through, because the rule names one flag and one bi
 
 The fixed rule takes any of the three container CLIs with any flag that hands over the host: privilege, the host PID namespace, the `SYS_ADMIN` capability or a bind mount of `/`. Matching `run` is no longer needed, because these flags mean the same thing on `docker create`. Two more selections catch `nsenter` targeting PID 1, which is the host's init when the container shares the host PID namespace, and `curl` speaking to the Docker API over its socket.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-38"
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-44"
 title: Container started with access to the host
 id: 3f8c1a62-9d4e-4b70-a5e3-1c7b2d9e6f84
 logsource:
@@ -70,6 +70,12 @@ detection:
       - '--pid=host'
       - '--pid host'
       - 'SYS_ADMIN'
+      - '--cap-add=ALL'
+      - '--cap-add ALL'
+      - 'apparmor=unconfined'
+      - 'seccomp=unconfined'
+      - '--device'
+      - 'docker.sock:'
       - '-v /:/'
       - '--volume /:/'
       - '--volume=/:/'
@@ -98,6 +104,8 @@ level: high
   {"_expect": true, "_note": "The nsenter process that runs inside that container", "Image": "/usr/bin/nsenter", "ParentImage": "/usr/bin/containerd-shim-runc-v2", "User": "root", "CommandLine": "nsenter -t 1 -m -u -i -n sh"},
   {"_expect": true, "_note": "Rootful podman with the same flags", "Image": "/usr/bin/podman", "ParentImage": "/usr/bin/bash", "User": "root", "CommandLine": "podman run --privileged -v /:/host -it alpine chroot /host"},
   {"_expect": true, "_note": "From inside a container with docker.sock mounted, no Docker CLI needed", "Image": "/usr/bin/curl", "ParentImage": "/bin/sh", "User": "root", "CommandLine": "curl -s --unix-socket /var/run/docker.sock -X POST http://localhost/containers/create -H Content-Type:application/json -d @/tmp/c.json"},
+  {"_expect": true, "_note": "All capabilities, no AppArmor profile and the host disk as a device", "Image": "/usr/bin/docker", "ParentImage": "/usr/bin/bash", "User": "deploy", "CommandLine": "docker run --cap-add=ALL --security-opt apparmor=unconfined --device /dev/sda1 -it alpine sh"},
+  {"_expect": true, "_note": "A container gets the Docker socket, so it can start a privileged sibling", "Image": "/usr/bin/docker", "ParentImage": "/usr/bin/bash", "User": "deploy", "CommandLine": "docker run -v /var/run/docker.sock:/var/run/docker.sock -it docker:27-cli sh"},
   {"_expect": false, "_note": "A developer runs nginx on a published port", "Image": "/usr/bin/docker", "ParentImage": "/usr/bin/bash", "User": "alice", "CommandLine": "docker run --rm -p 8080:80 nginx:1.27"},
   {"_expect": false, "_note": "An administrator enters a container's network namespace to debug it", "Image": "/usr/bin/nsenter", "ParentImage": "/usr/bin/bash", "User": "root", "CommandLine": "nsenter -t 48213 -n ss -tlnp"},
   {"_expect": false, "_note": "systemd starts the Prometheus node exporter, which needs the host's view", "Image": "/usr/bin/docker", "ParentImage": "/usr/lib/systemd/systemd", "User": "root", "CommandLine": "docker run -d --net=host --pid=host -v /:/host:ro,rslave quay.io/prometheus/node-exporter:latest --path.rootfs=/host"},
@@ -118,11 +126,13 @@ filter:
   condition: not selection
 ```
 
-The filter needs both the image name and systemd as the parent. Writing a systemd unit takes root on the host, and an attacker with root on the host has nothing left to escape from, so the parent check is the part that makes the image name safe to trust. The last event shows why the image name alone would not do.
+The filter needs both the image name and systemd as the parent. Writing a systemd unit takes root on the host, and an attacker with root on the host has nothing left to escape from, so the parent check is what makes the image name safe to trust. The last event shows why the image name alone would not do.
+
+The new flags each hand the container a piece of the host. `--cap-add=ALL` grants every capability that `--privileged` would, `apparmor=unconfined` and `seccomp=unconfined` remove the two profiles that block most escapes, `--device` exposes a host disk the container can mount, and a bind mount of `docker.sock` lets the container ask the daemon for a privileged sibling. Docker Compose files set the same options as keys, such as `privileged: true` or `cap_add: [ALL]`, and `docker compose up` passes them to the daemon over the API, so none of them appear on a command line. On hosts that run Compose, collect the daemon's events or scan the Compose files in the repository instead.
 
 ## Severity and the gaps
 
-I run this rule at high and raise it to critical when the parent is an interactive shell under a non-root user, because that is a `docker` group member turning group membership into root, which Docker's documentation warns grants root-level privileges. CI runners that start `docker:dind` with `--privileged` belong in the filter file by their runner binary as the parent. Filtering them by user would also hide a compromised job, which runs as that same user.
+This rule belongs at high, raised to critical when the parent is an interactive shell under a non-root user, because that is a `docker` group member turning group membership into root, which Docker's documentation warns grants root-level privileges. CI runners that start `docker:dind` with `--privileged` belong in the filter file by their runner binary as the parent. Filtering them by user would also hide a compromised job, which runs as that same user.
 
 The rule cannot see a container created through the API by a program other than `curl`, such as a Python script using the Docker SDK. For that, watch `/var/run/docker.sock` connections from processes other than the Docker CLI and your orchestrator, or collect the Docker daemon's events. On Kubernetes, privileged pods and `hostPath` mounts of `/` show up in the API server's audit log, the source [Kubernetes exec](/docs/deeper/kubernetes-exec) builds on, which is a better place to catch them than the node.
 

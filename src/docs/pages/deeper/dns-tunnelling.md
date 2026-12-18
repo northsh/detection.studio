@@ -89,7 +89,7 @@ filter:
   condition: not selection
 ```
 
-All six events pass. Run the rule over 30 days of your own DNS before deploying it, and add each vendor you find to the filter with its parent domain. I would keep this rule at `medium` and send it to triage, because a 50-character random label has almost no legitimate use outside those vendors.
+Run the rule over 30 days of your own DNS before deploying it, and add each vendor you find to the filter with its parent domain. This rule belongs at `medium`, routed to triage, because a 50-character random label has almost no legitimate use outside those vendors.
 
 ## Short labels, many names
 

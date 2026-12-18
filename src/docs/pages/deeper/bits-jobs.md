@@ -53,7 +53,7 @@ level: medium
 
 Only the `bitsadmin` job alerts. You could keep adding `powershell.exe` and `pwsh.exe`, as SigmaHQ's PowerShell rule does, but the implant can pick any name it likes. Before reading on, try to turn the rule around so it alerts on every job except those from the programs you expect.
 
-## The fix
+## The fixed rule
 
 The set of programs that create BITS jobs on a managed workstation is small and changes slowly, so an allowlist holds up far better than a list of bad tools. The rule now matches every event 3, and the filter below names the known clients by their full path, which a standard user cannot write to. The last event is the same implant renamed to `GoogleUpdate.exe`, which still alerts because it runs from `AppData`.
 
@@ -96,7 +96,7 @@ filter:
   condition: not selection
 ```
 
-All seven events behave as expected. To build the list for your own fleet, count event 3 by `processPath` over a week and read every path outside `C:\Windows` and `C:\Program Files` before you trust it. Per-user installs of Chrome, Teams and OneDrive put their updaters in `AppData`, so on some fleets you will need a tighter per-product filter, the way [Run keys](/docs/deeper/run-keys) handles Spotify. I'd keep this rule at medium on workstations and leave it off servers that pull their own updates, where the client list is noisier and an [egress rule](/docs/deeper/egress) does more.
+To build the list for your own fleet, count event 3 by `processPath` over a week and read every path outside `C:\Windows` and `C:\Program Files` before you trust it. Per-user installs of Chrome, Teams and OneDrive put their updaters in `AppData`, so on some fleets you will need a tighter per-product filter, the way [Run keys](/docs/deeper/run-keys) handles Spotify.
 
 ## Jobs that run a program
 
@@ -109,7 +109,43 @@ bitsadmin /SetNotifyCmdLine upd C:\Users\Public\p.exe NULL
 bitsadmin /resume upd
 ```
 
-SigmaHQ's [Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_potential_persistence.yml) only fires when the notify command names `cmd.exe`, `%COMSPEC%` or `regsvr32.exe`, so the `/SetNotifyCmdLine` line above passes it and only the `/addfile` line, with its URL, alerts. I would drop that second condition and alert on `/SetNotifyCmdLine` alone at high severity, because a software deployment has no reason to run it through `bitsadmin`, and each false positive costs one look at a job list. The COM route sets the same property with no command line at all, so during a response I'd also run `bitsadmin /list /allusers /verbose` on the host and read the notification command line of every job it lists.
+SigmaHQ's [Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_potential_persistence.yml) only fires when the notify command names `cmd.exe`, `%COMSPEC%` or `regsvr32.exe`, so the `/SetNotifyCmdLine` line above passes it and only the `/addfile` line, with its URL, alerts. Drop that second condition and alert on `/SetNotifyCmdLine` alone at high severity, because a software deployment has no reason to run it through `bitsadmin`, and each false positive costs one look at a job list. The COM route sets the same property with no command line at all, so during a response, also run `bitsadmin /list /allusers /verbose` on the host and read the notification command line of every job it lists.
+
+## Catching the notify payload
+
+Whichever way the notify command was set, BITS starts it from its own service host, `svchost.exe -k netsvcs -p -s BITS`, so the payload shows up as a child of that process. Elastic's [Persistence via BITS Job Notify Cmdline](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_via_bits_job_notify_command.toml) is built on that parent, and it catches the COM route that leaves no `bitsadmin` command line. The only children Elastic excludes are the Windows Error Reporting binaries and the DirectX database updater.
+
+```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-16"
+title: Program started by a BITS job notification
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith: '\svchost.exe'
+    ParentCommandLine|contains: 'BITS'
+  filter_main_wer:
+    Image:
+      - 'C:\Windows\System32\WerFault.exe'
+      - 'C:\Windows\System32\WerFaultSecure.exe'
+      - 'C:\Windows\System32\wermgr.exe'
+      - 'C:\Windows\System32\directxdatabaseupdater.exe'
+  condition: selection and not filter_main_wer
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "BITS runs the operator's payload when the job completes", "Image": "C:\\Users\\Public\\p.exe", "ParentImage": "C:\\Windows\\System32\\svchost.exe", "ParentCommandLine": "C:\\Windows\\System32\\svchost.exe -k netsvcs -p -s BITS", "CommandLine": "C:\\Users\\Public\\p.exe"},
+  {"_expect": false, "_note": "The BITS service host reports a crash", "Image": "C:\\Windows\\System32\\WerFault.exe", "ParentImage": "C:\\Windows\\System32\\svchost.exe", "ParentCommandLine": "C:\\Windows\\System32\\svchost.exe -k netsvcs -p -s BITS", "CommandLine": "C:\\Windows\\System32\\WerFault.exe -u -p 1840 -s 512"},
+  {"_expect": false, "_note": "The Schedule service starts a task", "Image": "C:\\Windows\\System32\\taskhostw.exe", "ParentImage": "C:\\Windows\\System32\\svchost.exe", "ParentCommandLine": "C:\\Windows\\System32\\svchost.exe -k netsvcs -p -s Schedule", "CommandLine": "taskhostw.exe"}
+]
+```
+
+Where Windows runs BITS inside a shared `netsvcs` host instead of its own, the parent command line carries no `-s BITS`. On those hosts this rule sees nothing, and the job list from `bitsadmin /list /allusers /verbose` is the fallback.
+
+## Severity and noise
+
+The job rule belongs at medium on workstations, where the allowlist stays short. Servers that pull their own updates produce a noisier client list, and an [egress rule](/docs/deeper/egress) does more there. A program started by a BITS notification and `/SetNotifyCmdLine` on a command line both deserve high severity, since neither appears in a normal software rollout.
 
 ## References
 
@@ -117,5 +153,6 @@ SigmaHQ's [Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma
 - [SigmaHQ: New BITS Job Created Via PowerShell](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/bits_client/win_bits_client_new_job_via_powershell.yml)
 - [SigmaHQ: BITS Transfer Job Download From Direct IP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/bits_client/win_bits_client_new_transfer_via_ip_address.yml)
 - [SigmaHQ: Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_potential_persistence.yml)
+- [Elastic: Persistence via BITS Job Notify Cmdline](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_via_bits_job_notify_command.toml)
 - [Microsoft: bitsadmin setnotifycmdline](https://github.com/MicrosoftDocs/windowsserverdocs/blob/main/WindowsServerDocs/administration/windows-commands/bitsadmin-setnotifycmdline.md)
 - [ATT&CK T1197: BITS Jobs](https://attack.mitre.org/techniques/T1197/)

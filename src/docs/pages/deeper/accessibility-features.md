@@ -13,7 +13,7 @@ attack: ["T1546.008", "T1546.012"]
 
 ## SYSTEM shell at logon
 
-The Windows logon screen can start seven accessibility tools before anyone signs in. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe` starts them as SYSTEM, so if the operator can make one of them start `cmd.exe` instead, they have a SYSTEM shell at the lock screen of any host they can reach over Remote Desktop, with no password and no logon event.
+The Windows logon screen can start seven accessibility tools before anyone signs in, and SigmaHQ adds an eighth, `HelpPane.exe`, to its list. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe` starts them as SYSTEM, so if the operator can make one of them start `cmd.exe` instead, they have a SYSTEM shell at the lock screen of any host they can reach over Remote Desktop, with no password and no logon event.
 
 There are two ways to swap the program. The quiet one sets a `Debugger` value under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe`, which tells Windows to start the debugger with the original command line as its argument. The older one takes ownership of `C:\Windows\System32\sethc.exe` and copies `cmd.exe` over it. Both need administrator rights, so operators use it to get back into a host they already own. It suits servers exposed to Remote Desktop, where it outlives every password reset.
 
@@ -48,7 +48,7 @@ level: critical
 
 The on-screen keyboard and the display switcher get through. Before reading on, try to list every binary the logon screen can start and add them to the rule.
 
-## The fix
+## The fixed rule
 
 SigmaHQ's [Sticky Key Like Backdoor Usage](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_stickykey_like_backdoor.yml) lists eight names, adding `Magnify.exe`, `Narrator.exe`, `AtBroker.exe` and `HelpPane.exe`. Matching from `\Image File Execution Options\` onwards, without the `SOFTWARE\Microsoft` prefix, also catches the same value under `WOW6432Node`.
 
@@ -83,7 +83,7 @@ level: critical
 ]
 ```
 
-All six events behave as expected in Sysmon terms, but look at the `kusto@microsoft_xdr` tab before you ship it to Defender. Defender keeps the value name in `RegistryValueName`, and the pipeline leaves `\Debugger` on the end of `RegistryKey`, so that query matches nothing, which is the same gap [Run keys](/docs/deeper/run-keys) shows. For Defender I'd write this one by hand.
+Look at the `kusto@microsoft_xdr` tab before you ship it to Defender. Defender keeps the value name in `RegistryValueName`, and the pipeline leaves `\Debugger` on the end of `RegistryKey`, so that query matches nothing, which is the same gap [Run keys](/docs/deeper/run-keys) shows. For Defender, a hand-written query is the safer route.
 
 ```kusto
 // Hand-written, not converter output
@@ -93,13 +93,13 @@ DeviceRegistryEvents
 | where RegistryKey has_any ("sethc.exe", "utilman.exe", "osk.exe", "Magnify.exe", "Narrator.exe", "DisplaySwitch.exe", "AtBroker.exe", "HelpPane.exe")
 ```
 
-I would not write a filter file for this rule. Any exclusion would name a binary or a writer the operator can copy, and SigmaHQ lists the false positives for the same names as unlikely.
+This rule needs no filter file. Any exclusion would name a binary or a writer the operator can copy, and SigmaHQ lists the false positives for the same names as unlikely.
 
 ## Replacing the binary
 
-An operator who expects the registry rule copies the binary instead, which writes no registry value at all. The process rule below covers that and the debugger route at the moment the backdoor is used. A debugger hijack shows up as a shell whose parent is `winlogon.exe` and whose command line holds the accessibility binary, as in SigmaHQ's [Sticky Key Like Backdoor Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_sticky_key_like_backdoor_execution.yml). A replaced binary keeps the name `sethc.exe` on disk, but Sysmon reads `OriginalFileName` from the file's version resource, which still says `Cmd.Exe`.
+An operator who expects the registry rule copies the binary instead, which writes no registry value at all. The process rule below covers that and the debugger route at the moment the backdoor is used. A debugger hijack shows up as a shell whose parent is `winlogon.exe`. The rule keys on that parent and the shell's image alone, because the operator chooses the debugger's command line and can leave the accessibility binary out of it, and `winlogon.exe` has no ordinary reason to start a shell. The approach is close to SigmaHQ's [Sticky Key Like Backdoor Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_sticky_key_like_backdoor_execution.yml). A replaced binary keeps the name `sethc.exe` on disk, but Sysmon reads `OriginalFileName` from the file's version resource, which still says `Cmd.Exe`.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-16,17-29"
+```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-13,14-27"
 title: Accessibility backdoor used at the logon screen
 logsource:
   product: windows
@@ -111,11 +111,8 @@ detection:
       - '\cmd.exe'
       - '\powershell.exe'
       - '\pwsh.exe'
-    CommandLine|contains:
-      - 'sethc.exe'
-      - 'utilman.exe'
-      - 'osk.exe'
-      - 'Magnify.exe'
+      - '\rundll32.exe'
+      - '\mshta.exe'
   selection_replaced:
     Image|endswith:
       - '\sethc.exe'
@@ -125,6 +122,7 @@ detection:
       - '\Narrator.exe'
       - '\DisplaySwitch.exe'
       - '\AtBroker.exe'
+      - '\HelpPane.exe'
     OriginalFileName:
       - 'Cmd.Exe'
       - 'PowerShell.EXE'
@@ -140,7 +138,13 @@ level: critical
 ]
 ```
 
-All four events behave as expected. The copy itself is also visible, because `takeown` and `icacls` on a System32 binary are rare. I'd still spend the effort on this rule, since it fires however the file got there, including from an offline disk edit. The same IFEO key holds a second trick, `GlobalFlag` with a `SilentProcessExit` monitor, which runs a program when another one exits. SigmaHQ covers it in [Potential Persistence Via GlobalFlags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_persistence_globalflags.yml), and I'd deploy that alongside these two.
+The copy itself is also visible, because `takeown` and `icacls` on a System32 binary are rare. This rule is still the better investment, since it fires however the file got there, including from an offline disk edit. The same IFEO key holds a second trick, `GlobalFlag` with a `SilentProcessExit` monitor, which runs a program when another one exits. SigmaHQ covers it in [Potential Persistence Via GlobalFlags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_persistence_globalflags.yml), and it belongs alongside these two.
+
+## Severity
+
+Both rules run at critical with no filter file. Setting the registry value or replacing the binary needs administrator rights, and using the backdoor hands an unauthenticated user a SYSTEM shell, so every hit is either an intrusion or a red team that should have told the security operations centre first. If either fires, isolate the host first and read the logon events afterwards, because the backdoor works for anyone who can reach the logon screen.
+
+The backdoor needs a logon screen to reach, and on a host behind NAT the operator often gets one through a reverse SSH tunnel to port 3389, which [RDP tunnelling](/docs/deeper/rdp-tunnelling) detects.
 
 ## References
 

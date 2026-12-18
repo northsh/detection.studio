@@ -92,7 +92,7 @@ filter:
   condition: not selection
 ```
 
-All six events pass. Look at the `esql@ecs_windows` tab before you deploy: the pipeline moves `TargetUserName` and `IpAddress` to ECS fields, so the filter compares whatever your Winlogbeat or Elastic Agent integration writes there.
+Look at the `esql@ecs_windows` tab before you deploy: the pipeline moves `TargetUserName` and `IpAddress` to ECS fields, so the filter compares whatever your Winlogbeat or Elastic Agent integration writes there.
 
 ## Turning the flag on first
 
@@ -117,11 +117,11 @@ level: high
 ]
 ```
 
-I would run this at `high` with no filter at all. Nobody in a modern domain should be turning pre-authentication off, so each hit is either an attacker or a change request that ought to be challenged.
+This one belongs at `high` with no filter at all. Nobody in a modern domain should be turning pre-authentication off, so each hit is either an attacker or a change request that ought to be challenged.
 
 ## Severity and blind spots
 
-I run the 4768 rule at `medium` and treat every filter entry as a debt: the better fix for `svc_scanfeed` is a 25-character password and a replacement scanner. If your domain has no account with the flag set, raise the rule to `high`, because any hit is then an account someone changed for the purpose.
+The 4768 rule runs at `medium`, and every filter entry is a debt: the better fix for `svc_scanfeed` is a 25-character password and a replacement scanner. If your domain has no account with the flag set, raise the rule to `high`, because any hit is then an account someone changed for the purpose.
 
 Neither rule sees an attacker who already holds the hash from a backup or an old dump and cracks it offline. Find the exposure before they do with `Get-ADUser -Filter 'DoesNotRequirePreAuth -eq $true'`, and pair the rule with a [honey account](/docs/deeper/honeytokens) that has the flag set and a long random password, so the first roast of that account pages someone.
 

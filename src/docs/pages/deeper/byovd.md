@@ -56,7 +56,7 @@ level: high
 
 Renaming the file costs the operator nothing, and the second and third events get through. Before reading on, try to rewrite the rule so it matches the renamed driver by its content and any driver loaded from a folder a normal user can write to.
 
-## The fix
+## The fixed rule
 
 The fixed rule has two selections. The first matches hashes from LOLDrivers, as SigmaHQ's [Vulnerable Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers.yml) does with several thousand of them, and a rename cannot change a hash. The second needs no list at all: a legitimate installer puts drivers in `System32\drivers` or the driver store, so a driver loaded from `Temp`, `ProgramData` or a user profile is worth a look whatever it is.
 
@@ -107,9 +107,9 @@ filter:
   condition: not selection
 ```
 
-All seven events pass. The rule above carries one hash so it stays readable, and a real deployment should generate `selection_known_vulnerable` from the LOLDrivers data in CI, the way the [CI page](/docs/ci) builds and tests rules, so new entries arrive without anyone editing YAML by hand.
+The rule above carries one hash so it stays readable, and a real deployment should generate `selection_known_vulnerable` from the LOLDrivers data in CI, the way the [CI page](/docs/ci) builds and tests rules, so new entries arrive without anyone editing YAML by hand.
 
-The MSI Afterburner event is a true positive even though a user installed it. That driver gives any local process kernel read and write, whoever installed it, so I route hash matches from `Program Files` to the vulnerability management queue instead of excluding them, and keep the page for drivers loaded from writable folders.
+The MSI Afterburner event is a true positive even though a user installed it. That driver gives any local process kernel read and write, whoever installed it, so hash matches from `Program Files` should go to the vulnerability management queue instead of being excluded, and the page should stay for drivers loaded from writable folders.
 
 ## Red team variations
 
@@ -120,7 +120,7 @@ The MSI Afterburner event is a true positive even though a user installed it. Th
 | Copy the driver into `C:\Windows\System32\drivers\` first | The writable-path selection misses it | The hash selection, and a file creation by a non-installer process in that folder |
 | Register the service through the registry and call `NtLoadDriver` | No `sc.exe`, no event 7045 | Sysmon event 6, plus a registry write to `HKLM\SYSTEM\CurrentControlSet\Services\<name>\ImagePath` |
 
-A capable team combines the second and third rows: a driver nobody has listed yet, placed where Windows keeps its own. That leaves the kernel service creation, so I keep a process rule on `sc.exe` as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`, and a rule that copies either spelling misses the other.
+A capable team combines the second and third rows: a driver nobody has listed yet, placed where Windows keeps its own. That leaves the kernel service creation, so a process rule on `sc.exe` stays as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`, and a rule that copies either spelling misses the other.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
 title: Kernel driver service created with sc
@@ -150,7 +150,7 @@ level: medium
 
 ## Severity and prevention
 
-Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load, and Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones. Neither covers a driver nobody has reported yet. I run the hash and writable-path rule at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR, and the `sc.exe` rule at medium as context for it.
+Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load, and Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones. Neither covers a driver nobody has reported yet. The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR, and the `sc.exe` rule at medium as context for it.
 
 ## References
 

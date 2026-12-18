@@ -105,7 +105,7 @@ level: medium
 ]
 ```
 
-All six events now behave as expected. The `Initiated: 'true'` condition matters as much as the ranges. Sysmon logs both directions, and without it the rule would also match inbound connections to a host where `rundll32.exe` happens to be listening.
+The `Initiated: 'true'` condition matters as much as the ranges. Sysmon logs both directions, and without it the rule would also match inbound connections to a host where `rundll32.exe` happens to be listening.
 
 > [!TIP] Pair it with a process rule
 > A network rule only fires once the connection happens. SigmaHQ's [Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) catches an earlier step: `rundll32.exe` started with no DLL to load, which the rule's author tied to Cobalt Strike beacon activity.
@@ -181,7 +181,7 @@ filter:
   condition: not selection
 ```
 
-All four events behave as expected. The update server is excluded by address, and the server that only claims the Contoso name still alerts. Keeping the range in a filter has a second benefit: Contoso's address space is a fact about Contoso, and the same filter can list every network rule that needs it. When the company adds a second range, one line changes in one file.
+The update server is excluded by address, and the server that only claims the Contoso name still alerts. Keeping the range in a filter has a second benefit: Contoso's address space is a fact about Contoso, and the same filter can list every network rule that needs it. When the company adds a second range, one line changes in one file.
 
 > [!WARNING] Cloud ranges are not your ranges
 > SigmaHQ's version of this rule excludes a few large Microsoft ranges because they caused false positives. Excluding a cloud provider's range also excludes every attacker who rents a server from that provider. Prefer exclusions on the process and its command line for those cases, and keep `cidr` exclusions for address space your organisation controls.

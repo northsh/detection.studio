@@ -19,6 +19,7 @@ The Okta System Log records each step under its own `eventType`. Field names bel
 | --- | --- |
 | `system.push.send_factor_verify_push` | Okta sent a push to the user's device |
 | `user.authentication.auth_via_mfa` | The user answered an MFA challenge, with `outcome.result` `SUCCESS` or `FAILURE` |
+| `user.mfa.okta_verify.deny_push` | The user pressed Deny on a push, as used by Elastic's [MFA bombing rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/okta/credential_access_okta_mfa_bombing_via_push_notifications.toml) |
 | `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` | Someone removed the user's factors |
 | `user.account.report_suspicious_activity_by_enduser` | The user pressed "report suspicious activity" on the push |
 
@@ -65,30 +66,26 @@ The two pushes get through, and they are most of the attack. A push that the use
 
 ## Counting pushes sent
 
-Okta writes `system.push.send_factor_verify_push` for every push it sends, so counting those per user measures the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. I keep the rejection in the base rule as well, so a user who says no a few times and ignores the rest still adds up.
+Okta writes `system.push.send_factor_verify_push` for every push it sends, so counting those per user measures the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it, and adding them would let five pushes with three refusals score eight.
 
-```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="7-13"
-title: Okta Verify push sent or rejected
-name: okta_push_activity
+```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="7-9"
+title: Okta Verify push sent
+name: okta_push_sent
 id: 2d6b8f4a-1c7e-4b3d-9e52-a8f0c1d2e391
 logsource:
   product: okta
   service: okta
 detection:
-  selection_sent:
+  selection:
     eventType: system.push.send_factor_verify_push
-  selection_rejected:
-    eventType: user.authentication.auth_via_mfa
-    debugContext.debugData.factor: OKTA_VERIFY_PUSH
-    outcome.result: FAILURE
-  condition: 1 of selection_*
+  condition: selection
 level: low
 ---
 title: Okta Verify push bombing
 correlation:
   type: event_count
   rules:
-    - okta_push_activity
+    - okta_push_sent
   group-by:
     - actor.alternateId
   timespan: 10m
@@ -98,7 +95,7 @@ level: high
 ```
 ```json events
 [
-  {"_expect": true, "_note": "Alice rejects a push she did not start", "eventType": "user.authentication.auth_via_mfa", "actor": {"alternateId": "alice@example.com"}, "debugContext": {"debugData": {"factor": "OKTA_VERIFY_PUSH"}}, "outcome": {"result": "FAILURE"}, "client": {"ipAddress": "203.0.113.45"}},
+  {"_expect": false, "_note": "Alice rejects a push that was already counted when it was sent", "eventType": "user.authentication.auth_via_mfa", "actor": {"alternateId": "alice@example.com"}, "debugContext": {"debugData": {"factor": "OKTA_VERIFY_PUSH"}}, "outcome": {"result": "FAILURE"}, "client": {"ipAddress": "203.0.113.45"}},
   {"_expect": true, "_note": "The attacker's sign-in sends Alice a push", "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "alice@example.com"}, "outcome": {"result": "SUCCESS"}, "client": {"ipAddress": "203.0.113.45"}},
   {"_expect": true, "_note": "Another push arrives while Alice is asleep", "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "alice@example.com"}, "outcome": {"result": "SUCCESS"}, "client": {"ipAddress": "203.0.113.45"}},
   {"_expect": false, "_note": "Alice approves a push from her own laptop", "eventType": "user.authentication.auth_via_mfa", "actor": {"alternateId": "alice@example.com"}, "debugContext": {"debugData": {"factor": "OKTA_VERIFY_PUSH"}}, "outcome": {"result": "SUCCESS"}, "client": {"ipAddress": "192.0.2.10"}},
@@ -106,7 +103,7 @@ level: high
 ]
 ```
 
-The events bar checks the base rule, because the in-browser evaluator does not apply correlation thresholds. Five pushes in ten minutes is my starting point: a user who mistypes their password, closes the tab and tries again rarely gets past three, and the bombing in public reports runs to dozens. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
+The events bar checks the base rule, because the in-browser evaluator does not apply correlation thresholds. Five pushes in ten minutes is a sensible starting point: a user who mistypes their password, closes the tab and tries again rarely gets past three, and the bombing in public reports runs to dozens. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
 
 ## The service desk filter
 
@@ -119,21 +116,21 @@ logsource:
   service: okta
 filter:
   rules:
-    - 2d6b8f4a-1c7e-4b3d-9e52-a8f0c1d2e391 # Okta Verify push sent or rejected
+    - 2d6b8f4a-1c7e-4b3d-9e52-a8f0c1d2e391 # Okta Verify push sent
   selection:
     client.ipAddress|cidr: '198.51.100.0/24'
   condition: not selection
 ```
 
-Keep that range tight. An attacker on the service desk's network is exactly who you want this rule to see, so I would rather tune the threshold up for the desk's users than exclude a whole office.
+Keep that range tight. An attacker on the service desk's network is exactly who you want this rule to see, so tuning the threshold up for the desk's users beats excluding a whole office.
 
 ## The factor reset that follows
 
-An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and the [Log sources](/docs/sources#hunting-in-saas-logs) page runs it live. I would raise its severity to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour, either with a `temporal` correlation or in your SIEM's [risk scoring](/docs/method/anomaly-scoring).
+An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and the [Log sources](/docs/sources#hunting-in-saas-logs) page runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour, either with a `temporal` correlation or in your SIEM's [risk scoring](/docs/method/anomaly-scoring).
 
 ## Severity and blind spots
 
-The push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it, or against adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks, and that is the change I would push for before tuning this rule further.
+The push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it, or against adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks, and that is the change to push for before tuning this rule further.
 
 ## References
 

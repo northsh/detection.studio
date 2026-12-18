@@ -15,7 +15,7 @@ attack: ["T1574.006"]
 
 The dynamic loader reads `/etc/ld.so.preload` before it starts any dynamically linked program, and loads every library listed there into that process. A rootkit such as libprocesshider, Jynx2 or Symbiote writes one path into that file and from then on runs inside `ls`, `ps`, `netstat` and `sshd`. Depending on the family, it hooks `readdir` to hide its own files and processes, hides its own line when something reads `/etc/ld.so.preload`, and in Symbiote's case filters the attacker's connections out of `/proc/net/tcp`.
 
-So the detection has to come from below userland. auditd records the write in the kernel before the rootkit is active, and the record leaves the host before the library can tamper with anything. An endpoint detection and response (EDR) agent that reads files through libc on an infected host sees what the rootkit allows it to see, so the write event is the one that counts.
+So the detection has to come from below userland. auditd records the write in the kernel before the rootkit is active, and the record leaves the host before the library can tamper with anything. An endpoint detection and response (EDR) agent that reads files through libc on an infected host sees what the rootkit allows it to see, so the kernel's record of the write is the evidence to trust.
 
 ## The broken auditd rule
 
@@ -46,7 +46,7 @@ auditd writes the path as the program passed it to the system call, and puts the
 
 ## The fixed auditd rule
 
-A suffix match on `name` handles relative paths, but the better fix is the watch key. auditd attaches the watch to the file itself, so the key is written on the `SYSCALL` record however the attacker spells the path, and that record also carries `exe` and `auid`. I keep the `PATH` selection beside it for hosts that run Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules), whose key for this file is `systemwide_preloads`.
+A suffix match on `name` handles relative paths, but the better fix is the watch key. auditd attaches the watch to the file itself, so the key is written on the `SYSCALL` record however the attacker spells the path, and that record also carries `exe` and `auid`. The `PATH` selection stays beside it for hosts that run Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules), whose key for this file is `systemwide_preloads`.
 
 ```sigma live targets="splunk,esql" focus="7-15"
 title: ld.so.preload written
@@ -90,13 +90,15 @@ filter:
   condition: not selection
 ```
 
-Some APM and monitoring agents install themselves through this file, which is why Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. Find yours in a week of audit logs and put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. The filter can only remove `SYSCALL` records, so the `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. I would rather see one extra alert per agent upgrade.
+Some APM and monitoring agents install themselves through this file, which is why Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. Find yours in a week of audit logs and put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. The filter can only remove `SYSCALL` records, so the `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. One extra alert per agent upgrade is the better choice.
 
 ## LD_PRELOAD on the command line
 
-The environment variable does the same thing for one process and its children, which an attacker uses to run a hooked `sudo` or `sshd` without touching `/etc`. Like a `/dev/tcp` redirection in a [reverse shell](/docs/deeper/reverse-shells), `LD_PRELOAD=/tmp/x.so sudo -l` typed into a shell never appears in a command line, because the shell sets the variable itself. It shows up when an exploit wraps it in `sh -c` or uses `env`, which Elastic's [Unusual LD_PRELOAD/LD_LIBRARY_PATH Command Line Arguments](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_ld_preload_cmdline.toml) catches.
+The environment variable does the same thing for one process and its children, which an attacker uses to hook a process they start, such as a second `sshd` that logs passwords, without touching `/etc`. It does nothing to a setuid binary run by an ordinary user, because the loader ignores `LD_PRELOAD` in secure-execution mode, so `LD_PRELOAD=/tmp/x.so sudo -l` gains nothing. The privilege escalation that works goes through `sudo` itself: if `sudoers` carries `env_keep+=LD_PRELOAD`, then `sudo LD_PRELOAD=/tmp/x.so find` loads the library into a root process.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-17"
+That form is easy to see, because the variable is an argument to `sudo` and appears in its command line. A plain `LD_PRELOAD=/tmp/x.so ./tool` typed into a shell is harder, since, like a `/dev/tcp` redirection in a [reverse shell](/docs/deeper/reverse-shells), the shell sets the variable itself and it never appears in a command line. It shows up when an exploit wraps it in `sh -c` or uses `env`, which Elastic's [Unusual LD_PRELOAD/LD_LIBRARY_PATH Command Line Arguments](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_ld_preload_cmdline.toml) catches.
+
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-18"
 title: LD_PRELOAD set on a command line
 logsource:
   product: linux
@@ -109,6 +111,7 @@ detection:
       - '/sh'
       - '/zsh'
       - '/env'
+      - '/sudo'
   selection_preload:
     CommandLine|contains: 'LD_PRELOAD='
   filter_optional_build:
@@ -120,13 +123,14 @@ level: medium
 ```
 ```json events
 [
-  {"_expect": true, "_note": "A web exploit preloads a library into sudo", "Image": "/usr/bin/sh", "ParentImage": "/usr/sbin/apache2", "CommandLine": "sh -c LD_PRELOAD=/dev/shm/.x.so sudo -l", "User": "www-data"},
+  {"_expect": true, "_note": "A deploy user whose sudoers keeps LD_PRELOAD loads a library into root find", "Image": "/usr/bin/sudo", "ParentImage": "/usr/bin/bash", "CommandLine": "sudo LD_PRELOAD=/dev/shm/.x.so /usr/bin/find", "User": "deploy"},
+  {"_expect": true, "_note": "A web exploit preloads a keylogging library into its own process", "Image": "/usr/bin/sh", "ParentImage": "/usr/sbin/apache2", "CommandLine": "sh -c LD_PRELOAD=/dev/shm/.x.so /tmp/.cache/agent", "User": "www-data"},
   {"_expect": true, "_note": "An attacker uses env to preload into sshd for a test login", "Image": "/usr/bin/env", "ParentImage": "/usr/bin/bash", "CommandLine": "env LD_PRELOAD=/var/tmp/libkeys.so /usr/sbin/sshd -p 2222", "User": "root"},
   {"_expect": false, "_note": "A build runs its tests with a sanitizer library", "Image": "/usr/bin/sh", "ParentImage": "/usr/bin/make", "CommandLine": "sh -c LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libasan.so.8 ./run-tests", "User": "builder"}
 ]
 ```
 
-I keep this one at medium. Sanitizers, `faketime` and some game launchers set `LD_PRELOAD` on purpose, so it needs a week of tuning before it pages anyone, while the `/etc/ld.so.preload` rule can page from day one.
+This one stays at medium. Sanitizers, `faketime` and some game launchers set `LD_PRELOAD` on purpose, so it needs a week of tuning before it pages anyone, while the `/etc/ld.so.preload` rule can page from day one.
 
 ## Checking a suspect host
 

@@ -117,13 +117,15 @@ filter:
   condition: not selection
 ```
 
-All seven events pass. The management agent's exclusion goes in a filter that pins both the service account and the exact script, so an attacker who steals that account and runs anything else still alerts.
+The management agent's exclusion goes in a filter that pins both the service account and the exact script, so an attacker who steals that account and runs anything else still alerts.
 
 ## Severity and deployment
 
-I would deploy the target-side half everywhere and the `wmic` half wherever you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell's `Invoke-CimMethod`, which this rule does not see. The target side catches both, which is one more reason to treat it as the main rule.
+Deploy the target-side half everywhere and the `wmic` half wherever you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell's `Invoke-CimMethod`, which this rule does not see. The target side catches both, which is one more reason to treat it as the main rule.
 
-SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. I would run that one as a hunting query and keep the shell-only rule above as the alert. The service-based route to the same result is on [Remote service creation](/docs/deeper/remote-services).
+SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. Run that one as a hunting query and keep the shell-only rule above as the alert. The service-based route to the same result is on [Remote service creation](/docs/deeper/remote-services).
+
+Remote execution through `Win32_Process` runs once. An operator who wants WMI to run their payload again after a reboot creates a permanent event subscription instead, which [WMI event subscriptions](/docs/deeper/wmi-subscriptions) covers. A WMI launch from a macro shows up with Office as the requesting process, and [Office child processes](/docs/deeper/office-child-processes) explains why macros use that route.
 
 ## References
 

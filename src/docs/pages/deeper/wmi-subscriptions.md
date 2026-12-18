@@ -23,7 +23,7 @@ Two consumer classes can run code. `CommandLineEventConsumer` starts a process a
 | 20 | Event consumer | `Name`, `Type` (`Command Line` or `Script`), `Destination` |
 | 21 | Binding | `Consumer`, `Filter` |
 
-Every subscription produces all three, so I alert on event 20 alone. That gives one alert per subscription, and event 20 holds the part that runs.
+Every subscription produces all three, so alerting on event 20 alone is enough. That gives one alert per subscription, and event 20 holds the part that runs.
 
 ## The broken rule
 
@@ -58,7 +58,7 @@ level: high
 
 Two of the three attacks get through, because neither names a script host. Before reading on, decide whether you would add `WScript.Shell` and `ProgramData` to the list or drop the list altogether.
 
-## The fix
+## The fixed rule
 
 The list will always be one command short. New consumers are rare on a managed fleet, since they come from a few agents and vendor drivers that install once, so the fixed rule alerts on every new consumer and the filter names the ones you trust. That is the same trade SigmaHQ makes in [WMI Event Subscription](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_event_subscription.yml), whose only false positive is vetted local use.
 
@@ -99,13 +99,17 @@ filter:
   condition: not selection
 ```
 
-All five events behave as expected. The filter compares the whole `Destination` string, with Sysmon's surrounding quotes, so an operator who appends their own command to the agent's string still alerts. I'd never filter on the consumer `Name`, because the operator chooses it and will copy whatever name your agent uses.
+The filter compares the whole `Destination` string, with Sysmon's surrounding quotes, so an operator who appends their own command to the agent's string still alerts. Never filter on the consumer `Name`, because the operator chooses it and will copy whatever name your agent uses.
 
 ## Cleaning up and hunting
 
-Operators remove the subscription when they leave, and Sysmon logs that too, as events 19 to 21 with `Operation` set to `Deleted`. A deletion you cannot pair with a creation in your retention window means the subscription predates your logging, so look at the host. On a live host, `Get-CimInstance -Namespace root/subscription -ClassName __EventConsumer` lists every consumer, and anything outside your filter file deserves a ticket.
+Operators remove the subscription when they leave, and Sysmon logs that too, as events 19 to 21 with `Operation` set to `Deleted`. A deletion you cannot pair with a creation in your retention window means the subscription predates your logging, so look at the host. On a live host, `Get-CimInstance -Namespace root/subscription -ClassName __EventConsumer` lists the consumers in the namespace where nearly all of them live, and anything outside your filter file deserves a ticket. Filters and consumers can be created in other namespaces too, so on a host you suspect, repeat the query for each namespace that `Get-CimInstance -Namespace root -ClassName __NAMESPACE` returns, recursively, before calling it clean.
 
 At execution time, a `CommandLineEventConsumer` payload runs as a child of `WmiPrvSE.exe`, which the [WMI remote execution](/docs/deeper/wmi-execution) parent rule also catches. A script consumer shows up as `scrcons.exe` starting at all, which SigmaHQ's [WMI Persistence - Script Event Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmi_persistence_script_event_consumer.yml) rule matches. Hosts without Sysmon still write event 5861 to the WMI-Activity operational log, which SigmaHQ's [WMI Persistence](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/wmi/win_wmi_persistence.yml) rule reads.
+
+## Severity
+
+The subscription rule runs at high. Outside a short list of management agents, which the filter file names by their full `Destination`, nothing on a workstation creates a permanent consumer, and each hit means code that will run as SYSTEM on the next matching event. The execution-time rules for `WmiPrvSE.exe` children and `scrcons.exe` are noisier on servers that run SCCM or monitoring scripts, so they work better as medium-severity context next to this rule than as pages of their own.
 
 ## References
 

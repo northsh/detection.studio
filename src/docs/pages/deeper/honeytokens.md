@@ -93,7 +93,7 @@ Two events are wrong. The old HR app alerts, because nobody added it to the filt
 
 You will not find a fix inside this rule. Every legacy service you discover goes into the filter, which slowly turns the filter into a list of the accounts most worth roasting. Dropping the encryption condition instead turns the rule into "any service ticket", one of the busiest events on a domain controller. The way out is the rule at the top of the page. Key on an account that no one should ever ask for, and the encryption type stops mattering.
 
-I would keep the RC4 rule at `informational`, as hunting input and as a steady push to retire RC4, and page on the decoy.
+The RC4 rule belongs at `informational`, as hunting input and as a steady push to retire RC4, and the decoy is the one to page on.
 
 ## Designing the decoy
 
@@ -123,7 +123,7 @@ The SPN account is one instance of a general pattern, a credential or file with 
 | File | `passwords.xlsx` on a file share | 4663 on the file, with a SACL that audits read access |
 | Browser credential | Saved password for an internal site that does not exist | DNS or proxy request for that host |
 
-The cloud key is the one I would add next. Create an IAM user with no policies, issue a key, plant it where an intruder will look, and alert on that key. The key below is the AWS documentation example.
+The cloud key is the one to add next. Create an IAM user with no policies, issue a key, plant it where an intruder will look, and alert on that key. The key below is the AWS documentation example.
 
 ```sigma live targets="splunk,esql" focus="6-8"
 title: Decoy AWS access key used
