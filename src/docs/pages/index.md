@@ -53,7 +53,7 @@ Each SIEM runs the same Sigma rule differently. Each track explains what can go 
 ## How the examples work
 
 - Rules are [Sigma](https://sigmahq.io/docs/basics/rules.html). Queries come from [pySigma](https://github.com/SigmaHQ/pySigma), the converter SigmaHQ maintains, running in your browser with [Pyodide](https://pyodide.org/).
-- Test events are matched by [rsigma](https://crates.io/crates/rsigma-eval), a Rust Sigma engine compiled to WebAssembly. Nothing leaves the page.
+- Test events are matched by [rsigma](https://crates.io/crates/rsigma-eval), a Rust Sigma engine compiled to WebAssembly. Your rules and events never leave your browser.
 - **Studio** opens any example as a new workspace, with the same target selected.
 
 ## References

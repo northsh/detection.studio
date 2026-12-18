@@ -46,9 +46,39 @@ detection:
 <Card title="Late events" icon="clock" href="/docs/splunk/late-events">Why searches on _time miss late events, and how to fix them.</Card>
 </Cards>
 
+## How Splunk's own content does it
+
+Splunk's [Enterprise Security Content Update](https://github.com/splunk/security_content) rules follow one pattern, and it is worth copying.
+
+```spl [ESCU pattern]
+| tstats `security_content_summariesonly` count min(_time) as firstTime
+    from datamodel=Endpoint.Processes
+    where Processes.process_name="certutil.exe" Processes.process="*urlcache*"
+    by Processes.dest Processes.user Processes.process
+| `drop_dm_object_name(Processes)`
+| `certutil_download_filter`
+```
+
+- **Each detection ends in its own filter macro.** Allow-lists go in `certutil_download_filter`, so a content update never overwrites your tuning.
+- **The summaries-only macro trades completeness for speed.** It reads only data that acceleration has already summarised. ESCU searches therefore end their window a few minutes in the past.
+- **Source macros cover both Windows formats.** The `sysmon` macro matches both `WinEventLog` and `XmlWinEventLog` sources, because collection settings differ between forwarders.
+
+## Alert once per host, not once per run
+
+Throttling suppresses repeat alerts for the same values for a set time. Set it per entity, so one noisy host does not hide alerts from the others.
+
+```ini [savedsearches.conf]
+alert.suppress = 1
+alert.suppress.period = 1h
+alert.suppress.fields = dest,user
+```
+
 ## References
 
 - [Splunk: Write better searches](https://docs.splunk.com/Documentation/Splunk/latest/Search/Writebettersearches)
 - [Splunk CIM: Endpoint data model](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint)
 - [pySigma Splunk backend](https://github.com/SigmaHQ/pySigma-backend-splunk)
 - [Splunk Add-on for Sysmon](https://splunkbase.splunk.com/app/5709)
+- [Splunk: security_content (ESCU)](https://github.com/splunk/security_content)
+- [Splunk: Throttle alerts](https://docs.splunk.com/Documentation/Splunk/latest/Alert/ThrottleAlerts)
+- [Splunk: contentctl](https://github.com/splunk/contentctl)

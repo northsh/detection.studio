@@ -69,7 +69,7 @@ level: medium
 
 ## Shared exclusions: Sigma filters
 
-When the same exclusion applies to many rules, put it in a [Sigma filter](https://sigmahq.io/docs/meta/filters.html) instead of copying it. The filter names the rules it applies to, by `id` or `name`. The rules stay untouched.
+When the same exclusion applies to many rules, put it in a [Sigma filter](https://sigmahq.io/docs/meta/filters.html) instead of copying it. The filter names the rules it applies to, by `id` or `name`. The rules themselves are not changed.
 
 ```yaml [exclusions.yml]
 title: Config manager is allowed to encode
@@ -96,9 +96,64 @@ filter:
 > [!TIP]
 > In the [Studio](/), upload a sample of real events. It lists rule fields your data doesn't have.
 
+## Correlate when one event is not enough
+
+A correlation rule counts or orders the matches of other rules. Ten failed logons for one account in five minutes is a typical example. The base rule needs a `name`, and the correlation usually sits after it in the same file.
+
+```yaml [brute-force.yml]
+title: Failed logon
+name: failed_logon
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  condition: selection
+---
+title: Many failed logons for one account
+correlation:
+  type: event_count
+  rules:
+    - failed_logon
+  group-by:
+    - TargetUserName
+  timespan: 5m
+  condition:
+    gte: 10
+```
+
+> [!WARNING] Spell it group-by
+> The key is `group-by`, with a hyphen. A rule that says `group_by` still loads, but it counts every account together.
+
+## Test in CI
+
+SigmaHQ checks every rule before it merges, and the same commands work for a private rule repository.
+
+<Steps>
+
+### Validate the syntax and conventions
+
+```bash
+sigma check --fail-on-error --fail-on-issues rules/
+```
+
+### Run the rules against clean logs
+
+The [evtx-baseline](https://github.com/NextronSystems/evtx-baseline) project publishes event logs from freshly installed Windows hosts. Any rule that matches them will fire on ordinary machines too.
+
+### Keep the events that prove each rule
+
+Save a true positive and a true negative for each rule. [Zircolite](/docs/sqlite) can check them on every commit with `--test-rules`, and it exits with an error when a rule misses.
+
+</Steps>
+
 ## References
 
 - [Sigma filters](https://sigmahq.io/docs/meta/filters.html)
 - [Atomic Red Team tests](https://github.com/redcanaryco/atomic-red-team)
 - [EVTX attack samples](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES)
 - [Audit process creation (4688)](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4688)
+- [SigmaHQ: Correlation rules](https://github.com/SigmaHQ/sigmahq.github.io/blob/main/docs/meta/correlations.md)
+- [SigmaHQ: Contributing and testing](https://github.com/SigmaHQ/sigma/blob/master/CONTRIBUTING.md)
+- [Nextron: evtx-baseline](https://github.com/NextronSystems/evtx-baseline)

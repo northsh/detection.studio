@@ -89,6 +89,22 @@ postprocessing:
 - **Prefer `ruler` or `grafana_alerting` output.** Both produce YAML you can deploy, rather than a bare query.
 - **Use Loki for Linux and app logs.** For Windows event logs, a SIEM with field indexing is the better tool.
 
+## Tips from the Loki docs
+
+- **Write the query in cost order.** Start with the narrowest time range and stream selector, then plain line filters (`|=`), then regex filters (`|~`), and only then a parser.
+- **Search unbounded values with line filters.** Grafana found `{app="loki"} |= "level=error"` as fast as a `level` label in many cases, without multiplying the number of streams.
+- **Check your labels for cardinality.** `logcli series --analyze-labels '{}'` lists the labels with the most values.
+- **Limit each rule group.** A `limit:` on the group stops one faulty rule from flooding Alertmanager.
+- **OR'd line filters need Loki 3.0.** With `add_line_filters`, the backend can write `|= "a" or "b"`, which older versions reject.
+- **Prefer Grafana-managed alert rules.** Grafana recommends them over rules in the Loki ruler. They can combine data sources and handle the no-data state.
+
+```logql [Before: parse everything]
+{job="sshd"} | logfmt | msg=~"Failed password.*"
+```
+```logql [After: filter first]
+{job="sshd"} |= "Failed password" | logfmt
+```
+
 ## References
 
 - [LogQL: Log queries](https://grafana.com/docs/loki/latest/query/log_queries/)
@@ -96,3 +112,6 @@ postprocessing:
 - [Loki: Label best practices](https://grafana.com/docs/loki/latest/get-started/labels/bp-labels/)
 - [Loki ruler](https://grafana.com/docs/loki/latest/alert/)
 - [pySigma Loki backend](https://github.com/grafana/pySigma-backend-loki)
+- [Loki: Query best practices](https://github.com/grafana/loki/blob/main/docs/sources/query/bp-query.md)
+- [Loki: Alerting and recording rules](https://github.com/grafana/loki/blob/main/docs/sources/alert/_index.md)
+- [Grafana: Threat hunting with Loki and Sigma](https://grafana.com/blog/2022/12/15/a-guide-to-cyber-threat-hunting-with-promtail-grafana-loki-sigma-and-grafana-cloud)

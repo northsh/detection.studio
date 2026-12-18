@@ -62,7 +62,7 @@ Paste the query into Advanced Hunting. Add `| summarize count() by DeviceName, P
 
 ### Tune
 
-Add exclusions to the Sigma rule as filters rather than editing the KQL, so the rule still works on other platforms. See [Test and tune](/docs/testing).
+Add exclusions to the Sigma rule as filters rather than editing the KQL, so the rule still works on other platforms. [Test before you ship](/docs/testing) shows how.
 
 ### Promote
 
@@ -111,6 +111,25 @@ postprocessing:
 - **`=~` and `contains` ignore case, but `==` does not.** The backend picks the right operator, but hand edits often don't.
 - **Prefer `has` over `contains` for whole tokens when you hand-tune.** It uses the term index and is much faster.
 
+## Tips for KQL
+
+- **Keep the required columns when you aggregate.** `summarize` drops them, so take them from one real event with `arg_max`.
+- **Know which command line you mean.** `ProcessCommandLine` belongs to the new process. `InitiatingProcessCommandLine` belongs to its parent.
+- **Use `has` for whole words.** `has` uses the term index, while `contains` scans. The results differ too: `"KustoExplorerQueryRun" has "Explorer"` is false.
+- **Profile logon events before writing rules.** `DeviceLogonEvents` includes aggregated report types besides `LogonSuccess` and `LogonFailed`.
+- **Swap the time column when you port a query.** Defender XDR uses `Timestamp`, and Sentinel uses `TimeGenerated`.
+
+```kusto [Keep the required columns]
+DeviceProcessEvents
+| where FileName =~ "certutil.exe" and ProcessCommandLine has "urlcache"
+| summarize arg_max(Timestamp, ReportId, DeviceId), count() by DeviceName
+```
+```kusto [Profile logon events]
+DeviceLogonEvents
+| where Timestamp > ago(7d)
+| summarize count() by ActionType, LogonType
+```
+
 ## References
 
 - [Advanced Hunting overview](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview)
@@ -119,3 +138,6 @@ postprocessing:
 - [Create custom detection rules](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules)
 - [KQL string operators](https://learn.microsoft.com/en-us/kusto/query/datatypes-string-operators)
 - [pySigma Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto)
+- [Bert-Jan Pals: Hunting queries and detection rules](https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules)
+- [Rod Trent: Must Learn KQL](https://github.com/rod-trent/MustLearnKQL)
+- [Advanced Hunting best practices](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-best-practices)

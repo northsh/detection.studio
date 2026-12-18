@@ -77,7 +77,7 @@ Matching is case-insensitive unless you add `cased`. Some backends break that pr
 condition: img and cli
 ```
 
-Use `1 of img*` or `all of cli*` when you have several. `not` excludes: `selection and not filter`.
+Use `1 of img*` or `all of cli*` when you have several. Use `not` to exclude matches, as in `selection and not filter`.
 
 ### Metadata
 
@@ -100,6 +100,27 @@ Use `1 of img*` or `all of cli*` when you have several. `not` excludes: `selecti
 <Card title="Pick your SIEM" icon="hunt" href="/docs#pick-your-siem">See what changes when this rule runs on your platform.</Card>
 </Cards>
 
+## Modifiers worth knowing
+
+| Modifier | What it does |
+|---|---|
+| `\|all` | A list of values must all match, instead of any one. |
+| `\|exists: true` | Matches when the field is present, whatever its value. |
+| `\|cidr` | Matches IPv4 and IPv6 addresses inside a range. |
+| `\|fieldref` | Compares a field with another field in the same event. |
+| `\|base64offset\|contains` | Finds a string inside Base64 at any of its three possible offsets. |
+| `\|re\|i` | A case-insensitive regex. Plain `\|re` is case-sensitive. |
+
+## Writing rules the SigmaHQ way
+
+- **Name filters by why they exist.** `filter_main_*` holds exclusions that every environment needs, such as default OS behaviour. `filter_optional_*` holds exclusions for software that only some environments run.
+- **Use the fixed `falsepositives` words.** Write `Unknown` when you know of none and `Unlikely` when you expect none. SigmaHQ rejects values such as `None` or `Pentest`.
+- **Record prerequisites in `logsource.definition`.** A note such as "Script Block Logging must be enabled" tells the next reader why the rule finds nothing on an unconfigured host.
+
+```yaml
+condition: selection and not 1 of filter_main_* and not 1 of filter_optional_*
+```
+
 ## References
 
 - [Sigma modifiers](https://sigmahq.io/docs/basics/modifiers.html)
@@ -107,3 +128,5 @@ Use `1 of img*` or `all of cli*` when you have several. `not` excludes: `selecti
 - [Sigma log sources](https://sigmahq.io/docs/basics/log-sources.html)
 - [LOLBAS: Certutil](https://lolbas-project.github.io/lolbas/Binaries/Certutil/)
 - [ATT&CK T1105: Ingress Tool Transfer](https://attack.mitre.org/techniques/T1105/)
+- [SigmaHQ: Rule conventions](https://github.com/SigmaHQ/sigma-specification/blob/main/sigmahq/sigmahq-rule-convention.md)
+- [Sigma specification: Modifiers](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md)

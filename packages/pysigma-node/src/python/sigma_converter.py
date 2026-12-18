@@ -7,8 +7,32 @@ This is the single source of truth for the Python that runs in the engine.
 
 import dataclasses
 import enum
+import importlib.util
 import inspect
 import re
+import sys
+
+
+def _import_lazily(name: str) -> None:
+    """Register `name` so it is only executed when an attribute is first used.
+
+    sigma.plugins imports `requests` at load time, only to fetch the online
+    plugin directory, which never happens here. Importing it costs about half
+    a second of every engine start in Pyodide.
+    """
+    if name in sys.modules:
+        return
+    spec = importlib.util.find_spec(name)
+    if spec is None or spec.loader is None:
+        return
+    loader = importlib.util.LazyLoader(spec.loader)
+    spec.loader = loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    loader.exec_module(module)
+
+
+_import_lazily("requests")
 from collections.abc import Iterable, Mapping
 from typing import List, Dict, Any, Union, Optional
 

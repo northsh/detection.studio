@@ -101,6 +101,32 @@ sqlite3 -header -column hunt.db "$(cat certutil.sql)"
 - **Use the `zircolite` format for many rules.** It writes a JSON ruleset that [Zircolite](https://github.com/wagga40/Zircolite) runs over EVTX directly.
 - **Add indexes on `Image` and `EventID`.** On ten million rows, an index turns a query that takes seconds into one that takes milliseconds.
 
+## From EVTX to SQLite
+
+[evtx_dump](https://github.com/omerbenamram/evtx) parses Windows event logs on every core, and [sqlite-utils](https://sqlite-utils.datasette.io/) loads the result. The `--flatten` option turns nested keys into columns.
+
+```bash
+evtx_dump -o jsonl --separate-json-attributes Security.evtx > security.jsonl
+sqlite-utils insert hunt.db logs security.jsonl --nl --flatten
+```
+
+`--separate-json-attributes` keeps `EventID` a plain number. Add `--recover-records` to recover records left in the file's free space after a log was cleared.
+
+## Tools built on the same idea
+
+| Tool | Use it for |
+|---|---|
+| [Zircolite](https://github.com/wagga40/Zircolite) | Running Sigma rules as SQL over EVTX, JSON or a saved database. |
+| [Chainsaw](https://github.com/WithSecureLabs/chainsaw) | Fast keyword search and Sigma hunting across a folder of EVTX files. |
+| [Hayabusa](https://github.com/Yamato-Security/hayabusa) | A timeline of an incident, with noisy rules off by default. |
+
+- **Load once with Zircolite and hunt many times.** `--unified-db --no-event-filter --dbfile case.db` saves every event, and `--db-input` replays new rules against that file. Without `--no-event-filter`, the first ruleset's prefilter drops events that later rules need.
+- **Give Chainsaw a mapping file.** Sigma hunting needs `--mapping mappings/sigma-event-logs-all.yml`, which tells Chainsaw where each Sigma field lives in the event.
+- **Hayabusa only loads the rules it needs.** It reads the channel of each file and skips rules for channels that are not present. Merged files need `--scan-all-evtx-files`.
+
+> [!NOTE] LIKE folds case for ASCII only
+> `LIKE` matches `CERTUTIL` and `certutil`, but not accented or non-Latin letters in different cases. The `cased` modifier converts to `GLOB`, which always compares with case.
+
 ## References
 
 - [SQLite: Datatypes and collation](https://www.sqlite.org/datatype3.html#collation)
@@ -109,3 +135,7 @@ sqlite3 -header -column hunt.db "$(cat certutil.sql)"
 - [SQLite CLI: readfile](https://www.sqlite.org/cli.html#file_i_o_functions)
 - [pySigma SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite)
 - [Zircolite](https://github.com/wagga40/Zircolite)
+- [evtx (evtx_dump)](https://github.com/omerbenamram/evtx)
+- [sqlite-utils CLI](https://sqlite-utils.datasette.io/en/stable/cli.html)
+- [Chainsaw](https://github.com/WithSecureLabs/chainsaw)
+- [Hayabusa](https://github.com/Yamato-Security/hayabusa)
