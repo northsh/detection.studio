@@ -1,0 +1,247 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { nextTick } from "vue";
+import { useWorkspaceStore } from "@/stores/WorkspaceStore";
+import {
+  decodeSharePayload,
+  encodeSharePayload,
+  importedWorkspaceName,
+  useWorkspaceSharingStore,
+} from "@/stores/ShareStore";
+
+vi.spyOn(console, "warn").mockImplementation(() => {});
+
+beforeEach(() => setActivePinia(createPinia()));
+
+const share = (workspace: unknown, version = "1.0") => encodeSharePayload({ workspace, timestamp: 0, version } as any);
+
+describe("share payload encoding", () => {
+  it.each([
+    ["ascii", "Default"],
+    ["unicode", "Règles — 検出 🚀"],
+    ["base64 specials", "???>>>~~~"],
+    ["empty", ""],
+  ])("round-trips a %s name", (_l, name) => {
+    const encoded = share({ id: "x", name, plan: "free" });
+    expect(encoded).not.toMatch(/[+/=]/);
+    expect(decodeSharePayload(encoded).workspace.name).toBe(name);
+  });
+
+  it.each([
+    ["an empty hash", ""],
+    ["a page anchor", "section-2"],
+    ["not base64", "%%%"],
+    ["base64 of plain text", btoa("hello")],
+    ["JSON without a workspace", btoa(JSON.stringify({ version: "1.0" }))],
+    ["a workspace that is not an object", btoa(JSON.stringify({ workspace: "x" }))],
+    ["a workspace without a name", btoa(JSON.stringify({ workspace: { id: "x" } }))],
+    ["a JSON array", btoa("[1,2]")],
+    ["JSON null", btoa("null")],
+  ])("rejects %s with an error", (_l, hash) => {
+    expect(() => decodeSharePayload(hash)).toThrow();
+  });
+});
+
+describe("importedWorkspaceName", () => {
+  it.each([
+    ["Default", [], "Default (Imported)"],
+    ["Default", ["Other"], "Default (Imported)"],
+    ["Default", ["Default"], "Default (1) (Imported)"],
+    ["Default", ["Default", "Default (1) (Imported)"], "Default (2) (Imported)"],
+    ["Default", ["Default (Imported)"], "Default (1) (Imported)"],
+    ["Default", ["Default", "Default (1)", "Default (2)"], "Default (3) (Imported)"],
+    ["Default (1)", ["Default (1)"], "Default (2) (Imported)"],
+    // A workspace that was itself imported is shared again
+    ["Rules (Imported)", [], "Rules (Imported)"],
+    ["Rules (Imported)", ["Rules"], "Rules (1) (Imported)"],
+    ["Rules (Imported) (Imported)", [], "Rules (Imported)"],
+    ["Rules (1) (Imported)", ["Rules (1) (Imported)"], "Rules (2) (Imported)"],
+    // Names that only look similar do not collide
+    ["Default", ["Default copy", "default"], "Default (Imported)"],
+  ])("%j next to %j → %j", (shared, existing, expected) => {
+    expect(importedWorkspaceName(shared, existing)).toBe(expected);
+  });
+});
+
+describe("serializeWorkspace shares settings and files, not session state", () => {
+  async function workspaceWithState() {
+    const ws = useWorkspaceStore();
+    const w = ws.newWorkspace("Shared", "free");
+    const fs = w.fileStore();
+    fs.addFile({ name: "rule", content: "title: x", type: "sigma" });
+    fs.startRename(fs.files[0].id);
+    const sigma = w.sigmaStore();
+    sigma.selected_siem = "elasticsearch";
+    // session state, e.g. matches holding the (private, unshared) sample data
+    sigma.search_results = {
+      matches: [{ event: { password: "hunter2" }, index: 0, matched_rules: [] }],
+      stats: { totalMatches: 1, totalRecords: 1 },
+      fieldAnalysis: { ruleFields: [], dataFields: [], missingFields: [] },
+    };
+    sigma.is_searching = true;
+    sigma.isReady = true;
+    sigma.siem_conversion_error = "boom";
+    await nextTick();
+    return w;
+  }
+
+  it("does not carry sample data in evaluation results", async () => {
+    const w = await workspaceWithState();
+    const s = useWorkspaceSharingStore().serializeWorkspace(w);
+    expect(JSON.stringify(s)).not.toContain("hunter2");
+  });
+
+  it.each(["search_results", "is_searching", "isReady", "siem_conversion_error", "siem_query", "siem_fields", "backend_description"])(
+    "leaves out sigma %s",
+    async (key) => {
+      const w = await workspaceWithState();
+      const s = useWorkspaceSharingStore().serializeWorkspace(w);
+      expect(s.sigmaState).not.toHaveProperty(key);
+    },
+  );
+
+  it.each(["fileBeingEdited", "editingFileName"])("leaves out file %s", async (key) => {
+    const w = await workspaceWithState();
+    const s = useWorkspaceSharingStore().serializeWorkspace(w);
+    expect(s.fileState).not.toHaveProperty(key);
+  });
+
+  it.each(["selected_siem", "selected_pipelines", "output_formats", "backend_options", "active_sigma_rule_file_id"])(
+    "keeps sigma %s",
+    async (key) => {
+      const w = await workspaceWithState();
+      const s = useWorkspaceSharingStore().serializeWorkspace(w);
+      expect(s.sigmaState).toHaveProperty(key);
+    },
+  );
+});
+
+describe("deserializeWorkspace", () => {
+  const files = [
+    { id: "r1", name: "rule", content: "title: x", type: "sigma" },
+    { id: "p1", name: "pipe", content: "name: p", type: "pipeline" },
+  ];
+
+  it("restores files and settings under a new id", () => {
+    const store = useWorkspaceSharingStore();
+    const w = store.deserializeWorkspace({
+      id: "old",
+      name: "S",
+      plan: "free",
+      fileState: { files, openFiles: ["r1"], currentlyOpenFileId: "r1" },
+      sigmaState: { selected_siem: "loki", active_sigma_rule_file_id: "r1" },
+    });
+    expect(w.id).not.toBe("old");
+    expect(w.fileStore().files.map((f) => f.id)).toEqual(["r1", "p1"]);
+    expect(w.sigmaStore().selected_siem).toBe("loki");
+    expect(w.sigmaStore().active_sigma_rule_file_id).toBe("r1");
+  });
+
+  // Links made by older versions carried the whole store state
+  it.each([
+    ["isReady", true, false],
+    ["is_searching", true, false],
+    ["search_error", "old", ""],
+    ["siem_conversion_error", "old", ""],
+    ["validation_loading", true, false],
+  ])("ignores session state %s from an old link", (key, shared, expected) => {
+    const w = useWorkspaceSharingStore().deserializeWorkspace({
+      id: "old",
+      name: "S",
+      plan: "free",
+      sigmaState: { selected_siem: "splunk", [key]: shared },
+    });
+    expect((w.sigmaStore() as any)[key]).toEqual(expected);
+  });
+
+  it("ignores a rename in progress from an old link", () => {
+    const fs = useWorkspaceSharingStore()
+      .deserializeWorkspace({
+        id: "old",
+        name: "S",
+        plan: "free",
+        fileState: { files, openFiles: [], currentlyOpenFileId: null, fileBeingEdited: "r1", editingFileName: "zzz" },
+      })
+      .fileStore();
+    expect(fs.fileBeingEdited).toBeNull();
+    expect(fs.editingFileName).toBe("");
+  });
+
+  it.each([
+    ["open ids of missing files", { openFiles: ["r1", "gone"], currentlyOpenFileId: "r1" }, ["r1"], "r1"],
+    ["a current file that is missing", { openFiles: ["r1"], currentlyOpenFileId: "gone" }, ["r1"], "r1"],
+    ["a current file that is not open", { openFiles: ["r1"], currentlyOpenFileId: "p1" }, ["r1", "p1"], "p1"],
+    ["no open files", { openFiles: [], currentlyOpenFileId: null }, [], null],
+    ["openFiles that is not a list", { openFiles: "r1", currentlyOpenFileId: null }, [], null],
+  ])("repairs %s", (_l, state, open, current) => {
+    const fs = useWorkspaceSharingStore()
+      .deserializeWorkspace({ id: "o", name: "S", plan: "free", fileState: { files, ...state } })
+      .fileStore();
+    expect(fs.openFiles).toEqual(open);
+    expect(fs.currentlyOpenFileId).toBe(current);
+  });
+
+  it.each([
+    ["a file without content", { id: "a", name: "a", type: "sigma" }],
+    ["a file of an unknown type", { id: "a", name: "a", content: "", type: "notebook" }],
+    ["a file without an id", { name: "a", content: "", type: "sigma" }],
+    ["a non-object", "rule.yml"],
+  ])("drops %s", (_l, bad) => {
+    const fs = useWorkspaceSharingStore()
+      .deserializeWorkspace({ id: "o", name: "S", plan: "free", fileState: { files: [...files, bad] } })
+      .fileStore();
+    expect(fs.files.map((f) => f.id)).toEqual(["r1", "p1"]);
+  });
+
+  it.each([
+    ["a missing file", "gone", ""],
+    ["a pipeline", "p1", ""],
+    ["a rule", "r1", "r1"],
+  ])("an active rule id pointing to %s", (_l, active, expected) => {
+    const w = useWorkspaceSharingStore().deserializeWorkspace({
+      id: "o",
+      name: "S",
+      plan: "free",
+      fileState: { files },
+      sigmaState: { active_sigma_rule_file_id: active },
+    });
+    expect(w.sigmaStore().active_sigma_rule_file_id).toBe(expected);
+  });
+});
+
+describe("importing from the page URL", () => {
+  it.each([
+    ["a page anchor", "#section"],
+    ["garbage", "#%%%"],
+    ["a payload without a workspace", "#" + btoa(JSON.stringify({ version: "1.0" }))],
+  ])("ignores %s without throwing", (_l, hash) => {
+    vi.stubGlobal("window", { location: { hash, pathname: "/", search: "" } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const ws = useWorkspaceStore();
+      expect(() => ws.loadWorkspaceFromHash()).not.toThrow();
+      expect(ws.availableWorkspaces).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
+    [[], "Default (Imported)"],
+    [["Default"], "Default (1) (Imported)"],
+  ])("imports a shared workspace next to %j as %j", (existing, expected) => {
+    const hash = share({ id: "x", name: "Default", plan: "free" });
+    vi.stubGlobal("window", { location: { hash: "#" + hash, pathname: "/", search: "" } });
+    vi.stubGlobal("history", { pushState: vi.fn() });
+    vi.stubGlobal("document", { title: "" });
+    try {
+      const ws = useWorkspaceStore();
+      for (const name of existing) ws.newWorkspace(name, "free");
+      ws.loadWorkspaceFromHash();
+      expect(ws.currentWorkspace.name).toBe(expected);
+      expect(ws.availableWorkspaces).toHaveLength(existing.length + 1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

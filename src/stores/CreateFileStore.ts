@@ -51,12 +51,9 @@ export function createFileStore(id: string): StoreDefinition<string, FileStore> 
       function updateFile(id: string, content: string) {
         const file = files.value.find((f: FileItem) => f.id === id);
         if (file) {
+          // Only the content changes: which file is current stays as it is
+          // (a file written in the background must not take over the editor)
           file.content = content;
-
-          // Update the active file if it's the one being edited
-          if (file.active) {
-            setActiveFile(id);
-          }
         }
       }
 
@@ -66,19 +63,18 @@ export function createFileStore(id: string): StoreDefinition<string, FileStore> 
           closeFile(id);
           files.value.splice(index, 1);
           sortFiles();
-
-          // Set the active file to the first open file in the list
-          if (currentlyOpenFileId.value === id) {
-            currentlyOpenFileId.value = openFiles.value[0] || null;
-          }
+          if (fileBeingEdited.value === id) cancelRename();
         }
       }
 
       function duplicateFile(id: string) {
         const file = files.value.find((f: FileItem) => f.id === id);
         if (file) {
+          const taken = new Set(files.value.filter((f: FileItem) => f.type === file.type).map((f: FileItem) => f.name));
+          let name = `${file.name} (copy)`;
+          for (let n = 2; taken.has(name); n++) name = `${file.name} (copy ${n})`;
           return addFile({
-            name: `${file.name} (copy)`,
+            name,
             content: file.content,
             type: file.type,
           });
@@ -101,14 +97,16 @@ export function createFileStore(id: string): StoreDefinition<string, FileStore> 
       }
 
       function saveRename() {
-        if (fileBeingEdited.value && editingFileName.value.trim()) {
+        // Names are shown with ".yml"; a name that is only an extension is no name
+        const name = editingFileName.value
+          .trim()
+          .replace(/\.ya?ml$/i, "")
+          .trim()
+          .replace(/\s+/g, "_");
+        if (fileBeingEdited.value && name) {
           const file = files.value.find((f: FileItem) => f.id === fileBeingEdited.value);
           if (file) {
-            file.name = editingFileName.value
-              .trim()
-              .replace(/\.yml$/, "")
-              .replace(/\.yaml$/, "")
-              .replace(/\s+/g, "_");
+            file.name = name;
             sortFiles();
           }
         }
@@ -134,17 +132,17 @@ export function createFileStore(id: string): StoreDefinition<string, FileStore> 
         if (index !== -1) {
           openFiles.value.splice(index, 1);
           if (currentlyOpenFileId.value === id) {
-            currentlyOpenFileId.value = openFiles.value[openFiles.value.length - 1] || null;
+            setActiveFile(openFiles.value[openFiles.value.length - 1] || null);
           }
         }
       }
 
       function closeAllOpenFiles() {
         openFiles.value = [];
-        currentlyOpenFileId.value = null;
+        setActiveFile(null);
       }
 
-      function setActiveFile(id: string) {
+      function setActiveFile(id: string | null) {
         currentlyOpenFileId.value = id;
         files.value = files.value.map((f: FileItem) => ({
           ...f,

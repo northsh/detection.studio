@@ -4,6 +4,8 @@ import * as Flexsearch from "flexsearch";
 
 interface SearchMessage {
   type: "search" | "init" | "fetch-and-init";
+  /** Search request id, echoed on the answer. */
+  id?: number;
   query?: string;
   rules?: SigmaRule[];
   url?: string;
@@ -11,6 +13,7 @@ interface SearchMessage {
 
 interface SearchResponse {
   type: "result" | "ready" | "error" | "rules-loaded";
+  id?: number;
   results?: SigmaRule[];
   rules?: SigmaRule[];
   error?: string;
@@ -24,6 +27,8 @@ let rulesMap: Map<string, SigmaRule> = new Map();
  * Shared by both "init" (rules provided directly) and "fetch-and-init" (rules fetched in-worker).
  */
 async function buildIndex(rules: SigmaRule[]): Promise<void> {
+  // A rebuild (forced reload) starts from scratch, not on top of old rules
+  rulesMap = new Map();
   index = new FlexSearch.Document({
     document: {
       id: "id",
@@ -73,7 +78,7 @@ async function buildIndex(rules: SigmaRule[]): Promise<void> {
 
 // Listen for messages from the main thread
 self.onmessage = async (event: MessageEvent<SearchMessage>) => {
-  const { type, query, rules, url } = event.data;
+  const { type, query, rules, url, id } = event.data;
 
   try {
     if (type === "fetch-and-init") {
@@ -128,13 +133,13 @@ self.onmessage = async (event: MessageEvent<SearchMessage>) => {
       }
     } else if (type === "search") {
       if (!index) {
-        postResponse({ type: "error", error: "Search index not initialized" });
+        postResponse({ type: "error", id, error: "Search index not initialized" });
         return;
       }
 
       if (!query || query.trim() === "") {
         // Return empty results for empty query (component will show all rules)
-        postResponse({ type: "result", results: [] });
+        postResponse({ type: "result", id, results: [] });
         return;
       }
 
@@ -167,11 +172,12 @@ self.onmessage = async (event: MessageEvent<SearchMessage>) => {
         }
       });
 
-      postResponse({ type: "result", results });
+      postResponse({ type: "result", id, results });
     }
   } catch (error) {
     postResponse({
       type: "error",
+      id,
       error: error instanceof Error ? error.message : "Unknown error occurred",
     });
   }

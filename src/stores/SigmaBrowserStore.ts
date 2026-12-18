@@ -113,11 +113,13 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     try {
       // Perform search using the Web Worker
       const results = await searchWorker.search(query);
+      // A newer query was typed meanwhile: keep the results for the query in the box
+      if (searchQuery.value !== query) return;
       searchResults.value = results;
       console.log(`SigmaRulesStore: Search completed, found ${results.length} results`);
     } catch (err) {
       console.error("SigmaRulesStore: Search error:", err);
-      searchResults.value = [];
+      if (searchQuery.value === query) searchResults.value = [];
     }
   }
 

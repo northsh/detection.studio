@@ -3,6 +3,7 @@ import type { Workspace } from "./WorkspaceStore";
 import { createSigmaStore } from "@/stores/CreateSigmaStore";
 import { createFileStore } from "@/stores/CreateFileStore";
 import { createDataStore } from "@/stores/CreateDataStore";
+import type { FileItem, FileType } from "@/types/types";
 
 export interface WorkspaceShare {
   workspace: SerializedWorkspace;
@@ -21,11 +22,102 @@ type SerializedWorkspace = {
   fileState?: any;
 };
 
+// What a share link carries of each store: the user's files and conversion
+// settings (the same keys the Sigma store persists), never session state
+// such as evaluation results (which hold the unshared sample data),
+// readiness flags, errors or a rename in progress.
+const SHARED_SIGMA_KEYS = [
+  "selected_siem",
+  "selected_pipelines",
+  "output_formats",
+  "backend_options",
+  "active_sigma_rule_file_id",
+] as const;
+const SHARED_FILE_KEYS = ["files", "openFiles", "currentlyOpenFileId"] as const;
+const FILE_TYPES: readonly FileType[] = ["sigma", "correlation", "filter", "pipeline"];
+
+const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
+
+function pick(state: Record<string, any> | undefined, keys: readonly string[]): Record<string, any> | undefined {
+  if (!isObject(state)) return undefined;
+  const out: Record<string, any> = {};
+  for (const key of keys) if (key in state) out[key] = state[key];
+  return out;
+}
+
+/** Files of a shared file state that are well-formed, and open ids that exist. */
+function sanitizeFileState(state: Record<string, any>) {
+  const files: FileItem[] = (Array.isArray(state.files) ? state.files : [])
+    .filter(
+      (f: unknown): f is FileItem =>
+        isObject(f) &&
+        typeof f.id === "string" &&
+        typeof f.name === "string" &&
+        typeof f.content === "string" &&
+        FILE_TYPES.includes(f.type),
+    )
+    .map((f: FileItem) => ({ id: f.id, name: f.name, content: f.content, type: f.type }));
+  const ids = new Set(files.map((f) => f.id));
+  const openFiles: string[] = (Array.isArray(state.openFiles) ? state.openFiles : []).filter(
+    (id: unknown) => typeof id === "string" && ids.has(id),
+  );
+  let currentlyOpenFileId: string | null =
+    typeof state.currentlyOpenFileId === "string" && ids.has(state.currentlyOpenFileId)
+      ? state.currentlyOpenFileId
+      : (openFiles[0] ?? null);
+  if (currentlyOpenFileId && !openFiles.includes(currentlyOpenFileId)) openFiles.push(currentlyOpenFileId);
+  return {
+    files: files.map((f) => ({ ...f, active: f.id === currentlyOpenFileId })),
+    openFiles,
+    currentlyOpenFileId,
+  };
+}
+
+/** base64url of the UTF-8 JSON of a share. */
+export function encodeSharePayload(shareData: WorkspaceShare): string {
+  const utf8Bytes = new TextEncoder().encode(JSON.stringify(shareData));
+  const binaryString = Array.from(utf8Bytes, (byte) => String.fromCharCode(byte)).join("");
+  return btoa(binaryString).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+}
+
+/** The share in a URL hash; throws if it is not a workspace share. */
+export function decodeSharePayload(shareParam: string): WorkspaceShare {
+  const base64 = shareParam.replace(/-/g, "+").replace(/_/g, "/");
+  const padding = base64.length % 4;
+  const paddedBase64 = padding ? base64 + "=".repeat(4 - padding) : base64;
+  const binaryString = atob(paddedBase64);
+  const utf8Bytes = Uint8Array.from(binaryString, (ch) => ch.charCodeAt(0));
+  const shareData: unknown = JSON.parse(new TextDecoder().decode(utf8Bytes));
+  if (!isObject(shareData) || !isObject(shareData.workspace) || typeof shareData.workspace.name !== "string") {
+    throw new Error("Not a workspace share");
+  }
+  return shareData as WorkspaceShare;
+}
+
+const IMPORTED = " (Imported)";
+const withoutImported = (name: string) => name.replace(/( \(Imported\))+$/, "");
+
+/**
+ * The name for a workspace imported from a link, next to `existing` names:
+ * "<name> (Imported)", or "<name> (n) (Imported)" when a workspace of that
+ * name (imported or not) already exists. A name that was itself imported
+ * does not get a second "(Imported)".
+ */
+export function importedWorkspaceName(sharedName: string, existing: string[]): string {
+  const base = withoutImported(sharedName);
+  const taken = new Set(existing.map(withoutImported));
+  if (!taken.has(base)) return base + IMPORTED;
+  const root = base.replace(/ \(\d+\)$/, "");
+  let counter = 1;
+  while (taken.has(`${root} (${counter})`)) counter++;
+  return `${root} (${counter})${IMPORTED}`;
+}
+
 export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
   // Serialize workspace for sharing (dataState is intentionally excluded — too large for URL hashes)
   function serializeWorkspace(workspace: Workspace): SerializedWorkspace {
-    const sigmaState = workspace.sigmaStore()?.$state;
-    const fileState = workspace.fileStore()?.$state;
+    const sigmaState = pick(workspace.sigmaStore()?.$state, SHARED_SIGMA_KEYS);
+    const fileState = pick(workspace.fileStore()?.$state, SHARED_FILE_KEYS);
 
     return {
       id: workspace.id,
@@ -46,19 +138,29 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
     const fileStore = createFileStore(newId);
     const dataStore = createDataStore(newId);
 
-    // Restore store states if available
-    if (serialized.fileState) {
-      fileStore().$state = serialized.fileState;
+    // Restore store states if available, keeping only what a share carries
+    // (links from older versions carried the whole state) and repairing ids
+    // that point at files the link does not contain.
+    const fileState = isObject(serialized.fileState) ? sanitizeFileState(serialized.fileState) : null;
+    if (fileState) {
+      fileStore().$patch(fileState);
     }
-    if (serialized.sigmaState) {
-      sigmaStore().$state = serialized.sigmaState;
+    const sigmaState = pick(serialized.sigmaState, SHARED_SIGMA_KEYS);
+    if (sigmaState) {
+      const ruleIds = new Set(
+        (fileState?.files ?? []).filter((f) => f.type === "sigma" || f.type === "correlation").map((f) => f.id),
+      );
+      if ("active_sigma_rule_file_id" in sigmaState && !ruleIds.has(sigmaState.active_sigma_rule_file_id)) {
+        sigmaState.active_sigma_rule_file_id = "";
+      }
+      sigmaStore().$patch(sigmaState);
     }
     // dataState is not restored — sample data is not included in workspace exports
 
     return {
       id: newId,
-      name: `${serialized.name} (Imported)`,
-      plan: serialized.plan,
+      name: withoutImported(serialized.name) + IMPORTED,
+      plan: serialized.plan ?? "free",
       sigmaStore,
       fileStore,
       dataStore,
@@ -75,16 +177,8 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
       version: "1.0",
     };
 
-    // Convert to base64url (URL-safe base64)
-    // Encode as UTF-8 bytes first to handle Unicode characters safely
-    const utf8Bytes = new TextEncoder().encode(JSON.stringify(shareData));
-    const binaryString = Array.from(utf8Bytes, (byte) =>
-      String.fromCharCode(byte),
-    ).join("");
-    const base64url = btoa(binaryString)
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=/g, "");
+    // base64url of the UTF-8 JSON
+    const base64url = encodeSharePayload(shareData);
 
     // Generate the URL with the encoded data
     const baseUrl = window.location.origin;
@@ -92,20 +186,9 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
   }
 
   // Reconstruct workspace from URL parameter
+  // Reconstruct workspace from URL parameter; throws if it is not a share
   function reconstructFromUrl(shareParam: string): Workspace {
-    // Convert from base64url back to regular string
-    const base64 = shareParam.replace(/-/g, "+").replace(/_/g, "/");
-
-    // Add back padding if needed
-    const padding = base64.length % 4;
-    const paddedBase64 = padding ? base64 + "=".repeat(4 - padding) : base64;
-
-    // Decode base64 to binary string, then interpret as UTF-8 bytes
-    const binaryString = atob(paddedBase64);
-    const utf8Bytes = Uint8Array.from(binaryString, (ch) => ch.charCodeAt(0));
-    const shareData: WorkspaceShare = JSON.parse(
-      new TextDecoder().decode(utf8Bytes),
-    );
+    const shareData = decodeSharePayload(shareParam);
 
     // Check version compatibility if needed
     if (shareData.version !== "1.0") {

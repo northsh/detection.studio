@@ -3,6 +3,8 @@ import type { SigmaRule } from "../stores/SigmaBrowserStore";
 
 interface SearchMessage {
   type: "search" | "init" | "fetch-and-init";
+  /** Search request id, echoed by the worker on its answer. */
+  id?: number;
   query?: string;
   rules?: SigmaRule[];
   url?: string;
@@ -10,6 +12,8 @@ interface SearchMessage {
 
 interface SearchResponse {
   type: "result" | "ready" | "error" | "rules-loaded";
+  /** Id of the search this answers. */
+  id?: number;
   results?: SigmaRule[];
   rules?: SigmaRule[];
   error?: string;
@@ -42,31 +46,47 @@ export function useSearchWorker() {
 
   // Handle messages from the worker
   function handleWorkerMessage(event: MessageEvent<SearchResponse>) {
-    const { type, results, error } = event.data;
+    const { type, results, error, id } = event.data;
 
     if (type === "ready") {
       isReady.value = true;
       console.log("Search worker initialized");
     } else if (type === "result") {
-      isSearching.value = false;
-      if (searchCallback) {
-        searchCallback(results || []);
-      }
+      settle(id, (p) => p.resolve(results || []));
     } else if (type === "error") {
-      isSearching.value = false;
+      settle(id, (p) => p.reject(new Error(error || "Unknown error")));
       searchError.value = error || "Unknown error";
       console.error("Search worker error:", error);
     }
+  }
+
+  // Searches waiting for an answer, by request id: overlapping searches
+  // (typing) each get their own results, whatever order they arrive in.
+  type PendingSearch = { resolve: (r: SigmaRule[]) => void; reject: (e: Error) => void };
+  const pending = new Map<number, PendingSearch>();
+  let nextSearchId = 0;
+
+  function settle(id: number | undefined, fn: (p: PendingSearch) => void) {
+    const p = id === undefined ? undefined : pending.get(id);
+    if (p) {
+      pending.delete(id!);
+      fn(p);
+    }
+    isSearching.value = pending.size > 0;
+  }
+
+  function rejectAllPending(reason: string) {
+    for (const p of pending.values()) p.reject(new Error(reason));
+    pending.clear();
+    isSearching.value = false;
   }
 
   // Handle worker errors
   function handleWorkerError(error: ErrorEvent) {
     console.error("Search worker error:", error);
     searchError.value = error.message;
-    isSearching.value = false;
+    rejectAllPending(error.message || "Search worker error");
   }
-
-  let searchCallback: ((results: SigmaRule[]) => void) | null = null;
 
   /**
    * Fetch rules JSON and build the search index entirely in the worker.
@@ -153,13 +173,12 @@ export function useSearchWorker() {
       isSearching.value = true;
       searchError.value = null;
 
-      searchCallback = (results: SigmaRule[]) => {
-        resolve(results);
-        searchCallback = null;
-      };
+      const id = nextSearchId++;
+      pending.set(id, { resolve, reject });
 
       const message: SearchMessage = {
         type: "search",
+        id,
         query,
       };
 
@@ -173,6 +192,7 @@ export function useSearchWorker() {
       worker.value.terminate();
       worker.value = null;
       isReady.value = false;
+      rejectAllPending("Search worker terminated");
     }
   }
 

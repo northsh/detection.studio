@@ -57,8 +57,8 @@ export function useRuleFiltering(allRules: Ref<SigmaRule[]>) {
     let filtered = allRules.value;
 
     // Apply text search filter
-    if (filterState.searchQuery.trim()) {
-      const query = filterState.searchQuery.toLowerCase();
+    const query = filterState.searchQuery.trim().toLowerCase();
+    if (query) {
       filtered = filtered.filter(
         (rule) =>
           rule.title.toLowerCase().includes(query) ||

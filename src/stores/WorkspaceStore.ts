@@ -3,7 +3,7 @@ import { computed, type ComputedRef, onMounted, type Ref, ref } from "vue";
 import { createSigmaStore } from "@/stores/CreateSigmaStore";
 import { createFileStore, type FileStore } from "@/stores/CreateFileStore";
 import { createDataStore, type DataStoreInterface } from "@/stores/CreateDataStore";
-import { useWorkspaceSharingStore } from "@/stores/ShareStore.ts";
+import { importedWorkspaceName, useWorkspaceSharingStore } from "@/stores/ShareStore.ts";
 import { useSettingsStore } from "@/stores/SettingsStore.ts";
 import type { SigmaStore } from "@/types/SigmaStore.ts";
 
@@ -17,6 +17,35 @@ export type Workspace = {
 };
 
 type SerializedWorkspace = Omit<Workspace, "sigmaStore" | "fileStore" | "dataStore">;
+
+/**
+ * Persisted workspace state with each workspace's stores rebuilt. Saved
+ * state from older versions or a damaged entry must not stop the app from
+ * starting: entries without an id are dropped, a missing name or plan is
+ * filled in.
+ */
+export function deserializeWorkspaceState(state: string) {
+  const parsed = JSON.parse(state) ?? {};
+  const saved: unknown[] = Array.isArray(parsed.availableWorkspaces) ? parsed.availableWorkspaces : [];
+  const availableWorkspaces = saved
+    .filter(
+      (w): w is SerializedWorkspace =>
+        !!w && typeof w === "object" && typeof (w as SerializedWorkspace).id === "string" && !!(w as SerializedWorkspace).id,
+    )
+    .map((w) => ({
+      ...w,
+      name: typeof w.name === "string" && w.name.trim() ? w.name : "Workspace",
+      plan: w.plan ?? "free",
+      sigmaStore: createSigmaStore(w.id),
+      fileStore: createFileStore(w.id),
+      dataStore: createDataStore(w.id),
+    }));
+
+  return {
+    ...parsed,
+    availableWorkspaces,
+  };
+}
 
 export const useWorkspaceStore = defineStore(
   "workspace",
@@ -34,36 +63,22 @@ export const useWorkspaceStore = defineStore(
       const hash = window.location.hash.slice(1);
       if (!hash) return;
 
-      const workspace = shareStore.reconstructFromUrl(hash);
-
-      if (workspace) {
-        // Check if a workspace with the same name already exists
-        const existingName = availableWorkspaces.value.some(
-          (w) => w.name.replace(" (Imported)", "") === workspace.name.replace(" (Imported)", ""),
-        );
-
-        // Add a counter to the name if necessary
-        if (existingName) {
-          const baseNameMatch = workspace.name.match(/(.*?)( \(\d+\))?( \(Imported\))?$/);
-          const baseName = baseNameMatch ? baseNameMatch[1] : workspace.name;
-
-          let counter = 1;
-          let newName = `${baseName} (${counter})`;
-
-          while (
-            availableWorkspaces.value.some((w) => w.name.replace(" (Imported)", "") === newName)
-          ) {
-            counter++;
-            newName = `${baseName} (${counter})`;
-          }
-
-          workspace.name = `${newName} (Imported)`;
-        }
-
-        availableWorkspaces.value.push(workspace);
-        setCurrentWorkspace(workspace);
-        removeHash();
+      // A hash that is not a share (a page anchor, a truncated link) is left alone
+      let workspace: Workspace;
+      try {
+        workspace = shareStore.reconstructFromUrl(hash);
+      } catch (e) {
+        console.error("Could not import the workspace in the URL:", e);
+        return;
       }
+
+      workspace.name = importedWorkspaceName(
+        workspace.name,
+        availableWorkspaces.value.map((w) => w.name),
+      );
+      availableWorkspaces.value.push(workspace);
+      setCurrentWorkspace(workspace);
+      removeHash();
     }
 
     function removeHash() {
@@ -151,6 +166,10 @@ export const useWorkspaceStore = defineStore(
         return false;
       }
 
+      if (!availableWorkspaces.value.some((w) => w.id === workspaceId)) {
+        return false;
+      }
+
       // Filter out the workspace with the given ID
       availableWorkspaces.value = availableWorkspaces.value.filter((w) => w.id !== workspaceId);
 
@@ -164,8 +183,9 @@ export const useWorkspaceStore = defineStore(
 
     function renameWorkspace(workspaceId: string, newName: string) {
       const workspace = availableWorkspaces.value.find((w) => w.id === workspaceId);
-      if (workspace) {
-        workspace.name = newName;
+      const name = newName.trim();
+      if (workspace && name) {
+        workspace.name = name;
         return true;
       }
       return false;
@@ -180,6 +200,7 @@ export const useWorkspaceStore = defineStore(
       currentWorkspace,
       deleteWorkspace,
       renameWorkspace,
+      loadWorkspaceFromHash,
     };
   },
   {
@@ -191,22 +212,7 @@ export const useWorkspaceStore = defineStore(
             availableWorkspaces: state.availableWorkspaces,
           });
         },
-        deserialize: (state) => {
-          const parsed = JSON.parse(state);
-          const reconstructedWorkspaces = parsed.availableWorkspaces.map(
-            (w: SerializedWorkspace) => ({
-              ...w,
-              sigmaStore: createSigmaStore(w.id),
-              fileStore: createFileStore(w.id),
-              dataStore: createDataStore(w.id),
-            }),
-          );
-
-          return {
-            ...parsed,
-            availableWorkspaces: reconstructedWorkspaces,
-          };
-        },
+        deserialize: deserializeWorkspaceState,
       },
     },
   },

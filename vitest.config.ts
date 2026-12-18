@@ -20,6 +20,8 @@ export default defineConfig({
             "src/lib/__tests__/**/*.test.ts",
             "src/templates/__tests__/**/*.test.ts",
             "src/composables/__tests__/**/*.test.ts",
+            "src/stores/__tests__/**/*.test.ts",
+            "src/workers/__tests__/**/*.test.ts",
         ],
         // Slow suites that boot Pyodide and install backends from PyPI; run
         // them on demand (e.g. `bun run test:pipelines`).

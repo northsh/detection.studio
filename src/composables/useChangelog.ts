@@ -143,7 +143,9 @@ export function useChangelog() {
       .replace(/^---$/gim, "<hr />")
       // Line breaks
       .replace(/\n\n/g, "</p><p>")
-      .replace(/\n/g, "<br />");
+      .replace(/\n/g, "<br />")
+      // Items on consecutive lines form one list, not one list per line
+      .replace(/<\/li><br \/>(?=<li>)/g, "</li>");
 
     // Wrap in paragraph tags
     html = `<p>${html}</p>`;

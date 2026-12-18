@@ -6,6 +6,8 @@
  * lines with HTML-highlighted snippets and the total match count.
  */
 
+import { searchLines } from "./rawSearch";
+
 interface SearchRequest {
   type: "search";
   /** Unique id so the main thread can discard stale responses. */
@@ -38,22 +40,6 @@ interface ErrorResponse {
 // ── Cached state ────────────────────────────────────────────────────
 let cachedLines: string[] = [];
 
-// ── Helpers ─────────────────────────────────────────────────────────
-
-function escapeHtml(str: string): string {
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function highlightMatches(line: string, re: RegExp): string {
-  const escaped = escapeHtml(line);
-  const gRe = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
-  return escaped.replace(
-    gRe,
-    (match) =>
-      `<mark class="bg-yellow-400/40 text-yellow-200 rounded-sm px-0.5">${match}</mark>`,
-  );
-}
-
 // ── Message handler ─────────────────────────────────────────────────
 
 self.onmessage = (event: MessageEvent<SearchRequest>) => {
@@ -66,61 +52,10 @@ self.onmessage = (event: MessageEvent<SearchRequest>) => {
     cachedLines = rawText.split("\n");
   }
 
-  const lines = cachedLines;
-  const totalLines = lines.length;
-
-  // No pattern → return first N lines (preview mode).
-  if (!pattern) {
-    const end = Math.min(lines.length, limit);
-    const result: SearchResponse["lines"] = [];
-    for (let i = 0; i < end; i++) {
-      result.push({ lineNo: i + 1, text: lines[i], html: escapeHtml(lines[i]) });
-    }
-    postMessage({
-      type: "result",
-      id,
-      lines: result,
-      matchCount: null,
-      totalLines,
-    } satisfies SearchResponse);
-    return;
+  const result = searchLines(cachedLines, pattern, limit);
+  if ("error" in result) {
+    postMessage({ type: "error", id, error: result.error } satisfies ErrorResponse);
+  } else {
+    postMessage({ type: "result", id, ...result } satisfies SearchResponse);
   }
-
-  // Try to compile the regex.
-  let re: RegExp;
-  try {
-    re = new RegExp(pattern, "i");
-  } catch (e) {
-    postMessage({
-      type: "error",
-      id,
-      error: e instanceof SyntaxError ? e.message : String(e),
-    } satisfies ErrorResponse);
-    return;
-  }
-
-  // Full scan: collect display lines (up to limit) and total match count.
-  const result: SearchResponse["lines"] = [];
-  let matchCount = 0;
-
-  for (let i = 0; i < lines.length; i++) {
-    if (re.test(lines[i])) {
-      matchCount++;
-      if (result.length < limit) {
-        result.push({
-          lineNo: i + 1,
-          text: lines[i],
-          html: highlightMatches(lines[i], re),
-        });
-      }
-    }
-  }
-
-  postMessage({
-    type: "result",
-    id,
-    lines: result,
-    matchCount,
-    totalLines,
-  } satisfies SearchResponse);
 };

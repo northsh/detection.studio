@@ -59,3 +59,33 @@ describe("changelog manifest", () => {
     }
   });
 });
+
+describe("markdownToHtml lists", () => {
+  const { markdownToHtml } = useChangelog();
+  const count = (html: string, re: RegExp) => html.match(re)?.length ?? 0;
+
+  it.each([
+    ["one item", "- a", 1, 1],
+    ["three items", "- a\n- b\n- c", 1, 3],
+    ["two lists split by a paragraph", "- a\n- b\n\nText\n\n- c", 2, 3],
+    ["a list after a heading", "## New\n\n- a\n- b", 1, 2],
+    ["a list right after text", "Intro:\n- a\n- b", 1, 2],
+    ["bold items with links", "- **A** - [x](https://x)\n- **B** - y", 1, 2],
+  ])("%s", (_l, md, lists, items) => {
+    const html = markdownToHtml(md);
+    expect(count(html, /<ul\b/g)).toBe(lists);
+    expect(count(html, /<li>/g)).toBe(items);
+    expect(html).not.toMatch(/<\/li><br \/>/);
+  });
+
+  it.each([
+    ["# Title", "<h1>Title</h1>"],
+    ["## Sub", "<h2>Sub</h2>"],
+    ["### Small", "<h3>Small</h3>"],
+    ["**bold**", "<strong>bold</strong>"],
+    ["---", "<hr />"],
+    ["[a](https://b.c)", '<a href="https://b.c" target="_blank" rel="noopener noreferrer">a</a>'],
+  ])("renders %j", (md, html) => {
+    expect(markdownToHtml(md)).toContain(html);
+  });
+});
