@@ -97,7 +97,22 @@ Keep this list current. Remove items only when they are shipped.
    - Splunk is 210, 333 and 438 characters across the three steps; ES|QL is 385, 580 and 765.
    - It is committed as WIP on the session branch only, and its browser check is still pending.
    - Fold it into the shorter style, verify it, then ship it with its home card (also WIP).
-4. **Pending follow-ups:**
+4. **Ten new "Digging deeper" technique pages** (the blue team's HackTricks), one subagent each. The user wants niche, generalizable techniques that are high confidence and high on the Pyramid of Pain, aimed especially at autonomous or AI attackers. Researched shortlist (sources are leads; verify each before citing):
+   1. Honey credentials and canaries: a honey SPN (any 4769 for it is malicious), decoy cloud keys, canary files. Agents enumerate exhaustively. Sources: adsecurity.org/?p=3513, Tracebit canary posts.
+   2. Agent output banners and task IDs: `echo '===SQL_CTX==='` separators and numbered task identifiers. Source: Elastic Security Labs, "36 hours, no isolation".
+   3. Machine-speed sessions: bursts of 2 to 25 seconds, sub-second command tempo, as an `event_count` correlation. Sources: Elastic "Inside the loop", Sysdig "AI agent at the wheel".
+   4. Chaining weak signals: score combinations of shaping tells (quoted heredocs, `| head -N`, `-P pager=off`, `2>/dev/null`) with `value_count` over rules per host. Covers the user's correlation request. Source: llm-hacking.com post on the Sysdig case.
+   5. Hallucination tells: logons to accounts that do not exist (0xC0000064), queries for tables that do not exist, assumed app schemas. Our own synthesis; say so on the page.
+   6. Instance metadata credential paths: requests to 169.254.169.254 `/iam/security-credentials/` from unexpected processes (T1552.005).
+   7. Secrets sweeps: one process reading many credential files (`.aws/credentials`, `.env`, `.git-credentials`, kube config), as distinct-file counts.
+   8. Suspicious lineage: agent harnesses, notebooks and web servers spawning shells and recon. Sources: Elastic Hugging Face breach mapping, Elastic prompt-injection shell rule.
+   9. Group by identity, not address: per-request egress pools (Cloudflare Workers, 11 IPs in 22 seconds) defeat per-IP thresholds.
+   10. Baselining to a standard: first-seen and prevalence turned into a filter-file baseline, rundll32 with no arguments as an example, and exclusions attackers can abuse. Covers the user's baselining and tuning request.
+   11. Anomaly scoring in Python, without an Elastic ML licence: pull features with the `elasticsearch` Python client, fit scikit-learn (IsolationForest) outside the cluster, write scores to an index, and alert on that index with an ordinary rule. Importing models with eland for in-cluster inference reportedly needs Platinum (2022 forum posts; check the current subscription page). Good examples: per-session command tempo (item 3) and per-host process prevalence (item 10). Run the code for real before publishing it.
+   Later batch: Kerberoasting, DCSync, LSASS access masks, DNS tunnelling, log tampering.
+   Add the pages to the "Writing robust rules" nav group and verify their live blocks once, at the end.
+5. **PR previews on GitHub Pages (github.io), not BunnyCDN.** Every pull request gets a preview at `https://northsh.github.io/detection.studio/pr-<n>/`, updated on each push and removed on close. The site must build under a base path (`VITE_BASE`). The user asked for this work to go out as a PR (an exception to "no pull requests").
+6. **Pending follow-ups:**
    - Re-check the third live block on deeper/obfuscation, which showed "-" once.
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before upgrading pysigma-backend-elasticsearch to 2.3.0. It lowercases fields in ES|QL output, so pages that teach ES|QL case sensitivity must change with it.
