@@ -20,6 +20,7 @@ import {
   Cloud,
   GitBranch,
   Globe,
+  ListFilter,
 } from "lucide-vue-next";
 import splunk from "@/images/splunk.svg?component";
 import elastic from "@/images/elasticsearch.svg?component";
@@ -61,6 +62,7 @@ export const DOCS_ICONS: Record<string, DocsIcon> = {
   cloud: { icon: Cloud, tint: tile("amber") },
   ci: { icon: GitBranch, tint: tile("emerald") },
   edge: { icon: Globe, tint: tile("orange") },
+  filter: { icon: ListFilter, tint: tile("violet") },
 };
 
 /** Class names Tailwind must keep, since tile() builds them at runtime. */

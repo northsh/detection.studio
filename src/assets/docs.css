@@ -2,10 +2,22 @@
  * Docs typography. Hierarchy by weight and colour, not size; one accent;
  * borders over shadows. Applies to the markdown pages (.docs-prose).
  */
+/* Ink and accent for the docs: body text carries a little of the brand hue
+   instead of a flat grey, and links sit lighter and softer than the app's
+   primary so they read as part of the text */
+.docs {
+  --docs-ink: oklch(0.37 0.035 281);
+  --primary: oklch(0.585 0.165 281);
+}
+.dark .docs, .docs.dark {
+  --docs-ink: oklch(0.83 0.03 281);
+  --primary: oklch(0.715 0.135 281);
+}
+
 .docs-prose {
   font-size: 15px;
   line-height: 1.75;
-  color: color-mix(in oklab, var(--foreground) 82%, transparent);
+  color: var(--docs-ink);
 }
 .docs-prose > :first-child { margin-top: 0; }
 .docs-prose p { margin: 1rem 0; }

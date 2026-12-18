@@ -48,12 +48,13 @@ export interface Conversion {
  * Convert a rule for a target with named (built-in) pipelines and pipeline
  * YAML documents, applied in that order of priority by pySigma.
  */
-export async function convertRule(rule: string, target: string, pipelines: string[], pipelineYamls: string[]): Promise<Conversion> {
+export async function convertRule(rule: string, target: string, pipelines: string[], pipelineYamls: string[], filterYamls: string[] = []): Promise<Conversion> {
   const c = getConverter();
   if (!c) return { query: "", error: "", ms: 0 };
   const started = performance.now();
   try {
-    const result = await c.convert(rule, target, pipelines, pipelineYamls, "", "default", "", {});
+    // Several filters travel as one multi-document YAML string
+    const result = await c.convert(rule, target, pipelines, pipelineYamls, filterYamls.join("\n---\n"), "default", "", {});
     const ms = Math.round(performance.now() - started);
     return result.error ? { query: "", error: result.error, ms } : { query: result.query ?? "", error: "", ms };
   } catch (e) {
@@ -90,7 +91,7 @@ export function exportPipeline(target: string, name: string): Promise<ExportedPi
 let evaluatorReady: Promise<void> = Promise.resolve();
 
 /** Evaluate a rule against events (JSON array, object or NDJSON) with rsigma. */
-export async function evaluateRule(rule: string, events: string, pipelineYamls: string[] = []): Promise<RsigmaEvalResult | null> {
+export async function evaluateRule(rule: string, events: string, pipelineYamls: string[] = [], filterYamls: string[] = []): Promise<RsigmaEvalResult | null> {
   if (typeof Worker === "undefined") return null;
   if (!evaluator) {
     const created = new RsigmaEvaluator();
@@ -99,7 +100,7 @@ export async function evaluateRule(rule: string, events: string, pipelineYamls: 
     evaluatorReady = new Promise<void>((resolve) => created.addReadinessListener(() => resolve()));
   }
   await evaluatorReady;
-  return evaluator.evaluate(rule, events, pipelineYamls.map((p) => resolveRuleAttributes(p, rule)));
+  return evaluator.evaluate(rule, events, pipelineYamls.map((p) => resolveRuleAttributes(p, rule)), filterYamls);
 }
 
 type Item = { rule_conditions?: { type?: string; attribute?: string; value?: unknown; op?: string }[]; rule_cond_op?: string; rule_cond_expr?: string; rule_cond_not?: boolean };

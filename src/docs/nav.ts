@@ -30,8 +30,9 @@ export interface NavGroup {
 export const NAV: NavGroup[] = [
   { title: "Start here", icon: "start", pages: ["", "first-rule", "testing"] },
   { title: "Digging deeper", icon: "hunt", accent: "#e11d48", pages: ["deeper/encoded"] },
-  { title: "Sources", icon: "cloud", accent: "#f59e0b", pages: ["sources/aws"] },
-  { title: "Pipelines", icon: "pipeline", accent: "#8b5cf6", pages: ["pipelines", "pipelines/scope"] },
+  { title: "Sources", icon: "onboard", accent: "#14b8a6", pages: ["sources", "sources/aws"] },
+  { title: "Beyond the SIEM", icon: "edge", accent: "#f38020", pages: ["edge/cloudflare"] },
+  { title: "Pipelines", icon: "pipeline", accent: "#8b5cf6", pages: ["pipelines", "pipelines/filters", "pipelines/scope"] },
   { title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/windows", "splunk/late-events"], brand: true, accent: "#65a637" },
   { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/agent"], brand: true, accent: "#00a9a0" },
   { title: "Grafana Loki", icon: "loki", pages: ["loki"], brand: true, accent: "#f46800" },

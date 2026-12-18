@@ -126,7 +126,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
               <span
                 v-for="b in page.frontmatter.badges ?? []"
                 :key="b"
-                class="rounded-md border bg-card px-1.5 py-px font-mono text-[11px] text-muted-foreground"
+                class="font-mono text-[11px] text-muted-foreground before:mr-2 before:text-border before:content-['/']"
                 >{{ b }}</span
               >
             </div>

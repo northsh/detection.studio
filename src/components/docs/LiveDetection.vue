@@ -8,7 +8,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from "vue";
 import { useDebounceFn } from "@vueuse/core";
-import { ArrowUpRight, BookOpen, Check, CircleAlert, FlaskConical, LoaderCircle, Plus, RotateCcw, Workflow, X } from "lucide-vue-next";
+import { ArrowUpRight, BookOpen, Check, CircleAlert, FlaskConical, ListFilter, LoaderCircle, Minus, Plus, RotateCcw, Workflow } from "lucide-vue-next";
 import type { PrismEditor as Editor } from "prism-code-editor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SigmaLogo from "@/images/sigma.svg?component";
@@ -27,13 +27,15 @@ const props = withDefaults(
     events?: string;
     /** base64 JSON: [{ yaml, target?, focus? }] */
     pipelines?: string;
+    /** base64 JSON: [{ yaml, focus? }], Sigma filters applied to the rule */
+    filters?: string;
     /** Comma-separated target specs: "splunk,kusto@microsoft_xdr" */
     targets?: string;
     title?: string;
     /** Rule lines to highlight: "3,5-7" */
     focus?: string;
   }>(),
-  { events: "", pipelines: "", targets: "splunk,esql,kusto@microsoft_xdr", title: "", focus: "" },
+  { events: "", pipelines: "", filters: "", targets: "splunk,esql,kusto@microsoft_xdr", title: "", focus: "" },
 );
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -54,6 +56,14 @@ const pagePipelines: PagePipeline[] = (props.pipelines ? (JSON.parse(fromB64(pro
   return { original, target: p.target, focus: linesAt(original, parseRanges(p.focus ?? "")) };
 });
 const pageTexts = ref(pagePipelines.map((p) => p.original));
+
+/** The page's Sigma filters: exclusions kept outside the rule */
+const pageFilters = (props.filters ? (JSON.parse(fromB64(props.filters)) as { yaml: string; focus?: string }[]) : []).map((f) => {
+  const original = f.yaml.replace(/\n$/, "");
+  return { original, focus: linesAt(original, parseRanges(f.focus ?? "")) };
+});
+const filterTexts = ref(pageFilters.map((f) => f.original));
+const activeFilters = () => filterTexts.value.filter((t) => t.trim());
 
 const specs = computed(() => props.targets.split(",").map((s) => s.trim()).filter(Boolean));
 const active = ref(specs.value[0] ?? "splunk");
@@ -106,15 +116,21 @@ const STARTER = `# This target uses no pipeline, so field names reach the query 
 const scratch = ref(STARTER);
 const hasYaml = (text: string) => text.split("\n").some((line) => line.trim() && !line.trim().startsWith("#"));
 
-type Tab = { id: string; label: string; kind: "rule" | "page" | "builtin" | "scratch"; name?: string; index?: number };
+type Tab = { id: string; label: string; title?: string; kind: "rule" | "filter" | "page" | "builtin" | "scratch"; name?: string; index?: number };
 const tabs = computed<Tab[]>(() => {
   const list: Tab[] = [{ id: "rule", label: "rule.yml", kind: "rule" }];
+  pageFilters.forEach((f, index) => {
+    const title = /^title:\s*(.+)$/m.exec(f.original)?.[1]?.trim();
+    // Filter titles are sentences; keep the tab short and show the title on hover
+    const label = pageFilters.length > 1 ? `filter-${index + 1}.yml` : "filter.yml";
+    list.push({ id: `filter:${index}`, label, title, kind: "filter", index });
+  });
   for (const index of activePage.value) {
     const name = /^name:\s*(.+)$/m.exec(pagePipelines[index].original)?.[1]?.trim();
     list.push({ id: `page:${index}`, label: name ? `${slug(name)}.yml` : "pipeline.yml", kind: "page", index });
   }
   for (const name of activeTarget.value.pipelines) list.push({ id: `builtin:${name}`, label: name, kind: "builtin", name });
-  if (list.length === 1) list.push({ id: "scratch", label: "pipeline.yml", kind: "scratch" });
+  if (!list.some((t) => t.kind === "page" || t.kind === "builtin")) list.push({ id: "scratch", label: "pipeline.yml", kind: "scratch" });
   return list;
 });
 const tab = ref("rule");
@@ -141,6 +157,8 @@ const fileText = computed({
     switch (current.value.kind) {
       case "page":
         return pageTexts.value[current.value.index!];
+      case "filter":
+        return filterTexts.value[current.value.index!];
       case "scratch":
         return scratch.value;
       case "builtin":
@@ -153,6 +171,9 @@ const fileText = computed({
     switch (current.value.kind) {
       case "page":
         pageTexts.value[current.value.index!] = value;
+        break;
+      case "filter":
+        filterTexts.value[current.value.index!] = value;
         break;
       case "scratch":
         scratch.value = value;
@@ -170,6 +191,7 @@ const edited = computed(
   () =>
     rule.value !== original ||
     pageTexts.value.some((t, i) => t !== pagePipelines[i].original) ||
+    filterTexts.value.some((t, i) => t !== pageFilters[i].original) ||
     scratch.value !== STARTER ||
     Object.values(builtIns).some((b) => b.yaml !== b.original),
 );
@@ -201,7 +223,7 @@ async function convertActive() {
   const { named, yamls } = conversionInputs();
   const mine = ++run;
   converting.value = true;
-  const result = await convertRule(rule.value, activeTarget.value.target, named, yamls);
+  const result = await convertRule(rule.value, activeTarget.value.target, named, yamls, activeFilters());
   if (mine !== run) return;
   output.value = result;
   converting.value = false;
@@ -251,7 +273,7 @@ async function evaluate() {
   // because the sample events use the rule's own field names.
   // Only pipelines for every target: one SIEM's query syntax means nothing to rsigma.
   const shared = pagePipelines.flatMap((p, i) => (p.target ? [] : [pageTexts.value[i]])).filter((t) => t.trim());
-  evaluation.value = await evaluateRule(rule.value, cleanEvents.value, shared);
+  evaluation.value = await evaluateRule(rule.value, cleanEvents.value, shared, activeFilters());
 }
 
 const matchByIndex = computed(() => new Map((evaluation.value?.matches ?? []).map((m) => [m.index, m])));
@@ -260,10 +282,24 @@ const evalError = computed(() => evaluation.value?.error ?? "");
 const graded = computed(() => tests.value.some((t) => t.expect !== undefined));
 const passing = computed(() => tests.value.filter((t, i) => t.expect !== undefined && t.expect === matchByIndex.value.has(i)).length);
 const gradedCount = computed(() => tests.value.filter((t) => t.expect !== undefined).length);
+const solved = computed(() => graded.value && passing.value === gradedCount.value);
+
+/** An event's icon: green when it does what the page expects, red when it does not */
+function rowTone(i: number, expect?: boolean) {
+  const matched = matchByIndex.value.has(i);
+  if (expect === undefined || !evaluation.value) return matched ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground";
+  if (expect !== matched) return "bg-rose-500/15 text-rose-600 dark:text-rose-400";
+  return matched ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-muted text-emerald-600/70 dark:text-emerald-400/70";
+}
+function rowTitle(i: number, expect?: boolean) {
+  const matched = matchByIndex.value.has(i) ? "Matches" : "Does not match";
+  if (expect === undefined) return matched;
+  return `${matched}. Expected to ${expect ? "match" : "be ignored"}.`;
+}
 
 /** One line per event: its most telling fields first. */
 function summary(event: Record<string, unknown>) {
-  const preferred = ["CommandLine", "ScriptBlockText", "eventName", "TargetObject", "QueryName", "cs-uri-query", "ClientRequestPath", "message"];
+  const preferred = ["CommandLine", "ScriptBlockText", "eventName", "eventType", "TargetObject", "QueryName", "cs-uri-query", "ClientRequestPath", "message"];
   const key = preferred.find((k) => k in event);
   const text = key ? String(event[key]) : JSON.stringify(event);
   return text.length > 140 ? text.slice(0, 140) + "…" : text;
@@ -277,6 +313,8 @@ const focusFor = computed(() => {
       return ruleFocus;
     case "page":
       return pagePipelines[current.value.index!].focus;
+    case "filter":
+      return pageFilters[current.value.index!].focus;
     case "builtin":
       // The mappings for the fields this rule uses
       return linesNamingFields(currentBuiltIn.value?.yaml ?? "", ruleFields(rule.value));
@@ -309,7 +347,7 @@ const learn = computed(() => {
   if (/\|\w+/.test(text.split(/^detection:/m)[1] ?? "")) add("Modifiers", "basics/modifiers.html");
   if (/^\s*condition:.*\b(not|of|or|and)\b/m.test(text)) add("Conditions", "basics/conditions.html");
   if (/^correlation:/m.test(text)) add("Correlations", "meta/correlations.html");
-  if (/^filter:/m.test(text) || /filter_/.test(text)) add("Filters", "meta/filters.html");
+  if (/^filter:/m.test(text) || /filter_/.test(text) || pageFilters.length) add("Filters", "meta/filters.html");
   if (tabs.value.length > 1) add("Pipelines", "digging-deeper/pipelines.html");
   add("Log sources", "basics/log-sources.html");
   return links.slice(0, 4);
@@ -348,6 +386,14 @@ watch(
   },
   { deep: true },
 );
+watch(
+  filterTexts,
+  () => {
+    reconvert();
+    retest();
+  },
+  { deep: true },
+);
 watch(scratch, reconvert);
 watch(() => Object.values(builtIns).map((b) => b.yaml).join("\0"), reconvert);
 watch(active, () => {
@@ -364,6 +410,7 @@ watch(visible, (v) => {
 function reset() {
   rule.value = original;
   pageTexts.value = pagePipelines.map((p) => p.original);
+  filterTexts.value = pageFilters.map((f) => f.original);
   scratch.value = STARTER;
   for (const b of Object.values(builtIns)) b.yaml = b.original;
 }
@@ -374,6 +421,7 @@ function openInStudio() {
   const { named, yamls } = conversionInputs();
   const files = [{ id, name: slug(ruleTitle.value) || "rule", content: rule.value + "\n", type: "sigma" }];
   yamls.forEach((content, i) => files.push({ id: crypto.randomUUID(), name: i ? `docs_pipeline_${i + 1}` : "docs_pipeline", content, type: "pipeline" }));
+  activeFilters().forEach((content, i) => files.push({ id: crypto.randomUUID(), name: i ? `docs_filter_${i + 1}` : "docs_filter", content, type: "filter" }));
   const payload = encodeSharePayload({
     workspace: {
       id: crypto.randomUUID(),
@@ -436,10 +484,12 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             class="inline-flex shrink-0 items-center gap-1.5 rounded-t-md border-b-2 px-2 py-1 font-mono text-[11px] transition-colors"
             :class="tab === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'"
             :data-test-id="`live-tab-${t.kind}`"
+            :title="t.title"
             @click="tab = t.id"
           >
             <SigmaLogo v-if="t.kind === 'rule'" class="size-3" />
             <Plus v-else-if="t.kind === 'scratch'" class="size-3" />
+            <ListFilter v-else-if="t.kind === 'filter'" class="size-3 text-rose-500" />
             <Workflow v-else class="size-3" :class="t.kind === 'builtin' ? 'text-violet-500' : 'text-amber-500'" />
             {{ t.label }}
           </button>
@@ -455,7 +505,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             </span>
           </template>
         </div>
-        <div class="live-editor live-file flex-1" :class="{ 'is-pipeline': current.kind !== 'rule' }" :style="{ '--live-h': editorHeight }">
+        <div class="live-editor live-file" :class="{ 'is-pipeline': current.kind !== 'rule' }" :style="{ '--live-h': editorHeight }">
           <div v-if="current.kind === 'builtin' && (!currentBuiltIn || currentBuiltIn.loading)" class="flex h-full min-h-24 items-center justify-center gap-2 text-xs text-muted-foreground">
             <LoaderCircle class="size-3.5 animate-spin" /> Exporting {{ current.label }}
           </div>
@@ -523,22 +573,37 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
       <div class="flex items-center gap-2 px-3 pt-2 pb-1">
         <FlaskConical class="size-3.5 text-emerald-600 dark:text-emerald-400" />
         <span class="text-xs font-medium">Test events</span>
-        <span
-          v-if="evaluation && !evalError"
-          class="rounded-full px-1.5 py-px text-[11px] font-medium tabular-nums"
-          :class="matchCount ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-muted text-muted-foreground'"
-          data-test-id="live-match-count"
-        >
-          {{ matchCount }} of {{ tests.length }} match
-        </span>
-        <span
-          v-if="evaluation && !evalError && graded"
-          class="rounded-full px-1.5 py-px text-[11px] font-medium tabular-nums"
-          :class="passing === gradedCount ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'"
-          data-test-id="live-pass-count"
-        >
-          {{ passing }} of {{ gradedCount }} as expected
-        </span>
+        <!-- Completion: how many events behave as the page expects; the raw match count on hover -->
+        <div v-if="evaluation && !evalError" class="group/progress relative ml-auto flex items-center gap-2" :title="`${matchCount} of ${tests.length} events match`">
+          <span
+            class="pointer-events-none text-[11px] text-muted-foreground tabular-nums opacity-0 transition-opacity group-hover/progress:opacity-100"
+            data-test-id="live-match-count"
+            >{{ matchCount }} of {{ tests.length }} match</span
+          >
+          <template v-if="graded">
+            <div
+              class="h-1.5 w-20 overflow-hidden rounded-full bg-muted sm:w-28"
+              role="progressbar"
+              :aria-valuenow="passing"
+              :aria-valuemax="gradedCount"
+              aria-label="Events that behave as expected"
+            >
+              <div
+                class="h-full rounded-full transition-[width] duration-500"
+                :class="solved ? 'bg-emerald-500' : 'bg-amber-500'"
+                :style="{ width: `${(passing / gradedCount) * 100}%` }"
+              ></div>
+            </div>
+            <span
+              class="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums"
+              :class="solved ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'"
+              data-test-id="live-pass-count"
+              :data-solved="solved"
+            >
+              <Check v-if="solved" class="size-3" />{{ passing }}/{{ gradedCount }}<span class="sr-only"> as expected</span>
+            </span>
+          </template>
+        </div>
         <span v-if="evalError" class="text-[11px] text-destructive truncate">{{ evalError }}</span>
       </div>
       <ul class="pb-1">
@@ -550,24 +615,19 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
         >
           <span
             class="flex size-4 shrink-0 items-center justify-center rounded-full"
-            :class="matchByIndex.has(i) ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-muted text-muted-foreground'"
+            :class="rowTone(i, expect)"
+            :title="rowTitle(i, expect)"
           >
             <Check v-if="matchByIndex.has(i)" class="size-3" />
-            <X v-else class="size-3" />
+            <Minus v-else class="size-3" />
           </span>
-          <span
-            v-if="expect !== undefined"
-            class="shrink-0 rounded px-1 py-px text-[10px] font-medium uppercase tracking-wide"
-            :class="!evaluation ? 'bg-muted text-muted-foreground' : expect === matchByIndex.has(i) ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-700 dark:text-rose-400'"
-            :title="expect ? 'Should match' : 'Should not match'"
-          >{{ expect ? "hit" : "miss" }}</span>
           <span v-if="note" class="shrink-0 text-muted-foreground">{{ note }}</span>
           <code class="truncate font-mono text-[12px]" :title="JSON.stringify(event, null, 2)">{{ summary(event) }}</code>
           <span v-if="matchByIndex.get(i)" class="ml-auto hidden sm:flex gap-1">
             <span
               v-for="sel in (matchByIndex.get(i)!.matched_rules[0]?.matched_selections ?? []).filter((s) => !s.startsWith('__'))"
               :key="sel"
-              class="rounded bg-primary/10 px-1.5 py-px font-mono text-[10px] text-primary"
+              class="font-mono text-[10px] text-muted-foreground"
             >{{ sel }}</span>
           </span>
         </li>

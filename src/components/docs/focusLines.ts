@@ -18,16 +18,26 @@ export function parseRanges(spec: string): number[] {
     });
 }
 
-/** The trimmed text of the given 1-based lines. */
+/**
+ * The given 1-based lines, as "text" plus which repeat of that text each one
+ * is ("CommandLine: x\u00001" is the second line reading "CommandLine: x"),
+ * so a highlight lands on the intended copy of a repeated line.
+ */
 export function linesAt(text: string, numbers: number[]): string[] {
-  const lines = text.split("\n");
-  return numbers.flatMap((n) => (lines[n - 1]?.trim() ? [lines[n - 1].trim()] : []));
+  const lines = text.split("\n").map((l) => l.trim());
+  return numbers.flatMap((n) => {
+    const line = lines[n - 1];
+    if (!line) return [];
+    const repeat = lines.slice(0, n - 1).filter((l) => l === line).length;
+    return [`${line}\u0000${repeat}`];
+  });
 }
 
 /** Lines of a pipeline that name one of the rule's fields (as a mapping key or value). */
 export function linesNamingFields(pipeline: string, fields: string[]): string[] {
   if (!fields.length) return [];
-  const pattern = new RegExp(`^\\s*-?\\s*['"]?(${fields.map(escape).join("|")})['"]?\\s*:`);
+  // Some pipelines map lower-cased names (Loki's Okta pipeline maps "eventtype")
+  const pattern = new RegExp(`^\\s*-?\\s*['"]?(${fields.map(escape).join("|")})['"]?\\s*:`, "i");
   return pipeline
     .split("\n")
     .filter((line) => pattern.test(line))
@@ -37,11 +47,13 @@ export function linesNamingFields(pipeline: string, fields: string[]): string[] 
 /** Field names used in a rule's detection (the part before any |modifier). */
 export function ruleFields(rule: string): string[] {
   const detection = rule.split(/^detection:\s*$/m)[1]?.split(/^\S/m)[0] ?? "";
-  const fields = new Set<string>();
-  for (const match of detection.matchAll(/^\s+-?\s*([A-Za-z][\w.-]*)(?:\|[\w|]+)?\s*:/gm)) {
-    if (!/^(condition|timeframe)$/.test(match[1])) fields.add(match[1]);
-  }
-  return [...fields];
+  const keys = [...detection.matchAll(/^([ \t]+)(-[ \t]*)?([A-Za-z_][\w.-]*)(?:\|[\w|]+)?\s*:/gm)].map((m) => ({
+    indent: m[1].length + (m[2]?.length ?? 0),
+    name: m[3],
+  }));
+  // The shallowest keys are selection names and the condition, not fields
+  const top = Math.min(...keys.map((k) => k.indent));
+  return [...new Set(keys.filter((k) => k.indent > top).map((k) => k.name))];
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -51,14 +63,18 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * line, so the caller can scroll it into view.
  */
 export function applyFocus(editor: PrismEditor, focus: string[]): HTMLElement | null {
+  // Entries with a repeat index pick one copy; plain text picks every copy
   const wanted = new Set(focus);
-  const values = editor.value.split("\n");
+  const seen = new Map<string, number>();
   let first: HTMLElement | null = null;
-  values.forEach((text, i) => {
+  editor.value.split("\n").forEach((raw, i) => {
+    const text = raw.trim();
+    const repeat = seen.get(text) ?? 0;
+    seen.set(text, repeat + 1);
     // editor.lines[0] is the overlay; code lines start at 1
     const line = editor.lines?.[i + 1] as HTMLElement | undefined;
     if (!line) return;
-    const on = wanted.size > 0 && wanted.has(text.trim());
+    const on = text !== "" && (wanted.has(text) || wanted.has(`${text}\u0000${repeat}`));
     line.classList.toggle("focus-line", on);
     if (on && !first) first = line;
   });

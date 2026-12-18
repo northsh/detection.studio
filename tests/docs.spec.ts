@@ -41,6 +41,27 @@ test.describe("Docs", () => {
 
         await expect(live.locator("[data-test-id=live-output]")).toContainText("explorer.exe");
         await expect(live.locator("[data-test-id=live-match-count]")).toContainText("2 of 3");
+        // The explorer event is marked as one to ignore, so completion drops
+        await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("2/3");
+    });
+
+    test("adding a rule id to a filter applies its exclusion", async ({ page }) => {
+        await page.goto("/docs/pipelines/filters");
+        const live = page.locator("[data-test-id=live-detection]").nth(1);
+        await live.scrollIntoViewIfNeeded();
+        await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("1/2", { timeout: 120000 });
+
+        await live.locator("[data-test-id=live-tab-filter]").click();
+        const editor = live.locator(".prism-code-editor textarea").first();
+        const fixed = (await editor.inputValue()).replace(
+            "  selection:",
+            "    - 8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d\n  selection:",
+        );
+        await editor.focus();
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.insertText(fixed);
+        await expect(live.locator("[data-test-id=live-output]")).toContainText("NOT");
+        await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("2/2");
     });
 
     test("search finds a page by its heading", async ({ page }) => {
@@ -63,7 +84,7 @@ test.describe("Docs", () => {
         await page.goto("/docs/pipelines/scope");
         const live = page.locator("[data-test-id=live-detection]").first();
         await expect(live.locator("[data-test-id=live-output]")).toContainText('host="DC*"', { timeout: 120000 });
-        await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("3 of 3 as expected", { timeout: 60000 });
+        await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("3/3", { timeout: 60000 });
 
         await live.locator("[data-test-id=live-target]").click();
         await page.getByRole("option", { name: /microsoft_xdr/ }).click();

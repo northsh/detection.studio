@@ -28,13 +28,15 @@ level: medium
 ```
 ```json events
 [
-  {"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA"},
-  {"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Program Files\\SCCM\\CcmExec.exe", "CommandLine": "powershell -NonInteractive -enc JABzAD0AJwBpAG4AdgBlAG4AdABvAHIAeQAnAA=="},
-  {"Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "pwsh -File build.ps1"}
+  {"_expect": true, "_note": "attack", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA"},
+  {"_expect": false, "_note": "config manager", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Program Files\\SCCM\\CcmExec.exe", "CommandLine": "powershell -NonInteractive -enc JABzAD0AJwBpAG4AdgBlAG4AdABvAHIAeQAnAA=="},
+  {"_expect": false, "_note": "script file", "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "pwsh -File build.ps1"}
 ]
 ```
 
-The first event is the attack: PowerShell started from `cmd.exe` with a hidden window and an encoded script. The third runs a script file with `pwsh` and no encoded command, and the rule ignores it as it should. The second event is the problem. It comes from a configuration manager (`CcmExec.exe`), which runs encoded commands every hour as part of its normal work, and the rule matches it just as it matches the attack. Without a filter, the rule would alert on every one of those runs.
+The first event is the attack: PowerShell started from `cmd.exe` with a hidden window and an encoded script. The third runs a script file with `pwsh` and no encoded command, and the rule ignores it as it should. The second event is the problem. It comes from a configuration manager (`CcmExec.exe`), which runs encoded commands every hour as part of its normal work, and the rule matches it just as it matches the attack. It is marked as an event the rule must ignore, so it shows in red and the bar stops short of complete. Without a fix, the rule would alert on every one of those runs.
+
+Before reading on, try to make the bar complete. The attack and the configuration manager both run PowerShell with `-enc`, so the command line cannot tell them apart. Look at the other fields in the second event for something the attacker's event does not share.
 
 ## Tune with filters
 
@@ -61,34 +63,73 @@ level: medium
 ```
 ```json events
 [
-  {"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA"},
-  {"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Program Files\\SCCM\\CcmExec.exe", "CommandLine": "powershell -NonInteractive -enc JABzAD0AJwBpAG4AdgBlAG4AdABvAHIAeQAnAA=="}
+  {"_expect": true, "_note": "attack", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA"},
+  {"_expect": false, "_note": "config manager", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Program Files\\SCCM\\CcmExec.exe", "CommandLine": "powershell -NonInteractive -enc JABzAD0AJwBpAG4AdgBlAG4AdABvAHIAeQAnAA=="}
 ]
 ```
 
-The `filter_sccm` selection matches the configuration manager by its full parent path. The attack still matches, and the configuration manager event no longer does.
+The `filter_sccm` selection matches the configuration manager by its full parent path. The attack still matches, the configuration manager event no longer does, and all three events now behave as expected.
 
 > [!WARNING] Filter on full paths
 > An exclusion that only checks the end of a path is easy to slip past. `ParentImage|endswith: '\CcmExec.exe'` also passes `C:\Users\Public\CcmExec.exe`, so any program with that name in any folder would be excluded too. Pin the full path, or add a signer field if your log has one.
 
 ## Shared exclusions: Sigma filters
 
-An exclusion inside the rule works well when it belongs to that rule. It works less well when the same exclusion applies to many rules, because every copy has to be kept in step by hand, and it gets in the way when the rules come from a shared repository that you would rather not edit. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) moves the exclusion into its own file. The filter names the rules it applies to, by `id` or `name`, and the rules themselves are not changed.
+An exclusion inside the rule works well when it belongs to that rule. It works less well when the same tool trips many rules, which configuration managers always do. Every copy of the exclusion has to be kept in step by hand, and when the rules come from a shared repository such as SigmaHQ, editing them means carrying a patch through every update.
 
-```yaml [exclusions.yml]
-title: Config manager is allowed to encode
+A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) moves the exclusion into its own file. The filter lists the rules it applies to by `id`, declares the log source it covers, and holds a detection block whose condition is added to each listed rule at conversion time. The rules themselves are not changed, so you can pull a new SigmaHQ release and your exclusions still apply.
+
+The example below is the original rule with no `filter_sccm` and an `id`, plus a filter file that excludes the configuration manager. The filter also lists a second rule, which is how one exclusion reaches every rule the tool trips. This time the test events include a second deployment tool, PDQ Deploy, which also runs encoded PowerShell and which the filter does not yet cover.
+
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2"
+title: Encoded PowerShell
+id: 9f6a1d2e-5b7c-4c1a-8e3d-2a6b4c8d0e11
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains|windash:
+      - ' -enc '
+      - ' -encodedcommand '
+  condition: selection
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "attack", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "powershell -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQA"},
+  {"_expect": false, "_note": "config manager", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Program Files\\SCCM\\CcmExec.exe", "CommandLine": "powershell -NonInteractive -enc JABzAD0AJwBpAG4AdgBlAG4AdABvAHIAeQAnAA=="},
+  {"_expect": false, "_note": "PDQ Deploy", "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Windows\\AdminArsenal\\PDQDeployRunner\\service-1\\PDQDeployRunner-1.exe", "CommandLine": "powershell -NoProfile -enc RwBlAHQALQBIAG8AdABGAGkAeAA="}
+]
+```
+```yaml filter focus="6-10"
+title: Software deployment tools may encode
 logsource:
   product: windows
   category: process_creation
 filter:
   rules:
-    - encoded-powershell
+    - 9f6a1d2e-5b7c-4c1a-8e3d-2a6b4c8d0e11 # Encoded PowerShell
+    - 2c8e4f61-7a3b-4d9e-b1c5-6f0a8d2e4b77 # PowerShell download cradle
   selection:
     ParentImage: 'C:\Program Files\SCCM\CcmExec.exe'
   condition: not selection
 ```
 
-This file applies the configuration manager exclusion to `encoded-powershell`, which is the `name` given to the rule in the previous example.
+The configuration manager is excluded and the attack still matches, but PDQ Deploy shows in red. Open the filter tab and add the PDQ runner to the `ParentImage` selection as a list. Every rule in the `rules:` list picks up the change, and none of the rule files need to be touched.
+
+```diff [filters/deployment-tools.yml]
+   selection:
+-    ParentImage: 'C:\Program Files\SCCM\CcmExec.exe'
++    ParentImage:
++      - 'C:\Program Files\SCCM\CcmExec.exe'
++      - 'C:\Windows\AdminArsenal\PDQDeployRunner\service-1\PDQDeployRunner-1.exe'
+```
+
+Keep filters in their own folder next to the rules, and pass both to the converter with `sigma convert -t splunk --filter filters/ rules/`. A reviewer then sees environment-specific exclusions in one place, and a rule pulled from SigmaHQ stays byte-for-byte identical to upstream. The [filters page](/docs/pipelines/filters) covers how filters match rules and when to use one instead of a pipeline.
 
 ## Why rules never fire
 

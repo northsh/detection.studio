@@ -4,8 +4,9 @@
  * - ```sigma live targets="splunk,esql" focus="5-7"   an editable rule, converted live in
  *   the page (LiveDetection). Fences straight after it add the events it is
  *   tested against (```json events) and pipelines (```yaml pipeline, or
- *   ```yaml pipeline target="kusto" for one target only). `focus` (on the rule
- *   or a pipeline fence) lists the lines to highlight: "3,5-7".
+ *   ```yaml pipeline target="kusto" for one target only) and Sigma filters
+ *   (```yaml filter). `focus` (on the rule, a pipeline or a filter fence) lists
+ *   the lines to highlight: "3,5-7".
  * - Consecutive fences titled with [Name] become one tabbed CodeGroup.
  * - > [!NOTE] / [!TIP] / [!WARNING] / [!DANGER] blockquotes become callouts;
  *   text on the marker line, with more lines below, is the callout's title.
@@ -103,10 +104,12 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter) {
         // (for every target, or for one with target="kusto")
         let events = "";
         const pipelines: { yaml: string; target?: string; focus?: string }[] = [];
+        const filters: { yaml: string; focus?: string }[] = [];
         for (let next = tokens[i + 1]; next?.type === "fence"; next = tokens[i + 1]) {
           const { flags, attrs } = parseInfo(next.info);
           if (flags.has("events")) events = next.content;
           else if (flags.has("pipeline")) pipelines.push({ yaml: next.content, target: attrs.target, focus: attrs.focus });
+          else if (flags.has("filter")) filters.push({ yaml: next.content, focus: attrs.focus });
           else break;
           i++;
         }
@@ -114,6 +117,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter) {
           `rule="${b64(token.content)}"`,
           events && `events="${b64(events)}"`,
           pipelines.length && `pipelines="${b64(JSON.stringify(pipelines))}"`,
+          filters.length && `filters="${b64(JSON.stringify(filters))}"`,
           info.attrs.targets && `targets="${attr(info.attrs.targets)}"`,
           info.attrs.title && `title="${attr(info.attrs.title)}"`,
           info.attrs.focus && `focus="${attr(info.attrs.focus)}"`,
