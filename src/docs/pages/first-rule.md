@@ -11,6 +11,9 @@ Sigma is a YAML format for detection rules, and a converter turns each rule into
 > 2. Keep events the rule must match, and events it must ignore, next to it.
 > 3. Put exceptions for your own tools and accounts in a filter file, and convert with `sigma convert -t splunk --filter filters/ rules/`.
 
+> [!TIP] Follow along in the Studio
+> Open the [Studio](/) next to this page and paste each rule in as you go. The commands below use [sigma-cli](https://github.com/SigmaHQ/sigma-cli). Run it without installing anything through `uvx --from sigma-cli --with pysigma-backend-splunk sigma`, or install it with `pipx install sigma-cli` and then `sigma plugin install splunk`.
+
 <Cards>
 <Card title="Sigma documentation" icon="book" href="https://sigmahq.io/docs/basics/rules.html">Every key, modifier and condition, and the specification behind them.</Card>
 </Cards>

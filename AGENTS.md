@@ -95,7 +95,6 @@ Keep this list current. Remove items only when they are shipped.
 0. **Voice-memo review follow-ups (2026-12-18).** Shipped: coverage diagram, technique index with ATT&CK IDs, stacked and tutorial live blocks, events bar icons, the unfinished notice, callout colours, diff YAML, the ES|QL pipe, vendor language labels, and the AWS-based Getting started page. Still open: the CardinalOps "12% of rules never fire" figure (search summaries only, not published), and checking the new pages on mobile.
 0a. **Voice memos 3 to 5 (2026-12-18), still open.** Shipped: pipelines, filters, log sources and Pyramid of Pain rewrites; Scoring rules merged into the Pyramid; baselines rework; Flow without monospace, with icons; mobile Studio arrow; unfinished ping; acronym test; Vale bans semicolons and two-word sentences.
    - System diagrams (a host box holding the event log and agent, separate boxes for S3 and Elasticsearch) where pages use logical 1-2-3 chains.
-   - A big "follow along in the Studio" callout and the install line (`uvx --from sigma-cli sigma`, or `pipx install sigma-cli`) on the Prologue and Getting started.
    - Cards out to the Sigma docs where pages explain Sigma itself. More casual, natural English site-wide.
    - `LiveDetection` option to open on a given tab (the filters page wants the filter tab first).
    - Sources page facts from memory: RFC 3164 time zones, the S3 CLI lifecycle JSON and `GLACIER_IR`, rsyslog `StreamDriverAuthMode` values.

@@ -8,6 +8,9 @@ description: Detection engineers decide which steps of an attack to look for, th
 
 These pages work top-down. [Methodology](/docs/method) picks the steps worth detecting, and the rest show how to write each rule once and run it everywhere. Every example is a [Sigma](https://sigmahq.io/docs/basics/rules.html) rule converted live into the languages your SIEMs speak: Splunk SPL, Elastic ES|QL, Kusto KQL for Microsoft Sentinel and Defender, Grafana LogQL and SQL.
 
+> [!TIP] Follow along in the Studio
+> Every rule on these pages is editable, and the [Studio](/) converts the same way with your own rules, pipelines and filters. To run the converter on your machine instead, `uvx --from sigma-cli --with pysigma-backend-splunk sigma convert -t splunk -p splunk_windows rule.yml` needs nothing installed beyond [uv](https://docs.astral.sh/uv/). With pipx, run `pipx install sigma-cli`, then `sigma plugin install splunk`.
+
 ```sigma live stacked tutorial targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite" focus="6-12"
 title: Whoami spawned by a web server
 logsource:
