@@ -26,6 +26,8 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - It ignores `scope` and `rule_attribute`; the docs work around this with a `resolveRuleAttributes` shim.
 - **SIEM picker:** `src/components/SIEMSelector.vue`. It groups Splunk, Elasticsearch and Grafana; every other vendor goes in the "other" list.
 - **Studio sidebar docs:** `src/components/SidebarDocs.vue` plus `src/lib/relevantDocs.ts`. It suggests pages from the selected target, the rule's content, and the pipelines and filters in the workspace. Only pages listed in `src/docs/nav.ts` are suggested.
+- **Base path:** production is served from `/`. Pull request previews on GitHub Pages build with `VITE_BASE=/<repo>/pr-<n>/`. Write public asset URLs and fetches as `${import.meta.env.BASE_URL}...`, never as a hard-coded `/...`. Markdown links and `<img src="/...">` in templates get the base at build time.
+- **PR previews:** the `preview` job in `.github/workflows/deploy.yml` pushes each same-repo PR's build to `pr-<n>/` on the `gh-pages` branch and comments the link. `preview-cleanup` deletes it when the PR closes. GitHub Pages must be set to deploy from the `gh-pages` branch (repository Settings, Pages).
 - **Theme:** an inline script in `index.html` sets `dark`/`light` before first paint, from the `settings` key in localStorage. Keep it in step with `SettingsStore`.
 
 ## Checks
@@ -97,21 +99,13 @@ Keep this list current. Remove items only when they are shipped.
    - Splunk is 210, 333 and 438 characters across the three steps; ES|QL is 385, 580 and 765.
    - It is committed as WIP on the session branch only, and its browser check is still pending.
    - Fold it into the shorter style, verify it, then ship it with its home card (also WIP).
-4. **Ten new "Digging deeper" technique pages** (the blue team's HackTricks), one subagent each. The user wants niche, generalizable techniques that are high confidence and high on the Pyramid of Pain, aimed especially at autonomous or AI attackers. Researched shortlist (sources are leads; verify each before citing):
-   1. Honey credentials and canaries: a honey SPN (any 4769 for it is malicious), decoy cloud keys, canary files. Agents enumerate exhaustively. Sources: adsecurity.org/?p=3513, Tracebit canary posts.
-   2. Agent output banners and task IDs: `echo '===SQL_CTX==='` separators and numbered task identifiers. Source: Elastic Security Labs, "36 hours, no isolation".
-   3. Machine-speed sessions: bursts of 2 to 25 seconds, sub-second command tempo, as an `event_count` correlation. Sources: Elastic "Inside the loop", Sysdig "AI agent at the wheel".
-   4. Chaining weak signals: score combinations of shaping tells (quoted heredocs, `| head -N`, `-P pager=off`, `2>/dev/null`) with `value_count` over rules per host. Covers the user's correlation request. Source: llm-hacking.com post on the Sysdig case.
-   5. Hallucination tells: logons to accounts that do not exist (0xC0000064), queries for tables that do not exist, assumed app schemas. Our own synthesis; say so on the page.
-   6. Instance metadata credential paths: requests to 169.254.169.254 `/iam/security-credentials/` from unexpected processes (T1552.005).
-   7. Secrets sweeps: one process reading many credential files (`.aws/credentials`, `.env`, `.git-credentials`, kube config), as distinct-file counts.
-   8. Suspicious lineage: agent harnesses, notebooks and web servers spawning shells and recon. Sources: Elastic Hugging Face breach mapping, Elastic prompt-injection shell rule.
-   9. Group by identity, not address: per-request egress pools (Cloudflare Workers, 11 IPs in 22 seconds) defeat per-IP thresholds.
-   10. Baselining to a standard: first-seen and prevalence turned into a filter-file baseline, rundll32 with no arguments as an example, and exclusions attackers can abuse. Covers the user's baselining and tuning request.
-   11. Anomaly scoring in Python, without an Elastic ML licence: pull features with the `elasticsearch` Python client, fit scikit-learn (IsolationForest) outside the cluster, write scores to an index, and alert on that index with an ordinary rule. Importing models with eland for in-cluster inference reportedly needs Platinum (2022 forum posts; check the current subscription page). Good examples: per-session command tempo (item 3) and per-host process prevalence (item 10). Run the code for real before publishing it.
-   Later batch: Kerberoasting, DCSync, LSASS access masks, DNS tunnelling, log tampering.
-   Add the pages to the "Writing robust rules" nav group and verify their live blocks once, at the end.
-5. **PR previews on GitHub Pages (github.io), not BunnyCDN.** Every pull request gets a preview at `https://northsh.github.io/detection.studio/pr-<n>/`, updated on each push and removed on close. The site must build under a base path (`VITE_BASE`). The user asked for this work to go out as a PR (an exception to "no pull requests").
+4. **"Digging deeper" nav group (eleven pages) and GitHub Pages PR previews:** in review as a pull request from `claude/wizardly-archimedes-wav16r`. Remove this item once it merges. Facts on those pages that rest only on search summaries (vendor hosts were blocked), to verify from the originals:
+   - Sysdig "AI agent at the wheel" (May 2026): marimo CVE-2026-39987, eight SSH sessions, 12 calls across 11 IPs in 22 seconds, the langflow-style schema (machine-speed, lineage, identity-grouping, hallucinations, weak-signals).
+   - Elastic Security Labs "36 hours, no isolation" and the CyberStrikeAI figures (agent-banners, identity-grouping).
+   - `kibana.alert.rule.name` as the Elastic rule-name field (weak-signals); session field names for Sysmon for Linux, auditd and Elastic Defend (machine-speed).
+   - The eland Platinum requirement (anomaly-scoring); the GCP `service-accounts/default/token` path (metadata-credentials).
+   - Later batch for the same group: Kerberoasting, DCSync, LSASS access masks, DNS tunnelling, log tampering.
+5. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
 6. **Pending follow-ups:**
    - Re-check the third live block on deeper/obfuscation, which showed "-" once.
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
