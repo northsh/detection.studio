@@ -64,3 +64,9 @@ describe("relevantDocs", () => {
     },
   );
 });
+
+describe("relevantDocs for a docs example", () => {
+  it("leads with the page the workspace came from", () => {
+    expect(relevantDocs({ siem: "splunk", origin: "deeper/dcsync#allow-named-accounts" }, ALL)[0]).toBe("deeper/dcsync");
+  });
+});

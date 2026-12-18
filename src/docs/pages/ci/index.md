@@ -5,7 +5,7 @@ description: A pull request check that lints rules, proves each one fires, prove
 badges: ["github actions", "sigma-cli 4.2", "elasticsearch", "loki", "sqlite"]
 ---
 
-A rule repository needs five answers on every pull request. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, does the query your SIEM runs behave like the rule, and what exactly will be deployed? sigma-cli answers the first three on the runner with `sigma match`. The fourth needs the real query engine, so a second job starts it in a container and runs the converted queries against the same events.
+Every pull request to a rule repository should answer five questions. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, does the query your SIEM runs behave like the rule, and what will be deployed? sigma-cli answers the first three on the runner with `sigma match`. The fourth needs the real query engine, so a second job starts one in a container and runs the converted queries against the same events, and the fifth is the build output a reviewer reads.
 
 > [!TIP] Do this
 > Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
@@ -38,7 +38,7 @@ scripts/check_filters.py    from the filters page
 .github/workflows/sigma.yml
 ```
 
-Name each attack file after its rule, so the check needs no mapping file. Keep benign events in one place per log source, because every rule must survive all of them, including rules written next year.
+Name each attack file after its rule, so the check needs no mapping file. Benign events go in one place per log source instead, because every rule must survive all of them, including rules someone writes next year.
 
 ## Workflow
 
@@ -129,11 +129,11 @@ jobs:
 | Convert | A pipeline or filter can't apply, or the backend rejects a rule | |
 | Engines | A converted query misses an attack or matches a benign event in the real engine | One job per engine |
 
-Pass the same `--filter filters/` to `sigma match` and `sigma convert`. The test then exercises the exclusions you deploy, and a filter that drops an attack fails the build.
+Notice that `sigma match` and `sigma convert` get the same `--filter filters/`. That way the test exercises the exclusions you deploy, and a filter that drops an attack fails the build.
 
 ## Attack check
 
-`sigma match` has no "must match" flag, so a short script compares the match count with the number of events.
+`sigma match` has no "must match" flag, so a short script compares the match count with the number of events in each attack file.
 
 ```bash [scripts/check-attacks.sh]
 #!/usr/bin/env bash
@@ -165,11 +165,11 @@ ok   rules/encoded-powershell.yml matched 2 of 2
 FAIL rules/whoami-web-server.yml matched 1 of 2 attack events
 ```
 
-The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so the build stays red until someone adds `'\nginx.exe'` to `ParentImage`. The attack file now records why that line exists, and the next person to trim the list finds out in CI.
+The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so the build stays red until someone adds `'\nginx.exe'` to `ParentImage`. From then on the attack file records why that line exists, and the next person who trims the list finds out in CI rather than in an incident.
 
 ## Run it in the SIEM
 
-`sigma match` evaluates the rule. Your SIEM evaluates the query the backend wrote, with its own case rules, escaping and field types. The `engines` job loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events, so everything else is the backend's own output.
+Passing `sigma match` proves the rule is right, but your SIEM never runs the rule. It runs the query the backend wrote, with its own case rules, escaping and field types, so the `engines` job loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events, so everything else is the backend's own output.
 
 Before reading on, try to predict which engines catch this event. Windows records the image path as `C:\WINDOWS\...` on many hosts, and attackers type switches in any case.
 
@@ -177,7 +177,7 @@ Before reading on, try to predict which engines catch this event. Windows record
 {"Image": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\PowerShell.exe", "ParentImage": "C:\\WINDOWS\\system32\\cmd.exe", "CommandLine": "PowerShell.exe -NoP -W Hidden -ENC SQBFAFgA"}
 ```
 
-With pysigma-backend-elasticsearch 2.2.1 the result was:
+With pysigma-backend-elasticsearch 2.2.1 the result was a miss in one engine.
 
 ```text
 ok   rules/encoded-powershell.yml matched 3 of 3                  # sigma match
@@ -186,14 +186,14 @@ ok   loki encoded-powershell.yml: 3/3 attacks, 0 benign
 FAIL elasticsearch encoded-powershell.yml: 2/3 attacks, 0 benign
 ```
 
-Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the Loki backend adds `(?i)` to every regular expression. ES|QL's `ends_with` and `like` compare case-sensitively, and 2.2.1 emitted them on the raw field. Version 2.3.0 wraps both sides in `to_lower`, and the same event passes:
+Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the Loki backend adds `(?i)` to every regular expression. ES|QL's `ends_with` and `like` compare case-sensitively, though, and 2.2.1 emitted them on the raw field. Version 2.3.0 wraps both sides in `to_lower`, and the same event passes.
 
 ```text
 2.2.1  ends_with(Image, "\\powershell.exe")
 2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
 ```
 
-Every check before this job passed, so only the real engine found the miss. Keep that event in the attack file: it pins the backend behaviour you depend on, and a backend upgrade that regresses it fails the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
+Every check before this job passed, so only the real engine found the miss. I'd keep that event in the attack file for good, because it pins the backend behaviour you depend on, and a backend upgrade that regresses it will fail the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
 
 > [!NOTE] Splunk and KQL
 > The matrix covers engines with small public images. Splunk's image runs too, but it takes minutes to start and needs a licence acceptance, so run it on a schedule rather than on every pull request. For KQL, test in a Log Analytics workspace or with the Kusto emulator on a schedule as well.
@@ -208,7 +208,7 @@ Every check before this job passed, so only the real engine found the miss. Keep
 
 ## True positives
 
-Recorded attacks are the expensive half. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) tests run in a lab give you events per technique, and Splunk's [attack_data](https://github.com/splunk/attack_data) publishes recordings you can convert to JSON Lines. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
+All of this depends on having events to test with, and recorded attacks are the expensive half. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) tests run in a lab give you events per technique, and Splunk's [attack_data](https://github.com/splunk/attack_data) publishes recordings you can convert to JSON Lines. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
 
 > [!FIELD] SigmaHQ, 2025
 > SigmaHQ stores regression data next to its rules. The [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) carries a `regression_tests_path` pointing at an EVTX sample and the match count it must produce, and every pull request also runs against the evtx-baseline false positive set.

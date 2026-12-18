@@ -6,6 +6,7 @@ import {
   decodeSharePayload,
   encodeSharePayload,
   importedWorkspaceName,
+  MAX_SHARED_DATA,
   useWorkspaceSharingStore,
 } from "@/stores/ShareStore";
 
@@ -114,6 +115,30 @@ describe("serializeWorkspace shares settings and files, not session state", () =
       expect(s.sigmaState).toHaveProperty(key);
     },
   );
+});
+
+describe("docs links", () => {
+  const base = { id: "old", name: "S", plan: "free" };
+
+  it("restores a docs example's events and origin", () => {
+    const w = useWorkspaceSharingStore().deserializeWorkspace({
+      ...base,
+      dataState: { current_data_frame: '{"a":1}' },
+      origin: "deeper/dcsync#allow-named-accounts",
+    } as any);
+    expect(w.dataStore().current_data_frame).toBe('{"a":1}');
+    expect(w.origin).toBe("deeper/dcsync#allow-named-accounts");
+  });
+
+  it.each([
+    ["too much data", { dataState: { current_data_frame: "x".repeat(MAX_SHARED_DATA + 1) } }],
+    ["data that is not text", { dataState: { current_data_frame: { a: 1 } } }],
+    ["an origin that is a URL", { origin: "https://example.com/x" }],
+  ])("ignores %s", (_l, extra) => {
+    const w = useWorkspaceSharingStore().deserializeWorkspace({ ...base, ...extra } as any);
+    expect(w.dataStore().current_data_frame).toBeNull();
+    expect(w.origin).toBeUndefined();
+  });
 });
 
 describe("deserializeWorkspace", () => {

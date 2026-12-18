@@ -23,6 +23,8 @@ import type { Plugin } from "vite";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
+import { headingText, parseInfo, slugify } from "./syntax";
+import { extractExamples, type ExampleCatalog } from "../lib/docsExamples";
 
 const LANGS = ["yaml", "json", "splunk", "kusto", "sql", "bash", "powershell", "xml", "hcl", "text"] as const;
 
@@ -69,22 +71,6 @@ export function createDocsHighlighter(): Promise<Highlighter> {
 
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-
-/** `sigma live targets="a,b" title="x"` → { lang, flags, attrs, title } */
-export function parseInfo(info: string): { lang: string; flags: Set<string>; attrs: Record<string, string>; title?: string } {
-  const attrs: Record<string, string> = {};
-  let rest = info.replace(/(\w+)="([^"]*)"/g, (_m, k: string, v: string) => {
-    attrs[k] = v;
-    return "";
-  });
-  let title: string | undefined;
-  rest = rest.replace(/\[([^\]]+)\]/, (_m, t: string) => {
-    title = t;
-    return "";
-  });
-  const [lang = "", ...flags] = rest.trim().split(/\s+/);
-  return { lang, flags: new Set(flags.filter(Boolean)), attrs, title };
-}
 
 function html(state: { Token: typeof Token }, content: string): Token {
   const token = new state.Token("html_block", "", 0);
@@ -262,20 +248,7 @@ function renderDiff(highlighter: Highlighter, content: string, title: string, la
   return `<CodeBlock lang="Diff" title="${attr(title)}">${code.replace("<pre ", "<pre v-pre ")}</CodeBlock>\n`;
 }
 
-/** The slug markdown-it-anchor gives a heading (vite.config.ts uses the same rule) */
-export const slugify = (s: string) => s.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
-
-/** A heading's text as the page shows it: markdown and HTML removed, apostrophes curled */
-function headingText(md: string): string {
-  return md
-    .replace(/<[^>]+>/g, "")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/`([^`]*)`/g, "$1")
-    .replace(/(\*\*|__|\*|_)(\S[^*_]*?)\1/g, "$2")
-    .replace(/\\([|*_`\[\]])/g, "$1")
-    .replace(/(\w)'(\w)/g, "$1\u2019$2")
-    .trim();
-}
+export { parseInfo, slugify };
 
 /**
  * The page's h2 and h3, read from its markdown at build time so the table of
@@ -308,17 +281,42 @@ export function pageToc(source: string): { id: string; text: string; level: numb
 }
 
 const FRONTMATTER_ID = "virtual:docs-frontmatter";
+const EXAMPLES_ID = "virtual:docs-examples";
+
+/** "deeper/dcsync.md" → "deeper/dcsync"; "index.md" → "" (as routed under /docs) */
+const docsPath = (file: string) => file.replace(/\.md$/, "").replace(/(^|\/)index$/, "");
 
 /**
  * `virtual:docs-frontmatter`: every page's frontmatter keyed by its glob path
  * ("./pages/splunk/index.md"), so the nav doesn't import the pages to read titles.
+ *
+ * `virtual:docs-examples`: every page's live examples keyed by docs path
+ * ("deeper/dcsync"), for the Studio's technique picker and ?example= links
+ * (lib/docsExamples). The Studio imports it lazily, so it is its own chunk.
  */
 export function docsFrontmatterPlugin(pagesDir: string): Plugin {
   const resolved = "\0" + FRONTMATTER_ID;
+  const resolvedExamples = "\0" + EXAMPLES_ID;
   return {
     name: "docs-frontmatter",
-    resolveId: (id) => (id === FRONTMATTER_ID ? resolved : undefined),
+    resolveId: (id) => (id === FRONTMATTER_ID ? resolved : id === EXAMPLES_ID ? resolvedExamples : undefined),
     load(id) {
+      if (id === resolvedExamples) {
+        const catalog: ExampleCatalog = {};
+        const walk = (dir: string) => {
+          for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const full = join(dir, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.name.endsWith(".md")) {
+              this.addWatchFile(full);
+              const examples = extractExamples(readFileSync(full, "utf8"));
+              if (examples.length) catalog[docsPath(relative(pagesDir, full).split(sep).join("/"))] = examples;
+            }
+          }
+        };
+        walk(pagesDir);
+        return `export default ${JSON.stringify(catalog)};`;
+      }
       if (id !== resolved) return;
       const data: Record<string, unknown> = {};
       const walk = (dir: string) => {
@@ -338,8 +336,10 @@ export function docsFrontmatterPlugin(pagesDir: string): Plugin {
     },
     handleHotUpdate({ file, server }) {
       if (!file.startsWith(pagesDir) || !file.endsWith(".md")) return;
-      const mod = server.moduleGraph.getModuleById(resolved);
-      if (mod) server.moduleGraph.invalidateModule(mod);
+      for (const id of [resolved, resolvedExamples]) {
+        const mod = server.moduleGraph.getModuleById(id);
+        if (mod) server.moduleGraph.invalidateModule(mod);
+      }
     },
   };
 }

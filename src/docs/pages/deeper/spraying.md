@@ -8,7 +8,7 @@ attack: ["T1110.003"]
 
 A password spray tries one or two common passwords against many accounts, instead of many passwords against one account. Each account sees only one or two failures, which stays under any lockout threshold, and with a large enough list of accounts the attacker usually finds one person who chose `Spring2026!`. ATT&CK tracks this as [T1110.003 Password Spraying](https://attack.mitre.org/techniques/T1110/003/), next to classic guessing as [T1110.001](https://attack.mitre.org/techniques/T1110/001/).
 
-No single event in a spray is suspicious. A failed logon is the most ordinary event in a Windows log, so a rule that matches one has nothing to say. The signal is a pattern across many events: one source, many different accounts, a short time. Sigma expresses that with a [correlation rule](https://sigmahq.io/docs/meta/correlations.html), which counts the matches of a simpler base rule. This page builds the base rule first, because a correlation is only as good as the events it counts, then adds the count, an exclusion and a follow-up rule for a successful logon.
+No single event in a spray is suspicious. A failed logon is the most ordinary event in a Windows log, so a rule that matches one has nothing to say. What gives a spray away is the pattern across many events, one source failing against many different accounts in a short time. Sigma expresses that with a [correlation rule](https://sigmahq.io/docs/meta/correlations.html), which counts the matches of a simpler base rule. This page builds the base rule first, because a correlation is only as good as the events it counts, then adds the count, an exclusion and a follow-up rule for a successful logon.
 
 ## A spray in the logs
 
@@ -51,7 +51,7 @@ level: informational
 ]
 ```
 
-The rule matches all five events, so the three local failures count as attempts and inflate the per-source counts. Every console typo on every workstation shares the source `127.0.0.1`, and every service failure shares `-`. A correlation that counts distinct accounts per source sees one "source" with failures for hundreds of different users, and raises a spray alert every morning when people come back from the weekend.
+The rule matches all five events, so the three local failures count as attempts, and that does more damage than it looks. Every console typo on every workstation shares the source `127.0.0.1`, and every service failure shares `-`. A correlation that counts distinct accounts per source sees one "source" with failures for hundreds of different users, and raises a spray alert every morning when people come back from the weekend.
 
 Before reading on, try to fix the base rule so that only failures with a remote source match. Exclude the `-` placeholder, and use the `cidr` modifier for the IPv4 and IPv6 loopback ranges.
 
@@ -123,7 +123,7 @@ filter:
   condition: not selection
 ```
 
-The test events check which failures the base rule passes on to the count, and all seven behave as expected. The threshold itself is applied by the converted query, not by the test events, because counting needs a time series that a few sample events cannot provide. Read the Splunk output from the bottom up: `stats dc(TargetUserName)` counts distinct accounts, `by _time IpAddress` makes one group per source and time bucket, and `search value_count >= 10` keeps the groups over the threshold. The filter shows up as a `NOT` clause in the first line, before any counting happens.
+The test events check which failures the base rule passes on to the count, and all seven behave as expected. The threshold itself is applied by the converted query, not by the test events, because counting needs a time series that seven sample events cannot provide. Read the Splunk output from the bottom up: `stats dc(TargetUserName)` counts distinct accounts, `by _time IpAddress` makes one group per source and time bucket, and `search value_count >= 10` keeps the groups over the threshold. The filter shows up as a `NOT` clause in the first line, before any counting happens.
 
 > [!NOTE] Not every backend supports correlations
 > Splunk and [ES|QL](/docs/elastic) convert this rule, and the [Microsoft Defender](/docs/defender) KQL backend refuses it with "Backend does not support correlation rules". On a backend without correlation support, convert the base rule and do the counting in that platform's own scheduled query or analytics rule, and keep the Sigma correlation as the documented intent.
@@ -158,7 +158,7 @@ The `group-by` field decides what "one attacker" means, and each choice misses s
 > [!FIELD] Microsoft, 2020
 > Microsoft's analysis of [STRONTIUM credential harvesting](https://www.microsoft.com/en-us/security/blog/2020/09/10/strontium-detecting-new-patters-credential-harvesting/) described a spray tool that made about four attempts per hour per account for days or weeks. It rotated through a pool of about 1,100 IP addresses, mostly Tor, so nearly every attempt came from a new source. Grouping by `IpAddress` sees one failure per address and never fires.
 
-The `timespan` decides how slow an attacker can be. Many spraying tools wait between rounds so that each account's failure counter resets before the next attempt, which defeats a short window. A 30-minute window catches a fast spray, and a second rule with a window of several hours and a higher threshold catches a patient one. Longer windows cost more to run, so schedule them less often.
+The `timespan` decides how slow an attacker can be. Many spraying tools wait between rounds so that each account's failure counter resets before the next attempt, and that wait is long enough to defeat a short window. A 30-minute window catches a fast spray, and a second rule with a window of several hours and a higher threshold catches a patient one. Longer windows cost more to run, so schedule them less often.
 
 > [!FIELD] Microsoft, 2024
 > In the [Storm-0940 report](https://www.microsoft.com/en-us/security/blog/2024/10/31/chinese-threat-actor-storm-0940-uses-credentials-from-password-spray-attacks-from-a-covert-network/), the CovertNetwork-1658 botnet made only one sign-in attempt per account per day in about 80 percent of cases, from a rotating set of compromised routers. Microsoft states plainly that watching for repeated failures from one IP address or against one account will not detect it. A window of a day or more, grouped by tenant rather than by source, is the shape that can.
@@ -171,11 +171,12 @@ The timeline below shows an hour of failed logons from three addresses. Start wi
 
 ## Spray followed by a success
 
-A spray that fails everywhere is an attempted intrusion. A spray followed by a successful logon from the same source is a likely compromise, and deserves a higher severity.
+A spray that fails everywhere is an attempted intrusion, and most teams will review it the next morning. A spray followed by a successful logon from the same source is a likely compromise, and I would page someone for it.
 
 > [!FIELD] Microsoft, 2024
-> The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor used a low number of attempts from residential proxies. One success on a forgotten account was enough, so the rule should alert on a success that follows the failures.
- The `temporal_ordered` correlation type expresses this: the listed rules must match in order, within the timespan, for the same `group-by` values.
+> The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor used a low number of attempts from residential proxies. One success on a forgotten account was enough, which is why the success deserves more attention than the failures.
+
+Sigma's `temporal_ordered` correlation type expresses this sequence. The listed rules must match in order, within the timespan, for the same `group-by` values.
 
 ```yaml [rules/spray_then_success.yml]
 title: Successful network logon
@@ -201,11 +202,11 @@ correlation:
 level: critical
 ```
 
-The first entry in `rules` is the spray correlation from the previous section, given the `name` `password_spray_from_one_source`, because correlations can refer to other correlations. Support for ordered correlations varies more than for counts. In this build, Splunk converts the whole chain into one search: a `multisearch` runs the spray count and the successful logon search side by side, and a final `where` clause checks that the spray came first. ES|QL refuses `temporal_ordered` as unsupported, and KQL refuses all correlations. Test the conversion for your backend before you depend on it.
+The first entry in `rules` is the spray correlation from earlier on this page, referred to by its `name`, `password_spray_from_one_source`, because correlations can build on other correlations. Backend support for ordered correlations is patchier than for counts, so check yours before you plan around this rule. In this build, Splunk converts the whole chain into one search: a `multisearch` runs the spray count and the successful logon search side by side, and a final `where` clause checks that the spray came first. ES|QL refuses `temporal_ordered` as unsupported, and KQL refuses all correlations. Test the conversion for your backend before you depend on it.
 
-## Correlation in Sigma
+## Keeping the count in Sigma
 
-A correlation in Sigma separates three decisions that a hand-written SIEM query tangles together. They are which single events count, how those events are grouped and over what time, and what threshold matters. Each lives in its own place. A change to the scanner exclusion is a change to the filter, a change to the window is one line in the correlation, and neither touches the base rule that other correlations may share. The base rule's test events stay meaningful too, because they check the part of the logic that individual events can prove.
+I would keep spray detection in Sigma even on a backend that has to run the count natively, because a Sigma correlation separates three decisions that a hand-written SIEM query tangles together. Which single events count lives in the base rule, the grouping and window live in the correlation, and the exclusions live in a filter. So a change to the scanner exclusion touches only the filter, a change to the window is one line in the correlation, and neither touches the base rule that other correlations may share. The base rule's test events stay meaningful too, because they check the part of the logic that individual events can prove.
 
 ## References
 

@@ -18,6 +18,8 @@ import { converterReady, convertRule, evaluateRule, exportPipeline, parseTarget,
 import { applyFocus, linesAt, linesNamingFields, parseRanges, ruleFields } from "./focusLines";
 import { supportedSiems } from "@/types/SIEMs";
 import { encodeSharePayload } from "@/stores/ShareStore";
+import { eventsToNdjson } from "@/lib/docsExamples";
+import { useRoute } from "vue-router";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 
 const props = withDefaults(
@@ -464,7 +466,21 @@ function reset() {
   for (const b of Object.values(builtIns)) b.yaml = b.original;
 }
 
-// ── Open in Studio: a new workspace with this rule and its pipelines ──
+// ── Open in Studio: a new workspace with this rule, its pipelines, filters and events ──
+const route = useRoute();
+
+/** This page and the heading above the example, "deeper/dcsync#allow-named-accounts" */
+function origin(): string {
+  const page = route.path.replace(/^.*?\/docs\/?/, "").replace(/\/$/, "");
+  let section = "";
+  if (root.value) {
+    for (const h of document.querySelectorAll<HTMLElement>(".docs-prose h2[id], .docs-prose h3[id]")) {
+      if (h.compareDocumentPosition(root.value) & Node.DOCUMENT_POSITION_FOLLOWING) section = h.id;
+    }
+  }
+  return section ? `${page}#${section}` : page;
+}
+
 function openInStudio() {
   const id = crypto.randomUUID();
   const { named, yamls } = conversionInputs();
@@ -478,6 +494,8 @@ function openInStudio() {
       plan: "free",
       sigmaState: { selected_siem: activeTarget.value.target, selected_pipelines: named, active_sigma_rule_file_id: id },
       fileState: { files, openFiles: [id], currentlyOpenFileId: id },
+      dataState: { current_data_frame: eventsToNdjson(eventsText) },
+      origin: origin(),
     },
     timestamp: Date.now(),
     version: "1.0",

@@ -69,6 +69,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Cloudflare deploys with Terraform.** The Studio opens the Cloudflare target in the backend's `terraform` format (`DEFAULT_OUTPUT_FORMATS` in `src/types/SIEMs.ts`). Backend 0.2.0 takes each rule's action from a `cloudflare_action` key (default `rule_action`, `log`) and writes one grouped `cloudflare_ruleset`; it has no `skip`, so `/docs/edge/cloudflare` excludes the uptime monitor with a `rules: any` filter. Rules are emitted in input order, so pass `rules/*.yml` for a stable order. Provider 5.30's plan runs a `dry_run=true` API call, so the plan token needs WAF edit rights. `registry.terraform.io` is allowed here, api.cloudflare.com is not, so only `terraform validate` can run in the container.
 - **E2E network cache** (`tests/test.ts`) keeps Pyodide and wheels only. It used to cache pypi.org's index too, which hid newly published backend versions.
 - **Known limitation:** `LiveDetection` appends page pipelines after built-in ones and ignores `priority`. A page pipeline therefore cannot pre-map fields before a built-in pipeline runs.
+- **Studio links to docs examples:** `/?example=<page>&section=<heading-id>` opens a docs live block as a new workspace (rule, page pipelines and filters, test events). The Studio's "Start from a docs example" picker lists them all (`src/lib/docsExamples.ts`, `virtual:docs-examples`).
 - **Tests that pin docs behaviour:** `tests/docs.spec.ts` checks live blocks on the home page, pipelines/filters and pipelines/index (strict mapping, and the per-rule custom attribute template). Read it before changing a live block it covers.
 
 ### Writing style (the user's rules)
@@ -129,6 +130,13 @@ Keep this list current. Remove items only when they are shipped.
    - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
 0d. **Sweep the docs and components for the banned prose patterns** (2026-12-18). CI now checks the word-level patterns everywhere, components included. Still manual: matched sets of three, the vague "you", abstraction instead of detail, and the 73 `Docs.AIPhrasing` and 27 `Docs.BoldLeadIns` warnings.
+0f. **"Do better overall" pass (2026-12-18):**
+   - Natural, human, less stunted language on every page.
+   - 20 to 30 more Digging deeper techniques, defensive and offensive.
+   - SIEM guides with their own flow, more backends, opinionated (SQLite: start with the table name, then real hunts over a dummy dataset).
+   - Methodology: use the Sigma taxonomy and the ATT&CK matrix for custom log sources, logging capture and TTP coverage.
+   - Integrate the docs with the Studio much more.
+   - Keep it in a review loop with independent reviewer agents and take their feedback.
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`

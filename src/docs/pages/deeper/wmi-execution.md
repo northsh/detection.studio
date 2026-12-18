@@ -11,9 +11,9 @@ attack: ["T1047"]
 > 2. Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
 > 3. Exclude your management agent by its service account and script path in a [filter file](/docs/pipelines/filters).
 
-## Events on each host
+## Events on each side
 
-`Win32_Process.Create` called over DCOM starts the new process as a child of the WMI provider host on the target, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` wraps every command in `cmd.exe` and writes the output to a file on `ADMIN$`, which it reads back over SMB. [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
+Remote WMI execution comes down to one call. `Win32_Process.Create`, called over DCOM, starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`, which it then reads back over SMB. So there is evidence on both machines, and [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
 
 | Host | Process | Command line |
 | --- | --- | --- |
@@ -21,9 +21,11 @@ attack: ["T1047"]
 | Target | `powershell.exe`, parent `WmiPrvSE.exe` | whatever the operator passed to `process call create` |
 | Source | `wmic.exe` | `wmic /node:192.0.2.25 process call create "cmd.exe /c ..."` |
 
-The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml): `/Q`, `/c`, a loopback `ADMIN$` path and a file name of two underscores and a Unix timestamp. The parent is the part an operator cannot change without changing the technique.
+The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml), with `/Q`, `/c`, a loopback `ADMIN$` path and a file name made of two underscores and a Unix timestamp. Any of that can change in a fork of the tool. The parent cannot, because an operator who avoids `WmiPrvSE.exe` is no longer using WMI, so the rule starts there.
 
 ## The broken rule
+
+The first version below matches the parent by its full 64-bit path and writes the `wmic` switch with a slash only.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="5-17"
 title: Remote WMI process creation
@@ -54,11 +56,11 @@ level: high
 ]
 ```
 
-The SysWOW64 parent and the hyphen switch slip through. Before reading on, try to fix both with two modifiers.
+The SysWOW64 parent and the hyphen switch both slip through. Before reading on, try to fix both with two modifiers.
 
-## The fix
+## Two modifiers
 
-`ParentImage|endswith` covers both provider hosts. `windash` expands `-node:` into the hyphen, slash and three Unicode dash forms, as on the [windash page](/docs/deeper/windash). The rule adds `pwsh.exe` and `OriginalFileName` for renamed copies of `wmic`, and keeps SigmaHQ's [localhost exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_remote_execution.yml).
+`ParentImage|endswith` covers both provider hosts, and `windash` expands `-node:` into the hyphen, slash and three Unicode dash forms, as on the [windash page](/docs/deeper/windash). The rule adds `pwsh.exe` and `OriginalFileName` for renamed copies of `wmic`, and keeps SigmaHQ's [localhost exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_remote_execution.yml).
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-28"
 title: Remote WMI process creation
@@ -115,11 +117,11 @@ filter:
   condition: not selection
 ```
 
-All seven events pass. The filter pins the account and the exact script, so the stolen account running anything else still alerts.
+All seven events pass. The management agent's exclusion goes in a filter that pins both the service account and the exact script, so an attacker who steals that account and runs anything else still alerts.
 
-## Recommended rules
+## Severity and deployment
 
-Deploy the target-side half everywhere and the `wmic` half where you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell `Invoke-CimMethod`, which this rule does not see. The target side catches both.
+I would deploy the target-side half everywhere and the `wmic` half wherever you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell's `Invoke-CimMethod`, which this rule does not see. The target side catches both, which is one more reason to treat it as the main rule.
 
 SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. I would run that one as a hunting query and keep the shell-only rule above as the alert. The service-based route to the same result is on [Remote service creation](/docs/deeper/remote-services).
 

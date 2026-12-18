@@ -13,7 +13,7 @@ attack: ["T1490"]
 
 ## The ransomware precursor
 
-Before encrypting, most ransomware deletes local snapshots, the backup catalog and the recovery environment, so the victim cannot roll back. These commands run on every host the payload reaches, often from a script pushed in the same minute, which makes them one of the last reliable chances to isolate hosts before encryption starts. The commands below come from [Atomic Red Team T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml).
+Before encrypting, most ransomware deletes local snapshots, the backup catalog and the recovery environment, so the victim cannot roll back. These commands run on every host the payload reaches, often from a script pushed out in the same minute, and they run before the encryption does. That ordering makes this rule one of your last reliable chances to isolate hosts while there is still something to save. The commands below come from [Atomic Red Team T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml).
 
 | Tool | Command line |
 | --- | --- |
@@ -26,7 +26,7 @@ Before encrypting, most ransomware deletes local snapshots, the backup catalog a
 
 ## The broken rule
 
-Most first attempts copy the famous `vssadmin` line.
+Most first attempts copy the famous `vssadmin` line from a ransomware report and stop there.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
 title: Shadow copies deleted
@@ -50,11 +50,11 @@ level: high
 ]
 ```
 
-Three of the four wipes pass unseen. Before reading on, try to cover `wmic`, PowerShell and `bcdedit` while keeping `vssadmin list shadows` quiet.
+Three of the four wipes pass unseen, because ransomware families use whichever tool their authors prefer. Before reading on, try to cover `wmic`, PowerShell and `bcdedit` while keeping `vssadmin list shadows` quiet.
 
 ## The fixed rule
 
-The fix follows SigmaHQ's [Shadow Copies Deletion Using Operating Systems Utilities](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_deletion.yml) and adds the `bcdedit` half of [Boot Configuration Tampering](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_boot_conf_tamper.yml). It matches words, `shadow` and `delete`, in any order. `delete shadows`, `shadowcopy delete` and `Win32_Shadowcopy ... Delete()` all contain both. The values carry no switch character, so `/all`, `-all` and the dash variants on the [windash page](/docs/deeper/windash) all match without the modifier.
+The fix follows SigmaHQ's [Shadow Copies Deletion Using Operating Systems Utilities](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_deletion.yml) and adds the `bcdedit` half of [Boot Configuration Tampering](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_boot_conf_tamper.yml). Rather than listing each tool's syntax, it matches two words, `shadow` and `delete`, in any order, because `delete shadows`, `shadowcopy delete` and `Win32_Shadowcopy ... Delete()` all contain both. The values carry no switch character, so `/all`, `-all` and the dash variants on the [windash page](/docs/deeper/windash) all match without the modifier.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-41"
 title: Shadow copies or recovery deleted
@@ -130,11 +130,11 @@ filter:
   condition: not selection
 ```
 
-All eight events pass. Backup products create a snapshot, read from it and delete it, and a careful one deletes the snapshot it made by ID. The filter allows exactly that, so an attacker who abuses the agent's remote execution feature to run `/all` still pages. Check how your own product deletes before you write the filter: if it calls `/all`, push the vendor before you allowlist it.
+All eight events pass. The false positives come from backup products, which create a snapshot, read from it and delete it afterwards, and a well-written one deletes the snapshot it made by ID. The filter allows that pattern and nothing wider, so an attacker who abuses the agent's remote execution feature to run `/all` still pages. Check how your own product deletes before you write the filter, and if it calls `/all`, push the vendor to change it before you allowlist it.
 
-## Recommended rules
+## Severity and deployment
 
-Run this rule at `high` on every Windows host and route it to whoever can isolate a host within minutes. The volume is a few events a week outside backup agents, and a single hit on two hosts in the same minute is an incident. Ransomware that deletes snapshots through COM calls from its own process starts no `vssadmin` or `wmic`, so this rule cannot see it. Keep the ransomware protection switched on for that case.
+Run this rule at `high` on every Windows host and route it to whoever can isolate a host within minutes. Outside backup agents it fires a few times a week at most, and a single hit on two hosts in the same minute is an incident. The gap is ransomware that deletes snapshots through COM calls from its own process. It starts no `vssadmin` or `wmic`, so this rule cannot see it, and you need the ransomware protection in your endpoint product switched on to cover that case.
 
 ## References
 

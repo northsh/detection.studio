@@ -12,7 +12,7 @@ attack: ["T1027.010"]
 
 ## Switches with many spellings
 
-Windows hands each program its command line as one string, and many built-in tools accept `-`, `/` and Unicode dashes as switch characters. [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found many binaries that accept these substitutes. The `windash` modifier expands a value into all five forms.
+Windows hands each program its command line as one string and leaves the parsing to the program, so every tool decides for itself what a switch looks like. Many built-in tools accept `-`, `/` and several Unicode dashes interchangeably, and [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that do. For a rule writer that means one switch can be spelled five ways, and the `windash` modifier expands a value into all of them.
 
 | Character | Code point | Example |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Windows hands each program its command line as one string, and many built-in too
 | Em dash | U+2014 | `certutil —urlcache` |
 | Horizontal bar | U+2015 | `certutil ―urlcache` |
 
-The rule below is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml), [T1105](https://attack.mitre.org/techniques/T1105/). Four events are the same download with different switch characters.
+The rule below is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) for [T1105](https://attack.mitre.org/techniques/T1105/), written with a hyphen the way most people would type it. Four of the test events are the same download with a different switch character each time.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Certutil downloads a file
@@ -52,11 +52,11 @@ level: high
 ]
 ```
 
-Only the hyphen and the harmless dump pass. Before reading on, try to fix the rule with a single modifier on `CommandLine` in `selection_cli`.
+Only the hyphen version and the harmless dump come out right. Before reading on, try to fix the rule with a single modifier on `CommandLine` in `selection_cli`.
 
 ## The `windash` fix
 
-`CommandLine|windash|contains` writes each value once per switch character, so two values become ten patterns. A deployment agent also runs `certutil -urlcache` against an internal server. The last event is an attacker who appends the internal host name, so the exclusion keys on the parent process in a filter file.
+`CommandLine|windash|contains` writes each value once per switch character, so the two values in the rule become ten patterns in the converted query. That catches the attacks, and it also flags a deployment agent that runs `certutil -urlcache` against an internal server. It would be tempting to exclude the internal host name, but the last test event is an attacker who appends that name to their own command, so the exclusion keys on the parent process in a filter file instead.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Certutil downloads a file
@@ -101,7 +101,7 @@ filter:
   condition: not selection
 ```
 
-All seven events pass. The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while a `deploy-agent.exe` in a download folder costs nothing. Use `windash` for every Windows switch, even on tools you believe accept one form. SigmaHQ does the same across its `certutil` rules.
+All seven events pass. The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while dropping a `deploy-agent.exe` in a download folder costs nothing. My advice is to use `windash` on every Windows switch you write, even for tools you believe accept only one form, because the extra patterns are cheap and you rarely know every parser. SigmaHQ does the same across its `certutil` rules.
 
 ## References
 

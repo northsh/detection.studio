@@ -11,9 +11,9 @@ attack: ["T1547.001"]
 > 2. Alert when the value's data points at a user-writable folder or a script host.
 > 3. Exclude named software in a [filter file](/docs/pipelines/filters) that checks the writing process, the value name and the data together.
 
-## Sysmon registry events
+## Registry events for Run keys
 
-A Run value starts its program at every logon. A RunOnce value starts it once and is then deleted. Both exist under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records the write: `TargetObject` is the full key and value name, `Details` is the command line stored in it, and `Image` is the process that wrote it.
+Run keys are the oldest persistence trick on Windows and still one of the most common, because a user can write their own without administrator rights. A Run value starts its program at every logon, and a RunOnce value starts it once and is then deleted. Both live under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records each write, with the full key and value name in `TargetObject`, the stored command line in `Details`, and the process that wrote it in `Image`.
 
 | Field | Example |
 | --- | --- |
@@ -21,9 +21,11 @@ A Run value starts its program at every logon. A RunOnce value starts it once an
 | `Details` | `C:\Users\alice\AppData\Roaming\odsync\odsync.exe` |
 | `Image` | `C:\Users\alice\Downloads\invoice.exe` |
 
-Installed software writes to `C:\Program Files`, which needs administrator rights. A Run value that starts something from `AppData`, `Temp`, `C:\Users\Public` or `ProgramData`, or that hands a script to `powershell`, `mshta`, `wscript` or `rundll32`, is the shape SigmaHQ's [Run key image folder rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_susp_run_key_img_folder.yml) and [PowerShell in Run keys rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_powershell_in_run_keys.yml) look for.
+So many desktop apps register a Run value that matching the key alone is useless, so the rule has to look at where the value points. Properly installed software goes in `C:\Program Files`, which needs administrator rights to write. A Run value that starts something from `AppData`, `Temp`, `C:\Users\Public` or `ProgramData`, or that hands a script to `powershell`, `mshta`, `wscript` or `rundll32`, is what SigmaHQ's [Run key image folder rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_susp_run_key_img_folder.yml) and [PowerShell in Run keys rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_powershell_in_run_keys.yml) look for.
 
 ## The broken rule
+
+The rule below combines those two ideas, one selection for the key and two for the value's data, and it has one character wrong.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-7"
 title: Run key points at a user folder or script host
@@ -58,15 +60,15 @@ level: high
 ]
 ```
 
-Two of the four attacks pass. Before reading on, try to find the one character in `selection_key` that lets them through.
+Two of the four attacks get through. Before reading on, try to find the one character in `selection_key` that lets them past.
 
-## The fix
+## Matching every Run variant
 
-The trailing backslash in `\CurrentVersion\Run\` requires a separator right after `Run`, so `RunOnce\Setup` never matches. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule notes that this also covers `RunOnce` and `RunOnceEx`.
+The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a separator straight after `Run`, so a path like `RunOnce\Setup` never matches. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule points out that the shorter value covers `RunOnce` and `RunOnceEx` too.
 
-On the `kusto@microsoft_xdr` tab the broken rule matches nothing at all. Defender keeps the value name in `RegistryValueName`, so the pipeline rewrites the value to `RegistryKey endswith "\CurrentVersion\Run*"`, and Kusto's `endswith` treats `*` as a literal character.
+The backslash causes a worse problem on the `kusto@microsoft_xdr` tab, where the broken rule matches nothing at all. Defender keeps the value name in a separate `RegistryValueName` column, so the pipeline rewrites the value to `RegistryKey endswith "\CurrentVersion\Run*"`, and Kusto's `endswith` treats that `*` as a literal character. If you run Defender, check every registry rule you have for this pattern.
 
-The fixed rule also adds the Group Policy key `Policies\Explorer\Run` and the unexpanded `%AppData%` and `%Temp%` forms that SigmaHQ lists, for `REG_EXPAND_SZ` values stored before expansion. The 32-bit `WOW6432Node` view already matches the first `TargetObject` value.
+While it is open, the fixed rule also picks up two things SigmaHQ lists. One is the Group Policy key `Policies\Explorer\Run`, and the other is the unexpanded `%AppData%` and `%Temp%` forms, because `REG_EXPAND_SZ` values are stored before expansion. The 32-bit `WOW6432Node` view needs nothing extra, since it already matches the first `TargetObject` value.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10,17-18"
 title: Run key points at a user folder or script host
@@ -122,7 +124,7 @@ filter:
   condition: not selection
 ```
 
-All seven events pass. The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, so the dropper that borrows the name still alerts. Every path in it is user-writable, though: a payload saved as `AppData\Roaming\Spotify\Spotify.exe` passes. I would deploy the rule at high severity, keep per-user filters this tight, and send each one to review when the vendor ships a machine-wide installer.
+All seven events pass. The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, which is why the dropper that borrows the Spotify value name still alerts. It is not airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. I accept that trade for a rule at high severity, keep every per-user filter as tight as this one, and review each of them when the vendor ships a machine-wide installer.
 
 ## References
 

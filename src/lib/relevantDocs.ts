@@ -1,7 +1,8 @@
 /**
  * Which docs pages are worth a look for what is open in the studio: the
  * selected target's track, topics the rule touches (correlations, encoded
- * values, CIDR ranges...), and pipelines or filters in the workspace.
+ * values, CIDR ranges...), and pipelines or filters in the workspace. A
+ * workspace opened from a docs example leads with the page it came from.
  * Returns docs paths (as routed under /docs), most relevant first.
  */
 
@@ -12,6 +13,8 @@ export interface StudioContext {
   rule?: string;
   hasPipelines?: boolean;
   hasFilters?: boolean;
+  /** The docs page the workspace came from, "deeper/dcsync#allow-named-accounts" */
+  origin?: string;
 }
 
 /** A target's own track, first page first */
@@ -46,6 +49,7 @@ export function relevantDocs(ctx: StudioContext, exists: (path: string) => boole
     if (picks.length < limit && exists(path) && !picks.includes(path)) picks.push(path);
   };
 
+  if (ctx.origin) add(ctx.origin.split("#")[0]);
   const track = TRACKS.find(([re]) => ctx.siem && re.test(ctx.siem))?.[1] ?? [];
   // The track's first two pages lead; its others fill in at the end
   track.slice(0, 2).forEach(add);

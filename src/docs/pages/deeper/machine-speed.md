@@ -151,7 +151,7 @@ Each exclusion pairs an account with the parent process that automation always u
 > [!FIELD] Sysdig, 2026
 > In the first agent-driven intrusion Sysdig captured, an LLM agent went from a vulnerable marimo notebook to an internal PostgreSQL database in under an hour. On the bastion it ran eight parallel SSH sessions that enumerated containers, read shell history and SSH keys, pulled credentials from `.pgpass`, and exfiltrated the database in under two minutes. Grouped by host over an hour, eight sessions blend into a busy bastion. Grouped by session over 30 seconds, each one stands out.
 
-## Grouping by session
+## Sessions over hosts
 
 A host-level count adds every person, cron job and agent on the machine together. A bastion or a CI host is busy by design, so its total says nothing about any one actor. A session key separates them: one human typing, one SSH channel, one agent loop. It also keeps the threshold meaningful, because it compares one session with the fastest human session.
 
@@ -183,7 +183,7 @@ A fixed threshold is a coarse tempo model. For a per-user baseline that scores h
 > [!FIELD] Elastic, 2026
 > Elastic Security Labs traced an AI-assisted AWS intrusion to a CyberStrikeAI server and described agentic frameworks as keeping the usual tools while replacing the operator's thinking time with a planning loop. Within a burst, the loop issues steps seconds apart. The tools look like any red team's, so the tempo is the stable signal.
 
-## Rules to deploy
+## Rules to ship
 
 Ship the session rule at `high` on bastions, jump hosts and anything that exposes a notebook or a web shell, where an interactive burst is rare and costly. Run the host and user variant at `medium`. Keep every exclusion in one filter file, and review it when a new automation account appears, because an exclusion by account alone is the easiest place for an agent to hide.
 

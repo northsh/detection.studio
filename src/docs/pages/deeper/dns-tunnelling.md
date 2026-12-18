@@ -11,20 +11,20 @@ attack: ["T1071.004"]
 > 2. Exclude the few services that put hashes in DNS names with a [filter file](/docs/pipelines/filters) that anchors on the parent domain.
 > 3. Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
 
-## Tunnel query patterns
+## DNS tunnel traffic
 
-A DNS tunnel encodes data into the labels of names under a domain the attacker controls, and the attacker's name server decodes each query. Every query is new, so resolvers forward all of them. Two shapes follow, and Sigma has no entropy function to measure randomness directly.
+DNS tunnels work in networks that block everything else, because almost every network lets its resolvers talk to the internet. The malware encodes data into the labels of names under a domain the attacker controls, and the attacker's name server decodes each query as it arrives. Every name is new, so no cache answers it and the resolver forwards all of them. Sigma has no entropy function to measure randomness directly, so detection relies on the two patterns in the table.
 
 | Shape | Example | Sigma tool |
 | --- | --- | --- |
 | Long labels | `6d7967...f0.t.example.com`, a label near the 63-character limit | `re` on `QueryName` |
 | Many distinct names | Hundreds of short names under one parent in minutes | `value_count` correlation |
 
-SigmaHQ has no generic length rule. Its closest rules match tool names ([DNS Exfiltration and Tunneling Tools Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_dns_exfiltration_tools_execution.yml)) and padding in base64 ([Suspicious DNS Query with B64 Encoded String](https://github.com/SigmaHQ/sigma/blob/master/rules/network/dns/net_dns_susp_b64_queries.yml)). Splunk's [DNS Query Length With High Standard Deviation](https://github.com/splunk/security_content/blob/develop/detections/network/dns_query_length_with_high_standard_deviation.yml) measures whole-name length against the mean, which needs SPL a Sigma rule cannot express. This is [T1071.004](https://attack.mitre.org/techniques/T1071/004/).
+SigmaHQ has no generic length rule, which is why this page builds one. Its closest rules match tool names ([DNS Exfiltration and Tunneling Tools Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_dns_exfiltration_tools_execution.yml)) and padding in base64 ([Suspicious DNS Query with B64 Encoded String](https://github.com/SigmaHQ/sigma/blob/master/rules/network/dns/net_dns_susp_b64_queries.yml)). Splunk's [DNS Query Length With High Standard Deviation](https://github.com/splunk/security_content/blob/develop/detections/network/dns_query_length_with_high_standard_deviation.yml) measures whole-name length against the mean, which needs SPL a Sigma rule cannot express. This is [T1071.004](https://attack.mitre.org/techniques/T1071/004/).
 
 ## The first try
 
-The rule below uses Sysmon event 22 (`dns_query`). It looks for a long lowercase label at the start of the name.
+The rule below uses Sysmon event 22 (`dns_query`) and looks for a long lowercase label at the start of the name, which is where most people expect the encoded data to be.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-8"
 title: DNS query with a long encoded label
@@ -50,9 +50,9 @@ Two of the three tunnel queries pass unseen. Before reading on, try to change th
 
 ## Any long label
 
-The anchor `^` ties the match to the first label, and the encoder only needs one short label in front to step past it. The class `[a-z0-9]` misses uppercase base32, because the `re` modifier is case-sensitive unless you add `|i`. A run of 50 characters that are not dots is one label of 50 or more, wherever it sits and whatever alphabet it uses.
+There are two problems. The anchor `^` ties the match to the first label, so the encoder only needs one short label in front to step past it, and the class `[a-z0-9]` misses uppercase base32, because the `re` modifier is case-sensitive unless you add `|i`. Both go away with a simpler pattern. A run of 50 characters that are not dots is one label of 50 or more, wherever it is in the name and whatever alphabet it uses.
 
-Some security products look up file reputation by encoding a hash into a DNS name. The filter uses `reputation.example.net` as a stand-in. Take the real domain from your product's documentation. The filter anchors on the end of the name, so an attacker who copies the vendor's domain into the middle of their own name still alerts.
+Long labels have a few legitimate users. Some security products look up file reputation by encoding a hash into a DNS name, and the filter uses `reputation.example.net` as a stand-in for one, so take the real domain from your product's documentation. The filter anchors on the end of the name, which means an attacker who copies the vendor's domain into the middle of their own name still alerts.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-8"
 title: DNS query with a long label
@@ -93,7 +93,7 @@ All six events pass. Run the rule over 30 days of your own DNS before deploying 
 
 ## Short labels, many names
 
-A careful tunnel keeps every label short and sends more queries instead. The signal is then the count of distinct names from one process in a short window. The correlation below counts distinct `QueryName` values per host and process, after removing browsers, which resolve hundreds of names on a busy page.
+A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule. What it cannot hide is the number of distinct names one process looks up in a short window, so the correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because they resolve hundreds of names on a busy page.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-14,18-28"
 title: DNS query from a non-browser process
@@ -134,7 +134,7 @@ level: medium
 ]
 ```
 
-The site's evaluator does not evaluate correlation thresholds, so the events bar shows `-` for this block. The events show which queries the base rule counts. Tune `gte` and `timespan` from a week of data: software updaters and endpoint agents are the usual top talkers, and they belong in `filter_browser` under a better name. The `ecs_windows` pipeline leaves `Computer` unmapped (`winlog.event_data.Computer`), so in Elastic group by `host.name` instead. Sysmon has no field for the parent domain, so this counts per process across all domains. If your DNS source has a registered-domain field, add it to `group-by` so each count covers one parent domain, and lower the threshold to match.
+The site's evaluator does not evaluate correlation thresholds, so the events bar shows `-` for this block, and the events only show which queries the base rule counts. Tune `gte` and `timespan` from a week of your own data. Software updaters and endpoint agents are the usual top talkers, and they belong in `filter_browser` under a better name. The `ecs_windows` pipeline leaves `Computer` unmapped (`winlog.event_data.Computer`), so in Elastic group by `host.name` instead. Sysmon has no field for the parent domain, so this counts per process across all domains. If your DNS source has a registered-domain field, add it to `group-by` so each count covers one parent domain, and lower the threshold to match.
 
 ## References
 

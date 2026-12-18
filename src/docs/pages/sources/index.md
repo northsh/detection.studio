@@ -5,7 +5,7 @@ description: How to collect Windows, syslog, API, SaaS and cloud audit logs so y
 badges: ["onboarding"]
 ---
 
-A rule only fires if its events exist, carry the fields it names, and arrive before the search runs. Each of those is decided by how you collect the log, so get collection right before you write the rule. This page goes source by source, from Windows hosts to cloud audit logs.
+A rule only fires if its events exist, carry the fields it names, and arrive before the search runs. All three are decided by how you collect the log, long before anyone writes a rule, so collection is where I'd spend the first week with any new source. This page goes source by source, from Windows hosts to cloud audit logs.
 
 > [!NOTE] Self-managed collection
 > This page assumes you run the agents, relays and inputs yourself. Cloud-native SIEMs hide some of these hops, but most of the advice carries over: check the fields, the delay and what happens during an outage.
@@ -18,7 +18,7 @@ A rule only fires if its events exist, carry the fields it names, and arrive bef
 
 ## Reading the diagrams
 
-Each diagram shows one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. Chips show the ETL stage at each hop.
+Each diagram on this page shows one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. The chips on each hop show which ETL (extract, transform, load) stage happens there, because that tells you where field names change and where events can be lost.
 
 | Stage | What it does | Why a rule cares |
 | --- | --- | --- |
@@ -27,11 +27,11 @@ Each diagram shows one path from source to search. **Push** means the source or 
 | Load | Writes to the index, table or bucket you search | Decides the index or table the rule must target |
 | Buffer | Queues events while the next hop is slow or down | Decides whether an outage loses events or delays them |
 
-Pulled sources add a delay equal to the polling interval. Pushed sources lose events during an outage unless some hop buffers them.
+The push or pull choice has a cost either way. Pulled sources add a delay equal to the polling interval, while pushed sources lose events during an outage unless some hop buffers them.
 
 ## Windows audit policy
 
-With default audit policy, Windows logs little of what detection needs. Security event 4688 leaves `CommandLine` empty until a second policy is set, and PowerShell event 4104 needs script block logging. Set all three through Group Policy so new hosts get them too. The commands below show the exact settings.
+A default Windows install logs little of what detection needs. Security event 4688 leaves `CommandLine` empty until a second policy is set, and PowerShell event 4104 needs script block logging turned on. Set all three through Group Policy so new hosts get them too, and use the commands below to see the exact settings or to fix a single host.
 
 ```powershell [Process creation and PowerShell logging]
 # 1. Record process creation (Advanced Audit Policy > Detailed Tracking)
@@ -49,7 +49,7 @@ reg add "HKLM\Software\Policies\Microsoft\PowerShellCore\ScriptBlockLogging" /v 
 ```
 
 > [!WARNING] Event 4688 without command lines
-> Dashboards look healthy while every rule on `CommandLine` matches nothing. Check one 4688 event by hand after rollout.
+> Dashboards look healthy while every rule on `CommandLine` matches nothing, because the events still arrive with an empty field. Open one 4688 event by hand after rollout and check the command line is there.
 
 PowerShell 7 writes 4104 to a different channel, so make sure your agent collects `PowerShellCore/Operational` as well as `Microsoft-Windows-PowerShell/Operational`. Microsoft recommends Protected Event Logging alongside script block logging, because script blocks can contain secrets.
 
@@ -65,14 +65,14 @@ PowerShell 7 writes 4104 to a different channel, so make sure your agent collect
 
 ## Sysmon
 
-Sysmon event 1 adds hashes, the parent command line and `OriginalFileName`, and later event IDs cover network connections, registry changes and named pipes. No SIEM agent installs it for you, and it logs nothing useful without a configuration file.
+Event 4688 tells you a process started, and Sysmon tells you a lot more about it. Event 1 adds hashes, the parent command line and `OriginalFileName`, and later event IDs cover network connections, registry changes and named pipes. No SIEM agent installs it for you, though, and it logs nothing useful without a configuration file.
 
 ```powershell [Install or update Sysmon]
 sysmon.exe -accepteula -i sysmonconfig-export.xml   # first install
 sysmon.exe -c sysmonconfig-export.xml               # push a new configuration
 ```
 
-Most teams start from one of three public configurations:
+Few teams write that configuration from scratch. Most start from one of three public ones.
 
 | Configuration | What it is |
 | --- | --- |
@@ -80,13 +80,13 @@ Most teams start from one of three public configurations:
 | [Neo23x0/sysmon-config](https://github.com/Neo23x0/sysmon-config) | Florian Roth's fork. It merged the open pull requests of the original and adds coverage such as Cobalt Strike named pipes |
 | [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular) | One module per technique, merged into a config. Easier to review and maintain |
 
-Treat any of them as a starting point. Both sysmon-config READMEs say to test on a few hosts first and to exclude your own noise, such as your antivirus. I would start from Florian Roth's fork, run it on a pilot group for a week, then add exclusions for your backup agent, endpoint detection and response (EDR) sensor and deployment tooling.
+Treat any of them as a starting point rather than a finished product. Both sysmon-config READMEs say to test on a few hosts first and to exclude your own noise, such as your antivirus. I would start from Florian Roth's fork, run it on a pilot group for a week, and then add exclusions for your backup agent, endpoint detection and response (EDR) sensor and deployment tooling based on what that week shows.
 
-An AI assistant speeds up that tuning. Give it the configuration and a sample of your noisiest events, ask for exclusions that are as narrow as possible (full path plus signer or parent, never a bare process name), and review each one as you would a [filter](/docs/pipelines/filters#filters-for-exclusions). Keep the configuration in Git so every change is reviewed.
+An AI assistant speeds up that tuning a lot. Give it the configuration and a sample of your noisiest events, ask for exclusions that are as narrow as possible (full path plus signer or parent, never a bare process name), and review each one as you would a [filter](/docs/pipelines/filters#filters-for-exclusions). Keep the configuration in Git too, so every exclusion has a reviewer and a reason.
 
 ## SIEM agents
 
-Once the events exist on the host, an agent ships them. Each SIEM renames fields at a different hop, so the agent decides which [pipeline](/docs/pipelines) your rules need. The SIEM pages cover the details.
+Once the events exist on the host, an agent ships them. Each SIEM renames fields at a different hop, so the agent you pick decides which [pipeline](/docs/pipelines) your rules need. The cards below summarise each one, and the SIEM pages cover the details.
 
 <Cards>
 <Card title="Splunk forwarders" icon="splunk" href="/docs/splunk">The Universal Forwarder ships raw events, and the add-on extracts fields at search time. Install the Sysmon add-on on the search head too.</Card>
@@ -120,11 +120,11 @@ Once the events exist on the host, an agent ships them. Each SIEM renames fields
 
 </details>
 
-Elastic Agent buffers in memory only, because Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md). If a long outage must not lose events, use Filebeat or Logstash with a disk queue.
+The agents also differ in what happens when the SIEM is unreachable. Elastic Agent buffers in memory only, because Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md), so if a long outage must not lose events, use Filebeat or Logstash with a disk queue instead.
 
 ## Filebeat and Logstash
 
-Filebeat allows one output, so teams that want detection and cheap retention put Logstash in the middle.
+Filebeat allows only one output, so teams that want both detection in Elasticsearch and cheap retention in a bucket put Logstash in the middle to fan the events out.
 
 <details>
 <summary>Diagram: Filebeat to two destinations</summary>
@@ -166,14 +166,14 @@ output {
 }
 ```
 
-Two things catch people out:
+This layout has two failure modes that catch people out.
 
 - **Missing templates.** Filebeat loads index templates and ingest pipelines only when it talks to Elasticsearch directly. Run `filebeat setup` once against Elasticsearch.
 - **One output blocks all.** An S3 outage stops the Elasticsearch output too, and detection with it. Give each output its own queue with the [output isolator pattern](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md).
 
 ## Syslog and appliances
 
-Firewalls, proxies, hypervisors and Linux VMs usually send syslog to a central relay, which writes files or forwards to the SIEM. The appliance pushes once and rarely retries, so the relay is where you buffer, and the SIEM parser is where field names are decided.
+Firewalls, proxies, hypervisors and Linux VMs usually send syslog to a central relay, which writes files or forwards to the SIEM. The appliance pushes each message once and rarely retries, so the relay is where you buffer, and the SIEM parser is where field names get decided.
 
 <details>
 <summary>Diagram: appliance to SIEM</summary>
@@ -192,7 +192,7 @@ Firewalls, proxies, hypervisors and Linux VMs usually send syslog to a central r
 | TCP | 514 | Back-pressure, so the sender blocks or drops | Trusted internal links |
 | TLS over TCP | 6514 | As TCP, plus encryption and authentication | Anything crossing networks or sites |
 
-This rsyslog configuration forwards from a host or relay to the central server over TLS. The disk-assisted queue holds events while the server is down, and octet-counted framing keeps multi-line messages in one piece.
+I'd use TLS for anything that leaves the rack. This rsyslog configuration forwards from a host or relay to the central server over TLS, with a disk-assisted queue that holds events while the server is down and octet-counted framing that keeps multi-line messages in one piece.
 
 ```text [/etc/rsyslog.d/60-forward.conf]
 global(workDirectory="/var/spool/rsyslog" maxMessageSize="64k")
@@ -206,19 +206,19 @@ action(type="omfwd" target="syslog.example.com" port="6514" protocol="tcp"
        action.resumeRetryCount="-1")
 ```
 
-Set `maxMessageSize` on the receiver as well: rsyslog's default is 8K and anything longer is truncated. Only turn on octet-counted framing when the receiver supports it. The rsyslog docs note that few implementations do.
+Set `maxMessageSize` on the receiver as well, because rsyslog's default is 8K and anything longer is truncated. Only turn on octet-counted framing when the receiver supports it, since the rsyslog docs say few implementations do.
 
-Common failures, and how to spot them:
+Even with a good relay, syslog fails in a few recurring ways, and each one leaves a trace you can look for.
 
 - **Dropped UDP.** Gaps show up as missing sequence numbers or a drop in volume during busy hours. Move the appliance to TCP, or put a relay next to it.
 - **Truncated messages.** Long proxy URLs and JSON payloads get cut at the size limit, so a rule on the end of the line never matches. Look for events that all end at the same length.
 - **Time zones.** The traditional RFC 3164 timestamp has no year and no time zone, so the relay guesses both. Set appliances to UTC, or send RFC 5424, whose timestamp carries the offset. Check with an event you trigger yourself.
 - **Wrong format.** A parser built for RFC 5424 mangles RFC 3164 headers and the other way round. Pick one format per input and set it on both ends.
-- **Parser drift.** A firmware upgrade changes the message layout and the parser silently stops extracting fields. Alert when a parsed field goes empty for a source that still sends events.
+- **Parser drift.** A firmware upgrade changes the message layout and the parser stops extracting fields without any error. Alert when a parsed field goes empty for a source that still sends events.
 
 ## API and webhook sources
 
-SaaS apps such as Okta, GitHub and Google Workspace expose audit logs through an API. A collector either polls it or receives webhooks.
+SaaS apps such as Okta, GitHub and Google Workspace expose audit logs through an API rather than a log file, so a collector either polls the API or receives webhooks from it.
 
 | | Polling | Webhooks |
 | --- | --- | --- |
@@ -226,20 +226,20 @@ SaaS apps such as Okta, GitHub and Google Workspace expose audit logs through an
 | Collector down | Catches up from its checkpoint | Events are lost unless the vendor retries |
 | Setup | Outbound only | A public HTTPS endpoint that checks signatures |
 
-Polling is the safer default for audit logs, because the API keeps the history and the collector can catch up. Use webhooks for alerting on top, never as the only copy.
+Polling is the safer default for audit logs, because the API keeps the history and the collector can catch up after an outage. I'd use webhooks for fast alerting on top, never as the only copy.
 
-Polling has its own failures:
+Polling is not trouble-free, though, and these are the failures I see most often.
 
 - **Rate limits.** A busy tenant hits the API limit and the collector falls behind. Watch for HTTP 429 in the collector logs, honour `Retry-After`, and give the collector its own API token so other integrations don't eat its quota.
 - **Pagination gaps.** Follow the cursor or `next` link the API returns until it runs out. Building pages from timestamps yourself skips or repeats events that share a timestamp.
 - **Checkpointing.** Store the last cursor or timestamp after each successful write, never before. On restart, poll with a small overlap and drop duplicates by event ID, such as Okta's `uuid`.
 - **Late events.** Some APIs make events visible a little after their timestamp. A five-minute search by event time misses them, so widen the window as [Late events](/docs/splunk#late-events) shows.
 
-Polling intervals vary a lot. Elastic's Okta integration polls every 60 seconds by default and its GitHub audit integration every hour, and Google publishes some Workspace reports hours late.
+Polling intervals vary a lot, so check yours before you set a rule's look-back. Elastic's Okta integration polls every 60 seconds by default and its GitHub audit integration every hour, and Google publishes some Workspace reports hours late.
 
 ## Hunting in SaaS logs
 
-Identity provider logs are where token theft, MFA resets and new admin roles show up. SigmaHQ ships rules for Okta's System Log under `rules/identity/okta`, and pySigma backends accept them with `product: okta`. This one is SigmaHQ's MFA reset rule.
+Once an identity provider's logs arrive, they are where token theft, multi-factor authentication (MFA) resets and new admin roles show up. SigmaHQ ships rules for Okta's System Log under `rules/identity/okta`, and pySigma backends accept them with `product: okta`. The one below is SigmaHQ's MFA reset rule.
 
 ```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="5-9"
 title: Okta MFA reset or deactivated
@@ -286,9 +286,9 @@ postprocessing:
     replacement: 'from logs-okta.system-*'
 ```
 
-The path decides field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and the Loki tab uses the built-in `loki_okta_system_log` [pipeline](/docs/loki), which expects each event under an `event` key and prefixes every field with `event_`.
+Notice how the collection path decides the field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and the Loki tab uses the built-in `loki_okta_system_log` [pipeline](/docs/loki), which expects each event under an `event` key and prefixes every field with `event_`.
 
-Good first hunts in the Okta System Log, each a SigmaHQ rule:
+If you're new to the Okta System Log, these are the hunts I'd run first. Each one is a SigmaHQ rule.
 
 | Hunt | `eventType` |
 | --- | --- |
@@ -297,11 +297,11 @@ Good first hunts in the Okta System Log, each a SigmaHQ rule:
 | Admin role granted | `user.account.privilege.grant`, `group.privilege.grant` |
 | Sign-in through an anonymising proxy | `user.session.start` with `securityContext.isProxy: 'true'` |
 
-Run them over 90 days first. Most hits are your own admins, which gives you the list of accounts to put in a [filter](/docs/pipelines/filters#filters-for-exclusions).
+Run them over 90 days before you schedule them. Most hits will be your own admins, and that list of accounts becomes the [filter](/docs/pipelines/filters#filters-for-exclusions) you ship alongside the rules.
 
 ## Cloud audit logs
 
-Cloud providers write audit logs to their own service first. You then either push them to the SIEM as a stream or land them in a storage bucket that the SIEM reads.
+Cloud providers write audit logs to their own service first, and from there you either push them to the SIEM as a stream or write them to a storage bucket that the SIEM reads.
 
 <details>
 <summary>Diagram: CloudTrail through a bucket</summary>
@@ -323,11 +323,11 @@ Cloud providers write audit logs to their own service first. You then either pus
 | Re-ingest | Only within stream retention | Any time within bucket retention |
 | Original copy | None unless you add one | The bucket is the archive |
 
-I would land every cloud audit log in a bucket, even when you also stream it. The bucket is the copy you trust, and the SIEM index is a working copy you can rebuild.
+I would write every cloud audit log to a bucket, even when you also stream it. The bucket is the copy you trust, and the SIEM index becomes a working copy you can rebuild whenever a parser or an input goes wrong.
 
 ### Keep the original
 
-Set the retention on the bucket, never only in the SIEM. A lifecycle rule moves old files to cheaper storage and deletes them after your retention period. Object Lock in compliance mode stops anyone, including an attacker with admin rights, deleting files before that date.
+That only works if the bucket keeps its files, so set the retention on the bucket and never only in the SIEM. A lifecycle rule moves old files to cheaper storage and deletes them after your retention period, and Object Lock in compliance mode stops anyone, including an attacker with admin rights, deleting files before that date.
 
 ```bash [Archive bucket retention]
 aws s3api put-bucket-lifecycle-configuration --bucket security-log-archive \
@@ -344,9 +344,9 @@ aws s3api put-object-lock-configuration --bucket security-log-archive \
 
 Keep the bucket in a separate logging account that the workload accounts can write to but not delete from.
 
-### Ingestion failures
+### Re-ingesting a gap
 
-A broken input, an expired credential or a full queue stops ingestion while files keep landing in the bucket. Alert on silence for each source, then re-ingest the gap:
+The bucket earns back its cost the first time ingestion breaks. A broken input, an expired credential or a full queue stops ingestion while files keep arriving in the bucket, so alert on silence for each source and then re-ingest the gap.
 
 1. Find the window from the silence alert, such as 02:00 to 06:30 UTC.
 2. List the files for that window. CloudTrail writes them under `AWSLogs/<account>/CloudTrail/<region>/YYYY/MM/DD/`.
@@ -356,7 +356,7 @@ A broken input, an expired credential or a full queue stops ingestion while file
 
 ### Example: root console login
 
-CloudTrail records every console sign-in as a [`ConsoleLogin` event](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html) and marks root sessions with `userIdentity.type: Root`. The rule is short, and the field names differ in every SIEM.
+CloudTrail records every console sign-in as a [`ConsoleLogin` event](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html) and marks root sessions with `userIdentity.type: Root`. The rule is short, but each SIEM stores those fields under different names, which is what the four pipelines below deal with.
 
 ```sigma live targets="splunk,esql,kusto,loki" focus="5-9"
 title: AWS root console login
@@ -440,12 +440,12 @@ transformations:
 
 [Splunk](/docs/splunk)'s AWS add-on keeps CloudTrail's JSON names and needs only the sourcetype. Elastic renames them to ECS, and no built-in Sigma pipeline knows that mapping. [Sentinel](/docs/sentinel) uses the `AWSCloudTrail` table with its own columns, and [Loki](/docs/loki) keeps raw JSON, so its pipeline only picks the stream and parser.
 
-The third event is root API use, which SigmaHQ's [AWS Root Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_root_account_usage.yml) rule covers. Failed root sign-ins match too, so add `responseElements.ConsoleLogin: Success` to alert on successes alone.
+The third event is root API use, which SigmaHQ's [AWS Root Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_root_account_usage.yml) rule covers instead. This version also matches failed root sign-ins, so add `responseElements.ConsoleLogin: Success` if you only want successes, as [Getting started](/docs/first-rule) does.
 
 > [!NOTE] Check the trail before the rule
 > Trails record management events by default. Data events such as S3 object reads cost extra and are off until enabled per trail. Console sign-ins are global service events, so use a multi-region trail.
 
-A stopped trail looks like a quiet account. Pair each cloud rule with a silence alert, such as Loki's `absent_over_time({job="aws/cloudtrail"}[15m])`, and with SigmaHQ's [CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) rule for `StopLogging` and `DeleteTrail`.
+A stopped trail looks the same as a quiet account, so pair each cloud rule with a silence alert, such as Loki's `absent_over_time({job="aws/cloudtrail"}[15m])`, and with SigmaHQ's [CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) rule for `StopLogging` and `DeleteTrail`.
 
 ## Edge logs
 
@@ -458,7 +458,7 @@ A stopped trail looks like a quiet account. Pair each cloud rule with a silence 
   ] },
 ]" />
 
-Logpush filters records and pushes them in batches. Field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. The [Cloudflare](/docs/edge/cloudflare) page converts rules for the edge itself instead.
+Edge logs follow the same push pattern. Logpush filters records and pushes them in batches, and field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. If you'd rather enforce at the edge than alert in the SIEM, the [Cloudflare](/docs/edge/cloudflare) page converts rules into WAF rules instead.
 
 > [!FIELD] Microsoft, 2023
 > After Storm-0558 read mail in Exchange Online with forged tokens, Microsoft [moved detailed mail access logs](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/) into the standard licence tier. Before that, most tenants had no record of which mail was opened. Check what your licence produces before you write the rule.

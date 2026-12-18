@@ -12,9 +12,9 @@ description: Keep exclusions for your own tools in filter files, check their rul
 
 ## Filters for exclusions
 
-In our environment, the inventory agent runs `net group "domain admins"` nightly as the `svc_inventory` account, so the domain admin enumeration rule fires every night. We could add an exception to the rule, but then every upstream update overwrites it. So we write a [Sigma filter](https://sigmahq.io/docs/meta/filters.html) instead: a separate file that names the rules it applies to, and the converter adds its condition with `and` to each of them.
+In our environment, the inventory agent runs `net group "domain admins"` every night as the `svc_inventory` account, so the domain admin enumeration rule fires every night too. We could add an exception to the rule, but the rule comes from SigmaHQ and every upstream update would overwrite it. So we write a [Sigma filter](https://sigmahq.io/docs/meta/filters.html) instead, which is a separate file that names the rules it applies to. The converter adds the filter's condition with `and` to each of those rules when it converts them.
 
-Open the filter tab first. It matches both the agent's path and its account, because an attacker can copy either one alone.
+Open the filter tab first. It matches both the agent's path and its account, because an attacker can copy either one on its own but has a much harder time faking both.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr"
 title: Domain admin group enumeration
@@ -55,14 +55,14 @@ filter:
   condition: not selection
 ```
 
-The query ends in a `NOT (...)` clause. The third event is an attacker who stole the service account password and runs `net` from their own shell. It still alerts, because the parent is wrong.
+The converted query now ends in a `NOT (...)` clause. The third event is an attacker who stole the service account password and runs `net` from their own shell, and it still alerts, because the parent process isn't the agent.
 
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the actor named its servers after [legitimate hostnames in each victim's environment](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor). An exclusion on one field an attacker controls, such as a host or account name, is the first thing that kind of actor copies.
 
 ## Wrong IDs fail silently
 
-The agent also runs `nltest /domain_trusts`, which trips a second rule. The filter is the same file as above. Before reading on, try to make both events pass.
+The same agent also runs `nltest /domain_trusts`, which trips a second rule. The filter below is the same file as above, yet the agent's event still alerts. Before reading on, try to make both events pass.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2"
 title: Domain trust discovery with nltest
@@ -99,12 +99,12 @@ filter:
   condition: not selection
 ```
 
-The query has no `NOT` clause, because this rule's `id` is not in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` in the filter tab and both events pass. A misspelled or deleted ID raises no error, so keep the rule title as a comment next to each one.
+The query has no `NOT` clause, because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` in the filter tab and both events pass. The converter raises no error for a misspelled or deleted ID either, so keep the rule title as a comment next to each one and check the IDs in CI.
 
 <details id="checking-filter-ids">
 <summary>Check filter IDs in CI</summary>
 
-This script collects every rule `id` and fails if a filter lists one that does not exist. It needs Python and PyYAML.
+This script collects every rule `id` and fails if a filter lists one that doesn't exist. It needs Python and PyYAML.
 
 ```python [scripts/check_filters.py]
 import pathlib, sys, yaml
@@ -134,7 +134,7 @@ It runs as a step of the [CI workflow](/docs/ci).
 <details>
 <summary>Filter, pipeline or rule?</summary>
 
-The rule describes the attack, the filter describes your environment, and the pipeline describes your SIEM. Anything you would delete before contributing the rule to SigmaHQ belongs in a filter or a pipeline.
+I think of it this way. The rule describes the attack, the filter describes your environment, and the pipeline describes your SIEM. Anything you would delete before contributing the rule to SigmaHQ belongs in a filter or a pipeline.
 
 | Where | Use it when | Example |
 | --- | --- | --- |
@@ -148,7 +148,7 @@ The SigmaHQ [rule conventions](https://github.com/SigmaHQ/sigma-specification/bl
 
 ## Silence a rule until a date
 
-A pentest runs for two weeks and trips the same rule all day. You want the alerts back the morning it ends, without anyone having to remember. Give the filter an `expires` date, which pySigma ignores, and fail CI once it has passed.
+Some exceptions should only last a while. A pentest runs for two weeks and trips the same rule all day, and you want the alerts back the morning it ends without anyone having to remember to remove the filter. Give the filter an `expires` date, which pySigma ignores, and fail CI once that date has passed.
 
 ```yaml [filters/pentest-2027-01.yml]
 title: January pentest from the red team jump host
@@ -181,13 +181,13 @@ if expired:
 
 Run it on a daily schedule as well as on pull requests, so the failure shows up on the day the filter expires.
 
-Sigma has no date type, so a filter can't compare an event's timestamp to a date. In Splunk you can get close with epoch seconds on `_time`: `_time|lt: 1801440000` converts to `NOT _time<1801440000`, and the silence lifts on its own on 1 February 2027. ES|QL and KQL store time as a datetime, so the same number does not work there. Use the CI check.
+You might wonder why the filter doesn't expire itself. Sigma has no date type, so a filter can't compare an event's timestamp to a date. In Splunk you can get close with epoch seconds on `_time`, since `_time|lt: 1801440000` converts to `NOT _time<1801440000` and the silence lifts by itself on 1 February 2027. ES|QL and KQL store time as a datetime, though, so the same number doesn't work there, and the CI check is the approach that works everywhere.
 
 > [!NOTE] Coming later
 > Detection Studio will let you apply one filter to many rules at once. For now, list each rule ID in the filter.
 
 > [!WARNING] Filters are visible to anyone who reads your repository
-> A filter tells an attacker what to imitate. Prefer fields they cannot easily set, such as the parent path, a signer or a host group. The [encoded commands page](/docs/deeper/encoded) shows a URL filter walked past with a decoy.
+> A filter tells an attacker exactly what to imitate, so prefer fields they can't easily set, such as the parent path, a signer or a host group. The [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
 
 ## References
 

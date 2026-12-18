@@ -12,7 +12,7 @@ attack: ["T1021.002", "T1569.002"]
 
 ## Events on the target
 
-PsExec, Impacket and Cobalt Strike all do the same thing on the target. They copy a payload over the `ADMIN$` share, or put a command line straight into the service, then ask the Service Control Manager to create and start the service. The Service Control Manager writes event 7045 to the System log on the target, with `Provider_Name` `Service Control Manager`. [T1569.002](https://attack.mitre.org/techniques/T1569/002/) and [T1021.002](https://attack.mitre.org/techniques/T1021/002/) cover the pair.
+PsExec, Impacket and Cobalt Strike look different from the operator's chair, but they all do the same thing on the target. They copy a payload over the `ADMIN$` share, or put a command line straight into the service definition, and then ask the Service Control Manager to create and start the service. That request is what you detect, because the Service Control Manager writes event 7045 to the target's System log, with `Provider_Name` `Service Control Manager`, whichever tool made it. [T1569.002](https://attack.mitre.org/techniques/T1569/002/) and [T1021.002](https://attack.mitre.org/techniques/T1021/002/) cover the pair.
 
 | Tool | `ServiceName` | `ImagePath` |
 | --- | --- | --- |
@@ -22,11 +22,11 @@ PsExec, Impacket and Cobalt Strike all do the same thing on the target. They cop
 | Cobalt Strike service payload | random | `\\127.0.0.1\ADMIN$\<random>.exe` |
 | Cobalt Strike `getsystem` | random | `%COMSPEC% /c echo <hex> > \\.\pipe\<name>` |
 
-The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter or Cobalt Strike getsystem rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml) and the [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml). The random names make `ServiceName` useless as an indicator. The path is what stays constant.
+The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter or Cobalt Strike getsystem rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml) and the [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml). Most of these tools randomise the service name, so `ServiceName` is useless as an indicator, and the rule has to look at the image path instead, which keeps the same shape from run to run.
 
 ## The broken rule
 
-This is the rule most teams write first: PsExec by name, plus a shell in the image path.
+This is the rule most teams write first, which looks for PsExec by name plus a shell in the image path.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-14"
 title: Remote service runs a shell
@@ -55,11 +55,11 @@ level: high
 ]
 ```
 
-Only PsExec and the driver behave as expected. Before reading on, try to catch the three misses without matching the driver.
+Only PsExec and the driver behave as expected, and every other tool in the table gets through. Before reading on, try to catch the three misses without matching the driver.
 
-## The fix
+## Matching the image path
 
-Two selections, one per shape. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
+The fixed rule has one selection for each shape in the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="10-25"
 title: Remote service runs a shell or an ADMIN$ binary
@@ -115,13 +115,13 @@ filter:
   condition: not selection
 ```
 
-All seven events pass. [PDQ Deploy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_pdqdeploy_runner.yml) installs a `PDQDeployRunner-<n>` service on each target, the same mechanism as PsExec. The filter needs both the name and the install folder, so the last event, a copied name in the Windows root, still alerts.
+All seven events pass. Your deployment tooling will trip this rule, because tools like [PDQ Deploy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_pdqdeploy_runner.yml) use the same mechanism as PsExec and install a `PDQDeployRunner-<n>` service on each target. The filter allows it only when both the name and the install folder match, so the last event, an attacker who copied the name into the Windows root, still alerts.
 
-## Recommended rules
+## Severity and deployment
 
-Keep PsExec in scope rather than allowlisting it: an administrator using it from a jump host is a five-second triage, and an attacker using it is the alert you most want. Allowlist your deployment tools by folder, one filter file each, so a reviewer sees every exception in one directory.
+I would keep PsExec in scope rather than allowlisting it. An administrator using it from a jump host takes five seconds to triage, and an attacker using it is the alert you most want from this rule. Allowlist your deployment tools by folder instead, one filter file each, so a reviewer can see every exception in one directory.
 
-`selection_windir` also fires on a legitimate installer that drops into `C:\Windows`, so check the first week of results and add filters before raising the level. SigmaHQ splits the same idea across [suspicious service paths](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_susp.yml), [script in a service](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_script.yml) and [PsExec](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_sysinternals_psexec.yml). The rule above is one rule you can tune in one place. For the WMI route to the same result, see [WMI remote execution](/docs/deeper/wmi-execution).
+`selection_windir` also fires on a legitimate installer that drops into `C:\Windows`, so check the first week of results and add filters before raising the level. SigmaHQ splits the same idea across [suspicious service paths](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_susp.yml), [script in a service](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_script.yml) and [PsExec](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_sysinternals_psexec.yml). I prefer the single rule above, because you tune it in one place. For the WMI route to the same result, see [WMI remote execution](/docs/deeper/wmi-execution).
 
 ## References
 

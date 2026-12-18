@@ -1,0 +1,23 @@
+name: Backstage audit log in Splunk
+priority: 100
+allowed_backends: [splunk]
+transformations:
+  - id: backstage_fields
+    type: field_name_mapping
+    mapping:
+      actor: actor.email
+      target_user: target.email
+      src_ip: client.ip
+    rule_conditions:
+      - type: logsource
+        product: contoso
+        service: backstage_audit
+  - id: backstage_index
+    type: add_condition
+    conditions:
+      index: contoso_audit
+      sourcetype: 'contoso:backstage:audit'
+    rule_conditions:
+      - type: logsource
+        product: contoso
+        service: backstage_audit

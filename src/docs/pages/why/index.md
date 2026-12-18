@@ -4,7 +4,7 @@ title: Sigma versus native queries
 description: Sigma keeps a detection readable as pipelines, filters and thresholds pile up, including when a model writes the native query.
 ---
 
-Most detections start readable, then production adds index names, exclusions and a threshold to the same query string. After a few months nobody can tell which part is the detection, which is plumbing and which is an exclusion added during an incident. This page builds one detection in three steps with the real converted output at each, then shows what that means when a model writes the rules.
+Most detections start out readable. Then production adds index names, exclusions and a threshold to the same query string, and after a few months nobody can tell which part is the detection. Some of it is plumbing, and some is an exclusion someone added at 3 a.m. during an incident. This page builds one detection in three steps, showing the real converted output at each, and then looks at what that means once a model is writing the rules.
 
 > [!TIP] Do this
 > 1. Keep the rule, the site pipeline, the filters and the correlation in separate files.
@@ -13,7 +13,7 @@ Most detections start readable, then production adds index names, exclusions and
 
 ## One rule
 
-The rule below matches seven Windows discovery tools by process path. The target pipelines map its field names to each SIEM's schema.
+We start with a rule that matches seven Windows discovery tools by process path. The target pipelines map its field names to each SIEM's schema, so the rule itself only uses Sigma's names.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
 title: Windows discovery command
@@ -44,11 +44,11 @@ level: informational
 ]
 ```
 
-Every target is still easy to read. The Splunk query is one `IN` list of 128 characters, ES|QL spells out seven `ends_with(to_lower(...))` calls, and Defender's KQL names its table. `Image` becomes `process.executable` in Elastic and `FolderPath` in Defender, and those names belong to the pipeline, so they never appear in the rule.
+At this point every target is still easy to read. The Splunk query is one `IN` list of 128 characters, ES|QL spells out seven `ends_with(to_lower(...))` calls, and Defender's KQL names its table. `Image` becomes `process.executable` in Elastic and `FolderPath` in Defender, but those names belong to the pipeline, so they never appear in the rule.
 
 ## Exclusions
 
-IT admins run `ipconfig` from their privileged access workstations, and an inventory agent runs `systeminfo` on every host each night. In a SIEM those exclusions become `NOT` clauses in the middle of the search. Sigma keeps them in a separate [filter](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-filters-specification.md) file that names the rules it applies to.
+The first week in production brings the noise. IT admins run `ipconfig` from their privileged access workstations, and an inventory agent runs `systeminfo` on every host each night. In a native search those exclusions become `NOT` clauses in the middle of the query, whereas Sigma keeps them in a separate [filter](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-filters-specification.md) file that names the rules it applies to.
 
 Before reading on, try to find the problem with this filter. The last test event is the same `nltest` an attacker ran, but from a stolen admin account on an ordinary workstation.
 
@@ -96,7 +96,7 @@ filter:
   condition: not 1 of selection_*
 ```
 
-The filter trusts any `adm-` account wherever it runs, so the stolen account disappears. Pair the account with something the attacker does not control. Here admins only use their privileged access workstations, so the exclusion requires both the account and a `PAW-` host.
+The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. The fix is to pair the account with something the attacker doesn't control. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows" focus="9-18"
 title: Windows discovery command
@@ -153,16 +153,16 @@ transformations:
       sourcetype: 'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational'
 ```
 
-The Splunk tab now carries the index and sourcetype from a site pipeline. The index, the detection, the admin exclusion and the inventory exclusion sit in one line of 333 characters, and nothing in it says which part is which. In Sigma they are three files, each with a title, an owner and its own history.
+The Splunk tab now carries the index and sourcetype from a site pipeline as well, and that changes the output a lot. The index, the detection, the admin exclusion and the inventory exclusion all share one line of 333 characters, and nothing in it says which part is which. In Sigma they stay three files, each with a title, an owner and its own history.
 
 > [!FIELD] Splunk Threat Research Team, 2021
 > Splunk's own detections separate exclusions the same way. The [whoami discovery detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/system_user_discovery_with_whoami.yml) in ESCU ends with a `system_user_discovery_with_whoami_filter` macro, a placeholder where each customer adds exclusions without editing the detection. Sigma filters apply the same idea across every rule and every backend.
 
-The Defender tab is gone because the `microsoft_xdr` pipeline rejects a filter on `Computer`: its field list for `DeviceProcessEvents` has no entry for that name. [Advanced hunting](/docs/defender#two-processes-per-row) covers what the pipeline accepts.
+You may have noticed the Defender tab is gone. The `microsoft_xdr` pipeline rejects a filter on `Computer`, because its field list for `DeviceProcessEvents` has no entry for that name. [Advanced hunting](/docs/defender#two-processes-per-row) covers what the pipeline accepts.
 
 ## A threshold
 
-Four different discovery commands from one user on one host within ten minutes is worth an alert. A [correlation rule](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md) refers to the base rule by name.
+A single `whoami` is rarely worth waking someone for, but four different discovery commands from one user on one host within ten minutes usually is. A [correlation rule](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md) expresses that threshold and refers to the base rule by name, so the base rule stays unchanged.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows" focus="22-33"
 title: Windows discovery command
@@ -225,11 +225,11 @@ transformations:
       sourcetype: 'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational'
 ```
 
-Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`. ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold sits on the last line and the exclusions are still in the middle of the first. This block has no test events because the evaluator does not count across events. [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows.
+Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still buried in the middle of the first. This block has no test events because the evaluator doesn't count across events, but [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows if you want to see the counting at work.
 
-## Query length per step
+## Query size per step
 
-Character counts of the real converted queries. The Splunk column includes the site's index pipeline at every step, so its first row is longer than 128.
+Here are the character counts of the real converted queries at each step. The Splunk column includes the site's index pipeline throughout, which is why its first row is longer than the 128 characters above.
 
 | Step | Sigma | Splunk | ES&#124;QL |
 | --- | --- | --- | --- |
@@ -237,7 +237,7 @@ Character counts of the real converted queries. The Splunk column includes the s
 | Exclusions | + 13 lines, 1 new file | 333 characters | 700 characters |
 | A threshold | + 13 lines, 1 new file | 438 characters | 891 characters |
 
-891 characters is still a short query. The problem is that it mixes one author's intent with three other people's decisions, and none of them is labelled.
+At 891 characters the ES|QL query is still short, so length was never the trouble. The trouble is that it mixes one author's intent with three other people's decisions, and none of them is labelled, so the next reviewer has to work out who wanted what.
 
 | Task | Sigma | Native query |
 | --- | --- | --- |
@@ -246,11 +246,11 @@ Character counts of the real converted queries. The Splunk column includes the s
 | Add a new agent exclusion | One line in one filter that names every rule | Find and edit every search that mentions it |
 | Move SIEMs | Change the pipeline once | Rewrite every detection |
 
-Keep the generated queries in the repository too, regenerated by CI, so reviewers see the intent and the exact query in one pull request.
+I'd also keep the generated queries in the repository, regenerated by CI, so a reviewer sees both the intent and the exact query in one pull request.
 
-## Model-written queries
+## Model-written rules
 
-Models write SPL and KQL in seconds, and Microsoft's own documentation asks you to [review the generated query](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-security-copilot-query-assistant) before acting on it. The short Sigma rule is the part a person can still review. Models also mix schemas: the draft below has sensible tags and level, and a field name that exists nowhere.
+Models write SPL and KQL in seconds, and Microsoft's own documentation asks you to [review the generated query](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-security-copilot-query-assistant) before acting on it. That review is far easier on a short Sigma rule than on 891 characters of generated query. Models also mix schemas, and the draft below shows the usual result, with sensible tags and level and a field name that exists nowhere.
 
 ```sigma live targets="kusto@microsoft_xdr,splunk,esql" focus="9-12"
 title: Certutil downloads a file
@@ -277,11 +277,11 @@ level: high
 ]
 ```
 
-Defender XDR refuses to convert, because the `microsoft_xdr` pipeline checks every field against `DeviceProcessEvents`. Splunk and ES|QL convert without complaint, into queries that run on schedule and never return a result. Before reading on, try to fix the field name in the editor.
+Defender XDR refuses to convert, because the `microsoft_xdr` pipeline checks every field against `DeviceProcessEvents`. Splunk and ES|QL convert without complaint, though, into queries that would run on schedule and never return a result. Before reading on, try to fix the field name in the editor.
 
 ## Catching it before deployment
 
-The fix is `CommandLine`, the [taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) name for process creation.
+The fix is `CommandLine`, which is the [taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) name for the command line in process creation events.
 
 ```sigma live targets="kusto@microsoft_xdr,splunk,esql" focus="9-12"
 title: Certutil downloads a file
@@ -308,7 +308,7 @@ level: high
 ]
 ```
 
-A strict pipeline only catches names that exist nowhere. A model fluent in Defender KQL may write `ProcessCommandLine`, a real column, and `microsoft_xdr` passes it through as `ProcessCommandLine contains "urlcache"`. On Splunk the same name becomes a field Sysmon data does not have. Only the test events, written in the Sigma schema, fail on every target.
+A strict pipeline only catches names that exist nowhere, which leaves a harder mistake open. A model fluent in Defender KQL may write `ProcessCommandLine`, which is a real column, and `microsoft_xdr` passes it through as `ProcessCommandLine contains "urlcache"`. On Splunk the same name becomes a field Sysmon data doesn't have. Only the test events, written in the Sigma schema, fail on every target, so each gate below catches something the others miss.
 
 | Gate | Catches |
 | --- | --- |
@@ -321,16 +321,16 @@ A strict pipeline only catches names that exist nowhere. A model fluent in Defen
 
 ## Grounding the model
 
-Give the model the threat report, the closest [SigmaHQ rules](https://github.com/SigmaHQ/sigma) and your log source's field list, and ask for a rule with `falsepositives`, `level` and graded events. Research agrees that grounding carries the result: [SigmaGen](https://ctid.mitre.org/events/apac-2025/07%20-%20SigmaGen.pdf) and [SIGMERGE](https://www.usenix.org/conference/usenixsecurity26/presentation/cai) start from known good rules because general models get syntax and ATT&CK mappings wrong.
+When I ask a model for a rule, I give it the threat report, the closest [SigmaHQ rules](https://github.com/SigmaHQ/sigma) and the log source's field list, and ask for a rule with `falsepositives`, `level` and graded events. The research points the same way. [SigmaGen](https://ctid.mitre.org/events/apac-2025/07%20-%20SigmaGen.pdf) and [SIGMERGE](https://www.usenix.org/conference/usenixsecurity26/presentation/cai) both start from known good rules, because general models get the syntax and the ATT&CK mappings wrong when left to themselves.
 
 > [!FIELD] Microsoft, 2026
 > Microsoft's [CTI-REALM benchmark](https://www.microsoft.com/en-us/security/blog/2026/03/20/cti-realm-a-new-benchmark-for-end-to-end-detection-rule-generation-with-ai-agents/) scores agents that read a threat report and write Sigma and KQL against emulated attacks. Removing the tools that ground the agent in real schemas and data made every model worse.
 
-A backend gives the same query for the same rule, pipeline and version, so you test it once, where a model translating SPL to KQL answers differently each day. Then run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request.
+Conversion is the other half of the argument. A backend gives the same query for the same rule, pipeline and version, so you test it once, whereas a model translating SPL to KQL may answer differently each day. Once the draft exists, run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request like any other change.
 
-## Cases for native queries
+## Native queries for hunting
 
-Keep Sigma for the detections you keep. A 2 a.m. hunting question needs a query to run once, so let the assistant write it natively. Joins across tables, lookups against asset data and baselines also belong in the native language, in version control with test data.
+All of this argues for Sigma in the detections you keep, and against it for everything else. A 2 a.m. hunting question needs a query that runs once, so let the assistant write it natively and move on. Joins across tables, lookups against asset data and baselines also belong in the native language, kept in version control with test data.
 
 ## References
 

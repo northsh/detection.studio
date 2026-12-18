@@ -120,3 +120,38 @@ describe("currentWorkspace", () => {
     expect(ws.currentWorkspace.name).toBe("A");
   });
 });
+
+describe("workspaceFromExample", () => {
+  const seed = {
+    name: "DCSync",
+    siem: "kusto",
+    pipelines: ["microsoft_xdr"],
+    files: [
+      { name: "dcsync", content: "title: DCSync\n", type: "sigma" as const },
+      { name: "docs_filter", content: "title: Allowed\n", type: "filter" as const },
+    ],
+    events: '{"EventID":4662}',
+    origin: "deeper/dcsync#allow-named-accounts",
+  };
+
+  it("opens the rule, its files, target and events in a new current workspace", () => {
+    const ws = useWorkspaceStore();
+    const w = ws.workspaceFromExample(seed);
+    expect(ws.currentWorkspace.id).toBe(w.id);
+    expect(w.origin).toBe("deeper/dcsync#allow-named-accounts");
+    const fs = w.fileStore();
+    expect(fs.files.map((f) => [f.name, f.type])).toEqual([["dcsync", "sigma"], ["docs_filter", "filter"]]);
+    expect(fs.currentlyOpenFileId).toBe(fs.files[0].id);
+    expect(w.sigmaStore().selected_siem).toBe("kusto");
+    expect(w.sigmaStore().selected_pipelines).toEqual(["microsoft_xdr"]);
+    expect(w.sigmaStore().active_sigma_rule_file_id).toBe(fs.files[0].id);
+    expect(w.dataStore().current_data_frame).toBe('{"EventID":4662}');
+  });
+
+  it("numbers a name that is taken", () => {
+    const ws = useWorkspaceStore();
+    ws.workspaceFromExample(seed);
+    ws.workspaceFromExample(seed);
+    expect(ws.availableWorkspaces.map((w) => w.name).filter((n) => n.startsWith("DCSync"))).toEqual(["DCSync", "DCSync (2)"]);
+  });
+});

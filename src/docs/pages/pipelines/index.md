@@ -5,7 +5,7 @@ description: Generate field mappings from your SIEM, fail on fields it does not 
 badges: ["processing pipelines", "custom attributes", "CI"]
 ---
 
-A Sigma rule describes the attack in generic field names. Your SIEM stores events under its own names, and each rule needs a schedule, an index and triage columns. A processing pipeline carries all of that as YAML, so the same few files convert every rule in the repository and fail the build when one does not fit.
+A Sigma rule describes the attack in generic field names, but your SIEM stores events under its own names, and each rule also needs a schedule, an index and triage columns before it can run. A processing pipeline carries all of that as YAML. Because it sits outside the rules, the same few pipeline files convert every rule in the repository, and they can fail the build when a rule doesn't fit your data.
 
 > [!TIP] Do this
 > 1. Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
@@ -14,7 +14,7 @@ A Sigma rule describes the attack in generic field names. Your SIEM stores event
 
 ## Mapping fields
 
-[Splunk's CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion. Below, one rule gets a pipeline per SIEM: CIM names and the `endpoint` index for Splunk, ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs on pipelines](https://sigmahq.io/docs/digging-deeper/pipelines.html) cover priorities and every step type.
+The same field goes by a different name in every schema. [Splunk's CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule never needs to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs on pipelines](https://sigmahq.io/docs/digging-deeper/pipelines.html) cover priorities and every step type, so this page sticks to the ones you will use daily.
 
 > [!TASK] Map one more field
 > Add `User: user` to the Splunk mapping and `User: user.name` to the Elasticsearch one, then add `User|contains: svc_` to the rule. Both queries should pick up the new field under their own name.
@@ -68,7 +68,7 @@ transformations:
         category: process_creation
 ```
 
-Splunk gets the index as a search term, while ES|QL takes it from pipeline state and puts it in the `from` clause. Each step can carry conditions on the [log source](/docs/sources), a field, a tag or a rule attribute, which is how [settings per rule](#settings-per-rule) work.
+Splunk gets the index as a search term, while ES|QL takes it from pipeline state and puts it in the `from` clause. Each step can also carry conditions on the [log source](/docs/sources), a field, a tag or a rule attribute, so a step can apply to some rules and skip others, which is how [settings per rule](#settings-per-rule) work further down. Steps come in three kinds, depending on when they run.
 
 | Step | Runs on | Examples |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ Splunk gets the index as a search term, while ES|QL takes it from pipeline state
 
 ## Mappings from your field list
 
-A rule only matches if its fields exist in your SIEM under those exact names. Build the mapping from the fields your data holds, which can differ from the vendor's schema. Export them for one log source and turn the list into a pipeline to fill in.
+Writing mappings by hand from the vendor's schema is how most teams start, and it goes wrong because your data can differ from that schema. A rule only matches if its fields exist in your SIEM under those exact names, so I build the mapping from the fields the data holds. Export them for one log source and turn the list into a pipeline you fill in.
 
 ```spl [Splunk]
 index=sysmon EventCode=1 earliest=-24h
@@ -94,11 +94,11 @@ curl -s "$ES/logs-windows.sysmon_operational-*/_field_caps?fields=*&filters=-met
 
 The Elasticsearch one-liner writes one commented line per field, such as `# ?: process.parent.executable`. Replace `# ?` with the Sigma name on the lines you need and delete the rest. Matching `ParentImage` to `process.parent.executable` is tedious work a model does well, so give it the file, the [Sigma taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) for the category and one finished pipeline.
 
-Tell it to leave out any Sigma field with no match, so a gap fails conversion instead of guessing. Keep the export in the repository next to the pipeline: the same list becomes the allow-list below, and rerunning the export shows when your collector configuration changed.
+Tell it to leave out any Sigma field with no match, so a gap fails conversion instead of becoming a guess. Keep the export in the repository next to the pipeline too. The same list becomes the [allow-list](#allow-listing-fields) further down, and rerunning the export later shows you when the collector configuration changed.
 
 ## Failing on unknown fields
 
-Field names are case-sensitive in most SIEMs. The rule below says `CmdLine` instead of `CommandLine`, and without a guard the conversion succeeds and the query never matches. The `strict_field_mapping_failure` step stops the conversion when a field is neither mapped nor already a target name.
+A mapping only renames the fields it knows, and pySigma passes every other name through unchanged. Since field names are case-sensitive in most SIEMs, a typo becomes a query that runs and never matches. The rule below says `CmdLine` instead of `CommandLine`, and without a guard the conversion succeeds. The `strict_field_mapping_failure` step stops the conversion when a field is neither mapped nor already a target name.
 
 Before reading on, try to make this rule convert.
 
@@ -130,18 +130,18 @@ transformations:
     type: strict_field_mapping_failure
 ```
 
-The mapping knows `CommandLine` but not `CmdLine`. Fix the name in the rule and the query comes back with CIM field names. In CI the same error fails the pull request.
+The mapping knows `CommandLine` but not `CmdLine`, so the step refuses. Fix the name in the rule and the query comes back with CIM field names. In CI the same error fails the pull request, which is where you want to find it.
 
 ```bash
 sigma convert -t splunk -p pipelines/splunk_cim.yml rules/
 # Error: Error while converting: The following fields are not mapped: CmdLine
 ```
 
-To run sigma-cli without installing it, use `uvx --from sigma-cli --with pysigma-backend-splunk sigma convert ...`. To install it, run `pipx install sigma-cli`, then `sigma plugin install splunk`.
+You can run sigma-cli without installing it with `uvx --from sigma-cli --with pysigma-backend-splunk sigma convert ...`, or install it with `pipx install sigma-cli` followed by `sigma plugin install splunk`.
 
 ## Allow-listing fields
 
-Strict mapping cannot catch a mapping that is right in general and wrong for your data. Elastic's `ecs_windows` maps `OriginalFileName` to `process.pe.original_file_name`, but an index filled by your own parser may not have that field. An allow-list built from the [exported field list](#mappings-from-your-field-list) catches this at conversion time.
+Strict mapping still trusts the mapping itself, and a mapping can be right in general and wrong for your data. Elastic's `ecs_windows` maps `OriginalFileName` to `process.pe.original_file_name`, but an index filled by your own parser may not have that field at all. An allow-list built from the [exported field list](#mappings-from-your-field-list) catches this at conversion time.
 
 ```sigma live targets="esql@ecs_windows" focus="8"
 title: Certutil download
@@ -176,14 +176,14 @@ transformations:
           - '^(host|user)\.name$'
 ```
 
-The pipeline runs after `ecs_windows`, so it checks ECS names. `include_fields '.+'` skips keyword-only items, which have no field name. Delete the `OriginalFileName` line and the rule converts. The message is fixed text, so name the index it guards.
+The pipeline runs after `ecs_windows`, so it checks ECS names rather than Sigma ones, and `include_fields '.+'` skips keyword-only items, which have no field name. Delete the `OriginalFileName` line and the rule converts. The error message is fixed text, so name the index it guards, or the engineer who hits it won't know which list to update.
 
 > [!FIELD] sysmon-modular, 2026
 > Which fields exist depends on your collector configuration as much as on your schema. The [sysmon-modular](https://github.com/olafhartong/sysmon-modular) project suggests separate profiles for workstations, servers and domain controllers. Build the allow-list from the profile you deployed.
 
 ## Settings per rule
 
-pySigma keeps any top-level key it does not know as a custom attribute, and a `template` step can read it with Jinja. That lets a rule carry options for its SIEM without a line of Python.
+So far the pipeline has treated every rule the same way, but some options belong to one rule. pySigma keeps any top-level key it doesn't know as a custom attribute, and a `template` step can read it with Jinja, so a rule can carry options for its SIEM without a line of Python.
 
 In Splunk, `max_lag_hours` says how late this rule's events may arrive (laptops come back after a weekend off the VPN). The template turns it into an index-time window, and the [Splunk guide](/docs/splunk#search-by-index-time) explains why.
 
@@ -218,9 +218,9 @@ postprocessing:
       {%- endif -%}
 ```
 
-Edit `max_lag_hours` or delete it, and the window follows: the rule's value wins and the pipeline's `vars` hold the default.
+Edit `max_lag_hours` or delete it, and the window follows, because the rule's value wins and the pipeline's `vars` hold the default.
 
-In ES|QL the same idea uses Sigma's standard `fields` key as the triage columns. They arrive already mapped to ECS, and the index comes from the log source. Elastic schedules by arrival time through a rule setting, as [Elastic tuning](/docs/elastic/tuning#interval-and-look-back) shows, so the lag belongs there.
+In ES|QL the same idea uses Sigma's standard `fields` key for the triage columns. They arrive already mapped to ECS, and the index comes from the log source. Lag works differently here, because Elastic schedules by arrival time through a rule setting, as [Elastic tuning](/docs/elastic/tuning#interval-and-look-back) shows, so it doesn't belong in the query.
 
 ```sigma live targets="esql@ecs_windows" focus="10-13"
 title: Certutil download
@@ -263,7 +263,7 @@ postprocessing:
 
 ## A folder of rules
 
-With the mapping, the checks and the per-rule settings in YAML, converting the whole repository is one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. To start from what you built in the Studio, export the workspace: you get a ZIP with `rules/`, `config/` and `filters/` laid out for sigma-cli.
+With the mapping, the checks and the per-rule settings all in YAML, converting the whole repository is one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the Studio, export the workspace, which gives you a ZIP with `rules/`, `config/` and `filters/` already laid out for sigma-cli.
 
 ```bash
 sigma check --fail-on-error --fail-on-issues rules/
@@ -273,7 +273,7 @@ sigma convert -t esql -p ecs_windows -p pipelines/elastic.yml -f siem_rule_ndjso
   -O schedule_interval=5 -O loopback_time=4 rules/ -o build/elastic.ndjson
 ```
 
-Each layer catches a different mistake:
+Each layer catches a mistake the others let through.
 
 | Mistake | Caught by |
 | --- | --- |
@@ -283,7 +283,7 @@ Each layer catches a different mistake:
 | A query that converts and still misses | Test events, in [Testing in CI](/docs/ci) |
 
 > [!DANGER] Do not convert with `-s` in CI
-> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules silently drop out of your SIEM.
+> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and nobody reads the warning.
 
 ## References
 

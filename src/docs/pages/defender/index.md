@@ -5,7 +5,7 @@ description: Convert rules to Advanced Hunting KQL, avoid the column traps, and 
 badges: ["windows / process_creation", "windows / security", "DeviceProcessEvents"]
 ---
 
-Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL. Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/pipelines), but Defender's tables follow their own rules, and some converted rules run cleanly while asking the wrong question. This page goes from the column traps to a scheduled custom detection.
+Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/pipelines), but Defender's tables were designed by Microsoft rather than mirrored from Windows event logs, so some converted rules run cleanly while asking the wrong question. This page follows the order you hit those problems: how a row is laid out, what the pipeline drops or refuses, and how a hunt becomes a scheduled custom detection.
 
 > [!TIP] Do this
 > 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
@@ -33,7 +33,7 @@ For process rules, Defender and Sentinel's `SecurityEvent` table name the same f
 
 In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents) holds the account that started the activity remotely, so a file rule on a local user compares against the wrong column. [Sentinel](/docs/sentinel) uses the same KQL with other tables and pipelines.
 
-The trap bites hardest when you write a rule from a process tree in the portal. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters". Read which column each condition lands in.
+The trap bites hardest when you write a rule while looking at a process tree in the portal, because the tree shows parent and child together and the row does not. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters", so read which column each condition lands in.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="6-10" [Exercise]
 title: Follina from Word
@@ -56,7 +56,7 @@ detection:
 ]
 ```
 
-Both conditions land on the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line never holds the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. Describe the process that carries the payload, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
+Both conditions land on the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line never holds the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. The fix is to describe the process that carries the payload and leave the parent out, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="6-11" [Solution]
 title: Follina msdt launch
@@ -82,7 +82,7 @@ detection:
 
 ## Accounts and logon IDs
 
-Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number. Sigma rules written for Sysmon assume neither. Read the converted query below, a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml), for the two conditions that cannot match.
+Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number, while Sigma rules written for Sysmon assume neither. Read the converted query below, a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml), for the two conditions that cannot match.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="11-15" [System shells]
 title: Elevated system shell
@@ -112,7 +112,7 @@ detection:
 ]
 ```
 
-"NT AUTHORITY" sits in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so Sigma tests alone miss this. Write the hunt in Defender's terms:
+"NT AUTHORITY" sits in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so Sigma tests alone cannot catch this, and for rules like it I write the hunt in Defender's terms by hand.
 
 ```kusto [Hand-written: the same hunt in Defender's terms]
 DeviceProcessEvents
@@ -123,7 +123,7 @@ DeviceProcessEvents
 
 ## No EventID
 
-Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning.
+Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning. On a rule where the event ID carries the meaning, that changes what the rule detects.
 
 ```sigma live targets="kusto@microsoft_xdr,kusto@azure_monitor" [Failed network logons]
 title: Failed network logons
@@ -164,7 +164,7 @@ detection:
 ]
 ```
 
-Microsoft's [C2 named pipe hunting query](https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/Microsoft%20365%20Defender/Command%20and%20Control/C2-NamedPipe.yaml) shows the KQL you need instead:
+Microsoft's [C2 named pipe hunting query](https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/Microsoft%20365%20Defender/Command%20and%20Control/C2-NamedPipe.yaml) shows the KQL you need instead, parsing `AdditionalFields` before filtering on the pipe name.
 
 ```kusto [Hand-written: named pipes in DeviceEvents]
 DeviceEvents
@@ -174,7 +174,7 @@ DeviceEvents
 | project Timestamp, DeviceName, InitiatingProcessFolderPath, PipeName = tostring(ParsedFields.PipeName)
 ```
 
-## Unsupported conversions
+## Rules that fail to convert
 
 Tested with pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
 
@@ -221,7 +221,7 @@ The second event matches in KQL, where Microsoft's `InitiatingProcessFileName ==
 
 ## Hunt to detection
 
-A hunt only runs when someone runs it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs it on a schedule and must return `Timestamp`, `DeviceId` and `ReportId` from the same event.
+A hunt only runs when someone remembers to run it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs the same query on a schedule, and Defender requires it to return `Timestamp`, `DeviceId` and `ReportId` from the same event so the alert can point at the row. These are the three steps I follow for every converted rule.
 
 <Steps>
 
@@ -273,7 +273,7 @@ postprocessing:
 
 </Steps>
 
-A `summarize` drops the required columns, so keep one real event per group with `arg_max`:
+A `summarize` drops the required columns, so when a rule counts, keep one real event per group with `arg_max`.
 
 ```kusto [Keep the required columns]
 DeviceProcessEvents
@@ -289,7 +289,7 @@ DeviceProcessEvents
 | Every 12 hours | Past 48 hours |
 | Every 24 hours | Past 30 days |
 
-A new rule first checks the past 30 days, so a noisy rule floods the queue on day one. Leave out any `Timestamp` filter, because Defender already limits the data to the frequency and a hand-written `ago()` can cut the window short.
+A new rule first checks the past 30 days, so a rule you have not swept floods the queue on day one. Leave out any `Timestamp` filter, because Defender already limits the data to the frequency and a hand-written `ago()` can cut the window short.
 
 ## Limits and missing events
 

@@ -1,0 +1,22 @@
+name: Backstage audit log in SQLite
+priority: 100
+allowed_backends: [sqlite]
+transformations:
+  - id: backstage_fields
+    type: field_name_mapping
+    mapping:
+      actor: actor_email
+      target_user: target_email
+      src_ip: client_ip
+    rule_conditions:
+      - type: logsource
+        product: contoso
+        service: backstage_audit
+  - id: backstage_table
+    type: set_state
+    key: table
+    val: backstage_audit
+    rule_conditions:
+      - type: logsource
+        product: contoso
+        service: backstage_audit

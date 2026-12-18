@@ -48,6 +48,10 @@ import {useWorkspaceSharingStore} from "@/stores/ShareStore";
 import {useClipboard} from '@vueuse/core';
 import {ref} from 'vue';
 import {Badge} from "@/components/ui/badge";
+import {useRoute, useRouter} from "vue-router";
+import {watch} from "vue";
+import {toast} from "vue-sonner";
+import {openExampleLink} from "@/lib/openDocsExample";
 
 /**
  * Head
@@ -64,6 +68,30 @@ useHead({
 
 const workspaceStore = useWorkspaceStore();
 const shareStore = useWorkspaceSharingStore();
+
+// Links into the Studio from the docs or a README: /?example=deeper/dcsync
+// opens that page's first example in a new workspace, &section=<heading id>
+// the first example under that heading. The query is dropped once it is
+// opened, so a reload does not open it twice.
+const route = useRoute();
+const router = useRouter();
+watch(
+    () => route.query.example,
+    async (example) => {
+        if (typeof example !== 'string' || !example) return;
+        const section = typeof route.query.section === 'string' ? route.query.section : null;
+        const { example: _e, section: _s, ...rest } = route.query;
+        router.replace({ query: rest, hash: route.hash });
+        try {
+            const workspace = await openExampleLink(example, section);
+            if (!workspace) toast.error(`The docs page "${example}" has no example to open.`);
+        } catch (e) {
+            console.error(e);
+            toast.error('The docs examples did not load. Reload the page and try again.');
+        }
+    },
+    { immediate: true },
+);
 
 const hasData = computed(() => !!workspaceStore.currentWorkspace?.dataStore()?.current_data_frame);
 

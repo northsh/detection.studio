@@ -41,7 +41,7 @@ export const NAV: NavGroup[] = [
     title: "Methodology",
     icon: "target",
     accent: "#e11d48",
-    pages: ["method", "method/baselines", "method/weak-signals", "method/anomaly-scoring"],
+    pages: ["method", "method/coverage", "method/baselines", "method/weak-signals", "method/anomaly-scoring"],
   },
   { title: "Running detections", icon: "book", accent: "#0284c7", pages: ["packs", "packs/managing", "ci"] },
   {
@@ -55,7 +55,7 @@ export const NAV: NavGroup[] = [
     title: "Persistence and lateral movement",
     icon: "windows",
     accent: "#d97706",
-    pages: ["deeper/run-keys", "deeper/remote-services", "deeper/wmi-execution"],
+    pages: ["deeper/run-keys", "deeper/remote-services", "deeper/wmi-execution", "deeper/pass-the-hash", "deeper/rdp-tunnelling"],
   },
   {
     title: "Credential access",
@@ -64,11 +64,14 @@ export const NAV: NavGroup[] = [
     pages: [
       "deeper/spraying",
       "deeper/kerberoasting",
+      "deeper/asrep-roasting",
       "deeper/dcsync",
+      "deeper/hive-dumps",
       "deeper/ntds",
       "deeper/honeytokens",
       "deeper/secrets-sweeps",
       "deeper/metadata-credentials",
+      "deeper/ldap-recon",
     ],
   },
   {
@@ -77,7 +80,8 @@ export const NAV: NavGroup[] = [
     accent: "#d97706",
     pages: ["deeper/log-tampering", "deeper/time-tampering", "deeper/silent-hosts", "deeper/defender-tampering", "deeper/shadow-copies"],
   },
-  { title: "Network and cloud", icon: "cloud", accent: "#d97706", pages: ["deeper/egress", "deeper/dns-tunnelling", "deeper/identity-grouping"] },
+  { title: "Network and cloud", icon: "cloud", accent: "#d97706", pages: ["deeper/egress", "deeper/dns-tunnelling", "deeper/identity-grouping", "deeper/cloudtrail-stopped", "deeper/kubernetes-exec"] },
+  { title: "Identity and SaaS", icon: "shield", accent: "#d97706", pages: ["deeper/iam-persistence", "deeper/mfa-fatigue", "deeper/oauth-consent"] },
   { title: "Agent-driven intrusions", icon: "agent", accent: "#d97706", pages: ["deeper/machine-speed", "deeper/agent-banners", "deeper/hallucinations"] },
   { section: "SIEM guides", title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/tuning"], brand: true, accent: "#65a637" },
   { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/tuning"], brand: true, accent: "#00a9a0" },
@@ -135,7 +139,7 @@ export function pageFor(url: string): DocPage | undefined {
 export const REDIRECTS: Record<string, string> = {
   "testing": "first-rule#prove-it-with-events",
   "method/robustness": "method#scoring-rules",
-  "why/ai": "why#model-written-queries",
+  "why/ai": "why#model-written-rules",
   "pipelines/scope": "pipelines#settings-per-rule",
   "sources/aws": "sources#cloud-audit-logs",
   "packs/sources": "packs#other-rule-sources",

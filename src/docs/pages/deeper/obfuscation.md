@@ -12,7 +12,7 @@ attack: ["T1027.010"]
 
 ## Carets and quotes
 
-In `cmd.exe`, the caret is an escape character that cmd strips before running the command, so `c^e^r^t^u^t^i^l` runs `certutil`. Quotes work the same way: `"cer"tutil` finds `certutil.exe`. Because cmd strips them first, they only appear in the `cmd.exe` process event, which is where the rule must look.
+In `cmd.exe` the caret is an escape character, and cmd strips it before running the command, so `c^e^r^t^u^t^i^l` runs `certutil` and breaks every rule that looks for the plain name. Quotes behave the same way, and `"cer"tutil` finds `certutil.exe` too. Because cmd removes both before it starts the child, the escapes only ever appear in the `cmd.exe` process event, so that is the event the rule has to look at.
 
 > [!FIELD] FireEye, 2018
 > Daniel Bohannon's [DOSfuscation write-up](https://cloud.google.com/blog/topics/threat-intelligence/dosfuscation-exploring-obfuscation-and-detection-techniques) observed that attackers add small amounts of obfuscation to payloads that were already detected, to break rigid rules. His Invoke-DOSfuscation framework generates thousands of obfuscated sample commands, which makes it a good source of test events for the rule below.
@@ -41,11 +41,11 @@ level: medium
 ]
 ```
 
-The three obfuscated commands slip through. A caret can sit between any two letters, so `certutil` alone has 128 caret patterns before quotes. Before reading on, try to replace `contains` with a regular expression that allows any number of carets or quotes between the letters. Use the `re` modifier, and add `|i` for case.
+The three obfuscated commands slip through, and adding them to the list will not help for long. A caret can go between any two letters, so `certutil` alone has 128 caret patterns before you add quotes. Before reading on, try to replace `contains` with a regular expression that allows any number of carets or quotes between the letters. Use the `re` modifier, and add `|i` for case.
 
 ## Regular expressions with `re`
 
-The pattern below reads as the letters of `certutil`, each followed by zero or more carets or quotes. Without `|i` it misses `C^eR"tU"t^iL`, because `re` is the one Sigma match that is case-sensitive by default.
+The pattern below reads as the letters of `certutil`, each followed by zero or more carets or quotes. Leave off `|i` and it misses `C^eR"tU"t^iL`, because `re` is the only Sigma match that is case-sensitive by default.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,eql,lucene" focus="10-11"
 title: Cmd starts certutil, obfuscated or not
@@ -71,7 +71,7 @@ level: medium
 ]
 ```
 
-All five events pass. Keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events. Switch targets to compare how each backend applies the pattern.
+All five events pass. Keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events, and switch targets to see how differently each backend applies the pattern. The differences decide how much the rule costs to run.
 
 | Backend | How the pattern is applied | What to watch |
 | --- | --- | --- |
@@ -81,16 +81,16 @@ All five events pass. Keep the `Image` selection beside the regular expression, 
 | EQL | `regex~` | Same leading-wildcard cost as Lucene |
 | KQL | `matches regex` with `(?i)` | RE2 has no lookarounds or backreferences |
 
-Keep to the regular expression subset the [Sigma specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md) allows: classes, alternation, groups, anchors and quantifiers.
+Whatever the backend, keep to the regular expression subset the [Sigma specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md) allows: classes, alternation, groups, anchors and quantifiers.
 
 ## Layers behind the command line
 
-Matching encoded or obfuscated text works around a missing log. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, and rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. Keep the process creation rule too, because many fleets never enable the logging and an administrator can turn it off.
+Matching obfuscated text is a workaround for a log you may not have. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, and rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. Keep the process creation rule too, because many fleets never enable the logging and an administrator can turn it off.
 
 > [!FIELD] Mandiant, 2016
 > Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. It is still the cheapest way to see what an encoded command did.
 
-Beukema's [ArgFuscator](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so give each risky tool a behaviour rule as well. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself. The [renamed binaries](/docs/deeper/renamed) and [network egress](/docs/deeper/egress) pages cover the other layers.
+Beukema's [ArgFuscator](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so I would give each risky tool a behaviour rule as well, one that does not care how the command was spelled. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself. The [renamed binaries](/docs/deeper/renamed) and [network egress](/docs/deeper/egress) pages cover the other layers.
 
 ## References
 

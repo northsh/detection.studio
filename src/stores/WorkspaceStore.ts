@@ -6,6 +6,16 @@ import { createDataStore, type DataStoreInterface } from "@/stores/CreateDataSto
 import { importedWorkspaceName, useWorkspaceSharingStore } from "@/stores/ShareStore.ts";
 import { useSettingsStore } from "@/stores/SettingsStore.ts";
 import type { SigmaStore } from "@/types/SigmaStore.ts";
+import type { ExampleSeed } from "@/lib/docsExamples";
+
+/** `name`, or "name (2)", "name (3)"... when a workspace already has it. */
+export function uniqueWorkspaceName(name: string, existing: string[]): string {
+  const taken = new Set(existing);
+  if (!taken.has(name)) return name;
+  let n = 2;
+  while (taken.has(`${name} (${n})`)) n++;
+  return `${name} (${n})`;
+}
 
 export type Workspace = {
   id: string;
@@ -14,6 +24,8 @@ export type Workspace = {
   fileStore: StoreDefinition<string, FileStore>;
   sigmaStore: StoreDefinition<string, SigmaStore>;
   dataStore: StoreDefinition<string, DataStoreInterface>;
+  /** The docs page (and section) the workspace was opened from: "deeper/dcsync#allow-named-accounts" */
+  origin?: string;
 };
 
 type SerializedWorkspace = Omit<Workspace, "sigmaStore" | "fileStore" | "dataStore">;
@@ -153,6 +165,32 @@ export const useWorkspaceStore = defineStore(
       return newWorkspace;
     }
 
+    /** A new workspace holding a docs example: its rule, pipelines, filters and test events */
+    function workspaceFromExample(seed: ExampleSeed): Workspace {
+      const id = Math.random().toString(36).substring(7);
+      const workspace: Workspace = {
+        id,
+        name: uniqueWorkspaceName(seed.name, availableWorkspaces.value.map((w) => w.name)),
+        plan: "free",
+        fileStore: createFileStore(id),
+        sigmaStore: createSigmaStore(id),
+        dataStore: createDataStore(id),
+        origin: seed.origin,
+      };
+      const files = seed.files.map((f) => ({ ...f, id: crypto.randomUUID() }));
+      const rule = files[0].id;
+      workspace.fileStore().$patch({
+        files: files.map((f) => ({ ...f, active: f.id === rule })),
+        openFiles: [rule],
+        currentlyOpenFileId: rule,
+      });
+      workspace.sigmaStore().$patch({ selected_siem: seed.siem, selected_pipelines: seed.pipelines, active_sigma_rule_file_id: rule });
+      if (seed.events) workspace.dataStore().setCurrentDataFrame(seed.events);
+      availableWorkspaces.value.push(workspace);
+      setCurrentWorkspace(workspace);
+      return workspace;
+    }
+
     const currentWorkspace: ComputedRef<Workspace> = computed(
       () =>
         availableWorkspaces.value.find((w) => w.id === currentWorkspaceID.value) ??
@@ -197,6 +235,7 @@ export const useWorkspaceStore = defineStore(
       availableWorkspaces,
       setCurrentWorkspace,
       newWorkspace,
+      workspaceFromExample,
       currentWorkspace,
       deleteWorkspace,
       renameWorkspace,

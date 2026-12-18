@@ -5,11 +5,11 @@ description: Keep rules in git, promote them by status, and fork upstream rules 
 badges: ["detection-as-code", "status", "related"]
 ---
 
-Importing a rule pack takes an afternoon. Running it for two years is the real job. Over that time, upstream rules change and get deprecated, your own rules pile up next to them, exclusions accumulate, and the analyst who wrote half of them moves to another team. Without a structure, nobody can say which rules are in production, why a rule was changed, or whether a rule still fires at all.
+Importing a rule pack takes an afternoon, and running it for two years takes everything else. Over those two years, upstream rules change and get deprecated, your own rules pile up next to them, exclusions accumulate, and the analyst who wrote half of them moves to another team. Without a structure, nobody can say which rules are in production, why a rule was changed, or whether a rule still fires at all.
 
-Detection-as-code is the practice of treating rules like software: every rule lives in a git repository, every change goes through a pull request, and a CI [pipeline](/docs/pipelines) tests and converts the rules before anything reaches the SIEM. [Splunk](/docs/splunk)'s [security_content](https://github.com/splunk/security_content) and Elastic's [detection-rules](https://github.com/elastic/detection-rules) repositories both work this way, and SigmaHQ itself runs schema checks, [regression tests](https://github.com/SigmaHQ/sigma/blob/master/regression_data/README.md) and false positive tests on every pull request.
+Detection-as-code means treating rules like software. Every rule is kept in a git repository, every change goes through a pull request, and a CI [pipeline](/docs/pipelines) tests and converts the rules before anything reaches the SIEM. [Splunk](/docs/splunk)'s [security_content](https://github.com/splunk/security_content) and Elastic's [detection-rules](https://github.com/elastic/detection-rules) repositories both work this way, and SigmaHQ itself runs schema checks, [regression tests](https://github.com/SigmaHQ/sigma/blob/master/regression_data/README.md) and false positive tests on every pull request.
 
-This page covers a repository layout for Sigma, a status lifecycle you can enforce, and the right way to fork an upstream rule. It ends with rolling changes out without flooding the queue.
+This page walks through a repository layout for Sigma, a status lifecycle you can enforce, and the convention for forking an upstream rule, and it ends with rolling changes out without flooding the queue.
 
 ## Repository layout
 
@@ -33,7 +33,7 @@ The rule for `rules/upstream/` is absolute: nobody edits it. If an upstream rule
 
 ## Checks in CI
 
-Every pull request should lint, prove each rule still fires on its recorded attack, prove nothing fires on benign events, and build the deployable output. [Testing in CI](/docs/ci) has the workflow, tested in GitHub Actions, for exactly this layout.
+Every pull request should lint, prove each rule still fires on its recorded attack, prove nothing fires on benign events, and build the deployable output. [Testing in CI](/docs/ci) has the workflow, tested in GitHub Actions, for this same layout.
 
 > [!FIELD] Splunk Threat Research Team, 2026
 > Detections in Splunk's security_content carry a `tests` block that points at recorded attack logs in the [attack_data](https://github.com/splunk/attack_data) repository, often captured from Atomic Red Team runs. The [comsvcs LSASS dump detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/dump_lsass_via_comsvcs_dll.yml) is one example. Keeping a true positive recording next to every rule is what lets a large team change rules without fear.
@@ -49,7 +49,7 @@ Use the same values in your own repository, but give them meanings your team can
 > [!FIELD] FireEye, 2020
 > When FireEye disclosed in December 2020 that its red team tools had been stolen, it [published hundreds of countermeasures](https://cloud.google.com/blog/topics/threat-intelligence/unauthorized-access-of-fireeye-red-team-tools) in the same post. The [repository](https://github.com/mandiant/red_team_tool_countermeasures) labels each rule Production, meaning it should work with minimal tuning, or Supplemental, meaning it needs environment-specific tuning and suits hunting. Even a rushed release benefits from saying how far to trust each rule.
 
-Use these definitions:
+These are the definitions I use, and each one names a check you can run.
 
 | Status | Meaning in your repository | Where it runs |
 | --- | --- | --- |
@@ -238,7 +238,7 @@ related:
     type: obsolete
 ```
 
-Before each upgrade, list the upstream rules that moved to `deprecated/`, then check three things for each one. First, search the new release for a rule whose `related` list contains its `id` with `type: obsolete`. Second, search your `filters/` folder for its `id`, because a filter for a deprecated rule silently stops doing anything, and the exclusion needs to move to the replacement rule. Third, search `rules/local/` for forks that name it as `derived`, because the fork may now duplicate the replacement.
+Before each upgrade, list the upstream rules that moved to `deprecated/`, then check three things for each one. First, search the new release for a rule whose `related` list contains its `id` with `type: obsolete`. Second, search your `filters/` folder for its `id`, because a filter for a deprecated rule stops doing anything without an error, and the exclusion needs to move to the replacement rule. Third, search `rules/local/` for forks that name it as `derived`, because the fork may now duplicate the replacement.
 
 The same applies when you deprecate your own rules. Set `status: deprecated`, update `modified`, add the replacement to `related`, and keep the file for a release or two so anyone searching for the old `id` finds an explanation instead of nothing.
 

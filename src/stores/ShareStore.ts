@@ -20,7 +20,17 @@ type SerializedWorkspace = {
   plan: string;
   sigmaState?: any;
   fileState?: any;
+  /**
+   * Only in links from a docs page's "Open in Studio": the example's test
+   * events, which are a few kilobytes. Studio share links never carry data.
+   */
+  dataState?: { current_data_frame?: unknown };
+  /** The docs page the link came from, "deeper/dcsync#allow-named-accounts" */
+  origin?: unknown;
 };
+
+/** The most sample data a link may carry (docs examples are far smaller) */
+export const MAX_SHARED_DATA = 64 * 1024;
 
 // What a share link carries of each store: the user's files and conversion
 // settings (the same keys the Sigma store persists), never session state
@@ -155,7 +165,11 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
       }
       sigmaStore().$patch(sigmaState);
     }
-    // dataState is not restored — sample data is not included in workspace exports
+    // Studio share links carry no sample data; docs links carry their test events
+    const data = isObject(serialized.dataState) ? serialized.dataState.current_data_frame : undefined;
+    if (typeof data === "string" && data.trim() && data.length <= MAX_SHARED_DATA) {
+      dataStore().setCurrentDataFrame(data);
+    }
 
     return {
       id: newId,
@@ -164,6 +178,7 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
       sigmaStore,
       fileStore,
       dataStore,
+      ...(typeof serialized.origin === "string" && /^[\w/-]+(#[\w-]+)?$/.test(serialized.origin) ? { origin: serialized.origin } : {}),
     };
   }
 

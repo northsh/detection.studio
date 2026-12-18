@@ -10,9 +10,9 @@ attack: ["T1003.006"]
 > 1. Audit the replication rights on the domain root, then alert on event 4662 with any of the replication GUIDs in `Properties`.
 > 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](/docs/pipelines/filters). Never exclude every account that ends in `$`.
 
-## Replication event 4662
+## Event 4662 during DCSync
 
-DCSync asks a domain controller to replicate password data, the way a second domain controller would. The request needs the replication extended rights on the domain object, and the domain controller logs their use as event 4662 when the domain root carries an auditing ACE for them. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup: an ACE for Everyone on the domain root for both rights, plus `auditpol /set /subcategory:"Directory Service Access" /success:enable`.
+DCSync pretends to be a second domain controller and asks a real one to replicate password data, which gets the attacker every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only if the domain root carries an auditing ACE for them, so check that before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, which is an ACE for Everyone on the domain root for both rights plus `auditpol /set /subcategory:"Directory Service Access" /success:enable`.
 
 | GUID in `Properties` | Right |
 | --- | --- |
@@ -20,7 +20,7 @@ DCSync asks a domain controller to replicate password data, the way a second dom
 | `1131f6ad-9c07-11d1-f79f-00c04fc2dcd2` | DS-Replication-Get-Changes-All, which returns secrets |
 | `89e95b76-444d-4c62-991a-0facbeda640c` | DS-Replication-Get-Changes-In-Filtered-Set |
 
-`SubjectUserName` is the account that asked. Only domain controllers and a short list of sync tools have a reason to be there. The rule below, [T1003.006](https://attack.mitre.org/techniques/T1003/006/), follows the common pattern of excluding machine accounts.
+The field to build on is `SubjectUserName`, the account that asked. In a healthy domain only the domain controllers and a short list of sync tools ever appear there, which makes this one of the quietest high-value rules you can run. The rule below for [T1003.006](https://attack.mitre.org/techniques/T1003/006/) follows the common pattern of excluding machine accounts to get rid of the domain controllers.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-14"
 title: DCSync by a non-machine account
@@ -48,13 +48,13 @@ level: high
 ]
 ```
 
-The user attack and the harmless read pass, but the backup server's computer account replicates secrets unseen. Before reading on, try to exclude the domain controllers without hiding every other computer account.
+The attack from a user account alerts and the harmless read stays quiet, but the backup server's computer account replicates secrets without anyone seeing it. Before reading on, try to exclude the domain controllers without hiding every other computer account along with them.
 
 ## Allow named accounts
 
-A trailing `$` says the account is a computer, and any computer account can hold replication rights. Attackers get one by compromising a server that was granted the rights, or by adding the rights to an account they created. SigmaHQ splits the case into a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml). I would rather run one rule and allow exact names, because the list of accounts that may replicate is short and changes only when you add a domain controller.
+A trailing `$` tells you the account is a computer, and nothing stops a computer account from holding replication rights. Attackers end up with one either by compromising a server that was granted the rights years ago, or by adding the rights to a machine account they created themselves. SigmaHQ handles this with a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml). I would rather run one rule that allows exact names, because the list of accounts that may replicate is short and only changes when you add a domain controller.
 
-The fixed rule drops the `$` filter. The filter file allows the two domain controllers and the Entra Connect sync account. SigmaHQ excludes every name that starts with `MSOL_`. Pin the one name your sync server uses instead, because an attacker who grants an account replication rights can name it `MSOL_` too.
+So the fixed rule drops the `$` filter, and a filter file allows the two domain controllers and the Entra Connect sync account by name. SigmaHQ excludes every name that starts with `MSOL_` for the sync account, and I would pin the single name your sync server uses instead. An attacker who can grant an account replication rights can also name it `MSOL_something`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
 title: DCSync by an account that is not a domain controller
@@ -98,7 +98,7 @@ filter:
   condition: not (domain_controllers or entra_connect)
 ```
 
-All five events pass. Generate the domain controller list from `Get-ADDomainController -Filter *` in the [CI job](/docs/ci) that deploys the rule, so a new domain controller never pages anyone.
+All five events pass. The list will go stale the day someone promotes a new domain controller, so generate it from `Get-ADDomainController -Filter *` in the [CI job](/docs/ci) that deploys the rule, and a new domain controller will never page anyone.
 
 > [!WARNING] The rights are the finding
 > An alert from this rule on an account you did not expect means that account holds replication rights. Remove them after you respond, and audit the ACL on the domain root for other holders.

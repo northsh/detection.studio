@@ -42,15 +42,15 @@ The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to
 
 ## Decoys on the Pyramid of Pain
 
-Most detections sit in the middle of the [Pyramid of Pain](/docs/method): they describe how a tool behaves, and a new tool changes the behaviour. A decoy sits at the top. It describes the goal. An attacker who wants service account hashes must request service tickets, and an attacker who enumerates every SPN in the domain cannot tell the decoy from a real one without asking for it.
+Most detections sit in the middle of the [Pyramid of Pain](/docs/method), because they describe how a tool behaves and a new tool changes the behaviour. A decoy sits at the top, because it describes what the attacker is after rather than how they get it. An attacker who wants service account hashes must request service tickets, and an attacker who enumerates every SPN in the domain cannot tell the decoy from a real one without asking for it.
 
-Exhaustive enumeration is exactly how automated and AI-driven intrusions operate. A human operator might pick two juicy targets by hand. An agent given "find credentials" runs the query, gets every SPN account, and roasts all of them, because skipping one has no cost from its point of view. The same holds for an agent that [sweeps credential stores](/docs/deeper/secrets-sweeps) and tests each key it finds, or opens every file called `passwords.xlsx`. The more thorough the attacker, the more certain the alert.
+That makes decoys a good fit for automated and AI-driven intrusions, which enumerate everything. A human operator might pick two promising targets by hand, but an agent told to "find credentials" runs the query, gets every SPN account and roasts all of them, because from its point of view skipping one gains nothing. The same holds for an agent that [sweeps credential stores](/docs/deeper/secrets-sweeps) and tests each key it finds, or opens every file called `passwords.xlsx`. The more thorough the attacker, the more certain the alert.
 
-The rule also needs no tuning. There is no ticket encryption to reason about, no request rate and no baseline. That is why the rule above has no `filter_*` block and should never get one.
+The rule also needs no tuning, since there is no ticket encryption to reason about, no request rate and no baseline. That is why the rule above has no `filter_*` block, and why it should never get one.
 
 ## The broken version
 
-The usual Kerberoasting rule keys on RC4 tickets, because cracking tools prefer them. The [SigmaHQ rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml) and [Splunk's version](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberoasting_spn_request_with_rc4_encryption.yml) both match event 4769 with `TicketEncryptionType` `0x17` and exclude machine accounts ending in `$`. The version below adds a [filter file](/docs/pipelines/filters) for two legacy services that still use RC4.
+To see why the decoy is worth the effort, compare it with the usual [Kerberoasting](/docs/deeper/kerberoasting) rule, which keys on RC4 tickets because cracking tools prefer them. The [SigmaHQ rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml) and [Splunk's version](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberoasting_spn_request_with_rc4_encryption.yml) both match event 4769 with `TicketEncryptionType` `0x17` and exclude machine accounts ending in `$`. The version below adds a [filter file](/docs/pipelines/filters) for two legacy services that still use RC4.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
 title: Kerberoasting with RC4 tickets
@@ -91,9 +91,9 @@ filter:
 
 Two events are wrong. The old HR app alerts, because nobody added it to the filter yet, and the AES roast is missed, because the attacker asked for an AES ticket. Before reading on, try to fix both problems. Adding `svc_hrlegacy` to the filter fixes the first. Then ask what would fix the second without alerting on every AES ticket in the domain.
 
-There is no fix inside this rule. Every legacy service you find goes into the filter, and the filter is now a list of the accounts most worth roasting. Dropping the encryption condition turns the rule into "any service ticket", one of the busiest events on a domain controller. The answer is the rule at the top of the page: key on an account that no one should ask for, and the encryption type stops mattering.
+You will not find a fix inside this rule. Every legacy service you discover goes into the filter, which slowly turns the filter into a list of the accounts most worth roasting. Dropping the encryption condition instead turns the rule into "any service ticket", one of the busiest events on a domain controller. The way out is the rule at the top of the page. Key on an account that no one should ever ask for, and the encryption type stops mattering.
 
-What would I do? Keep the RC4 rule at `informational` as hunting input and as a push to retire RC4, and page on the decoy.
+I would keep the RC4 rule at `informational`, as hunting input and as a steady push to retire RC4, and page on the decoy.
 
 ## Designing the decoy
 
@@ -107,14 +107,14 @@ What would I do? Keep the RC4 rule at `informational` as hunting input and as a 
 | `description` | Something plausible, such as `SQL reporting, do not disable` | Real admins leave passwords there, so attackers read it closely |
 | Audit | Kerberos Service Ticket Operations and Authentication Service, success and failure, on every DC | Without the audit policy the rule never fires |
 
-Keep the decoy's name out of every allowlist, filter file and dashboard an attacker could read from a compromised share. Then request a ticket for it yourself once a quarter from a test host and confirm the alert arrives, as on the [testing page](/docs/first-rule#prove-it-with-events).
+Keep the decoy's name out of every allowlist, filter file and dashboard an attacker could read from a compromised share, because a decoy the attacker knows about is only an account. Then request a ticket for it yourself once a quarter from a test host and confirm the alert arrives, as on the [testing page](/docs/first-rule#prove-it-with-events).
 
 > [!NOTE] Built-in support
 > Microsoft Defender for Identity has a [Honeytoken entity tag](https://github.com/MicrosoftDocs/ATADocs/blob/main/ATPDocs/entity-tags.md). Its documentation says any authentication associated with a tagged account triggers an alert. The Sigma rule above gives you the same alert in any SIEM that collects Security events.
 
 ## The same idea elsewhere
 
-Every decoy follows the same pattern: a credential or file with one unique value, and a rule that matches that value with no threshold.
+The SPN account is one instance of a general pattern, a credential or file with one unique value and a rule that matches that value with no threshold. The same pattern works across the estate.
 
 | Decoy | Where to plant it | Signal |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ Every decoy follows the same pattern: a credential or file with one unique value
 | File | `passwords.xlsx` on a file share | 4663 on the file, with a SACL that audits read access |
 | Browser credential | Saved password for an internal site that does not exist | DNS or proxy request for that host |
 
-For the cloud key, create an IAM user with no policies, issue a key, and alert on that key. The key below is the AWS documentation example.
+The cloud key is the one I would add next. Create an IAM user with no policies, issue a key, plant it where an intruder will look, and alert on that key. The key below is the AWS documentation example.
 
 ```sigma live targets="splunk,esql" focus="6-8"
 title: Decoy AWS access key used
@@ -144,7 +144,7 @@ level: high
 ]
 ```
 
-The second event matters most. A decoy key has no permissions, so every call fails, and a rule that only looks at successful calls would miss all of them. How each SIEM stores CloudTrail fields is on the [AWS sources page](/docs/sources#cloud-audit-logs). If you would rather not run the infrastructure, [Thinkst Canarytokens](https://github.com/thinkst/canarytokens) issues AWS keys, documents and DNS tokens that alert for you.
+Pay attention to the second event. A decoy key has no permissions, so every call made with it fails, and a rule that only looks at successful calls would miss all of them. How each SIEM stores CloudTrail fields is on the [AWS sources page](/docs/sources#cloud-audit-logs). If you would rather not run the infrastructure, [Thinkst Canarytokens](https://github.com/thinkst/canarytokens) issues AWS keys, documents and DNS tokens that alert for you.
 
 ## References
 

@@ -18,7 +18,8 @@ import {
 import {SidebarMenuButton,} from "@/components/ui/sidebar";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
-import {ChevronsUpDown, Edit2, Layers2, Plus, Trash2,} from "lucide-vue-next";
+import {ChevronsUpDown, Edit2, FlaskConical, Layers2, Plus, Trash2,} from "lucide-vue-next";
+import {examplePickerOpen} from "@/lib/openDocsExample";
 import {computed, ref} from "vue";
 import {useWorkspaceStore, type Workspace} from "@/stores/WorkspaceStore.ts";
 import {supportedSiems} from "@/types/SIEMs.ts";
@@ -194,6 +195,12 @@ function handleKeydown(e: KeyboardEvent) {
                     <Plus class="size-4"/>
                 </div>
                 <div class="font-medium text-muted-foreground">New Workspace</div>
+            </DropdownMenuItem>
+            <DropdownMenuItem class="gap-2 p-2" @click="examplePickerOpen = true">
+                <div class="flex size-6 items-center justify-center rounded-md border bg-background">
+                    <FlaskConical class="size-4"/>
+                </div>
+                <div class="font-medium text-muted-foreground">New from a docs example</div>
             </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>

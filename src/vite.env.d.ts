@@ -20,3 +20,8 @@ declare module "virtual:docs-frontmatter" {
   const data: Record<string, unknown>;
   export default data;
 }
+
+declare module "virtual:docs-examples" {
+  const catalog: import("@/lib/docsExamples").ExampleCatalog;
+  export default catalog;
+}

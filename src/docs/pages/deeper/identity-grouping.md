@@ -1,7 +1,7 @@
 ---
 icon: hunt
 title: Group by identity
-description: Count cloud API enumeration per credential, because the attacker rotates source addresses at no cost.
+description: Count cloud API enumeration per credential, because the attacker can rotate source addresses on every call at no cost.
 badges: ["value_count", "group-by", "aws / cloudtrail", "filter"]
 ---
 
@@ -148,7 +148,7 @@ Your posture scanner, CSPM and inventory tools enumerate every account on a sche
 
 The [AWS root login](/docs/sources#cloud-audit-logs) page maps these CloudTrail names to Elastic's ECS and Sentinel's `AWSCloudTrail` columns. Splunk's AWS add-on keeps them as they are, so the Splunk output runs unchanged.
 
-## Cases for IP grouping
+## IP grouping that still works
 
 Group by the field the attacker pays to change. Before authentication there is no trusted identity, only a claimed user name, so the source is the only stable key and per-IP counting is right. After authentication the credential is the stable key and the address is free.
 

@@ -11,9 +11,9 @@ attack: ["T1558.003"]
 > 2. Allow each legacy RC4 client in a [filter file](/docs/pipelines/filters) by service name and source IP, then set AES on that account.
 > 3. Plant a [honey SPN](/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
 
-## Ticket requests in 4769
+## Event 4769 during a roast
 
-Any domain user can request a service ticket for any account with an SPN. Part of the ticket is encrypted with the service account's password hash, so the attacker cracks it offline. Cracking tools prefer RC4 (`0x17`), because an RC4 key is an unsalted NT hash. The domain controller logs each request as event 4769.
+Kerberoasting works because Kerberos lets any domain user request a service ticket for any account with an SPN, and part of that ticket is encrypted with the service account's password hash. The attacker takes the ticket home and cracks it offline, where no lockout policy can stop them. Cracking tools ask for RC4 (`0x17`) when they can, because an RC4 key is an unsalted NT hash and cracks far faster than AES. The one place this shows up is event 4769 on the domain controller, and these are the fields that matter.
 
 | Field | In a roast | Meaning |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Any domain user can request a service ticket for any account with an SPN. Part o
 | `Status` | `0x0` | A failed request returns no ticket to crack |
 | `IpAddress` | `::ffff:198.51.100.40` | The client host |
 
-Computer accounts and `krbtgt` have random passwords that nobody cracks, so tickets for them are noise. The rule below, [T1558.003](https://attack.mitre.org/techniques/T1558/003/), tries to remove machine noise and gets it wrong.
+Most RC4 tickets in a real domain are for computer accounts and `krbtgt`, whose passwords are long and random, so nobody bothers cracking them and the tickets are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-13"
 title: Kerberoasting with RC4 tickets
@@ -50,13 +50,13 @@ level: medium
 ]
 ```
 
-Three events are wrong: two noise tickets alert and the SYSTEM roast is missed. Before reading on, try to fix all three by changing which field the filter reads.
+Three events come out wrong. Two noise tickets alert, and the roast run as SYSTEM is missed. Before reading on, try to fix all three by changing which field the filter reads.
 
 ## Filter on the service
 
-The account at risk is the service, so the exclusion belongs on `ServiceName`. An attacker who runs as SYSTEM on a compromised host authenticates with the computer account, and a filter on the requester hides exactly that attacker. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well. I would drop that filter.
+The noise comes from tickets for machine accounts, and the account whose password is at risk is the service, so the exclusion belongs on `ServiceName`. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account, so a filter on `TargetUserName` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well, and I would drop that part of it.
 
-An old ERP middleware host still needs RC4 for `svc_erplegacy`. The filter file allows that service from that one host only, so a roast of the same account from anywhere else still alerts.
+Most domains have at least one legacy client that still needs RC4, and here it is an old ERP middleware host talking to `svc_erplegacy`. The filter file allows that service from that one host only, so a roast of the same account from any other machine still alerts.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="11-15"
 title: Kerberoasting with RC4 tickets
@@ -100,13 +100,13 @@ filter:
   condition: not selection
 ```
 
-All six events pass. In the `esql@ecs_windows` tab, `ServiceName` becomes `service.name` while the other fields stay under `winlog.event_data`, so check both against your own index before you deploy.
+All six events pass. Look at the `esql@ecs_windows` tab before you deploy, because `ServiceName` becomes `service.name` there while the other fields stay under `winlog.event_data`, and you will want to confirm both against your own index.
 
-## Recommended rules
+## Severity and the AES gap
 
-Run this rule at `medium` and treat every filter entry as a ticket to fix the account: set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line. The filter file is then a short, shrinking list of accounts that need a long password.
+I run this rule at `medium` and treat every filter entry as a ticket to fix the account. Set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line. Handled that way, the filter file stops being a list of permanent exceptions and becomes a short, shrinking list of accounts that still need a long password.
 
-The rule cannot see a roast that asks for AES, and dropping the encryption condition alerts on every service ticket in the domain. A [honey SPN](/docs/deeper/honeytokens) covers that gap with no threshold, so deploy both.
+The rule has one gap you cannot tune away. A roast that asks for AES tickets looks like normal traffic, and dropping the encryption condition would alert on every service ticket in the domain. A [honey SPN](/docs/deeper/honeytokens) covers that case with no threshold at all, because nobody has a reason to request its ticket, so I would deploy both.
 
 ## References
 

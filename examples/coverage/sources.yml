@@ -1,0 +1,23 @@
+# Log sources we ingest today, mapped by hand to ATT&CK platforms and data components.
+# IDs come from https://attack.mitre.org/datacomponents/ (DC0032 is Process Creation).
+sources:
+  sysmon:
+    sigma: {product: windows, category: [process_creation, network_connection, image_load, process_access, file_event, registry_add, registry_set, registry_event]}
+    platforms: [Windows]
+    note: Sysmon on every Windows host, events 1, 3, 7, 10, 11, 12-14
+    components: [DC0032, DC0082, DC0016, DC0035, DC0039, DC0056, DC0063]
+  windows_security:
+    sigma: {product: windows, service: security}
+    platforms: [Windows, Identity Provider]
+    note: Domain controllers and servers, advanced audit policy baseline
+    components: [DC0067, DC0088, DC0084, DC0014, DC0010, DC0060, DC0001]
+  cloudtrail:
+    sigma: {product: aws, service: cloudtrail}
+    platforms: [IaaS]
+    note: Management events from the organisation trail, no data events
+    components: [DC0010, DC0014, DC0067, DC0069, DC0076, DC0073, DC0075, DC0083, DC0090]
+  backstage_audit:
+    sigma: {product: contoso, service: backstage_audit}
+    platforms: [SaaS]
+    note: In-house admin portal, JSON audit log
+    components: [DC0067, DC0010, DC0006, DC0038]

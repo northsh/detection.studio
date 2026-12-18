@@ -5,15 +5,15 @@ description: Hunting with ES|QL and tuning converted rules in Elastic Security.
 badges: ["esql", "exceptions", "look-back", "case"]
 ---
 
-A Sigma rule that converts cleanly to Elastic is only half finished. The query still has to find the events in the right indices, match them regardless of case, run on a schedule that does not leave gaps, and stay quiet enough that analysts keep reading its alerts. Most of these problems are invisible in the converted query and only show up weeks later as a missed incident or a flooded queue.
+A Sigma rule that converts cleanly to Elastic is only half finished. The query still has to match events regardless of case, run on a schedule that leaves no gaps, and stay quiet enough that analysts keep reading its alerts. None of that is visible in the converted query, which is why these problems tend to surface weeks later as a missed incident or a flooded queue.
 
-This page covers the Elastic-specific half of the job. It starts with hunting, because a good hunt is where most new rules come from, and then works through the settings and traps that decide whether a converted rule works in production.
+This page picks up after the [Elastic guide](/docs/elastic), once you have chosen your streams and language. It starts with hunting, because a good hunt is where most new rules come from, then follows a rule through the settings that decide whether it works in production: case, schedule, alert limits, exclusions, suppression and building blocks.
 
 ## Hunting with ES|QL
 
-Hunting in Elastic usually happens in one of two places. Discover in ES|QL mode is the fastest way to explore a question across large volumes, because ES|QL can count, group and filter in one query. Timeline is better once you have a lead, since its [Correlation tab](https://github.com/elastic/docs-content/blob/main/solutions/security/investigate/timeline.md) runs EQL sequences and its ES|QL tab sits next to the alerts and notes of an investigation.
+Hunting in Elastic usually happens in one of two places. Discover in ES|QL mode is the fastest way to explore a question across large volumes, because ES|QL can count, group and filter in one query, and Timeline takes over once you have a lead, since its [Correlation tab](https://github.com/elastic/docs-content/blob/main/solutions/security/investigate/timeline.md) runs EQL sequences and its ES|QL tab sits next to the alerts and notes of an investigation.
 
-The most productive hunting technique in ES|QL is stacking, also called long-tail analysis. You group a behaviour by the field that should be boring, then look at the values that appear least often. The hand-written query below looks for unusual parents of `certutil.exe` over two weeks. Parents that run it on only one or two hosts are worth a look, and the common ones become candidates for exclusions.
+The hunting technique I get the most out of in ES|QL is stacking, also called long-tail analysis, where you group a behaviour by the field that should be boring and read the values that appear least often. The hand-written query below looks for unusual parents of `certutil.exe` over two weeks. Parents that run it on one or two hosts deserve a look, and the common ones become candidates for exclusions.
 
 ```text [ES|QL: rare certutil parents (hand-written)]
 from logs-endpoint.events.process-*, logs-windows.sysmon_operational-*
@@ -28,13 +28,13 @@ from logs-endpoint.events.process-*, logs-windows.sysmon_operational-*
 > [!FIELD] Elastic hunting queries, 2026
 > Elastic publishes its hunts in the [hunting folder of detection-rules](https://github.com/elastic/detection-rules/tree/main/hunting), and most of them use this same stack-and-filter shape. Their [Office child process hunt](https://github.com/elastic/detection-rules/blob/main/hunting/windows/queries/microsoft_office_child_processes_with_low_occurrence_frequency.toml) wraps fields in `to_lower()` before comparing them, which is the habit the next section explains.
 
-A hunt answers a question once, and a rule answers it on every run. When a hunt turns up a pattern worth alerting on, write the final logic as a Sigma rule rather than saving the ES|QL. The rule gets test events, a filter file for your exclusions and a conversion for every backend, and the hunt query stays in your notes as the evidence for it.
+A hunt answers a question once, and a rule answers it on every run. When a hunt turns up a pattern you want alerts on, write the final logic as a Sigma rule rather than saving the ES|QL, so it gets test events, a filter file for your exclusions and a conversion for every backend, while the hunt query stays in your notes as the evidence.
 
 ## Case sensitivity
 
-Sigma's string matching ignores case by default. Elasticsearch's usually does not, and how it behaves depends on the field's mapping. A `keyword` field compares exact bytes. A `text` field is analysed into lowercase tokens, which suits full-text search but not exact patterns. A `wildcard` field, which Elastic Defend uses for `process.command_line`, is case-sensitive unless a query asks otherwise.
+Sigma's string matching ignores case by default. Elasticsearch's usually does not, and how it behaves depends on the field's mapping, which is why the same rule can match in one language and miss in another. A `keyword` field compares exact bytes. A `text` field is analysed into lowercase tokens, which suits full-text search but not exact patterns. A `wildcard` field, which Elastic Defend uses for `process.command_line`, is case-sensitive unless a query asks otherwise.
 
-ES|QL adds its own rule. The documentation for [`LIKE` and `RLIKE`](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/esql/functions-operators/operators.md) says that both treat even a `text` field as `keyword`, so pattern matching is case-sensitive. The rule below converts to four Elastic outputs, and the uppercase event shows which of them miss it.
+ES|QL adds its own rule. The documentation for [`LIKE` and `RLIKE`](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/esql/functions-operators/operators.md) says that both treat even a `text` field as `keyword`, so pattern matching is case-sensitive. The rule below converts to four Elastic outputs, and the uppercase event in its tests is the one each output has to catch.
 
 ```sigma live targets="esql@ecs_windows,eql@ecs_windows,lucene@ecs_windows,esql@ecs_windows+ecs_windows_elastic_defend" focus="7-9"
 title: Certutil download
@@ -93,11 +93,11 @@ The aggregating case in the table needs care. Elastic's [ES|QL rule guide](https
 
 Each rule has a **Max alerts per run** setting, called `max_signals` in the API, which defaults to 100. The Kibana setting `xpack.alerting.rules.run.alerts.max` caps it for every rule, and the lower of the two wins. For ES|QL rules, the query's `LIMIT` also applies, and the rule uses the lowest of the three.
 
-The cap matters most when something goes wrong across the fleet. A rule that fires on thousands of hosts during a worm outbreak stops at 100 alerts in that run, and the rest of the matches are never turned into alerts. Raising the limit for a few high-fidelity rules is reasonable. Raising it everywhere usually means a noisy rule needs suppression or a better filter instead.
+The cap bites hardest during the incidents you most need to see. A rule that fires on thousands of hosts during a worm outbreak stops at 100 alerts in that run, and the rest of the matches never become alerts. I would raise the limit for the few high-fidelity rules that should fire on many hosts at once, such as ransomware precursors, and treat any urge to raise it everywhere as a sign that a noisy rule needs suppression or a better filter.
 
 ## Exceptions or Sigma filters
 
-Elastic and Sigma each have their own way to exclude known-good activity. Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) are stored in Kibana and attached to a rule or to a shared exception list. Sigma [filters](/docs/pipelines/filters) are files in your repository that are merged into the query at conversion time. Both stop the alert from being created, and they differ in where the exclusion lives and how it matches.
+Elastic and Sigma each have their own way to exclude known-good activity, and most teams end up using both. Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) are stored in Kibana and attached to a rule or to a shared exception list. Sigma [filters](/docs/pipelines/filters) are files in your repository that are merged into the query at conversion time. Both stop the alert from being created, but they differ in where the exclusion lives and how it matches.
 
 | | Elastic exception | Sigma filter |
 |---|---|---|
@@ -109,7 +109,7 @@ Elastic and Sigma each have their own way to exclude known-good activity. Elasti
 
 Exceptions have some behaviour that surprises people who come from Sigma. In EQL rules, an exception is checked against every event in a sequence, so excluding one step silently disables the whole sequence for that value. In ES|QL rules, exceptions cannot refer to fields created with `EVAL`. Elastic's documentation also notes that exceptions are case-sensitive and suggests the `.caseless` fields as a workaround.
 
-My recommendation is to let analysts add exceptions when they triage, because that is fast and keeps the queue usable. Then review exceptions weekly and move the ones that should stay into Sigma filters, where they are reviewed, tested and versioned. Exceptions are a good inbox and a poor long-term home.
+I let analysts add exceptions when they triage, because that is fast and keeps the queue usable, and then review the exceptions weekly and move the ones that should stay into Sigma filters, where they are reviewed, tested and versioned. Exceptions make a good inbox and a poor long-term home.
 
 ### A filter that is too broad
 
@@ -192,9 +192,9 @@ All three events now behave as expected. Compare the `NOT` clause across the thr
 
 ## Alert suppression
 
-Some rules are correct and still noisy, because the same activity repeats. A misconfigured script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) groups matches by up to five fields (three before 9.2) and creates one alert per group. You choose whether a group creates a new alert on each run or once per time window, such as an hour.
+Some rules are correct and still noisy, because the same activity repeats all day. A misconfigured script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) groups matches by up to five fields (three before 9.2) and creates one alert per group. You choose whether a group creates a new alert on each run or once per time window, such as an hour.
 
-Suppression is the better tool when the activity should stay visible. An exception or filter removes the activity from the queue entirely, while suppression keeps one alert with a count of the events it folded in. Suppressing on `host.name` and `user.name` is a sensible default for process rules. Elastic's guide notes that suppression needs a paid subscription, and that non-aggregating ES|QL rules should sort by `@timestamp` ascending so suppression still works when a run hits **Max alerts per run**.
+Suppression is the better tool when the activity should stay visible, because an exception or filter removes it from the queue entirely while suppression keeps one alert with a count of the events it folded in. Suppressing on `host.name` and `user.name` is a sensible default for process rules. Elastic's guide notes that suppression needs a paid subscription, and that non-aggregating ES|QL rules should sort by `@timestamp` ascending so suppression still works when a run hits **Max alerts per run**.
 
 ## Building block rules
 

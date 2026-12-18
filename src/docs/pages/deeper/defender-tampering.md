@@ -11,9 +11,9 @@ attack: ["T1562.001"]
 > 2. Back it with events 5001 and 5007 from the Defender operational log, which fire however the setting changed.
 > 3. Allow your deployment tool's exclusions in a [filter file](/docs/pipelines/filters) by parent and exact path.
 
-## Tampering routes and events
+## Events tampering leaves behind
 
-An intruder who wants to run a payload on a host with Microsoft Defender turns off real-time protection or excludes the folder the payload sits in. The PowerShell route is the most common, because it needs one line and administrator rights. Registry edits, Group Policy and WMI reach the same settings without a command line.
+An intruder who wants to run a payload on a host with Microsoft Defender has two easy options, turning off real-time protection or excluding the folder the payload is in. Most do it through PowerShell, because it takes one line and administrator rights, but registry edits, Group Policy and WMI reach the same settings without a command line. That split is why this page ends with two rules, one for the command and one for the setting change itself.
 
 | Source | What you see | Who did it |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ An intruder who wants to run a payload on a host with Microsoft Defender turns o
 | Defender operational log, 5001 | Real-time protection is disabled | Nothing useful |
 | Defender operational log, 5007 | The registry value that changed, old and new | Nothing useful |
 
-SigmaHQ covers each row: [Powershell Defender Disable Scan Feature](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_disable_feature.yml), [Powershell Defender Exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_exclusion.yml), [Real-time Protection Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_real_time_protection_disabled.yml) and [Exclusions Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_config_change_exclusion_added.yml). This is [T1562.001](https://attack.mitre.org/techniques/T1562/001/).
+SigmaHQ has a rule for each row, namely [Powershell Defender Disable Scan Feature](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_disable_feature.yml), [Powershell Defender Exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_exclusion.yml), [Real-time Protection Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_real_time_protection_disabled.yml) and [Exclusions Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_config_change_exclusion_added.yml). This is [T1562.001](https://attack.mitre.org/techniques/T1562/001/).
 
 ## The obvious rule
 
@@ -48,11 +48,11 @@ level: high
 ]
 ```
 
-Three of four events are wrong. Before reading on, try to make the rule catch the alias and the exclusion without alerting on the administrator who turns protection back on.
+Three of the four events come out wrong. Before reading on, try to make the rule catch the alias and the exclusion without alerting on the administrator who turns protection back on.
 
 ## Aliases, prefixes and exclusions
 
-PowerShell gives an attacker four spellings for one switch, and the rule above knows one of them.
+The rule fails because PowerShell gives an attacker four spellings for one switch, and it only knows one of them.
 
 | Spelling | Example |
 | --- | --- |
@@ -61,9 +61,9 @@ PowerShell gives an attacker four spellings for one switch, and the rule above k
 | Unique prefix | `-DisableRealtime 1` |
 | Colon form | `-DisableRealtimeMonitoring:$true` |
 
-The aliases come from SigmaHQ's [script block rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_tamper_windows_defender_set_mp.yml), which lists each alias with `$true` and `1`. PowerShell accepts any prefix that names one parameter, so a regex with `[a-z]*` after a short stem covers the prefix and the full name at once. The value belongs in the regex too, because `$false` is the administrator undoing the change.
+The aliases come from SigmaHQ's [script block rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_tamper_windows_defender_set_mp.yml), which lists each alias with `$true` and `1`. Prefixes are harder to list, because PowerShell accepts any prefix that names one parameter, so the fixed rule uses a regex with `[a-z]*` after a short stem, which covers every prefix and the full name at once. The value has to be in the regex as well, because `$false` is the administrator turning protection back on.
 
-Exclusions need no value check. Every `-Exclusion` parameter (`Path`, `Process`, `Extension`, `IpAddress`) is a hole in the scanner, and attackers abbreviate them too.
+Exclusions are simpler, because they need no value check. Every `-Exclusion` parameter (`Path`, `Process`, `Extension`, `IpAddress`) opens a hole in the scanner whatever its value, and attackers abbreviate those names too.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-15"
 title: Defender protection disabled or excluded
@@ -108,11 +108,11 @@ filter:
   condition: not selection
 ```
 
-All seven events pass. The filter needs both the parent and the whole command line, because anyone who controls Configuration Manager can push a script, and the last event is that script. A filter on the parent alone would hide it.
+All seven events pass. The filter for the deployment tool checks both the parent and the whole command line, because anyone who controls Configuration Manager can push a script through it, and the last event is that script. A filter on the parent alone would hide it.
 
 ## Backstop with Defender's own log
 
-Encoded commands, registry writes and Group Policy all bypass the command-line rule. Defender writes 5001 when real-time protection turns off and 5007 when any setting changes, with the registry path in `NewValue`. Neither event names the user or process, so they tell you what changed and the process rules tell you who.
+However good the regex, encoded commands, registry writes and Group Policy all bypass a command-line rule, so I back it with Defender's own log. Defender writes 5001 when real-time protection turns off and 5007 when any setting changes, with the registry path in `NewValue`. Neither event names the user or the process, so the two rules work as a pair, with the Defender events telling you what changed and the process rule telling you who did it.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-13"
 title: Defender protection changed
@@ -140,7 +140,7 @@ level: high
 
 The Microsoft Defender XDR pipeline has no table for the Defender operational log, so this block has no Kusto tab.
 
-What would I deploy? The process rule at `high` with the filter, and the 5001 and 5007 rule at `high` on servers and `medium` on workstations, where users with local administrator rights toggle settings. An exclusion through any route deserves a look within the hour.
+I would deploy the process rule at `high` with the filter, and the 5001 and 5007 rule at `high` on servers and `medium` on workstations, where users with local administrator rights toggle settings for their own reasons. An exclusion added through any route deserves a look within the hour.
 
 ## References
 

@@ -1,0 +1,129 @@
+---
+icon: cloud
+title: IAM user backdoors
+description: Catch access keys and console passwords created for someone else, and AdministratorAccess attached to an IAM user, with field references in Sigma.
+badges: ["T1098.001", "aws / cloudtrail", "fieldref", "filters"]
+attack: ["T1098.001", "T1098.003", "T1136.003"]
+---
+
+> [!TIP] Do this
+> 1. Alert when the user who receives a new access key or console password differs from the user who asked for it. Sigma's `fieldref` modifier compares the two fields.
+> 2. Compare against `responseElements`, which CloudTrail always fills, not `requestParameters`, which the CLI leaves empty for your own key.
+> 3. Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](/docs/pipelines/filters).
+
+Stolen AWS credentials expire. Session tokens last hours and a compromised access key gets rotated once someone notices, so an attacker's first job is a second way back in that survives both. The quietest option in IAM is to borrow an existing user: give `alice` a second access key, or a console password she never had, and log in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships them as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, is just as common in commodity intrusions because it works.
+
+[Getting started](/docs/first-rule) already builds a `CreateAccessKey` rule and excludes a rotation role. This page goes one step further and asks the question the attack hinges on: did the caller create the key for themselves?
+
+| Call | Backdoor | The target user is in |
+| --- | --- | --- |
+| `CreateAccessKey` | A second key for an existing user | `responseElements.accessKey.userName` |
+| `CreateLoginProfile` | A console password for a user that had none | `requestParameters.userName` |
+| `UpdateLoginProfile` | A new console password for a user that had one | `requestParameters.userName` |
+| `AttachUserPolicy` | `AdministratorAccess` on a user | `requestParameters.userName`, `requestParameters.policyArn` |
+
+## Comparing two fields
+
+Sigma 2.0 added the [`fieldref`](https://sigmahq.io/docs/basics/modifiers.html) modifier, which compares a field to another field in the same event instead of to a fixed value. SigmaHQ's [AWS IAM Backdoor Users Keys](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_iam_backdoor_users_keys.yml) uses it to drop keys that a user creates for themselves. Here is a first attempt that compares the requested user name with the caller's.
+
+```sigma live targets="splunk,esql,sqlite" focus="9-10"
+title: Access key created for another user
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    eventName: CreateAccessKey
+  filter_self:
+    requestParameters.userName|fieldref: userIdentity.userName
+  condition: selection and not filter_self
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "A stolen key belonging to bob creates a second key for alice", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "IAMUser", "userName": "bob", "arn": "arn:aws:iam::111122223333:user/bob"}, "requestParameters": {"userName": "alice"}, "responseElements": {"accessKey": {"userName": "alice", "accessKeyId": "AKIAIOSFODNN7EXAMPLE", "status": "Active"}}, "sourceIPAddress": "203.0.113.45"},
+  {"_expect": false, "_note": "Alice names herself when she creates a key", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "IAMUser", "userName": "alice", "arn": "arn:aws:iam::111122223333:user/alice"}, "requestParameters": {"userName": "alice"}, "responseElements": {"accessKey": {"userName": "alice", "accessKeyId": "AKIAI44QH8DHBEXAMPLE", "status": "Active"}}, "sourceIPAddress": "192.0.2.10"},
+  {"_expect": false, "_note": "Alice runs aws iam create-access-key with no user name", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "IAMUser", "userName": "alice", "arn": "arn:aws:iam::111122223333:user/alice"}, "requestParameters": null, "responseElements": {"accessKey": {"userName": "alice", "accessKeyId": "AKIAJ7EXAMPLEKEY2", "status": "Active"}}, "sourceIPAddress": "192.0.2.10"}
+]
+```
+
+The third event is a false positive, and it is the most common way people create their own keys. `aws iam create-access-key` without `--user-name` creates a key for the caller, so CloudTrail records `requestParameters` as `null` and the comparison has nothing to compare. Before reading on, try to change `filter_self` so that Alice's key is excluded whichever way she asked for it.
+
+## The fixed rule
+
+The response always names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works for them. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
+
+```sigma live targets="esql,sqlite" focus="7-24"
+title: IAM user backdoored by another identity
+id: 7e2c5d1a-3b4f-4a69-8d0e-5f1a2b3c4d71
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_key:
+    eventSource: iam.amazonaws.com
+    eventName: CreateAccessKey
+  filter_key_self:
+    responseElements.accessKey.userName|fieldref: userIdentity.userName
+  selection_password:
+    eventSource: iam.amazonaws.com
+    eventName:
+      - CreateLoginProfile
+      - UpdateLoginProfile
+  filter_password_self:
+    requestParameters.userName|fieldref: userIdentity.userName
+  selection_admin:
+    eventSource: iam.amazonaws.com
+    eventName: AttachUserPolicy
+    requestParameters.policyArn: 'arn:aws:iam::aws:policy/AdministratorAccess'
+  condition: (selection_key and not filter_key_self) or (selection_password and not filter_password_self) or selection_admin
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "A stolen key belonging to bob creates a second key for alice", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "IAMUser", "userName": "bob", "arn": "arn:aws:iam::111122223333:user/bob"}, "requestParameters": {"userName": "alice"}, "responseElements": {"accessKey": {"userName": "alice", "accessKeyId": "AKIAIOSFODNN7EXAMPLE", "status": "Active"}}, "sourceIPAddress": "203.0.113.45"},
+  {"_expect": false, "_note": "Alice runs aws iam create-access-key with no user name", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "IAMUser", "userName": "alice", "arn": "arn:aws:iam::111122223333:user/alice"}, "requestParameters": null, "responseElements": {"accessKey": {"userName": "alice", "accessKeyId": "AKIAJ7EXAMPLEKEY2", "status": "Active"}}, "sourceIPAddress": "192.0.2.10"},
+  {"_expect": true, "_note": "Bob gives the build user a console password it never had", "eventSource": "iam.amazonaws.com", "eventName": "CreateLoginProfile", "userIdentity": {"type": "IAMUser", "userName": "bob", "arn": "arn:aws:iam::111122223333:user/bob"}, "requestParameters": {"userName": "build-svc", "passwordResetRequired": false}, "sourceIPAddress": "203.0.113.45"},
+  {"_expect": false, "_note": "Alice changes her own console password", "eventSource": "iam.amazonaws.com", "eventName": "UpdateLoginProfile", "userIdentity": {"type": "IAMUser", "userName": "alice", "arn": "arn:aws:iam::111122223333:user/alice"}, "requestParameters": {"userName": "alice"}, "sourceIPAddress": "192.0.2.10"},
+  {"_expect": true, "_note": "Bob makes a new user an administrator", "eventSource": "iam.amazonaws.com", "eventName": "AttachUserPolicy", "userIdentity": {"type": "IAMUser", "userName": "bob", "arn": "arn:aws:iam::111122223333:user/bob"}, "requestParameters": {"userName": "support-backup", "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"}, "sourceIPAddress": "203.0.113.45"},
+  {"_expect": false, "_note": "The onboarding role gives a new analyst read-only access", "eventSource": "iam.amazonaws.com", "eventName": "AttachUserPolicy", "userIdentity": {"type": "AssumedRole", "arn": "arn:aws:sts::111122223333:assumed-role/ExampleOnboarding/new-dave", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/ExampleOnboarding"}}}, "requestParameters": {"userName": "dave", "policyArn": "arn:aws:iam::aws:policy/ReadOnlyAccess"}, "sourceIPAddress": "192.0.2.20"},
+  {"_expect": true, "_note": "The onboarding role creates a key for dave and still matches before the filter file", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "AssumedRole", "arn": "arn:aws:sts::111122223333:assumed-role/ExampleOnboarding/new-dave", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/ExampleOnboarding"}}}, "requestParameters": {"userName": "dave"}, "responseElements": {"accessKey": {"userName": "dave", "accessKeyId": "AKIAJ8EXAMPLEKEY3", "status": "Active"}}, "sourceIPAddress": "192.0.2.20"}
+]
+```
+
+The last event shows the limit of `fieldref`. An assumed role has no `userIdentity.userName`, so every key or password created by a role counts as "for another user". That is the behaviour I want, because a role creating long-lived IAM user credentials is unusual, and the few roles that do it belong in a filter file.
+
+```yaml filter focus="8-11"
+title: Contoso onboarding and key rotation roles
+logsource:
+  product: aws
+  service: cloudtrail
+filter:
+  rules:
+    - 7e2c5d1a-3b4f-4a69-8d0e-5f1a2b3c4d71 # IAM user backdoored by another identity
+  selection:
+    userIdentity.sessionContext.sessionIssuer.arn:
+      - 'arn:aws:iam::111122223333:role/ExampleOnboarding'
+      - 'arn:aws:iam::111122223333:role/ExampleKeyRotation'
+  condition: not selection
+```
+
+## Backend support for fieldref
+
+Check the tabs before you rely on this rule in production. ES|QL compares the two columns, and SQLite wraps the comparison in `COALESCE` so a missing field counts as "not equal". Splunk's backend 3.2 converts the first rule to a `where` clause but refuses the fixed one with "ORing FieldRef matching is not yet supported", so in Splunk I would deploy each `selection_*` as its own rule. The Kusto backend refuses `fieldref` outright, so in Sentinel I would hand-write `where tostring(parse_json(ResponseElements).accessKey.userName) != UserIdentityUserName` against the `AWSCloudTrail` table. Backends also disagree on whether a missing field fails the comparison or yields a null, so test the assumed-role event in your own SIEM before you trust either behaviour.
+
+## Severity and blind spots
+
+I run this at high severity and expect it to fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them: an account where every human signs in through IAM Identity Center has no access keys to backdoor, and any `CreateAccessKey` becomes an alert worth paging on.
+
+The rule misses persistence that never touches an IAM user. A new role with a trust policy that names the attacker's own AWS account (`CreateRole`, then `UpdateAssumeRolePolicy`) gives them a way back with no keys at all, and so does an inline `PutUserPolicy` with `"Action": "*"`. Both deserve their own rules, and the [identity-grouped correlation](/docs/deeper/identity-grouping) catches the enumeration that usually comes before them.
+
+## References
+
+- [SigmaHQ: AWS IAM Backdoor Users Keys](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_iam_backdoor_users_keys.yml)
+- [SigmaHQ: AWS IAM S3Browser LoginProfile Creation](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_iam_s3browser_loginprofile_creation.yml)
+- [Sigma: Modifiers](https://sigmahq.io/docs/basics/modifiers.html)
+- [Pacu: iam__backdoor_users_keys](https://github.com/RhinoSecurityLabs/pacu/blob/master/pacu/modules/iam__backdoor_users_keys/main.py)
+- [Stratus Red Team: Create a Login Profile on an IAM User](https://stratus-red-team.cloud/attack-techniques/AWS/aws.persistence.iam-create-user-login-profile/)
+- [ATT&CK T1098.001: Additional Cloud Credentials](https://attack.mitre.org/techniques/T1098/001/)

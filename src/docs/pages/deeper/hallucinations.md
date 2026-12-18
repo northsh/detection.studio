@@ -99,7 +99,7 @@ filter:
   condition: not selection
 ```
 
-The filter holds your real naming convention, which the attacker does not know, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, swap the guessed prefix for `svc-` so the two lists never overlap.
+The filter holds your naming convention, which the attacker does not know, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, swap the guessed prefix for `svc-`, so the two lists never overlap.
 
 > [!NOTE] Machine accounts
 > Splunk's version adds `TargetUserName!=*$` to drop computer accounts. A guessed name never ends in `$`, so the `guessed` selection already excludes them here.

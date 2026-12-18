@@ -1,0 +1,28 @@
+title: Admin API token created for another user in Backstage
+id: 4b7f2c91-6d3e-4a58-9f1c-2e8a5d0b7c34
+status: test
+description: |
+  An administrator created an API token with an admin scope on behalf of a different user.
+  The token outlives the session and the password, so it is a quiet way to keep access.
+references:
+  - https://attack.mitre.org/techniques/T1098/
+author: Contoso detection engineering
+date: 2026-12-18
+tags:
+  - attack.persistence
+  - attack.t1098
+logsource:
+  product: contoso
+  service: backstage_audit
+  definition: JSON audit log of the Backstage admin portal, one record per admin action
+detection:
+  selection:
+    action: 'api_token.create'
+    scopes|contains: 'admin'
+    result: 'success'
+  filter_self:
+    target_user|fieldref: actor
+  condition: selection and not filter_self
+falsepositives:
+  - Helpdesk staff issuing tokens for service accounts during onboarding
+level: high

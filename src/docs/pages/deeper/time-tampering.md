@@ -13,7 +13,7 @@ attack: ["T1070.006"]
 
 ## Event time and search windows
 
-An attacker sets the clock back a day, dumps credentials and installs a service, then sets it forward again. Windows stamps every event in between with the false time. The Splunk forwarder or Elastic Agent sends them at once, so they arrive on time but carry yesterday's timestamp.
+Winding the clock back is a cheap way to hide from scheduled searches. An attacker sets the clock back a day, dumps credentials and installs a service, then sets it forward again, and Windows stamps every event in between with the false time. The Splunk forwarder or Elastic Agent sends them straight away, so they arrive on time but carry yesterday's timestamp, and the table shows what that does to a rule that runs every 15 minutes.
 
 | Real time | Host clock | What happens | Event time |
 | --- | --- | --- | --- |
@@ -22,11 +22,11 @@ An attacker sets the clock back a day, dumps credentials and installs a service,
 | 10:06 | 10:06 yesterday | `Set-Date -Adjust 24:00:00` | 10:06 yesterday or today |
 | 10:15 | 10:15 | Scheduled search over the last 15 minutes of event time | None of the dump events |
 
-No run ever searches yesterday morning again, so the dump never alerts. A timeline sorted by event time files it among last night's quiet hours. Splunk's [late events](/docs/splunk#late-events) problem has the same shape, and the [index-time window](/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
+No scheduled run ever searches yesterday morning again, so the dump never alerts, and a responder building a timeline sorted by event time finds it filed among last night's quiet hours. Splunk's [late events](/docs/splunk#late-events) problem has the same shape, and the [index-time window](/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
 
 ## Security event 4616
 
-Event 4616 records every change to the system time, with `PreviousTime`, `NewTime` and the process that made it. It needs the "Audit Security State Change" subcategory of the advanced audit policy. The rule below follows SigmaHQ's [Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml) and keeps its main exclusion inline. That exclusion is the Windows Time service, which runs in `svchost.exe` as LOCAL SERVICE (`S-1-5-19`).
+The most direct evidence is event 4616, which records every change to the system time along with `PreviousTime`, `NewTime` and the process that made it. It needs the "Audit Security State Change" subcategory of the advanced audit policy, so check that it is on before you rely on it. The rule below follows SigmaHQ's [Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml) and keeps its main exclusion inline. That exclusion is the Windows Time service, which runs in `svchost.exe` as LOCAL SERVICE (`S-1-5-19`).
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="8-12"
 title: System time changed
@@ -71,11 +71,11 @@ filter:
 
 The filter carries SigmaHQ's optional exclusions as full paths, so the copy in `C:\Users\Public` still alerts. `msoobe.exe` sets the clock during Windows setup. SigmaHQ lists Hyper-V as a false positive without naming its binary, so read the 4616 events from a Hyper-V guest for the process name before adding it.
 
-Alert on the forward reset as well as the rollback. If the rollback's 4616 is stamped with the false time, a window over event time misses it like everything else, while the reset carries the real time and a `PreviousTime` hours or days behind.
+Make sure the rule alerts on the forward reset as well as the rollback. If the rollback's 4616 is stamped with the false time, a window over event time misses it like everything else, while the reset carries the real time and a `PreviousTime` hours or days behind.
 
 ## Clock commands in process creation
 
-The 4616 rule shows who changed the clock. The process rule shows the command, and it works on hosts where the Security log is not forwarded. SigmaHQ has no rule for these commands, so the rule below was written for this page.
+The 4616 rule tells you which process changed the clock. A process rule adds the command that did it, and it still works on hosts whose Security log is not forwarded. SigmaHQ has no rule for these commands, so the rule below was written for this page.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-12"
 title: System clock set from the command line
@@ -105,7 +105,7 @@ Scripts print the date with `date /t` all day, and this rule alerts on every one
 
 ## Excluding date /t
 
-The cmd built-ins only set the clock without `/t`, so the fixed rule splits them into their own selection and excludes `/t` there. `net time` gets a selection of its own that needs `/set`, which `/t` cannot reach.
+The cmd built-ins only set the clock when called without `/t`, so the fixed rule moves them into their own selection and excludes `/t` there. `net time` gets a separate selection that requires `/set`, so the `/t` exclusion cannot reach it.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-20"
 title: System clock set from the command line
@@ -141,13 +141,13 @@ level: medium
 ]
 ```
 
-All five events pass. Typing `date` at an open cmd prompt starts no new process, and a tool that calls `SetSystemTime` directly has no command line at all. The 4616 rule and the SIEM check below cover both.
+All five events pass, but two routes remain that no process rule can see. Typing `date` at an open cmd prompt starts no new process, and a tool that calls `SetSystemTime` directly has no command line at all. The 4616 rule and the SIEM check below cover both.
 
 ## Index time against event time
 
-Every event carries the host's timestamp and the time the SIEM received it. A host whose clock was wound back sends events that arrive minutes after they were written but carry a timestamp hours or days old. That gap shows up whatever changed the clock, on any operating system.
+The last check does not depend on Windows auditing at all. Every event carries the host's timestamp and the time the SIEM received it, and a host whose clock was wound back sends events that arrive minutes after they were written but carry a timestamp hours or days old. That gap shows up whatever changed the clock, on any operating system.
 
-No Sigma backend produced these queries. They are hand-written. Each one reads the last 15 minutes by arrival time, so it also finds the events a window over event time misses.
+Sigma cannot express a comparison between two timestamps, so the queries below are hand-written rather than converted. Each one reads the last 15 minutes by arrival time, so it also finds the events a window over event time misses.
 
 ```spl [Hand-written: Splunk]
 index=* earliest=-30d _index_earliest=-15m@m _index_latest=@m
@@ -175,7 +175,7 @@ SecurityEvent
 
 ## Lag threshold for servers
 
-Ordinary lag looks the same as tampering in these queries. A laptop that spent the weekend off the VPN sends two days of events on Monday morning, and a forwarder restart replays its queue. [Measure lag per source](/docs/splunk#measure-lag) first, then set the threshold above the worst lag from healthy hosts.
+Ordinary lag looks the same as tampering in these queries, and you have to plan for it. A laptop that spent the weekend off the VPN sends two days of events on Monday morning, and a forwarder restart replays its queue. [Measure lag per source](/docs/splunk#measure-lag) first, then set the threshold above the worst lag from healthy hosts.
 
 I would start at one hour, on servers and domain controllers only. They are always connected, so an hour of lag there is either a broken forwarder or a wound-back clock, and both deserve a ticket. Leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
 

@@ -2,10 +2,12 @@
 /**
  * The studio sidebar's docs: pages that fit what is open (the selected
  * target's track, topics the rule touches, pipelines and filters in the
- * workspace), then the full docs and the Sigma specification.
+ * workspace), then the full docs and the Sigma specification. A workspace
+ * opened from a docs example leads with its page, linked to the example's
+ * section. "Start from a docs example" opens the example picker.
  */
 import { computed } from "vue";
-import { BookOpen, ExternalLink } from "lucide-vue-next";
+import { BookOpen, ExternalLink, FlaskConical } from "lucide-vue-next";
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -18,6 +20,8 @@ import IconTile from "@/components/docs/IconTile.vue";
 import { ORDER } from "@/docs/nav";
 import { relevantDocs } from "@/lib/relevantDocs";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
+import { examplePickerOpen } from "@/lib/openDocsExample";
+import ExamplePicker from "@/components/ExamplePicker.vue";
 
 const workspace = useWorkspaceStore();
 const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
@@ -34,10 +38,16 @@ const pages = computed(() => {
       rule,
       hasPipelines: files.some((f) => f.type === "pipeline" && !!f.content?.trim()),
       hasFilters: files.some((f) => f.type === "filter" && !!f.content?.trim()),
+      origin: workspace.currentWorkspace?.origin,
     },
     (path) => byPath.has(path),
   );
-  return paths.map((path) => byPath.get(path)!);
+  // The example's own page opens at the section the example sits in
+  const [originPath, section] = (workspace.currentWorkspace?.origin ?? "").split("#");
+  return paths.map((path) => {
+    const page = byPath.get(path)!;
+    return { page, to: path === originPath && section ? `${page.url}#${section}` : page.url };
+  });
 });
 </script>
 
@@ -46,8 +56,8 @@ const pages = computed(() => {
     <SidebarGroupLabel class="text-muted-foreground">Docs</SidebarGroupLabel>
     <SidebarGroupContent>
       <SidebarMenu>
-        <SidebarMenuItem v-for="page in pages" :key="page.path">
-          <router-link v-slot="{ navigate, href }" custom :to="page.url">
+        <SidebarMenuItem v-for="{ page, to } in pages" :key="page.path">
+          <router-link v-slot="{ navigate, href }" custom :to="to">
             <SidebarMenuButton as-child :tooltip="page.frontmatter.title">
               <a :href="href" data-test-id="sidebar-doc" @click="navigate">
                 <IconTile :name="page.frontmatter.icon ?? page.navGroup?.icon" :accent="page.navGroup?.accent" size="sm" />
@@ -57,6 +67,12 @@ const pages = computed(() => {
           </router-link>
         </SidebarMenuItem>
 
+        <SidebarMenuItem>
+          <SidebarMenuButton tooltip="Start from a docs example" data-test-id="sidebar-example-picker" @click="examplePickerOpen = true">
+            <FlaskConical />
+            <span>Start from a docs example</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
         <SidebarMenuItem>
           <router-link v-slot="{ navigate, href }" custom to="/docs">
             <SidebarMenuButton as-child tooltip="All docs">
@@ -78,4 +94,5 @@ const pages = computed(() => {
       </SidebarMenu>
     </SidebarGroupContent>
   </SidebarGroup>
+  <ExamplePicker />
 </template>

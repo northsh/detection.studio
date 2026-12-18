@@ -8,7 +8,7 @@ attack: ["T1071"]
 
 Some Windows programs have no business talking to the internet. `rundll32.exe` loads a DLL and runs one of its functions, and on most hosts it only ever connects to internal addresses, if it connects at all. When it opens a connection to a public address, the usual explanation is a malicious DLL calling home, which ATT&CK tracks under [T1218.011 Rundll32](https://attack.mitre.org/techniques/T1218/011/) and [T1071 Application Layer Protocol](https://attack.mitre.org/techniques/T1071/). The same reasoning applies to `regsvr32.exe`, `mshta.exe`, `certutil.exe` and outbound SMB, RDP or WinRM.
 
-The detection idea is to alert on connections from these programs, except to private address space. The "except" causes the trouble. IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. This page fixes a text-based exclusion with Sigma's `cidr` modifier, then excludes the organisation's own public servers with a filter the attacker cannot satisfy.
+The detection idea is to alert on connections from these programs, except to private address space. Most of this page is about the "except". IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. This page fixes a text-based exclusion with Sigma's `cidr` modifier, then excludes the organisation's own public servers with a filter the attacker cannot satisfy.
 
 ## Private address space
 
@@ -110,7 +110,7 @@ All six events now behave as expected. The `Initiated: 'true'` condition matters
 > [!TIP] Pair it with a process rule
 > A network rule only fires once the connection happens. SigmaHQ's [Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) catches an earlier step: `rundll32.exe` started with no DLL to load, which the rule's author tied to Cobalt Strike beacon activity.
 
-## CIDR support per backend
+## Range matching per backend
 
 `cidr` is one of the modifiers where the converted query depends most on the backend, because some query languages have native IP types and others only have text. Switch the target in the example above and compare.
 
@@ -191,7 +191,7 @@ The opposite mistake is to trust residential or domestic addresses. Attackers re
 > [!FIELD] Microsoft, 2023
 > Microsoft reported that [Volt Typhoon](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) proxied all of its network traffic to targets through compromised small office and home office routers, to blend into normal network activity. Reputation and geolocation lists see an ordinary broadband customer, so a rule that only flags known-bad addresses stays quiet.
 
-## Ranges in Sigma
+## Keeping the list in Sigma
 
 The final rule is 21 lines, and every range in it is written the way network engineers write ranges. The queries it becomes range from a set of `cidr_match` calls to sixteen `LIKE` clauses for a single `/12`, and in at least one backend the IPv6 ranges convert to a function that only understands IPv4. Writing the ranges once in Sigma, with test events for each kind of address, means a backend change that breaks one of them shows up as a failing test rather than as months of missed alerts.
 
