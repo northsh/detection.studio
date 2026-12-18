@@ -92,20 +92,13 @@ Keep this list current. Remove items only when they are shipped.
    - Elastic `siem_rule_ndjson` import
    - Sentinel and Defender custom detections
    - Cloudflare Terraform
-4. **Cloudflare automation** (`edge/cloudflare.md`): show a real flow that takes many Sigma rules into Cloudflare custom rules with block, managed_challenge and skip (bypass) actions.
-   - Check how pysigma-backend-cloudflare 0.1.0 chooses the action. `rule_action` is a backend option; find out whether there is a per-rule override.
-   - Otherwise, convert per action folder or level and merge the Terraform.
-   - Show the repo layout and the commands, and verify the output.
-5. **Log sources diagrams** (`sources/index.md`): add small diagrams, one per collector or source, showing:
-   - push or pull orientation (agent push, API polling, syslog, Logpush, and so on);
-   - which ETL stages it performs (extract, transform or field renaming, load, buffering).
-
-   A small Vue component in the style of `IngestLagDiagram.vue` or the explorables fits.
-6. **Why Sigma readability page** (`why/index.md`): written with real measured outputs.
+4. **Why Sigma readability page** (`why/index.md`): written with real measured outputs.
    - Splunk is 210, 333 and 438 characters across the three steps; ES|QL is 385, 580 and 765.
    - It is committed as WIP on the session branch only, and its browser check is still pending.
    - Fold it into the shorter style, verify it, then ship it with its home card (also WIP).
-7. **Pending follow-ups:**
+5. **Pending follow-ups:**
+   - Re-check the third live block on deeper/obfuscation, which showed "-" once.
+   - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before upgrading pysigma-backend-elasticsearch to 2.3.0. It lowercases fields in ES|QL output, so pages that teach ES|QL case sensitivity must change with it.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
    - Sort page pipelines by priority in `LiveDetection` and the converter.
