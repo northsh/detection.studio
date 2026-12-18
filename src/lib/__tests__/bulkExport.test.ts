@@ -78,6 +78,9 @@ describe("queryKind", () => {
     ["kusto", "default", "DeviceProcessEvents | where x", "kql", "text"],
     ["splunk", "default", "", "spl", "text"],
     ["unknown", "default", "x", "txt", "text"],
+    ["cloudflare", "default", 'lower(http.user_agent) contains "x"', "txt", "text"],
+    ["cloudflare", "rule", '{"action": "log", "expression": "x"}', "json", "json"],
+    ["cloudflare", "terraform", 'resource "cloudflare_ruleset" "x" {}', "tf", "text"],
   ])("%s/%s %j is .%s merged as %s", (siem, format, sample, extension, merge) => {
     expect(queryKind(siem, format, sample)).toMatchObject({ extension, merge });
   });

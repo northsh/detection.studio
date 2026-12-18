@@ -42,7 +42,7 @@ const vendorGroups = computed(() =>
 
 const otherSiems = computed(() =>
   supportedSiems
-    .filter(siem => !siem.company && matches(siem))
+    .filter(siem => !VENDORS.some(v => v === siem.company) && matches(siem))
     .sort((a, b) => a.name.localeCompare(b.name)),
 );
 

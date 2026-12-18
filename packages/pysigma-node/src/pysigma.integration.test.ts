@@ -30,6 +30,18 @@ detection:
     condition: selection
 `;
 
+/** The same idea for targets that only read web traffic, such as a WAF. */
+const WEB_RULE = `title: Whoami Execution
+status: test
+logsource:
+    category: webserver
+detection:
+    selection:
+        cs-uri-query|contains: whoami
+    condition: selection
+`;
+const RULE_FOR: Record<string, string> = { cloudflare: WEB_RULE };
+
 // Booting Pyodide + installing wheels over the network is slow; give each hook
 // and test plenty of headroom.
 const BOOT_TIMEOUT = 180_000;
@@ -108,7 +120,7 @@ describe("integration: every default target converts on its pinned stack", () =>
     it.each(order.map((t) => [t.id, t.stack ?? "default"]))(
         "%s (%s stack)",
         async (id, stack) => {
-            const result = await engine.convert({ rule: SIGMA_RULE, target: id });
+            const result = await engine.convert({ rule: RULE_FOR[id] ?? SIGMA_RULE, target: id });
             expect(result.error).toBeUndefined();
             expect(result.result).toMatch(/whoami/i);
             expect(engine.getStatus()).toMatchObject({
@@ -407,10 +419,12 @@ describe("integration: output formats and backend description", () => {
         ["loki", "ruler", /^groups:\n/],
         ["clickhouse", "clickdetect", /^id: /m],
         ["sqlite", "zircolite", /^\[\{"title": "Whoami Execution"/],
+        ["cloudflare", "rule", /"expression": "lower\(http\.request\.uri\.query\) contains \\"whoami\\""/],
+        ["cloudflare", "terraform", /resource "cloudflare_ruleset"/],
     ])(
         "converts to %s's %s format as text",
         async (target, format, expected) => {
-            const result = await engine.convert({ rule: SIGMA_RULE, target, format });
+            const result = await engine.convert({ rule: RULE_FOR[target] ?? SIGMA_RULE, target, format });
             expect(result.error).toBeUndefined();
             expect(typeof result.result).toBe("string");
             expect(result.result).toMatch(expected);
@@ -447,6 +461,7 @@ describe("integration: output formats and backend description", () => {
         ["athena", ["default"], "table"],
         ["kusto", ["default"], null],
         ["openobserve", ["default"], null],
+        ["cloudflare", ["default", "rule", "terraform"], "rule_action"],
     ])(
         "describes %s",
         async (target, formats, option) => {

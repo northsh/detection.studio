@@ -22,7 +22,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 
-const LANGS = ["yaml", "json", "splunk", "kusto", "sql", "bash", "powershell", "xml", "text"] as const;
+const LANGS = ["yaml", "json", "splunk", "kusto", "sql", "bash", "powershell", "xml", "hcl", "text"] as const;
 
 /** Fence language → Shiki language. Query languages Shiki lacks fall back to close relatives. */
 const ALIASES: Record<string, string> = {
@@ -37,6 +37,7 @@ const ALIASES: Record<string, string> = {
   logql: "text",
   lucene: "text",
   eql: "text",
+  tf: "hcl",
 };
 
 export const LANGUAGE_LABELS: Record<string, string> = {
@@ -56,6 +57,8 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   bash: "Shell",
   powershell: "PowerShell",
   xml: "XML",
+  hcl: "HCL",
+  tf: "Terraform",
 };
 
 export function createDocsHighlighter(): Promise<Highlighter> {

@@ -134,6 +134,12 @@ export const DEFAULT_TARGETS: readonly SigmaTarget[] = [
         backend: "pysigma-backend-victorialogs",
         requirement: "pysigma-backend-victorialogs==0.5.1",
     },
+    {
+        id: "cloudflare",
+        title: "Cloudflare WAF",
+        backend: "pysigma-backend-cloudflare",
+        requirement: "pysigma-backend-cloudflare==0.1.0",
+    },
     // ── pySigma 1.x: no 2.x release yet ──────────────────────────────────
     {
         id: "carbon_black",

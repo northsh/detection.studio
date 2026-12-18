@@ -6,6 +6,7 @@ import kql from "@/images/kql.svg";
 import secops from "@/images/secops.svg";
 import crowdstrike from "@/images/crowdstrike.svg";
 import panther from "@/images/panther.svg";
+import cloudflare from "@/images/cloudflare.svg";
 import {DEFAULT_SIGMA_TARGETS} from "@northsh/pysigma-node/targets";
 import type {SigmaTarget} from "@northsh/pysigma-node";
 
@@ -102,6 +103,14 @@ export const supportedSiems: Array<Siem> = [
     {id: "tenzir", name: "Tenzir (TQL)", icon: null, backend: "pysigma-backend-tenzir"},
     {id: "trellix_helix", name: "Trellix Helix", icon: null, backend: "pysigma-backend-trellix-helix"},
     {id: "victoria_logs", name: "VictoriaLogs", icon: null, backend: "pysigma-backend-victorialogs"},
+    {
+        id: "cloudflare",
+        name: "Cloudflare WAF",
+        icon: cloudflare,
+        company: "Cloudflare",
+        colorClass: "text-[#F38020]!",
+        backend: "pysigma-backend-cloudflare",
+    },
 ];
 
 /**

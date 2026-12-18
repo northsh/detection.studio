@@ -13,7 +13,7 @@ Those fingerprints are useful in two places. In your SIEM they answer the questi
 
 The rule uses Sigma's generic `webserver` log source, so its fields are the W3C names that every web log maps to: `cs-user-agent` for the user agent, `cs-uri-stem` for the path and `cs-uri-query` for the query string. The indicators come from [ThreatDefence's ARTEX detections](https://github.com/ThreatDefence/agentic-attack-detections), which collect them from public reporting.
 
-```sigma live targets="splunk,athena,esql" focus="5-16"
+```sigma live targets="splunk,athena,esql,cloudflare" focus="5-16"
 title: ARTEX agent fingerprints
 logsource:
   category: webserver
@@ -42,8 +42,9 @@ level: high
   {"_expect": false, "_note": "browser", "ClientRequestUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", "ClientRequestPath": "/pricing", "ClientRequestQuery": "plan=team", "ClientIP": "198.51.100.7"}
 ]
 ```
-```yaml pipeline focus="6-10"
+```yaml pipeline focus="3,7-11"
 name: Cloudflare Logpush
+allowed_backends: [splunk, athena, esql]
 priority: 100
 transformations:
   - id: logpush_fields
@@ -76,32 +77,74 @@ postprocessing:
     replacement: cloudflare_logs.http_requests
 ```
 
-The first pipeline maps the W3C names to the fields of Cloudflare's [Logpush](https://developers.cloudflare.com/logs/logpush/) `http_requests` dataset, which is what you have if Cloudflare ships its request logs to your SIEM or to a bucket. The test events are Logpush records, so they use those field names too. The second pipeline points the query at the right place: a sourcetype in Splunk, or a table in Athena for logs delivered to S3.
+The first pipeline maps the W3C names to the fields of Cloudflare's [Logpush](https://developers.cloudflare.com/logs/logpush/) `http_requests` dataset, which is what you have if Cloudflare ships its request logs to your SIEM or to a bucket. The test events are Logpush records, so they use those field names too. Its `allowed_backends` line keeps it away from the WAF target, which needs the W3C names untouched. The other two pipelines point the query at the right place: a sourcetype in Splunk, or a table in Athena for logs delivered to S3.
 
 The second test event uses `ARTEX-Worker` with a capital W. Sigma matches case-insensitively, and Splunk and Athena keep that promise, Athena by lowering both sides. Switch the target to ES|QL and look at the query: `like` in ES|QL is case-sensitive, so `"*ARTEX-worker/*"` would miss that event in Elastic. The [Elastic](/docs/elastic) track shows how to work around it.
 
 ## As a WAF expression
 
-Cloudflare's WAF evaluates custom rules written in the [Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/), a filter syntax similar to Wireshark's. Each custom rule has an expression and an action, and the expression sees the request as it arrives at the edge. A Sigma backend for Cloudflare is [in development](https://github.com/sifex/pySigma-backend-cloudflare), and the expression below is what it produces for this rule.
+Cloudflare's WAF evaluates custom rules written in the [Rules language](https://developers.cloudflare.com/ruleset-engine/rules-language/), a filter syntax similar to Wireshark's. Each custom rule has an expression and an action, and the expression sees the request as it arrives at the edge. [pySigma-backend-cloudflare](https://github.com/sifex/pySigma-backend-cloudflare) converts Sigma rules into those expressions, and it is the Cloudflare WAF target in the editor above. Switch to it and the query becomes this:
 
 ```txt [cloudflare-waf.txt]
-(http.user_agent wildcard "*artex-pentest/*" or http.user_agent wildcard "*artex-readonly/*" or http.user_agent wildcard "*artex-worker/*" or http.user_agent wildcard "*spa-api-recon*")
-or (http.request.uri.path wildcard "*zzz-nonexistent*" or http.request.uri.path wildcard "*notexist-xyz*")
-or http.request.uri.query wildcard "*code=AAAA&state=notvalidb64!!*"
+lower(http.user_agent) contains "artex-pentest/" or lower(http.user_agent) contains "artex-readonly/" or lower(http.user_agent) contains "artex-worker/" or lower(http.user_agent) contains "spa-api-recon" or lower(http.request.uri.path) contains "zzz-nonexistent" or lower(http.request.uri.path) contains "notexist-xyz" or lower(http.request.uri.query) contains "code=aaaa&state=notvalidb64!!"
 ```
 
-The backend has to make a few decisions that a person writing the rule by hand often gets wrong.
+The backend maps the W3C fields to Cloudflare's own, so `cs-user-agent` becomes `http.user_agent` and `c-ip` becomes `ip.src`. A field it does not know, such as `Image` or `ClientRequestPath`, stops the conversion with an error instead of producing a rule that never matches. That is also why the Logpush pipeline has to stay out of the way.
 
-| Sigma | Cloudflare | Why |
+Before reading on, try to break the case handling. Change the agent selection to `cs-user-agent|cased|contains`, then watch the test events and the WAF expression. One event stops matching, and `lower()` disappears from the user agent clauses.
+
+Cloudflare's string operators are case-sensitive, so a plain `contains` would miss `ARTEX-Worker`. The backend keeps Sigma's promise by wrapping the field in `lower()` and lowering the value too. With `cased`, it drops `lower()` and matches the exact text. The other modifiers follow the same pattern.
+
+| Sigma | Cloudflare | Note |
 | --- | --- | --- |
-| `contains`, `startswith`, `endswith` | `wildcard "*value*"` | Cloudflare's `contains` and `eq` are case-sensitive. `wildcard` is the only operator that ignores case, which matches Sigma's default. |
-| `cased` | `contains`, `eq`, `strict wildcard` | The rule asked for an exact case, so the case-sensitive operators are correct. |
-| `re` | `matches` | Cloudflare uses the Rust regex engine, which has no lookarounds or backreferences, and `matches` needs a Business or Enterprise plan. |
-| `cidr` | `ip.src in {203.0.113.0/24}` | Long lists belong in an IP list (`ip.src in $artex_ips`), which every plan supports. |
-| `sc-status`, `sc-bytes` | Not available | A WAF rule runs before the origin answers, so response fields do not exist yet. The backend must refuse these rules rather than drop the condition. |
+| `contains`, `startswith`, `endswith` | `lower(f) contains`, `starts_with(lower(f), ...)`, `ends_with(lower(f), ...)` | Case-insensitive, like Sigma. |
+| `cased` | `contains`, `eq` without `lower()` | The rule asked for an exact case. |
+| `re` | `matches` | Rust regex syntax, so no lookarounds or backreferences. `matches` needs a Business or Enterprise plan. |
+| `cidr` | `ip.src in {203.0.113.0/24}` | Long lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) instead. |
+| `sc-status` | `http.response.code` | A response field. See the warning below. |
+
+> [!WARNING] Response fields need a response rule
+> The backend converts `sc-status` to `http.response.code`, but a request custom rule runs before the origin answers. Cloudflare evaluates response fields in [response custom rules](https://developers.cloudflare.com/waf/custom-rules/), which run in the `http_response_firewall_custom` phase and support only the `block`, `log` and `execute` actions. Every plan gets three per zone. The Terraform output targets the request phase, so move a rule like this one by hand.
 
 > [!WARNING] Expressions have limits
-> A custom rule expression can be at most 4,096 characters, and the number of custom rules depends on the plan, from 5 on Free to 1,000 on Enterprise. Long indicator lists should become a list that the expression references rather than a chain of `or` clauses.
+> A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists should become a list that the expression references rather than a chain of `or` clauses.
+
+## Deploying the rule
+
+A bare expression is fine for pasting into the dashboard, but most teams manage WAF rules as code. The backend has two more output formats for that. The `rule` format returns the JSON body that Cloudflare's [Rulesets API](https://developers.cloudflare.com/ruleset-engine/rulesets-api/) expects, with the action taken from the `rule_action` option. The default action is `log`, which is the safe way to start: you see what the rule would have blocked before it blocks anything.
+
+```json [artex.rule.json]
+{
+  "action": "block",
+  "description": "ARTEX agent fingerprints",
+  "enabled": true,
+  "expression": "lower(http.user_agent) contains \"artex-pentest/\" or ..."
+}
+```
+
+The `terraform` format writes a `cloudflare_ruleset` resource for the zone's custom rules phase. Convert a whole folder of rules at once and each one becomes an entry in `rules`, with its `ref` taken from the title, so the Sigma repository and the zone's rules change in the same pull request.
+
+```hcl [artex.tf]
+resource "cloudflare_ruleset" "sigma_custom_rules" {
+  zone_id = var.cloudflare_zone_id
+  name    = "Custom rules converted from Sigma"
+  kind    = "zone"
+  phase   = "http_request_firewall_custom"
+
+  rules = [
+    {
+      ref         = "artex_agent_fingerprints"
+      description = "ARTEX agent fingerprints"
+      expression  = "lower(http.user_agent) contains \"artex-pentest/\" or ..."
+      action      = "block"
+      enabled     = true
+    },
+  ]
+}
+```
+
+> [!TIP] Overwriting the whole phase
+> A `cloudflare_ruleset` owns every rule in its phase. If someone has added custom rules in the dashboard, the first `terraform apply` removes them. Import the existing ruleset first, or keep the Sigma rules as the only source of custom rules for that zone.
 
 ## Block or challenge
 
@@ -123,7 +166,7 @@ detection:
 level: medium
 ```
 
-The backend turns `c-ip|cidr` into `ip.src in {...}` for Cloudflare and into a CIDR match on `ClientIP` for the Logpush hunt. The rule stays the source of truth for both, and an address removed from the rule disappears from the edge and the hunt in the same change.
+The backend turns `c-ip|cidr` into `ip.src in {198.51.100.0/24} or ip.src in {203.0.113.0/24}` for Cloudflare, and the Logpush pipeline turns it into a CIDR match on `ClientIP` for the hunt. Convert it with `rule_action` set to `managed_challenge` rather than `block`. The rule stays the source of truth for both, and an address removed from the rule disappears from the edge and the hunt in the same change.
 
 ## Other targets
 
@@ -136,7 +179,7 @@ Cloudflare is one example of a target that is not a SIEM. The same idea works wh
 | Go services | Compiles the rule to an `expr` expression that your own middleware evaluates per request | [pySigma-backend-golangexpr](https://github.com/SigmaHQ/pySigma-backend-golangexpr) |
 | Tenzir | Runs rules as a filter inside a streaming pipeline | [Tenzir sigma operator](https://docs.tenzir.com/reference/operators/sigma) |
 
-Each target accepts a different subset of Sigma, just as the WAF cannot see response fields. A good backend refuses what it cannot express, and a good pipeline makes the refusal visible, which the [Pipelines](/docs/pipelines) page shows how to do.
+Each target accepts a different subset of Sigma, just as the WAF refuses fields it has no equivalent for. A good backend refuses what it cannot express, and a good pipeline makes the refusal visible, which the [Pipelines](/docs/pipelines) page shows how to do.
 
 ## References
 
@@ -144,6 +187,7 @@ Each target accepts a different subset of Sigma, just as the WAF cannot see resp
 - [Wiz: ARTEX in the wild](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors)
 - [Cloudflare: Rules language operators](https://developers.cloudflare.com/ruleset-engine/rules-language/operators/)
 - [Cloudflare: Custom rules](https://developers.cloudflare.com/waf/custom-rules/)
+- [pySigma-backend-cloudflare](https://github.com/sifex/pySigma-backend-cloudflare) ([PyPI](https://pypi.org/project/pysigma-backend-cloudflare/))
 - [Cloudflare: Logpush](https://developers.cloudflare.com/logs/logpush/)
 - [Sigma taxonomy: webserver](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md)
 - [pySigma plugin directory](https://github.com/SigmaHQ/pySigma-plugin-directory)
