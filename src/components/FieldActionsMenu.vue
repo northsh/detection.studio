@@ -63,10 +63,20 @@ function failed(title: string, error?: string) {
   toast.error(title, { description: error });
 }
 
+/** A store action's result, or its error as a failed result. */
+function attempt<T extends { success: boolean; error?: string }>(action: () => T): T | { success: false; error: string } {
+  try {
+    return action();
+  } catch (e) {
+    return { success: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 /** Exclude one value; without one, write a placeholder and select it. */
 function exclude(value?: string) {
   if (!sigma.value) return;
-  const result = sigma.value.addExclusion({ field: field.value, modifier: "equals", value: value ?? PLACEHOLDER });
+  // Throws when the exclusions file has a YAML error, rather than overwrite it
+  const result = attempt(() => sigma.value!.addExclusion({ field: field.value, modifier: "equals", value: value ?? PLACEHOLDER }));
   if (!result.success) return failed("Could not add the exclusion", result.error);
   if (value === undefined) {
     reveal(result.fileId!, field.value);
@@ -84,14 +94,16 @@ function rename() {
   reveal(result.fileId, result.key);
   toast(result.kind === "existing" ? `${field.value} is renamed in ${result.fileName}` : `Type the new name for ${field.value}`, {
     description:
-      result.kind === "create" ? `New pipeline ${result.fileName}, for every rule.` : `In ${result.fileName}, for every rule.`,
+      result.kind === "existing"
+        ? `In ${result.fileName}.`
+        : `${result.kind === "create" ? "New pipeline" : "In"} ${result.fileName}, for ${result.scope}.`,
   });
 }
 
 function remove() {
   if (!sigma.value) return;
   // Both names, so the step matches before or after a field mapping
-  const result = sigma.value.removeField([field.value, props.output, ...(mapping.value?.outputs ?? [])]);
+  const result = attempt(() => sigma.value!.removeField([field.value, props.output, ...(mapping.value?.outputs ?? [])]));
   if (!result.success) return failed("Could not remove the field", result.error);
   toast(`Removed ${field.value} from the query`, {
     description: `Added to ${result.fileName}. Delete that pipeline to bring it back.`,

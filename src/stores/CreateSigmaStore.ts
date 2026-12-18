@@ -6,22 +6,28 @@ import type { FileItem } from "@/types/types.ts";
 import type { SigmaStore } from "@/types/SigmaStore";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import type { ValidationMetadata } from "@/stores/CreateDataStore";
-import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
 import { SigmaConverter, type BackendDescription, type FieldMapping } from "@northsh/pysigma-node";
-import { planRename, suggestName } from "@/lib/renamePipeline";
+import { planRename, suggestName, parseRule } from "@/lib/renamePipeline";
 import { dropFieldPipeline, exclusionFilter, ruleInfo, withRuleId, type Exclusion } from "@/lib/fieldFilter";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { SIGMA_TARGETS } from "@/types/SIEMs";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
+import { createFileStore } from "@/stores/CreateFileStore";
+import { createDataStore } from "@/stores/CreateDataStore";
 
 export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore> {
   // @ts-ignore
   return defineStore(
     id + "-sigma",
     (): SigmaStore => {
-      const workspace = useWorkspaceStore();
-      const fs = computed(() => workspace.currentWorkspace.fileStore());
+      // This workspace's own file and data stores (same ids as the ones on
+      // its Workspace entry), not whichever workspace happens to be current:
+      // a store created while another workspace is current (an imported
+      // link, a restored workspace) must still act on its own files.
+      const ownFileStore = createFileStore(id)();
+      const ownDataStore = createDataStore(id)();
+      const fs = computed(() => ownFileStore);
 
       // Manage active Sigma rule file
       const active_sigma_rule_file_id = ref("");
@@ -31,10 +37,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
       // Watch for changes in active file
       watch(
-        fs.value?.getActiveFile ??
-          fs.value?.files.find((f: FileItem) => ["sigma", "correlation"].includes(f.type ?? "")),
-        () => {
-          let file = computed(() => fs.value?.getActiveFile())?.value;
+        () => fs.value.getActiveFile(),
+        (file) => {
           if (file) {
             if (["sigma", "correlation"].includes(file?.type ?? "")) {
               active_sigma_rule_file_id.value = file.id;
@@ -78,17 +82,11 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       const search_results = ref<RsigmaEvalResult | null>(null);
       const is_searching = ref(false);
       const search_error = ref("");
-      const is_data_loaded = computed(() => {
-        const ds = workspace.currentWorkspace?.dataStore();
-        return !!ds?.current_data_frame;
-      });
+      const is_data_loaded = computed(() => !!ownDataStore.current_data_frame);
       const data_loading_error = ref("");
 
       // Get reactive reference to the data store's current_data_frame
-      const current_data = computed(() => {
-        const ds = workspace.currentWorkspace?.dataStore();
-        return ds?.current_data_frame ?? null;
-      });
+      const current_data = computed(() => ownDataStore.current_data_frame ?? null);
 
       // Pipeline files that apply to the selected SIEM (see pipelineAppliesTo),
       // used for both rsigma evaluation and conversion.
@@ -137,7 +135,13 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         { deep: false },
       );
 
+      // Each run gets a number; a run whose input has since changed (a newer
+      // run started) drops its answers instead of overwriting newer ones.
+      let evalRun = 0;
+
       async function runEvaluation() {
+        const run = ++evalRun;
+        const isStale = () => run !== evalRun;
         const ruleYaml = file_content.value;
         const eventsJson = current_data.value;
 
@@ -165,6 +169,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
             pipelines.map((f) => f.content),
             filter_yamls.value,
           );
+          if (isStale()) return;
 
           // rsigma supports fewer pipeline features than pySigma. Rather than
           // failing the whole evaluation, find the pipelines it rejects and
@@ -172,15 +177,18 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           const skipped: { name: string; error: string }[] = [];
           if (result.error && pipelines.length && /pipeline/i.test(result.error)) {
             const ruleAlone = await rsigmaEvaluator.evaluate(ruleYaml, "[{}]", [], []);
+            if (isStale()) return;
             if (!ruleAlone.error) {
               const usable: string[] = [];
               for (const file of pipelines) {
                 const probe = await rsigmaEvaluator.evaluate(ruleYaml, "[{}]", [file.content], []);
+                if (isStale()) return;
                 if (probe.error) skipped.push({ name: file.name, error: probe.error });
                 else usable.push(file.content);
               }
               if (skipped.length) {
                 result = await rsigmaEvaluator.evaluate(ruleYaml, eventsJson, usable, filter_yamls.value);
+                if (isStale()) return;
               }
             }
           }
@@ -190,10 +198,11 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
             search_error.value = result.error;
           }
         } catch (e) {
+          if (isStale()) return;
           search_error.value = e instanceof Error ? e.message : String(e);
           search_results.value = null;
         } finally {
-          is_searching.value = false;
+          if (!isStale()) is_searching.value = false;
         }
       }
 
@@ -440,9 +449,13 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           // matching what Sigma rules expect.
           const normalizedData = normalizeValidationJson(jsonText);
 
-          // Auto-load the validation data into the data store
-          const ds = workspace.currentWorkspace?.dataStore();
-          if (ds) {
+          // The rule may have changed while fetching: only load data for the
+          // rule still being edited, into this workspace's data store.
+          const stillActive = extractRegressionTestsPath(file_content.value ?? "") === regressionPath;
+          const ds = ownDataStore;
+          if (!stillActive) {
+            if (lastValidationPath === regressionPath) lastValidationPath = "";
+          } else {
             const metadata: ValidationMetadata = {
               ruleId,
               ruleTitle,
@@ -586,18 +599,22 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       }
 
       /**
-       * Rename a field for every rule, in a pipeline: the entry of a pipeline
-       * that already renames it, or added to one that renames fields, or a new
-       * one. Returns the file and the key whose value is the new name.
+       * Rename a field for rules with the active rule's logsource, in a
+       * pipeline: the entry of a step that already renames it for this rule
+       * and SIEM, or added to a step with the same scope, or a new one (see
+       * planRename). Returns the file and the key whose value is the new name.
        */
       function renameField(field: string, output: string) {
         const pipelines = (fs.value?.files ?? []).filter((f: FileItem) => f.type === "pipeline");
-        const plan = planRename(pipelines, field, output, suggestName(field));
+        const plan = planRename(pipelines, field, output, suggestName(field), {
+          rule: parseRule(fs.value.getFile(active_sigma_rule_file_id.value)?.content ?? ""),
+          siem: selected_siem.value,
+        });
         if (plan.kind === "update") fs.value.updateFile(plan.fileId, plan.content);
         const fileId =
           plan.kind === "create" ? fs.value.addFile({ name: plan.name, content: plan.content, type: "pipeline" }) : plan.fileId;
         const fileName = fs.value.getFile(fileId)?.name ?? "";
-        return { kind: plan.kind, fileId, fileName, key: plan.key };
+        return { kind: plan.kind, fileId, fileName, key: plan.key, scope: plan.scope };
       }
 
       // Every filter file, as one YAML stream

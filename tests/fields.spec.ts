@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { open, newRule, selectSiem, expectOutput, output } from "./helpers";
+import { open, newRule, selectSiem, expectOutput, output, fileEditor } from "./helpers";
 
 const EVENTS = fileURLToPath(new URL("./fixtures/events.json", import.meta.url));
 
@@ -89,6 +89,17 @@ test.describe("Field quick actions", () => {
         await clickField(page, "process_cmd");
         await actAndType(page, "rename", "process_cmd", "cmdline");
         await expectOutput(page, /cmdline="\*suspicious_command\*"/);
+
+        // A rule from another log source gets its own step in the same file,
+        // so the process_creation renames don't touch it
+        await newRule(page, /Network Connection/);
+        await expectOutput(page, "DestinationPort");
+        await clickField(page, "DestinationPort");
+        await actAndType(page, "rename", "destination_port", "dest_port");
+        await expectOutput(page, /dest_port/);
+        await expect(page.getByRole("button", { name: "field_renames.yml" })).toHaveCount(1);
+        await expect(fileEditor(page)).toContainText("rename_windows_process_creation");
+        await expect(fileEditor(page)).toContainText("rename_windows_network_connection");
     });
 
     test("rename a field a SIEM pipeline already renamed", async ({ page }) => {

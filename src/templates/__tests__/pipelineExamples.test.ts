@@ -13,6 +13,7 @@ import {
 } from "@/templates/pipelines/catalog";
 import { snakeCase } from "@/templates/pipelines/fieldMaps";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
+import { planRename, parseRule } from "@/lib/renamePipeline";
 import { RSIGMA_TRANSFORMATION_KEYS } from "@/lib/sigma/validatePipeline";
 
 const PROCESS_RULE = `title: Encoded PowerShell
@@ -270,6 +271,22 @@ describe("pipeline examples under rsigma evaluation", () => {
     expect(evaluatePipeline(rule, onD, renderPipelineExample(anyDrive, rule, "splunk")).stats.total_matches).toBe(1);
   });
 
+  // The quick rename scopes itself to the rule's logsource: rsigma must accept
+  // the step and leave rules from other log sources alone.
+  it.each([
+    ["process rule, renamed", PROCESS_RULE, PROCESS_RULE, 0],
+    ["network rule, other logsource", PROCESS_RULE, NETWORK_RULE, 1],
+    ["network rule, renamed", NETWORK_RULE, NETWORK_RULE, 0],
+    ["process rule, other logsource", NETWORK_RULE, PROCESS_RULE, 1],
+  ])("a quick rename of Image applies by logsource: %s", (_name, renamedIn, evaluated, matches) => {
+    const plan = planRename([], "Image", "Image", "exe", { rule: parseRule(renamedIn) });
+    if (plan.kind !== "create") throw new Error(plan.kind);
+    const event = evaluated === PROCESS_RULE ? PROCESS_EVENT : NETWORK_EVENT;
+    const result = evaluatePipeline(evaluated, event, plan.content);
+    expect(result.error).toBeNull();
+    expect(result.stats.total_matches).toBe(matches);
+  });
+
   it("requires the Sysmon EventID once the log source is mapped to Sysmon", () => {
     const sysmon = PIPELINE_EXAMPLES.find((e) => e.id === "sysmon-logsource")!;
     const pipeline = renderPipelineExample(sysmon, NETWORK_RULE, "splunk");
@@ -283,5 +300,79 @@ describe("pipeline example icons", () => {
     const { PIPELINE_EXAMPLE_ICONS } = await import("@/templates/pipelines/icons");
     for (const e of PIPELINE_EXAMPLES) expect(PIPELINE_EXAMPLE_ICONS[e.id], e.id).toBeDefined();
     expect(Object.keys(PIPELINE_EXAMPLE_ICONS).sort()).toEqual(PIPELINE_EXAMPLES.map((e) => e.id).sort());
+  });
+});
+
+describe("examples follow the rule's log source", () => {
+  const ruleWith = (logsource: string) =>
+    `title: R\nlogsource:\n${logsource.replace(/^/gm, "  ")}\ndetection:\n  selection:\n    CommandLine|contains: x\n  condition: selection\n`;
+  const build = (id: string, siem: string, logsource: string) =>
+    yaml.load(renderPipelineExample(PIPELINE_EXAMPLES.find((e) => e.id === id)!, ruleWith(logsource), siem)) as any;
+
+  it.each([
+    ["product: windows\ncategory: process_creation", 'sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"'],
+    ["product: windows\nservice: sysmon", 'sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"'],
+    ["product: windows\nservice: security", 'sourcetype="XmlWinEventLog:Security"'],
+    ["product: windows\nservice: system", 'sourcetype="XmlWinEventLog:System"'],
+    ["product: windows\nservice: application", 'sourcetype="XmlWinEventLog:Application"'],
+    ["product: windows\nservice: powershell", 'sourcetype="XmlWinEventLog:Microsoft-Windows-PowerShell/Operational"'],
+    ["product: windows\nservice: taskscheduler", 'sourcetype="XmlWinEventLog:taskscheduler"'],
+    ["product: linux\nservice: auditd", "index=linux sourcetype=linux_auditd"],
+    ["category: proxy", "index=main sourcetype=proxy"],
+  ])("splunk-index for %j uses %s", (logsource, expected) => {
+    expect(build("splunk-index", "splunk", logsource).postprocessing[0].template).toContain(expected);
+  });
+
+  it.each([
+    ["product: windows\ncategory: process_creation", "logs-windows.sysmon_operational-*"],
+    ["product: windows\nservice: security", "logs-system.security-*"],
+    ["product: windows\nservice: system", "logs-system.system-*"],
+    ["product: windows\nservice: powershell", "logs-windows.powershell_operational-*"],
+    ["product: windows\nservice: taskscheduler", "logs-windows_taskscheduler-*"],
+    ["product: linux\ncategory: process_creation", "logs-linux_process_creation-*"],
+  ])("elastic-index for %j uses %s", (logsource, expected) => {
+    expect(build("elastic-index", "esql", logsource).transformations[0].val).toBe(expected);
+  });
+
+  it.each([
+    ["product: windows\ncategory: process_creation", /^#event_simpleName=ProcessRollup2\n\| \{query\}\n/],
+    ["product: windows\ncategory: network_connection", /^#event_simpleName=NetworkConnectIP4\n/],
+    ["product: windows\ncategory: dns_query", /^#event_simpleName=DnsRequest\n/],
+    ["product: windows\ncategory: image_load", /^#event_simpleName=ClassifiedModuleLoad\n/],
+    // Not a process event: no ProcessRollup2 filter that could never match
+    ["product: windows\ncategory: file_event", /^\{query\}\n\| groupBy/],
+    ["product: windows\nservice: security", /^\{query\}\n\| groupBy/],
+  ])("logscale-groupby for %j", (logsource, expected) => {
+    expect(build("logscale-groupby", "log_scale", logsource).postprocessing[0].template).toMatch(expected);
+  });
+
+  it.each(PIPELINE_EXAMPLES.map((e) => [e.id, e] as const))(
+    "%s scopes every step to a Windows Security rule's own log source",
+    (_id, example) => {
+      const siem = example.siems?.[0] ?? "splunk";
+      const doc = yaml.load(
+        renderPipelineExample(example, ruleWith("product: windows\nservice: security"), siem),
+      ) as any;
+      for (const step of [...(doc.transformations ?? []), ...(doc.postprocessing ?? [])]) {
+        for (const cond of step.rule_conditions ?? []) {
+          if (cond.type !== "logsource") continue;
+          // A logsource condition matches when each key it sets equals the rule's
+          for (const key of ["category", "product", "service"]) {
+            if (cond[key] !== undefined && example.id !== "sysmon-logsource") {
+              expect(cond[key], `${step.id}.${key}`).toBe({ product: "windows", service: "security" }[key]);
+            }
+          }
+        }
+      }
+    },
+  );
+});
+
+describe("ruleContext reads YAML like pySigma", () => {
+  it("expands merge keys instead of treating << as a field", () => {
+    const ctx = ruleContext(
+      "title: T\nlogsource:\n  product: windows\ndetection:\n  base: &base\n    Image|endswith: a.exe\n  selection:\n    <<: *base\n    CommandLine: x\n  condition: selection\n",
+    );
+    expect(ctx.fields).toEqual(["Image", "CommandLine"]);
   });
 });

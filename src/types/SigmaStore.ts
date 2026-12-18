@@ -33,7 +33,7 @@ export interface SigmaStore {
   renameField: (
     field: string,
     output: string,
-  ) => { kind: "existing" | "update" | "create"; fileId: string; fileName: string; key: string };
+  ) => { kind: "existing" | "update" | "create"; fileId: string; fileName: string; key: string; scope: string };
   ejectPipeline: (
     name: string,
   ) => Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }>;
