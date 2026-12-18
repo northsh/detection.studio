@@ -4,28 +4,44 @@ import { ITEM_KEYS } from "../validatePipeline";
 
 import type { AttributeConfig } from "./types.ts";
 
-// Define Sigma modifiers
+// Define Sigma modifiers (pySigma's modifier_mapping)
 export const sigmaModifiers = [
   "all",
   "base64",
   "base64offset",
+  "cased",
   "cidr",
   "contains",
   "endswith",
-  "eq",
   "exists",
   "expand",
+  "fieldref",
   "gt",
   "gte",
   "lt",
   "lte",
+  "neq",
   "re",
+  // Regular expression flags, used after |re
+  "i",
+  "m",
+  "s",
+  "ignorecase",
+  "multiline",
+  "dotall",
   "startswith",
   "utf16",
   "utf16be",
   "utf16le",
   "wide",
   "windash",
+  // Parts of a timestamp
+  "minute",
+  "hour",
+  "day",
+  "week",
+  "month",
+  "year",
 ];
 
 // Level values
@@ -137,7 +153,11 @@ export const correlationTypeValues = [
   "event_count",
   "value_count",
   "temporal",
-  "ordered_temporal",
+  "temporal_ordered",
+  "value_sum",
+  "value_avg",
+  "value_percentile",
+  "value_median",
 ];
 
 // Direct children of `correlation:`
@@ -158,10 +178,12 @@ export const correlationConditionOperators = [
   "lte",
   "lt",
   "eq",
+  "neq",
 ];
 
 // Common timespan patterns
 export const timespanValues = [
+  "30s",
   "1m",
   "5m",
   "10m",
@@ -173,6 +195,9 @@ export const timespanValues = [
   "24h",
   "1d",
   "7d",
+  "1w",
+  "1M",
+  "1y",
 ];
 
 // ── Sigma Filter data ──

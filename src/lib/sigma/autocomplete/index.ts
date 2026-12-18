@@ -82,15 +82,17 @@ const fieldModifierPattern = /([a-zA-Z0-9_]+)(\|[a-zA-Z0-9_]+)*:?\s*$/;
 // Pattern to match indentation
 const indentationPattern = /^(\s*)/;
 
-// Determine if we're inside a specific section
-function isInSection(before: string, sectionName: string): boolean {
+// Determine if we're inside a specific section. With `topLevel`, only a
+// section key at column 0 counts (a detection selection named `filter` is not
+// a Sigma filter's `filter:` section).
+function isInSection(before: string, sectionName: string, topLevel = false): boolean {
   const lines = before.split("\n");
   let inSection = false;
   let indentation = -1;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const match = line.match(new RegExp(`^\\s*${sectionName}\\s*:`));
+    const match = line.match(new RegExp(`^${topLevel ? "" : "\\s*"}${sectionName}\\s*:`));
 
     if (match) {
       inSection = true;
@@ -100,7 +102,10 @@ function isInSection(before: string, sectionName: string): boolean {
 
     if (inSection) {
       const currentIndent = (line.match(/^\s*/) || [""])[0].length;
-      if (line.trim() === "" || currentIndent > indentation) {
+      // A blank line keeps the section open, except the cursor's own line,
+      // whose indentation says where the cursor is.
+      const isCursorLine = i === lines.length - 1;
+      if ((line.trim() === "" && !isCursorLine) || currentIndent > indentation) {
         continue;
       } else {
         inSection = false;
@@ -156,8 +161,8 @@ function getSelectionNames(fullText: string): string[] {
     // Only extract keys at exactly the direct-child indent level
     if (currentIndent !== childIndent) continue;
 
-    // Must be a key: value line (not condition)
-    if (!line.match(/^\s*condition\s*:/) && line.includes(":")) {
+    // Must be a key: value line (not condition, nor the timeframe setting)
+    if (!line.match(/^\s*(condition|timeframe)\s*:/) && line.includes(":")) {
       const selectionName = line.trim().split(":")[0].trim();
       if (selectionName && !selectionNames.includes(selectionName)) {
         selectionNames.push(selectionName);
@@ -180,23 +185,47 @@ interface SigmaCompletionContext {
   selectionNames: string[];
   /** True when doc appears to be a pipeline file (has `transformations:` at top level) */
   isPipeline: boolean;
+  /** The text before the cursor, from the start of the cursor's YAML document. */
+  docBefore: string;
+}
+
+/** Start of the YAML document (`---`-separated) that `offset` is in. */
+function documentStart(text: string, offset: number): number {
+  const re = /^---[ \t]*(#.*)?$/gm;
+  let start = 0;
+  for (let m = re.exec(text); m && m.index < offset; m = re.exec(text)) {
+    if (m.index + m[0].length <= offset) start = m.index + m[0].length;
+  }
+  return start;
+}
+
+/** The YAML document of `text` that `offset` is in. */
+function currentDocument(text: string, offset: number): string {
+  const start = documentStart(text, offset);
+  const rest = text.slice(start);
+  const end = rest.search(/^---[ \t]*(#.*)?$/m);
+  return end === -1 ? rest : rest.slice(0, end);
 }
 
 // Extract context for Sigma completions
 const sigmaContext = (context: any, editor: PrismEditor): SigmaCompletionContext => {
   const { before } = context;
   const fullText = editor.value;
-  const isPipeline = /^transformations\s*:/m.test(fullText);
+  const docBefore = before.slice(documentStart(before, before.length));
+  // A pipeline may have only postprocessing or finalizers
+  const isPipeline = /^(transformations|postprocessing|finalizers)\s*:/m.test(fullText);
   return {
-    inLogsource: isInSection(before, "logsource"),
-    inDetection: isInSection(before, "detection"),
-    inCorrelation: isInSection(before, "correlation"),
-    inFilter: isInSection(before, "filter"),
-    inTransformations: isInSection(before, "transformations"),
-    inFinalizers: isInSection(before, "finalizers"),
+    inLogsource: isInSection(before, "logsource", true),
+    inDetection: isInSection(before, "detection", true),
+    inCorrelation: isInSection(before, "correlation", true),
+    inFilter: isInSection(before, "filter", true),
+    inTransformations: isInSection(before, "transformations", true),
+    inFinalizers: isInSection(before, "finalizers", true),
     fieldModifier: (before.match(fieldModifierPattern) || [])[1] || null,
-    selectionNames: getSelectionNames(fullText),
+    // Only the selections of the rule the cursor is in, not of other documents
+    selectionNames: getSelectionNames(currentDocument(fullText, before.length)),
     isPipeline,
+    docBefore,
   };
 };
 
@@ -331,7 +360,8 @@ const sources: CompletionSource<SigmaCompletionContext>[] = [
   (context, _) => {
     const { lineBefore, explicit } = context;
 
-    if (!lineBefore.match(/level\s*:/)) return null;
+    // Only the rule's own level, not a detection field that happens to be called level
+    if (!lineBefore.match(/^level\s*:/)) return null;
 
     const valueInfo = getValueAfterColon(lineBefore, context.pos);
     if (!valueInfo) return null;
@@ -349,7 +379,7 @@ const sources: CompletionSource<SigmaCompletionContext>[] = [
   (context, _) => {
     const { lineBefore, explicit } = context;
 
-    if (!lineBefore.match(/status\s*:/)) return null;
+    if (!lineBefore.match(/^status\s*:/)) return null;
 
     const valueInfo = getValueAfterColon(lineBefore, context.pos);
     if (!valueInfo) return null;
@@ -372,7 +402,7 @@ const sources: CompletionSource<SigmaCompletionContext>[] = [
     if (!tagItemMatch) return null;
 
     // Check that we're inside a tags section
-    if (!isInSection(before, "tags")) return null;
+    if (!isInSection(before, "tags", true)) return null;
 
     const word = tagItemMatch[1] || "";
     const from = context.pos - word.length;
@@ -390,7 +420,7 @@ const sources: CompletionSource<SigmaCompletionContext>[] = [
 
   // Detection field completions (selection names, condition)
   (context, _) => {
-    const { before, lineBefore, inDetection, explicit } = context;
+    const { docBefore, lineBefore, inDetection, explicit } = context;
 
     if (!inDetection) return null;
 
@@ -400,8 +430,8 @@ const sources: CompletionSource<SigmaCompletionContext>[] = [
     const [word, from] = getCurrentWord(lineBefore, context.pos);
     if (!explicit && word.length === 0) return null;
 
-    // Exclude "condition" if already defined
-    const hasCondition = before.includes("condition:");
+    // Exclude "condition" if this rule already has one
+    const hasCondition = /^[ \t]+condition[ \t]*:/m.test(docBefore);
     const options = optionsFromKeys(detectionFields, "property");
 
     if (hasCondition) {
@@ -468,7 +498,7 @@ const sources: CompletionSource<SigmaCompletionContext>[] = [
     if (!explicit && lastWord.length === 0) return null;
 
     // Offer condition keywords + actual selection names
-    const conditionKeywords = ["and", "or", "not", "1", "all", "of", "them"];
+    const conditionKeywords = ["and", "or", "not", "1", "any", "all", "of", "them"];
     const options: Completion[] = conditionKeywords.map((kw) => ({
       label: kw,
       icon: "keyword",
@@ -602,8 +632,8 @@ const sources: CompletionSource<SigmaCompletionContext>[] = [
       label: op,
       icon: "keyword",
     }));
-    // Also offer "field" for value_count conditions
-    options.push({ label: "field", icon: "property" });
+    // The field of value_* correlations, and value_percentile's percentile
+    options.push({ label: "field", icon: "property" }, { label: "percentile", icon: "property" });
 
     return { from, options };
   },

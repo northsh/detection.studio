@@ -28,26 +28,20 @@ export function generateLogsourceMapping(
   const mapping: Record<string, { type: string; items: Set<string> }> = {};
 
   rules.forEach((rule) => {
-    if (rule.logsource?.product) {
-      if (!mapping[rule.logsource.product]) {
-        mapping[rule.logsource.product] = { type: "product", items: new Set() };
-      }
-
-      if (rule.logsource.category) {
-        mapping[rule.logsource.product].items.add(rule.logsource.category);
-
-        if (!mapping[rule.logsource.category]) {
-          mapping[rule.logsource.category] = { type: "category", items: new Set() };
-        }
-      }
-
-      if (rule.logsource.service) {
-        mapping[rule.logsource.product].items.add(rule.logsource.service);
-
-        if (!mapping[rule.logsource.service]) {
-          mapping[rule.logsource.service] = { type: "service", items: new Set() };
-        }
-      }
+    const { product, category, service } = rule.logsource ?? {};
+    // A name used as both a product and a service (okta) is shown as the product
+    if (product) {
+      if (!mapping[product]) mapping[product] = { type: "product", items: new Set() };
+      else mapping[product].type = "product";
+    }
+    for (const [value, type] of [
+      [category, "category"],
+      [service, "service"],
+    ] as const) {
+      if (!value) continue;
+      if (product) mapping[product].items.add(value);
+      // Rules without a product (category: proxy, webserver, …) still say what the value is
+      if (!mapping[value]) mapping[value] = { type, items: new Set() };
     }
   });
 

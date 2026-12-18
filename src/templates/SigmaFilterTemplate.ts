@@ -14,7 +14,8 @@ export default function sigmaFilterTemplate(file: FileItem | undefined) {
   const logsource =
     rule.logsource && typeof rule.logsource === "object" ? rule.logsource : {};
   let logsourceYaml = yaml.dump(logsource).trim();
-  const rule_id = rule.id || uuid();
+  // Filters reference rules by id or by name
+  const rule_id = rule.id || rule.name || uuid();
 
   logsourceYaml = indentString(dedentString(logsourceYaml), 4);
 

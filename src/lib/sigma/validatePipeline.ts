@@ -187,6 +187,11 @@ function didYouMean(word: string, options: string[]): string {
   return hint ? ` Did you mean '${hint}'?` : "";
 }
 
+/** Close to PyYAML's safe_load, which pySigma uses: merge keys (`<<: *anchor`) work. */
+const PYYAML_SCHEMA = yaml.CORE_SCHEMA.withTags(yaml.mergeTag);
+
+const YAML11_BOOLEANS = /^(yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF)$/;
+
 /** Check the parameters of one block (transformation, condition, finalizer). */
 function checkParams(
   item: Mapping,
@@ -212,7 +217,15 @@ function checkParams(
     if (param.required && value === undefined) {
       out.push({ line: lineOf("type"), severity: "error", message: `${label} needs '${param.name}'.` });
     }
-    if (value !== undefined && param.values && !param.values.includes(value as string)) {
+    if (
+      value !== undefined &&
+      param.values &&
+      !param.values.includes(value as string) &&
+      // `force_type: ~` is pySigma's default for an Optional parameter
+      !(value === null && param.type === "Optional") &&
+      // pySigma reads YAML 1.1, where yes/no/on/off are booleans too
+      !(param.type === "bool" && typeof value === "string" && YAML11_BOOLEANS.test(value))
+    ) {
       out.push({
         line: lineOf(param.name),
         severity: "error",
@@ -222,11 +235,64 @@ function checkParams(
   }
 }
 
+/**
+ * Check `<group>_cond_expr` the way pySigma's ProcessingItem does: the
+ * expression needs its conditions as a mapping of ids, must not be combined
+ * with `<group>_cond_op`, and must reference every id, and only those.
+ */
+function checkConditionExpression(
+  item: Mapping,
+  conditionsKey: string,
+  lineOf: (key: string) => number,
+  out: PipelineDiagnostic[],
+) {
+  const prefix = conditionsKey.replace(/_conditions$/, "");
+  const exprKey = `${prefix}_cond_expr`;
+  const opKey = `${prefix}_cond_op`;
+  const expr = item[exprKey];
+  if (expr === undefined || expr === null) return;
+  const line = lineOf(exprKey);
+  if (typeof expr !== "string") {
+    out.push({ line, severity: "error", message: `'${exprKey}' must be a string.` });
+    return;
+  }
+  if (item[opKey] === "and" || item[opKey] === "or") {
+    out.push({ line: lineOf(opKey), severity: "error", message: `'${exprKey}' and '${opKey}' cannot be used together.` });
+  }
+  const conds = item[conditionsKey];
+  if (!isMapping(conds)) {
+    out.push({
+      line,
+      severity: "error",
+      message: `'${exprKey}' needs '${conditionsKey}' as a mapping from ids to conditions.`,
+    });
+    return;
+  }
+  if (!/^[\sA-Za-z0-9_()-]*$/.test(expr)) {
+    out.push({ line, severity: "error", message: `'${exprKey}' may only use condition ids, and, or, not and parentheses.` });
+    return;
+  }
+  const ids = Object.keys(conds);
+  const used = new Set(expr.split(/[\s()]+/).filter((t) => t && !["and", "or", "not"].includes(t)));
+  for (const id of used) {
+    if (!ids.includes(id)) {
+      out.push({ line, severity: "error", message: `'${exprKey}' refers to '${id}', which is not in '${conditionsKey}'.` });
+    }
+  }
+  const unused = ids.filter((id) => !used.has(id));
+  if (unused.length) {
+    out.push({ line, severity: "error", message: `'${exprKey}' does not use ${unused.map((id) => `'${id}'`).join(", ")} of '${conditionsKey}'.` });
+  }
+}
+
 export function validatePipeline(text: string): PipelineDiagnostic[] {
   const out: PipelineDiagnostic[] = [];
   let doc: unknown;
   try {
-    doc = yaml.load(text);
+    // An empty or comments-only file has no document, which js-yaml's load()
+    // reports as an error
+    if (yaml.loadAll(text, { schema: PYYAML_SCHEMA }).length === 0) return [];
+    doc = yaml.load(text, { schema: PYYAML_SCHEMA });
   } catch (e) {
     const err = e as yaml.YAMLException;
     return [{ line: (err.mark?.line ?? 0) + 1, severity: "error", message: `YAML: ${err.reason ?? err.message}` }];
@@ -259,7 +325,8 @@ export function validatePipeline(text: string): PipelineDiagnostic[] {
 
   for (const [section, registry, isTransformations] of sections) {
     const list = doc[section];
-    if (list === undefined || list === null) continue;
+    if (list === undefined) continue;
+    // `transformations:` with nothing under it is null, which pySigma rejects
     if (!Array.isArray(list)) {
       out.push({ line: find.topKey(section), severity: "error", message: `'${section}' must be a list.` });
       continue;
@@ -327,6 +394,10 @@ export function validatePipeline(text: string): PipelineDiagnostic[] {
               });
             }
           }
+        }
+        for (const [key] of CONDITION_GROUPS) {
+          if (section === "postprocessing" && key !== "rule_conditions") continue;
+          checkConditionExpression(item, key, lineOf, out);
         }
       }
 

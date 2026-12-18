@@ -132,3 +132,31 @@ describe("parseFirstYamlDocument", () => {
     expect(parseFirstYamlDocument("a: 1\n---\nb: 2\n")).toEqual({ a: 1 });
   });
 });
+
+describe("sigmaFilterTemplate rule references", () => {
+  const ruleWith = (meta: string) =>
+    `title: R\n${meta}logsource:\n  product: windows\ndetection:\n  sel:\n    A: 1\n  condition: sel\n`;
+
+  it.each([
+    ["the id", "id: 11111111-2222-4333-8444-555555555555\nname: my_rule\n", "11111111-2222-4333-8444-555555555555"],
+    ["the name when there is no id", "name: my_rule\n", "my_rule"],
+    ["the first document of a correlation file", "name: base_rule\n", "base_rule"],
+  ])("references %s", (_label, meta, expected) => {
+    const content = ruleWith(meta) + "---\ntitle: C\ncorrelation:\n  type: event_count\n  rules: base_rule\n  timespan: 5m\n  condition:\n    gte: 2\n";
+    const filter = yaml.load(sigmaFilterTemplate(file(content))) as any;
+    expect(filter.filter.rules).toEqual([expected]);
+  });
+
+  it("falls back to a fresh id for a rule with neither id nor name", () => {
+    const filter = yaml.load(sigmaFilterTemplate(file(ruleWith("")))) as any;
+    expect(filter.filter.rules[0]).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it.each([
+    ["category only", "logsource:\n  category: proxy\n", { category: "proxy" }],
+    ["product and service", "logsource:\n  product: windows\n  service: security\n", { product: "windows", service: "security" }],
+  ])("copies a logsource with %s", (_label, ls, expected) => {
+    const filter = yaml.load(sigmaFilterTemplate(file(`title: R\n${ls}detection:\n  s:\n    A: 1\n  condition: s\n`))) as any;
+    expect(filter.logsource).toEqual(expected);
+  });
+});

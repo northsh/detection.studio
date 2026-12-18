@@ -136,3 +136,129 @@ describe("rsigma support tables match the real rsigma build", () => {
     },
   );
 });
+
+/** One transformation item, indented under `transformations:`. */
+const step = (body: string) =>
+  "transformations:\n  - type: field_name_suffix\n    suffix: _x\n" + body.replace(/^/gm, "    ") + "\n";
+const postStep = (body: string) =>
+  "postprocessing:\n  - type: embed\n    prefix: a\n    suffix: b\n" + body.replace(/^/gm, "    ") + "\n";
+
+describe("condition expressions (*_cond_expr), as pySigma checks them", () => {
+  const ruleConds = "rule_conditions:\n  win:\n    type: logsource\n    product: windows\n  lin:\n    type: logsource\n    product: linux";
+  const fieldConds = "field_name_conditions:\n  a:\n    type: include_fields\n    fields: [x]\n  b:\n    type: include_fields\n    fields: [y]";
+  const detConds = "detection_item_conditions:\n  n:\n    type: is_null\n    cond: any\n  m:\n    type: match_string\n    cond: any\n    pattern: x";
+
+  it.each([
+    ["rule ids joined with or", `${ruleConds}\nrule_cond_expr: win or lin`],
+    ["rule ids with not and parentheses", `${ruleConds}\nrule_cond_expr: (win and not lin)`],
+    ["nested parentheses", `${ruleConds}\nrule_cond_expr: not (not (win or lin))`],
+    ["field name ids", `${fieldConds}\nfield_name_cond_expr: a or b`],
+    ["detection item ids", `${detConds}\ndetection_item_cond_expr: n and not m`],
+    ["ids with dashes", "rule_conditions:\n  is-win:\n    type: logsource\n    product: windows\nrule_cond_expr: not is-win"],
+    ["an expression with an unknown cond_op value pySigma ignores", `${ruleConds}\nrule_cond_expr: win or lin\nrule_cond_op: xor`],
+    ["mapping conditions without an expression", ruleConds],
+  ])("accepts %s", (_label, body) => {
+    expect(errors(step(body))).toEqual([]);
+  });
+
+  it.each([
+    ["conditions given as a list", "rule_conditions:\n  - type: logsource\n    product: windows\nrule_cond_expr: c1", /needs 'rule_conditions' as a mapping/],
+    ["no conditions at all", "rule_cond_expr: win", /needs 'rule_conditions' as a mapping/],
+    ["an unknown id", `${ruleConds}\nrule_cond_expr: win or mac or lin`, /refers to 'mac'/],
+    ["an unused id", `${ruleConds}\nrule_cond_expr: win`, /does not use 'lin'/],
+    ["cond_op together with an expression", `${ruleConds}\nrule_cond_expr: win or lin\nrule_cond_op: or`, /cannot be used together/],
+    ["upper-case operators, which pySigma reads as ids", `${ruleConds}\nrule_cond_expr: win OR lin`, /refers to 'OR'/],
+    ["a non-string expression", `${ruleConds}\nrule_cond_expr: [win, lin]`, /must be a string/],
+    ["characters outside the grammar", `${ruleConds}\nrule_cond_expr: win | lin`, /may only use/],
+    ["an unknown field name id", `${fieldConds}\nfield_name_cond_expr: a or c`, /refers to 'c'/],
+    ["detection item conditions as a list", "detection_item_conditions:\n  - type: is_null\n    cond: any\ndetection_item_cond_expr: n", /needs 'detection_item_conditions'/],
+  ])("rejects %s", (_label, body, message) => {
+    const messages = errors(step(body)).map((d) => d.message);
+    expect(messages).toContainEqual(expect.stringMatching(message));
+  });
+
+  it("reports the expression on its own line", () => {
+    const text = step(`${ruleConds}\nrule_cond_expr: win`);
+    const [d] = errors(text);
+    expect(text.split("\n")[d.line - 1]).toMatch(/rule_cond_expr/);
+  });
+
+  it.each([
+    ["accepts", `${"rule_conditions:\n  win:\n    type: logsource\n    product: windows"}\nrule_cond_expr: not win`, 0],
+    ["rejects", "rule_conditions:\n  - type: logsource\n    product: windows\nrule_cond_expr: win", 1],
+  ])("checks postprocessing rule expressions too (%s)", (_label, body, count) => {
+    expect(errors(postStep(body))).toHaveLength(count);
+  });
+});
+
+describe("parameter values", () => {
+  it.each([
+    ["negated: yes", "add_condition", "conditions: {a: b}\nnegated: yes"],
+    ["negated: off", "add_condition", "conditions: {a: b}\nnegated: off"],
+    ["negated: True", "add_condition", "conditions: {a: b}\nnegated: True"],
+    ["force_type: ~", "set_value", "value: 1\nforce_type: ~"],
+    ["force_type: null", "set_value", "value: 1\nforce_type: null"],
+    ["force_type: num", "set_value", "value: 1\nforce_type: num"],
+  ])("accepts %s", (_label, type, body) => {
+    expect(errors(`transformations:\n  - type: ${type}\n${body.replace(/^/gm, "    ")}\n`)).toEqual([]);
+  });
+
+  it.each([
+    ["negated: maybe", "add_condition", "conditions: {a: b}\nnegated: maybe"],
+    ["force_type: int", "set_value", "value: 1\nforce_type: int"],
+    ["method: null", "case", "method: null"],
+    ["target_type: NUM", "convert_type", "target_type: NUM"],
+  ])("rejects %s", (_label, type, body) => {
+    expect(errors(`transformations:\n  - type: ${type}\n${body.replace(/^/gm, "    ")}\n`)).toHaveLength(1);
+  });
+});
+
+describe("pipeline sections", () => {
+  it.each([
+    ["transformations: []", 0],
+    ["transformations:", 1],
+    ["transformations:\n#  - type: field_name_suffix\n#    suffix: _x", 1],
+    ["postprocessing: ~", 1],
+    ["finalizers:", 1],
+    ["transformations: {type: field_name_suffix}", 1],
+    ["transformations: field_name_suffix", 1],
+    ["name: x", 0],
+    ["# only a comment", 0],
+    ["", 0],
+  ])("%j has %i errors", (text, count) => {
+    const found = errors(`${text}\n`);
+    expect(found).toHaveLength(count);
+    if (count) expect(found[0].message).toMatch(/must be a list/);
+  });
+
+  it.each([
+    ["flow style", "transformations: [{type: field_name_suffix, suffix: _x}, {type: field_name_prefix, prefix: p_}]"],
+    ["an anchored mapping merged into items", "transformations:\n  - &base\n    type: field_name_suffix\n    suffix: _x\n  - <<: *base\n    suffix: _y"],
+    ["quoted keys and values", "\"transformations\":\n  - \"type\": 'field_name_suffix'\n    \"suffix\": \"_x\""],
+    ["items at column 0", "transformations:\n- type: field_name_suffix\n  suffix: _x"],
+    ["comments between items", "transformations:\n  # first\n  - type: field_name_suffix\n    suffix: _x # trailing\n  # second\n  - type: field_name_prefix\n    prefix: p_"],
+    ["a document start marker", "---\ntransformations:\n  - type: field_name_suffix\n    suffix: _x"],
+    ["named conditions", "transformations:\n  - type: field_name_suffix\n    suffix: _x\n    rule_conditions:\n      win: {type: logsource, product: windows}"],
+    ["a mapping-form condition linked with or", "transformations:\n  - type: field_name_suffix\n    suffix: _x\n    rule_cond_op: or\n    rule_cond_not: true\n    rule_conditions:\n      - {type: logsource, product: windows}\n      - {type: tag, tag: attack.t1059}"],
+    ["vars and allowed_backends", "vars:\n  hosts: [a, b]\nallowed_backends: [splunk]\npriority: 20\ntransformations:\n  - type: value_placeholders"],
+  ])("accepts %s", (_label, text) => {
+    expect(errors(`${text}\n`)).toEqual([]);
+  });
+
+  it.each([
+    ["a second YAML document", "transformations: []\n---\ntransformations: []", /^YAML/],
+    ["a priority that is a string", "priority: high\ntransformations: []", /'priority' must be a number/],
+    ["an item that is a string", "transformations:\n  - field_name_suffix", /Transformation 1 must be a mapping/],
+    ["an item without type", "transformations:\n  - suffix: _x", /Transformation 1 has no 'type'/],
+    ["a finalizer without type", "finalizers:\n  - separator: ','", /Finalizer 1 has no 'type'/],
+    ["a postprocessing step of a transformation type", "postprocessing:\n  - type: field_name_suffix\n    suffix: _x", /Unknown transformation type 'field_name_suffix'/],
+    ["a condition without type", "transformations:\n  - type: field_name_suffix\n    suffix: _x\n    rule_conditions:\n      - product: windows", /needs a 'type'/],
+    ["a field name condition in rule_conditions", "transformations:\n  - type: field_name_suffix\n    suffix: _x\n    rule_conditions:\n      - type: include_fields\n        fields: [a]", /Unknown condition type 'include_fields' in 'rule_conditions'/],
+    ["a rule condition in field_name_conditions", "transformations:\n  - type: field_name_suffix\n    suffix: _x\n    field_name_conditions:\n      - type: logsource\n        product: windows", /Unknown condition type 'logsource' in 'field_name_conditions'/],
+    ["conditions as a string", "transformations:\n  - type: field_name_suffix\n    suffix: _x\n    rule_conditions: windows", /must be a list or a mapping/],
+    ["a misspelt logsource key", "transformations:\n  - type: field_name_suffix\n    suffix: _x\n    rule_conditions:\n      - type: logsource\n        products: windows", /'products' is not a parameter of condition 'logsource'.*Did you mean 'product'/],
+    ["an unknown top-level key", "transformation_items: []", /Unknown pipeline key/],
+  ])("rejects %s", (_label, text, message) => {
+    expect(errors(`${text}\n`).map((d) => d.message)).toContainEqual(expect.stringMatching(message));
+  });
+});

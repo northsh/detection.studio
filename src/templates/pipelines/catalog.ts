@@ -150,6 +150,44 @@ const OFTEN_MISSING = ["OriginalFileName", "Hashes", "IntegrityLevel", "Company"
 // Fields holding Windows paths.
 const PATH_FIELDS = ["Image", "ParentImage", "TargetFilename", "ImageLoaded", "CurrentDirectory", "Device"];
 
+/** Windows event log channels of common Sigma services; Sysmon when there is none. */
+const WINDOWS_CHANNELS: Record<string, string> = {
+  sysmon: "Microsoft-Windows-Sysmon/Operational",
+  security: "Security",
+  system: "System",
+  application: "Application",
+  powershell: "Microsoft-Windows-PowerShell/Operational",
+  "powershell-classic": "Windows PowerShell",
+};
+
+function windowsChannel(ctx: RuleContext): string {
+  const service = ctx.logsource.service;
+  return service ? (WINDOWS_CHANNELS[service] ?? service) : WINDOWS_CHANNELS.sysmon;
+}
+
+/** Elastic data streams of the Windows channels above. */
+const ELASTIC_WINDOWS_STREAMS: Record<string, string> = {
+  sysmon: "logs-windows.sysmon_operational-*",
+  security: "logs-system.security-*",
+  system: "logs-system.system-*",
+  application: "logs-system.application-*",
+  powershell: "logs-windows.powershell_operational-*",
+  "powershell-classic": "logs-windows.powershell-*",
+};
+
+/**
+ * Falcon event types of Sigma categories, as pySigma's crowdstrike_falcon
+ * pipeline maps them. Categories that map to several event types get no filter.
+ */
+const FALCON_EVENTS: Record<string, string> = {
+  process_creation: "ProcessRollup2",
+  network_connection: "NetworkConnectIP4",
+  dns_query: "DnsRequest",
+  image_load: "ClassifiedModuleLoad",
+  driver_load: "DriverLoad",
+  file_delete: "FileDeleteInfo",
+};
+
 const ELASTIC = ["esql", "eql", "lucene", "opensearch"] as const;
 const SQL = ["sqlite", "athena", "clickhouse"] as const;
 
@@ -363,7 +401,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     build: (ctx) => {
       const windows = ctx.logsource.product === "windows";
       const prefix = windows
-        ? 'index=windows sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"'
+        ? `index=windows sourcetype="XmlWinEventLog:${windowsChannel(ctx)}"`
         : `index=${slug(ctx.logsource.product ?? "main") || "main"} sourcetype=${tableName(ctx)}`;
       return {
         name: "Splunk index & sourcetype",
@@ -548,7 +586,10 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
           id: "elastic_index",
           type: "set_state",
           key: "index",
-          val: ctx.logsource.product === "windows" ? "logs-windows.sysmon_operational-*" : `logs-${tableName(ctx)}-*`,
+          val:
+            ctx.logsource.product === "windows"
+              ? (ELASTIC_WINDOWS_STREAMS[ctx.logsource.service ?? "sysmon"] ?? `logs-${tableName(ctx)}-*`)
+              : `logs-${tableName(ctx)}-*`,
           ...scope(ctx),
         },
       ],
@@ -1105,8 +1146,9 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
           id: "logscale_groupby",
           type: "simple_template",
           template: [
-            ctx.logsource.category === "network_connection" ? "#event_simpleName=NetworkConnectIP4" : "#event_simpleName=ProcessRollup2",
-            "| {query}",
+            ...(FALCON_EVENTS[ctx.logsource.category ?? ""]
+              ? [`#event_simpleName=${FALCON_EVENTS[ctx.logsource.category ?? ""]}`, "| {query}"]
+              : ["{query}"]),
             "| groupBy([ComputerName, UserName], function=count())",
           ].join("\n"),
           ...scope(ctx),

@@ -21,7 +21,8 @@ export const dedentString = (str: string) => {
  */
 export const parseFirstYamlDocument = (content: string): Record<string, any> => {
   try {
-    const doc = yaml.loadAll(content)[0];
+    // Merge keys (`<<: *anchor`) work in pySigma, which reads rules with PyYAML
+    const doc = yaml.loadAll(content, { schema: yaml.CORE_SCHEMA.withTags(yaml.mergeTag) })[0];
     return doc && typeof doc === "object" && !Array.isArray(doc)
       ? (doc as Record<string, any>)
       : {};
