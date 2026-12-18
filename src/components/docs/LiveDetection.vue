@@ -741,7 +741,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
   </div>
 
     <!-- Further reading: outside the box, quiet, and plainly off-site -->
-    <p v-if="learn.length" class="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-1 text-[10.5px] text-muted-foreground/80" data-test-id="live-learn">
+    <p v-if="learn.length" class="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-0.5 text-[10.5px] leading-tight text-muted-foreground/55" data-test-id="live-learn">
       <span>Sigma reference:</span>
       <a
         v-for="link in learn"
@@ -749,9 +749,9 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
         :href="link.href"
         target="_blank"
         rel="noopener"
-        class="inline-flex items-baseline gap-0.5 font-mono decoration-muted-foreground/40 underline-offset-2 hover:text-foreground hover:underline"
+        class="inline-flex items-baseline gap-0.5 decoration-muted-foreground/40 underline-offset-2 hover:text-foreground hover:underline"
         :title="`Opens ${link.href.replace('https://', '')} in a new tab`"
-        >{{ link.label }}<ArrowUpRight class="size-2.5 self-center opacity-60" /><span class="sr-only"> (sigmahq.io, opens in a new tab)</span></a
+        >{{ link.label }}<ArrowUpRight class="size-2.5 self-center opacity-50" /><span class="sr-only"> (sigmahq.io, opens in a new tab)</span></a
       >
     </p>
   </div>
