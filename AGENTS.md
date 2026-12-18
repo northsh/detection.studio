@@ -100,6 +100,7 @@ Keep this list current. Remove items only when they are shipped.
    - Sources page facts from memory: RFC 3164 time zones, the S3 CLI lifecycle JSON and `GLACIER_IR`, rsyslog `StreamDriverAuthMode` values.
    - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
+0c. **Two new Evasion pages (2026-12-18):** `deeper/silent-hosts` (a host goes quiet, or blocks its own log endpoint with firewall rules, hosts-file entries, routes, or L4/L7 filtering on a router or proxy) and `deeper/time-tampering` (setting the clock back so events land in the past, outside scheduled search windows).
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`
