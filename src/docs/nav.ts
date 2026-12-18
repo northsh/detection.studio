@@ -58,7 +58,7 @@ export const NAV: NavGroup[] = [
     title: "Running detections",
     icon: "book",
     accent: "#0284c7",
-    pages: ["packs", "packs/managing", "ci"],
+    pages: ["packs", "packs/managing", "ci", "late-events"],
   },
   {
     section: "Digging deeper",
@@ -278,7 +278,7 @@ export const REDIRECTS: Record<string, string> = {
   "packs/sources": "packs#other-rule-sources",
   "packs/community": "packs#community-platforms",
   "splunk/windows": "splunk#windows-field-names",
-  "splunk/late-events": "splunk#late-events",
+  "splunk/late-events": "late-events",
   "elastic/agent": "elastic#ecs-fields",
   "elastic/elastalert": "elastic#elastalert-or-elastic-security",
   "defender/hunting": "defender#two-processes-per-row",

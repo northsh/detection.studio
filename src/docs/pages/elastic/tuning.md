@@ -68,7 +68,7 @@ The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/pipelin
 
 Every Elastic rule has two schedule settings. **Runs every** sets how often the rule runs, and **Additional look-back time** extends each search backwards past the previous run. A rule that runs every 5 minutes with 1 minute of look-back searches the last 6 minutes on each run. Elastic's [rule settings page](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/common-rule-settings.md) recommends at least 1 minute so that a run that starts late does not skip events, and it explains that the overlap does not produce duplicate alerts.
 
-Look-back covers two different problems, and it handles only one of them well. A rule that starts late, for example while Kibana restarts, needs look-back equal to the delay. An event that reaches Elasticsearch late is harder. If an agent was offline for 20 minutes, its events arrive with a `@timestamp` that every run has already searched past, and no reasonable look-back reaches them. The fix for [late events](/docs/splunk#late-events) is a **timestamp override** on `event.ingested`, which makes the rule search by arrival time instead.
+Look-back covers two different problems, and it handles only one of them well. A rule that starts late, for example while Kibana restarts, needs look-back equal to the delay. An event that reaches Elasticsearch late is harder. If an agent was offline for 20 minutes, its events arrive with a `@timestamp` that every run has already searched past, and no reasonable look-back reaches them. The fix for [late events](/docs/late-events) is a **timestamp override** on `event.ingested`, which makes the rule search by arrival time instead.
 
 | Situation | What goes wrong | Fix |
 |---|---|---|
@@ -115,7 +115,7 @@ I let analysts add exceptions when they triage, because that is fast and keeps t
 
 The rule below is the certutil rule from the overview page, with a filter for a software deployment agent that legitimately downloads files with certutil. The filter checks only the end of the parent path. Look at the third event before reading on, and try to tighten the filter so that it excludes the real agent and nothing else.
 
-```sigma live targets="esql@ecs_windows,lucene@ecs_windows,eql@ecs_windows" focus="2"
+```sigma live tutorial targets="esql@ecs_windows,lucene@ecs_windows,eql@ecs_windows" focus="2"
 title: Certutil download
 id: 2f8e6c1a-9b3d-4e7f-a5c2-1d0b9e8f7a6c
 logsource:

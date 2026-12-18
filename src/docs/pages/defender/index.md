@@ -35,7 +35,7 @@ In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/
 
 The trap bites hardest when you write a rule while looking at a process tree in the portal, because the tree shows parent and child together and the row does not. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters", so read which column each condition lands in.
 
-```sigma live targets="kusto@microsoft_xdr" focus="6-10" [Exercise]
+```sigma live tutorial targets="kusto@microsoft_xdr" focus="6-10" [Exercise]
 title: Follina from Word
 logsource:
   product: windows

@@ -9,9 +9,9 @@ Splunk will run almost any search you hand it. A converted rule with no index, a
 
 > [!TIP] Do this
 > 1. Run `| tstats count where index=* by index, source, sourcetype` and write down how your Windows and Sysmon data arrive.
-> 2. Convert with the pipeline that matches that collection, and add `index=` in a pipeline so no rule ships without it.
-> 3. Schedule with `_index_earliest` and a wide `earliest`, after measuring lag with `tstats`.
-> 4. Ship with `sigma convert -t splunk -f savedsearches` and throttle on `dest,user`.
+> 2. Convert with the pipeline that matches that collection, and start every search with a per-category macro such as `` `sigma_process_creation` `` that holds the index and sourcetype.
+> 3. Schedule with `dispatch.index_earliest` and a wide `dispatch.earliest_time`, after measuring lag with `tstats`.
+> 4. Ship `savedsearches.conf` from a CI merge step that adds the schedule and throttles on `dest,user`.
 
 ## Windows data in Splunk
 
@@ -69,22 +69,52 @@ detection:
 
 My default is `sysmon` for raw searches and `splunk_cim` for anything that runs often, because the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/pipelines) explains how to stack your own pipeline on top of these.
 
-> [!WARNING] The plain conversion has no index
-> Without `index=` or `sourcetype=`, Splunk searches the default indexes for the role that owns the search, which is slow and often the wrong data. Add the index in a pipeline so every converted rule gets it, rather than relying on whoever deploys the rule to remember.
+## One macro per log source
+
+None of these conversions names an index. Without `index=` or `sourcetype=`, Splunk searches the default indexes of the role that owns the search, which is slow and often the wrong data. Hard-coding the index into each rule is a mistake, because the day the EDR team moves process data to a new index, every rule needs a change. ESCU solves this with one macro per data source, such as [`wineventlog_security`](https://github.com/splunk/security_content/blob/develop/macros/wineventlog_security.yml) and `sysmon`, and every detection starts with its macro. The pipeline below does the same for Sigma by starting each search with a macro named after the rule's log source.
+
+```sigma live targets="splunk@sysmon,splunk"
+title: Certutil download
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  img:
+    - Image|endswith: '\certutil.exe'
+    - OriginalFileName: CertUtil.exe
+  cli:
+    CommandLine|contains|windash: '-urlcache'
+  condition: img and cli
+```
+```yaml pipeline focus="9"
+name: Sigma log source macros
+priority: 100
+allowed_backends:
+  - splunk
+postprocessing:
+  - id: logsource_macro
+    type: template
+    template: |-
+      `sigma_{{ rule.logsource.category or rule.logsource.service }}` {{ query }}
+```
+
+The macro itself lives in the app's `macros.conf`, one stanza per Sigma category or service, so the index and sourcetype are set in one place that the data owners can review.
+
+```ini [Hand-written: macros.conf]
+[sigma_process_creation]
+definition = index=edr source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"
+
+[sigma_security]
+definition = index=wineventlog (source="WinEventLog:Security" OR source="XmlWinEventLog:Security")
+```
+
+A rule whose category has no macro yet fails with an unknown macro error the first time it runs, which is far better than a search that reads the default indexes without complaint.
 
 The rule itself only knows `-urlcache`. The [LOLBAS entry for certutil](https://lolbas-project.github.io/lolbas/Binaries/Certutil/) also lists `-verifyctl` and `-URL`, and SigmaHQ's [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) matches all three, so copy that flag list before you ship it.
 
-## Late events
-
-Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it. A forwarder outage or a laptop off the VPN can put hours between the two, and because scheduled searches pick their window by `_time`, the late events fall into a gap that no error ever reports.
-
-<IngestLagDiagram />
-
-The search runs every 15 minutes over `earliest=-15m`. Event B happened at 10:08 and arrived at 10:37. The 10:15 run had already searched 10:08 before B existed in the index, and every later run only searches newer windows, so no run ever looks at event B.
-
 ## Search by index time
 
-The `_index_earliest` and `_index_latest` modifiers pick the window by arrival instead, so each run sees everything that arrived since the previous run, however old its timestamp. The [pipeline](/docs/pipelines) below adds them to every converted search, along with an `index_lag_seconds` field that tells the analyst how late the event was.
+Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it, and a scheduled search over `_time` never sees an event that arrives after its window was searched. [Late events](/docs/late-events) shows the gap. The `_index_earliest` and `_index_latest` modifiers pick the window by arrival instead, so each run sees everything that arrived since the previous run, however old its timestamp. The [pipeline](/docs/pipelines) below adds them to every converted search, along with an `index_lag_seconds` field that tells the analyst how late the event was.
 
 ```sigma live targets="splunk"
 title: Certutil download
@@ -123,10 +153,7 @@ postprocessing:
 | `_index_latest` | `@m` | It snaps to the minute, so runs neither overlap nor leave a gap. |
 | `earliest` | `-24h` | Splunk still prunes buckets by `_time`, so this sets how late an event can be and still be found. Keep it wide. |
 
-> [!FIELD] Elastic detection-rules, 2026
-> Of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) in December 2026, 2,082 set `timestamp_override = "event.ingested"`. Elastic picks its window by arrival time, the same idea as `_index_earliest`.
-
-ESCU (Enterprise Security Content Update) takes the other route. Its [default TTP (tactics, techniques and procedures) schedule](https://github.com/splunk/contentctl/blob/main/contentctl/templates/deployments/escu_default_configuration_ttp.yml) runs hourly over `-70m@m` to `-10m@m`, which absorbs ten minutes of lag and no more, so an event that arrives later still falls between runs. I prefer the index-time window because it has no such ceiling. Either way, an event stamped in the future sits outside every window until real time catches up, so fix timestamp parsing for any source that shows negative lag.
+ESCU (Enterprise Security Content Update) takes the other route. Its [default TTP (tactics, techniques and procedures) schedule](https://github.com/splunk/contentctl/blob/main/contentctl/templates/deployments/escu_default_configuration_ttp.yml) runs hourly over `-70m@m` to `-10m@m`, which absorbs ten minutes of lag and no more, so an event that arrives later still falls between runs. The index-time window is the better choice because it has no such ceiling. Neither approach helps an event stamped in the future, so fix timestamp parsing for any source that shows negative lag.
 
 ## Measure lag
 
@@ -156,19 +183,95 @@ description = Certutil fetching a file from a URL.
 search = Image="*\\certutil.exe" CommandLine="*urlcache*"
 ```
 
-The `[default]` window of 30 days suits a one-off backfill and nothing else. You can change it with `-O min_time=-20m -O max_time=-5m`, but the command line cannot set a cron schedule, throttling or a risk action, and a postprocessing template in this format sees the whole stanza rather than the search. Most teams I know solve all of that in one CI step that merges the generated stanzas with a small YAML file of Splunk settings per rule, and that step is also the natural place to prepend the index-time modifiers. The [CI page](/docs/ci) shows the conversion job.
+The `[default]` window of 30 days suits a one-off backfill and nothing else. You can change it with `-O min_time=-20m -O max_time=-5m`, but the command line cannot set a cron schedule, throttling or a risk action. Pipelines don't help either, because a postprocessing template in this format receives the whole stanza rather than the search, so the macro pipeline above writes its macro on a line of its own above the stanza, and the index-time template does the same.
+
+## Merge settings in CI
+
+The better route skips the `savedsearches` format and builds the file in a short Python step that calls pySigma directly. It converts each rule with the default format, where the macro pipeline above (saved as `macro.yml`) works, and merges the search with Splunk settings from a `splunk.yml` file kept next to the rules. Defaults apply to every rule, and a rule's ID overrides any of them. The index-time window moves out of the search and into `dispatch.index_earliest` and `dispatch.index_latest`, which [`savedsearches.conf`](https://github.com/splunk/vscode-extension-splunk/blob/master/spec_files/8.2/savedsearches.conf.spec) accepts for exactly this.
+
+```yaml [splunk.yml]
+default:
+  cron_schedule: '*/15 * * * *'
+  dispatch.earliest_time: -24h
+  dispatch.latest_time: now
+  dispatch.index_earliest: -15m@m
+  dispatch.index_latest: '@m'
+  alert.digest_mode: 0
+  alert.suppress: 1
+  alert.suppress.period: 1h
+  alert.suppress.fields: dest,user
+0b7c9d4e-2f1a-4c3b-8e5d-6a7f8b9c0d1e:  # Certutil download
+  alert.suppress.period: 4h
+```
+
+```python [merge.py]
+"""Convert rules/ for Splunk and merge each rule with its settings from splunk.yml.
+
+    python3 merge.py rules/*.yml > savedsearches.conf
+"""
+import sys
+import yaml
+from sigma.backends.splunk import SplunkBackend
+from sigma.collection import SigmaCollection
+from sigma.pipelines.sysmon import sysmon_pipeline
+from sigma.processing.pipeline import ProcessingPipeline
+
+macros = ProcessingPipeline.from_yaml(open("macro.yml").read())
+backend = SplunkBackend(sysmon_pipeline() + macros)
+settings = yaml.safe_load(open("splunk.yml"))
+
+for rule in SigmaCollection.load_ruleset(sys.argv[1:]).rules:
+    conf = {
+        "description": rule.description,
+        "search": backend.convert_rule(rule)[0],
+        "enableSched": 1,
+        "counttype": "number of events",
+        "relation": "greater than",
+        "quantity": 0,
+        **settings["default"],
+        **settings.get(str(rule.id), {}),
+    }
+    print(f"[{rule.title}]")
+    for key, value in conf.items():
+        print(f"{key} = {value}")
+    print()
+```
+
+This is the first stanza that `python3 merge.py rules/*.yml` writes for the certutil rule, with its four-hour throttle from the override.
+
+```ini [merge.py output]
+[Certutil download]
+description = Certutil fetching a file from a URL.
+search = `sigma_process_creation` EventID=1 (Image="*\\certutil.exe" OR OriginalFileName="CertUtil.exe") (CommandLine="*-urlcache*" OR CommandLine="*/urlcache*" OR CommandLine="*–urlcache*" OR CommandLine="*—urlcache*" OR CommandLine="*―urlcache*")
+enableSched = 1
+counttype = number of events
+relation = greater than
+quantity = 0
+cron_schedule = */15 * * * *
+dispatch.earliest_time = -24h
+dispatch.latest_time = now
+dispatch.index_earliest = -15m@m
+dispatch.index_latest = @m
+alert.digest_mode = 0
+alert.suppress = 1
+alert.suppress.period = 4h
+alert.suppress.fields = dest,user
+```
+
+The script runs in the same job as the [CI](/docs/ci) conversion check, and the job fails if `merge.py` raises, so a rule that stops converting never reaches the app. Splunk merges stanzas that share a name, so the job should also fail when two rules share a title.
 
 ## Throttle per host
 
-A rule that keeps matching the same host every 15 minutes trains analysts to ignore it, so throttle per entity in the same merge step.
+A rule that keeps matching the same host every 15 minutes trains analysts to ignore it, which is why the `splunk.yml` defaults above throttle per entity.
 
 ```ini [savedsearches.conf]
+alert.digest_mode = 0
 alert.suppress = 1
 alert.suppress.period = 1h
 alert.suppress.fields = dest,user
 ```
 
-Splunk raises one alert per `dest` and `user` pair, then stays silent about that pair for an hour. Leaving `alert.suppress.fields` empty throttles the whole search instead, so the first host to match silences every other compromised host for the full period, which is the opposite of what you want during an outbreak. If you run Enterprise Security with [risk-based alerting](/docs/splunk/tuning#risk-based-alerting), throttle the risk incident rule rather than the rules that feed it.
+Splunk raises one alert per `dest` and `user` pair, then stays silent about that pair for an hour. Per-result throttling needs `alert.digest_mode = 0`, because in the default digest mode Splunk treats each run's results as a single alert. Leaving `alert.suppress.fields` empty throttles the whole search instead, so the first host to match silences every other compromised host for the full period, which is the opposite of what you want during an outbreak. If you run Enterprise Security with [risk-based alerting](/docs/splunk/tuning#risk-based-alerting), throttle the risk incident rule rather than the rules that feed it.
 
 ## References
 
@@ -178,11 +281,11 @@ Splunk raises one alert per `dest` and `user` pair, then stays silent about that
 - [Splunk Add-on for Sysmon](https://splunkbase.splunk.com/app/5709)
 - [Splunk Add-on for Microsoft Windows](https://splunkbase.splunk.com/app/742)
 - [Splunk ESCU: wineventlog_security macro](https://github.com/splunk/security_content/blob/develop/macros/wineventlog_security.yml)
+- [Splunk: savedsearches.conf spec (8.2)](https://github.com/splunk/vscode-extension-splunk/blob/master/spec_files/8.2/savedsearches.conf.spec)
 - [Splunk: Throttle alerts](https://docs.splunk.com/Documentation/Splunk/latest/Alert/ThrottleAlerts)
 - [Splunk: Time modifiers (_index_earliest)](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/SearchTimeModifiers)
 - [Splunk: tstats](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/Tstats)
 - [Splunk contentctl: ESCU default TTP schedule](https://github.com/splunk/contentctl/blob/main/contentctl/templates/deployments/escu_default_configuration_ttp.yml)
-- [elastic/detection-rules](https://github.com/elastic/detection-rules)
 - [LOLBAS: Certutil](https://lolbas-project.github.io/lolbas/Binaries/Certutil/)
 - [SigmaHQ: Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml)
 - [Sophos X-Ops: RDP queries for investigation](https://www.sophos.com/en-us/blog/remote-desktop-protocol-queries-for-investigation)

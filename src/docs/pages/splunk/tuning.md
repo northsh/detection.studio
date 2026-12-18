@@ -135,7 +135,7 @@ Sigma filters suit exceptions that belong to one rule. "The software deployment 
 
 The rule below catches certutil downloads, and the team has added a filter for the deployment agent, which fetches packages from `pkg.contoso.com`. Look at the filter tab and the events.
 
-```sigma live targets="splunk,splunk@splunk_cim" focus="7-13"
+```sigma live tutorial targets="splunk,splunk@splunk_cim" focus="7-13"
 title: Certutil download
 id: 5d8e2f1a-3c4b-4a6d-9e7f-1b2c3d4e5f60
 logsource:

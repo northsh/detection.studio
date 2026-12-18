@@ -100,12 +100,12 @@ I turn `add_line_filters` on for every rule. The duplicated regex looks wasteful
 
 Sigma rules cover the things you already know to look for. For everything else I open Grafana Explore and write LogQL by hand, and the same rule about labels applies, so start every query from a narrow selector. The queries in this section are hand-written, not backend output.
 
-Stacking works in LogQL as a metric query. This one counts every distinct binary started on the fleet over a week and shows the rarest, which is the LogQL version of the parent and child stacking on the [SQLite](/docs/sqlite#stacking-parent-and-child) page.
+Stacking works in LogQL as a metric query. This one counts every distinct binary started on the fleet over a week and shows the rarest, which is the LogQL version of the parent and child stacking on the [SQLite](/docs/sqlite#stacking-parent-and-child) page. Giving `json` a single expression extracts only the binary path, so Loki doesn't build a label for every key in every Tetragon event, and the `by` clause groups on that one extracted label.
 
 ```logql [Hand-written: rare binaries]
 bottomk(20,
-  sum by (process_exec_process_binary) (
-    count_over_time({service_name="tetragon"} | json [7d])
+  sum by (binary) (
+    count_over_time({service_name="tetragon"} | json binary="process_exec.process.binary" [7d])
   )
 )
 ```
@@ -142,7 +142,7 @@ groups:
       severity: high
 ```
 
-The rule evaluates a one-minute window, so set the ruler's evaluation interval to one minute as well, or lines that arrive between evaluations are never counted. The [ingest lag](/docs/splunk#late-events) of your shipping agent matters in the same way it does on any SIEM. Set a `limit:` on each rule group too, so one bad rule can't flood Alertmanager.
+The rule evaluates a one-minute window, so set the ruler's evaluation interval to one minute as well, or lines that arrive between evaluations are never counted. That window is picked by each line's timestamp, so a line that Alloy ships two minutes late lands in a window the ruler has already evaluated, which is the [late events](/docs/late-events) problem every scheduled search has. Loki 2.x had a `ruler_evaluation_delay_duration` limit that shifted every evaluation back in time, but Loki 3.0 [removed it](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml). On Loki 3, the workaround is a wider range in the expression, such as `[10m]`, with the one-minute interval kept. The alert then stays firing for ten minutes after a match, and Alertmanager sends one notification for it rather than ten. Set a `limit:` on each rule group too, so one bad rule can't flood Alertmanager.
 
 ### Correlation rules
 
@@ -175,6 +175,7 @@ On Loki, I match the structure of the attack instead of its spelling, such as a 
 - [Loki: Query best practices](https://github.com/grafana/loki/blob/main/docs/sources/query/bp-query.md)
 - [Loki: Alerting and recording rules](https://github.com/grafana/loki/blob/main/docs/sources/alert/_index.md)
 - [Loki 1.6.0 changelog (analyze-labels)](https://github.com/grafana/loki/blob/main/CHANGELOG.md)
+- [Loki: removed configuration settings](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml)
 - [Cilium Tetragon](https://github.com/cilium/tetragon)
 - [Neo23x0/log4shell-detector](https://github.com/Neo23x0/log4shell-detector)
 - [Grafana: Threat hunting with Loki and Sigma](https://grafana.com/blog/2022/12/15/a-guide-to-cyber-threat-hunting-with-promtail-grafana-loki-sigma-and-grafana-cloud)

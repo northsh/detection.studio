@@ -55,7 +55,7 @@ The Falcon pipeline refuses some rules outright. Process events carry only the p
 
 Before reading on, switch the rule below to the Falcon target and try to make it convert without losing what it detects.
 
-```sigma live targets="log_scale@crowdstrike_falcon" [Office spawning a shell, broken]
+```sigma live tutorial targets="log_scale@crowdstrike_falcon" [Office spawning a shell, broken]
 title: Office spawning a shell
 logsource:
   product: windows
@@ -169,7 +169,7 @@ The heredoc matters because CQL regexes are full of backslashes, and a heredoc p
 
 That guardrail is worth planning for. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so I send guardrail notifications to the detection engineering channel rather than to the security operations centre (SOC).
 
-I set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. The [late events](/docs/splunk#late-events) section on the Splunk page explains the overlap, and the provider's `use_ingest_time` flag is the other way to handle it, at the cost of alert timestamps that no longer match the host.
+The lookback should run 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/late-events) explains the overlap, and the provider's `use_ingest_time` flag is the other way to handle it, at the cost of alert timestamps that no longer match the host.
 
 ## Falcon Data Replicator exports
 

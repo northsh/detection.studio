@@ -16,7 +16,7 @@ Both backends also apply their own field mapping before anything else runs, whic
 
 The rule below is a shortened version of SigmaHQ's [rundll32 without parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml). Rundll32 started with no DLL and no export is a classic sign of process injection, because Cobalt Strike and similar tools use it as a sacrificial host process. The whole rule rests on the command line ending right after the binary name.
 
-```sigma live targets="sentinel_one_pq,sentinel_one" [Rundll32 without arguments, broken]
+```sigma live tutorial targets="sentinel_one_pq,sentinel_one" [Rundll32 without arguments, broken]
 title: Rundll32 without arguments
 logsource:
   product: windows

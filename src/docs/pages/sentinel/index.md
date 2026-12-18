@@ -9,7 +9,7 @@ Microsoft Sentinel queries a Log Analytics workspace that holds whatever you con
 
 > [!TIP] Do this
 > 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/` for Defender tables, `-p sentinel_asim` for mixed EDR (endpoint detection and response) data, and `-p azure_monitor` only for `service: security` rules.
-> 2. Set the lookup period equal to the frequency, and add an `ingestion_time()` filter for sources that arrive late.
+> 2. Add an `ingestion_time()` filter, and set the lookup period to the measured ingestion delay plus the frequency.
 > 3. Keep permanent exclusions in Sigma filters, and use watchlists and automation rules only for lists that change often.
 
 ## Two data stores
@@ -43,7 +43,7 @@ Original file names catch [renamed binaries](/docs/deeper/renamed), so losing th
 
 Before reading on, try to make the rule below convert for `kusto@sentinel_asim` without losing the renamed copy. Deleting the `OriginalFileName` line makes it convert, but watch the events.
 
-```sigma live targets="kusto@microsoft_xdr,kusto@sentinel_asim,kusto@azure_monitor" focus="6-8" [Exercise]
+```sigma live tutorial targets="kusto@microsoft_xdr,kusto@sentinel_asim,kusto@azure_monitor" focus="6-8" [Exercise]
 title: Certutil download
 logsource:
   product: windows
@@ -169,7 +169,7 @@ A scheduled rule runs every 5 minutes to 14 days (the frequency) and reads up to
 | 1 hour | 2 hours | Late events are caught, but most events alert twice |
 | 1 day | 8 days | A baseline, as in Microsoft's [Excessive Windows Logon Failures](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Windows%20Security%20Events/Analytic%20Rules/ExcessiveLogonFailures.yaml) |
 
-Sentinel delays each run by five minutes, and an event later than that falls behind its window for good. The fix, following Microsoft's [ingestion delay guide](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay), is to read a wider window by `TimeGenerated` and alert only on rows that arrived since the last run, the same idea as Splunk's [index-time search](/docs/splunk#search-by-index-time).
+Sentinel delays each run by five minutes, and an event later than that falls behind its window for good. The fix, following Microsoft's [ingestion delay guide](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay), is to read a wider window by `TimeGenerated` and alert only on rows that arrived since the last run, the same fix [late events](/docs/late-events) describes for every SIEM.
 
 ```kusto [Hand-written: ingestion-time window]
 let ingestion_delay = 10m;
@@ -180,7 +180,7 @@ SecurityEvent
 | where EventID == 4625 and LogonType == 3
 ```
 
-Pick `ingestion_delay` from measured data rather than a guess, since one slow collector sets the value for the whole rule.
+The rule's period has to cover both halves of that filter, so set it to at least `ingestion_delay + rule_look_back`, 15 minutes here, and the frequency to `rule_look_back`. A shorter period silently drops the late rows the filter exists to catch, because Sentinel never hands them to the query. Pick `ingestion_delay` from measured data rather than a guess, since one slow collector sets the value for the whole rule.
 
 ```kusto [Hand-written: measure ingestion delay]
 SecurityEvent
@@ -235,7 +235,7 @@ The watchlist check runs in Sentinel, so these test events cannot exercise it. M
 
 A loose exclusion is a bypass waiting for an attacker to find it. The filter below silences a build agent that downloads a CRL from the internal PKI server. Before reading on, try to fix the filter so that the third event alerts again while the build agent stays quiet. The attacker added the PKI hostname to its own URL as a query string.
 
-```sigma live targets="kusto@azure_monitor,kusto@microsoft_xdr,kusto@sentinel_asim" [Exercise]
+```sigma live tutorial targets="kusto@azure_monitor,kusto@microsoft_xdr,kusto@sentinel_asim" [Exercise]
 title: Certutil download
 id: 6c2f0a51-3d7e-4b8a-9f61-2b4d8e7c1a90
 logsource:
@@ -315,8 +315,8 @@ The filter uses `ParentImage` and `CommandLine`, which every Kusto pipeline maps
 |---|---|
 | [Automation rules](https://learn.microsoft.com/en-us/azure/sentinel/false-positives) | Use them for temporary noise such as a pentest, with an expiry date and a tag like `auto-closed: pentest-2026-q4`. Never for permanent exceptions, which belong in the rule's history. |
 | [Entity mapping](https://learn.microsoft.com/en-us/azure/sentinel/map-data-fields-to-entities) | Sigma has no entities. Map `Computer` and `Account` for `SecurityEvent`, or `DeviceName` and `AccountName` for Defender tables. |
-| Event grouping | One alert per run. One alert per row caps at 150 a run and buries the queue. |
-| Alert grouping | Group into incidents by the mapped host, so a rule firing on many hosts stands out. |
+| Event grouping | One alert per row, after a `summarize ... by Computer` in the query, so each alert is one host. Raw rows hit the cap of 150 alerts a run and bury the queue, while one alert per run mixes every host into one alert that host grouping can't split. |
+| Alert grouping | Group the per-host alerts into incidents by the mapped host, so a rule firing on many hosts opens one incident per host and stands out. |
 
 ```yaml [Hand-written: entity mappings in a rule template]
 entityMappings:
@@ -332,9 +332,94 @@ entityMappings:
 
 Microsoft's 2,000+ templates in [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel) show all these settings (`queryFrequency`, `queryPeriod`, `entityMappings`, `kind`). Read them for their settings even when you write the logic in Sigma.
 
+
+## Deploy with Terraform
+
+The azurerm provider's [`azurerm_sentinel_alert_rule_scheduled`](https://github.com/hashicorp/terraform-provider-azurerm/blob/main/website/docs/r/sentinel_alert_rule_scheduled.html.markdown) resource holds everything this page sets: the schedule, the ingestion-time filter, event grouping, entity mapping and incident grouping. A `template` postprocessing step in a sigma-cli pipeline wraps each converted query in that resource, so a folder of rules becomes a folder of `.tf` files that `terraform plan` shows in review.
+
+```yaml [sentinel-tf.yml]
+name: Sentinel scheduled rule
+priority: 100
+postprocessing:
+  - id: sentinel_terraform
+    type: template
+    template: |-
+      resource "azurerm_sentinel_alert_rule_scheduled" "r_{{ rule.id | string | replace('-', '_') }}" {
+        name                       = "{{ rule.id }}"
+        log_analytics_workspace_id = var.workspace_id
+        display_name               = "{{ rule.title }}"
+        severity                   = "{{ rule.level.name | capitalize }}"
+        query_frequency            = "PT5M"
+        query_period               = "PT15M"
+        query                      = <<-KQL
+          {{ query | indent(4) }}
+          | where ingestion_time() > ago(5m)
+          | summarize Events = count(), FirstSeen = min(TimeGenerated) by Computer
+        KQL
+        event_grouping {
+          aggregation_method = "AlertPerResult"
+        }
+        entity_mapping {
+          entity_type = "Host"
+          field_mapping {
+            identifier  = "FullName"
+            column_name = "Computer"
+          }
+        }
+        incident {
+          create_incident_enabled = true
+          grouping {
+            entity_matching_method = "Selected"
+            by_entities            = ["Host"]
+            lookback_duration      = "PT1H"
+          }
+        }
+      }
+```
+
+This is the output of `sigma convert -t kusto -p azure_monitor -p sentinel-tf.yml` for the failed network logon rule. The 15-minute period is the ten-minute ingestion delay plus the five-minute frequency, and the `summarize` gives one row, and so one alert, per host.
+
+```hcl [sigma-cli output]
+resource "azurerm_sentinel_alert_rule_scheduled" "r_3a5b7c9d_1e2f_4a6b_8c0d_2e4f6a8b0c1d" {
+  name                       = "3a5b7c9d-1e2f-4a6b-8c0d-2e4f6a8b0c1d"
+  log_analytics_workspace_id = var.workspace_id
+  display_name               = "Failed network logons"
+  severity                   = "Medium"
+  query_frequency            = "PT5M"
+  query_period               = "PT15M"
+  query                      = <<-KQL
+    SecurityEvent
+    | where EventID == 4625 and LogonType == 3
+    | where ingestion_time() > ago(5m)
+    | summarize Events = count(), FirstSeen = min(TimeGenerated) by Computer
+  KQL
+  event_grouping {
+    aggregation_method = "AlertPerResult"
+  }
+  entity_mapping {
+    entity_type = "Host"
+    field_mapping {
+      identifier  = "FullName"
+      column_name = "Computer"
+    }
+  }
+  incident {
+    create_incident_enabled = true
+    grouping {
+      entity_matching_method = "Selected"
+      by_entities            = ["Host"]
+      lookback_duration      = "PT1H"
+    }
+  }
+}
+```
+
+The rule ID becomes the resource name, so the Terraform address stays the same when someone renames a rule's title. Variables such as the period and the delay belong in the pipeline's `vars` once more than one schedule is in use.
+
 ## References
 
 - [pySigma Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto)
+- [Terraform azurerm: azurerm_sentinel_alert_rule_scheduled](https://github.com/hashicorp/terraform-provider-azurerm/blob/main/website/docs/r/sentinel_alert_rule_scheduled.html.markdown)
 - [Azure-Sentinel repository](https://github.com/Azure/Azure-Sentinel)
 - [Azure-Sentinel: ASIM process event parsers](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent)
 - [Azure-Sentinel: ASIM network session parser for Defender](https://github.com/Azure/Azure-Sentinel/blob/master/Parsers/ASimNetworkSession/Parsers/ASimNetworkSessionMicrosoft365Defender.yaml)

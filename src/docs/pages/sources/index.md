@@ -233,7 +233,7 @@ Polling is not trouble-free, though, and these are the most common failures.
 - **Rate limits.** A busy tenant hits the API limit and the collector falls behind. Watch for HTTP 429 in the collector logs, honour `Retry-After`, and give the collector its own API token so other integrations don't eat its quota.
 - **Pagination gaps.** Follow the cursor or `next` link the API returns until it runs out. Building pages from timestamps yourself skips or repeats events that share a timestamp.
 - **Checkpointing.** Store the last cursor or timestamp after each successful write, never before. On restart, poll with a small overlap and drop duplicates by event ID, such as Okta's `uuid`.
-- **Late events.** Some APIs make events visible a little after their timestamp. A five-minute search by event time misses them, so widen the window as [Late events](/docs/splunk#late-events) shows.
+- **Late events.** Some APIs make events visible a little after their timestamp. A five-minute search by event time misses them, so widen the window as [Late events](/docs/late-events) shows.
 
 Polling intervals vary a lot, so check yours before you set a rule's look-back. Elastic's Okta integration polls every 60 seconds by default and its GitHub audit integration every hour, and Google publishes some Workspace reports hours late.
 

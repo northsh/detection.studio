@@ -10,7 +10,7 @@ Elastic gives a detection engineer more choices than any other SIEM on this site
 > [!TIP] Do this
 > 1. Convert with the `ecs_windows` pipeline and replace `from *` with your data streams in a pipeline.
 > 2. Pick the language by job: EQL for string matching and sequences, ES|QL for counts.
-> 3. Ship rules to Kibana with `sigma convert -t esql -p ecs_windows -f siem_rule_ndjson rules/` and import the file, after fixing the schedule as [tuning](/docs/elastic/tuning#interval-and-look-back) describes.
+> 3. Ship rules to Kibana with `sigma convert -t esql -p ecs_windows -f siem_rule_ndjson rules/ -o rules.ndjson`, fix the schedule as [tuning](/docs/elastic/tuning#interval-and-look-back) describes, and import the file with the [rules API](#converted-rule-fixes).
 > 4. Pin pySigma-backend-elasticsearch 2.3.0 or later, and lowercase fields yourself in any ES|QL you edit by hand.
 
 ## ECS fields
@@ -130,7 +130,7 @@ sequence by user.name with maxspan=10m
 
 The correlation below counts failed logons per source address and fires at 20 in ten minutes. Before reading on, look at the events and try to fix the base rule so that only remote logon failures are counted.
 
-```sigma live targets="lucene@ecs_windows,esql@ecs_windows,eql@ecs_windows" focus="7-9"
+```sigma live tutorial targets="lucene@ecs_windows,esql@ecs_windows,eql@ecs_windows" focus="7-9"
 title: Failed logon
 id: 5b7c2d91-3e4f-4a6b-8c9d-0e1f2a3b4c5d
 name: failed_remote_logon
@@ -215,12 +215,20 @@ Before you import a converted rule, compare it with Elastic's [prebuilt rules](h
 
 | Habit | Why |
 |---|---|
-| Set `timestamp_override = "event.ingested"` and a 9 minute lookback | The `siem_rule` default of 5 minutes plus 1 misses [late events](/docs/splunk#late-events) |
+| Set `timestamp_override = "event.ingested"` and a 9 minute lookback | The `siem_rule` default of 5 minutes plus 1 misses [late events](/docs/late-events) |
 | Keep `_id` in ES\|QL rules | Elastic deduplicates alerts by `_id`. `KEEP` or `DROP` without it can alert twice |
 | Use `:`, `in~`, `like~` and `regex~` in hand-written EQL | They ignore case |
 | List spellings in KQL, as in `process.name:(CMD.EXE or Cmd.exe or cmd.exe)` | Keyword fields compare with case |
 | Use triple-quoted strings for paths in ES\|QL `LIKE` | Backslash escapes both the pattern and the string literal |
-| Prefer [alert suppression](https://www.elastic.co/docs/solutions/security/detect-and-alert/alert-suppression) to exceptions | Suppression keeps the first alert. An exception hides the activity |
+| Prefer [alert suppression](https://www.elastic.co/docs/solutions/security/detect-and-alert/alert-suppression) to exceptions | Suppression keeps the first alert, while an exception hides the activity. It needs a paid subscription, so on Basic the fallback is a narrow Sigma filter |
+
+Once the file holds the fixes, the detection engine's import endpoint loads it. The command below follows Kibana's own [import script](https://github.com/elastic/kibana/blob/main/x-pack/solutions/security/plugins/security_solution/server/lib/detection_engine/scripts/import_rules.sh), and `overwrite=true` replaces rules that share a `rule_id`, so a CI job can run it on every merge.
+
+```bash
+curl -u "$KIBANA_USER:$KIBANA_PASSWORD" -H 'kbn-xsrf: true' -H 'elastic-api-version: 2023-10-31' \
+  -X POST "$KIBANA_URL/api/detection_engine/rules/_import?overwrite=true" \
+  --form file=@rules.ndjson
+```
 
 ## ElastAlert or Elastic Security
 
@@ -292,6 +300,7 @@ The backend supports `event_count` and `value_count` correlations over one base 
 
 ## References
 
+- [Kibana: import_rules.sh example](https://github.com/elastic/kibana/blob/main/x-pack/solutions/security/plugins/security_solution/server/lib/detection_engine/scripts/import_rules.sh)
 - [ES|QL: LIKE](https://www.elastic.co/docs/reference/query-languages/esql/functions-operators/operators#esql-like)
 - [EQL syntax](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/eql/eql-syntax.md)
 - [Elastic Common Schema](https://www.elastic.co/docs/reference/ecs)

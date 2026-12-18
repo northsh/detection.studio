@@ -76,7 +76,7 @@ Databricks writes the condition alone, with no `SELECT` or `FROM`, which is the 
 
 Password sprayers often try the built-in administrator account, and Windows logs event 4625 with `TargetUserName` spelled the way the client sent it. The rule below looks for those failures. Switch to the ClickHouse tab and compare its `TargetUserName` condition with the other two.
 
-```sigma live targets="clickhouse,athena,databricks" [Built-in administrator failures, broken]
+```sigma live tutorial targets="clickhouse,athena,databricks" [Built-in administrator failures, broken]
 title: Failed logons to the built-in administrator
 logsource:
   product: windows

@@ -1,0 +1,45 @@
+---
+icon: clock
+title: Late events
+description: Scheduled rules pick their window by event time, so events that arrive late are never searched. Each SIEM has a fix.
+badges: ["scheduling", "ingest lag"]
+---
+
+> [!TIP] Do this
+> Measure the lag of each source before you pick a schedule, then make every scheduled rule choose its window by arrival time. The table below gives the field and setting for each SIEM.
+
+Every event carries two times, when it happened on the host and when the SIEM stored it. A forwarder outage, a laptop off the VPN or a backed-up collector can put hours between the two. Scheduled rules pick their window by the first time, so an event that arrives after its window was searched falls into a gap, and no error, health check or empty-result warning ever reports it.
+
+## The gap in one diagram
+
+The diagram uses Splunk's names, `_time` for the event and `_indextime` for its arrival, but every SIEM below has the same pair. The search runs every 15 minutes over the last 15 minutes of event time. Event B happened at 10:08 and arrived at 10:37, after the 10:15 run had already searched 10:08 and before any later run would look that far back.
+
+<IngestLagDiagram />
+
+Switch the diagram to the arrival-time window and B is caught by the 10:45 run. That switch is the whole fix, and it costs nothing on most platforms. The alternative, a look-back much longer than the schedule, catches late events only up to the extra length and makes on-time events alert on several runs.
+
+> [!FIELD] Elastic detection-rules, 2026
+> Of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) in December 2026, 2,082 set `timestamp_override = "event.ingested"`. Elastic's own content picks its window by arrival time.
+
+## Arrival time per SIEM
+
+| SIEM | Event time | Arrival time | Fix |
+|---|---|---|---|
+| Splunk | `_time` | `_indextime` | [`_index_earliest` in a pipeline](/docs/splunk#search-by-index-time) |
+| Elastic Security | `@timestamp` | `event.ingested` | [Timestamp override](/docs/elastic/tuning#interval-and-look-back) |
+| Microsoft Sentinel | `TimeGenerated` | `ingestion_time()` | [A wider period with an ingestion filter](/docs/sentinel#schedule-and-late-events) |
+| CrowdStrike Next-Gen SIEM | `@timestamp` | `@ingesttimestamp` | [`use_ingest_time` or a longer lookback](/docs/crowdstrike#deploying-as-correlation-rules) |
+| Grafana Loki | line timestamp | none the ruler can use | [A wider range in the expression](/docs/loki#alerting-from-the-ruler) |
+
+Measure before you choose any value, because one slow source sets the window for every rule that reads it. The [Splunk](/docs/splunk#measure-lag) and [Sentinel](/docs/sentinel#schedule-and-late-events) pages each have a query that reports the 95th percentile and worst lag per source, and one of them belongs in a daily report. A worst value that jumps from minutes to hours is usually the first sign that a forwarder stopped and then caught up.
+
+## Timestamps in the future
+
+An arrival-time window has no ceiling on how late an event can be, but it can't help an event stamped in the future. That event sits outside every event-time filter until real time catches up, so it alerts hours late or, with a narrow event-time bound, never. Negative lag in the measurement query is the sign, and the cause is nearly always a timestamp parsed in the wrong time zone. Fix the parsing for that source rather than widening rules around it. An attacker who changes a host's clock produces the same effect on purpose, which [time tampering](/docs/deeper/time-tampering) covers.
+
+## References
+
+- [Splunk: Time modifiers (_index_earliest)](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/SearchTimeModifiers)
+- [Elastic: Common rule settings](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/common-rule-settings.md)
+- [Microsoft Learn: Handle ingestion delay in scheduled analytics rules](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay)
+- [elastic/detection-rules](https://github.com/elastic/detection-rules)
