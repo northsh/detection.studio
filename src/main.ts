@@ -15,6 +15,17 @@ import "@fontsource-variable/dm-sans/index.css";
 import { ViteSSG } from "vite-ssg";
 import * as Sentry from "@sentry/vue";
 import { installStaleChunkReload } from "@/lib/staleChunkReload";
+import { PAGES } from "@/docs/nav";
+import CodeBlock from "@/components/docs/CodeBlock.vue";
+import CodeGroup from "@/components/docs/CodeGroup.vue";
+import Cards from "@/components/docs/Cards.vue";
+import Card from "@/components/docs/Card.vue";
+import Steps from "@/components/docs/Steps.vue";
+import IngestLagDiagram from "@/components/docs/IngestLagDiagram.vue";
+import { defineAsyncComponent } from "vue";
+
+// The editor and converter load with the first docs page that uses them
+const LiveDetection = defineAsyncComponent(() => import("@/components/docs/LiveDetection.vue"));
 
 const routes = [
   {
@@ -36,13 +47,28 @@ const routes = [
     name: "settings",
     component: () => import("@/views/Settings.vue"),
   },
+  {
+    // One prerendered route per markdown page (src/docs/pages)
+    path: "/docs",
+    component: () => import("@/views/docs/DocsLayout.vue"),
+    meta: { docs: true },
+    children: PAGES.map((page) => ({ path: page.path, component: page.load, meta: { docs: true } })),
+  },
 ];
 
 export const createApp = ViteSSG(
   // the root component
   App,
   // vue-router options
-  { routes },
+  {
+    routes,
+    // Docs anchors and page changes: land on the heading below the sticky header
+    scrollBehavior(to, _from, saved) {
+      if (saved) return saved;
+      if (to.hash) return { el: to.hash, top: 72, behavior: "smooth" };
+      return { top: 0 };
+    },
+  },
   // function to have custom setups
   ({ app, router, isClient }) => {
     // Initialize Sentry for error tracking and performance monitoring
@@ -77,6 +103,15 @@ export const createApp = ViteSSG(
         replaysOnErrorSampleRate: 1.0, // If you're not already sampling the entire session, change the sample rate to 100% when sampling sessions where errors occur.
       });
     }
+
+    // Components the docs markdown uses
+    app.component("LiveDetection", LiveDetection);
+    app.component("CodeBlock", CodeBlock);
+    app.component("CodeGroup", CodeGroup);
+    app.component("Cards", Cards);
+    app.component("Card", Card);
+    app.component("Steps", Steps);
+    app.component("IngestLagDiagram", IngestLagDiagram);
 
     let pinia = createPinia();
 

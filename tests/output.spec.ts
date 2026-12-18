@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { open, newRule, selectSiem, expectOutput, output } from "./helpers";
 
 test.describe("Output formats and backend options", () => {

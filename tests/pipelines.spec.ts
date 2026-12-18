@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { open, newRule, newPipeline, selectSiem, expectOutput, fileEditor } from "./helpers";
 
 test.describe("Pipelines", () => {

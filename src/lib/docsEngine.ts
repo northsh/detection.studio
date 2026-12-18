@@ -43,14 +43,14 @@ export interface Conversion {
   ms: number;
 }
 
-/** Convert a rule for a target spec, with the target's pipelines. */
-export async function convertRule(rule: string, spec: string): Promise<Conversion> {
+/** Convert a rule for a target spec, with its named pipelines and any pipeline YAML. */
+export async function convertRule(rule: string, spec: string, pipelineYaml = ""): Promise<Conversion> {
   const c = getConverter();
   if (!c) return { query: "", error: "", ms: 0 };
   const { target, pipelines } = parseTarget(spec);
   const started = performance.now();
   try {
-    const result = await c.convert(rule, target, pipelines, [], "", "default", "", {});
+    const result = await c.convert(rule, target, pipelines, pipelineYaml ? [pipelineYaml] : [], "", "default", "", {});
     const ms = Math.round(performance.now() - started);
     return result.error ? { query: "", error: result.error, ms } : { query: result.query ?? "", error: "", ms };
   } catch (e) {
@@ -58,9 +58,17 @@ export async function convertRule(rule: string, spec: string): Promise<Conversio
   }
 }
 
+let evaluatorReady: Promise<void> = Promise.resolve();
+
 /** Evaluate a rule against events (JSON array, object or NDJSON) with rsigma. */
-export async function evaluateRule(rule: string, events: string): Promise<RsigmaEvalResult | null> {
+export async function evaluateRule(rule: string, events: string, pipelineYaml = ""): Promise<RsigmaEvalResult | null> {
   if (typeof Worker === "undefined") return null;
-  evaluator ??= new RsigmaEvaluator();
-  return evaluator.evaluate(rule, events);
+  if (!evaluator) {
+    const created = new RsigmaEvaluator();
+    evaluator = created;
+    // The worker rejects work until its WASM module has loaded
+    evaluatorReady = new Promise<void>((resolve) => created.addReadinessListener(() => resolve()));
+  }
+  await evaluatorReady;
+  return evaluator.evaluate(rule, events, pipelineYaml ? [pipelineYaml] : []);
 }

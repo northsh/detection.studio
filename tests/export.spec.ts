@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { open, newRule, selectSiem, expectOutput } from "./helpers";

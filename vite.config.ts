@@ -10,7 +10,7 @@ import tailwindcss from "@tailwindcss/vite";
 import Markdown from "unplugin-vue-markdown/vite";
 import anchor from "markdown-it-anchor";
 import type { PluginWithOptions } from "markdown-exit";
-import { createDocsHighlighter, docsMarkdown } from "./src/docs/markdown.ts";
+import { createDocsHighlighter, docsFrontmatterPlugin, docsMarkdown } from "./src/docs/markdown.ts";
 
 const highlighter = await createDocsHighlighter();
 
@@ -28,6 +28,7 @@ export default defineConfig({
         docsMarkdown(md, highlighter);
       },
     }),
+    docsFrontmatterPlugin(path.resolve(__dirname, "src/docs/pages")),
     tailwindcss(),
     sigmaRepoPlugin(),
     svgLoader(),

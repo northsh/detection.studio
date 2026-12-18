@@ -15,3 +15,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+declare module "virtual:docs-frontmatter" {
+  const data: Record<string, unknown>;
+  export default data;
+}

@@ -24,6 +24,7 @@ import {useSettingsStore} from "@/stores/SettingsStore";
 import WorkspaceSelection from "@/components/WorkspaceSelection.vue";
 import ChangelogDialog from "@/components/ChangelogDialog.vue";
 import {ref} from "vue";
+import {useRoute} from "vue-router";
 import {Toaster} from "@/components/ui/sonner";
 import {useAppColorMode} from "@/composables/useAppColorMode";
 
@@ -104,6 +105,7 @@ const data = {
  * Sidebar
  */
 
+const route = useRoute();
 const workStore = useWorkspaceStore();
 const changelogDialogRef = ref<InstanceType<typeof ChangelogDialog>>();
 
@@ -118,7 +120,9 @@ function openChangelog() {
 </script>
 
 <template>
-  <SidebarProvider v-model:open="workStore.sidebarOpen" class="flex min-h-screen">
+  <!-- The docs have their own full-width layout -->
+  <router-view v-if="route.meta.docs" />
+  <SidebarProvider v-else v-model:open="workStore.sidebarOpen" class="flex min-h-screen">
     <Sidebar collapsible="icon" variant="inset" class="-mr-1">
       <SidebarHeader>
         <SidebarMenu>
@@ -174,6 +178,15 @@ function openChangelog() {
                   >
                     <GlobeIcon />
                     <span>Browser</span>
+                  </SidebarMenuButton>
+                </router-link>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <router-link v-slot="{ navigate }" custom to="/docs">
+                  <SidebarMenuButton tooltip="Docs" data-test-id="sidebar-docs" @click="navigate">
+                    <BookOpen />
+                    <span>Docs</span>
                   </SidebarMenuButton>
                 </router-link>
               </SidebarMenuItem>
@@ -275,5 +288,5 @@ function openChangelog() {
   </SidebarProvider>
 
   <!-- Changelog Dialog with auto-show for new releases -->
-  <ChangelogDialog ref="changelogDialogRef" :auto-show="true" />
+  <ChangelogDialog v-if="!route.meta.docs" ref="changelogDialogRef" :auto-show="true" />
 </template>

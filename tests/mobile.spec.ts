@@ -1,4 +1,5 @@
-import { test, expect, devices } from "@playwright/test";
+import { devices } from "@playwright/test";
+import { test, expect } from "./test";
 import { open, swipe, fileEditor } from "./helpers";
 
 // iPhone 15 metrics on Chromium (the device's own browser type can't change per file)

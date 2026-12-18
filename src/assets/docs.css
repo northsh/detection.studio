@@ -1,0 +1,223 @@
+/*
+ * Docs typography. Hierarchy by weight and colour, not size; one accent;
+ * borders over shadows. Applies to the markdown pages (.docs-prose).
+ */
+.docs-prose {
+  font-size: 15px;
+  line-height: 1.75;
+  color: color-mix(in oklab, var(--foreground) 82%, transparent);
+}
+.docs-prose > :first-child { margin-top: 0; }
+.docs-prose p { margin: 1rem 0; }
+.docs-prose strong { color: var(--foreground); font-weight: 600; }
+.docs-prose a:not(.docs-card) { color: var(--foreground); font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--primary) 55%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.docs-prose a:not(.docs-card):hover { text-decoration-color: var(--primary); text-decoration-thickness: 2px; }
+
+.docs-prose h2 {
+  margin: 3rem 0 0.75rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  scroll-margin-top: 5rem;
+}
+.docs-prose h3 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--foreground);
+  scroll-margin-top: 5rem;
+}
+.docs-prose h2 + p, .docs-prose h3 + p { margin-top: 0.25rem; }
+
+.docs-prose ul, .docs-prose ol { margin: 1rem 0; padding-left: 1.25rem; }
+.docs-prose ul { list-style: none; padding-left: 1rem; }
+.docs-prose ul > li { position: relative; margin: 0.4rem 0; }
+.docs-prose ul > li::before {
+  content: "";
+  position: absolute;
+  left: -0.9rem;
+  top: 0.72em;
+  width: 0.35rem;
+  height: 1px;
+  background: color-mix(in oklab, var(--foreground) 35%, transparent);
+}
+.docs-prose ol { list-style: decimal; }
+.docs-prose ol > li { margin: 0.4rem 0; padding-left: 0.25rem; }
+.docs-prose ol > li::marker { color: var(--muted-foreground); font-size: 0.85em; font-variant-numeric: tabular-nums; }
+
+/* Inline code */
+.docs-prose :not(pre) > code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  padding: 0.15em 0.35em;
+  border-radius: 0.35rem;
+  background: var(--muted);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  white-space: nowrap;
+}
+
+/* Tables: quick reference */
+.docs-prose table {
+  width: 100%;
+  margin: 1.5rem 0;
+  font-size: 13px;
+  line-height: 1.5;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+/* Narrow screens: scroll wide tables sideways instead of squeezing them */
+@media (max-width: 640px) {
+  .docs-prose table { display: block; overflow-x: auto; }
+}
+.docs-prose thead th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--muted) 60%, transparent);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.docs-prose th, .docs-prose td { padding: 0.5rem 0.85rem; vertical-align: top; }
+.docs-prose tbody tr + tr td { border-top: 1px solid var(--border); }
+.docs-prose td:first-child { color: var(--foreground); font-weight: 500; white-space: nowrap; }
+
+/* Callouts: > [!TIP] */
+.docs-prose .callout {
+  margin: 1.5rem 0;
+  padding: 0.75rem 1rem 0.75rem 2.6rem;
+  position: relative;
+  border-radius: 0.75rem;
+  border: 1px solid var(--callout-border);
+  background: var(--callout-bg);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--foreground);
+}
+.docs-prose .callout p { margin: 0.25rem 0; }
+.docs-prose .callout::before {
+  content: "";
+  position: absolute;
+  left: 0.95rem;
+  top: 1.05rem;
+  width: 1rem;
+  height: 1rem;
+  background: var(--callout-fg);
+  mask: var(--callout-icon) center / contain no-repeat;
+}
+.docs-prose .callout-note {
+  --callout-fg: oklch(0.6 0.15 250);
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+}
+.docs-prose .callout-tip {
+  --callout-fg: oklch(0.62 0.15 160);
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z'/%3E%3C/svg%3E");
+}
+.docs-prose .callout-warning {
+  --callout-fg: oklch(0.72 0.15 75);
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01'/%3E%3C/svg%3E");
+}
+.docs-prose .callout-danger {
+  --callout-fg: oklch(0.62 0.2 25);
+  --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6M9 9l6 6'/%3E%3C/svg%3E");
+}
+.docs-prose .callout { --callout-border: color-mix(in oklab, var(--callout-fg) 28%, var(--border)); --callout-bg: color-mix(in oklab, var(--callout-fg) 6%, transparent); }
+
+/* Shiki: both themes in the markup, switched by the html class */
+.code-block pre.shiki {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  font-size: 13px;
+  line-height: 1.65;
+  background: transparent !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.code-block pre.shiki span { color: var(--shiki-light); }
+.dark .code-block pre.shiki span { color: var(--shiki-dark); }
+
+/* Page backdrop: dotted grid fading out, and a glow in the brand colour */
+.docs-backdrop {
+  background-image:
+    radial-gradient(ellipse 60% 70% at 50% -10%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 70%),
+    radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px);
+  background-size: auto, 22px 22px;
+  mask-image: linear-gradient(to bottom, black 30%, transparent);
+}
+
+/* Callout titles */
+.docs-prose .callout .callout-title { display: block; font-weight: 600; color: var(--foreground); margin-bottom: 0.15rem; }
+
+/* External links: a small arrow, like Stripe's */
+.docs-prose a.ext::after {
+  content: "";
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.2em;
+  vertical-align: 0.05em;
+  background: currentColor;
+  opacity: 0.45;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* References: the list under "## References" becomes link cards with their domain */
+.docs-prose h2#references + ul { list-style: none; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.docs-prose h2#references + ul > li { margin: 0; }
+.docs-prose h2#references + ul > li::before { display: none; }
+.docs-prose h2#references + ul a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  height: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.4;
+  transition: border-color 150ms, background-color 150ms;
+}
+.docs-prose h2#references + ul a:hover { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); background: color-mix(in oklab, var(--primary) 3%, var(--card)); }
+.docs-prose h2#references + ul a::before {
+  content: attr(data-domain);
+  order: 2;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.docs-prose h2#references + ul a::after { position: absolute; display: none; }
+
+/* Steps: each h3 is a numbered step on a rail */
+.docs-steps { counter-reset: step; margin: 1.5rem 0; padding-left: 2.25rem; position: relative; }
+.docs-steps::before { content: ""; position: absolute; left: 0.7rem; top: 0.5rem; bottom: 0.5rem; width: 1px; background: var(--border); }
+.docs-steps h3 { counter-increment: step; position: relative; margin-top: 1.75rem; }
+.docs-steps h3:first-child { margin-top: 0; }
+.docs-steps h3::before {
+  content: counter(step);
+  position: absolute;
+  left: -2.25rem;
+  top: 0.05rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--background);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  box-shadow: 0 0 0 4px var(--background);
+}
+
+/* Components inside a page (live examples) opt out of prose list styling */
+.docs-prose .not-prose ul, .docs-prose .not-prose ol { margin: 0; padding: 0; }
+.docs-prose .not-prose li { margin: 0; }
+.docs-prose .not-prose li::before { content: none; }

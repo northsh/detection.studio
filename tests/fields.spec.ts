@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { test, expect } from "./test";
 import { fileURLToPath } from "node:url";
 import { open, newRule, selectSiem, expectOutput, output, fileEditor } from "./helpers";
 

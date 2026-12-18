@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { fileURLToPath } from "node:url";
 import { open, newRule, newPipeline, fileEditor, setFileContent, expectOutput } from "./helpers";
 
