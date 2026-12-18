@@ -98,24 +98,24 @@ Once the events exist on the host, an agent ships them. Each SIEM renames fields
 <summary>Agent paths in detail</summary>
 
 <Flow title="Windows host to Splunk" mode="push" :steps="[
-  { label: 'Event log', sub: 'Sysmon, Security', etl: ['extract'] },
-  { label: 'Universal Forwarder', sub: 'no parsing', via: 'reads', etl: ['extract', 'buffer'] },
-  { label: 'Indexer', sub: 'props and transforms', via: 'TCP 9997', etl: ['transform', 'load'] },
-  { label: 'Search', sub: 'add-on extractions', via: 'search time', etl: ['transform'], accent: true },
+  { label: 'Event log', sub: 'Sysmon, Security', group: 'Windows host' },
+  { label: 'Universal Forwarder', sub: 'no parsing', via: 'reads', etl: ['extract', 'buffer'], group: 'Windows host' },
+  { label: 'Indexer', sub: 'props and transforms', via: 'TCP 9997', etl: ['transform', 'load'], group: 'Splunk' },
+  { label: 'Search head', sub: 'add-on extractions', via: 'search time', etl: ['transform'], accent: true, group: 'Splunk' },
 ]" />
 
 <Flow title="Windows host to Elasticsearch" mode="push" :steps="[
-  { label: 'Event log', sub: 'Sysmon, Security', etl: ['extract'] },
-  { label: 'Elastic Agent', sub: 'integration input', via: 'reads', etl: ['extract', 'buffer'] },
-  { label: 'Ingest pipeline', sub: 'renames to ECS', via: 'bulk API', etl: ['transform'] },
-  { label: 'Data stream', sub: 'logs-windows.*', via: 'writes', etl: ['load'], accent: true },
+  { label: 'Event log', sub: 'Sysmon, Security', group: 'Windows host' },
+  { label: 'Elastic Agent', sub: 'integration input', via: 'reads', etl: ['extract', 'buffer'], group: 'Windows host' },
+  { label: 'Ingest pipeline', sub: 'renames to ECS', via: 'bulk API', etl: ['transform'], group: 'Elasticsearch' },
+  { label: 'Data stream', sub: 'logs-windows.*', via: 'writes', etl: ['load'], accent: true, group: 'Elasticsearch' },
 ]" />
 
 <Flow title="Host to Sentinel" mode="push" :steps="[
-  { label: 'Event log', sub: 'Security, Sysmon', etl: ['extract'] },
-  { label: 'Azure Monitor Agent', sub: 'data collection rule', via: 'XPath query', etl: ['extract', 'buffer'] },
-  { label: 'DCR transformation', sub: 'KQL at ingestion', via: 'HTTPS', etl: ['transform'] },
-  { label: 'Log Analytics', sub: 'SecurityEvent, Event', via: 'writes', etl: ['load'], accent: true },
+  { label: 'Event log', sub: 'Security, Sysmon', group: 'Windows host' },
+  { label: 'Azure Monitor Agent', sub: 'data collection rule', via: 'XPath query', etl: ['extract', 'buffer'], group: 'Windows host' },
+  { label: 'DCR transformation', sub: 'KQL at ingestion', via: 'HTTPS', etl: ['transform'], group: 'Azure' },
+  { label: 'Log Analytics', sub: 'SecurityEvent, Event', via: 'writes', etl: ['load'], accent: true, group: 'Azure' },
 ]" />
 
 </details>
@@ -132,7 +132,10 @@ Filebeat allows one output, so teams that want detection and cheap retention put
 <Flow title="Filebeat to two destinations" mode="push" :steps="[
   { label: 'Filebeat', sub: 'memory or disk queue', etl: ['extract', 'buffer'] },
   { label: 'Logstash', sub: 'filters, persisted queue', via: 'beats 5044', etl: ['transform', 'buffer'] },
-  { label: 'Elasticsearch + S3', sub: 'detection and retention', via: 'two outputs', etl: ['load'], accent: true },
+  { label: 'Outputs', via: 'two outputs', branches: [
+    { label: 'Elasticsearch', sub: 'detection', etl: ['load'], accent: true },
+    { label: 'S3 bucket', sub: 'retention', etl: ['load'] },
+  ] },
 ]" />
 
 </details>
@@ -306,8 +309,8 @@ Cloud providers write audit logs to their own service first. You then either pus
 <Flow title="CloudTrail to SIEM" mode="pull" :steps="[
   { label: 'CloudTrail', sub: 'management events', etl: ['extract'] },
   { label: 'S3 bucket', sub: 'files every few minutes', via: 'delivers', etl: ['load', 'buffer'] },
-  { label: 'SIEM input', sub: 'SQS notification', via: 'polls', etl: ['extract', 'transform'] },
-  { label: 'Index or table', sub: 'per-SIEM names', via: 'writes', etl: ['load'], accent: true },
+  { label: 'SIEM input', sub: 'SQS notification', via: 'polls', etl: ['extract', 'transform'], group: 'SIEM' },
+  { label: 'Index or table', sub: 'per-SIEM names', via: 'writes', etl: ['load'], accent: true, group: 'SIEM' },
 ]" />
 
 </details>
@@ -449,7 +452,10 @@ A stopped trail looks like a quiet account. Pair each cloud rule with a silence 
 <Flow title="Cloudflare to a bucket or SIEM" mode="push" :steps="[
   { label: 'Cloudflare edge', sub: 'HTTP requests', etl: ['extract'] },
   { label: 'Logpush job', sub: 'fields and filters', via: 'per dataset', etl: ['extract', 'buffer'] },
-  { label: 'R2, S3 or HEC', sub: 'batched files', via: 'pushes batches', etl: ['load'], accent: true },
+  { label: 'Destination', via: 'pushes batches', branches: [
+    { label: 'R2 or S3 bucket', sub: 'batched files', etl: ['load'] },
+    { label: 'Splunk HEC', sub: 'or another SIEM endpoint', etl: ['load'], accent: true },
+  ] },
 ]" />
 
 Logpush filters records and pushes them in batches. Field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. The [Cloudflare](/docs/edge/cloudflare) page converts rules for the edge itself instead.

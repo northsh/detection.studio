@@ -94,7 +94,7 @@ Keep this list current. Remove items only when they are shipped.
 
 0. **Voice-memo review follow-ups (2026-12-18).** Shipped: coverage diagram, technique index with ATT&CK IDs, stacked and tutorial live blocks, events bar icons, the unfinished notice, callout colours, diff YAML, the ES|QL pipe, vendor language labels, and the AWS-based Getting started page. Still open: the CardinalOps "12% of rules never fire" figure (search summaries only, not published), and checking the new pages on mobile.
 0a. **Voice memos 3 to 5 (2026-12-18), still open.** Shipped: pipelines, filters, log sources and Pyramid of Pain rewrites; Scoring rules merged into the Pyramid; baselines rework; Flow without monospace, with icons; mobile Studio arrow; unfinished ping; acronym test; Vale bans semicolons and two-word sentences.
-   - System diagrams (a host box holding the event log and agent, separate boxes for S3 and Elasticsearch) where pages use logical 1-2-3 chains.
+   - System diagrams on pages other than Log sources (CI, Cloudflare): use `<Flow>` `group` for steps on one system and `branches` for separate destinations.
    - Cards out to the Sigma docs where pages explain Sigma itself. More casual, natural English site-wide.
    - `LiveDetection` option to open on a given tab (the filters page wants the filter tab first).
    - Sources page facts from memory: RFC 3164 time zones, the S3 CLI lifecycle JSON and `GLACIER_IR`, rsyslog `StreamDriverAuthMode` values.
@@ -115,7 +115,7 @@ Keep this list current. Remove items only when they are shipped.
    - Kusto gaps found: `microsoft_xdr` has no table for System 7045, the Defender log, Security events or `dns_query`, and turns `\CurrentVersion\Run\` into `RegistryKey endswith "...Run*"`, which matches nothing (add to the upstream report).
 4. **WASM build in the cloud container:** `wasm-opt` downloads binaryen from github.com release assets and failed here; the unoptimised `pkg/` still works for local checks.
 5. **Pending follow-ups:**
-   - Use `<Flow>` (title, `mode` push/pull, per-step `etl`) for path diagrams on other pages, such as CI and deploying.
+   - Use `<Flow>` (title, `mode` push/pull, per-step `etl`, `group` for one system, `branches` for fan-out) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
    - Sort page pipelines by priority in `LiveDetection` and the converter.
    - Report the Kusto backend bugs upstream:

@@ -1,13 +1,16 @@
 <script setup lang="ts">
 /**
  * A small left-to-right flow of steps, stacked vertically on narrow screens.
- * In markdown: <Flow :steps="[{ label: 'rules/', sub: 'Sigma YAML' }, { label: 'sigma convert', code: true }]" />
- * An edge label (`via`) sits on the arrow into its step.
- * For log paths, `title` and `mode` add a header with a push or pull badge, and
- * each step can list the ETL stages it performs in `etl`.
+ * In markdown: <Flow :steps="[{ label: 'rules/', sub: 'Sigma YAML' }, { label: 'sigma convert' }]" />
+ * - `via` labels the arrow into a step.
+ * - `group` draws consecutive steps with the same value inside one labelled box,
+ *   such as the event log and the agent on one Windows host.
+ * - `branches` fans a step out into separate boxes, one per destination.
+ * - `title` and `mode` add a header with a push or pull badge; `etl` lists a step's stages.
  */
 import { computed } from "vue";
-import { DOCS_ICONS } from "@/docs/icons";
+import FlowBox from "./FlowBox.vue";
+import FlowArrow from "./FlowArrow.vue";
 
 export type EtlStage = "extract" | "transform" | "load" | "buffer";
 
@@ -25,41 +28,27 @@ export interface FlowStep {
   accent?: boolean;
   /** ETL stages this step performs */
   etl?: EtlStage[];
+  /** The system this step runs on; consecutive steps with the same group share a box */
+  group?: string;
+  /** Separate destinations this step fans out to, drawn as stacked boxes in place of this one */
+  branches?: Omit<FlowStep, "branches" | "group" | "via">[];
 }
 
 const props = defineProps<{ steps: FlowStep[]; caption?: string; title?: string; mode?: "push" | "pull" | "both" }>();
 
-const STAGES: { id: EtlStage; label: string }[] = [
-  { id: "extract", label: "extract" },
-  { id: "transform", label: "transform" },
-  { id: "load", label: "load" },
-  { id: "buffer", label: "buffer" },
-];
-const stagesOf = (step: FlowStep) => STAGES.filter((s) => step.etl?.includes(s.id));
-const hasEtl = computed(() => props.steps.some((s) => s.etl?.length));
 const MODE = { push: "push", pull: "pull", both: "push and pull" };
+const hasEtl = computed(() => props.steps.some((s) => s.etl?.length || s.branches?.some((b) => b.etl?.length)));
 
-/** A step's icon: its own, or one guessed from what the label names */
-const GUESSES: [RegExp, string][] = [
-  [/splunk/i, "splunk"],
-  [/elastic|kibana|logstash/i, "elastic"],
-  [/loki|grafana|promtail|alloy/i, "loki"],
-  [/sentinel|defender|kusto|kql/i, "defender"],
-  [/sqlite/i, "sqlite"],
-  [/sigma|rules?\b|\.yml/i, "rule"],
-  [/cloudflare|edge|waf/i, "edge"],
-  [/s3|bucket|index|table|data stream|storage|archive/i, "database"],
-  [/cloudtrail|aws|azure|gcp|cloud|okta/i, "cloud"],
-  [/agent|forwarder|beat|collector|syslog|\buf\b|\bhf\b/i, "agent"],
-  [/windows|host|event log|sysmon|machine|server|vm\b/i, "windows"],
-  [/ci\b|github|actions|pull request/i, "ci"],
-  [/pipeline/i, "pipeline"],
-  [/filter/i, "filter"],
-];
-function iconOf(step: FlowStep) {
-  const key = step.icon ?? GUESSES.find(([re]) => re.test(`${step.label} ${step.sub ?? ""}`))?.[1];
-  return key ? DOCS_ICONS[key] : undefined;
-}
+/** Consecutive steps that share a group, or single ungrouped steps */
+const segments = computed(() => {
+  const out: { group?: string; steps: FlowStep[] }[] = [];
+  for (const step of props.steps) {
+    const last = out[out.length - 1];
+    if (step.group && last?.group === step.group) last.steps.push(step);
+    else out.push({ group: step.group, steps: [step] });
+  }
+  return out;
+});
 </script>
 
 <template>
@@ -69,29 +58,31 @@ function iconOf(step: FlowStep) {
       <span v-if="mode" class="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground" data-test-id="flow-mode">{{ MODE[mode] }}</span>
     </div>
     <div class="flex flex-col items-stretch sm:flex-row sm:items-center" role="list">
-      <template v-for="(step, i) in steps" :key="i">
-        <div v-if="i > 0" aria-hidden="true" class="flex shrink-0 items-center justify-center gap-1.5 py-1 text-muted-foreground sm:w-14 sm:flex-col sm:gap-1 sm:px-1 sm:py-0">
-          <span v-if="step.via" class="text-center text-xs leading-tight">{{ step.via }}</span>
-          <svg class="size-4 rotate-90 sm:rotate-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M2 8h11M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </div>
+      <template v-for="(seg, si) in segments" :key="si">
+        <FlowArrow v-if="seg.group && si > 0" :via="seg.steps[0].via" />
         <div
-          role="listitem"
-          class="min-w-0 flex-auto self-stretch rounded-lg border px-2 py-2 text-center sm:basis-0"
-          :class="step.accent ? 'border-primary/40 bg-primary/5' : 'bg-card'"
+          v-if="seg.group"
+          class="flex min-w-0 flex-col self-stretch rounded-xl border border-dashed px-2 pb-2 pt-1.5"
+          :style="{ flex: `${seg.steps.length} 1 0%` }"
+          data-test-id="flow-group"
         >
-          <component
-            :is="iconOf(step)!.icon"
-            v-if="iconOf(step)"
-            class="mx-auto mb-1 size-4"
-            :class="iconOf(step)!.logo ? '' : 'text-muted-foreground'"
-            aria-hidden="true"
-          />
-          <div class="text-sm font-medium [overflow-wrap:anywhere]">{{ step.label }}</div>
-          <div v-if="step.sub" class="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ step.sub }}</div>
-          <div v-if="step.etl?.length" class="mt-1 text-xs text-foreground/70">{{ stagesOf(step).map((s) => s.label).join(" · ") }}</div>
+          <div class="pb-1.5 text-left text-xs font-medium text-muted-foreground">{{ seg.group }}</div>
+          <div class="flex flex-1 flex-col items-stretch sm:flex-row sm:items-center">
+            <template v-for="(step, i) in seg.steps" :key="i">
+              <FlowArrow v-if="i > 0" :via="step.via" />
+              <FlowBox :step="step" />
+            </template>
+          </div>
         </div>
+        <template v-else>
+          <template v-for="(step, i) in seg.steps" :key="i">
+            <FlowArrow v-if="si > 0" :via="step.via" />
+            <div v-if="step.branches?.length" class="flex min-w-0 flex-auto flex-col gap-2 self-stretch sm:basis-0" data-test-id="flow-branches">
+              <FlowBox v-for="(b, bi) in step.branches" :key="bi" :step="b" />
+            </div>
+            <FlowBox v-else :step="step" />
+          </template>
+        </template>
       </template>
     </div>
     <figcaption v-if="caption" class="mt-2 text-center text-xs text-muted-foreground">{{ caption }}</figcaption>
