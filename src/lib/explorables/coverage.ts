@@ -37,15 +37,19 @@ export interface Step {
   x: number;
   y: number;
   zone: Zone;
+  /** Put the label above the dot, to keep it clear of its neighbour's */
+  above?: boolean;
+  /** Text anchor of the label, for steps near the picture's edge */
+  anchor?: "start" | "middle" | "end";
 }
 
 /** An attack path: every step has to succeed for the attack to succeed */
 export const PATH: Step[] = [
-  { label: "Initial access", x: 70, y: 214, zone: "unlogged" },
+  { label: "Initial access", x: 70, y: 214, zone: "unlogged", above: true, anchor: "start" },
   { label: "Execution", x: 182, y: 220, zone: "uncovered" },
   { label: "Credential access", x: 272, y: 124, zone: "caught" },
   { label: "Lateral movement", x: 462, y: 104, zone: "excluded" },
-  { label: "Exfiltration", x: 566, y: 196, zone: "uncovered" },
+  { label: "Exfiltration", x: 566, y: 196, zone: "uncovered", anchor: "end" },
 ];
 
 export const ZONE_LABELS: Record<Zone, string> = {

@@ -127,7 +127,6 @@ Keep this list current. Remove items only when they are shipped.
    - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
 0d. **Sweep the docs and components for the banned prose patterns** (2026-12-18), starting with diagram labels such as the coverage diagram's.
-0e. **Coverage diagram redesign (2026-12-18):** less AI-generated looking, better illustrated, auto-playing like an Apple product carousel (slides that advance on their own, with progress indicators and pause).
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`

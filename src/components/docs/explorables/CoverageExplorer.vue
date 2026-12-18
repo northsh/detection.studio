@@ -1,149 +1,147 @@
 <script setup lang="ts">
 /**
- * The Prologue's opening picture: what happens, what is logged, what rules
- * read, and an attack path through all three. Focus moves softly from one
- * idea to the next on its own until the reader takes the controls.
+ * The Prologue's opening carousel: one slide per idea, each with its own frame
+ * of the coverage picture. It advances on its own, with a progress bar in the
+ * active indicator, until the reader pauses it. Swiping or tapping an
+ * indicator moves to that slide. Reduced motion starts it paused.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { ChevronLeft, ChevronRight } from "lucide-vue-next";
-import Explorable from "./Explorable.vue";
-import { EXCLUSION, LOGS, PATH, RULES, STORY, VIEW, WORLD, ZONE_LABELS, type Focus } from "@/lib/explorables/coverage";
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { Pause, Play } from "lucide-vue-next";
+import CoverageScene from "./CoverageScene.vue";
+import { STORY } from "@/lib/explorables/coverage";
 
+const DURATION = 7000;
 const index = ref(0);
-const story = computed(() => STORY[index.value]);
-const focus = computed<Focus>(() => story.value.focus);
+const progress = ref(0);
+const playing = ref(true);
+const visible = ref(false);
+const track = ref<HTMLElement | null>(null);
 
-// Gentle autoplay: stops for good once the reader clicks, and never runs with reduced motion
-let timer: ReturnType<typeof setInterval> | undefined;
-const paused = ref(false);
-function stop() {
-  if (timer) clearInterval(timer);
-  timer = undefined;
+let frame = 0;
+let last = 0;
+let observer: IntersectionObserver | null = null;
+let settle: ReturnType<typeof setTimeout> | undefined;
+let programmatic = false;
+
+function tick(now: number) {
+  const dt = last ? now - last : 0;
+  last = now;
+  if (playing.value && visible.value) {
+    progress.value += dt / DURATION;
+    if (progress.value >= 1) go(index.value + 1);
+  }
+  frame = requestAnimationFrame(tick);
 }
-onMounted(() => {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  timer = setInterval(() => {
-    if (!paused.value) index.value = (index.value + 1) % STORY.length;
-  }, 6500);
-});
-onBeforeUnmount(stop);
+
+function scrollTo(i: number) {
+  const el = track.value;
+  const slide = el?.children[i] as HTMLElement | undefined;
+  if (!el || !slide) return;
+  programmatic = true;
+  el.scrollTo({ left: slide.offsetLeft - el.offsetLeft, behavior: "smooth" });
+}
+
 function go(i: number) {
-  stop();
   index.value = (i + STORY.length) % STORY.length;
+  progress.value = 0;
+  scrollTo(index.value);
 }
 
-/** Opacity of each layer: the idea in focus stands out, the rest stays as context */
-const seen = computed(() => STORY.findIndex((s) => s.focus === focus.value));
-const at = (f: Focus) => STORY.findIndex((s) => s.focus === f);
-const layer = (f: Focus) => (focus.value === f ? 1 : seen.value > at(f) ? 0.45 : 0.12);
-const pathShown = computed(() => seen.value >= at("path"));
-function stepOpacity(zone: string) {
-  if (!pathShown.value) return 0;
-  if (focus.value === "hide") return zone === "caught" ? 0.3 : 1;
-  if (focus.value === "caught") return zone === "caught" ? 1 : 0.3;
-  return 1;
+/** After a swipe settles, follow the slide nearest the left edge */
+function onScroll() {
+  clearTimeout(settle);
+  settle = setTimeout(() => {
+    const el = track.value;
+    if (!el) return;
+    if (programmatic) {
+      programmatic = false;
+      return;
+    }
+    const slides = [...el.children] as HTMLElement[];
+    const nearest = slides.reduce(
+      (best, s, i) => (Math.abs(s.offsetLeft - el.offsetLeft - el.scrollLeft) < Math.abs(slides[best].offsetLeft - el.offsetLeft - el.scrollLeft) ? i : best),
+      0,
+    );
+    if (nearest !== index.value) {
+      index.value = nearest;
+      progress.value = 0;
+    }
+  }, 120);
 }
-const showLabels = computed(() => focus.value === "path" || focus.value === "hide" || focus.value === "caught");
-const linePoints = PATH.map((s) => `${s.x},${s.y}`).join(" ");
+
+function toggle() {
+  if (!playing.value && progress.value >= 1) progress.value = 0;
+  playing.value = !playing.value;
+}
+
+onMounted(() => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) playing.value = false;
+  observer = new IntersectionObserver(([entry]) => (visible.value = entry.isIntersecting), { threshold: 0.4 });
+  if (track.value) observer.observe(track.value);
+  frame = requestAnimationFrame(tick);
+});
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame);
+  observer?.disconnect();
+  clearTimeout(settle);
+});
+watch(playing, () => (last = 0));
 </script>
 
 <template>
-  <Explorable title="Where detection happens" test-id="coverage-explorer">
-    <template #controls>
-      <div class="flex items-center gap-1">
-        <button type="button" class="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Previous" @click="go(index - 1)">
-          <ChevronLeft class="size-4" />
-        </button>
+  <section class="not-prose my-8" aria-roledescription="carousel" aria-label="Where detection happens" data-test-id="coverage-explorer">
+    <div ref="track" class="coverage-track flex snap-x snap-mandatory gap-3 overflow-x-auto pe-[10%] sm:pe-[22%]" @scroll.passive="onScroll">
+      <article
+        v-for="(s, i) in STORY"
+        :key="s.focus"
+        class="flex w-[90%] shrink-0 snap-start flex-col rounded-2xl border bg-card p-5 sm:w-[78%] sm:p-6"
+        aria-roledescription="slide"
+        :aria-label="`${i + 1} of ${STORY.length}`"
+        :aria-hidden="i !== index"
+      >
+        <h3 class="text-lg font-semibold leading-snug sm:text-xl">{{ s.title }}</h3>
+        <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-muted-foreground">{{ s.text }}</p>
+        <div class="-mx-2 mt-auto pt-4 sm:mx-0 sm:pt-5">
+          <CoverageScene :focus="s.focus" />
+        </div>
+      </article>
+    </div>
+
+    <div class="mt-4 flex items-center justify-center gap-2">
+      <div class="flex items-center gap-2 rounded-full bg-muted px-3.5 py-2.5">
         <button
           v-for="(s, i) in STORY"
           :key="s.focus"
           type="button"
-          class="h-1.5 rounded-full transition-all duration-500"
-          :class="i === index ? 'w-5 bg-foreground/70' : 'w-1.5 bg-foreground/20 hover:bg-foreground/40'"
-          :aria-label="s.title"
-          :aria-current="i === index ? 'step' : undefined"
+          class="relative h-2 overflow-hidden rounded-full bg-foreground/20 transition-all duration-500 hover:bg-foreground/35"
+          :class="i === index ? 'w-8' : 'w-2'"
+          :aria-label="`Slide ${i + 1}: ${s.title}`"
+          :aria-current="i === index ? 'true' : undefined"
           @click="go(i)"
-        ></button>
-        <button type="button" class="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Next" @click="go(index + 1)">
-          <ChevronRight class="size-4" />
+        >
+          <span v-if="i === index" class="absolute inset-y-0 left-0 rounded-full bg-foreground/70" :style="{ width: `${Math.min(progress, 1) * 100}%` }"></span>
         </button>
       </div>
-    </template>
-
-    <div @mouseenter="paused = true" @mouseleave="paused = false" @focusin="paused = true">
-      <svg :viewBox="`0 0 ${VIEW.width} ${VIEW.height}`" class="block w-full" role="img" :aria-label="story.title">
-        <defs>
-          <pattern id="coverage-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <line x1="0" y1="0" x2="0" y2="6" class="stroke-foreground/50" stroke-width="1.5" />
-          </pattern>
-        </defs>
-
-        <!-- All activity -->
-        <g class="layer" :style="{ opacity: layer('world') }">
-          <rect v-bind="WORLD" class="fill-muted/40 stroke-border" stroke-width="1.5" />
-          <text :x="WORLD.x + 16" :y="WORLD.y + 26" class="fill-muted-foreground text-[13px]">Activity in the organisation</text>
-        </g>
-
-        <!-- Events in the SIEM -->
-        <g class="layer" :style="{ opacity: layer('logs') }">
-          <ellipse v-bind="LOGS" class="fill-card stroke-foreground/40" stroke-width="1.5" />
-          <text :x="LOGS.cx" :y="LOGS.cy + LOGS.ry - 14" text-anchor="middle" class="fill-muted-foreground text-[13px]">Events in your SIEM</text>
-        </g>
-
-        <!-- Events rules match, and an exclusion inside one -->
-        <g class="layer" :style="{ opacity: layer('rules') }">
-          <circle v-for="(c, i) in RULES" :key="i" v-bind="c" class="fill-sky-500/10 stroke-sky-600/60 dark:stroke-sky-400/60" stroke-width="1.5" />
-          <circle v-bind="EXCLUSION" fill="url(#coverage-hatch)" class="stroke-foreground/50" stroke-width="1" stroke-dasharray="3 2" />
-          <text :x="RULES[0].cx" :y="RULES[0].cy - RULES[0].r - 8" text-anchor="middle" class="fill-muted-foreground text-[13px]">Sigma rules</text>
-          <text :x="EXCLUSION.cx + EXCLUSION.r + 6" :y="EXCLUSION.cy - EXCLUSION.r + 4" class="fill-muted-foreground text-[12px]">exclusion</text>
-        </g>
-
-        <!-- The attack path -->
-        <g class="layer" :style="{ opacity: pathShown ? 1 : 0 }">
-          <polyline :points="linePoints" fill="none" class="stroke-red-500/45" stroke-width="1.5" stroke-dasharray="4 4" />
-          <g v-for="s in PATH" :key="s.label" class="layer" :style="{ opacity: stepOpacity(s.zone) }">
-            <circle
-              :cx="s.x"
-              :cy="s.y"
-              :r="s.zone === 'caught' && focus === 'caught' ? 9 : 6"
-              class="transition-all duration-700"
-              :class="s.zone === 'caught' && focus === 'caught' ? 'fill-red-600 stroke-foreground' : 'fill-red-500 stroke-card'"
-              stroke-width="2"
-            />
-            <text
-              v-if="showLabels"
-              :x="s.x"
-              :y="s.y + 22"
-              text-anchor="middle"
-              class="fill-foreground text-[12px] font-medium"
-            >
-              {{ s.label }}
-            </text>
-            <text
-              v-if="focus === 'hide' || focus === 'caught'"
-              :x="s.x"
-              :y="s.y + 37"
-              text-anchor="middle"
-              class="fill-muted-foreground text-[11px]"
-            >
-              {{ ZONE_LABELS[s.zone] }}
-            </text>
-          </g>
-        </g>
-      </svg>
+      <button
+        type="button"
+        class="grid size-9 place-items-center rounded-full bg-muted text-foreground/80 hover:text-foreground"
+        :aria-label="playing ? 'Pause' : 'Play'"
+        data-test-id="coverage-play"
+        @click="toggle"
+      >
+        <Pause v-if="playing" class="size-4" fill="currentColor" />
+        <Play v-else class="size-4" fill="currentColor" />
+      </button>
     </div>
-
-    <template #caption>
-      <p aria-live="polite">
-        <span class="font-medium text-foreground">{{ story.title }}.</span>
-        {{ story.text }}
-      </p>
-    </template>
-  </Explorable>
+    <p class="sr-only" aria-live="polite">{{ STORY[index].title }}</p>
+  </section>
 </template>
 
 <style scoped>
-.layer {
-  transition: opacity 700ms ease;
+.coverage-track {
+  scrollbar-width: none;
+}
+.coverage-track::-webkit-scrollbar {
+  display: none;
 }
 </style>
