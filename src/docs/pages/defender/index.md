@@ -112,7 +112,7 @@ detection:
 ]
 ```
 
-"NT AUTHORITY" sits in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so Sigma tests alone cannot catch this, and for rules like it I write the hunt in Defender's terms by hand.
+"NT AUTHORITY" sits in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so Sigma tests alone cannot catch this, and rules like it need the hunt written in Defender's terms by hand.
 
 ```kusto [Hand-written: the same hunt in Defender's terms]
 DeviceProcessEvents
@@ -221,7 +221,7 @@ The second event matches in KQL, where Microsoft's `InitiatingProcessFileName ==
 
 ## Hunt to detection
 
-A hunt only runs when someone remembers to run it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs the same query on a schedule, and Defender requires it to return `Timestamp`, `DeviceId` and `ReportId` from the same event so the alert can point at the row. These are the three steps I follow for every converted rule.
+A hunt only runs when someone remembers to run it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs the same query on a schedule, and Defender requires it to return `Timestamp`, `DeviceId` and `ReportId` from the same event so the alert can point at the row. These are the three steps to follow for every converted rule.
 
 <Steps>
 

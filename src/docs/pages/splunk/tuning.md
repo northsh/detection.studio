@@ -7,7 +7,7 @@ badges: ["tstats", "RBA", "filters", "savedsearches"]
 
 Most Splunk teams reach the same point a few months after they start converting Sigma rules. The searches work, but they are slow, the alert queue is full of repeats, and the exclusions are scattered: some in the search, some in a lookup an analyst edited last year, and some in a throttle setting nobody remembers adding.
 
-This page picks up where the [Splunk guide](/docs/splunk) leaves off, once your rules are converted, scheduled and shipped. It works through the changes in the order I would make them. Data models and `tstats` make the searches fast enough to run often and hunt over long windows. Risk-based alerting changes what an alert is, so noisy behaviour rules can stay. Lookups and Sigma filters then hold the exclusions, each for a different kind of fact, and Splunk's own detection content shows what a finished rule looks like.
+This page picks up where the [Splunk guide](/docs/splunk) leaves off, once your rules are converted, scheduled and shipped. It works through the changes in the order they are best made. Data models and `tstats` make the searches fast enough to run often and hunt over long windows. Risk-based alerting changes what an alert is, so noisy behaviour rules can stay. Lookups and Sigma filters then hold the exclusions, each for a different kind of fact, and Splunk's own detection content shows what a finished rule looks like.
 
 ## Data models and tstats
 
@@ -33,7 +33,7 @@ The [Splunk backend](https://github.com/SigmaHQ/pySigma-backend-splunk) handles 
 | convert timeformat="%Y-%m-%dT%H:%M:%S" ctime(lastTime)
 ```
 
-The `by` clause lists every field the pipeline knows for process creation, so each distinct command line becomes one row. `summariesonly=false` tells `tstats` to read raw events for any time range that acceleration has not summarised yet, which is slower but complete. I would only pass `-O summariesonly=true` when speed matters more and the scheduled window ends a few minutes in the past, so the summaries have caught up.
+The `by` clause lists every field the pipeline knows for process creation, so each distinct command line becomes one row. `summariesonly=false` tells `tstats` to read raw events for any time range that acceleration has not summarised yet, which is slower but complete. Pass `-O summariesonly=true` only when speed matters more and the scheduled window ends a few minutes in the past, so the summaries have caught up.
 
 > [!FIELD] Splunk Threat Research, 2024
 > Splunk's own content routes this choice through a [`summariesonly_config` macro](https://github.com/splunk/security_content/blob/develop/macros/summariesonly_config.yml), added in June 2024, whose shipped value is `false`. The vendor that wrote `tstats` chose completeness by default. A detection that misses the newest ten minutes of data is the kind of gap nobody notices until an incident review.
@@ -91,7 +91,7 @@ Where Splunk shines in a hunt is stacking. A converted Sigma rule tells you whic
 | sort hosts
 ```
 
-Pairs seen on one or two hosts are where I start reading. A pair that runs on 4,000 hosts every day is either a management tool or an outbreak, and you will know which within a minute. When a hunt finds something real, write the narrow version back into Sigma as a rule, so the finding becomes a detection on every backend you run.
+Pairs seen on one or two hosts are the place to start reading. A pair that runs on 4,000 hosts every day is either a management tool or an outbreak, and you will know which within a minute. When a hunt finds something real, write the narrow version back into Sigma as a rule, so the finding becomes a detection on every backend you run.
 
 ## Risk-based alerting
 
@@ -121,13 +121,13 @@ action.risk.param._risk = [{"risk_object_field": "dest", "risk_object_type": "sy
 > [!FIELD] Splunk Threat Research, 2023
 > ESCU's risk incident rule [Windows Common Abused Cmd Shell Risk Behavior](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_common_abused_cmd_shell_risk_behavior.yml) fires when four or more distinct rules hit one host. Its notes say a count of four or five was "decent in a lab" and may need raising in production. Even the authors treat the threshold as a starting point, so measure yours against a month of your own risk index.
 
-One noisy rule can still push an object over the threshold on its own by firing a hundred times. The [RBA community repository](https://github.com/splunk/rba) collects searches that cap how much score one source can contribute, and I would use one of them, or count distinct rules rather than summing scores, before trusting the incident rule.
+One noisy rule can still push an object over the threshold on its own by firing a hundred times. The [RBA community repository](https://github.com/splunk/rba) collects searches that cap how much score one source can contribute, and it is worth adopting one of them, or counting distinct rules rather than summing scores, before trusting the incident rule.
 
 The same reasoning decides where [throttling](/docs/splunk#throttle-per-host) goes. Throttle the risk incident rule per entity, and leave the risk rules unthrottled, because repetition is exactly what the incident rule is there to judge and a throttled risk rule hides it.
 
 ## Lookups or Sigma filters
 
-Every exclusion needs a home, and Splunk offers two. A lookup is a CSV or KV store table that a search consults at run time, while a [Sigma filter](/docs/pipelines/filters) is a YAML file that the converter merges into the query. Teams argue about which to use, and in my experience both sides are right, because they suit different kinds of facts.
+Every exclusion needs a home, and Splunk offers two. A lookup is a CSV or KV store table that a search consults at run time, while a [Sigma filter](/docs/pipelines/filters) is a YAML file that the converter merges into the query. Teams argue about which to use, and both sides are right, because they suit different kinds of facts.
 
 Lookups suit facts about your environment that change often and that someone else owns, such as the list of vulnerability scanners, the jump hosts or the VIP users. The asset team updates them without touching detection code, and every rule that consults the lookup picks up the change at once. ESCU builds this in, since every detection ends in a filter macro whose shipped definition is `search *`, and that macro is where your lookup goes.
 
@@ -224,7 +224,7 @@ All four events now behave as expected. The leading space in `' https://pkg.cont
 
 ## Learning from ESCU
 
-Splunk's [security_content](https://github.com/splunk/security_content) repository, shipped as ESCU (Enterprise Security Content Update), is the best reference I know for what a finished Splunk detection looks like. It uses its own YAML with SPL rather than Sigma, but the two worlds overlap, and the ESCU rule [Windows File Download Via CertUtil](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_file_download_via_certutil.yml) even lists SigmaHQ maintainer Nasreddine Bencherchali among its authors. Most ESCU detections share one shape.
+Splunk's [security_content](https://github.com/splunk/security_content) repository, shipped as ESCU (Enterprise Security Content Update), is the best available reference for what a finished Splunk detection looks like. It uses its own YAML with SPL rather than Sigma, but the two worlds overlap, and the ESCU rule [Windows File Download Via CertUtil](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_file_download_via_certutil.yml) even lists SigmaHQ maintainer Nasreddine Bencherchali among its authors. Most ESCU detections share one shape.
 
 ```spl [ESCU pattern]
 | tstats `security_content_summariesonly` count min(_time) as firstTime

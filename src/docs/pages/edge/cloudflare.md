@@ -123,7 +123,7 @@ One rule is easy to paste into the dashboard, but thirty rules with different ac
 
 ### Actions per rule
 
-Each rule names its action in a `cloudflare_action` key. A rule without one takes the backend's `rule_action` option, which defaults to `log`, and I like that default because it means a new rule soaks in log mode until someone promotes it. Promotion is then a one-line change in a pull request, with the Terraform plan beside it showing the same change on the zone.
+Each rule names its action in a `cloudflare_action` key. A rule without one takes the backend's `rule_action` option, which defaults to `log`, and that default is a good one because it means a new rule soaks in log mode until someone promotes it. Promotion is then a one-line change in a pull request, with the Terraform plan beside it showing the same change on the zone.
 
 ```yaml [rules/artex-fingerprints.yml]
 title: ARTEX agent fingerprints
@@ -154,7 +154,7 @@ The backend accepts `block`, `challenge`, `js_challenge`, `managed_challenge` an
 
 ### Your own traffic
 
-Your own uptime monitor will trip some of these rules sooner or later. Cloudflare's usual answer is a `skip` rule, but `skip` needs parameters the backend does not write, so I handle it before conversion with a [filter](/docs/pipelines/filters). The filter adds the exclusion to every rule, and the uptime checks never match any of them.
+Your own uptime monitor will trip some of these rules sooner or later. Cloudflare's usual answer is a `skip` rule, but `skip` needs parameters the backend does not write, so it is handled before conversion with a [filter](/docs/pipelines/filters). The filter adds the exclusion to every rule, and the uptime checks never match any of them.
 
 ```yaml [filters/uptime-monitor.yml]
 title: Contoso uptime monitor
@@ -263,7 +263,7 @@ The plan does more than diff the files, because it also checks the rules with Cl
 
 ### Without Terraform
 
-If you would rather not run Terraform, the `rule` format writes the same rules, with their actions and `ref`s, as a stream of JSON objects. A `PUT` to the phase entry point [replaces the whole rule list](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/) with no state to keep. The cost is that nothing shows the change before it goes live, so I would only do this for a zone with a few rules and one owner.
+If you would rather not run Terraform, the `rule` format writes the same rules, with their actions and `ref`s, as a stream of JSON objects. A `PUT` to the phase entry point [replaces the whole rule list](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/) with no state to keep. The cost is that nothing shows the change before it goes live, so it only suits a zone with a few rules and one owner.
 
 ```bash
 sigma convert -t cloudflare -f rule --filter filters/uptime-monitor.yml rules/*.yml \

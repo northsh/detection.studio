@@ -41,13 +41,13 @@ level: medium
 
 With the pipeline, the query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which is what keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename` with a lowercase n, a difference you would otherwise find after a week of missed alerts.
 
-Without the pipeline, the query searches fields called `Image` and `CommandLine`, which no Falcon event has. LogScale does not complain about a filter on a field that does not exist, so the rule deploys, runs every hour and never fires. I treat a missing `#event_simpleName` as a conversion failure for that reason.
+Without the pipeline, the query searches fields called `Image` and `CommandLine`, which no Falcon event has. LogScale does not complain about a filter on a field that does not exist, so the rule deploys, runs every hour and never fires. A missing `#event_simpleName` should count as a conversion failure for that reason.
 
 ## Reading OR before AND
 
 Look at the end of the Falcon query, where the `windash` values follow the image group without brackets. In most languages that would match any process with ` /all` in its command line, but CQL gives `or` a higher precedence than `and`, so `a b or c` means `a and (b or c)`. The backend knows this and writes the query correctly.
 
-The precedence bites when you hand-edit a converted query in the console. Appending `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query widens the last group only, which is rarely what you meant. I add brackets around anything I change by hand, even where CQL does not need them, so that the next reader does not need to know the precedence rule either.
+The precedence bites when you hand-edit a converted query in the console. Appending `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query widens the last group only, which is rarely what you meant. Add brackets around anything changed by hand, even where CQL does not need them, so that the next reader does not need to know the precedence rule either.
 
 ## Paths that Falcon does not record
 
@@ -97,11 +97,11 @@ level: high
 ]
 ```
 
-You lose one thing with that fix. A `winword.exe` copied to `C:\Users\Public` now matches as well, which for this rule is a feature, but for a rule whose filter excludes a vendor's install folder it opens a hole. When a filter needs a path, I move it into a [filter file](/docs/pipelines/filters) on `ImageFileName`, which does hold the full device path.
+You lose one thing with that fix. A `winword.exe` copied to `C:\Users\Public` now matches as well, which for this rule is a feature, but for a rule whose filter excludes a vendor's install folder it opens a hole. When a filter needs a path, move it into a [filter file](/docs/pipelines/filters) on `ImageFileName`, which does hold the full device path.
 
 ## Twenty SigmaHQ rules
 
-I converted twenty SigmaHQ rules from the Windows, Linux and AWS folders with backend 4.0.0 and the Falcon pipeline. Thirteen produced a query that runs against Falcon telemetry. The other seven split into two groups, and the second group is the one to worry about.
+Twenty SigmaHQ rules from the Windows, Linux and AWS folders were converted with backend 4.0.0 and the Falcon pipeline. Thirteen produced a query that runs against Falcon telemetry. The other seven split into two groups, and the second group is the one to worry about.
 
 | Result | Rules | Cause |
 |---|---|---|
@@ -110,7 +110,7 @@ I converted twenty SigmaHQ rules from the Windows, Linux and AWS folders with ba
 | Conversion error | `aws_iam_backdoor_users_keys` | `fieldref` with `contains`, which the backend does not support |
 | Converts, never matches | `create_remote_thread_win_susp_relevant_source_image`, `proc_access_win_lsass_memdump`, `win_security_susp_rc4_kerberos` | The pipeline has no mapping for the category, so `SourceImage`, `TargetImage` and `EventID` pass through untouched |
 
-The errors are easy to live with because CI catches them. The three silent rules are worse, because a `sigma convert` in CI succeeds and the queries look plausible. Those rules need rewriting by hand against Falcon's own event types, because no mapping turns Sysmon event 10 into something Falcon records. I fail the build on any Falcon query without `#event_simpleName`, using a single `grep -L` over the output folder in [CI](/docs/ci).
+The errors are easy to live with because CI catches them. The three silent rules are worse, because a `sigma convert` in CI succeeds and the queries look plausible. Those rules need rewriting by hand against Falcon's own event types, because no mapping turns Sysmon event 10 into something Falcon records. Fail the build on any Falcon query without `#event_simpleName`, using a single `grep -L` over the output folder in [CI](/docs/ci).
 
 ## Deploying as correlation rules
 
@@ -167,7 +167,7 @@ postprocessing:
 
 The heredoc matters because CQL regexes are full of backslashes, and a heredoc passes them through without the double escaping a quoted HCL string would need. The provider's [resource documentation](https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/correlation_rule.md) sets the other constraints. `start_on` must be at least 15 minutes in the future when the rule is created, the interval cannot be shorter than five minutes, the lookback can reach 168 hours, and every rule needs at least one notification marked `is_guardrail`.
 
-That guardrail is worth planning for. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so I send guardrail notifications to the detection engineering channel rather than to the security operations centre (SOC).
+That guardrail is worth planning for. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so guardrail notifications should go to the detection engineering channel rather than to the security operations centre (SOC).
 
 The lookback should run 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/late-events) explains the overlap, and the provider's `use_ingest_time` flag is the other way to handle it, at the cost of alert timestamps that no longer match the host.
 

@@ -10,7 +10,7 @@ badges: ["Athena", "Databricks", "ClickHouse"]
 
 Most teams end up with two places to search. The SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of everything, often including high-volume sources the SIEM never saw, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports. It stores them as Parquet in S3 or as Delta tables, and bills by the byte scanned.
 
-I keep alerting in the SIEM, because it has the scheduler, the case queue and the suppression logic, and I bring Sigma to the lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you never covered, the lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and their output differs in ways that matter more than the syntax suggests.
+Keep alerting in the SIEM, because it has the scheduler, the case queue and the suppression logic, and bring Sigma to the lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you never covered, the lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and their output differs in ways that matter more than the syntax suggests.
 
 ## One rule in three dialects
 
@@ -120,7 +120,7 @@ level: low
 ]
 ```
 
-I would not rewrite every rule for ClickHouse. Most plain equalities in SigmaHQ compare values that a program writes in one fixed form, such as event IDs, `OriginalFileName` and CloudTrail `eventName`. Rewrite the ones on names that people or attackers type, which means user names, host names and domains.
+Rewriting every rule for ClickHouse is a poor use of time. Most plain equalities in SigmaHQ compare values that a program writes in one fixed form, such as event IDs, `OriginalFileName` and CloudTrail `eventName`. Rewrite the ones on names that people or attackers type, which means user names, host names and domains.
 
 ## Security Lake tables
 
@@ -162,17 +162,17 @@ transformations:
 ]
 ```
 
-The test events keep CloudTrail's own names, because target pipelines do not apply to them. I map only the fields my rules use and extend the list when a new rule fails, which the [strict mapping](/docs/pipelines#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
+The test events keep CloudTrail's own names, because target pipelines do not apply to them. Map only the fields the rules use and extend the list when a new rule fails, which the [strict mapping](/docs/pipelines#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
 
 ## Twenty SigmaHQ rules
 
-I converted twenty SigmaHQ rules from the Windows, Linux and AWS folders with each backend. ClickHouse 1.1.1 and Databricks 0.2.1 converted all twenty, and Athena 0.2.0 converted nineteen, refusing `aws_iam_backdoor_users_keys` because it does not support `fieldref` with `contains`. All three keep the Sysmon field names, though, so the conversion rate says only that the SQL is valid.
+Twenty SigmaHQ rules from the Windows, Linux and AWS folders were converted with each backend. ClickHouse 1.1.1 and Databricks 0.2.1 converted all twenty, and Athena 0.2.0 converted nineteen, refusing `aws_iam_backdoor_users_keys` because it does not support `fieldref` with `contains`. All three keep the Sysmon field names, though, so the conversion rate says only that the SQL is valid.
 
-The work is in the columns. Each backend assumes one wide table with a column per Sigma field, and real lakes hold FDR exports with `event_simpleName`, OCSF with nested structs, or Sysmon XML flattened by whoever wrote the ingest job. The ClickHouse backend's `clickhouse_clicksiem` pipeline maps six Windows fields to one specific product's schema, so outside that product I write a field mapping per table, one page pipeline each, and keep them in Git next to the table definitions.
+The work is in the columns. Each backend assumes one wide table with a column per Sigma field, and real lakes hold FDR exports with `event_simpleName`, OCSF with nested structs, or Sysmon XML flattened by whoever wrote the ingest job. The ClickHouse backend's `clickhouse_clicksiem` pipeline maps six Windows fields to one specific product's schema, so outside that product, write a field mapping per table, one page pipeline each, and keep them in Git next to the table definitions.
 
 ## Retro-hunting with the converted predicate
 
-The pattern I use most is a converted predicate inside a hand-written query that adds the date range and the grouping. The query below is hand-written around the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6, and it answers the question a hunt starts with, which hosts did this and when did they start.
+The most useful pattern is a converted predicate inside a hand-written query that adds the date range and the grouping. The query below is hand-written around the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6, and it answers the question a hunt starts with, which hosts did this and when did they start.
 
 ```sql [retro-hunt.sql]
 SELECT host, min(event_time) AS first_seen, max(event_time) AS last_seen, count(*) AS hits
@@ -191,7 +191,7 @@ A short list with one early `first_seen` is an intrusion timeline. A long list w
 
 None of the three engines raises alerts the way a SIEM does, so a lake detection needs a scheduler around it. The Databricks backend has a `lakewatch` output format and ClickHouse has `clickdetect`, which writes each rule as YAML with its query, level, group and an `active` flag.
 
-For Athena I would use EventBridge Scheduler to run the query on a timer and send non-empty results to the SIEM as a single event, so the case queue stays in one place. Whatever runs the query, give it a look-back longer than its interval, because objects reach S3 in batches and a query that only reads the last hour misses files that arrive late.
+For Athena, use EventBridge Scheduler to run the query on a timer and send non-empty results to the SIEM as a single event, so the case queue stays in one place. Whatever runs the query, give it a look-back longer than its interval, because objects reach S3 in batches and a query that only reads the last hour misses files that arrive late.
 
 ## References
 

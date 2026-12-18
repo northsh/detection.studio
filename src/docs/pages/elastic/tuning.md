@@ -13,7 +13,7 @@ This page picks up after the [Elastic guide](/docs/elastic), once you have chose
 
 Hunting in Elastic usually happens in one of two places. Discover in ES|QL mode is the fastest way to explore a question across large volumes, because ES|QL can count, group and filter in one query, and Timeline takes over once you have a lead, since its [Correlation tab](https://github.com/elastic/docs-content/blob/main/solutions/security/investigate/timeline.md) runs EQL sequences and its ES|QL tab sits next to the alerts and notes of an investigation.
 
-The hunting technique I get the most out of in ES|QL is stacking, also called long-tail analysis, where you group a behaviour by the field that should be boring and read the values that appear least often. The hand-written query below looks for unusual parents of `certutil.exe` over two weeks. Parents that run it on one or two hosts deserve a look, and the common ones become candidates for exclusions.
+The most productive hunting technique in ES|QL is stacking, also called long-tail analysis, where you group a behaviour by the field that should be boring and read the values that appear least often. The hand-written query below looks for unusual parents of `certutil.exe` over two weeks. Parents that run it on one or two hosts deserve a look, and the common ones become candidates for exclusions.
 
 ```text [ES|QL: rare certutil parents (hand-written)]
 from logs-endpoint.events.process-*, logs-windows.sysmon_operational-*
@@ -93,7 +93,7 @@ The aggregating case in the table needs care. Elastic's [ES|QL rule guide](https
 
 Each rule has a **Max alerts per run** setting, called `max_signals` in the API, which defaults to 100. The Kibana setting `xpack.alerting.rules.run.alerts.max` caps it for every rule, and the lower of the two wins. For ES|QL rules, the query's `LIMIT` also applies, and the rule uses the lowest of the three.
 
-The cap bites hardest during the incidents you most need to see. A rule that fires on thousands of hosts during a worm outbreak stops at 100 alerts in that run, and the rest of the matches never become alerts. I would raise the limit for the few high-fidelity rules that should fire on many hosts at once, such as ransomware precursors, and treat any urge to raise it everywhere as a sign that a noisy rule needs suppression or a better filter.
+The cap bites hardest during the incidents you most need to see. A rule that fires on thousands of hosts during a worm outbreak stops at 100 alerts in that run, and the rest of the matches never become alerts. Raise the limit for the few high-fidelity rules that should fire on many hosts at once, such as ransomware precursors, and treat any urge to raise it everywhere as a sign that a noisy rule needs suppression or a better filter.
 
 ## Exceptions or Sigma filters
 
@@ -109,7 +109,7 @@ Elastic and Sigma each have their own way to exclude known-good activity, and mo
 
 Exceptions have some behaviour that surprises people who come from Sigma. In EQL rules, an exception is checked against every event in a sequence, so excluding one step silently disables the whole sequence for that value. In ES|QL rules, exceptions cannot refer to fields created with `EVAL`. Elastic's documentation also notes that exceptions are case-sensitive and suggests the `.caseless` fields as a workaround.
 
-I let analysts add exceptions when they triage, because that is fast and keeps the queue usable, and then review the exceptions weekly and move the ones that should stay into Sigma filters, where they are reviewed, tested and versioned. Exceptions make a good inbox and a poor long-term home.
+Let analysts add exceptions when they triage, because that is fast and keeps the queue usable, and then review the exceptions weekly and move the ones that should stay into Sigma filters, where they are reviewed, tested and versioned. Exceptions make a good inbox and a poor long-term home.
 
 ### A filter that is too broad
 

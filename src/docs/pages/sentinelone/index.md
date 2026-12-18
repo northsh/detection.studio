@@ -61,11 +61,11 @@ level: high
 ]
 ```
 
-I could not run this against a live console, so check one thing before you trust it. PowerQuery's regex engine has to accept the inline `(?i)` flag, and if your tenant rejects it, a character class such as `[Rr][Uu][Nn]` is the clumsy fallback. The same problem hits every `startswith` in a filter, such as `C:\Program Files\` turning into a `contains`, which matters less because a filter that is too broad only hides alerts you might have wanted.
+This was not run against a live console, so check one thing before you trust it. PowerQuery's regex engine has to accept the inline `(?i)` flag, and if your tenant rejects it, a character class such as `[Rr][Uu][Nn]` is the clumsy fallback. The same problem hits every `startswith` in a filter, such as `C:\Program Files\` turning into a `contains`, which matters less because a filter that is too broad only hides alerts you might have wanted.
 
 ## Twenty SigmaHQ rules
 
-I converted the same twenty SigmaHQ rules with both backends, version 0.1.3 for Deep Visibility and 0.1.6 for PowerQuery. Each backend converted ten and refused ten, and they refused the same ten, because both reject any field outside their shared list.
+The same twenty SigmaHQ rules were converted with both backends, version 0.1.3 for Deep Visibility and 0.1.6 for PowerQuery. Each backend converted ten and refused ten, and they refused the same ten, because both reject any field outside their shared list.
 
 | Field the backend refused | Rules |
 |---|---|
@@ -76,7 +76,7 @@ I converted the same twenty SigmaHQ rules with both backends, version 0.1.3 for 
 | `EventID` | `win_security_susp_rc4_kerberos` |
 | `eventSource` | `aws_iam_backdoor_users_keys` |
 
-The `OriginalFileName` row costs the most. SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`, so the [renamed binary](/docs/deeper/renamed) branch blocks the whole rule. My fix is to delete the `OriginalFileName` item and keep the image check. I keep that edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so a [pack upgrade](/docs/packs/managing) shows the diff instead of undoing the edit.
+The `OriginalFileName` row costs the most. SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`, so the [renamed binary](/docs/deeper/renamed) branch blocks the whole rule. The fix is to delete the `OriginalFileName` item and keep the image check. Keep that edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so a [pack upgrade](/docs/packs/managing) shows the diff instead of undoing the edit.
 
 The refusals are honest failures that CI catches. The anchors from the previous section are not. Of the ten rules that converted for PowerQuery, three depend on an anchor for their meaning. The first is `rundll32_no_params`, the rule from the previous section. Another is the netcat reverse shell rule, whose `endswith '/nc'` becomes `contains "/nc"` and so matches `/usr/bin/ncdu`, a disk usage tool. The third is the Word side-loading rule, whose `startswith` filter on the Office folder now excludes any path that contains it.
 
@@ -84,13 +84,13 @@ When you convert a batch, the error message for each refused rule lists the inva
 
 ## Deep Visibility or PowerQuery
 
-SentinelOne has been moving its query experience onto the Singularity Data Lake, which speaks PowerQuery. I would convert for PowerQuery and accept the anchor problem, because it is visible in the query text and a `grep` over the converted output for `contains` in a rule that uses `endswith` finds every case.
+SentinelOne has been moving its query experience onto the Singularity Data Lake, which speaks PowerQuery. Convert for PowerQuery and accept the anchor problem, because it is visible in the query text and a `grep` over the converted output for `contains` in a rule that uses `endswith` finds every case.
 
-The Deep Visibility backend keeps the anchors, but it writes Windows paths with single backslashes, such as `"\bash.exe"`, where PowerQuery writes `"\\bash.exe"`. Test one rule with a backslash in your own console before you convert a whole pack for S1QL, because I could not confirm which escaping your tenant expects.
+The Deep Visibility backend keeps the anchors, but it writes Windows paths with single backslashes, such as `"\bash.exe"`, where PowerQuery writes `"\\bash.exe"`. Test one rule with a backslash in your own console before you convert a whole pack for S1QL, because the escaping your tenant expects could not be confirmed.
 
 ## Getting rules into the console
 
-Neither backend writes a deployable rule. Their `json` output format gives a list of objects with `query`, `title`, `id` and `description` for each rule, which is enough input for a short script against the SentinelOne management API that creates custom detection rules. I could not reach SentinelOne's API documentation from here, so I won't show a request body I haven't seen work.
+Neither backend writes a deployable rule. Their `json` output format gives a list of objects with `query`, `title`, `id` and `description` for each rule, which is enough input for a short script against the SentinelOne management API that creates custom detection rules. SentinelOne's API documentation was not reachable from here, so this page does not show an untested request body.
 
 ```bash
 uvx --from sigma-cli --with pysigma-backend-sentinelone-pq==0.1.6 \

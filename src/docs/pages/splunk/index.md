@@ -15,7 +15,7 @@ Splunk will run almost any search you hand it. A converted rule with no index, a
 
 ## Windows data in Splunk
 
-Before converting anything, find out what your forwarders send. The [Splunk Add-on for Microsoft Windows](https://splunkbase.splunk.com/app/742) extracts the event number as `EventCode`, while every Sigma rule says `EventID`, so a converted rule finds nothing on add-on data until a pipeline or a field alias bridges the two. The `source` also changes with each input's `renderXml` setting, and most estates I have seen contain both styles because different teams built the forwarders.
+Before converting anything, find out what your forwarders send. The [Splunk Add-on for Microsoft Windows](https://splunkbase.splunk.com/app/742) extracts the event number as `EventCode`, while every Sigma rule says `EventID`, so a converted rule finds nothing on add-on data until a pipeline or a field alias bridges the two. The `source` also changes with each input's `renderXml` setting, and most estates contain both styles because different teams built the forwarders.
 
 | Input | `source` | Notes |
 |---|---|---|
@@ -37,7 +37,7 @@ detection:
   condition: selection
 ```
 
-Two search-time habits explain most empty results after that. Field names are case-sensitive and values are not, so `CommandLine="*urlcache*"` matches `URLCACHE` while `commandline=...` matches nothing, and the case of the field name is the first thing I check when a rule goes silent. Leading wildcards such as `Image="*\\certutil.exe"`, which is exactly what Sigma's `endswith` produces, cannot use the index lexicon, so Splunk reads every event in the window. [Hunting and tuning](/docs/splunk/tuning) shows how `tstats` on an accelerated data model avoids that scan.
+Two search-time habits explain most empty results after that. Field names are case-sensitive and values are not, so `CommandLine="*urlcache*"` matches `URLCACHE` while `commandline=...` matches nothing, and the case of the field name is the first thing to check when a rule goes silent. Leading wildcards such as `Image="*\\certutil.exe"`, which is exactly what Sigma's `endswith` produces, cannot use the index lexicon, so Splunk reads every event in the window. [Hunting and tuning](/docs/splunk/tuning) shows how `tstats` on an accelerated data model avoids that scan.
 
 > [!WARNING] NLA turns RDP failures into type 3
 > With Network Level Authentication, credentials are checked before the RDP session exists. Sophos X-Ops [notes](https://www.sophos.com/en-us/blog/remote-desktop-protocol-queries-for-investigation) that a failed RDP logon then appears as 4625 with `LogonType: 3` rather than 10, so a rule that counts only type 10 failures misses RDP brute force on most modern servers. [Password spraying](/docs/deeper/spraying) covers the counting.
@@ -67,7 +67,7 @@ detection:
 | `windows-audit` | `EventID=4688`, `Image` becomes `NewProcessName` | Security 4688 only. No `OriginalFileName` exists there, so that branch never matches. |
 | `splunk_cim` | `Processes.*` data model fields | You search accelerated [CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) (Common Information Model) data with `tstats`. |
 
-My default is `sysmon` for raw searches and `splunk_cim` for anything that runs often, because the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/pipelines) explains how to stack your own pipeline on top of these.
+The better default is `sysmon` for raw searches and `splunk_cim` for anything that runs often, because the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/pipelines) explains how to stack your own pipeline on top of these.
 
 ## One macro per log source
 
@@ -167,7 +167,7 @@ Measure lag per source before you choose `earliest`, because the right value dep
 | sort - p95
 ```
 
-The `span` goes on `_time` because `tstats` cannot bin `_indextime`. If `p95` for a source is longer than your schedule interval, searches by `_time` are already missing its events. I save this as a daily report, since a `worst` value that jumps from minutes to hours is usually the first sign that a forwarder stopped and then caught up.
+The `span` goes on `_time` because `tstats` cannot bin `_indextime`. If `p95` for a source is longer than your schedule interval, searches by `_time` are already missing its events. This works best as a daily report, since a `worst` value that jumps from minutes to hours is usually the first sign that a forwarder stopped and then caught up.
 
 ## Ship as savedsearches.conf
 

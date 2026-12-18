@@ -14,7 +14,7 @@ It is the wrong tool for anything that has to run continuously. There is no sche
 
 ## The table comes first
 
-Every query the backend writes starts with `SELECT * FROM logs`. That table name is the backend's default, and it assumes Zircolite's layout of one wide table with a column for every field of every event. You can change it per conversion with `-O table=process_creation`, or per rule with a pipeline that sets the `table` state from the rule's log source, which is what I'd do. The pipeline below sends `process_creation` rules to a `process_creation` table and Security log rules to a `security` table.
+Every query the backend writes starts with `SELECT * FROM logs`. That table name is the backend's default, and it assumes Zircolite's layout of one wide table with a column for every field of every event. You can change it per conversion with `-O table=process_creation`, or per rule with a pipeline that sets the `table` state from the rule's log source, which is the better option. The pipeline below sends `process_creation` rules to a `process_creation` table and Security log rules to a `security` table.
 
 ```sigma live targets="sqlite" [Whoami with /all]
 title: Enumerate All Information With Whoami.EXE
@@ -95,7 +95,7 @@ For real cases, [evtx_dump](https://github.com/omerbenamram/evtx) turns EVTX (Wi
 
 ## Sweeping SigmaHQ first
 
-The first hunt I run on any case database is all of SigmaHQ's rules for the log sources I have, because it costs a second and tells me where to look. The `zircolite` output format writes every converted rule into one JSON file with its title and level, and [`sweep.py`](https://github.com/northsh/detection.studio/blob/main/examples/sqlite-hunt/sweep.py) runs each query and prints the rules that matched. It also registers a `regexp` function, because SQLite parses `REGEXP` but ships no implementation, and Python's `sqlite3` module doesn't add one.
+The first hunt to run on any case database is all of SigmaHQ's rules for the log sources it holds, because it costs a second and shows where to look. The `zircolite` output format writes every converted rule into one JSON file with its title and level, and [`sweep.py`](https://github.com/northsh/detection.studio/blob/main/examples/sqlite-hunt/sweep.py) runs each query and prints the rules that matched. It also registers a `regexp` function, because SQLite parses `REGEXP` but ships no implementation, and Python's `sqlite3` module doesn't add one.
 
 ```bash
 git clone --depth 1 https://github.com/SigmaHQ/sigma
@@ -127,7 +127,7 @@ low             57  Non Interactive PowerShell Process Spawned
   failed: Uncommon Child Process Of Conhost.EXE: no such column: Provider_Name
 ```
 
-Read the counts before the titles. Eighteen rules matched, and two of them account for 113 of the hits, which is the signature of a management agent and almost never of an attacker. Every other rule matched once or twice, and they cluster around certutil, an encoded PowerShell command and something that calls itself `svchost.exe` but lives outside `System32`. That cluster is where I would start reading. The one failure is a rule that needs a field from a different event type, which is the missing-column rule from earlier doing its job.
+Read the counts before the titles. Eighteen rules matched, and two of them account for 113 of the hits, which is the signature of a management agent and almost never of an attacker. Every other rule matched once or twice, and they cluster around certutil, an encoded PowerShell command and something that calls itself `svchost.exe` but lives outside `System32`. That cluster is the place to start reading. The one failure is a rule that needs a field from a different event type, which is the missing-column rule from earlier doing its job.
 
 ### Removing the agent noise
 
@@ -211,7 +211,7 @@ timestamp                 Computer              User                 CommandLine
 2026-11-06T01:57:09.114Z  JUMP01.contoso.local  CONTOSO\m.okafor     whoami /all
 ```
 
-Both rows come from the jump host. One is an administrator during working hours, the other is `m.okafor` at two in the morning, and that is the account to follow. I wouldn't filter the administrator out, because one match a week is cheap to triage and a filter on the jump host would also hide the next intruder there. Pass `-o` to sigma-cli instead of redirecting standard output, so nothing but SQL reaches the file.
+Both rows come from the jump host. One is an administrator during working hours, the other is `m.okafor` at two in the morning, and that is the account to follow. Filtering the administrator out would be a mistake, because one match a week is cheap to triage and a filter on the jump host would also hide the next intruder there. Pass `-o` to sigma-cli instead of redirecting standard output, so nothing but SQL reaches the file.
 
 ## Stacking parent and child
 
@@ -249,7 +249,7 @@ Twelve rows out of 21 pairs, and the story is already there. A shell started `sv
 
 ## Finding first-seen activity
 
-Stacking ranks by rarity over the whole export. A first-seen query asks a sharper question, namely which things appeared for the first time after a cut-off, and it works best when you have a quiet baseline before the suspected start of the intrusion. Here I take everything before 6 November as the baseline, which is the same idea as the [baselines](/docs/method/baselines) page, run over a laptop-sized dataset.
+Stacking ranks by rarity over the whole export. A first-seen query asks a sharper question, namely which things appeared for the first time after a cut-off, and it works best when you have a quiet baseline before the suspected start of the intrusion. Here everything before 6 November is the baseline, which is the same idea as the [baselines](/docs/method/baselines) page, run over a laptop-sized dataset.
 
 ```bash
 sqlite3 -header -column hunt.db "SELECT Image, min(timestamp) AS first_seen, count(*) AS events, count(DISTINCT Computer) AS hosts FROM process_creation GROUP BY Image HAVING first_seen >= '2026-11-06' ORDER BY first_seen"
@@ -390,7 +390,7 @@ Twenty-three failures against 23 different names, 12 of which don't exist (`0xc0
 
 ### Spray as a correlation rule
 
-SQLite is the cheapest place I know to test a Sigma correlation rule, because backend 2.3.0 converts every correlation type into one SQL statement with window functions, and the Studio's evaluator does not check correlation thresholds. The rule below counts distinct user names per source address over ten minutes.
+SQLite is the cheapest place to test a Sigma correlation rule, because backend 2.3.0 converts every correlation type into one SQL statement with window functions, and the Studio's evaluator does not check correlation thresholds. The rule below counts distinct user names per source address over ten minutes.
 
 ```sigma live targets="sqlite" [spray-correlation.yml]
 title: Failed logon
@@ -442,11 +442,11 @@ group_keys                    windows  first_alert          max_users
 {"IpAddress":"203.0.113.45"}  14       2026-11-06 01:53:22  23
 ```
 
-The rule would have fired 94 seconds before the successful logon, which is the number I would take to the team that owns the jump host.
+The rule would have fired 94 seconds before the successful logon, which is the number to take to the team that owns the jump host.
 
 ## Other offline tools
 
-SQLite is the right choice when you want to ask your own questions of the data. When you only want SigmaHQ's verdict over a folder of EVTX files, the tools below skip the loading step, and I would run one of them in parallel on the first day.
+SQLite is the right choice when you want to ask your own questions of the data. When you only want SigmaHQ's verdict over a folder of EVTX files, the tools below skip the loading step, and one of them is worth running in parallel on the first day.
 
 | Tool | Use it for |
 |---|---|

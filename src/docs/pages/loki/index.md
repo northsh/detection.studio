@@ -8,7 +8,7 @@ badges: ["linux / process_creation", "sshd"]
 > [!TIP] Do this
 > Decide the stream labels before you convert a single rule. Map each Sigma log source to one stream selector in a pipeline, turn on `add_line_filters`, and deploy single-event rules with `-f ruler`. Write correlation alerts by hand until the backend's ruler output handles them.
 
-I'd pick Loki for detection when the logs already live there, which usually means Linux hosts, Kubernetes and application logs that a platform team ships with Grafana Alloy. It is cheap to store, LogQL reads well, and the ruler sends alerts to the same Alertmanager the on-call engineers already watch. I wouldn't put Windows event logs into Loki to run SigmaHQ's Windows rules, because those rules match on dozens of fields per event and Loki has no field index to make that fast.
+Loki is the right choice for detection when the logs already live there, which usually means Linux hosts, Kubernetes and application logs that a platform team ships with Grafana Alloy. It is cheap to store, LogQL reads well, and the ruler sends alerts to the same Alertmanager the on-call engineers already watch. Putting Windows event logs into Loki to run SigmaHQ's Windows rules is a mistake, because those rules match on dozens of fields per event and Loki has no field index to make that fast.
 
 The reason is how Loki stores data. [Splunk](/docs/splunk) and Elasticsearch index every term in an event, so a rare string leads straight to the events that hold it. Loki indexes only the labels on each stream, such as `service_name` and `host`, and reads every line inside the streams you select. Everything on this page follows from that one design choice, which is why it starts with labels instead of rules.
 
@@ -22,7 +22,7 @@ The stream selector in braces is the only part of a LogQL query that uses the in
 | [Structured metadata](https://github.com/grafana/loki/blob/main/docs/sources/get-started/labels/structured-metadata.md) | `pid`, `trace_id`, `pod` | High-cardinality values you still filter on, without new streams (Loki 3.0 and later) |
 | The log line | user names, command lines, source addresses | Anything an attacker controls, matched with line filters and parsers |
 
-The mistake I see most often is promoting a field to a label because a rule searching it is slow. Every distinct value of a label creates a new stream, so a `user` or `src_ip` label turns one stream into thousands and slows every query on the tenant, including the one you were trying to speed up.
+The most common mistake is promoting a field to a label because a rule searching it is slow. Every distinct value of a label creates a new stream, so a `user` or `src_ip` label turns one stream into thousands and slows every query on the tenant, including the one you were trying to speed up.
 
 > [!FIELD] Grafana Loki docs, 2020
 > Loki 1.6.0 added `logcli series --analyze-labels` to find this mistake. The [label best practices](https://github.com/grafana/loki/blob/main/docs/sources/get-started/labels/bp-labels.md) show it on a `requestId` label with 24,653 values across 24,979 streams, and advise keeping dynamic labels to tens of values. A process ID breaks that limit on a single busy host.
@@ -79,7 +79,7 @@ transformations:
         service: sshd
 ```
 
-Delete the pipeline and the query falls back to `{job=~".+"} | logfmt`, which is the shape every unmapped rule ends up with. I keep this pipeline in the same repository as the Alloy configuration, so a renamed label shows up in review instead of breaking every rule without an error.
+Delete the pipeline and the query falls back to `{job=~".+"} | logfmt`, which is the shape every unmapped rule ends up with. Keep this pipeline in the same repository as the Alloy configuration, so a renamed label shows up in review instead of breaking every rule without an error.
 
 ## Query shapes from the backend
 
@@ -94,11 +94,11 @@ Backend 0.17.0 writes a small number of LogQL shapes, and it helps to recognise 
 
 Two things stand out. Every string comparison becomes a case-insensitive regex, because Sigma ignores case and LogQL's `|=` does not. And without `add_line_filters` the parser runs on every line before anything is discarded, which is the most expensive way to evaluate a rule. With the option, Loki throws away most lines with a cheap line filter before it parses the rest. The backend only adds that filter when the rule's condition is a plain AND, so check the output of rules with `or` and `not`.
 
-I turn `add_line_filters` on for every rule. The duplicated regex looks wasteful, but the line filter runs on raw bytes and removes almost every line, while the field comparison after the parser keeps the match exact.
+Turn `add_line_filters` on for every rule. The duplicated regex looks wasteful, but the line filter runs on raw bytes and removes almost every line, while the field comparison after the parser keeps the match exact.
 
 ## Hunting in Explore
 
-Sigma rules cover the things you already know to look for. For everything else I open Grafana Explore and write LogQL by hand, and the same rule about labels applies, so start every query from a narrow selector. The queries in this section are hand-written, not backend output.
+Sigma rules cover the things you already know to look for. For everything else, write LogQL by hand in Grafana Explore, and the same rule about labels applies, so start every query from a narrow selector. The queries in this section are hand-written, not backend output.
 
 Stacking works in LogQL as a metric query. This one counts every distinct binary started on the fleet over a week and shows the rarest, which is the LogQL version of the parent and child stacking on the [SQLite](/docs/sqlite#stacking-parent-and-child) page. Giving `json` a single expression extracts only the binary path, so Loki doesn't build a label for every key in every Tetragon event, and the `by` clause groups on that one extracted label.
 
@@ -110,7 +110,7 @@ bottomk(20,
 )
 ```
 
-For sshd, I'd rather extract fields with the `pattern` parser than with a regex, because it reads like the log line it parses and runs faster. The query below counts failed passwords per source address and keeps sources that tried more than 20 times in an hour.
+For sshd, the `pattern` parser is a better way to extract fields than a regex, because it reads like the log line it parses and runs faster. The query below counts failed passwords per source address and keeps sources that tried more than 20 times in an hour.
 
 ```logql [Hand-written: sshd guessing per source]
 sum by (src) (
@@ -154,7 +154,7 @@ sum by (src) (count_over_time({service_name=`sshd`} |~ `(?i)Failed\ password` [5
 
 There is no parser in the query, because the base rule only searches for a keyword, so `src` is never extracted. Loki groups every line under one empty `src` value and the threshold counts failures from all sources together. A correlation's `group-by` field has to be either a stream label or a field the query parses, and only a stream label such as `host` works with the converted output unchanged.
 
-Correlations also break the deployable formats. In backend 0.17.0, both `-f ruler` and `-f grafana_alerting` write the base rule's whole definition into the correlation's `expr` as a Python dictionary, which neither Loki nor Grafana can parse. Until that is fixed, I write correlation alerts by hand from the hand-written sshd query above and keep the Sigma correlation in the repository as the documented intent.
+Correlations also break the deployable formats. In backend 0.17.0, both `-f ruler` and `-f grafana_alerting` write the base rule's whole definition into the correlation's `expr` as a Python dictionary, which neither Loki nor Grafana can parse. Until that is fixed, write correlation alerts by hand from the hand-written sshd query above and keep the Sigma correlation in the repository as the documented intent.
 
 ## Attacker-controlled text
 
@@ -163,7 +163,7 @@ Application logs are where Loki is strongest, and they are also where the attack
 > [!FIELD] Florian Roth, 2021
 > During Log4Shell, Florian Roth's [log4shell-detector](https://github.com/Neo23x0/log4shell-detector) checked log files for the characters of `${jndi:ldap:` in order, with anything in between. His reasoning was that the string can be obfuscated in so many ways that no reasonable regular expression covers them all. A Loki rule for `|= "${jndi:"` misses `${${lower:j}ndi:` for the same reason.
 
-On Loki, I match the structure of the attack instead of its spelling, such as a `${` nested inside another `${`. [Carets and quotes](/docs/deeper/obfuscation) covers the same problem for Windows command lines, with regular expressions that survive the escaping.
+On Loki, match the structure of the attack instead of its spelling, such as a `${` nested inside another `${`. [Carets and quotes](/docs/deeper/obfuscation) covers the same problem for Windows command lines, with regular expressions that survive the escaping.
 
 ## References
 

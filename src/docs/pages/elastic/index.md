@@ -70,7 +70,7 @@ Add one postprocessing step per [log source](/docs/sources) category, using the 
 | Elastic Defend | `logs-endpoint.events.process-*` | `windows / process_creation` |
 
 > [!WARNING] Overlaps and gaps
-> Sysmon and Elastic Defend both write process starts with the same ECS fields, so a host running both alerts twice. I would choose one stream per group of hosts and say so in the pipeline. Security events from Windows Event Forwarding land in `logs-windows.forwarded-*`, so a pipeline that names only `logs-system.security-*` misses every forwarded host.
+> Sysmon and Elastic Defend both write process starts with the same ECS fields, so a host running both alerts twice. Choose one stream per group of hosts and say so in the pipeline. Security events from Windows Event Forwarding land in `logs-windows.forwarded-*`, so a pipeline that names only `logs-system.security-*` misses every forwarded host.
 
 ## Three query languages
 
@@ -108,7 +108,7 @@ Pin the backend version in CI and keep an uppercase event in your tests, so a re
 
 ## Rule types
 
-Kibana asks for a rule type before it asks for a query, and a query written for one type rarely moves to another, so decide the type first. This is how I map them to Sigma.
+Kibana asks for a rule type before it asks for a query, and a query written for one type rarely moves to another, so decide the type first. This is how they map to Sigma.
 
 | You want to find | Rule type | Sigma source |
 |---|---|---|
@@ -118,7 +118,7 @@ Kibana asks for a rule type before it asks for a query, and a query written for 
 | A burst of volume | Threshold | Hand-built from a correlation |
 | A value seen for the first time | New terms | No Sigma equivalent |
 
-EQL sequences are the type I miss most on other platforms, because they catch behaviour whose strings you cannot predict. Five failed logons followed by a success takes three lines.
+EQL sequences are the type most missed on other platforms, because they catch behaviour whose strings you cannot predict. Five failed logons followed by a success takes three lines.
 
 ```text [EQL: failed logons, then a success]
 sequence by user.name with maxspan=10m
@@ -211,7 +211,7 @@ The three targets count in different ways, and the differences decide which one 
 
 ## Converted rule fixes
 
-Before you import a converted rule, compare it with Elastic's [prebuilt rules](https://github.com/elastic/detection-rules), which handle edge cases the converter leaves to you. These are the habits I copy from them.
+Before you import a converted rule, compare it with Elastic's [prebuilt rules](https://github.com/elastic/detection-rules), which handle edge cases the converter leaves to you. These are the habits worth copying from them.
 
 | Habit | Why |
 |---|---|
@@ -241,7 +241,7 @@ Licensing drives most of the debate. Prebuilt rules work on Basic, but [rule act
 > [!FIELD] CISA Logging Made Easy, 2025
 > CISA's free [Logging Made Easy](https://github.com/cisagov/lme-docs/blob/main/docs/integrations/elastalert.md) keeps detection in Kibana and uses ElastAlert 2 only to watch `.alerts-security.alerts-*` and send notifications, because Elastic needs a paid licence to send security alerts to Slack, Teams or email.
 
-What I would do: on Elastic's own stack, run detections in Elastic Security on any tier, import `siem_rule_ndjson`, keep Sigma in git, and keep exclusions in [Sigma filters](/docs/pipelines/filters) so they survive a reimport. On the free tier, add ElastAlert 2 as a notifier on the alerts index, as CISA does. Use ElastAlert 2 as the engine only on OpenSearch, on a platform built on it such as [Security Onion](https://github.com/Security-Onion-Solutions/securityonion-docs/blob/master/elastalert.rst), or when you need `flatline` or `spike`. Generate those rules from Sigma so you can move again.
+On Elastic's own stack, run detections in Elastic Security on any tier, import `siem_rule_ndjson`, keep Sigma in git, and keep exclusions in [Sigma filters](/docs/pipelines/filters) so they survive a reimport. On the free tier, add ElastAlert 2 as a notifier on the alerts index, as CISA does. Use ElastAlert 2 as the engine only on OpenSearch, on a platform built on it such as [Security Onion](https://github.com/Security-Onion-Solutions/securityonion-docs/blob/master/elastalert.rst), or when you need `flatline` or `spike`. Generate those rules from Sigma so you can move again.
 
 ## Converting for ElastAlert
 
