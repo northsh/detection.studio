@@ -199,7 +199,12 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
 </script>
 
 <template>
-  <div class="flex flex-col h-screen w-full max-w-full overflow-hidden">
+  <!--
+    overflow-clip, not hidden: the header's measuring layer is wider than a
+    phone, and a hidden overflow can still be scrolled (iOS did, to follow the
+    caret), shifting the whole page sideways.
+  -->
+  <div class="flex flex-col h-screen w-full max-w-full overflow-clip" data-test-id="studio">
     <!-- Header -->
     <header class="flex h-14 shrink-0 items-center">
       <!-- Outer row: fixed anchors + flex-1 overflow zone + fixed ⋮ button -->

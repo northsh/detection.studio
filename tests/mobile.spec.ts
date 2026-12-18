@@ -54,3 +54,50 @@ test.describe("Mobile", () => {
         await expect(fileEditor(page)).toContainText("Example Sigma Rule");
     });
 });
+
+test.describe("Mobile field actions", () => {
+    test("rename field keeps the page in place and shows the selection", async ({ page }) => {
+        await open(page);
+        await page.locator('[data-test-id="new-sigma-rule"]').tap();
+        await page.getByRole("menuitem", { name: "Sigma Rule", exact: true }).tap();
+        await page.getByRole("menuitem", { name: /Process Creation/ }).first().tap();
+
+        const field = page.locator("#siem-query-editor .token.ds-field", { hasText: /^CommandLine$/ }).first();
+        await expect(field).toBeVisible({ timeout: 120000 });
+        const menu = page.locator('[data-test-id="field-actions"]');
+        await expect(async () => {
+            const box = (await field.boundingBox())!;
+            await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+            await expect(menu).toBeVisible({ timeout: 2000 });
+        }).toPass({ timeout: 30000 });
+        await menu.locator('[data-action="rename"]').click();
+
+        await expect
+            .poll(() =>
+                page.evaluate(() => {
+                    const t = document.activeElement as HTMLTextAreaElement | null;
+                    return t?.value ? t.value.slice(t.selectionStart, t.selectionEnd) : null;
+                }),
+            )
+            .toBe("command_line");
+
+        const state = await page.evaluate(() => {
+            const ed = document.querySelector('[role="tabpanel"][data-state="active"] .prism-code-editor')!;
+            const box = ed.getBoundingClientRect();
+            // Nothing around the editor may be scrolled sideways (iOS follows the caret into any scrollable box)
+            const sideways: string[] = [];
+            for (let e = ed.parentElement; e; e = e.parentElement) {
+                const before = e.scrollLeft;
+                e.scrollLeft = 2000;
+                if (e.scrollLeft > 0) sideways.push(e.className.slice(0, 60));
+                e.scrollLeft = before;
+            }
+            return { left: box.left, right: box.right, width: innerWidth, sideways };
+        });
+        expect(state.sideways).toEqual([]);
+        // The file list collapses so the editor gets the full width
+        expect(state.left).toBeGreaterThanOrEqual(0);
+        expect(state.right - state.left).toBeGreaterThan(state.width * 0.8);
+        await expect(fileEditor(page)).toContainText("command_line");
+    });
+});

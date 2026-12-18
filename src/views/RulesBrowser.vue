@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col h-screen w-full max-w-full overflow-hidden">
+  <div class="flex flex-col h-screen w-full max-w-full overflow-clip">
     <!-- Header - Fixed height, no overflow -->
     <header class="flex h-14 shrink-0 items-center gap-1 md:gap-2">
       <div class="w-full flex items-center gap-1 md:gap-4 px-4">

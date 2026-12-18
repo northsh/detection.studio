@@ -54,6 +54,8 @@ function bindEditor(fileId: string, el: unknown) {
 watch(revealRequest, async (request) => {
     if (!request) return;
     revealRequest.value = null;
+    // On a phone the file list takes most of the width: make room to type
+    if (!isDesktop.value) fileStorePanelRef.value?.collapse();
     fs.value.openFile(request.fileId);
     // The tab's editor mounts and takes the new content over a few frames
     for (let i = 0; i < 20; i++) {

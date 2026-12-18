@@ -153,14 +153,53 @@ onMounted(() => {
 });
 
 /** Put the cursor at the start of a (1-based) line and scroll it into view. */
+/**
+ * Select [start, end) and bring it into view by scrolling the editor alone:
+ * scrollIntoView and a plain focus() also scroll the page's containers, which
+ * on iOS shifted the whole layout sideways.
+ */
+function selectAndShow(start: number, end: number) {
+    if (!editor) return;
+    editor.textarea?.focus({ preventScroll: true });
+    setSelection(editor, start, end);
+    const scroller = editor.container;
+    const lineNumber = editor.value.slice(0, start).split("\n").length;
+    const line = editor.lines?.[lineNumber] as HTMLElement | undefined;
+    if (!line) return;
+    const box = scroller.getBoundingClientRect();
+    const lineBox = line.getBoundingClientRect();
+    scroller.scrollTop += lineBox.top - box.top - (box.height - lineBox.height) / 2;
+    // Horizontally: the selection's end, with a little room
+    const caret = textPosition(line, start - (editor.value.lastIndexOf("\n", start - 1) + 1) + (end - start));
+    // The line numbers take roughly the first 3.5rem
+    if (caret !== null && (caret > box.right - 24 || caret < box.left + 56)) {
+        scroller.scrollLeft = Math.max(0, scroller.scrollLeft + caret - (box.left + (box.width * 2) / 3));
+    }
+}
+
+/** The x position of a column in a rendered line (its text is split across tokens). */
+function textPosition(line: HTMLElement, column: number): number | null {
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+    let left = column;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const length = node.textContent?.length ?? 0;
+        if (left <= length) {
+            const range = document.createRange();
+            range.setStart(node, left);
+            range.setEnd(node, left);
+            return range.getBoundingClientRect().left;
+        }
+        left -= length;
+    }
+    return null;
+}
+
 function goToLine(line: number) {
     if (!editor) return;
     const lines = editor.value.split("\n");
     const target = Math.min(Math.max(line, 1), lines.length);
     const offset = lines.slice(0, target - 1).reduce((sum, l) => sum + l.length + 1, 0);
-    editor.textarea?.focus();
-    setSelection(editor, offset, offset + lines[target - 1].length);
-    (editor.lines?.[target] as HTMLElement | undefined)?.scrollIntoView({ block: "center" });
+    selectAndShow(offset, offset + lines[target - 1].length);
 }
 
 /** Select the value of a YAML key (its last occurrence), for quick edits. */
@@ -168,10 +207,7 @@ function selectValue(key: string): boolean {
     if (!editor) return false;
     const range = valueRange(editor.value, key);
     if (!range) return false;
-    editor.textarea?.focus();
-    setSelection(editor, range[0], range[1]);
-    const line = editor.value.slice(0, range[0]).split("\n").length;
-    (editor.lines?.[line] as HTMLElement | undefined)?.scrollIntoView({ block: "center" });
+    selectAndShow(range[0], range[1]);
     return true;
 }
 

@@ -267,8 +267,9 @@ function openChangelog() {
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-    <SidebarInset class="dark:bg-muted/30 flex-1 flex flex-col overflow-hidden">
-      <router-view class="flex-1 w-full overflow-hidden"></router-view>
+    <SidebarInset class="dark:bg-muted/30 flex-1 flex flex-col overflow-clip">
+      <!-- Clip, not hide: a hidden overflow can still be scrolled sideways (iOS does, following the caret). -->
+      <router-view class="flex-1 w-full overflow-clip"></router-view>
       <Toaster  :position="'top-right'" />
     </SidebarInset>
   </SidebarProvider>
