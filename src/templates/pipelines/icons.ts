@@ -5,6 +5,8 @@ import {
   Ban,
   Braces,
   CaseLower,
+  CalendarClock,
+  Clock,
   ChartColumn,
   Columns3,
   Database,
@@ -41,11 +43,13 @@ export const PIPELINE_EXAMPLE_ICONS: Record<string, Component> = {
   "splunk-stats": ChartColumn,
   "splunk-eval-table": Table2,
   "splunk-lookup": ShieldCheck,
+  "splunk-index-time": Clock,
   // Elastic
   "elastic-index": Database,
   "elastic-ecs": Shapes,
   "esql-stats": ChartColumn,
   "esql-keep": Columns3,
+  "esql-relative-time": CalendarClock,
   "lucene-keyword": KeyRound,
   // Loki
   "loki-stream": Waves,

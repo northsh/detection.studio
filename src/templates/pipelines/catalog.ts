@@ -423,6 +423,34 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     },
   },
 
+  {
+    id: "splunk-index-time",
+    title: "Index-time window",
+    description: "Search by _index_earliest and sort by _indextime, for late events",
+    siems: ["splunk"],
+    build: (ctx) => ({
+      name: "Splunk index-time window",
+      priority: 100,
+      // Scheduled searches miss events that arrive late when they search by
+      // event time (_time). Searching by index time catches each event once,
+      // in the run after it was indexed; earliest= still bounds _time so the
+      // search stays fast. Match index_earliest to the schedule.
+      vars: { earliest: "-24h", index_earliest: "-15m@m", index_latest: "@m" },
+      postprocessing: [
+        {
+          id: "splunk_index_time",
+          type: "simple_template",
+          template: [
+            "earliest={pipeline.vars[earliest]} _index_earliest={pipeline.vars[index_earliest]} _index_latest={pipeline.vars[index_latest]} {query}",
+            '| eval index_time=strftime(_indextime, "%F %T"), index_lag_seconds=_indextime-_time',
+            "| sort 0 - _indextime",
+          ].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+
   // Elastic ---------------------------------------------------------------
   {
     id: "elastic-index",
@@ -496,6 +524,26 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
             "| SORT @timestamp DESC",
             "| LIMIT 100",
           ].join("\n"),
+          ...scope(ctx),
+        },
+      ],
+    }),
+  },
+  {
+    id: "esql-relative-time",
+    title: "Relative time range",
+    description: "Only search recent events: WHERE @timestamp >= NOW() - 24 hours",
+    siems: ["esql"],
+    build: (ctx) => ({
+      name: "ES|QL relative time range",
+      priority: 100,
+      // Any ES|QL time span: "15 minutes", "1 hour", "7 days"
+      vars: { lookback: "24 hours" },
+      postprocessing: [
+        {
+          id: "esql_relative_time",
+          type: "simple_template",
+          template: ["{query}", "| WHERE @timestamp >= NOW() - {pipeline.vars[lookback]}"].join("\n"),
           ...scope(ctx),
         },
       ],
