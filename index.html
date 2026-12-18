@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
     <meta content="#08080D" name="theme-color" />
 
+    <!-- Apply the saved theme before first paint, so a dark page never flashes white -->
+    <script>
+      (function () {
+        var theme = "system";
+        try {
+          var settings = JSON.parse(localStorage.getItem("settings") || "{}");
+          if (settings.theme) theme = settings.theme;
+        } catch (e) {}
+        var dark = theme === "dark" || (theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var root = document.documentElement;
+        root.classList.add(dark ? "dark" : "light");
+      })();
+    </script>
+
     <title>Detection Studio – by north.sh</title>
 
     <link rel="canonical" href="https://detection.studio/" />

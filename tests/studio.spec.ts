@@ -83,3 +83,23 @@ test.describe("Studio", () => {
         await expect(page).toHaveURL(/\/docs\/edge\/cloudflare$/);
     });
 });
+
+// The inline script in index.html sets the theme before any module loads, so a dark page never flashes white
+test.describe("Theme before first paint", () => {
+    for (const [scheme, stored, expected] of [
+        ["dark", null, "dark"],
+        ["light", null, "light"],
+        ["dark", "light", "light"],
+        ["light", "dark", "dark"],
+        ["dark", "system", "dark"],
+    ] as const) {
+        test(`system ${scheme}, saved ${stored ?? "nothing"}: ${expected}`, async ({ page }) => {
+            await page.emulateMedia({ colorScheme: scheme });
+            if (stored) await page.addInitScript((theme) => localStorage.setItem("settings", JSON.stringify({ theme })), stored);
+            // No app code runs: only the inline script can set the class
+            await page.route(/\.(ts|js|vue|mjs)(\?.*)?$/, (route) => route.abort());
+            await page.goto("/docs", { waitUntil: "domcontentloaded" });
+            await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${expected}\\b`));
+        });
+    }
+});
