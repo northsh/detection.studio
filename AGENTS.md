@@ -90,6 +90,29 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 Keep this list current. Remove items only when they are shipped.
 
+0. **Voice-memo review of the Prologue and Your first rule (2026-12-18).** Transcribed locally with Whisper.
+   - Prologue (`src/docs/pages/index.md`):
+     - Headline about detection engineering in general, not Sigma.
+     - Name each language by vendor: Splunk SPL, Kusto KQL (Defender/Sentinel) versus Kibana KQL (Elastic), Grafana LogQL. Make the pipe in "ES|QL" taller.
+     - Open with a softly interactive, top-down diagram: all the logs an organisation captures, circles for what detections cover, attackers hiding outside or inside them, and an attacker's path as faint red connected dots that must all succeed (don't call it a kill chain). Focus moves gently from one idea to the next, like a carousel.
+     - Less Sigma-generic. Live blocks need per-block switches: no test events on the prologue, and several converted outputs side by side instead of the target dropdown.
+     - Field notes: browner background and border. Events bar: icons instead of "3/3 correct", and a different icon from the test tube.
+     - Don't jump into language quirks straight away; fix the quirk column's width on mobile.
+     - The page should mostly route people to areas.
+     - Digging deeper table: the technique column is too thin. Use a list component (unlike the Running detections cards) with ATT&CK tags.
+   - Your first rule (`src/docs/pages/first-rule.md`):
+     - Rename it "Getting started with Sigma". Rework the intro, replace "Do this" with a TL;DR, and add a card linking to the Sigma docs.
+     - Use AWS root console login instead of certutil, and keep it short; send readers to the Sigma docs for detail.
+     - Remove the header badges (windows / process_creation) and tags.
+     - Make "Prove it with events" an eye-catching task, and show a "not finished yet" callout while events are wrong.
+     - Live blocks in tutorials: no Open in Studio, no green dot or Sigma icon in the header, no render time by default.
+     - Replace encoded PowerShell with a simpler exercise. Don't teach in-rule exclusions; answer "How do I exclude false positives?" instead. Use a harmless example binary in place of ccmexec.exe.
+     - Callouts: slightly more saturated backgrounds; warnings more orange in both themes. The "ignored" verdict gets a subtle green tint.
+     - Event notes and references slightly smaller, with fewer references.
+     - `deployment-tools.yml` (the diff YAML block) needs syntax highlighting.
+     - Target picker: Splunk icon in green, ES|QL in the coloured Elastic icon.
+     - Query output on mobile: messy wrapping. Add about 5px of padding and match the output's background to its container.
+     - "Why rules don't fire": back each symptom with data, blog posts and references. Add the icons of the SIEMs each symptom affects, with a hover note, and rebalance the table.
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
    - Splunk `savedsearches.conf`
