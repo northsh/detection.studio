@@ -1,11 +1,11 @@
 ---
 icon: sqlite
 title: SQLite
-description: SQLite needs no server or licence. Load exported logs into a table and run Sigma rules over them as SQL.
+description: SQLite needs no server or licence, which makes it a practical way to run Sigma rules over exported logs during an investigation. This page shows how to load the logs into a table and how the converted SQL handles case.
 badges: ["incident response", "offline hunting"]
 ---
 
-SQLite suits incident response on a laptop with a set of exported logs. Each rule becomes one `SELECT` against a table named `logs`, with one column per field.
+During incident response you often have a set of exported logs on a laptop and no SIEM to load them into. SQLite fills that gap, because it runs from a single file and needs no server. The SQLite backend turns each Sigma rule into one `SELECT` statement against a table named `logs`, which has one column per field. The pipeline in the example below also chooses the columns to return, sorts the newest events first and limits the output to 100 rows.
 
 ```sigma live targets="sqlite" [Certutil download]
 title: Certutil download
@@ -38,11 +38,13 @@ postprocessing:
 
 ## Load the data
 
+The converted query expects a `logs` table with the Sigma field names as columns, so the first job is to build that table from your exported events. The steps below create the table, import a JSON export and run a rule against it.
+
 <Steps>
 
 ### Create the table
 
-Declare text columns `COLLATE NOCASE`. Without it, `OriginalFileName='CertUtil.exe'` misses `certutil.exe`.
+SQLite compares text with case by default, while Sigma expects comparisons that ignore case. Declare the text columns with `COLLATE NOCASE` to close that gap. Without it, `OriginalFileName='CertUtil.exe'` misses an event that records the name as `certutil.exe`.
 
 ```sql [schema.sql]
 CREATE TABLE logs (
@@ -58,7 +60,7 @@ CREATE TABLE logs (
 
 ### Import JSON
 
-Export events as a JSON array, then let SQLite unpack them.
+Export the events as a JSON array. SQLite can then unpack the array with `json_each` and pull each field out with `json_extract`, so you need no separate import tool.
 
 ```sql [load.sql]
 INSERT INTO logs
@@ -73,9 +75,11 @@ SELECT
 FROM json_each(readfile('events.json'));
 ```
 
-`readfile` is built into the `sqlite3` shell. If you have JSON lines instead, convert them with `jq -s . events.jsonl > events.json`.
+The `readfile` function is built into the `sqlite3` shell, so this script works there without extensions. If your export is in JSON lines format instead of an array, convert it first with `jq -s . events.jsonl > events.json`.
 
 ### Run the rule
+
+Create the database from the two scripts, then pass the converted rule to `sqlite3`. In this example the converted query is saved as `certutil.sql`.
 
 ```bash
 cat schema.sql load.sql | sqlite3 hunt.db
@@ -86,6 +90,8 @@ sqlite3 -header -column hunt.db "$(cat certutil.sql)"
 
 ## Case sensitivity
 
+Sigma treats most comparisons as case-insensitive, but SQLite applies different rules to different operators. Which one the backend uses depends on the modifier in the rule, so the same field can ignore case in one rule and respect it in another. The table shows how each kind of comparison converts and when it ignores case.
+
 | Sigma | SQL | Case-insensitive? |
 |---|---|---|
 | `contains`, `endswith`, `startswith` | `LIKE '%x%' ESCAPE '\'` | Yes, for ASCII |
@@ -93,26 +99,37 @@ sqlite3 -header -column hunt.db "$(cat certutil.sql)"
 | `re` | `REGEXP` | Needs a loaded regexp function |
 
 > [!WARNING] REGEXP isn't built in
-> SQLite parses `REGEXP` but ships no implementation. The `sqlite3` shell from recent releases includes one; Python's `sqlite3` module does not. Rules with `|re` error out until you register a function.
+> SQLite parses the `REGEXP` operator, but it ships no implementation for it. The `sqlite3` shell from recent releases includes one, while Python's `sqlite3` module does not. Rules that use `|re` fail with an error until you register a function.
 
-## Opinions
+`LIKE` has one more limit. It folds case only for ASCII letters, so the callout below matters when your logs contain names in other scripts.
 
-- **One table per log source.** Sysmon and Security logs share few columns. Separate tables keep the rules simple.
-- **Use the `zircolite` format for many rules.** It writes a JSON ruleset that [Zircolite](https://github.com/wagga40/Zircolite) runs over EVTX directly.
-- **Add indexes on `Image` and `EventID`.** On ten million rows, an index turns a query that takes seconds into one that takes milliseconds.
+> [!NOTE] LIKE folds case for ASCII only
+> `LIKE` matches both `CERTUTIL` and `certutil`, but it does not match accented or non-Latin letters written in a different case. The `cased` modifier converts to `GLOB` instead, which always compares with case.
+
+## Organising the database
+
+A single table works for one rule and one log, but a real investigation brings several log sources and many rules. A few choices made early keep the database fast and the rules simple as the case grows.
+
+Use one table for each log source. Sysmon and Security logs share few columns, so a combined table is mostly empty cells, and the rules have to filter out events from the other source. Separate tables avoid both problems.
+
+Add indexes on `Image` and `EventID` before you run rules over a large export. On ten million rows, an index turns a query that takes seconds into one that takes milliseconds.
+
+When you need to run many rules, use the `zircolite` output format. It writes a JSON ruleset that [Zircolite](https://github.com/wagga40/Zircolite) runs over EVTX files directly, so you skip the manual loading steps.
 
 ## From EVTX to SQLite
 
-[evtx_dump](https://github.com/omerbenamram/evtx) parses Windows event logs on every core, and [sqlite-utils](https://sqlite-utils.datasette.io/) loads the result. The `--flatten` option turns nested keys into columns.
+Windows event logs usually arrive as EVTX files, which SQLite cannot read. Two tools bridge the gap. [evtx_dump](https://github.com/omerbenamram/evtx) parses the files using every CPU core, and [sqlite-utils](https://sqlite-utils.datasette.io/) loads the output into a table. The `--flatten` option turns nested keys into separate columns, which gives the rules the flat field names they expect.
 
 ```bash
 evtx_dump -o jsonl --separate-json-attributes Security.evtx > security.jsonl
 sqlite-utils insert hunt.db logs security.jsonl --nl --flatten
 ```
 
-`--separate-json-attributes` keeps `EventID` a plain number. Add `--recover-records` to recover records left in the file's free space after a log was cleared.
+The `--separate-json-attributes` option keeps `EventID` as a plain number, so rules can compare it directly. If an attacker cleared the log, add `--recover-records` to recover records that were left in the file's free space.
 
 ## Tools built on the same idea
+
+Several open source tools run Sigma rules over exported logs without a SIEM, and they are worth knowing when SQLite alone is too manual. Each one is built for a slightly different job.
 
 | Tool | Use it for |
 |---|---|
@@ -120,12 +137,11 @@ sqlite-utils insert hunt.db logs security.jsonl --nl --flatten
 | [Chainsaw](https://github.com/WithSecureLabs/chainsaw) | Fast keyword search and Sigma hunting across a folder of EVTX files. |
 | [Hayabusa](https://github.com/Yamato-Security/hayabusa) | A timeline of an incident, with noisy rules off by default. |
 
-- **Load once with Zircolite and hunt many times.** `--unified-db --no-event-filter --dbfile case.db` saves every event, and `--db-input` replays new rules against that file. Without `--no-event-filter`, the first ruleset's prefilter drops events that later rules need.
-- **Give Chainsaw a mapping file.** Sigma hunting needs `--mapping mappings/sigma-event-logs-all.yml`, which tells Chainsaw where each Sigma field lives in the event.
-- **Hayabusa only loads the rules it needs.** It reads the channel of each file and skips rules for channels that are not present. Merged files need `--scan-all-evtx-files`.
+With Zircolite you can load the logs once and hunt many times. The options `--unified-db --no-event-filter --dbfile case.db` save every event to a database file, and `--db-input` later runs new rules against that file. The `--no-event-filter` option matters here, because without it the first ruleset's prefilter drops events that later rules need.
 
-> [!NOTE] LIKE folds case for ASCII only
-> `LIKE` matches `CERTUTIL` and `certutil`, but not accented or non-Latin letters in different cases. The `cased` modifier converts to `GLOB`, which always compares with case.
+Chainsaw needs a mapping file for Sigma hunting. Pass `--mapping mappings/sigma-event-logs-all.yml`, which tells Chainsaw where each Sigma field lives in the event.
+
+Hayabusa only loads the rules it needs. It reads the channel of each file and skips rules for channels that are not present, which saves time on ordinary exports. A file that merges several channels confuses this check, so for merged files add `--scan-all-evtx-files`.
 
 ## References
 

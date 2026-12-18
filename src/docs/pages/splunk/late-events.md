@@ -1,18 +1,18 @@
 ---
 icon: clock
 title: Late events
-description: Scheduled searches filter on _time, which records when an event happened. An event that arrives after its time window has been searched is never checked.
+description: Scheduled searches filter on _time, which records when an event happened. An event that arrives after its time window has already been searched is never checked by any run.
 ---
 
-Every event has two timestamps. `_time` records when the event happened, and `_indextime` records when Splunk indexed it. A forwarder outage, a laptop off the VPN or a backed-up queue can put hours between them.
+Every event in Splunk carries two timestamps. `_time` records when the event happened on the source host, and `_indextime` records when Splunk indexed it. Most of the time the two are close together, but a forwarder outage, a laptop that is off the VPN or a backed-up queue can put hours between them. Scheduled detection searches filter on `_time` by default, and that choice creates a gap that no alert or error will tell you about.
 
 <IngestLagDiagram />
 
-A search scheduled every 15 minutes over `earliest=-15m` checks each 15 minutes of `_time` exactly once. Event B happened at 10:08 but arrived at 10:37. By then the 10:15 run had already searched that window, and later runs only search newer windows, so no run ever checks event B.
+The diagram shows a search scheduled every 15 minutes over `earliest=-15m`. Each run checks the previous 15 minutes of `_time`, so every window is searched exactly once. Event B happened at 10:08 but only arrived at 10:37. By then the 10:15 run had already searched the window that contains 10:08, and every later run only searches newer windows, so no run ever checks event B. The rule would have matched it, but the event fell between searches.
 
 ## Search by index time instead
 
-`_index_earliest` and `_index_latest` filter on `_indextime`. Each run then sees every event that arrived since the last run, however old.
+The fix is to choose the window by arrival rather than by occurrence. The `_index_earliest` and `_index_latest` modifiers filter on `_indextime`, so each run sees every event that arrived since the previous run, however old the event itself is. The pipeline below adds those modifiers to the converted rule, along with an `index_lag_seconds` field that shows how late each match was.
 
 ```sigma live targets="splunk"
 title: Certutil download
@@ -45,18 +45,20 @@ postprocessing:
       | sort 0 - _indextime
 ```
 
+The three time settings work together, and each value has a specific reason behind it.
+
 | Setting | Value | Why |
 |---|---|---|
-| `_index_earliest` | `-15m@m` | Same as the schedule. Every arrival is searched once. |
-| `_index_latest` | `@m` | Snap to the minute, so runs don't overlap or gap. |
-| `earliest` | `-24h` | Splunk still prunes buckets by `_time`. This is how late you tolerate. |
+| `_index_earliest` | `-15m@m` | It matches the schedule, so every arrival is searched exactly once. |
+| `_index_latest` | `@m` | It snaps to the minute, so consecutive runs neither overlap nor leave a gap. |
+| `earliest` | `-24h` | Splunk still prunes buckets by `_time`, so this sets how late an event can be and still be found. |
 
 > [!WARNING] Keep earliest wide
-> Without a wide `earliest`, Splunk skips the buckets that hold late events before it ever checks `_indextime`.
+> The `earliest` setting still matters when you search by index time. Without a wide value, Splunk skips the buckets that hold late events before it ever checks `_indextime`, and the late events are missed again.
 
-## Measure your lag first
+## Measure your lag before choosing the window
 
-Run this before you pick numbers. `tstats` reads `_indextime` from the index files, so it covers a day of every index in seconds instead of reading raw events.
+The right value for `earliest` depends on how late your data actually arrives, and that differs from one source to the next, because each one reaches Splunk by a different path. Measure the lag before you pick numbers. The search below uses `tstats`, which reads `_indextime` from the index files rather than from raw events, so it covers a day of every index in seconds.
 
 ```spl [Lag by sourcetype]
 | tstats max(_indextime) as indextime where index=* earliest=-24h
@@ -66,11 +68,9 @@ Run this before you pick numbers. `tstats` reads `_indextime` from the index fil
 | sort - p95
 ```
 
-- `span` goes on `_time`. `_indextime` can be aggregated but not binned.
-- Each row is the slowest event in its second, so `p95` leans high. That's the safe side for picking a window.
-- Use the 95th percentile rather than the average, because an average hides a single stuck forwarder.
+The `span` goes on `_time` because `tstats` can aggregate `_indextime` but cannot bin it. Each row in the first stage is the slowest event in its second, so the resulting `p95` leans high, which is the safe side when you are choosing a window. The search uses the 95th percentile rather than the average because an average hides a single stuck forwarder behind many punctual ones.
 
-If `p95` is longer than your schedule interval, searches on `_time` are already missing events.
+If `p95` for a source is longer than your schedule interval, searches on `_time` are already missing events from it, and that source needs an index-time window.
 
 ## References
 

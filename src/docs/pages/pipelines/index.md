@@ -1,15 +1,15 @@
 ---
 icon: pipeline
 title: Pipelines
-description: A pipeline adapts a rule to your data before the backend writes the query.
+description: A processing pipeline adapts a Sigma rule to your field names and your data before the backend writes the query.
 badges: ["processing pipelines"]
 ---
 
-A Sigma rule uses generic field names such as `Image` and `CommandLine`. Your SIEM uses its own, such as `process_path` in Splunk's CIM or `process.executable` in Elastic. A [processing pipeline](https://sigmahq.io/docs/digging-deeper/pipelines.html) closes that gap, so the rule can stay the same everywhere.
+A Sigma rule uses generic field names such as `Image` and `CommandLine`, because it is meant to run on any platform. Your SIEM uses its own names, such as `process_path` in Splunk's CIM or `process.executable` in Elastic. If nothing bridges the two, the converted query asks for fields that your events do not have, and it matches nothing. A [processing pipeline](https://sigmahq.io/docs/digging-deeper/pipelines.html) closes that gap during conversion. It rewrites the rule to fit your data, so the rule itself can stay the same everywhere.
 
 ## What a pipeline changes
 
-A pipeline can rename fields, add conditions and wrap the finished query. This one renames process fields to the CIM names and limits the search to one index.
+Every team that converts Sigma rules ends up with at least one pipeline of its own, because no two deployments store events under quite the same names or in quite the same places. A pipeline can rename fields, add conditions and wrap the finished query. The one below renames the process fields to their CIM names and limits process creation rules to the `endpoint` index.
 
 ```sigma live targets="splunk" focus="6-8"
 title: Certutil download
@@ -42,7 +42,9 @@ transformations:
         category: process_creation
 ```
 
-Edit either file and the query follows. Try adding `User: user` to the mapping, then use `User` in the rule.
+The query uses `process_path` and `process` in place of the Sigma names, and it carries the extra `index` condition. Edit either file and the query follows. Try adding `User: user` to the mapping, then use `User` in the rule.
+
+Pipelines act at three stages of conversion, and the stage decides what a step can work on. Transformations change the rule itself, before any query text exists, which is why they can rename fields and add conditions. Postprocessing works on each finished query, and finalizers combine all the queries into one output.
 
 | Step | Runs on | Examples |
 | --- | --- | --- |
@@ -50,17 +52,17 @@ Edit either file and the query follows. Try adding `User: user` to the mapping, 
 | `postprocessing` | Each finished query | `simple_template`, `embed`, `replace` |
 | `finalizers` | All queries at once | `concat`, `json`, `template` |
 
-Every step can carry conditions, so it runs only for some rules. A condition can test the log source, a field, a tag or any attribute of the rule. [Scope a rule to some hosts](/docs/pipelines/scope) uses this to target domain controllers.
+Most steps should not apply to every rule. An index that holds process events is the wrong place to search for a DNS rule, for example. Every step can therefore carry conditions, so that it runs only for some rules. A condition can test the log source, a field, a tag or any attribute of the rule, and [Scope a rule to some hosts](/docs/pipelines/scope) uses this to target domain controllers.
 
 ## Order and priority
 
-Pipelines run in order of `priority`, lowest first, and steps within a pipeline run top to bottom. Each step sees the rule as the previous step left it. A condition on `process.executable` therefore only matches after the step that renamed `Image`.
+A conversion rarely uses a single pipeline. There is usually the built-in pipeline for the backend plus one or more of your own, and when several of them touch the same rule, the order decides the result. Pipelines run in order of `priority`, lowest first, and steps within a pipeline run top to bottom. Each step sees the rule as the previous step left it. A condition on `process.executable` therefore only matches after the step that renamed `Image`, and placed before that step it would find nothing to match.
 
-The built-in pipelines for a SIEM usually sit below 100. Give your own pipeline 100 to run after them, or a lower number to change a field before they map it.
+The built-in pipelines for a SIEM usually sit below 100. Give your own pipeline 100 if it should work on their output, or a lower number if it needs to change a field before they map it.
 
 ## Fail on misnamed fields
 
-Field names are case-sensitive in most SIEMs. The rule below says `Commandline` instead of `CommandLine`, and the query it produces is valid. It simply never matches.
+Field names are case-sensitive in most SIEMs, and a single wrong letter is easy to miss in review. The rule below says `Commandline` instead of `CommandLine`. The conversion succeeds and the query it produces is valid, but it searches a field that no event has, so it never matches.
 
 ```sigma live targets="splunk" focus="8"
 title: Certutil download
@@ -80,7 +82,7 @@ level: high
 ]
 ```
 
-Nothing warns you, and the rule stays silent in production. A pipeline can refuse fields it does not know. `strict_field_mapping_failure` fails the conversion when a field is neither renamed nor already a target name.
+The test event is a real certutil download that the rule was written to catch. Nothing warns you about the typo, and in production the rule would simply stay silent. A pipeline can prevent this by refusing fields it does not know. The `strict_field_mapping_failure` step fails the conversion when a field is neither renamed by a mapping nor already one of the target names.
 
 ```sigma live targets="splunk" focus="8"
 title: Certutil download
@@ -110,11 +112,11 @@ transformations:
     type: strict_field_mapping_failure
 ```
 
-Fix the spelling in `rule.yml` and the query comes back with CIM field names.
+The mapping knows `CommandLine` but not `Commandline`, so the conversion stops with an error instead of producing a query. Fix the spelling in `rule.yml` and the query comes back with CIM field names.
 
 ## Allow only the fields your index has
 
-A mapping can be correct and still point at a field your data lacks. Elastic's `ecs_windows` pipeline maps `OriginalFileName` to `process.pe.original_file_name`, but an index filled by your own parser may not have that field. An allow-list of the fields in your index catches this.
+Strict mapping catches fields that the pipeline has never heard of, but it cannot catch a mapping that is correct in general and wrong for your data. Elastic's `ecs_windows` pipeline maps `OriginalFileName` to `process.pe.original_file_name`, which is the right ECS name. An index filled by your own parser may not have that field, though, and a query that tests it will never match there. An allow-list of the fields your index really has catches this at conversion time.
 
 ```sigma live targets="esql@ecs_windows" focus="8"
 title: Certutil download
@@ -146,16 +148,16 @@ transformations:
           - '^(host|user)\.name$'
 ```
 
-`detection_item_failure` fails on every detection item that meets its conditions. Here those are items with a field name (`include_fields '.+'`) that is not on the list (`exclude_fields`). The first condition matters: without it, keyword-only items have no field name and would fail too.
+`detection_item_failure` fails on every detection item that meets its conditions. Here the conditions select items that have a field name (`include_fields '.+'`) and whose field is not on the list (`exclude_fields`). The first condition matters because keyword-only items have no field name, and without it they would fail too.
 
-The pipeline runs at priority 100, after `ecs_windows`, so it checks the ECS names rather than the Sigma ones. Delete the `OriginalFileName` line and the rule converts.
+The pipeline runs at priority 100, after `ecs_windows`, so it checks the ECS names rather than the Sigma ones. `Image` becomes `process.executable` and passes the check, while `OriginalFileName` becomes a field that is not on the list. Delete the `OriginalFileName` line and the rule converts.
 
 > [!TIP] Name the field in the message
-> The YAML message is fixed text, so it cannot name the field that failed. Say which index the list guards instead. The [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto/blob/main/sigma/pipelines/kusto_common/errors.py) does the same check in Python and includes the field name.
+> The YAML message is fixed text, so it cannot name the field that failed. Say which index the list guards instead, so that whoever reads the error knows which list to update. The [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto/blob/main/sigma/pipelines/kusto_common/errors.py) does the same check in Python and includes the field name.
 
-## Fail the build, not the alert
+## Run the checks in CI
 
-Both checks make `sigma convert` exit with an error, which is what a CI job needs.
+A failed conversion only helps if someone sees it. When people convert rules by hand, an error is easy to overlook or work around, but in a CI job it stops the rule from merging. Both checks make `sigma convert` exit with an error, which is what a CI job needs.
 
 ```bash
 sigma convert -t splunk -p pipelines/splunk_cim.yml rules/

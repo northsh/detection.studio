@@ -17,6 +17,10 @@ const index = computed(() => ORDER.findIndex((p) => p.url === page.value?.url));
 const prev = computed(() => (index.value > 0 ? ORDER[index.value - 1] : undefined));
 const next = computed(() => (index.value >= 0 ? ORDER[index.value + 1] : undefined));
 
+// SIEM tracks wear their brand: logo in the header, colour in the label and glow
+const accent = computed(() => page.value?.navGroup?.accent);
+const headerIcon = computed(() => (page.value?.navGroup?.brand ? page.value.navGroup.icon : page.value?.frontmatter.icon));
+
 const searchOpen = ref(false);
 const navOpen = ref(false);
 watch(() => route.path, () => (navOpen.value = false));
@@ -29,7 +33,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 </script>
 
 <template>
-  <div class="docs relative min-h-screen bg-background text-foreground" data-test-id="docs">
+  <div class="docs relative min-h-screen bg-background text-foreground" data-test-id="docs" :style="accent ? { '--docs-accent': accent } : undefined">
     <!-- Backdrop: dotted grid and a soft glow behind the page header -->
     <div aria-hidden="true" class="docs-backdrop pointer-events-none absolute inset-x-0 top-0 h-[28rem]"></div>
 
@@ -117,8 +121,8 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
         <article class="mx-auto max-w-3xl">
           <header v-if="page" class="mb-8">
             <div class="mb-3 flex flex-wrap items-center gap-2">
-              <IconTile v-if="page.frontmatter.icon" :name="page.frontmatter.icon" />
-              <span v-if="page.group" class="text-sm font-semibold text-primary">{{ page.group }}</span>
+              <IconTile v-if="headerIcon" :name="headerIcon" :accent="accent" />
+              <span v-if="page.group" class="docs-group-label text-sm font-semibold" data-test-id="docs-group">{{ page.group }}</span>
               <span
                 v-for="b in page.frontmatter.badges ?? []"
                 :key="b"

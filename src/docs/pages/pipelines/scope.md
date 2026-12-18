@@ -1,17 +1,17 @@
 ---
 icon: target
 title: Scope a rule to some hosts
-description: The rule says which machines it is for, and a pipeline knows how to find them in each SIEM.
+description: The rule says which kinds of machine it is for, and a pipeline knows how to find those machines in each SIEM.
 badges: ["scope", "add_condition"]
 ---
 
-Some rules only make sense on a few machines. A new scheduled task on a domain controller deserves a look, while the same event on a laptop is routine. Sigma has a field for this: [`scope`](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#scope) lists the kinds of machine a rule is meant for.
+Some rules only make sense on a few machines. A new scheduled task on a domain controller deserves a look, while the same event on a laptop is routine, and a rule that fires on both soon gets ignored. Sigma has a field for this situation: [`scope`](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#scope) lists the kinds of machine a rule is meant for.
 
-The rule should not say how to find those machines, because every SIEM stores hosts differently. That knowledge belongs in a [pipeline](https://sigmahq.io/docs/digging-deeper/pipelines.html), which is written once and applied to every rule that asks for it.
+The rule should not say how to find those machines, though. Every SIEM stores hosts differently, and every organization names and groups them in its own way, so a host list written into the rule would tie it to one environment. That knowledge belongs in a [pipeline](https://sigmahq.io/docs/digging-deeper/pipelines.html), which is written once for your environment and applied to every rule that asks for it.
 
 ## What if we only want domain controllers?
 
-Start with the rule. It asks for domain controllers and says nothing about host names.
+Domain controllers are the simplest case, because they often follow a naming convention such as `DC01`, `DC02` and so on. Start with the rule. It asks for domain controllers through `scope` and says nothing about host names.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="2-3"
 title: Scheduled task created
@@ -76,21 +76,23 @@ transformations:
       ComputerName: DeviceName
 ```
 
+The first test event creates a task on `DC01` and matches. The second creates the same task on a workstation, and the scope keeps it out. The third runs on `DC02` but only queries tasks, so the detection itself does not match.
+
 Two pipelines do the work, and the pipeline tabs above show both.
 
 - **`domain_controllers.yml`** adds `ComputerName: 'DC*'` to any rule whose `scope` contains `domain_controller`. The [`rule_attribute`](https://sigmahq.io/docs/digging-deeper/pipelines.html) condition reads the rule's own fields, so rules without that scope pass through unchanged.
 - **`host_field.yml`** maps `ComputerName` to the host field of the selected SIEM. Switch the target to see Splunk's `host`, Elastic's `host.name` and Defender's `DeviceName`.
 
-The priorities matter. The scope runs first at 10, the host mapping runs at 11, and the built-in pipelines run after both. Each step sees the rule as the step before it left it.
+Splitting the work this way keeps each pipeline simple. The scope pipeline only knows how domain controllers are named, and the host pipeline only knows where each SIEM stores the host name. The priorities decide how they combine. The scope runs first at 10 and adds a condition on `ComputerName`, the host mapping runs at 11 and renames that field, and the built-in pipelines run after both. Each step sees the rule as the step before it left it, so the condition added at 10 is already in place when the rename at 11 runs.
 
-> [!TIP] Name patterns are the weakest signal
-> A naming convention breaks the day someone builds `ADS03`. If your SIEM knows which hosts are domain controllers, use that instead. The next example shows how to read an asset list.
+> [!TIP] Prefer asset data over name patterns
+> A naming convention breaks the day someone builds a domain controller called `ADS03`, and the rule then misses it without any warning. If your SIEM knows which hosts are domain controllers, use that instead. The next example shows how to read an asset list.
 
 ## What if we only want developer workstations?
 
-Developer laptops rarely follow a naming convention, so a name pattern will not find them. The answer has to come from asset data, and every SIEM keeps that somewhere different. The rule still only says what it wants.
+Developer laptops rarely follow a naming convention, so a name pattern will not find them. The answer has to come from asset data, and every SIEM keeps that somewhere different. The rule still only says what it wants, and each SIEM gets a pipeline that knows where to look.
 
-In September 2025 the Shai-Hulud worm spread through npm packages. Its install script downloaded [TruffleHog](https://github.com/trufflesecurity/trufflehog) to harvest tokens from the developer's machine ([Unit 42](https://unit42.paloaltonetworks.com/npm-supply-chain-attack/), [CISA](https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem)). A package manager that starts a secret scanner is worth an alert on a laptop. On a build agent it may be part of the pipeline, so the rule is scoped to developer workstations.
+The case for such a rule comes from a real attack. In September 2025 the Shai-Hulud worm spread through npm packages, and its install script downloaded [TruffleHog](https://github.com/trufflesecurity/trufflehog) to harvest tokens from the developer's machine ([Unit 42](https://unit42.paloaltonetworks.com/npm-supply-chain-attack/), [CISA](https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem)). A package manager that starts a secret scanner is worth an alert on a laptop. On a build agent the same behaviour may be a normal step in the build, so the rule is scoped to developer workstations.
 
 ```sigma live targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="2-3"
 title: Install script runs a secret scanner
@@ -170,7 +172,7 @@ postprocessing:
         value: developer_workstation
 ```
 
-Each SIEM gets its own pipeline, and each one appends a join to its asset data.
+Each SIEM gets its own pipeline, and each one appends a join to its asset data. The pipelines use `postprocessing` rather than a transformation, because the join is query text that has to follow the finished detection logic.
 
 | SIEM | Where the asset list lives | What the pipeline adds |
 | --- | --- | --- |
@@ -178,16 +180,16 @@ Each SIEM gets its own pipeline, and each one appends a join to its asset data.
 | Defender XDR | [Device groups](https://learn.microsoft.com/en-us/defender-endpoint/machine-groups), which can be built from device tags | A `leftsemi` join on `DeviceInfo`, which keeps only matching devices |
 | Elastic | A [lookup index](https://www.elastic.co/docs/reference/query-languages/esql/commands/lookup-join) | `LOOKUP JOIN` on `host.name`, then `WHERE` on the category |
 
-The last test event is TruffleHog started from Explorer, which is a person scanning their own repositories. The rule ignores it because the parent is not a package manager.
+The first two test events match: `node.exe` starts TruffleHog directly, and `bun.exe` starts it through `cmd.exe`, which the `CommandLine` alternative catches. The third is an ordinary `git fetch` from Node. The last is TruffleHog started from Explorer, which is a person scanning their own repositories, and the rule ignores it because the parent is not a package manager.
 
 > [!NOTE]
 > Rows without a match in the asset list are dropped. A laptop that is missing from the list is therefore invisible to this rule, so keep the list current or alert on hosts that have no category.
 
-## Everywhere except some hosts
+## Excluding a group of hosts
 
-To run a rule on every host except a group, flip the last line of the pipeline: `where isnull(category) OR category!="developer"` in Splunk, or `kind=leftanti` in KQL.
+The opposite need is just as common: a rule should run everywhere except on one group of machines, where the behaviour is expected. The same asset join handles this if you flip the last line of the pipeline: `where isnull(category) OR category!="developer"` in Splunk, or `kind=leftanti` in KQL. The `isnull` test in Splunk keeps hosts that are missing from the asset list, so they stay covered.
 
-When the exception belongs to one environment rather than to the rule, use a [Sigma filter](https://sigmahq.io/docs/meta/filters.html). A filter is a separate file that names the rules it applies to, so the shared rule stays untouched.
+Sometimes the exception belongs to one environment rather than to the rule. A shared rule should not carry an exclusion for one team's build servers, for example. In that case, use a [Sigma filter](https://sigmahq.io/docs/meta/filters.html). A filter is a separate file that names the rules it applies to, so the shared rule stays untouched.
 
 ```yaml [not-on-dev-workstations.yml]
 title: Not on developer workstations
@@ -202,7 +204,7 @@ filter:
   condition: not selection
 ```
 
-`sigma convert --filter not-on-dev-workstations.yml` appends `NOT ComputerName="DEV-*"` to the encoded PowerShell rule and to no other rule.
+This filter targets one rule by its `id` and excludes hosts whose names start with `DEV-`. Running `sigma convert --filter not-on-dev-workstations.yml` appends `NOT ComputerName="DEV-*"` to the encoded PowerShell rule and to no other rule.
 
 ## References
 

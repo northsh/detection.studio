@@ -4,7 +4,7 @@ title: Detection engineering, by example
 description: How SPL, KQL, ES|QL, LogQL and SQL really behave, with the quirks and habits that decide whether a detection fires.
 ---
 
-These pages are for detection engineers who write rules for more than one platform. Each example is a Sigma rule next to the query it becomes, so you can see what each language does with the same logic. Edit the rule and the query and test results update as you type.
+Many detection teams work in more than one SIEM. Endpoint data may live in one platform, cloud and application logs in another, and the same detection idea has to be written in each of their query languages. Those languages look alike at first, but they disagree about case, about time windows and about how much data a filter has to read, so a rule that works on one platform can stay silent on the next. These pages are for the engineers who write those rules. Each example puts a Sigma rule next to the queries it becomes, so you can compare how each language expresses the same logic, and when you edit the rule the queries and the test results change with it.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite" focus="6-12"
 title: Whoami spawned by a web server
@@ -29,9 +29,11 @@ level: high
 ]
 ```
 
-Try adding `'\explorer.exe'` to the `ParentImage` list. The second test event will then match.
+The rule looks for `whoami.exe` started by a web server process. Only the first test event matches: the second has Explorer as its parent, and the third comes from Apache but runs `cmd.exe` rather than whoami. Try adding `'\explorer.exe'` to the `ParentImage` list, and the second test event will match as well.
 
 ## Start here
+
+If you are new to Sigma, these four pages cover the ground every other page builds on. They explain how a rule is put together, how to prove that it works, and how pipelines adapt it to your field names and your hosts.
 
 <Cards>
 <Card title="Your first rule" icon="rule" href="/docs/first-rule" tag="5 min">A walk through each part of a real rule and what it does.</Card>
@@ -42,7 +44,7 @@ Try adding `'\explorer.exe'` to the `ParentImage` list. The second test event wi
 
 ## Quirks worth knowing
 
-The same condition can mean different things on different platforms. These are the differences that most often turn a correct rule into a silent one.
+A Sigma rule says what to match, but each backend decides how the comparison actually happens. The same condition can therefore mean different things on different platforms, and the conversion gives no warning when it does. The table lists the differences that most often turn a correct rule into a silent one, with a link to the page that explains each in detail.
 
 | Language | Quirk | Read more |
 | --- | --- | --- |
@@ -54,7 +56,7 @@ The same condition can mean different things on different platforms. These are t
 
 ## Pick your SIEM
 
-Each track goes deeper into one platform: how it stores events, what its query language is good at, and the habits experienced engineers rely on.
+Once the basics are in place, most of the remaining work is specific to the platform you deploy to. Each track goes deeper into one SIEM, covering how it stores events, what its query language does well, and the habits that experienced engineers rely on when they write detections for it.
 
 <Cards>
 <Card title="Splunk" icon="splunk" href="/docs/splunk">How scheduled searches miss late events, and how to scope queries.</Card>

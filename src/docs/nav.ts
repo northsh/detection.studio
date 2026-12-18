@@ -21,16 +21,22 @@ export interface NavGroup {
   icon: string;
   /** Page paths, as routed under /docs ("" is /docs itself) */
   pages: string[];
+  /** A SIEM track: its pages show the SIEM's logo in their header */
+  brand?: boolean;
+  /** The group's colour (any CSS colour): header label, tile and backdrop glow */
+  accent?: string;
 }
 
 export const NAV: NavGroup[] = [
   { title: "Start here", icon: "start", pages: ["", "first-rule", "testing"] },
-  { title: "Pipelines", icon: "pipeline", pages: ["pipelines", "pipelines/scope"] },
-  { title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/windows", "splunk/late-events"] },
-  { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/agent"] },
-  { title: "Grafana Loki", icon: "loki", pages: ["loki"] },
-  { title: "SQLite", icon: "sqlite", pages: ["sqlite"] },
-  { title: "Microsoft Defender", icon: "defender", pages: ["defender"] },
+  { title: "Digging deeper", icon: "hunt", accent: "#e11d48", pages: ["deeper/encoded"] },
+  { title: "Sources", icon: "cloud", accent: "#f59e0b", pages: ["sources/aws"] },
+  { title: "Pipelines", icon: "pipeline", accent: "#8b5cf6", pages: ["pipelines", "pipelines/scope"] },
+  { title: "Splunk", icon: "splunk", pages: ["splunk", "splunk/windows", "splunk/late-events"], brand: true, accent: "#65a637" },
+  { title: "Elastic", icon: "elastic", pages: ["elastic", "elastic/agent"], brand: true, accent: "#00a9a0" },
+  { title: "Grafana Loki", icon: "loki", pages: ["loki"], brand: true, accent: "#f46800" },
+  { title: "SQLite", icon: "sqlite", pages: ["sqlite"], brand: true, accent: "#0f80cc" },
+  { title: "Microsoft Defender", icon: "defender", pages: ["defender"], brand: true, accent: "#0078d4" },
 ];
 
 const components = import.meta.glob<Component>("./pages/**/*.md", { import: "default" });
@@ -46,6 +52,8 @@ export interface DocPage {
   load: () => Promise<Component>;
   frontmatter: Frontmatter;
   group?: string;
+  /** The nav group the page belongs to */
+  navGroup?: NavGroup;
 }
 
 export const PAGES: DocPage[] = Object.keys(components).map((file) => {
@@ -57,6 +65,7 @@ export const PAGES: DocPage[] = Object.keys(components).map((file) => {
     load: components[file],
     frontmatter: frontmatters[file] ?? { title: path },
     group: NAV.find((g) => g.pages.includes(path))?.title,
+    navGroup: NAV.find((g) => g.pages.includes(path)),
   };
 });
 

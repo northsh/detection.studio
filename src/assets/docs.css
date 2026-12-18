@@ -144,11 +144,14 @@
 /* Page backdrop: dotted grid fading out, and a glow in the brand colour */
 .docs-backdrop {
   background-image:
-    radial-gradient(ellipse 60% 70% at 50% -10%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 70% at 50% -10%, color-mix(in oklab, var(--docs-accent, var(--primary)) 20%, transparent), transparent 70%),
     radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px);
   background-size: auto, 22px 22px;
   mask-image: linear-gradient(to bottom, black 30%, transparent);
 }
+
+/* The page's group label takes the group's colour (SIEM tracks) */
+.docs-group-label { color: var(--docs-accent, var(--primary)); }
 
 /* Callout titles */
 .docs-prose .callout .callout-title { display: block; font-weight: 600; color: var(--foreground); margin-bottom: 0.15rem; }

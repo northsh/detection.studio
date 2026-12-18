@@ -1,13 +1,13 @@
 ---
 icon: agent
 title: Elastic Agent
-description: Elastic Agent integrations write ECS fields into named data streams. Point each rule at the right streams and fields.
+description: Elastic Agent integrations write ECS fields into named data streams. This page shows which fields and streams a converted rule should use.
 badges: ["windows / process_creation", "windows / security"]
 ---
 
 ## Field names
 
-The `ecs_windows` pipeline maps Sigma's Windows fields to ECS.
+Sigma rules for Windows use the field names from Sysmon and the Windows event log, such as `Image` and `CommandLine`. Elastic Agent stores the same data under Elastic Common Schema (ECS) names, so a rule that kept the Sysmon names would search fields that do not exist. The `ecs_windows` pipeline solves this by renaming each Sigma field to its ECS equivalent during conversion. The table lists the mappings you will see most often.
 
 | Sigma | ECS |
 |---|---|
@@ -19,7 +19,7 @@ The `ecs_windows` pipeline maps Sigma's Windows fields to ECS.
 
 ## Data streams
 
-Replace `from *` with the streams your integrations write to. A pipeline can do this for every rule.
+Elastic Agent writes each integration's events into its own data stream, and a converted ES|QL rule needs to know which streams to read. By default the conversion uses `from *`, which searches every index rather than the streams that hold the events. Replace `from *` with the streams your integrations write to. You can edit each query by hand, but a pipeline can make the change for every rule at once, as the example below does for process creation rules.
 
 ```sigma live targets="esql@ecs_windows"
 title: Certutil download
@@ -49,6 +49,8 @@ postprocessing:
         category: process_creation
 ```
 
+The pipeline only applies to rules with the `process_creation` category, so rules for other log sources still search `from *`. To set up the same thing for other categories, find the stream for each log source in the table below and add a matching postprocessing step.
+
 | Integration | Data stream | Sigma log source |
 |---|---|---|
 | Windows (Sysmon channel) | `logs-windows.sysmon_operational-*` | `windows / process_creation` and other Sysmon categories |
@@ -57,9 +59,11 @@ postprocessing:
 | Elastic Defend | `logs-endpoint.events.process-*` | `windows / process_creation` |
 
 > [!TIP] Sysmon and Defend overlap
-> Both write process starts with the same ECS fields. Pick one stream per group of hosts, or each event will alert twice.
+> Sysmon and Elastic Defend both record process starts, and both write them with the same ECS fields. If a host runs both, each process start is stored twice and a rule that reads both streams will alert twice. Choose one stream for each group of hosts.
 
 ## Security events
+
+Rules for the Windows Security log, such as the failed logon rule below, also convert to ECS. The `EventID` becomes `event.code`, as the field table above shows.
 
 ```sigma live targets="esql@ecs_windows"
 title: Failed network logons
@@ -73,7 +77,7 @@ detection:
   condition: selection
 ```
 
-`LogonType` stays under `winlog.event_data`, because ECS has no common field for it.
+Not every Security field has an ECS name. `LogonType` stays under `winlog.event_data`, because ECS has no common field for it, so a query that you write by hand needs to use the full `winlog.event_data` path.
 
 ## References
 
