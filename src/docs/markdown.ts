@@ -9,6 +9,7 @@
  *   the lines to highlight: "3,5-7".
  * - Consecutive fences titled with [Name] become one tabbed CodeGroup.
  * - > [!NOTE] / [!TIP] / [!WARNING] / [!DANGER] blockquotes become callouts;
+ *   > [!FIELD] Source, year is a field note: a lesson attributed to where it came from;
  *   text on the marker line, with more lines below, is the callout's title.
  * - External links open in a new tab and carry their domain (data-domain),
  *   which the References list at the end of a page shows.
@@ -150,7 +151,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter) {
     for (let i = 0; i < tokens.length; i++) {
       if (tokens[i].type !== "blockquote_open") continue;
       const inline = tokens[i + 2];
-      const match = inline?.type === "inline" ? /^\[!(NOTE|TIP|WARNING|DANGER)\]\s*/i.exec(inline.content) : null;
+      const match = inline?.type === "inline" ? /^\[!(NOTE|TIP|WARNING|DANGER|FIELD)\]\s*/i.exec(inline.content) : null;
       if (!match) continue;
       const kind = match[1].toLowerCase();
       inline.content = inline.content.slice(match[0].length);

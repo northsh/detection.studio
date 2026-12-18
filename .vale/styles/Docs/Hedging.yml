@@ -1,0 +1,14 @@
+# Softeners that weaken an opinionated sentence. Warnings, not errors: sometimes they are right.
+extends: existence
+message: "'%s' weakens the sentence. Remove it or be specific."
+level: warning
+ignorecase: true
+tokens:
+  - very
+  - really
+  - simply
+  - basically
+  - actually
+  - quite
+  - obviously
+  - of course

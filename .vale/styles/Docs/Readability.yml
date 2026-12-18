@@ -1,0 +1,7 @@
+# Flesch-Kincaid grade for the whole page. Technical docs sit around 10 to 13.
+extends: metric
+message: "Grade level is %s. Aim for 11 or lower: shorter sentences, plainer words."
+level: warning
+formula: |
+  (0.39 * (words / sentences)) + (11.8 * (syllables / words)) - 15.59
+condition: "> 11"

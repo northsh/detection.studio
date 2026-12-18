@@ -1,0 +1,7 @@
+# Long sentences are hard to parse. Over 40 words almost always hides two ideas.
+extends: occurrence
+message: "This sentence has more than 40 words. Split it."
+level: warning
+scope: sentence
+max: 40
+token: '\b[\w''.-]+\b'

@@ -1,0 +1,7 @@
+# Headings are nav labels: short noun phrases.
+extends: occurrence
+message: "Keep headings to 6 words or fewer."
+level: warning
+scope: heading
+max: 6
+token: '\b[\w''|.-]+\b'

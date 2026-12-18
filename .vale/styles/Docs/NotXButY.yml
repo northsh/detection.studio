@@ -1,0 +1,7 @@
+# The "it's not X, it's Y" construction is a recognisable AI-ism.
+extends: existence
+message: "Avoid the 'not X, it's Y' construction. State Y directly."
+level: warning
+ignorecase: true
+raw:
+  - "\\b(it's|it is|this is|that's) not (just |only |merely )?[^.;]{1,40}[,;] (it's|it is|but)\\b"

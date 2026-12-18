@@ -34,6 +34,16 @@ jobs:
             - name: Install dependencies
               run: bun install --frozen-lockfile
 
+            # House style for the docs (.vale.ini): errors such as em dashes and
+            # filler words fail the build; warnings such as long sentences are
+            # shown as annotations on the commit.
+            - name: Lint docs prose
+              run: |
+                  curl -sL https://github.com/errata-ai/vale/releases/download/v3.9.1/vale_3.9.1_Linux_64-bit.tar.gz | tar xz -C /tmp vale
+                  /tmp/vale --output=JSON --no-exit src/docs/pages > /tmp/vale.json
+                  jq -r 'to_entries[] | .key as $f | .value[] | "::\(if .Severity == "error" then "error" else "warning" end) file=\($f),line=\(.Line),col=\(.Span[0]),title=\(.Check)::\(.Message)"' /tmp/vale.json
+                  test "$(jq '[.[][] | select(.Severity == "error")] | length' /tmp/vale.json)" -eq 0
+
             # The WASM build only changes with the Rust sources, so most runs
             # restore it and skip the Rust toolchain, its tests and wasm-pack.
             - name: Restore the WASM build

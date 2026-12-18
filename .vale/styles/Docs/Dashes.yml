@@ -1,0 +1,8 @@
+# The house style uses no em or en dashes as punctuation; split the sentence or use a comma.
+extends: existence
+message: "Avoid '%s' as punctuation: use a comma, a colon or two sentences."
+level: error
+nonword: true
+tokens:
+  - '—'
+  - '–'

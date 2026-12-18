@@ -1,0 +1,24 @@
+# Words that pad a sentence or sound like marketing copy.
+extends: existence
+message: "'%s' reads as filler or marketing. Say the concrete thing."
+level: error
+ignorecase: true
+tokens:
+  - crucial
+  - seamless(ly)?
+  - leverag(e|es|ing)
+  - delve
+  - dive (in|into)
+  - game[- ]changer
+  - cutting[- ]edge
+  - in today's
+  - unlock(s|ing)?
+  - supercharge
+  - empower(s|ing)?
+  - elevate(s)?
+  - harness(es|ing)?
+  - it's worth noting
+  - it is worth noting
+  - needless to say
+  - at the end of the day
+  - in a nutshell
