@@ -56,7 +56,7 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
       console.log("SigmaRulesStore: Loading rules via worker...");
 
       await searchWorker.fetchAndInitialize(
-        "/sigma-rules-index.json",
+        `${import.meta.env.BASE_URL}sigma-rules-index.json`,
         (loadedRules) => {
           // Called when the worker has parsed the JSON — the structured
           // clone transfer is unavoidable but much cheaper than

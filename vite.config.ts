@@ -14,6 +14,11 @@ import { createDocsHighlighter, docsFrontmatterPlugin, docsMarkdown } from "./sr
 
 const highlighter = await createDocsHighlighter();
 
+// The site is served from the domain root in production. Pull request
+// previews on GitHub Pages live under a subpath, so the deploy workflow sets
+// VITE_BASE (for example /detection.studio/pr-12/).
+const base = process.env.VITE_BASE || "/";
+
 export default defineConfig({
   plugins: [
     vue({ include: [/\.vue$/, /\.md$/] }),
@@ -25,7 +30,7 @@ export default defineConfig({
       markdownItSetup(md) {
         // markdown-it-anchor is typed for markdown-it; markdown-exit is API-compatible
         md.use(anchor as unknown as PluginWithOptions, { level: [2, 3], slugify: (s: string) => s.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-") });
-        docsMarkdown(md, highlighter);
+        docsMarkdown(md, highlighter, base);
       },
     }),
     docsFrontmatterPlugin(path.resolve(__dirname, "src/docs/pages")),
@@ -39,6 +44,7 @@ export default defineConfig({
       telemetry: false,
     }),
   ],
+  base,
   root: "./",
   resolve: {
     alias: {

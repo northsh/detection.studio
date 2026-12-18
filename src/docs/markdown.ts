@@ -90,7 +90,7 @@ function html(state: { Token: typeof Token }, content: string): Token {
   return token;
 }
 
-export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter) {
+export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/") {
   // Live examples and code groups: rewrite the token stream before rendering
   md.core.ruler.push("docs_blocks", (state) => {
     const out: Token[] = [];
@@ -177,6 +177,9 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter) {
       tokens[idx].attrSet("rel", "noopener");
       tokens[idx].attrSet("class", "ext");
       tokens[idx].attrSet("data-domain", new URL(href).hostname.replace(/^www\./, ""));
+    } else if (base !== "/" && href.startsWith("/") && !href.startsWith("//")) {
+      // Site-absolute links must stay inside a preview's subpath
+      tokens[idx].attrSet("href", base.replace(/\/$/, "") + href);
     }
     return defaultLink(tokens, idx, options, env, self);
   };

@@ -433,7 +433,7 @@ function openInStudio() {
     timestamp: Date.now(),
     version: "1.0",
   });
-  window.location.href = `/#${payload}`;
+  window.location.href = `${import.meta.env.BASE_URL}#${payload}`;
 }
 
 const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").length, 8), 24) * 1.5 + 1.5}rem`);

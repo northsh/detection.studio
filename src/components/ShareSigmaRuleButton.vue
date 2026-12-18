@@ -20,8 +20,7 @@ const router = useRouter()
 
 
 const shareUrl = computed(() => {
-    const baseUrl = window.location.origin;
-    return `${baseUrl}${router.currentRoute.value.fullPath}`
+    return window.location.origin + router.resolve(router.currentRoute.value.fullPath).href
 })
 
 const {copy, isSupported} = useClipboard({
