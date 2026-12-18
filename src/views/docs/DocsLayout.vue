@@ -80,6 +80,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
       <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto py-8 pr-6 lg:block" data-test-id="docs-nav">
         <nav class="space-y-6 text-sm">
           <div v-for="group in NAV_PAGES" :key="group.title">
+            <div v-if="group.section" class="mb-4 border-t pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{{ group.section }}</div>
             <div class="mb-2 flex items-center gap-2 text-xs font-semibold text-foreground"><IconTile :name="group.icon" size="sm" />{{ group.title }}</div>
             <ul class="ml-2.5 space-y-0.5 border-l">
               <li v-for="p in group.items" :key="p.url">
@@ -100,6 +101,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
           <SheetTitle class="sr-only">Navigation</SheetTitle>
           <nav class="space-y-6 text-sm">
             <div v-for="group in NAV_PAGES" :key="group.title">
+              <div v-if="group.section" class="mb-4 border-t pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{{ group.section }}</div>
               <div class="mb-2 flex items-center gap-2 text-xs font-semibold"><IconTile :name="group.icon" size="sm" />{{ group.title }}</div>
               <ul class="ml-2.5 space-y-0.5 border-l">
                 <li v-for="p in group.items" :key="p.url">
