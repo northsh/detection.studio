@@ -47,7 +47,7 @@ Three things are missing from every package, and the omissions are deliberate. N
 
 ## Choosing a starting pack
 
-Start with Core and nothing else, even if your team feels ready for more. Core rules have been in the repository long enough to reach `test` or `stable`, and they are rated `high` or `critical`, which means their authors expect a match to be worth an analyst's time. A Core deployment that produces a manageable queue tells you that your log sources, field mappings and pipelines work. A Core+ deployment that produces 400 alerts on day one tells you nothing, because you cannot separate mapping problems from genuinely noisy rules.
+Start with Core and nothing else, even if your team feels ready for more. Core rules have been in the repository long enough to reach `test` or `stable`, and they are rated `high` or `critical`, which means their authors expect a match to be worth an analyst's time. A Core deployment that produces a manageable queue tells you that your [log sources](/docs/sources), field mappings and pipelines work. A Core+ deployment that produces 400 alerts on day one tells you nothing, because you cannot separate mapping problems from genuinely noisy rules.
 
 Before you deploy even Core, drop the rules for log sources you do not collect. A rule for `product: windows, category: registry_set` converts without complaint into a query against an index that has no registry events. It then sits in your SIEM looking like coverage while matching nothing. Group the rules by `logsource`, compare the list with what your SIEM receives, and keep only the matches.
 
@@ -62,7 +62,7 @@ Widen in this order, and give each step a few weeks of tuning before the next:
 4. **Core++ in shadow mode only.** Run `experimental` rules where their matches are recorded but nobody is paged, and promote individual rules once you have measured them. The [managing detections page](/docs/packs/managing) shows how.
 
 > [!FIELD] SigmaHQ, 2021
-> SigmaHQ's generic [Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) is dated 10 December 2021, within days of the disclosure, and was last modified in February 2022. Its keyword list covers obfuscated lookups such as `${${lower:j}ndi:`, which attackers used to get past the first naive filters. Emerging threat rules are worth the most in exactly that window, which is why they come second in this list.
+> SigmaHQ's generic [Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) is dated 10 December 2021, within days of the disclosure, and was last modified in February 2022. Its keyword list covers [obfuscated](/docs/deeper/obfuscation) lookups such as `${${lower:j}ndi:`, which attackers used to get past the first naive filters. Emerging threat rules are worth the most in exactly that window, which is why they come second in this list.
 
 ## Building your own package
 

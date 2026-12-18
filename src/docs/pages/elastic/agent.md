@@ -9,7 +9,7 @@ Sigma rules for Windows use the field names from Sysmon and the Windows event lo
 
 ## Field names
 
-The `ecs_windows` pipeline renames each Sigma field to its ECS equivalent during conversion. The table lists the mappings you will see most often.
+The `ecs_windows` [pipeline](/docs/pipelines) renames each Sigma field to its ECS equivalent during conversion. The table lists the mappings you will see most often.
 
 | Sigma | ECS |
 |---|---|
@@ -51,7 +51,7 @@ postprocessing:
         category: process_creation
 ```
 
-The pipeline only applies to rules with the `process_creation` category, so rules for other log sources still search `from *`. For other categories, find the stream in the table below and add a matching postprocessing step.
+The pipeline only applies to rules with the `process_creation` category, so rules for other [log sources](/docs/sources) still search `from *`. For other categories, find the stream in the table below and add a matching postprocessing step.
 
 | Integration | Data stream | Sigma log source |
 |---|---|---|
@@ -66,7 +66,7 @@ The pipeline only applies to rules with the `process_creation` category, so rule
 A short stream list is the right default for your own rules. Elastic's shared content has the opposite problem, because it has to work in every customer's estate.
 
 > [!FIELD] Elastic detection-rules, 2020
-> Elastic's [Suspicious CertUtil Commands](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_suspicious_certutil_commands.toml) rule, first written in February 2020, now reads nine index patterns, from `logs-endpoint.events.process-*` and Sysmon to the CrowdStrike, SentinelOne and Microsoft Defender integrations. It also matches `process.args : ("?urlcache", "?verifyctl", ...)`, where the `?` wildcard accepts both `-` and `/`. That is the EQL version of Sigma's `windash` modifier.
+> Elastic's [Suspicious CertUtil Commands](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_suspicious_certutil_commands.toml) rule, first written in February 2020, now reads nine index patterns, from `logs-endpoint.events.process-*` and Sysmon to the CrowdStrike, SentinelOne and [Microsoft Defender](/docs/defender) integrations. It also matches `process.args : ("?urlcache", "?verifyctl", ...)`, where the `?` wildcard accepts both `-` and `/`. That is the EQL version of Sigma's `windash` modifier.
 
 ## Security events
 

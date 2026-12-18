@@ -63,7 +63,7 @@ Start Sysmon from [sysmon-modular](https://github.com/olafhartong/sysmon-modular
   { label: 'Search', sub: 'add-on extractions', via: 'search time', etl: ['transform'], accent: true },
 ]" />
 
-The forwarder ships raw events and leaves parsing to the indexer. Most field names come from the add-on at search time, so the Splunk Add-on for Sysmon must be installed on the search head as well as the indexers. A rule that searches `Image` on a search head without the add-on matches nothing.
+The forwarder ships raw events and leaves parsing to the indexer. Most field names come from the add-on at search time, so the [Splunk](/docs/splunk) Add-on for Sysmon must be installed on the search head as well as the indexers. A rule that searches `Image` on a search head without the add-on matches nothing.
 
 ## Elastic Agent
 
@@ -74,7 +74,7 @@ The forwarder ships raw events and leaves parsing to the indexer. Most field nam
   { label: 'Data stream', sub: 'logs-windows.*', via: 'writes', etl: ['load'], accent: true },
 ]" />
 
-The ingest pipeline inside Elasticsearch does the renaming, so `Image` becomes `process.executable` and `CommandLine` becomes `process.command_line`. The backend's `ecs_windows` pipeline knows these names, and the [Elastic Agent](/docs/elastic/agent) page shows how to target the data stream. Agent buffers in memory only, because Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md).
+The ingest pipeline inside Elasticsearch does the renaming, so `Image` becomes `process.executable` and `CommandLine` becomes `process.command_line`. The backend's `ecs_windows` [pipeline](/docs/pipelines) knows these names, and the [Elastic Agent](/docs/elastic/agent) page shows how to target the data stream. Agent buffers in memory only, because Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md).
 
 ## Filebeat and Logstash
 
@@ -149,7 +149,7 @@ Appliances push and don't retry, so UDP loses events whenever the relay is busy 
 
 Okta, GitHub and Google Workspace are pulled. Elastic's Okta integration polls every 60 seconds by default, its GitHub audit integration polls every hour, and Google publishes some Workspace reports hours late. A search over the last five minutes by event time misses most of these events; the [Late events](/docs/splunk/late-events) page shows the fix.
 
-The path also decides the field names. Splunk's Okta add-on keeps Okta's `eventType`, Elastic renames it to `event.action`, and the Loki backend has a built-in pipeline for Okta JSON. Switch tabs to see each.
+The path also decides the field names. Splunk's Okta add-on keeps Okta's `eventType`, Elastic renames it to `event.action`, and the [Loki](/docs/loki) backend has a built-in pipeline for Okta JSON. Switch tabs to see each.
 
 ```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="5-9"
 title: Okta MFA reset or deactivated

@@ -7,7 +7,7 @@ badges: ["incident response", "offline hunting"]
 
 During incident response you often have a set of exported logs on a laptop and no SIEM to load them into. SQLite fills that gap, because it runs from a single file and needs no server.
 
-The [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns each Sigma rule into one `SELECT` statement against a table named `logs`, which has one column per field. The pipeline in the example below also chooses the columns to return, sorts the newest events first and limits the output to 100 rows.
+The [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns each Sigma rule into one `SELECT` statement against a table named `logs`, which has one column per field. The [pipeline](/docs/pipelines) in the example below also chooses the columns to return, sorts the newest events first and limits the output to 100 rows.
 
 ```sigma live targets="sqlite" [Certutil download]
 title: Certutil download
@@ -110,7 +110,7 @@ Sigma treats most comparisons as case-insensitive, but SQLite applies different 
 
 ## Organising the database
 
-A single table works for one rule and one log, but a real investigation brings several log sources and many rules. A few choices made early keep the database fast and the rules simple as the case grows.
+A single table works for one rule and one log, but a real investigation brings several [log sources](/docs/sources) and many rules. A few choices made early keep the database fast and the rules simple as the case grows.
 
 Use one table for each log source. Sysmon and Security logs share few columns, so a combined table is mostly empty cells, and the rules have to filter out events from the other source. Separate tables avoid both problems.
 

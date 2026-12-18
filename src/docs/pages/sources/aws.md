@@ -91,9 +91,9 @@ transformations:
     value: json
 ```
 
-Switch the target to see how differently the four platforms name the same three fields. Splunk's AWS add-on keeps CloudTrail's own JSON names and only needs the sourcetype. Elastic's AWS integration renames them to ECS, so `eventName` becomes `event.action`, and no built-in Sigma pipeline knows that mapping.
+Switch the target to see how differently the four platforms name the same three fields. [Splunk](/docs/splunk)'s AWS add-on keeps CloudTrail's own JSON names and only needs the sourcetype. Elastic's AWS integration renames them to ECS, so `eventName` becomes `event.action`, and no built-in Sigma [pipeline](/docs/pipelines) knows that mapping.
 
-Sentinel stores CloudTrail in the `AWSCloudTrail` table with its own column names. Loki keeps the raw JSON, so the pipeline only has to choose the stream and the parser.
+[Sentinel](/docs/sentinel) stores CloudTrail in the `AWSCloudTrail` table with its own column names. [Loki](/docs/loki) keeps the raw JSON, so the pipeline only has to choose the stream and the parser.
 
 > [!NOTE] Management events are on, data events are not
 > A CloudTrail trail records management events, including console sign-ins, by default. Data events such as S3 object reads cost extra and must be enabled per trail, so rules that depend on them find nothing until someone turns them on. Console sign-ins are also [global service events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html), so use a multi-region trail rather than a single-region trail outside `us-east-1`.
@@ -145,7 +145,7 @@ In Enterprise Security the same search usually becomes a risk rule instead of a 
 
 Elastic Security runs detection rules inside Kibana, and its rule types go beyond "run this query". Elastic's own [prebuilt rules](https://github.com/elastic/detection-rules/tree/main/rules/integrations/aws) for AWS show two of them well, and both are worth copying for any account that matters.
 
-The first is a threshold with a cardinality condition. Elastic's root password spraying rule counts failed root logins per source IP, and fires when one IP fails against two or more accounts within the hour. A single typo produces one failure on one account, while a [password spray](https://attack.mitre.org/techniques/T1110/003/) across an organisation's accounts produces many.
+The first is a threshold with a cardinality condition. Elastic's root [password spraying](/docs/deeper/spraying) rule counts failed root logins per source IP, and fires when one IP fails against two or more accounts within the hour. A single typo produces one failure on one account, while a [password spray](https://attack.mitre.org/techniques/T1110/003/) across an organisation's accounts produces many.
 
 ```toml [threshold with cardinality]
 type = "threshold"

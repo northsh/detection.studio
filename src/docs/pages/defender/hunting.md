@@ -7,7 +7,7 @@ badges: ["kusto", "microsoft_xdr", "DeviceProcessEvents"]
 
 Advanced hunting looks like any other KQL console, but Defender's tables follow their own rules. One row can describe two processes, one table can hold dozens of event types, and some columns carry a different meaning from the Sigma field that maps to them. A converted Sigma rule can run without error and still ask the wrong question.
 
-This page collects the traps that catch hunters and rule authors most often. [Microsoft Defender](/docs/defender) covers the basics of converting a rule with the `microsoft_xdr` pipeline. [Sentinel vs Defender](/docs/sentinel) explains how advanced hunting differs from a Sentinel workspace.
+This page collects the traps that catch hunters and rule authors most often. [Microsoft Defender](/docs/defender) covers the basics of converting a rule with the `microsoft_xdr` [pipeline](/docs/pipelines). [Sentinel vs Defender](/docs/sentinel) explains how advanced hunting differs from a Sentinel workspace.
 
 ## Two processes per row
 
@@ -86,7 +86,7 @@ DeviceProcessEvents
 
 ## Accounts and logon IDs
 
-Defender splits an account into `AccountDomain` and `AccountName`, where Windows logs often show `DOMAIN\user` in one field. Defender also stores `LogonId` as a number. Sigma rules written for Sysmon assume neither, and the pipeline maps their fields one to one.
+Defender splits an account into `AccountDomain` and `AccountName`, where Windows logs often show `DOMAIN\user` in one field. Defender also stores `LogonId` as a number. Sigma rules written for [Sysmon](/docs/sources) assume neither, and the pipeline maps their fields one to one.
 
 SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml) hunting rule shows both problems. The rule below is a shortened copy. Read the converted query for the two conditions that cannot match Defender data.
 

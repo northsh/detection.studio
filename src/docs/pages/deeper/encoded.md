@@ -7,7 +7,7 @@ badges: ["base64", "base64offset", "wide", "filters"]
 
 Attackers rarely type a download URL in plain text on a command line. They encode the command in Base64 first, because the encoded string contains no `http://` for a detection to find and it survives quoting in shells, scheduled tasks and registry values. A rule that looks for URLs in command lines therefore misses the commands it was written for. ATT&CK files this under [T1027 Obfuscated Files or Information](https://attack.mitre.org/techniques/T1027/).
 
-Decoding every command line at search time is expensive, and most SIEMs cannot do it inside a detection at all. The practical alternative is to search for the encoded form of the string you care about. This page explains how Base64 works, fixes a broken rule with `base64offset`, adds PowerShell's UTF-16 twist, and excludes a noisy monitoring agent with a shared filter file.
+Decoding every command line at search time is expensive, and most SIEMs cannot do it inside a detection at all. The practical alternative is to search for the encoded form of the string you care about. This page explains how Base64 works, fixes a broken rule with `base64offset`, adds PowerShell's UTF-16 twist, and excludes a noisy monitoring agent with a shared [filter file](/docs/pipelines/filters).
 
 ## How Base64 works
 
@@ -154,7 +154,7 @@ The safer exclusion depends on something the attacker does not control. Here tha
 
 That exclusion could go back into the rule, but it does not belong there. The monitoring agent is a fact about this environment, not about the attack. It will trip other PowerShell rules too, and a copy of the same exclusion in every rule drifts as soon as someone edits one and forgets the others. It also makes the rule harder to share, because the next team has no monitoring agent at that path.
 
-A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) solves both problems. It is a separate file that names the rules it applies to by `id`, matches on the same log source, and adds its condition to each of them at conversion time. The detection rule goes back to describing the attack, and the environment-specific exclusion lives in one place that a reviewer can find.
+A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) solves both problems. It is a separate file that names the rules it applies to by `id`, matches on the same [log source](/docs/sources), and adds its condition to each of them at conversion time. The detection rule goes back to describing the attack, and the environment-specific exclusion lives in one place that a reviewer can find.
 
 ```sigma live targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="2"
 title: Encoded PowerShell fetches a URL
@@ -207,7 +207,7 @@ The `rules:` list is what makes this scale. When the agent starts tripping a thi
 
 ## Logging the decoded script
 
-Matching encoded text is a workaround for a missing log. When [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) is turned on, PowerShell 5 and later write the decoded script to event 4104 in the PowerShell Operational log. Rules on that log can then match plain text, such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml), and they see every layer of obfuscation the script peels off.
+Matching encoded text is a workaround for a missing log. When [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) is turned on, PowerShell 5 and later write the decoded script to event 4104 in the PowerShell Operational log. Rules on that log can then match plain text, such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml), and they see every layer of [obfuscation](/docs/deeper/obfuscation) the script peels off.
 
 > [!FIELD] Mandiant, 2016
 > Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. Ten years on, it is still the cheapest way to see what an encoded command did.
@@ -226,7 +226,7 @@ The final rule is 16 lines of YAML and the filter is 13, and every line says wha
 | Elastic EQL | 563 characters | 9 |
 | SQLite | 791 characters | 9 |
 
-Nobody can review the SPL version by reading it. A change to the exclusion shows up in a pull request as one encoded fragment replacing another, and a reviewer has no way to tell `http://127.0.0.1` from `http://127.0.0.2` without decoding it. In the Sigma filter the same change is a readable diff on a single line.
+Nobody can review the [SPL](/docs/splunk) version by reading it. A change to the exclusion shows up in a pull request as one encoded fragment replacing another, and a reviewer has no way to tell `http://127.0.0.1` from `http://127.0.0.2` without decoding it. In the Sigma filter the same change is a readable diff on a single line.
 
 ```diff [filters/contoso-monitor.yml]
    selection:

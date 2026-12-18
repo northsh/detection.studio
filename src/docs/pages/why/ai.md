@@ -5,13 +5,13 @@ description: Why models should write Sigma rather than raw SIEM queries.
 badges: ["llm", "review", "pipelines"]
 ---
 
-Ask a current language model for a Splunk search that finds certutil downloading a file, and it writes one in seconds. Ask for the same thing in KQL for Defender or in ES|QL for Elastic, and it does that too. Microsoft and Splunk both ship assistants that turn plain English into their own query languages. So a fair question follows. If a model can write the native query directly, why keep Sigma as a step in between?
+Ask a current language model for a Splunk search that finds certutil downloading a file, and it writes one in seconds. Ask for the same thing in KQL for Defender or in [ES|QL](/docs/elastic) for Elastic, and it does that too. Microsoft and Splunk both ship assistants that turn plain English into their own query languages. So a fair question follows. If a model can write the native query directly, why keep Sigma as a step in between?
 
 This page argues that the step matters more now, not less. A model is fast at writing detection logic. It is not reliable at knowing which fields your data has, and it cannot vouch for its own output. Everything that makes a detection trustworthy happens after the text is written: review, testing, versioning and porting. Sigma is the format that makes those steps cheap. The page also covers the cases where a native query is the better output, because there are several.
 
 ## The case for skipping Sigma
 
-The argument against an intermediate format is simple and partly right. Every layer between the analyst and the SIEM is something to learn, install and debug. Sigma adds a converter, a set of pipelines and a backend for each target, and each of those has quirks. If a model already writes good SPL, the layer looks like overhead.
+The argument against an intermediate format is simple and partly right. Every layer between the analyst and the SIEM is something to learn, install and debug. Sigma adds a converter, a set of pipelines and a backend for each target, and each of those has quirks. If a model already writes good [SPL](/docs/splunk), the layer looks like overhead.
 
 The vendors are building for exactly this. Microsoft's [Security Copilot in advanced hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-security-copilot-query-assistant) writes KQL from a question, explains it, and lets you add it to the editor or run it. The [Splunk AI Assistant for SPL](https://help.splunk.com/en/splunk-enterprise/search/splunk-ai-assistant/1.5.0/use-splunk-ai-assistant-for-spl/use-splunk-ai-assistant-for-spl) translates between natural language and SPL in both directions. Both assistants know their own schema, which a general model does not.
 
@@ -21,7 +21,7 @@ Notice what the vendors themselves say about the output. Microsoft's documentati
 
 Language models produce text that looks right. In detection rules, the most common way to look right and be wrong is a field name. A model that has read Sysmon logs, Defender tables, ECS documents and Splunk CIM all at once will mix them, or invent a name that sounds like it belongs to any of them.
 
-The rule below is the kind of draft a model writes when asked for a certutil download detection. It is well formed, it has ATT&CK tags and a sensible level, and it reads well in review. The test events are real certutil command lines. The first target is Defender XDR, and the editor also converts the rule for Splunk and ES|QL.
+The rule below is the kind of draft a model writes when asked for a certutil download detection. It is well formed, it has ATT&CK tags and a sensible level, and it reads well in review. The test events are real certutil command lines. The first target is [Defender XDR](/docs/defender), and the editor also converts the rule for Splunk and ES|QL.
 
 ```sigma live targets="kusto@microsoft_xdr,splunk,esql" focus="14-17"
 title: Certutil downloads a file
@@ -136,7 +136,7 @@ That review gets harder, not easier, as a deployment matures. Once pipelines ren
 
 ## Intent for agents
 
-AI is also arriving on the other side of the alert. Triage agents and SOC copilots read an alert, gather context and suggest a verdict. A raw query gives such an agent little to work with. It does not say what the author meant to catch, which log source it expects, how severe a match is, or what usually causes false positives.
+AI is also arriving on the other side of the alert. Triage agents and SOC copilots read an alert, gather context and suggest a verdict. A raw query gives such an agent little to work with. It does not say what the author meant to catch, which [log source](/docs/sources) it expects, how severe a match is, or what usually causes false positives.
 
 A Sigma rule carries all of that in fields a program can read: `logsource`, `tags` with ATT&CK IDs, `level`, `falsepositives`, `references` and `description`. An agent that knows a rule is tagged `attack.t1105`, expects process creation events and lists admin scripts as a known false positive can ask better questions about the alert. That metadata survives conversion, because it lives in the source file rather than in the query.
 

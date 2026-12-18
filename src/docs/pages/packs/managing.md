@@ -7,7 +7,7 @@ badges: ["detection-as-code", "status", "related"]
 
 Importing a rule pack takes an afternoon. Running it for two years is the real job. Over that time, upstream rules change and get deprecated, your own rules pile up next to them, exclusions accumulate, and the analyst who wrote half of them moves to another team. Without a structure, nobody can say which rules are in production, why a rule was changed, or whether a rule still fires at all.
 
-Detection-as-code is the practice of treating rules like software: every rule lives in a git repository, every change goes through a pull request, and a CI pipeline tests and converts the rules before anything reaches the SIEM. Splunk's [security_content](https://github.com/splunk/security_content) and Elastic's [detection-rules](https://github.com/elastic/detection-rules) repositories both work this way, and SigmaHQ itself runs schema checks, [regression tests](https://github.com/SigmaHQ/sigma/blob/master/regression_data/README.md) and false positive tests on every pull request.
+Detection-as-code is the practice of treating rules like software: every rule lives in a git repository, every change goes through a pull request, and a CI [pipeline](/docs/pipelines) tests and converts the rules before anything reaches the SIEM. [Splunk](/docs/splunk)'s [security_content](https://github.com/splunk/security_content) and Elastic's [detection-rules](https://github.com/elastic/detection-rules) repositories both work this way, and SigmaHQ itself runs schema checks, [regression tests](https://github.com/SigmaHQ/sigma/blob/master/regression_data/README.md) and false positive tests on every pull request.
 
 This page covers a repository layout for Sigma, a status lifecycle you can enforce, and the right way to fork an upstream rule. It ends with rolling changes out without flooding the queue.
 
@@ -48,7 +48,7 @@ Note the `--fail-on-issues` flag. By default `sigma check` reports validation is
 
 The last step is a false positive test. Recent versions of [sigma-cli](https://github.com/SigmaHQ/sigma-cli) include `sigma match`, which evaluates rules directly against JSON Lines, JSON, CSV or EVTX events without a SIEM. With `--fail-on-match` it exits with an error if any rule matches, so a file of known benign events from your own environment becomes a test that every new rule and every upgrade must pass.
 
-SigmaHQ runs the same idea on its own pull requests, matching every rule against baseline event logs from clean Windows installations. Checking true positives needs a little more, because you have to compare each match with the rule it was meant for, but the JSON output (`-F jsonl`) makes that a short script.
+SigmaHQ runs the same idea on its own pull requests, matching every rule against baseline event logs from clean Windows installations. Checking [true positives](/docs/testing) needs a little more, because you have to compare each match with the rule it was meant for, but the JSON output (`-F jsonl`) makes that a short script.
 
 > [!FIELD] Splunk Threat Research Team, 2026
 > Detections in Splunk's security_content carry a `tests` block that points at recorded attack logs in the [attack_data](https://github.com/splunk/attack_data) repository, often captured from Atomic Red Team runs. The [comsvcs LSASS dump detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/dump_lsass_via_comsvcs_dll.yml) is one example. Keeping a true positive recording next to every rule is what lets a large team change rules without fear.
@@ -169,7 +169,7 @@ level: high
 
 The fork has a new `id`, points at the upstream rule with `type: derived`, and starts as `experimental` because it has not yet run on live data. The `selection_rclone_cli` list is trimmed for space. The renamed rclone event still shows in red, even though the new selections clearly describe it.
 
-Before reading on, find out why. Look at which selections the condition uses, and fix the rule so the renamed binary is caught while `robocopy` and `git` stay quiet.
+Before reading on, find out why. Look at which selections the condition uses, and fix the rule so the [renamed binary](/docs/deeper/renamed) is caught while `robocopy` and `git` stay quiet.
 
 ## The fixed fork
 
@@ -259,7 +259,7 @@ The same applies when you deprecate your own rules. Set `status: deprecated`, up
 
 ## Modified dates
 
-The `modified` field records the last change to a rule, and the specification lists when to update it: a changed title, detection, level or log source, or a change of status to `deprecated`. Treat it as part of every pull request that touches those fields. It is the field your deprecation and promotion checks rely on, and it is how SigmaHQ's promotion script decides that a rule has been stable for long enough.
+The `modified` field records the last change to a rule, and the specification lists when to update it: a changed title, detection, level or [log source](/docs/sources), or a change of status to `deprecated`. Treat it as part of every pull request that touches those fields. It is the field your deprecation and promotion checks rely on, and it is how SigmaHQ's promotion script decides that a rule has been stable for long enough.
 
 ## Staged rollout
 

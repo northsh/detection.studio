@@ -54,7 +54,7 @@ Pipelines act at three stages of conversion, and the stage decides what a step c
 | `postprocessing` | Each finished query | `simple_template`, `embed`, `replace` |
 | `finalizers` | All queries at once | `concat`, `json`, `template` |
 
-Most steps should not apply to every rule. An index that holds process events is the wrong place to search for a DNS rule, for example. Every step can therefore carry conditions that test the log source, a field, a tag or any attribute of the rule. [Scoping to hosts](/docs/pipelines/scope) uses this to target domain controllers.
+Most steps should not apply to every rule. An index that holds process events is the wrong place to search for a DNS rule, for example. Every step can therefore carry conditions that test the [log source](/docs/sources), a field, a tag or any attribute of the rule. [Scoping to hosts](/docs/pipelines/scope) uses this to target domain controllers.
 
 ## Priority
 

@@ -5,9 +5,9 @@ description: How Defender advanced hunting and Microsoft Sentinel differ for Sig
 badges: ["kusto", "microsoft_xdr", "sentinel_asim"]
 ---
 
-Microsoft sells two products that both answer to KQL. Defender XDR advanced hunting queries the telemetry that Defender's own sensors collect. Microsoft Sentinel queries a Log Analytics workspace that holds whatever you connect to it. Both now live in the same Defender portal, so a hunter can open one query window and reach both.
+Microsoft sells two products that both answer to KQL. [Defender XDR](/docs/defender) [advanced hunting](/docs/defender/hunting) queries the telemetry that Defender's own sensors collect. Microsoft Sentinel queries a Log Analytics workspace that holds whatever you connect to it. Both now live in the same Defender portal, so a hunter can open one query window and reach both.
 
-That shared window hides real differences. The two stores use different tables and column names, keep data for different lengths of time, charge differently and run rules on different schedules. A Sigma rule has to be converted for the store it will run against, and the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) ships three pipelines for that job. This page compares the two stores and shows where each pipeline helps and where it breaks.
+That shared window hides real differences. The two stores use different tables and column names, keep data for different lengths of time, charge differently and run rules on different schedules. A Sigma rule has to be converted for the store it will run against, and the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) ships three [pipelines](/docs/pipelines) for that job. This page compares the two stores and shows where each pipeline helps and where it breaks.
 
 ## Two data stores
 
@@ -42,7 +42,7 @@ Streaming Defender tables into Sentinel is the common compromise. It lets Sentin
 
 ## One rule, three pipelines
 
-Each pipeline targets a different set of tables. `microsoft_xdr` writes queries for Defender's `Device*` tables. `sentinel_asim` writes queries for the [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) parser functions such as `imProcessCreate`, which merge Sysmon, Windows Security events, Defender and other EDRs into one schema. `azure_monitor` writes queries for the `SecurityEvent` table.
+Each pipeline targets a different set of tables. `microsoft_xdr` writes queries for Defender's `Device*` tables. `sentinel_asim` writes queries for the [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) parser functions such as `imProcessCreate`, which merge [Sysmon](/docs/sources), Windows Security events, Defender and other EDRs into one schema. `azure_monitor` writes queries for the `SecurityEvent` table.
 
 The rule below looks for certutil downloading a file from a command shell. Switch the target to compare the three queries.
 
@@ -86,7 +86,7 @@ I would use `microsoft_xdr` wherever the data is Defender's, including in Sentin
 
 ## The missing column
 
-Original file names catch renamed binaries, because the name in the file's version resource survives a rename. Defender stores it in `ProcessVersionInfoOriginalFileName`. Windows event 4688 has no such field, so `azure_monitor` cannot convert a rule that uses it.
+Original file names catch [renamed binaries](/docs/deeper/renamed), because the name in the file's version resource survives a rename. Defender stores it in `ProcessVersionInfoOriginalFileName`. Windows event 4688 has no such field, so `azure_monitor` cannot convert a rule that uses it.
 
 ASIM should handle it, because its process schema has a `TargetProcessFileOriginalName` column. Yet the `sentinel_asim` pipeline maps `OriginalFileName` to `TargetProcessFilename`, and then rejects its own choice because that column is not in its schema list.
 

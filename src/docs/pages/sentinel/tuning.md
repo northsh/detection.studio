@@ -7,7 +7,7 @@ badges: ["kusto", "analytics rules", "watchlists"]
 
 A converted Sigma rule gives you the KQL for a Sentinel analytics rule, but not the rest of it. The rule also needs a schedule, a lookback window, entity mappings, alert grouping and somewhere to keep its exceptions. Each of those settings can hide events or flood the queue, and none of them is in the Sigma file.
 
-This page covers those settings in the order you meet them. It starts with the schedule, because a bad schedule loses events before any tuning starts. [Sentinel vs Defender](/docs/sentinel) explains which pipeline to convert with.
+This page covers those settings in the order you meet them. It starts with the schedule, because a bad schedule loses events before any tuning starts. [Sentinel vs Defender](/docs/sentinel) explains which [pipeline](/docs/pipelines) to convert with.
 
 ## Frequency and period
 
@@ -15,7 +15,7 @@ A scheduled analytics rule has two time settings. The query frequency says how o
 
 The period must be at least as long as the frequency. A rule that runs every hour but reads only the last 30 minutes never looks at the other half of each hour. Microsoft's [ingestion delay guide](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay) warns that such a rule leaves gaps in coverage, and Sentinel shows no error for them.
 
-Equal values are the usual choice, and they still miss late events. Sentinel runs each scheduled rule five minutes after its scheduled time to allow for ingestion. An event that arrives later than that falls behind the window that covered its `TimeGenerated`, and no later run reads that time again.
+Equal values are the usual choice, and they still miss [late events](/docs/splunk/late-events). Sentinel runs each scheduled rule five minutes after its scheduled time to allow for ingestion. An event that arrives later than that falls behind the window that covered its `TimeGenerated`, and no later run reads that time again.
 
 | Frequency | Period | Result |
 |---|---|---|
@@ -108,7 +108,7 @@ postprocessing:
 The watchlist check runs in Sentinel, so the test events here cannot exercise it. Microsoft recommends matching on the `SearchKey` column, because it performs best.
 
 > [!FIELD] Microsoft, 2024
-> Midnight Blizzard ran its password spray through [residential proxy networks](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/), using addresses that legitimate users also use and changing them often. Microsoft said that IP indicators could not detect it. The same churn makes IP allowlists unsafe, because an attacker can arrive from the same addresses your users use.
+> Midnight Blizzard ran its [password spray](/docs/deeper/spraying) through [residential proxy networks](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/), using addresses that legitimate users also use and changing them often. Microsoft said that IP indicators could not detect it. The same churn makes IP allowlists unsafe, because an attacker can arrive from the same addresses your users use.
 
 ## Narrow exclusions
 

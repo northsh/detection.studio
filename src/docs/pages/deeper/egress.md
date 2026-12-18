@@ -28,7 +28,7 @@ The examples on this page use the [documentation ranges](https://datatracker.iet
 
 ## The naive rule
 
-The rule below is a simplified version of SigmaHQ's [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads Sysmon event 3, which Sigma calls the `network_connection` category, and excludes private destinations with `startswith`. The test events include two public destinations that should alert and four internal ones that should not.
+The rule below is a simplified version of SigmaHQ's [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads [Sysmon](/docs/sources) event 3, which Sigma calls the `network_connection` category, and excludes private destinations with `startswith`. The test events include two public destinations that should alert and four internal ones that should not.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-15"
 title: Rundll32 connects to a public address
@@ -122,7 +122,7 @@ All six events now behave as expected. The `Initiated: 'true'` condition matters
 | KQL | `ipv4_is_in_range(RemoteIP, "10.0.0.0/8")` | This converter also uses `ipv4_is_in_range` for the IPv6 ranges. Kusto has a separate `ipv6_is_in_range` function, so check the output before deploying. |
 | SQLite | `DestinationIp LIKE '10.%'` | No IP type, so ranges are expanded into text prefixes. `172.16.0.0/12` becomes sixteen `LIKE` clauses, IPv6 ranges become patterns such as `fe8_:%`, and `::1` is checked in its short and long forms. |
 
-The Kusto row deserves extra care. In this build the `microsoft_xdr` pipeline also drops the `Initiated` condition, so the KQL query does not distinguish inbound from outbound connections. Read the converted query for every target you deploy to, and keep test events for both directions.
+The Kusto row deserves extra care. In this build the `microsoft_xdr` [pipeline](/docs/pipelines) also drops the `Initiated` condition, so the KQL query does not distinguish inbound from outbound connections. Read the converted query for every target you deploy to, and keep test events for both directions.
 
 > [!TIP] Check the field type first
 > On Elastic, `cidr` only works if the destination address field is mapped as `ip`. The Elastic Common Schema maps `destination.ip` that way, but a custom index that stores addresses as `keyword` turns every range into a string comparison that never matches. A rule whose exclusion silently matches nothing fires on every internal connection, which is noisy but at least visible. The reverse mistake, in an inclusion rule, is silent.

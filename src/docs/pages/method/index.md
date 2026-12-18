@@ -40,7 +40,7 @@ The attacker in the test events starts with an off-the-shelf Mimikatz binary. Wh
 
 ## Matching the indicator
 
-An incident report lists the SHA256 hash of the Mimikatz build that was used, and the quickest response is a rule that looks for it. Sysmon writes all configured hashes into one `Hashes` field, so the rule uses `contains`. The hash values on this page are invented for the example.
+An incident report lists the SHA256 hash of the Mimikatz build that was used, and the quickest response is a rule that looks for it. [Sysmon](/docs/sources) writes all configured hashes into one `Hashes` field, so the rule uses `contains`. The hash values on this page are invented for the example.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-8"
 title: Known Mimikatz build by hash
@@ -64,7 +64,7 @@ level: high
 
 The rule catches the original binary and the renamed copy, because renaming a file does not change its contents. It misses the rebuilt binary, and the attacker needed only to change one string and recompile. There is nothing to fix in this rule. Adding the new hash only restarts the race, and the attacker can produce hashes faster than anyone can write them down.
 
-Look at the Microsoft Defender tab. The converter turned `Hashes|contains: 'SHA256=...'` into a match on Defender's own `SHA256` column, which shows how naturally a hash fits a column lookup rather than a text search.
+Look at the [Microsoft Defender](/docs/defender) tab. The converter turned `Hashes|contains: 'SHA256=...'` into a match on Defender's own `SHA256` column, which shows how naturally a hash fits a column lookup rather than a text search.
 
 IP addresses and domain names behave the same way one level up. A rule with `DestinationIp` set to `203.0.113.7` stops working when the attacker moves to `198.51.100.24`, which costs them a few minutes with a cloud provider. Domains last a little longer because registering one leaves a trail, but not long enough to justify a hand-written rule.
 
@@ -166,7 +166,7 @@ level: high
 ]
 ```
 
-The rule does not care what the tool is called, what its hash is or how it was started. The original build, the rebuilt and renamed binary and an unknown dumper all match, because each of them asked Windows for the same rights on the same process. The attacker can only get past it by reading LSASS memory some other way, such as a driver or a different access pattern, and each of those costs far more than a recompile.
+The rule does not care what the tool is called, what its hash is or how it was started. The original build, the rebuilt and [renamed binary](/docs/deeper/renamed) and an unknown dumper all match, because each of them asked Windows for the same rights on the same process. The attacker can only get past it by reading LSASS memory some other way, such as a driver or a different access pattern, and each of those costs far more than a recompile.
 
 The inventory agent in the last event asks only for `0x1000`, which lets it query basic information but not read memory, so the rule leaves it alone.
 

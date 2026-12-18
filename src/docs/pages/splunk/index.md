@@ -6,7 +6,7 @@ description: Scope every search to the right data, and pick the timestamp it fil
 
 Splunk accepts almost any search you give it, and that is both its convenience and its trap. A query with no index, a leading wildcard or the wrong field name still runs and still returns something. A converted Sigma rule can therefore look healthy while it reads the wrong data or scans far more events than it needs to.
 
-Detection engineers who move rules into Splunk from another SIEM meet this first, because the rule logic carries over cleanly while the scoping does not. This page shows how a pipeline shapes the converted search, which habits keep scheduled searches fast and complete, and what Splunk's own detection content teaches.
+Detection engineers who move rules into Splunk from another SIEM meet this first, because the rule logic carries over cleanly while the scoping does not. This page shows how a [pipeline](/docs/pipelines) shapes the converted search, which habits keep scheduled searches fast and complete, and what Splunk's own detection content teaches.
 
 ## What the pipeline changes
 

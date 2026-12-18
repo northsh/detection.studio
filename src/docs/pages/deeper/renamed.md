@@ -13,7 +13,7 @@ This page uses a well-known credential theft technique, dumping LSASS memory wit
 
 Every Windows executable carries a version resource, a block of metadata compiled into the file. It includes the product name, the company, a description and the `OriginalFileName` that the developer gave the file. Renaming the file on disk changes its path and nothing else. The version resource, the code signature and the file hash all stay the same.
 
-Sysmon reads the version resource when a process starts and records it in the `OriginalFileName`, `Description`, `Product` and `Company` fields of event 1. Microsoft Defender for Endpoint stores the same data in columns such as `ProcessVersionInfoOriginalFileName`. Sigma rules use the Sysmon names, and the [pipeline](/docs/pipelines) for each backend maps them. Windows Security event 4688 does not include the version resource, so these techniques need Sysmon, an EDR, or another source that records it.
+[Sysmon](/docs/sources) reads the version resource when a process starts and records it in the `OriginalFileName`, `Description`, `Product` and `Company` fields of event 1. [Microsoft Defender](/docs/defender) for Endpoint stores the same data in columns such as `ProcessVersionInfoOriginalFileName`. Sigma rules use the Sysmon names, and the [pipeline](/docs/pipelines) for each backend maps them. Windows Security event 4688 does not include the version resource, so these techniques need Sysmon, an EDR, or another source that records it.
 
 | Field | Value for `rundll32.exe` | Changes when renamed? |
 | --- | --- | --- |
@@ -168,14 +168,14 @@ filter:
   condition: not selection
 ```
 
-All six events behave as expected. The last one uses the same file name as the support tool, but from a temporary folder and under `cmd.exe`, so the filter does not apply and the alert fires. Note also that `OriginalFileName` values keep the developer's casing, such as `CertUtil.exe` and `Cmd.Exe`. The match is case-insensitive in Sigma, but copy the values from real events when you can, because a few backends compare exactly. The ES|QL query above uses `in (...)`, which is case-sensitive on keyword fields.
+All six events behave as expected. The last one uses the same file name as the support tool, but from a temporary folder and under `cmd.exe`, so the filter does not apply and the alert fires. Note also that `OriginalFileName` values keep the developer's casing, such as `CertUtil.exe` and `Cmd.Exe`. The match is case-insensitive in Sigma, but copy the values from real events when you can, because a few backends compare exactly. The [ES|QL](/docs/elastic) query above uses `in (...)`, which is case-sensitive on keyword fields.
 
 > [!WARNING] Missing metadata is not a rename
 > Some executables have no version resource, and some event sources leave `OriginalFileName` empty. A rule built on `selection and not filter` only fires when the original name is present and wrong, so an empty field never alerts. That is the right default, but it means an attacker can strip the resource from their own tools. Pair this rule with detections for unsigned executables in user-writable folders.
 
 ## Why keep it in Sigma
 
-Renamed-binary detection depends on fields that every vendor names differently. The same rule above becomes `OriginalFileName` in Splunk with Sysmon, `ProcessVersionInfoOriginalFileName` in Defender, and `process.pe.original_file_name` in Elastic's ECS. Switch the targets in the last example to see all three. Writing it once in Sigma and letting the pipeline choose the field means the rule survives a move between products. The list of tools grows over time, and in Sigma each new tool is one line in two lists, which a reviewer can check for the matching entry.
+Renamed-binary detection depends on fields that every vendor names differently. The same rule above becomes `OriginalFileName` in [Splunk](/docs/splunk) with Sysmon, `ProcessVersionInfoOriginalFileName` in Defender, and `process.pe.original_file_name` in Elastic's ECS. Switch the targets in the last example to see all three. Writing it once in Sigma and letting the pipeline choose the field means the rule survives a move between products. The list of tools grows over time, and in Sigma each new tool is one line in two lists, which a reviewer can check for the matching entry.
 
 ## References
 

@@ -11,7 +11,7 @@ This page covers the two places where that mismatch usually appears, the event n
 
 ## EventCode, not EventID
 
-Sigma rules for the Windows Security log identify events by a field called `EventID`. The [Splunk Add-on for Microsoft Windows](https://splunkbase.splunk.com/app/742) extracts the same number into a field called `EventCode` instead. A converted rule that searches for `EventID` therefore finds nothing on add-on data unless a pipeline or a field alias maps one name to the other. The target menu below shows how each pipeline handles a rule for failed network logons.
+Sigma rules for the Windows Security log identify events by a field called `EventID`. The [Splunk Add-on for Microsoft Windows](https://splunkbase.splunk.com/app/742) extracts the same number into a field called `EventCode` instead. A converted rule that searches for `EventID` therefore finds nothing on add-on data unless a [pipeline](/docs/pipelines) or a field alias maps one name to the other. The target menu below shows how each pipeline handles a rule for failed network logons.
 
 ```sigma live targets="splunk@splunk_windows,splunk@windows-audit,splunk"
 title: Failed network logons
@@ -62,7 +62,7 @@ Windows logon events such as 4624 and 4625 carry a `LogonType` field that says h
 Type 9 is rare in normal use, which makes it one of the better signals in the Security log.
 
 > [!FIELD] Roberto Rodriguez, 2017
-> SigmaHQ's [Successful Overpass the Hash Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml) rule, based on his [threat hunting write-up](https://web.archive.org/web/20220419045003/https://cyberwardog.blogspot.com/2017/04/chronicles-of-threat-hunter-hunting-for.html), matches 4624 with `LogonType: 9`, `LogonProcessName: seclogo` and `AuthenticationPackageName: Negotiate`. That is the trace left by Mimikatz `sekurlsa::pth`, and its only listed false positive is `runas /netonly`.
+> SigmaHQ's [Successful Overpass the Hash Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml) rule, based on his [threat hunting write-up](https://web.archive.org/web/20220419045003/https://cyberwardog.blogspot.com/2017/04/chronicles-of-threat-hunter-hunting-for.html), matches 4624 with `LogonType: 9`, `LogonProcessName: seclogo` and `AuthenticationPackageName: Negotiate`. That is the trace left by Mimikatz `sekurlsa::pth`, and its only listed [false positive](/docs/testing) is `runas /netonly`.
 
 Type 10 is less reliable than the table suggests. A rule that looks for failed RDP logons with `LogonType: 10` alone can stay silent through a whole brute-force attempt.
 

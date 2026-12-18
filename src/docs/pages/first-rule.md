@@ -52,7 +52,7 @@ logsource:
   category: process_creation
 ```
 
-A detection is only useful if it runs against the right data, but every SIEM stores process starts differently. Sysmon writes them as event 1, the Windows Security log writes them as event 4688, and Defender for Endpoint stores them in a table called `DeviceProcessEvents`. Sigma avoids naming any of these. The rule asks for the `process_creation` category on `windows`, and the [pipeline](/docs/pipelines) for your SIEM translates that into the right index, table or stream.
+A detection is only useful if it runs against the right data, but every SIEM stores process starts differently. [Sysmon](/docs/sources) writes them as event 1, the Windows Security log writes them as event 4688, and Defender for Endpoint stores them in a table called `DeviceProcessEvents`. Sigma avoids naming any of these. The rule asks for the `process_creation` category on `windows`, and the [pipeline](/docs/pipelines) for your SIEM translates that into the right index, table or stream.
 
 > [!WARNING] Use a standard log source
 > This only works when the rule uses one of the [standard log sources](https://sigmahq.io/docs/basics/log-sources.html). A custom category such as `windows_process` converts without an error, but no pipeline knows where to find it, so the query searches everything or nothing.

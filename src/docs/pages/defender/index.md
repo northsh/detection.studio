@@ -11,7 +11,7 @@ Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced
 
 Sigma rules for Windows are written against Windows event logs, with fields such as `Image` and `CommandLine`. Defender XDR does not store those logs. It stores its own tables, such as [`DeviceProcessEvents`](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table) and `DeviceLogonEvents`, with their own column names.
 
-The `microsoft_xdr` pipeline bridges the two by choosing the right table for the rule's log source and renaming each field to its Defender column.
+The `microsoft_xdr` [pipeline](/docs/pipelines) bridges the two by choosing the right table for the rule's [log source](/docs/sources) and renaming each field to its Defender column.
 
 ```sigma live targets="kusto@microsoft_xdr" [Certutil download]
 title: Certutil download
@@ -27,7 +27,7 @@ detection:
   condition: img and cli
 ```
 
-Sentinel uses KQL too, but its `SecurityEvent` table keeps the Windows event log fields under different names again. The table compares the mappings for the most common process fields. Sentinel has no column for the original file name, so a rule that needs it cannot convert there.
+[Sentinel](/docs/sentinel) uses KQL too, but its `SecurityEvent` table keeps the Windows event log fields under different names again. The table compares the mappings for the most common process fields. Sentinel has no column for the original file name, so a rule that needs it cannot convert there.
 
 | Sigma | Defender XDR | Sentinel / Log Analytics |
 |---|---|---|
@@ -76,7 +76,7 @@ Dropping `EventID` is the quiet failure. The others are loud, which is better: t
 
 ## Hunt to detection
 
-Advanced Hunting is the place to try a converted rule against real data, but a hunt only runs when someone runs it. Once a query proves useful, you can promote it to a custom detection rule that runs on a schedule. The steps below take the certutil rule from a first sweep to a rule that Defender accepts.
+[Advanced Hunting](/docs/defender/hunting) is the place to try a converted rule against real data, but a hunt only runs when someone runs it. Once a query proves useful, you can promote it to a custom detection rule that runs on a schedule. The steps below take the certutil rule from a first sweep to a rule that Defender accepts.
 
 <Steps>
 

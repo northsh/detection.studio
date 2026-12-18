@@ -55,7 +55,7 @@ The rule matches all five events, so the three local failures count as attempts.
 Before reading on, try to fix the base rule so that only failures with a remote source match. Exclude the `-` placeholder, and use the `cidr` modifier for the IPv4 and IPv6 loopback ranges.
 
 > [!WARNING] IPv6 ranges in Splunk
-> Splunk's `search` command matches IPv4 ranges written as `IpAddress="127.0.0.0/8"`, but community reports say it does not do the same for IPv6 ranges. If your Splunk data contains IPv6 sources, check that `::1` is excluded, and add the literal value next to the range if it is not. The [network egress](/docs/deeper/egress) page compares `cidr` across backends.
+> [Splunk](/docs/splunk)'s `search` command matches IPv4 ranges written as `IpAddress="127.0.0.0/8"`, but community reports say it does not do the same for IPv6 ranges. If your Splunk data contains IPv6 sources, check that `::1` is excluded, and add the literal value next to the range if it is not. The [network egress](/docs/deeper/egress) page compares `cidr` across backends.
 
 ## Counting distinct accounts
 
@@ -125,7 +125,7 @@ filter:
 The test events check which failures the base rule passes on to the count, and all seven behave as expected. The threshold itself is applied by the converted query, not by the test events, because counting needs a time series that a handful of sample events cannot provide. Read the Splunk output from the bottom up: `stats dc(TargetUserName)` counts distinct accounts, `by _time IpAddress` makes one group per source and time bucket, and `search value_count >= 10` keeps the groups over the threshold. The filter shows up as a `NOT` clause in the first line, before any counting happens.
 
 > [!NOTE] Not every backend supports correlations
-> Splunk and ES|QL convert this rule, and the Microsoft Defender KQL backend refuses it with "Backend does not support correlation rules". On a backend without correlation support, convert the base rule and do the counting in that platform's own scheduled query or analytics rule, and keep the Sigma correlation as the documented intent.
+> Splunk and [ES|QL](/docs/elastic) convert this rule, and the [Microsoft Defender](/docs/defender) KQL backend refuses it with "Backend does not support correlation rules". On a backend without correlation support, convert the base rule and do the counting in that platform's own scheduled query or analytics rule, and keep the Sigma correlation as the documented intent.
 
 ## Choosing group-by and timespan
 

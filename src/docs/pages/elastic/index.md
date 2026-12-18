@@ -8,7 +8,7 @@ Elastic Security accepts detection rules in more than one query language, so a S
 
 ## ES|QL, EQL and Lucene
 
-The example below converts the certutil download rule from the first rule guide to ES|QL, EQL and Lucene, all with the `ecs_windows` pipeline, so you can compare them side by side.
+The example below converts the certutil download rule from the first rule guide to ES|QL, EQL and Lucene, all with the `ecs_windows` [pipeline](/docs/pipelines), so you can compare them side by side.
 
 ```sigma live targets="esql@ecs_windows,eql@ecs_windows,lucene@ecs_windows"
 title: Certutil download
@@ -93,7 +93,7 @@ sequence by user.name with maxspan=10m
 Sequences also catch attacks whose strings you cannot predict, because they key on behaviour instead.
 
 > [!FIELD] Elastic, 2021
-> The day after Log4Shell went public, Elastic created [Potential Java Service Exploitation via Suspicious Child Process](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/execution_suspicious_java_netcon_childproc.toml) (10 December 2021). Today it is an EQL sequence by `host.id` with `maxspan=5s`: a Java process accepts an inbound connection, then spawns a shell, `curl` or `wget`. However the attacker obfuscated the `${jndi:` string, the exploited process still had to start something. The [Elastic Security Labs write-up](https://www.elastic.co/security-labs/detecting-log4j2-with-elastic-security) describes the approach.
+> The day after Log4Shell went public, Elastic created [Potential Java Service Exploitation via Suspicious Child Process](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/execution_suspicious_java_netcon_childproc.toml) (10 December 2021). Today it is an EQL sequence by `host.id` with `maxspan=5s`: a Java process accepts an inbound connection, then spawns a shell, `curl` or `wget`. However the attacker [obfuscated](/docs/deeper/obfuscation) the `${jndi:` string, the exploited process still had to start something. The [Elastic Security Labs write-up](https://www.elastic.co/security-labs/detecting-log4j2-with-elastic-security) describes the approach.
 
 ## References
 

@@ -13,7 +13,7 @@ The obvious place for that exclusion is inside each rule, and that is where it c
 
 ## How filters attach
 
-A filter file looks like a small rule. It has a `title`, a `logsource`, and a `filter` block that holds a `rules` list, one or more selections and a condition. At conversion time, the converter looks at each rule it is about to convert, and if the rule's `id` appears in the filter's `rules` list and the log sources are compatible, it adds the filter's condition to the rule with `and`.
+A filter file looks like a small rule. It has a `title`, a `logsource`, and a `filter` block that holds a `rules` list, one or more selections and a condition. At conversion time, the converter looks at each rule it is about to convert, and if the rule's `id` appears in the filter's `rules` list and the [log sources](/docs/sources) are compatible, it adds the filter's condition to the rule with `and`.
 
 The rule below detects enumeration of the Domain Admins group with `net.exe` ([T1069.002](https://attack.mitre.org/techniques/T1069/002/)). In this environment an asset inventory agent runs the same command every night as a dedicated service account. The filter excludes it, but only when both the parent process and the account match, because either one alone is something an attacker could reproduce.
 

@@ -12,7 +12,7 @@ The diagram shows a search scheduled every 15 minutes over `earliest=-15m`, so e
 
 ## Search by index time
 
-The fix is to choose the window by arrival rather than by occurrence. The `_index_earliest` and `_index_latest` modifiers filter on `_indextime`, so each run sees every event that arrived since the previous run, however old the event itself is. The pipeline below adds those modifiers, along with an `index_lag_seconds` field that shows how late each match was.
+The fix is to choose the window by arrival rather than by occurrence. The `_index_earliest` and `_index_latest` modifiers filter on `_indextime`, so each run sees every event that arrived since the previous run, however old the event itself is. The [pipeline](/docs/pipelines) below adds those modifiers, along with an `index_lag_seconds` field that shows how late each match was.
 
 ```sigma live targets="splunk"
 title: Certutil download

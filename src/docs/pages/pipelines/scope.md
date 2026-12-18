@@ -89,7 +89,7 @@ The first test event creates a task on `DC01` and matches. The second creates th
 Two pipelines do the work, and the pipeline tabs above show both.
 
 - **`domain_controllers.yml`** adds `ComputerName: 'DC*'` to any rule whose `scope` contains `domain_controller`. The [`rule_attribute`](https://sigmahq.io/docs/digging-deeper/pipelines.html) condition reads the rule's own fields, so rules without that scope pass through unchanged.
-- **`host_field.yml`** maps `ComputerName` to the host field of the selected SIEM. Switch the target to see Splunk's `host`, Elastic's `host.name` and Defender's `DeviceName`.
+- **`host_field.yml`** maps `ComputerName` to the host field of the selected SIEM. Switch the target to see [Splunk](/docs/splunk)'s `host`, Elastic's `host.name` and Defender's `DeviceName`.
 
 Splitting the work this way keeps each pipeline simple. The scope pipeline only knows how domain controllers are named, and the host pipeline only knows where each SIEM stores the host name.
 

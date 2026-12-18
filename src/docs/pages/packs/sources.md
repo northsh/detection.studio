@@ -54,7 +54,7 @@ ruletype: Sigma
 
 Hayabusa follows the forking convention correctly: the converted rule has its own `id` and points back to the SigmaHQ original with `type: derived`. It is also tied to raw Windows Security events, with the `Application` field and the `%%14592` direction code from event 5156. That is the right shape for a tool that reads EVTX files, and the wrong shape for a SIEM that receives Sysmon or EDR data through a field mapping.
 
-Use these curated copies with the tool they were made for. If you want the same detection in your SIEM, take the SigmaHQ original that `related` points to and convert it with your own pipeline. That keeps the upstream `id`, so your filters, your deprecation checks and the next SigmaHQ release all line up.
+Use these curated copies with the tool they were made for. If you want the same detection in your SIEM, take the SigmaHQ original that `related` points to and convert it with your own [pipeline](/docs/pipelines). That keeps the upstream `id`, so your filters, your deprecation checks and the next SigmaHQ release all line up.
 
 > [!WARNING] Filters do not follow a copy
 > A [Sigma filter](/docs/pipelines/filters) names rules by `id`. If you load a Hayabusa copy next to, or instead of, the SigmaHQ original, the filters you wrote for the original do not apply to the copy, and the exclusions you tuned come back as alerts.

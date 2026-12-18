@@ -268,7 +268,7 @@ The practical answer is to stop relying on the command line alone. A command-lin
 
 ## Why keep it in Sigma
 
-The final download rule is 16 lines, and every line reads as intent: this program, these switches, any dash. The Splunk query it becomes lists ten switch patterns, and the regular expression rule turns into five different dialects across five backends. Keeping the rule in Sigma means the permutations are generated rather than typed, so nobody can add `-verifyctl` with four of its five dash forms. The exclusion lives in a filter that a reviewer can find, and the test events above, including the decoy, travel with the rule into code review.
+The final download rule is 16 lines, and every line reads as intent: this program, these switches, any dash. The [Splunk](/docs/splunk) query it becomes lists ten switch patterns, and the regular expression rule turns into five different dialects across five backends. Keeping the rule in Sigma means the permutations are generated rather than typed, so nobody can add `-verifyctl` with four of its five dash forms. The exclusion lives in a filter that a reviewer can find, and the test events above, including the decoy, travel with the rule into code review.
 
 ## References
 

@@ -89,7 +89,7 @@ The `filter_sccm` selection matches the configuration manager by its full parent
 
 An exclusion inside the rule works well when it belongs to that rule. It works less well when the same tool trips many rules, which configuration managers always do. Every copy has to be kept in step by hand, and editing rules from a shared repository such as SigmaHQ means carrying a patch through every update.
 
-A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) moves the exclusion into its own file. The filter lists the rules it applies to by `id`, declares the log source it covers, and holds a detection block whose condition is added to each listed rule at conversion time. The rules themselves are not changed, so you can pull a new SigmaHQ release and your exclusions still apply.
+A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) moves the exclusion into its own file. The filter lists the rules it applies to by `id`, declares the [log source](/docs/sources) it covers, and holds a detection block whose condition is added to each listed rule at conversion time. The rules themselves are not changed, so you can pull a new SigmaHQ release and your exclusions still apply.
 
 The example below is the original rule with no `filter_sccm` and an `id`, plus a filter file that excludes the configuration manager. The filter also lists a second rule, which is how one exclusion reaches every rule the tool trips. This time the test events include a second deployment tool, PDQ Deploy, which also runs encoded PowerShell and which the filter does not yet cover.
 
@@ -141,7 +141,7 @@ The configuration manager is excluded and the attack still matches, but PDQ Depl
 +      - 'C:\Windows\AdminArsenal\PDQDeployRunner\service-1\PDQDeployRunner-1.exe'
 ```
 
-Keep filters in their own folder next to the rules, and pass both to the converter with `sigma convert -t splunk --filter filters/ rules/`. A reviewer then sees environment-specific exclusions in one place, and a rule pulled from SigmaHQ stays byte-for-byte identical to upstream. The [filters page](/docs/pipelines/filters) covers how filters match rules and when to use one instead of a pipeline.
+Keep filters in their own folder next to the rules, and pass both to the converter with `sigma convert -t splunk --filter filters/ rules/`. A reviewer then sees environment-specific exclusions in one place, and a rule pulled from SigmaHQ stays byte-for-byte identical to upstream. The [filters page](/docs/pipelines/filters) covers how filters match rules and when to use one instead of a [pipeline](/docs/pipelines).
 
 ## Why rules don't fire
 

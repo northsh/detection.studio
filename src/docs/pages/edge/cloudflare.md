@@ -14,7 +14,7 @@ Those fingerprints are useful in two places. In your SIEM they answer the questi
 
 ## The rule
 
-The rule uses Sigma's generic `webserver` log source, so its fields are the W3C names that every web log maps to: `cs-user-agent` for the user agent, `cs-uri-stem` for the path and `cs-uri-query` for the query string. The indicators come from [ThreatDefence's ARTEX detections](https://github.com/ThreatDefence/agentic-attack-detections), which collect them from public reporting.
+The rule uses Sigma's generic `webserver` [log source](/docs/sources), so its fields are the W3C names that every web log maps to: `cs-user-agent` for the user agent, `cs-uri-stem` for the path and `cs-uri-query` for the query string. The indicators come from [ThreatDefence's ARTEX detections](https://github.com/ThreatDefence/agentic-attack-detections), which collect them from public reporting.
 
 ```sigma live targets="splunk,athena,esql,cloudflare" focus="5-16"
 title: ARTEX agent fingerprints
@@ -82,7 +82,7 @@ postprocessing:
 
 The first pipeline maps the W3C names to the fields of Cloudflare's [Logpush](https://developers.cloudflare.com/logs/logpush/) `http_requests` dataset, which is what you have if Cloudflare ships its request logs to your SIEM or to a bucket. The test events are Logpush records, so they use those field names too.
 
-Its `allowed_backends` line keeps it away from the WAF target, which needs the W3C names untouched. The other two pipelines point the query at the right place: a sourcetype in Splunk, or a table in Athena for logs delivered to S3.
+Its `allowed_backends` line keeps it away from the WAF target, which needs the W3C names untouched. The other two pipelines point the query at the right place: a sourcetype in [Splunk](/docs/splunk), or a table in Athena for logs delivered to S3.
 
 The second test event uses `ARTEX-Worker` with a capital W. Sigma matches case-insensitively, and Splunk and Athena keep that promise, Athena by lowering both sides. Switch the target to ES|QL and look at the query: `like` in ES|QL is case-sensitive, so `"*ARTEX-worker/*"` would miss that event in Elastic. The [Elastic](/docs/elastic) track shows how to work around it.
 
@@ -220,7 +220,7 @@ The `sigma check`, convert and `jq` steps were run against the sample repository
 > A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) that the expression references.
 
 > [!FIELD] Florian Roth, SigmaHQ, 2021
-> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them obfuscated forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this kind of evasion, so the probe paths and user agents here should sit alongside behavioural rules rather than replace them.
+> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](/docs/deeper/obfuscation) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this kind of evasion, so the probe paths and user agents here should sit alongside behavioural rules rather than replace them.
 
 ## Other targets
 

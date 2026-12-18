@@ -72,7 +72,7 @@ The third argument is the query language. ElastAlert 2 added ES|QL filters in [v
 
 ## What I would do
 
-On Elastic's own stack, run detections in the Elastic Security engine, whatever the tier. Convert Sigma rules to the `siem_rule_ndjson` format and import them, keep the Sigma source in git as the record of intent, and use Sigma filters for environment exclusions so they survive a reimport. The engine's monitoring, exceptions and triage queue are worth more than ElastAlert's extra rule types.
+On Elastic's own stack, run detections in the Elastic Security engine, whatever the tier. Convert Sigma rules to the `siem_rule_ndjson` format and import them, keep the Sigma source in git as the record of intent, and use [Sigma filters](/docs/pipelines/filters) for environment exclusions so they survive a reimport. The engine's monitoring, exceptions and triage queue are worth more than ElastAlert's extra rule types.
 
 If you are on the free tier and need alerts in Slack or a pager, add ElastAlert 2 as a notifier on the alerts index, as CISA's Logging Made Easy does. That keeps one detection engine and one place to tune, and ElastAlert 2 only forwards what the engine has already decided.
 
@@ -91,7 +91,7 @@ Each of the four Elastic targets offers different output formats, and the format
 | `esql` | `default`, `kibana_ndjson`, `siem_rule`, `siem_rule_ndjson` |
 | `elastalert` | `default` (one ElastAlert rule per Sigma rule) |
 
-The `elastalert` target requires a processing pipeline, but the `ecs_windows` pipeline is only marked for the other Elastic targets. `sigma-cli` therefore refuses the combination until you pass `--disable-pipeline-check`. The pipeline still works, because the ElastAlert backend builds on the Lucene one. This is the output for the certutil rule from the [Elastic overview](/docs/elastic), produced by `sigma-cli` 4.2.0 with backend 2.2.1:
+The `elastalert` target requires a [processing pipeline](/docs/pipelines), but the `ecs_windows` pipeline is only marked for the other Elastic targets. `sigma-cli` therefore refuses the combination until you pass `--disable-pipeline-check`. The pipeline still works, because the ElastAlert backend builds on the Lucene one. This is the output for the certutil rule from the [Elastic overview](/docs/elastic), produced by `sigma-cli` 4.2.0 with backend 2.2.1:
 
 ```bash
 sigma convert -t elastalert -p ecs_windows --disable-pipeline-check rules/certutil_download.yml

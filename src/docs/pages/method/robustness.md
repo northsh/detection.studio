@@ -23,7 +23,7 @@ Summiting the Pyramid defines five [levels of analytic robustness](https://cente
 | 2 | Implementation, attacker-controlled (core to adversary-brought tools) | Command-line arguments of the attacker's own tool, tool-specific call traces | The tool's configuration |
 | 1 | Ephemeral | `Hashes`, `Image`, IP addresses, domains, pipe names the attacker picks | A single value |
 
-The model also has a second axis, which CTID calls event robustness, for where in the operating system the event is generated. Host events fall into three columns: application (A), user-mode (U) and kernel-mode (K). An attacker can sometimes avoid a user-mode sensor by calling lower-level functions or making system calls directly, so a kernel-mode source is harder to evade. CTID places Sysmon event ID 10 (process access) in the user-mode column, so a rule built on it scores at best `4U` or `5U`. A full score is written as the level and the column together.
+The model also has a second axis, which CTID calls event robustness, for where in the operating system the event is generated. Host events fall into three columns: application (A), user-mode (U) and kernel-mode (K). An attacker can sometimes avoid a user-mode sensor by calling lower-level functions or making system calls directly, so a kernel-mode source is harder to evade. CTID places [Sysmon](/docs/sources) event ID 10 (process access) in the user-mode column, so a rule built on it scores at best `4U` or `5U`. A full score is written as the level and the column together.
 
 ### The same field at different levels
 
@@ -157,7 +157,7 @@ level: medium
 
 All six events now behave as expected. The rule asks the question the technique depends on, which is whether the process was allowed to read LSASS memory, instead of whether it used one tool's favourite numbers.
 
-Compare the Splunk and ES|QL tabs. Both backends support regular expressions on this field, and the ES|QL backend rewrote the case-insensitive flag into explicit character classes.
+Compare the [Splunk](/docs/splunk) and [ES|QL](/docs/elastic) tabs. Both backends support regular expressions on this field, and the ES|QL backend rewrote the case-insensitive flag into explicit character classes.
 
 > [!TIP] No regular expressions in your SIEM
 > SigmaHQ's rule for [suspicious LSASS access flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_susp_access_flag.yml) expresses the same idea as a list of `GrantedAccess|endswith` values such as `10`, `30` and `50`. It is longer but converts on every backend.
@@ -200,7 +200,7 @@ If you hold rules in a repository, consider recording the result as a custom fie
 
 ## Documenting the strategy
 
-A rule that scores well can still fail in production if the analyst who receives the alert does not know what it means or what it misses. Palantir's incident response team published the [Alerting and Detection Strategy (ADS) framework](https://github.com/palantir/alerting-detection-strategy-framework) for this reason. It requires nine sections for every alert before it goes to production: goal, categorization, strategy abstract, technical context, blind spots and assumptions, false positives, validation, priority and response.
+A rule that scores well can still fail in production if the analyst who receives the alert does not know what it means or what it misses. Palantir's incident response team published the [Alerting and Detection Strategy (ADS) framework](https://github.com/palantir/alerting-detection-strategy-framework) for this reason. It requires nine sections for every alert before it goes to production: goal, categorization, strategy abstract, technical context, blind spots and assumptions, [false positives](/docs/testing), validation, priority and response.
 
 > [!FIELD] Palantir, 2017
 > Palantir's [ADS repository](https://github.com/palantir/alerting-detection-strategy-framework) explains why the framework exists. Alerts had reached production without documentation or peer review, and some gained a reputation for low quality that led to alert fatigue and apathy among responders.

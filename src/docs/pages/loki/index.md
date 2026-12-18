@@ -5,13 +5,13 @@ description: Narrow every query with labels and line filters, or it scans everyt
 badges: ["linux / process_creation"]
 ---
 
-Splunk and Elastic index every word in a log line, so a search for a rare string can jump straight to the events that contain it. Loki works differently. It indexes only the labels attached to each stream, such as `job`, `host` and `env`, and it reads the lines inside the selected streams one by one.
+[Splunk](/docs/splunk) and Elastic index every word in a log line, so a search for a rare string can jump straight to the events that contain it. Loki works differently. It indexes only the labels attached to each stream, such as `job`, `host` and `env`, and it reads the lines inside the selected streams one by one.
 
 A Sigma rule written with Splunk or Elastic in mind still converts and runs on Loki, but by default it scans every log line in the time range. Teams that bring Linux or application detections to Loki meet this as slow queries and heavy rule evaluation. The fix lies in how the query is shaped rather than in the rule logic.
 
 ## Default conversion cost
 
-The rule below looks for `/dev/tcp/` in a command line, a common sign of a [Bash reverse shell](https://attack.mitre.org/techniques/T1059/004/). Convert it with no pipeline and look at the query it produces.
+The rule below looks for `/dev/tcp/` in a command line, a common sign of a [Bash reverse shell](https://attack.mitre.org/techniques/T1059/004/). Convert it with no [pipeline](/docs/pipelines) and look at the query it produces.
 
 ```sigma live targets="loki"
 title: Bash reverse shell

@@ -11,9 +11,9 @@ This page covers the main sources outside SigmaHQ, starting with the AI-assisted
 
 ## Why the Sigma copy matters
 
-A detection in production is rarely the clean rule its author wrote. By the time it runs, a pipeline has renamed its fields and added index names. Filters have bolted on exclusions, and a correlation may wrap it in an aggregation. The SPL or KQL your SIEM runs is correct, but it is no longer readable as a statement of what you detect.
+A detection in production is rarely the clean rule its author wrote. By the time it runs, a [pipeline](/docs/pipelines) has renamed its fields and added index names. Filters have bolted on exclusions, and a correlation may wrap it in an aggregation. The [SPL](/docs/splunk) or KQL your SIEM runs is correct, but it is no longer readable as a statement of what you detect.
 
-That is why it pays to find or write a Sigma version of any rule you adopt from elsewhere. The Sigma rule stays short and reviewable, with exclusions in separate filter files and SIEM details in pipelines. Two analysts can agree on what it means. The vendor query is the build output, and you would not review a compiled binary to understand a program.
+That is why it pays to find or write a Sigma version of any rule you adopt from elsewhere. The Sigma rule stays short and reviewable, with exclusions in separate [filter files](/docs/pipelines/filters) and SIEM details in pipelines. Two analysts can agree on what it means. The vendor query is the build output, and you would not review a compiled binary to understand a program.
 
 ## detections.ai
 
@@ -21,7 +21,7 @@ That is why it pays to find or write a Sigma version of any rule you adopt from 
 
 The platform has three parts. A shared library holds detections that members publish, and its [about page](https://detections.ai/about) lists more than 20,000 of them across Sigma, KQL, SPL, YARA, YARA-L, S1QL, Cortex QL, CQL and Suricata. An AI assistant drafts a detection from a threat report, blog post or actor profile that you paste in, and refines it with you turn by turn. A translator converts detections between query languages, and members can copy and remix each other's work.
 
-The [pricing page](https://detections.ai/pricing) has two tiers. Community is free and includes a personal library, translation, the assistant and search over community content. Enterprise adds a private team workspace, governance, AI agents that audit and tune your library, deployment to SIEMs such as Sentinel, Splunk and Google SecOps, and threat intelligence integrations. The enterprise price is not published. Membership figures come from the company and its investors, who have quoted 9,000 users soon after launch and 16,000 later.
+The [pricing page](https://detections.ai/pricing) has two tiers. Community is free and includes a personal library, translation, the assistant and search over community content. Enterprise adds a private team workspace, governance, AI agents that audit and tune your library, deployment to SIEMs such as [Sentinel](/docs/sentinel), Splunk and Google SecOps, and threat intelligence integrations. The enterprise price is not published. Membership figures come from the company and its investors, who have quoted 9,000 users soon after launch and 16,000 later.
 
 > [!FIELD] mikecybersec, 2025
 > After Microsoft published its ClickFix research in August 2025, one analyst [searched detections.ai for "clickfixing"](https://mikecybersec.medium.com/detecting-clickfixing-with-detections-ai-community-sourced-detections-ecc774adabf9) and found 52 results across KQL, Sigma, SPL and SentinelOne. That is the platform's main strength: speed after a disclosure. It is also the main risk, because 52 rules for one technique means someone has to pick one and test it.
@@ -36,7 +36,7 @@ The assistant is good at the dull first draft. It turns the indicators and comma
 
 An AI-generated rule is plausible by construction, and plausible is the dangerous part. The common failures are the same ones a rushed human makes, produced faster and with more confidence. Field names are invented or come from the wrong schema, such as `NewProcessName` in a Sysmon rule. Values are copied from the one sample in the report, so the rule matches that sample and nothing else. Modifiers are missing, so `Image: 'mshta.exe'` never matches a full path.
 
-Translation adds a second layer. Each query language differs in case sensitivity, escaping and word matching. KQL's `has` matches whole terms while `contains` matches substrings, and ES|QL compares strings with case. A translation that reads correctly can still change which events match. Sigma's [converters](https://github.com/SigmaHQ/pySigma) encode those differences in code that is tested, which a language model does not.
+Translation adds a second layer. Each query language differs in case sensitivity, escaping and word matching. KQL's `has` matches whole terms while `contains` matches substrings, and [ES|QL](/docs/elastic) compares strings with case. A translation that reads correctly can still change which events match. Sigma's [converters](https://github.com/SigmaHQ/pySigma) encode those differences in code that is tested, which a language model does not.
 
 Popularity is not evidence either. A rule copied and remixed many times has been read many times, not necessarily run against real data many times. My recommendation is to use the platform as a search engine and a drafting tool, and to put everything you take from it through the same tests as your own rules.
 
@@ -59,7 +59,7 @@ The large SIEM vendors publish their own detection content on GitHub. None of it
 | [splunk/security_content](https://github.com/splunk/security_content) | YAML with SPL | Apache 2.0 | Risk scoring, `TTP` and `Anomaly` split, tests against recorded attack data |
 | [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel) | YAML with KQL | MIT | Analytic rules and hunting queries under `Solutions/`, and Defender hunting queries |
 
-Microsoft's Defender advanced hunting queries used to have their own repository. Its README now marks it [deprecated](https://github.com/microsoft/Microsoft-365-Defender-Hunting-Queries) and points to Azure-Sentinel, where they live under `Hunting Queries/Microsoft 365 Defender/`. Those queries use the Defender tables (`DeviceProcessEvents`, `DeviceRegistryEvents`), while Sentinel analytic rules often query `SecurityEvent` or the ASIM parsers. Check which one a query was written for before you compare it with your data.
+Microsoft's Defender [advanced hunting](/docs/defender/hunting) queries used to have their own repository. Its README now marks it [deprecated](https://github.com/microsoft/Microsoft-365-Defender-Hunting-Queries) and points to Azure-Sentinel, where they live under `Hunting Queries/Microsoft 365 Defender/`. Those queries use the Defender tables (`DeviceProcessEvents`, `DeviceRegistryEvents`), while Sentinel analytic rules often query `SecurityEvent` or the ASIM parsers. Check which one a query was written for before you compare it with your data.
 
 Elastic's rules are tied to its own index patterns and field names, but many rules carry an investigation guide in their `note` field that transfers to any SIEM. Splunk's rules end in a filter macro and list drilldown searches, which is a useful model for how to hand an alert to an analyst. The [Splunk tuning page](/docs/splunk/tuning) covers that structure in more detail.
 
