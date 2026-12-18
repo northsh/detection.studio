@@ -78,23 +78,23 @@ const linePoints = PATH.map((s) => `${s.x},${s.y}`).join(" ");
           </pattern>
         </defs>
 
-        <!-- Everything that happens -->
+        <!-- All activity -->
         <g class="layer" :style="{ opacity: layer('world') }">
           <rect v-bind="WORLD" class="fill-muted/40 stroke-border" stroke-width="1.5" />
-          <text :x="WORLD.x + 16" :y="WORLD.y + 26" class="fill-muted-foreground text-[13px]">Everything that happens</text>
+          <text :x="WORLD.x + 16" :y="WORLD.y + 26" class="fill-muted-foreground text-[13px]">Activity in the organisation</text>
         </g>
 
-        <!-- What you log -->
+        <!-- Events in the SIEM -->
         <g class="layer" :style="{ opacity: layer('logs') }">
           <ellipse v-bind="LOGS" class="fill-card stroke-foreground/40" stroke-width="1.5" />
-          <text :x="LOGS.cx" :y="LOGS.cy + LOGS.ry - 14" text-anchor="middle" class="fill-muted-foreground text-[13px]">What you log</text>
+          <text :x="LOGS.cx" :y="LOGS.cy + LOGS.ry - 14" text-anchor="middle" class="fill-muted-foreground text-[13px]">Events in your SIEM</text>
         </g>
 
-        <!-- What your rules read, and an exclusion inside one -->
+        <!-- Events rules match, and an exclusion inside one -->
         <g class="layer" :style="{ opacity: layer('rules') }">
           <circle v-for="(c, i) in RULES" :key="i" v-bind="c" class="fill-sky-500/10 stroke-sky-600/60 dark:stroke-sky-400/60" stroke-width="1.5" />
           <circle v-bind="EXCLUSION" fill="url(#coverage-hatch)" class="stroke-foreground/50" stroke-width="1" stroke-dasharray="3 2" />
-          <text :x="RULES[0].cx" :y="RULES[0].cy - RULES[0].r - 8" text-anchor="middle" class="fill-muted-foreground text-[13px]">Rules</text>
+          <text :x="RULES[0].cx" :y="RULES[0].cy - RULES[0].r - 8" text-anchor="middle" class="fill-muted-foreground text-[13px]">Sigma rules</text>
           <text :x="EXCLUSION.cx + EXCLUSION.r + 6" :y="EXCLUSION.cy - EXCLUSION.r + 4" class="fill-muted-foreground text-[12px]">exclusion</text>
         </g>
 

@@ -15,7 +15,7 @@ attack: ["T1558.003"]
 
 Any domain user can request a service ticket for any account with an SPN. Part of the ticket is encrypted with the service account's password hash, so the attacker cracks it offline. Cracking tools prefer RC4 (`0x17`), because an RC4 key is an unsalted NT hash. The domain controller logs each request as event 4769.
 
-| Field | A roast | Why it matters |
+| Field | In a roast | Meaning |
 | --- | --- | --- |
 | `ServiceName` | `svc_sql` | The account whose password is at risk |
 | `TargetUserName` | `jsmith@CONTOSO.COM` | The account that asked, in UPN form. A machine account when the attacker runs as SYSTEM |

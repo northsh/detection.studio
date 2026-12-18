@@ -88,6 +88,32 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Be opinionated.** Present real disagreements fairly, with links, then say what you would do.
 - **Verify every fact and link.** Never hand-write a query and claim a backend produced it.
 
+### Banned prose patterns (AI-isms)
+
+These patterns make text read as machine-written. Don't use them in pages, diagrams, labels, headings, captions, cards or commit messages. When you find one, rewrite it with the concrete thing it stands for.
+
+**Slogan labels.** Headless clauses used as titles or diagram labels: "What attackers do", "What you log", "What you detect", "Why it matters", "How it works". Write the real noun with a qualifier instead: "Attacker activity (ATT&CK)", "Events in your SIEM", "Events a rule matches".
+
+**Matched sets of three.** Lists or labels built for rhythm, where each item has the same grammar and length ("Write once. Test everywhere. Ship anywhere."). Keep the number of items the content needs, and let them differ in length.
+
+**The vague "you".** Lines that address the reader without saying anything about their systems ("what you care about", "your journey"). Name the system, log, field or team.
+
+**Abstraction instead of detail.** Category words where a specific one exists: "your data" for CloudTrail, "a tool" for `certutil`, "the platform" for Splunk. Every sentence should name something the reader could look up: a product, field, event ID, command, number or file.
+
+**Setup and reveal.** Sentences that promise an insight and then deliver a contrast: "not X but Y", "it's not about X, it's about Y", "the gap between X and Y", "here's the thing", "the real question is". State the claim directly.
+
+**Fragments and slogans.** One- to three-word sentences used for effect ("Simple.", "Hunt first.", "That's it."). Vale's `ShortSentences` rule flags sentences of two words or fewer, but avoid three-word ones written for punch too.
+
+**News-style and editorial headings.** "The broken baseline", "One attack, three rules", "The silent killer". Headings describe the section's content in 2 to 6 plain words: "Approving by process name", "Rules per log source".
+
+**Filler, hedges and intensifiers.** crucial, key, vital, powerful, robust, seamless, leverage, delve, unlock, empower, journey, landscape, ecosystem, very, really, simply, basically, actually, just, of course, truly. Delete the word and keep the sentence.
+
+**Punctuation tells.** No em or en dashes, no semicolons, and no colon-led reveals in running prose ("The answer: filters."). Use full stops, commas and plain sentences.
+
+**Decorative structure.** An icon on every line, coloured chips, pill badges, tinted rows, glows, or bold lead-ins on every bullet. Keep colour, icons and bold for what is wrong or needs action.
+
+**The test.** Before keeping a sentence, ask two things. Could it appear unchanged on any other product's website? Would a senior detection engineer skip it? If either answer is yes, rewrite it with a specific fact or delete it.
+
 ## Backlog (requests not done yet)
 
 Keep this list current. Remove items only when they are shipped.
@@ -100,6 +126,7 @@ Keep this list current. Remove items only when they are shipped.
    - Sources page facts from memory: RFC 3164 time zones, the S3 CLI lifecycle JSON and `GLACIER_IR`, rsyslog `StreamDriverAuthMode` values.
    - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
+0d. **Sweep the docs and components for the banned prose patterns** (2026-12-18), starting with diagram labels such as the coverage diagram's.
 0c. **Two new Evasion pages (2026-12-18):** `deeper/silent-hosts` (a host goes quiet, or blocks its own log endpoint with firewall rules, hosts-file entries, routes, or L4/L7 filtering on a router or proxy) and `deeper/time-tampering` (setting the clock back so events land in the past, outside scheduled search windows).
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:

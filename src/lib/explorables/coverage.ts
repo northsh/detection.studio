@@ -71,32 +71,32 @@ export type Focus = "world" | "logs" | "rules" | "path" | "hide" | "caught";
 export const STORY: { focus: Focus; title: string; text: string }[] = [
   {
     focus: "world",
-    title: "Everything that happens",
-    text: "Every process, sign-in and request in the organisation. Most of it is never written down anywhere.",
+    title: "Activity in the organisation",
+    text: "Every process start, sign-in and HTTP request on every host and cloud account. Most of it is never written to a log.",
   },
   {
     focus: "logs",
-    title: "What you log",
-    text: "Logging costs money and storage, so every team keeps a subset. A rule can only read what lands here.",
+    title: "Events in your SIEM",
+    text: "Licence cost and storage limit what reaches Splunk, Elasticsearch or Sentinel, so each team ingests a subset. A rule reads only these events.",
   },
   {
     focus: "rules",
-    title: "What your rules read",
-    text: "Each rule covers a small, deliberate area of the logs, and an exclusion inside it carves out your own tools.",
+    title: "Events a rule matches",
+    text: "Each rule matches a narrow slice of one log source, and a filter inside it drops the events from your own admin tools.",
   },
   {
     focus: "path",
-    title: "An attack is a path",
-    text: "An intrusion is a series of steps, and every one has to succeed. You only need to see one of them.",
+    title: "Attack steps (ATT&CK)",
+    text: "An intrusion runs as a chain of ATT&CK techniques, and the attacker needs every step to succeed. One rule that fires on any step is enough to start a response.",
   },
   {
     focus: "hide",
-    title: "Where steps hide",
-    text: "Outside the logs, between rules, or inside an exclusion. An exclusion is the cheapest place to hide, because the step is read and then dismissed.",
+    title: "Steps no rule catches",
+    text: "A step goes unseen when its events are never ingested, when no rule matches them, or when a filter drops them. A filter is the cheapest place to hide, because the SIEM reads the event and then discards it.",
   },
   {
     focus: "caught",
-    title: "Work top-down",
-    text: "Start from the path: pick the steps an attack of this kind cannot skip, make sure they are logged, then write a rule that survives small changes.",
+    title: "Choosing steps to detect",
+    text: "Pick the techniques an intrusion of this kind cannot skip, such as credential access before lateral movement. Check that their events reach the SIEM, then write a rule that still matches when the attacker renames the tool.",
   },
 ];

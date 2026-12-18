@@ -99,7 +99,7 @@ The condition combines selections with `and`, `or` and `not`. Larger rules use `
 
 ### Metadata
 
-| Field | Why it matters |
+| Field | Used for |
 |---|---|
 | `id` | A UUID that filters, tuning and tickets refer to. Never reuse one. |
 | `level` | Routes the alert. Reserve `high` and `critical` for alerts that should wake someone up. |
