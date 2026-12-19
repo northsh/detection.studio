@@ -132,10 +132,14 @@ Keep this list current. Remove items only when they are shipped.
    - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
 0d. **Sweep the docs and components for the banned prose patterns** (2026-12-18). CI now checks the word-level patterns everywhere, components included. Still manual: matched sets of three, the vague "you", abstraction instead of detail, and the 73 `Docs.AIPhrasing` and 27 `Docs.BoldLeadIns` warnings.
-0g. **Visual review (2026-12-18), especially on mobile.** Review every page visually and fix what is found. Known so far: a small gap under the test events bar; syntax-highlighted converted output whose background is wrong or doesn't reach the edges. The Prologue card and coverage diagram: spacing is off, the Venn reading is unclear until the attack line appears, the devices look scattered and don't represent anything, labels are tiny, and the text over-describes instead of saying just enough.
+0g. **Visual review (2026-12-18), especially on mobile.** Shipped: test events gap, output background (the editor's active-line highlight), coverage diagram with a tall phone layout, tables in a scroll wrapper with edge shadows, code language header, output fade, Base64/ingest lag/code group at 390px, plain badges and card tags, details styling, no mailto on example emails. Still open:
+   - Live block file tabs and the rule pane clip with no overflow cue.
+   - TechniqueIndex entries without ATT&CK IDs (agent-banners, hallucinations, honeytokens, identity-grouping).
+   - Methodology cards have no reading time. The target selector is a label on some blocks and a dropdown on others.
+   - Callout title weight and list spacing differ between callout types.
 0f. **"Do better overall" pass (2026-12-18):**
    - Shipped: prose rewrite of every page, 25 new technique pages, reworked SIEM guides plus CrowdStrike, Google SecOps, SentinelOne and data lake guides, SQLite and Loki as hunting guides, `method/coverage`, and Studio integration (example picker, `/?example=` links, events and source page carried into the Studio).
-   - Still open: the review loop. Round 1 reviewers (core path, technique pages, SIEM guides and Studio) report ranked fixes; fixers apply them; then a second round.
+   - Round 1 of the review loop (core path, technique pages, SIEM guides, Studio) is applied. Still open: a second review round.
    - Run `node scripts/docs-check.cjs` on the four new SIEM guides (their live blocks were checked with sigma-cli only), and check that a page pipeline's `vars:` reaches the built-in Athena pipeline.
 1. **Less prose on the unmerged pages.** The merge cut the docs from about 75,000 to 45,000 words. Still to trim in the same style (a "Do this" block, then the example, then only what is needed): splunk/tuning, elastic/tuning, packs/managing, deeper/spraying, deeper/egress, loki, sqlite, edge/cloudflare.
 2. **Deploying page:** one section per target, each with the real converted output and the command that ships it:
