@@ -23,6 +23,19 @@ const FEATURED: Record<string, "rule" | "circles" | "sources"> = {
 const RULE_LINES = ["detection:", "  selection:", "    ParentImage|endswith: '\\w3wp.exe'", "    Image|endswith: '\\whoami.exe'", "  condition: selection"];
 const TARGETS = ["splunk", "esql", "kusto", "loki", "sqlite"];
 
+/** One line under each section heading, telling the reader when to open it */
+const NOTES: Record<string, string> = {
+  "Start here":
+    "Convert your first rule, then learn the two files that make Sigma work in a real estate: pipelines for field names and filters for your own noise.",
+  "First principles": "The ideas every detection rests on. Read them in order once, and come back when a rule goes quiet and you can't say why.",
+  "Log sources":
+    "A rule only matches what reaches your SIEM. Each page covers collecting one source, the fields rules read, and the settings attackers turn off first.",
+  "Digging deeper":
+    "One technique per page, each with a broken rule to fix, the filter that keeps it quiet and test events that prove it fires. Start with the one you're worried about this week.",
+  Advanced: "Nation-state and infrastructure tradecraft that chains several techniques into one intrusion. Open these once the single techniques pass.",
+  "SIEM guides": "Field names, query quirks and deployment for the platform you run. Read yours straight after the Introduction.",
+};
+
 type Group = MapGroup<DocPage>;
 type Block =
   | { kind: "heading"; title: string }
@@ -77,8 +90,21 @@ const sections = computed(() =>
 
 <template>
   <div class="not-prose my-8 space-y-14" data-test-id="docs-map">
+    <p class="rounded-xl border bg-muted/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+      New to Sigma? Start with the
+      <RouterLink to="/docs/introduction" class="font-medium text-foreground underline underline-offset-2">Introduction</RouterLink>. Already shipping rules?
+      Read the <RouterLink to="/docs/principles" class="font-medium text-foreground underline underline-offset-2">first principles</RouterLink>, or find the
+      technique you're chasing under <a href="#digging-deeper" class="font-medium text-foreground underline underline-offset-2">Digging deeper</a>.
+    </p>
     <section v-for="section in sections" :key="section.title">
-      <h2 :id="slugify(section.title)" class="mb-5 scroll-mt-20 text-xl font-semibold tracking-tight text-foreground">{{ section.title }}</h2>
+      <h2
+        :id="slugify(section.title)"
+        class="scroll-mt-20 text-xl font-semibold tracking-tight text-foreground"
+        :class="NOTES[section.title] ? 'mb-1.5' : 'mb-5'"
+      >
+        {{ section.title }}
+      </h2>
+      <p v-if="NOTES[section.title]" class="mb-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">{{ NOTES[section.title] }}</p>
 
       <div class="space-y-4">
         <template v-for="(block, i) in section.blocks" :key="i">
