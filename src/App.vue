@@ -150,20 +150,6 @@ function openChangelog() {
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem>
-            <Transition>
-              <a
-                v-if="workStore.sidebarOpen"
-                href="https://north.sh/"
-                target="_blank"
-                class="rounded-lg border bg-card text-card-foreground shadow-sm text-xs text-muted-foreground p-2 flex flex-col items-center gap-0 hover:bg-accent transition-colors no-underline"
-              >
-                Powered by
-                <img src="/images/logo_dark.png" class="hidden dark:block h-7" alt="north.sh logo" />
-                <img src="/images/logo_light.png" class="dark:hidden h-7" alt="north.sh logo" />
-              </a>
-            </Transition>
-          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
