@@ -26,15 +26,14 @@ const accentStyle = (accent?: string) => (accent ? { "--nav-accent": accent } : 
         {{ group.section }}
       </div>
 
-      <!-- One page: the group is the link -->
+      <!-- One page: a plain page link, so it doesn't read as a section heading -->
       <router-link
         v-if="group.items.length === 1 && !group.collapsible"
         :to="group.items[0].url"
-        class="nav-row flex items-center gap-2 rounded-md py-1 font-semibold"
-        :class="group.items[0].url === current ? 'nav-active' : 'text-foreground hover:text-foreground/80'"
+        class="mb-1 block py-[3px] leading-snug transition-colors max-lg:py-1.5"
+        :class="group.items[0].url === current ? 'nav-active font-medium' : 'text-muted-foreground hover:text-foreground'"
+        >{{ group.title }}</router-link
       >
-        <IconTile :name="group.icon" :accent="group.accent" size="sm" />{{ group.title }}
-      </router-link>
 
       <template v-else>
         <button

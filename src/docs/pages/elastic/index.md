@@ -5,7 +5,7 @@ description: ES|QL, EQL and Lucene, the ECS fields and data streams behind them,
 badges: ["windows / process_creation", "windows / security", "elastalert"]
 ---
 
-Elastic gives a detection engineer more choices than any other SIEM on this site. Windows data arrives under ECS (Elastic Common Schema) names in one data stream per integration, a rule can be written in three query languages, and it can run in Kibana's detection engine or in ElastAlert 2. Each of those choices changes what a converted Sigma rule matches, so this page takes them in the order you meet them: where the data lives, which language to convert to, how the rule is scheduled and imported, and which engine alerts on it.
+In Elastic, Windows data arrives under ECS (Elastic Common Schema) names in one data stream per integration, rules come in three query languages, and they run in Kibana's detection engine or ElastAlert 2. Each choice changes what a converted Sigma rule matches.
 
 > [!TIP] Do this
 > 1. Convert with the `ecs_windows` pipeline and replace `from *` with your data streams in a pipeline.
@@ -29,7 +29,7 @@ Security log fields without an ECS name are where hand edits go wrong. `LogonTyp
 
 ## Data streams
 
-Each integration writes to its own data stream, but a converted ES|QL rule starts with `from *` and reads every index in the cluster, which is slow and picks up anything that happens to share a field name. The pipeline below names the streams for every `process_creation` rule at once, so the query needs no edit after conversion.
+A converted ES|QL rule starts with `from *` and reads every index in the cluster. This pipeline names the streams for every `process_creation` rule at once.
 
 ```sigma live targets="esql@ecs_windows"
 title: Certutil download
@@ -74,7 +74,7 @@ Add one postprocessing step per [log source](/docs/sources) category, using the 
 
 ## Three query languages
 
-With the fields and streams settled, you'll need to choose a language. The certutil rule below converts to ES|QL, EQL and Lucene, and the interesting difference is how each one writes the `contains` match.
+The certutil rule below converts to ES|QL, EQL and Lucene. Compare how each writes the `contains` match.
 
 ```sigma live targets="esql@ecs_windows,eql@ecs_windows,lucene@ecs_windows"
 title: Certutil download
@@ -98,17 +98,14 @@ Sigma promises that `contains` ignores case, and only some of the Elastic langua
 | EQL | Sequences (`sequence by host.id`) | Yes. The backend emits `like~`. |
 | Lucene / KQL | Discover, dashboards, simple rules | Depends on the field's mapping. |
 
-> [!WARNING] ES|QL itself is case-sensitive
-> The [ES|QL docs](https://www.elastic.co/docs/reference/query-languages/esql/functions-operators/operators#esql-like) say `LIKE` and `RLIKE` match the exact string indexed. Backend 2.3.0 hides this by emitting `` ends_with(to_lower(`process.executable`), "\\certutil.exe") ``. Version 2.2.1 and earlier compared the raw field and missed `CERTUTIL -URLCACHE`, which the [CI engines job](/docs/ci#run-it-in-the-siem) catches in a real Elasticsearch.
-
-You should pin the backend version in CI and keep an uppercase event in your tests, so a regression fails the build instead of a detection. If you edit converted ES|QL by hand, keep the `to_lower` calls and write the value in lowercase. [Case sensitivity](/docs/elastic/tuning#case-sensitivity) covers Lucene and the `.caseless` fields.
+Pin the backend version in CI and keep an uppercase event in your tests, so a regression fails the build, as the [CI engines job](/docs/ci#run-it-in-the-siem) does in a real Elasticsearch. If you edit converted ES|QL by hand, keep the `to_lower` calls and write values in lowercase. [Case sensitivity](/docs/elastic/tuning#case-sensitivity) covers Lucene, the `.caseless` fields and the 2.3.0 change.
 
 > [!FIELD] Elastic detection-rules, 2026
 > In December 2026, 87 rule files in [elastic/detection-rules](https://github.com/elastic/detection-rules) call `TO_LOWER` before they compare strings, for example `EVAL cmdline_lower = TO_LOWER(process.command_line)`. Hand-written ES|QL needs the step that 2.3.0 now adds for you.
 
 ## Rule types
 
-Kibana asks for a rule type before it asks for a query, and a query written for one type rarely moves to another, so decide the type first. This is how they map to Sigma.
+Decide the Kibana rule type first, as a query written for one type rarely moves to another.
 
 | You want to find | Rule type | Sigma source |
 |---|---|---|
@@ -218,12 +215,12 @@ Before you import a converted rule, compare it with Elastic's [prebuilt rules](h
 
 | Habit | Why |
 |---|---|
-| Set `timestamp_override = "event.ingested"` and a 9 minute lookback | The `siem_rule` default of 5 minutes plus 1 misses [late events](/docs/late-events) |
+| Set `timestamp_override = "event.ingested"` and `from: now-9m` on a 5 minute interval | The `siem_rule` default of 1 minute of look-back misses [late events](/docs/late-events). See [interval and look-back](/docs/elastic/tuning#interval-and-look-back) |
 | Keep `_id` in ES\|QL rules | Elastic deduplicates alerts by `_id`. `KEEP` or `DROP` without it can alert twice. Stack 9.4 adds `METADATA _id` at run time, while 9.3 and earlier need it in your `FROM` |
 | Use `:`, `in~`, `like~` and `regex~` in hand-written EQL | They ignore case |
 | List spellings in KQL, as in `process.name:(CMD.EXE or Cmd.exe or cmd.exe)` | Keyword fields compare with case |
 | Use triple-quoted strings for paths in ES\|QL `LIKE` | Backslash escapes both the pattern and the string literal |
-| Prefer [alert suppression](https://www.elastic.co/docs/solutions/security/detect-and-alert/alert-suppression) to exceptions | Suppression keeps the first alert, while an exception hides the activity. It needs a paid subscription, so on Basic the fallback is a narrow Sigma filter |
+| Prefer [alert suppression](/docs/elastic/tuning#alert-suppression) to exceptions | It keeps one alert with a count. On Basic, use a narrow Sigma filter |
 
 Once the file holds the fixes, the detection engine's import endpoint loads it. The command below follows Kibana's own [import script](https://github.com/elastic/kibana/blob/main/x-pack/solutions/security/plugins/security_solution/server/lib/detection_engine/scripts/import_rules.sh), and `overwrite=true` replaces rules that share a `rule_id`, so your CI job can run it on every merge.
 

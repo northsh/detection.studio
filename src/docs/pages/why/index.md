@@ -96,7 +96,7 @@ filter:
   condition: not 1 of selection_*
 ```
 
-The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. You fix it by pairing the account with something the attacker doesn't control, which [Choosing the key](/docs/method/baselines#choosing-the-key) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
+The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. You fix it by pairing the account with something the attacker doesn't control, which [Choosing the key](/docs/method#choosing-the-key) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
 title: Windows discovery command
@@ -237,7 +237,7 @@ Here are the character counts of the real converted queries at each step. The Sp
 | Exclusions | + 13 lines, 1 new file | 333 characters | 700 characters |
 | A threshold | + 13 lines, 1 new file | 438 characters | 891 characters |
 
-At 891 characters the ES|QL query is still short, so length is not the trouble. The trouble is that it mixes one author's intent with three other people's decisions, and none of them is labelled, so whoever reviews it next has to work out who wanted what.
+At 891 characters the ES|QL query is still short. It mixes one author's intent with decisions from three other teams, none of them labelled, so the next reviewer has to work out who wanted what.
 
 | Task | Sigma | Native query |
 | --- | --- | --- |
@@ -332,7 +332,7 @@ That repeatability only holds while your versions stay put. pySigma-backend-elas
 
 ## Native queries for hunting
 
-These points argue for Sigma in the detections you keep, and against it for one-off queries. A 2 a.m. hunting question needs a query that runs once, so let the assistant write it natively and move on. Joins across tables, lookups against asset data and baselines also belong in the native language, kept in version control with test data.
+Use Sigma for the detections you keep, and skip it for one-off queries. A 2 a.m. hunting question needs a query that runs once, so let the assistant write it natively. Joins across tables, lookups against asset data and baselines also belong in the native language, kept in version control with test data.
 
 ## References
 

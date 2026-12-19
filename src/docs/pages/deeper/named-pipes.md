@@ -131,7 +131,7 @@ The browser list in the rule matches on `endswith` because browsers install to s
 | Variation | Effect | What still catches it |
 | --- | --- | --- |
 | Rename both pipes in the malleable profile | Default-name selections miss | The mojo and lookalike selections, if the new names copy Chrome or a Windows service |
-| Pick a random, unique name such as `\Contoso_SyncSvc` | Every name-based selection misses | A [baseline](/docs/method/baselines) of which `Image` creates which pipe prefix, and a pipe from `rundll32.exe` with no command line |
+| Pick a random, unique name such as `\Contoso_SyncSvc` | Every name-based selection misses | A [baseline](/docs/method#baselining-a-behaviour-rule) of which `Image` creates which pipe prefix, and a pipe from `rundll32.exe` with no command line |
 | Use a TCP beacon for peer-to-peer | No SMB listener pipe | Network connections between workstations on an unusual port |
 | Run post-exploitation as a beacon object file (BOF) | No fork and run, so no job pipe | The behaviour of the job itself, such as [Kerberoasting](/docs/deeper/kerberoasting) or [DCSync](/docs/deeper/dcsync) |
 

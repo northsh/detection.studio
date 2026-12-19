@@ -13,7 +13,7 @@ attack: ["T1070.001", "T1562.002"]
 
 ## Clearing commands and their events
 
-Attackers clear logs late in an intrusion, when they have what they came for and want to make the response harder, and they turn off auditing early so that the rest of the intrusion is not recorded. Both leave evidence twice, once when the command runs and again in the event log itself, and the table lists both for the common commands.
+Attackers turn off auditing early and clear logs late. Both leave evidence twice, once in process creation and again in the event log itself.
 
 | Action | Command | Evidence |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ The long verb alerts, but the short one gets through, and the short one is what 
 
 `wevtutil` accepts every verb in both a long and a short form, so the fixed rule lists `' cl '` as well, with a space on each side the way SigmaHQ writes it. The spaces keep it from matching inside a log name or a path that happens to contain `cl`. While fixing that, the rule also picks up `OriginalFileName`, so a [renamed copy](/docs/deeper/renamed) of `wevtutil.exe` still counts.
 
-Say the one legitimate source of clearing in your environment is the Contoso image build, which wipes every log before it seals a golden image, and SigmaHQ lists that as a known false positive. The filter keys on the build tool's parent path rather than on anything in the command line, and the last test event shows why. It is an attacker who pastes the build tool's path into their own command line, hoping a text exclusion will let them through.
+The Contoso image build wipes every log before it seals a golden image. The filter keys on the build tool's full parent path, since the last test event is an attacker who pastes that path into their own command line.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-13"
 title: Event log cleared or audit policy disabled

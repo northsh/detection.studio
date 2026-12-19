@@ -8,6 +8,7 @@ import "@/assets/docs.css";
 import DocsSearch from "@/components/docs/DocsSearch.vue";
 import DocsNav from "@/components/docs/DocsNav.vue";
 import DocsToc from "@/components/docs/DocsToc.vue";
+import RulePeek from "@/components/docs/RulePeek.vue";
 import IconTile from "@/components/docs/IconTile.vue";
 import { ORDER, pageFor } from "@/docs/nav";
 import { useAppColorMode } from "@/composables/useAppColorMode";
@@ -98,6 +99,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
       </Sheet>
 
       <!-- Page -->
+      <RulePeek />
       <main ref="content" class="min-w-0 flex-1 py-10 lg:px-10 xl:px-14">
         <article class="mx-auto max-w-3xl">
           <header v-if="page" class="mb-8">

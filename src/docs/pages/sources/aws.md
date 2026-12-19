@@ -11,7 +11,7 @@ badges: ["aws", "CloudTrail", "hardening", "filters"]
 > 3. Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
 > 4. Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
 
-An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads. This page covers getting each of them into your SIEM and alerting on the controls an attacker switches off first. Stopping the trail itself has its own page, [CloudTrail and GuardDuty tampering](/docs/deeper/cloudtrail-stopped).
+An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads. Stopping the trail itself has its own page, [CloudTrail and GuardDuty tampering](/docs/deeper/cloudtrail-stopped).
 
 ## Collecting the AWS logs
 
@@ -29,7 +29,15 @@ Start from what's on by default. CloudTrail Event history keeps 90 days of manag
 | S3 server access logs | Off | Best effort, most within a few hours | Free to deliver, some records go missing |
 | AWS Config | Off | Minutes | Billed per configuration item recorded |
 
-Use an organization trail. AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. That's the control that stops an attacker with administrator rights in one workload account from going dark, so put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](/docs/sources#cloud-audit-logs).
+Use an organization trail, created from the management account or a delegated administrator.
+
+```bash
+aws cloudtrail create-trail --name org-trail --s3-bucket-name example-org-cloudtrail \
+  --is-multi-region-trail --is-organization-trail --enable-log-file-validation
+aws cloudtrail start-logging --name org-trail
+```
+
+AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. That's the control that stops an attacker with administrator rights in one workload account from going dark, so put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](/docs/sources#cloud-audit-logs).
 
 Treat S3 server access logs as a backup and use data events for detection. AWS calls their delivery best effort, so a rule over them can miss the one `GetObject` you care about. Data events for every S3 bucket in a busy account cost more than the rest of CloudTrail combined, so turn them on with advanced event selectors for the buckets that hold secrets, backups and customer data.
 

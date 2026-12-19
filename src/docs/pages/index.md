@@ -6,8 +6,6 @@ description: An introduction to detection engineering with Sigma, for people who
 
 Detection engineering means you decide what an attacker would have to do in your environment, make sure those actions reach a log, and write the searches that alert when they happen. The searches get the attention, but you'll spend most of your effort on the first two parts. Picking behaviour worth alerting on takes judgement, and finding out which events your SIEM receives means you dig through forwarders, parsers and index settings until you trust them.
 
-The nav follows the same work. [Getting started](/docs/first-rule) writes and tests a first rule. The Basics shape events with [pipelines](/docs/pipelines) and [filter files](/docs/pipelines/filters), and [Log sources](/docs/sources) gets them in, with a hardening page per identity and cloud provider. [Methodology](/docs/method) is about choosing what to detect, and Running detections covers rule packs, their management and CI.
-
 <CoverageExplorer />
 
 ## Sigma as the working language
@@ -35,9 +33,9 @@ The rule looks for `whoami.exe` started by a web server, which is often the firs
 > [!FIELD] Microsoft Security, 2021
 > During the ProxyLogon attacks on Exchange, Microsoft's hunting guidance included a query for [processes started by the IIS worker process](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/), `w3wp.exe`, and another for PowerShell started by it. A web server has little reason to start a shell or a discovery tool, so this parent and child pair is still one of the first rules worth deploying.
 
-These pages treat Sigma as a tool, with no loyalty attached. [Hayabusa](https://github.com/Yamato-Security/hayabusa) and [Chainsaw](https://github.com/WithSecureLabs/chainsaw) run Sigma rules straight over Windows event logs during an investigation, which is handy, but Elastic, Splunk and Microsoft also publish large rule libraries in their own languages, such as [Elastic's detection-rules](https://github.com/elastic/detection-rules) and [Splunk Security Content](https://github.com/splunk/security_content). Plenty of strong teams write only SPL or KQL, and if native queries are what your team reads and reviews, you should keep writing them.
+These pages treat Sigma as a tool, with no loyalty attached. [Hayabusa](https://github.com/Yamato-Security/hayabusa) and [Chainsaw](https://github.com/WithSecureLabs/chainsaw) run Sigma rules straight over EVTX files during an investigation. Elastic, Splunk and Microsoft also publish large rule libraries in their own languages, such as [Elastic's detection-rules](https://github.com/elastic/detection-rules) and [Splunk Security Content](https://github.com/splunk/security_content). Plenty of strong teams write only SPL or KQL, and if native queries are what your team reads and reviews, you should keep writing them.
 
-We use Sigma for the examples because one rule shows the same idea in every SIEM at once, and because its filter files and test events put the tuning work where you can see it. You can carry the techniques over to whichever language you write detections in.
+The examples use Sigma because one rule shows the same idea in every SIEM at once, and its filter files and test events put the tuning work in view. The techniques carry over to whichever language your team writes.
 
 Before you write a rule, write down why it exists. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for nine sections per detection, from Goal and Blind Spots and Assumptions to Validation and Response. Most of them fit inside a Sigma rule, with `description` for the goal, `tags` for the categorization, `falsepositives` for known benign causes and test events for validation. Blind spots and response steps have no field, so keep them in a markdown file next to the rule where the analyst who gets paged can find them.
 
@@ -60,11 +58,10 @@ Before you write a rule, write down why it exists. Palantir's [Alerting and Dete
 ## Methodology
 
 <Cards>
-<Card title="The Pyramid of Pain" icon="target" href="/docs/method" tag="10 min">One LSASS dump detected by hash, by tool and by behaviour.</Card>
+<Card title="Detection engineering in 2027" icon="target" href="/docs/method/start">Get logs, lag and coverage right first, then automate, tier thousands of rules and triage threat intel.</Card>
+<Card title="The Pyramid of Pain" icon="target" href="/docs/method" tag="10 min">One LSASS dump detected by hash, by tool and by behaviour, then baselined until it's quiet.</Card>
 <Card title="Logging and technique coverage" icon="target" href="/docs/method/coverage">Map the logs you ingest to ATT&CK data components, then count the techniques your rules cover.</Card>
-<Card title="Baselining to a standard" icon="target" href="/docs/method/baselines">Stack-count a behaviour, approve what you find in a filter, alert on the rest.</Card>
-<Card title="Chaining weak signals" icon="target" href="/docs/method/weak-signals">Count distinct low-fidelity rules per host.</Card>
-<Card title="Anomaly scoring in Python" icon="target" href="/docs/method/anomaly-scoring">Score session tempo outside the SIEM, alert on the scores with Sigma.</Card>
+<Card title="Risk scoring and routing" icon="target" href="/docs/method/scoring">Score each alert, route it to a page, ticket or risk bucket, and chain weak signals.</Card>
 </Cards>
 
 ## Running detections
@@ -89,6 +86,13 @@ One technique per page, each with a broken rule to fix and the filter that keeps
 
 <TechniqueIndex />
 
+
+## Advanced
+
+<Cards>
+<Card title="Advanced techniques" icon="test" href="/docs/advanced">Nation-state and infrastructure tradecraft, each with a lab plan for recording real telemetry.</Card>
+</Cards>
+
 ## Language quirks
 
 The same Sigma condition can mean different things on different platforms, and the converter gives no warning when it does. These are the differences that most often turn a correct rule into a silent one, so read them before you trust a query you didn't test.
@@ -96,7 +100,7 @@ The same Sigma condition can mean different things on different platforms, and t
 | Language | Quirk |
 | --- | --- |
 | [Splunk SPL](/docs/late-events) | Field names are case-sensitive, but values are not. A scheduled search filters on `_time`, so events that arrive late fall outside its window. |
-| [Kusto KQL](/docs/defender) | Used by Sentinel and Defender, and unrelated to Kibana's KQL. `==` is case-sensitive and `=~` is not. `has` uses the term index, while `contains` scans every value. |
+| [Kusto KQL](/docs/defender) | Used by Sentinel and Defender, and unrelated to Kibana's KQL. `==` is case-sensitive and `=~` is not. `has` uses the term index, while `contains` scans every value. The Sigma backend writes `=~` and `contains`, so converted rules ignore case. |
 | [Elastic ES\|QL, EQL, Lucene](/docs/elastic) | Lucene matches `keyword` fields case-sensitively. EQL's `:` ignores case, and backend 2.3.0 wraps ES\|QL fields in `to_lower`. |
 | [Grafana LogQL](/docs/loki) | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. |
 | [SQLite](/docs/sqlite) | `LIKE` ignores case for ASCII letters only, so `É` and `é` differ. |

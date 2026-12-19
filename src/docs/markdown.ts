@@ -26,6 +26,8 @@ import { join, relative, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { headingText, parseInfo, slugify } from "./syntax";
 import { extractExamples, type ExampleCatalog } from "../lib/docsExamples";
+import { rawRuleUrl, studioRuleLink } from "../lib/githubRule";
+import { parseReference, type Reference } from "../components/docs/references";
 
 const LANGS = ["yaml", "json", "splunk", "kusto", "sql", "bash", "powershell", "xml", "hcl", "text"] as const;
 
@@ -214,6 +216,97 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
         kids.splice(close, 0, open, word, shut);
         i = close + 3;
       }
+    }
+  });
+
+  // Links to Sigma rule files on GitHub get an "Open in Studio" icon after them, and
+  // data-rule (the raw URL) for the hover peek in RulePeek.vue
+  md.core.ruler.push("docs_rule_links", (state) => {
+    for (const block of state.tokens) {
+      if (block.type !== "inline" || !block.children) continue;
+      const kids = block.children;
+      for (let i = 0; i < kids.length; i++) {
+        const studio = kids[i].type === "link_open" ? studioRuleLink(kids[i].attrGet("href") ?? "", base) : null;
+        if (!studio) continue;
+        kids[i].attrSet("data-rule", rawRuleUrl(kids[i].attrGet("href")!)!);
+        let close = i + 1;
+        while (close < kids.length && kids[close].type !== "link_close") close++;
+        if (close >= kids.length) continue;
+        const icon = new state.Token("html_inline", "", 0);
+        icon.content =
+          `<a class="rule-studio" href="${studio}" title="Open in Studio" aria-label="Open this rule in the Studio">` +
+          '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg></a>';
+        kids.splice(close + 1, 0, icon);
+        i = close + 1;
+      }
+    }
+  });
+
+  // Rule tables (| Rule | Repository | Covers |): the repository becomes a small badge
+  // after the rule link, so the table has two columns and fits a desktop column
+  md.core.ruler.push("docs_rule_tables", (state) => {
+    const tokens = state.tokens;
+    for (let i = 0; i < tokens.length; i++) {
+      if (tokens[i].type !== "table_open") continue;
+      let end = i + 1;
+      while (end < tokens.length && tokens[end].type !== "table_close") end++;
+      const headers = tokens.slice(i, end).filter((t, k, a) => t.type === "inline" && a[k - 1]?.type === "th_open").map((t) => t.content.trim());
+      if (headers.join("|") !== "Rule|Repository|Covers") continue;
+      const out: Token[] = [];
+      let cell = -1;
+      let firstInline: Token | null = null;
+      for (let k = i; k <= end; k++) {
+        const t = tokens[k];
+        if (t.type === "tr_open") {
+          cell = -1;
+          firstInline = null;
+        }
+        if (t.type === "th_open" || t.type === "td_open") cell++;
+        if (cell === 1 && /^(th|td)_(open|close)$|^inline$/.test(t.type)) {
+          if (t.type === "inline" && tokens[k - 1].type === "td_open" && firstInline?.children && t.content.trim()) {
+            const badge = new state.Token("html_inline", "", 0);
+            badge.content = ` <span class="rule-repo" title="Repository">${attr(t.content.trim())}</span>`;
+            firstInline.children.push(badge);
+          }
+          if (t.type === "th_close" || t.type === "td_close") cell = 1.5;
+          continue;
+        }
+        if (cell === 0 && t.type === "inline") firstInline = t;
+        out.push(t);
+      }
+      tokens.splice(i, end - i + 1, ...out);
+      i += out.length - 1;
+    }
+  });
+
+  // "## References" lists become a References component, with each
+  // "[Publisher: Title](url)" item parsed into props at build time
+  md.core.ruler.push("docs_references", (state) => {
+    const tokens = state.tokens;
+    for (let i = 0; i + 3 < tokens.length; i++) {
+      const h = tokens[i];
+      if (h.type !== "heading_open" || h.tag !== "h2" || tokens[i + 1].content.trim() !== "References") continue;
+      const start = i + 3;
+      if (tokens[start].type !== "bullet_list_open") continue;
+      let end = start + 1;
+      let depth = 1;
+      for (; end < tokens.length; end++) {
+        if (tokens[end].type === "bullet_list_open") depth++;
+        if (tokens[end].type === "bullet_list_close" && --depth === 0) break;
+      }
+      const items: Reference[] = [];
+      for (let k = start; k < end; k++) {
+        const kids = tokens[k].type === "inline" ? tokens[k].children ?? [] : [];
+        const open = kids.findIndex((c) => c.type === "link_open");
+        if (open < 0) continue;
+        let text = "";
+        for (let c = open + 1; c < kids.length && kids[c].type !== "link_close"; c++) {
+          if (kids[c].type === "text" || kids[c].type === "code_inline") text += kids[c].content;
+        }
+        items.push(parseReference(text, kids[open].attrGet("href") ?? ""));
+      }
+      if (!items.length) continue;
+      tokens.splice(start, end - start + 1, html(state, `<References data="${b64(JSON.stringify(items))}" />`));
     }
   });
 

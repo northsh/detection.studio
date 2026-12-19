@@ -180,7 +180,7 @@ Three effects push the counts around:
 
 Check the corrections on an incident write-up before you size a threshold from it. Anthropic's report on the first AI-orchestrated espionage campaign first said the agent made thousands of requests per second, then corrected it to "thousands of requests, often multiple per second". At several commands a second, a 30-second window holds dozens of events from one session, so a threshold of 8 leaves plenty of margin while staying above a fast human.
 
-A fixed threshold is a coarse tempo model. If you want a per-user baseline that scores each session against its own history, see [Anomaly scoring](/docs/method/anomaly-scoring).
+A fixed threshold is a coarse tempo model. If you want a per-user baseline that scores each session against its own history, see [Anomaly scoring](/docs/method/scoring#scoring-anomalies-in-python).
 
 > [!FIELD] Elastic, 2026
 > Elastic Security Labs traced an AI-assisted AWS intrusion to a CyberStrikeAI server and described agentic frameworks as keeping the usual tools while replacing the operator's thinking time with a planning loop. Within a burst, the loop issues steps seconds apart. The tools look like any red team's, so the tempo is the stable signal.

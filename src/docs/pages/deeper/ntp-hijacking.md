@@ -23,7 +23,7 @@ The second is the clock itself. Repointing a host or a domain at a time server y
 | Kerberos | Tickets fail once the skew passes the domain's tolerance (five minutes by default), which locks the host out of the domain |
 | TLS and code signing | Expired or revoked certificates look valid again, and new ones look not yet valid |
 | TOTP codes | Codes drift out of the accepted window, or an old captured code falls back inside it |
-| Your SIEM | Events carry the false time and fall outside scheduled search windows |
+| SIEM scheduled searches | Events carry the false time and fall outside the search window |
 
 The last row is the same problem [time tampering](/docs/deeper/time-tampering) covers for direct clock changes, including the index-time check that catches it from any cause. This page covers the configuration side, which is quieter. A source change produces no 4616 at the moment of the change, and the clock moves later, through the Windows Time service, which that page's 4616 rule excludes as noise.
 
@@ -139,7 +139,7 @@ level: medium
 
 Chrony also reads drop-in files, so extend the list to `/etc/chrony/sources.d/` and `/etc/chrony/conf.d/` with `startswith` once you know which your distributions use. Put your Ansible or Puppet agent in a filter file instead of the rule.
 
-The network view needs no endpoint telemetry at all. NTP is UDP 123, and the set of servers that should send it outbound is short: the PDC emulator and your appliance or cloud time service. Any other server talking UDP 123 to the internet is either misconfigured or repointed, and both deserve a ticket. Keep the approved destinations in a filter file next to the rule, using documentation addresses such as `192.0.2.10` in your tests.
+The network view needs no endpoint telemetry at all. NTP is UDP 123, and the set of servers that should send it outbound is short: the PDC emulator and your appliance or cloud time service. Any other server talking UDP 123 to the internet is either misconfigured or repointed, and both deserve a ticket. Keep the approved time sources in a filter file next to the rule, matched with [`cidr`](/docs/deeper/egress#the-cidr-modifier).
 
 ## Timeroasting the same service
 

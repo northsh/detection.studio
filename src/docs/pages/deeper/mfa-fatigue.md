@@ -11,12 +11,12 @@ attack: ["T1621", "T1098.005"]
 > 2. Alert on every `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` and new factor enrolment that follows a burst of pushes.
 > 3. Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
 
-Push bombing needs a valid password and patience. The attacker signs in as the victim over and over, each attempt sends an Okta Verify push to the victim's phone, and sooner or later someone taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used it against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
+Push bombing needs a valid password and patience. The attacker signs in as the victim over and over, and each attempt sends an Okta Verify push to the victim's phone. Sooner or later the victim taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used it against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
 
 <Screenshot src="/images/docs/mfa-fatigue/push-bombing.png" alt="A phone lock screen at 2:14 a.m. stacked with Okta Verify pushes asking Did you just try to sign in, each near 203.0.113.45, with Deny and Approve buttons and 11 more pushes collapsed below" caption="Each attacker sign-in puts one more push on Alice's lock screen, all from the same address. Without number matching, Approve asks nothing of her, so one tap at 2 a.m. hands over the session." />
 
 
-The Okta System Log records each step under its own `eventType`. The field names below are Okta's own, and the [SaaS hunting section](/docs/sources#hunting-in-saas-logs) shows how Splunk and Elastic rename them.
+The Okta System Log records each step under its own `eventType`. The field names below are Okta's own, and [Okta System Log hunts](/docs/deeper/saas-hunting#resetting-a-users-mfa) shows how Splunk, Elastic and Loki rename them.
 
 | Event type | Meaning |
 | --- | --- |
@@ -129,7 +129,7 @@ Keep that range tight. An attacker on the service desk's network is exactly who 
 
 ## The factor reset that follows
 
-An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and the [Log sources](/docs/sources#hunting-in-saas-logs) page runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour, either with a `temporal` correlation or in your SIEM's [risk scoring](/docs/method/anomaly-scoring).
+An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour, either with a `temporal` correlation or in your SIEM's [risk scoring](/docs/method/scoring#scoring-anomalies-in-python).
 
 ## Severity and blind spots
 

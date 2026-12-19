@@ -5,7 +5,7 @@ description: Generate field mappings from your SIEM, fail on fields it does not 
 badges: ["processing pipelines", "custom attributes", "CI"]
 ---
 
-A Sigma rule describes the attack in generic field names, but your SIEM stores events under its own names, and each rule also needs a schedule, an index and triage columns before it can run. A processing pipeline carries the field names, schedule, index and columns as YAML. Because it sits outside the rules, the same few pipeline files convert every rule in the repository, and they can fail the build when a rule doesn't fit your data.
+A Sigma rule uses generic field names, but your SIEM stores events under its own, and each rule needs an index, a schedule and triage columns before it runs. A processing pipeline holds these as YAML outside the rules, so a few pipeline files convert every rule in the repository and fail the build when a rule doesn't fit your data.
 
 > [!TIP] Do this
 > 1. Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
@@ -78,7 +78,7 @@ Splunk gets the index as a search term, while ES|QL takes it from pipeline state
 
 ## Mappings from your field list
 
-You'll probably start by writing mappings by hand from the vendor's schema, and that goes wrong because your data can differ from that schema. A rule only matches if its fields exist in your SIEM under those exact names, so you should build the mapping from the fields your data holds. Export them for one log source and turn the list into a pipeline you fill in.
+A mapping written from the vendor's schema goes wrong wherever your parsers differ from it. A rule only matches fields that exist in your SIEM under those exact names, so build the mapping from the fields your data holds. Export them for one log source and turn the list into a pipeline you fill in.
 
 ```spl [Splunk]
 index=sysmon EventCode=1 earliest=-24h
@@ -94,7 +94,7 @@ curl -s "$ES/logs-windows.sysmon_operational-*/_field_caps?fields=*&filters=-met
 
 The Elasticsearch one-liner writes one commented line per field, such as `# ?: process.parent.executable`. Replace `# ?` with the Sigma name on the lines you need and delete the rest. Matching `ParentImage` to `process.parent.executable` is tedious work a model does well, so give it the file, the [Sigma taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) for the category and one finished pipeline.
 
-You'll want to tell it to leave out any Sigma field with no match, so a gap fails conversion instead of becoming a guess. It's best to keep the export in your repository next to the pipeline too. The same list becomes the [allow-list](#allow-listing-fields) further down, and rerunning the export later shows you when the collector configuration changed.
+Tell it to leave out any Sigma field with no match, so a gap fails conversion instead of becoming a guess. Commit the export next to the pipeline. The same list becomes the [allow-list](#allow-listing-fields) further down, and rerunning the export later shows you when the collector configuration changed.
 
 ## Failing on unknown fields
 

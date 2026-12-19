@@ -11,7 +11,7 @@ badges: ["okta", "System Log", "hardening", "filters"]
 > 3. Alert when your log stream or event hook stops. It's the first control an attacker with admin rights will switch off.
 > 4. Require phishing-resistant authenticators for every admin, and keep admin session binding and protected actions turned on.
 
-Okta is the front door to most of your SaaS apps, so an attacker who becomes an Okta admin owns all of them. In August 2023 Okta warned that attackers had talked help desks into resetting the MFA of super administrators, then added a second identity provider and used it to sign in as any user they liked. Two months later, an attacker took HAR files from Okta's own support system and replayed the session tokens inside them against customer tenants. In both cases, the attacker's work shows up in the System Log as admin activity, and the rest of this page is about collecting it and alerting on it.
+Okta is the front door to most of your SaaS apps, so an attacker who becomes an Okta admin owns all of them. In August 2023 Okta warned that attackers had talked help desks into resetting the MFA of super administrators, then added a second identity provider and used it to sign in as any user they liked. Two months later, an attacker took HAR files from Okta's own support system and replayed the session tokens inside them against customer tenants. In both cases, the attacker's work shows up in the System Log as admin activity.
 
 > [!FIELD] Okta Security, 2023
 > Okta's root cause analysis says the attacker reached files linked to 134 customers between 28 September and 17 October 2023, and used session tokens from those files to hijack the sessions of 5 customers.
@@ -65,7 +65,7 @@ Each control below comes from Okta's own guidance or ASD's Blueprint. The event 
 | ThreatInsight and password attack protection | `security.attack_protection.settings.update` |
 | Logs leaving the tenant | `system.log_stream.lifecycle.deactivate`, `.delete`, `event_hook.deactivated`, `event_hook.deleted` |
 
-Admin session binding ends an admin console session when requests arrive from a different AS number, which is the defence against a replayed HAR file token. Protected actions make an admin authenticate again before high-impact changes. Okta's support guidance suggests watching `user.session.access_admin_app` for admin console sign-ins from unexpected places.
+Admin session binding ends an admin console session when requests arrive from a different AS number, which stops a replayed HAR file token. Okta's support guidance suggests watching `user.session.access_admin_app` for admin console sign-ins from unexpected places.
 
 ## Hardening guides
 

@@ -23,7 +23,7 @@ A phishing document still needs to run something, and the cheapest way to do tha
 | COM `ShellWindows` or `ShellBrowserWindow` | `explorer.exe` | Office loading the WMI or COM scripting DLLs, as a hunt |
 | An XLL add-in or a DLL loaded in process | None, the code runs inside Excel | Image loads and network connections from `EXCEL.EXE` |
 
-The first two rows are the ones a commodity loader uses, and they are what this page's rule covers. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. The WMI row comes before anything else, because it is a one-line change to the macro and the parent it produces is easy to alert on.
+The first two rows are the ones a commodity loader uses, and they are what this page's rule covers. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. Expect the WMI row first, as it's a one-line change to the macro, and its `WmiPrvSE.exe` parent is easy to alert on.
 
 ## Common rule failures
 
@@ -66,7 +66,7 @@ Two of the attacks get through. Before reading on, try to change the rule so tha
 
 ## How to fix it
 
-Outlook belongs in the parent list, along with OneNote, which became the favourite carrier in early 2023 when macros from the internet were blocked by default. The renamed binary is caught by `OriginalFileName`, which comes from the file's version resource and survives a rename. The [renamed binaries](/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
+Outlook belongs in the parent list, along with OneNote, which became a favourite carrier in early 2023, after Microsoft started blocking macros in files from the internet in 2022. The renamed binary is caught by `OriginalFileName`, which comes from the file's version resource and survives a rename. The [renamed binaries](/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
 
 Contoso's finance team has one workbook whose macro runs a month-end PowerShell script installed under `C:\Program Files\Contoso\Finance`. The filter excludes that exact command line. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
 

@@ -4,7 +4,7 @@ title: Filter files
 description: Keep exclusions for your own tools in filter files, check their rule IDs, and silence a rule until a set date.
 ---
 
-Your fleet runs software that looks like an attack to somebody's rule, and the exceptions for it belong to your environment rather than to the rule. On this page you'll keep those exceptions in filter files, checks that each one still names a real rule, and gives each a date to expire.
+Your fleet runs software that looks like an attack to somebody's rule, and the exceptions for it belong to your environment rather than to the rule. This page keeps those exceptions in filter files, checks that each one names a real rule, and gives temporary ones an expiry date.
 
 > [!TIP] Do this
 > 1. Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
@@ -16,7 +16,7 @@ Your fleet runs software that looks like an attack to somebody's rule, and the e
 
 Say your inventory agent runs `net group "domain admins"` every night as the `svc_inventory` account, so the domain admin enumeration rule fires every night too. You could add an exception to the rule, but the rule comes from SigmaHQ and every upstream update would overwrite it. You're better off putting the exception in a filter file, which [Getting started](/docs/first-rule#exclude-false-positives) introduced.
 
-Open the filter tab first. It matches both the agent's path and its account, for the reasons in [Choosing the key](/docs/method/baselines#choosing-the-key).
+Open the filter tab first. It matches both the agent's path and its account, for the reasons in [Choosing the key](/docs/method#choosing-the-key).
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr"
 title: Domain admin group enumeration
@@ -144,7 +144,7 @@ The rule describes the attack, the filter describes your environment, and the pi
 
 | Where | Use it when | Example |
 | --- | --- | --- |
-| In the rule (`filter_*` selection) | The exclusion holds in every environment | Windows Update's own `wuauclt.exe` running signed binaries |
+| In the rule (`filter_main_*` selection) | The exclusion holds in every environment | `svchost.exe` started by `C:\Windows\System32\services.exe` |
 | Filter file | It is specific to your environment and to named rules | Your inventory agent, scanner hosts, a group of hosts such as domain controllers |
 | Pipeline (`add_condition`) | It applies to every rule for a target or log source | Index names, [schedules and triage columns](/docs/pipelines#settings-per-rule) |
 
@@ -190,7 +190,7 @@ Run it on a daily schedule as well as on pull requests, so the failure shows up 
 You might wonder why the filter doesn't expire itself. Sigma has no date type, so a filter can't compare an event's timestamp to a date. In Splunk you can get close with epoch seconds on `_time`, since `_time|lt: 1801440000` converts to `NOT _time<1801440000` and the silence lifts by itself on 1 February 2027. ES|QL and KQL store time as a datetime, though, so the same number doesn't work there, and the CI check works on every backend.
 
 > [!WARNING] Filters are visible to anyone who reads your repository
-> A filter tells an attacker exactly what to imitate, so key it on values they can't produce, as [Choosing the key](/docs/method/baselines#choosing-the-key) describes. The [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
+> A filter tells an attacker exactly what to imitate, so key it on values they can't produce, as [Choosing the key](/docs/method#choosing-the-key) describes. The [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
 
 ## References
 

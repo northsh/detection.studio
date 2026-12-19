@@ -8,11 +8,11 @@ attack: ["T1110.003"]
 
 A password spray tries one or two common passwords against many accounts, instead of many passwords against one account. Each account sees only one or two failures, which stays under any lockout threshold, and with a large enough list of accounts the attacker usually finds one person who chose `Spring2026!`. ATT&CK tracks this as [T1110.003 Password Spraying](https://attack.mitre.org/techniques/T1110/003/), next to classic guessing as [T1110.001](https://attack.mitre.org/techniques/T1110/001/).
 
-No single event in a spray is suspicious. A failed logon is the most ordinary event in a Windows log, so a rule that matches one has nothing to say. What gives a spray away is the pattern across many events, one source failing against many different accounts in a short time. Sigma expresses that with a [correlation rule](https://sigmahq.io/docs/meta/correlations.html), which counts the matches of a simpler base rule. This page builds the base rule first, because a correlation is only as good as the events it counts, then adds the count, an exclusion and a follow-up rule for a successful logon.
+A single failed logon says nothing. The spray shows as one source failing against many accounts in a short time, which a Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) counts on top of a base rule. This page builds the base rule, then the count, a scanner exclusion and a follow-up rule for a successful logon.
 
 ## A spray in the logs
 
-When a network logon fails, the Windows host that refused it writes event 4625 to its Security log. The fields that matter for spraying are listed below. On domain controllers, failed Kerberos pre-authentication shows up as event 4771 and failed NTLM validation as event 4776, so a complete programme covers those too. This page uses 4625 because it has the clearest fields.
+A failed network logon writes event 4625 to the Security log of the host that refused it. Domain controllers also log failed Kerberos pre-authentication as 4771 and failed NTLM validation as 4776 (see [Hunting tips](#hunting-tips)). This page uses 4625 because it has the clearest fields.
 
 | Field | Meaning | Spray value |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ level: informational
 ```
 ```json events
 [
-  {"_expect": true, "_note": "The same address tries bob, an account name that does not exist", "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5", "SubStatus": "0xc000006a"},
+  {"_expect": true, "_note": "A remote address tries alice with a wrong password", "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5", "SubStatus": "0xc000006a"},
   {"_expect": true, "_note": "The same address tries bob, an account name that does not exist", "EventID": 4625, "LogonType": 3, "TargetUserName": "bob", "IpAddress": "203.0.113.5", "SubStatus": "0xc0000064"},
   {"_expect": false, "_note": "Carol mistypes her password at the console of her own machine", "EventID": 4625, "LogonType": 2, "TargetUserName": "carol", "IpAddress": "127.0.0.1", "SubStatus": "0xc000006a"},
   {"_expect": false, "_note": "A service fails to start as svc_backup with a bad password", "EventID": 4625, "LogonType": 5, "TargetUserName": "svc_backup", "IpAddress": "-", "SubStatus": "0xc000006a"},
@@ -51,7 +51,7 @@ level: informational
 ]
 ```
 
-The rule matches all five events, so the three local failures count as attempts, and that does more damage than it looks. Every console typo on every workstation shares the source `127.0.0.1`, and every service failure shares `-`. A correlation that counts distinct accounts per source sees one "source" with failures for hundreds of different users, and raises a spray alert every morning when people come back from the weekend.
+The rule matches all five events. Every console typo on every workstation shares the source `127.0.0.1`, and every service failure shares `-`, so a per-source count sees one "source" failing for hundreds of users and alerts every Monday morning.
 
 Before reading on, try to fix the base rule so that only failures with a remote source match. Exclude the `-` placeholder, and use the `cidr` modifier for the IPv4 and IPv6 loopback ranges.
 
@@ -60,11 +60,11 @@ Before reading on, try to fix the base rule so that only failures with a remote 
 
 ## Counting distinct accounts
 
-With the local failures excluded, the base rule matches only attempts that came over the network, and it can feed a correlation. The rule below is a single file with two YAML documents separated by `---`. The first is the fixed base rule, which now has a `name`. The second is the correlation, which refers to the base rule by that name.
+The file below holds two YAML documents. The first is the fixed base rule, now with a `name`. The second is the correlation, which refers to the base rule by that name.
 
-The correlation type is `value_count`: it counts distinct values of a field, here `TargetUserName`, within each group. `group-by: IpAddress` makes one group per source address, and `timespan: 30m` limits each count to half an hour. The rule fires when one source has failed against 10 or more different accounts in that window. That is a different question from `event_count`, which counts failures regardless of account and suits classic guessing against one account, as in [Guessing one account](#guessing-one-account).
+`value_count` counts distinct `TargetUserName` values per `IpAddress` in each 30-minute window, and fires at 10. `event_count` counts failures regardless of account and suits [guessing one account](#guessing-one-account).
 
-This environment also runs a vulnerability scanner at `192.0.2.10`, which logs on to hosts with its own account and fails on the ones where it is not permitted. Its failures all use the `svc_vulnscan` account, so they cannot make up a spray on their own, but they add noise and you want them out. The filter excludes the scanner only when both the address and the account match. If someone takes over the scanner and sprays from it, the failures name other accounts and still count.
+The vulnerability scanner at `192.0.2.10` fails logons as `svc_vulnscan` on hosts it can't reach. The filter excludes it only when both the address and the account match, so a spray from a hijacked scanner names other accounts and still counts.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="8-15,18-29"
 title: Failed network logon
@@ -100,7 +100,7 @@ level: high
 ```
 ```json events
 [
-  {"_expect": true, "_note": "The same address tries bob, an account name that does not exist", "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5", "SubStatus": "0xc000006a"},
+  {"_expect": true, "_note": "A remote address tries alice with a wrong password", "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5", "SubStatus": "0xc000006a"},
   {"_expect": true, "_note": "The same address tries bob, an account name that does not exist", "EventID": 4625, "LogonType": 3, "TargetUserName": "bob", "IpAddress": "203.0.113.5", "SubStatus": "0xc0000064"},
   {"_expect": false, "_note": "Carol mistypes her password at the console of her own machine", "EventID": 4625, "LogonType": 2, "TargetUserName": "carol", "IpAddress": "127.0.0.1", "SubStatus": "0xc000006a"},
   {"_expect": false, "_note": "A service fails to start as svc_backup with a bad password", "EventID": 4625, "LogonType": 5, "TargetUserName": "svc_backup", "IpAddress": "-", "SubStatus": "0xc000006a"},
@@ -123,7 +123,7 @@ filter:
   condition: not selection
 ```
 
-The test events check which failures the base rule passes on to the count. The threshold itself is applied by the converted query, not by the test events, because counting needs a time series that seven sample events cannot provide. Read the Splunk output from the bottom up: `stats dc(TargetUserName)` counts distinct accounts, `by _time IpAddress` makes one group per source and time bucket, and `search value_count >= 10` keeps the groups over the threshold. The filter shows up as a `NOT` clause in the first line, before any counting happens.
+The test events check which failures reach the count. The converted query applies the threshold: Splunk's `stats dc(TargetUserName) ... by _time IpAddress` counts distinct accounts per source and bucket, and the filter is the second `NOT` clause on the first line, applied before counting.
 
 > [!NOTE] Not every backend supports correlations
 > Splunk and [ES|QL](/docs/elastic) convert this rule, and the [Microsoft Defender](/docs/defender) KQL backend refuses it with "Backend does not support correlation rules". On a backend without correlation support, convert the base rule and do the counting in that platform's own scheduled query or analytics rule, and keep the Sigma correlation as the documented intent.
@@ -206,7 +206,7 @@ The first entry in `rules` is the spray correlation from earlier on this page, r
 
 ## Keeping the count in Sigma
 
-Spray detection belongs in Sigma even on a backend that has to run the count natively, because a Sigma correlation separates three decisions that a hand-written SIEM query tangles together. Which single events count lives in the base rule, the grouping and window live in the correlation, and the exclusions live in a filter. So a change to the scanner exclusion touches only the filter, a change to the window is one line in the correlation, and neither touches the base rule that other correlations may share. The base rule's test events stay meaningful too, because they check the part of the logic that individual events can prove.
+Keep the correlation in Sigma even where the backend counts natively. The base rule decides which events count, the correlation holds the grouping and window, and the filter holds the exclusions, so a scanner change touches only the filter and a window change is one line.
 
 A spray that finds a valid password often runs into MFA next, and the attacker's answer is to send pushes until the user approves one. [MFA fatigue](/docs/deeper/mfa-fatigue) counts those pushes with the same correlation approach.
 

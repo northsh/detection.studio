@@ -52,6 +52,7 @@ import {useRoute, useRouter} from "vue-router";
 import {watch} from "vue";
 import {toast} from "vue-sonner";
 import {openExampleLink} from "@/lib/openDocsExample";
+import {fetchRule, rawRuleUrl, ruleSeed} from "@/lib/githubRule";
 
 /**
  * Head
@@ -88,6 +89,29 @@ watch(
         } catch (e) {
             console.error(e);
             toast.error('The docs examples did not load. Reload the page and try again.');
+        }
+    },
+    { immediate: true },
+);
+
+// /?rule=<raw.githubusercontent.com URL> opens a Sigma rule from GitHub in a new
+// workspace, from the "Open in Studio" links beside rules the docs cite.
+watch(
+    () => route.query.rule,
+    async (rule) => {
+        if (typeof rule !== 'string' || !rule) return;
+        const { rule: _r, ...rest } = route.query;
+        router.replace({ query: rest, hash: route.hash });
+        const raw = rawRuleUrl(rule);
+        if (!raw) {
+            toast.error('Only Sigma rule files on GitHub can be opened this way.');
+            return;
+        }
+        try {
+            workspaceStore.workspaceFromExample(ruleSeed(await fetchRule(raw), raw));
+        } catch (e) {
+            console.error(e);
+            toast.error(e instanceof Error ? e.message : 'The rule did not load.');
         }
     },
     { immediate: true },

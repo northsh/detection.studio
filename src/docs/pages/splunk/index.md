@@ -5,7 +5,7 @@ description: Map your sourcetypes, convert with the right pipeline, schedule by 
 badges: ["windows / security", "windows / process_creation", "savedsearches"]
 ---
 
-Splunk will run almost any search you hand it. A converted rule with no index, a field name in the wrong case or a window that skips late events still runs, still returns zero rows, and looks exactly like a rule that is working. That's the main risk when you bring Sigma into Splunk, so this page follows one rule through the order you meet the problems in production: how your Windows data is named, which pipeline converts it, how the search is scheduled, and how it ships as an alert.
+A converted Splunk rule with no index, a field name in the wrong case or a window that skips late events still runs and returns zero rows, which looks like a working rule. This page follows one rule through those problems in the order you meet them.
 
 > [!TIP] Do this
 > 1. Run `| tstats count where index=* by index, source, sourcetype` and write down how your Windows and Sysmon data arrive.
@@ -71,7 +71,7 @@ You're better off with `sysmon` for raw searches and `splunk_cim` for anything t
 
 ## One macro per log source
 
-None of these conversions names an index. Without `index=` or `sourcetype=`, Splunk searches the default indexes of the role that owns the search, which is slow and often the wrong data. Hard-coding the index into each rule is a mistake, because the day the EDR team moves process data to a new index, every rule needs a change. ESCU solves this with one macro per data source, such as [`wineventlog_security`](https://github.com/splunk/security_content/blob/develop/macros/wineventlog_security.yml) and `sysmon`, and every detection starts with its macro. The pipeline below does the same for Sigma by starting each search with a macro named after the rule's log source.
+None of these conversions names an index, so Splunk searches the default indexes of the role that owns the search. Hard-coding `index=` into each rule breaks every rule the day the EDR team moves its data. ESCU starts each detection with a per-source macro such as [`wineventlog_security`](https://github.com/splunk/security_content/blob/develop/macros/wineventlog_security.yml), and this pipeline does the same for Sigma with a macro named after the rule's log source.
 
 ```sigma live targets="splunk@sysmon,splunk"
 title: Certutil download
@@ -108,7 +108,7 @@ definition = index=edr source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operation
 definition = index=wineventlog (source="WinEventLog:Security" OR source="XmlWinEventLog:Security")
 ```
 
-A rule whose category has no macro yet fails with an unknown macro error the first time it runs, which is far better than a search that reads the default indexes without complaint.
+A rule whose category has no macro fails with an unknown macro error on its first run, instead of reading the default indexes without complaint.
 
 The rule itself only knows `-urlcache`. The [LOLBAS entry for certutil](https://lolbas-project.github.io/lolbas/Binaries/Certutil/) also lists `-verifyctl` and `-URL`, and SigmaHQ's [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) matches all three, so copy that flag list before you ship it.
 
@@ -157,7 +157,7 @@ ESCU (Enterprise Security Content Update) takes the other route. Its [default TT
 
 ## Measure lag
 
-You should measure lag per source before you choose `earliest`, as the right value depends on your worst forwarder rather than your average one. `tstats` reads `_indextime` from the index files, so this search covers a day of every index in seconds.
+Set `earliest` from your worst forwarder's lag. `tstats` reads `_indextime` from the index files, so this covers a day of every index in seconds.
 
 ```spl [Lag by sourcetype]
 | tstats max(_indextime) as indextime where index=* earliest=-24h
@@ -167,11 +167,11 @@ You should measure lag per source before you choose `earliest`, as the right val
 | sort - p95
 ```
 
-The `span` goes on `_time` because `tstats` can't bin `_indextime`. If `p95` for a source is longer than your schedule interval, searches by `_time` are already missing its events. This works best as a daily report, since a `worst` value that jumps from minutes to hours is usually the first sign that a forwarder stopped and then caught up.
+The `span` goes on `_time`, as `tstats` can't bin `_indextime`. If a source's `p95` exceeds your schedule interval, searches by `_time` already miss its events. Run it as a daily report: a `worst` that jumps from minutes to hours usually means a forwarder stopped and caught up.
 
 ## Ship as savedsearches.conf
 
-Once the search is right, ship it inside an app rather than pasting it into the UI. The backend's `savedsearches` format writes one stanza per rule, named after the rule's title, and appends a counter when two rules share a title so Splunk doesn't merge their stanzas. This is the output of `sigma convert -t splunk -f savedsearches --without-pipeline` for a short certutil rule.
+Ship searches in an app, not through the UI. The backend's `savedsearches` format writes one stanza per rule, named after its title, with a counter appended when two titles collide. This is the output of `sigma convert -t splunk -f savedsearches --without-pipeline` for a short certutil rule.
 
 ```ini [sigma-cli output, savedsearches format]
 [default]
@@ -265,7 +265,7 @@ The script runs in the same job as the [CI](/docs/ci) conversion check, and the 
 
 ## Throttle per host
 
-A rule that keeps matching the same host every 15 minutes trains your analysts to ignore it, which is why the `splunk.yml` defaults above throttle per entity.
+The `splunk.yml` defaults above throttle per entity, so a rule matching one host every 15 minutes raises one alert.
 
 ```ini [savedsearches.conf]
 alert.digest_mode = 0
@@ -274,7 +274,7 @@ alert.suppress.period = 1h
 alert.suppress.fields = dest,user
 ```
 
-Splunk raises one alert per `dest` and `user` pair, then stays silent about that pair for an hour. Per-result throttling needs `alert.digest_mode = 0`, because in the default digest mode Splunk treats each run's results as a single alert. Leaving `alert.suppress.fields` empty throttles the whole search instead, so the first host to match silences every other compromised host for the full period, which is the opposite of what you want during an outbreak. If you run Enterprise Security with [risk-based alerting](/docs/splunk/tuning#risk-based-alerting), throttle the risk incident rule rather than the rules that feed it.
+Splunk raises one alert per `dest` and `user` pair, then stays silent about that pair for an hour. Per-result throttling needs `alert.digest_mode = 0`, as digest mode treats each run as one alert. An empty `alert.suppress.fields` throttles the whole search, so the first host to match silences every other compromised host during an outbreak. If you run Enterprise Security with [risk-based alerting](/docs/splunk/tuning#risk-based-alerting), throttle the risk incident rule rather than the rules that feed it.
 
 ## References
 

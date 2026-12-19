@@ -17,13 +17,13 @@ The examples use `siem.example.com` at 192.0.2.10 as the collector, listening on
 
 | Where | Example | Evidence left behind |
 | --- | --- | --- |
-| Host firewall | `netsh advfirewall firewall add rule dir=out action=block remoteip=192.0.2.10`, `New-NetFirewallRule -Direction Outbound -Action Block`, `iptables -A OUTPUT -d 192.0.2.10 -j DROP` | Process creation and Windows Firewall event 2004, if they arrive before the rule takes effect |
+| Host firewall | `netsh ... dir=out action=block`, `New-NetFirewallRule`, `iptables -A OUTPUT ... -j DROP` | Process creation and Windows Firewall event 2004, if they arrive before the rule takes effect |
 | Name or route | A hosts-file line `127.0.0.1 siem.example.com`, or `route add 192.0.2.10 mask 255.255.255.255 127.0.0.1` | Process creation for `route` and `cmd /c echo`. A file edit needs file integrity monitoring |
 | Agent | Stop or uninstall the Splunk forwarder, Winlogbeat or the Azure Monitor Agent | Service events, then silence. [Defender tampering](/docs/deeper/defender-tampering) covers the service-stop pattern |
 | Windows Filtering Platform | [EDRSilencer](https://github.com/netero1010/EDRSilencer) adds filters that block the agent binaries | Security events 5441 and 5447, and 5157 if connection auditing is on |
-| Network | An access control list (ACL) on a router, or a layer 7 (L7) policy on a proxy or firewall that drops the collector's port, address or URL path | Nothing on the host. The SIEM goes quiet while the host keeps talking to other systems |
+| Network | A router access control list (ACL), or a layer 7 (L7) proxy or firewall policy on the collector's port or URL path | Nothing on the host. The SIEM goes quiet while the host keeps talking to other systems |
 
-The network row is the hardest for you. A layer 4 (L4) or L7 rule upstream of the host doesn't touch the host, so your host rules can't fire. You'll only see it in the silence itself and in other sources that still see the host.
+Host rules can't fire on the network row. You'll only see it in the silence itself and in [other sources](#telling-offline-from-filtered) that still see the host.
 
 ## Firewall rule event 2004
 
@@ -203,7 +203,7 @@ Heartbeat
 | where last_seen < ago(30m)
 ```
 
-A host that went quiet more than a week ago drops out of these results. You should compare against an inventory as well, such as a Splunk lookup of expected hosts or an export from your endpoint detection and response (EDR) console. Laptops sleep every night, so it's best to start with servers or give each group its own threshold, as in [Baselines](/docs/method/baselines).
+A host that went quiet more than a week ago drops out of these results. You should compare against an inventory as well, such as a Splunk lookup of expected hosts or an export from your endpoint detection and response (EDR) console. Laptops sleep every night, so it's best to start with servers or give each group its own threshold, as in [Baselines](/docs/method#baselining-a-behaviour-rule).
 
 The agent's health data and the security logs can also disagree. In Sentinel, a host with fresh `Heartbeat` rows and no new `SecurityEvent` rows is still connected, but its security events stopped. In Splunk the same split shows between `index=_internal` and your Windows index. When you see that split, look for a changed audit policy, a changed data collection rule or an L7 filter on one data stream.
 
@@ -223,13 +223,11 @@ A router ACL or L7 policy drops only the log traffic. The host keeps leasing add
 
 DNS query logs, firewall or NetFlow records and the EDR cloud console work the same way. A host that is silent in every source is offline. A host that's silent only in your SIEM has been filtered, and that one deserves to wake you at night.
 
-You should build the silence check first. It catches every row of the table, including the network rows that a host rule cannot see, and the DHCP cross-check turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user, but only for changes made on the host.
+Build the silence check first. It catches every row of the table, and the DHCP join turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user.
 
 ## Hunting tips
 
-EDRSilencer's [source](https://github.com/netero1010/EDRSilencer/blob/main/EDRSilencer.c) sets `FWPM_FILTER_FLAG_PERSISTENT` on every filter, so a reboot leaves the agent blocked and the filter is stored under the `\BFE\Parameters\Policy\Persistent\Filter\` registry key that SigmaHQ's WFP Filter Added via Registry watches. By default each filter is named `Custom Outbound Filter`, under a provider named `Microsoft Corporation` with the description `Microsoft Windows WFP Built-in custom provider.` Those strings are trivial to change, so hunt for them across your fleet but don't build your only rule on them. The tool also builds the app ID itself instead of calling `FwpmGetAppIdFromFileName0`, so an agent that refuses file handles to its own binaries doesn't stop it.
-
-Elastic's [Potential Evasion via Windows Filtering Platform](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_windows_filtering_platform.toml) works from the drops instead of the tool. It needs the Audit Filtering Platform Connection and Packet Drop subcategories, then looks for a sequence of block or drop events on one computer within a minute, where the blocked process is on a long list of security agent binaries. That catches any WFP blocker, including one that runs only in memory, and the agent list in the rule is worth copying into your own lookup.
+EDRSilencer blocks the agent binaries with persistent WFP filters. [EDR silencing](/docs/deeper/edr-silencing) matches the filter by what it does in Security event 5447, so renamed forks still fire, and catches the dropped agent connections in 5157.
 
 ## Sigma rules on GitHub
 

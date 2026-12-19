@@ -29,6 +29,7 @@ import CidrExplorer from "@/components/docs/explorables/CidrExplorer.vue";
 import CorrelationExplorer from "@/components/docs/explorables/CorrelationExplorer.vue";
 import PyramidExplorer from "@/components/docs/explorables/PyramidExplorer.vue";
 import Screenshot from "@/components/docs/Screenshot.vue";
+import References from "@/components/docs/References.vue";
 import CoverageExplorer from "@/components/docs/explorables/CoverageExplorer.vue";
 import TechniqueIndex from "@/components/docs/TechniqueIndex.vue";
 import SiemIcons from "@/components/docs/SiemIcons.vue";
@@ -140,6 +141,7 @@ export const createApp = ViteSSG(
     app.component("CorrelationExplorer", CorrelationExplorer);
     app.component("PyramidExplorer", PyramidExplorer);
     app.component("Screenshot", Screenshot);
+    app.component("References", References);
 
     let pinia = createPinia();
 

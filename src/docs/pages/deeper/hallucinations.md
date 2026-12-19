@@ -10,7 +10,7 @@ badges: ["0xC0000064", "42P01", "filters", "ai attackers"]
 
 LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which langflow releases don't have. A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
 
-This page is the site's own synthesis from those two reports. Neither report publishes these detections, and we know of no vendor rule that frames them this way. The traces are high on the [Pyramid of Pain](/docs/method): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](/docs/method): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
 ## Logons for made-up accounts
 
@@ -42,7 +42,7 @@ level: medium
 
 The rule matches all five, and two of them are noise. Typos happen on every login screen, and decommissioned service accounts linger in scheduled tasks and connection strings for years. In a domain of any size this rule fires hourly.
 
-Before reading on, try to change the rule so it only fires for names an outsider would guess. Your environment's real naming convention is the key: here, service accounts are `svc-<app>` and admin accounts are `adm-<user>`.
+Before reading on, try to change the rule so it only fires for names an outsider would guess. Use the naming convention of the domain, where service accounts are `svc-<app>` and admin accounts are `adm-<user>`.
 
 ## Guessed names, minus your convention
 
@@ -81,28 +81,31 @@ level: high
   {"_expect": true, "_note": "Linux habit on Windows", "EventID": 4776, "Status": "0xc0000064", "TargetUserName": "root", "Workstation": "WS-0417"},
   {"_expect": false, "_note": "user typo", "EventID": 4776, "Status": "0xc0000064", "TargetUserName": "jsmtih", "Workstation": "WS-0233"},
   {"_expect": false, "_note": "deleted account, real convention", "EventID": 4776, "Status": "0xc0000064", "TargetUserName": "svc-backup", "Workstation": "APP-02"},
-  {"_expect": false, "_note": "real admin, wrong password", "EventID": 4776, "Status": "0xc000006a", "TargetUserName": "administrator", "Workstation": "WS-0233"}
+  {"_expect": false, "_note": "real admin, wrong password", "EventID": 4776, "Status": "0xc000006a", "TargetUserName": "administrator", "Workstation": "WS-0233"},
+  {"_expect": false, "_note": "computer account of a retired SQL server", "EventID": 4776, "Status": "0xc0000064", "TargetUserName": "SQL01$", "Workstation": "APP-02"}
 ]
 ```
-```yaml filter focus="8-12"
-title: Our account naming convention
+```yaml filter focus="8-14"
+title: Contoso account naming convention
 logsource:
   product: windows
   service: security
 filter:
   rules:
     - ef94c902-2110-40a8-907b-f6a563c7b151 # Logon for a guessed account name
-  selection:
+  convention:
     TargetUserName|startswith:
       - 'svc-'
       - 'adm-'
-  condition: not selection
+  computer:
+    TargetUserName|endswith: '$'
+  condition: not (convention or computer)
 ```
 
-The filter holds your naming convention, which the attacker doesn't know, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, swap the guessed prefix for `svc-`, so the two lists stay separate.
+The filter holds your naming convention, which the attacker doesn't know, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, put `svc_` in the filter and accept that guessed `svc_sql` drops out with it.
 
 > [!NOTE] Machine accounts
-> Splunk's version adds `TargetUserName!=*$` to drop computer accounts. A guessed name doesn't end in `$`, so the `guessed` selection already excludes them here.
+> Splunk's version adds `TargetUserName!=*$` to drop computer accounts. The `guessed` prefixes match a computer account such as `SQL01$`, so the filter drops names that end in `$` too.
 
 One guessed name is enough for `level: high`. A burst of them from one `Workstation` is the spray shape, and the [value_count correlation](/docs/deeper/spraying#counting-distinct-accounts) from the spraying page works unchanged on this rule as its base.
 

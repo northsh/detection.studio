@@ -4,7 +4,7 @@ title: Getting started with Sigma
 description: Write a rule for AWS root sign-ins, prove it with test events and keep false positives out with a filter.
 ---
 
-Sigma is a YAML format for detection rules, and a converter turns each rule into the query language of your SIEM. On this page you'll write two short rules against AWS CloudTrail, test them against events, and then move the exceptions for your own automation out of the rules and into a file of their own. Sigma's documentation covers every key in detail, so this page only stops on what your first rule needs.
+Sigma is a YAML format for detection rules, and a converter turns each rule into the query language of your SIEM. On this page you'll write two short rules against AWS CloudTrail, test them against events, and then move the exceptions for your own automation out of the rules and into a file of their own.
 
 > [!TIP] Short version
 > 1. Write the rule against a [standard log source](https://sigmahq.io/docs/basics/log-sources.html), with the field names the log itself uses.
@@ -66,6 +66,7 @@ Your rule only names the log. Where that log lives is a fact about your SIEM, so
 
 ```yaml
 selection:
+  eventSource: signin.amazonaws.com
   eventName: ConsoleLogin
   userIdentity.type: Root
   responseElements.ConsoleLogin: Success
@@ -86,7 +87,7 @@ You add a modifier after `|` to change how a value is compared. Without one, the
 | `cidr` | An IPv4 or IPv6 range | `sourceIPAddress\|cidr: 10.0.0.0/8` |
 | `exists` | The presence of a field, whatever its value | `errorCode\|exists: true` |
 
-You'll find a dozen more in the [full list](https://sigmahq.io/docs/basics/modifiers.html). Some backends compare case-sensitively even without `cased`, and the [Elastic](/docs/elastic) and [SQLite](/docs/sqlite) pages show you where that bites.
+You'll find a dozen more in the [full list](https://sigmahq.io/docs/basics/modifiers.html), including `cased` for a case-sensitive match. Some backends compare case-sensitively even without it, and the [Elastic](/docs/elastic) and [SQLite](/docs/sqlite) pages show you where that bites.
 
 ### condition
 
@@ -199,9 +200,9 @@ You only need to add the onboarding role as a second value. Every rule in the fi
 ```
 
 > [!WARNING] Pin the whole role
-> `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Choosing the key](/docs/method/baselines#choosing-the-key) for other fields.
+> `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Choosing the key](/docs/method#choosing-the-key) for other fields.
 
-You'll want your filters in a folder next to the rules, converted with `sigma convert -t splunk --filter filters/ rules/`. The [Filters](/docs/pipelines/filters) page goes further into how they match rules and when you're better off putting an exception in a pipeline.
+Keep your filters in a `filters/` folder next to `rules/` and pass it with `--filter filters/`. The [Filters](/docs/pipelines/filters) page goes further into how they match rules and when you're better off putting an exception in a pipeline.
 
 ## Rules that stay silent
 
@@ -212,7 +213,7 @@ A silent rule looks the same as a quiet network, so you can miss it for months. 
 | Matches in the docs, not in the SIEM | The field names differ. Your SIEM has `aws.cloudtrail.user_identity.type`, the rule says `userIdentity.type`. Add a [pipeline](/docs/pipelines). | <SiemIcons ids="splunk,esql,kusto,loki" note="Every SIEM: each stores the same event under its own field names" /> |
 | Matches some hosts only | Windows writes the command line into event 4688 only when a [policy](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/command-line-process-auditing) turns it on, and it is off by default. | <SiemIcons ids="splunk,esql,kusto" note="SIEMs that read the Windows Security log. Defender records command lines with its own sensor." /> |
 | Fired last week, silent now | Events arrive later than the search looks back. See [late events](/docs/late-events) and Elastic's [look-back guidance](https://www.elastic.co/docs/troubleshoot/security/detection-rules). | <SiemIcons ids="splunk,esql,kusto" note="Scheduled searches that filter on event time: Splunk, Elastic and Sentinel" /> |
-| Matches nothing on exact values | The backend compares case-sensitively: Lucene on `keyword` fields, Kusto with `==`, SQLite on non-ASCII letters. See [Elastic](/docs/elastic). | <SiemIcons ids="esql,kusto,sqlite" note="Elastic Lucene keyword fields, Kusto ==, and SQLite LIKE on non-ASCII text" /> |
+| Matches nothing on exact values | The backend compares case-sensitively: Lucene on `keyword` fields, SQLite `LIKE` on non-ASCII letters. See [Elastic](/docs/elastic). | <SiemIcons ids="esql,sqlite" note="Elastic Lucene keyword fields and SQLite LIKE on non-ASCII text" /> |
 
 Your quickest check is to upload a sample of your own events in the [Studio](/), which lists the rule fields your data doesn't have. After that, keep the test events with the rule so the next change can't break it without someone noticing. [Testing in CI](/docs/ci) runs them against your SIEM's pipelines on every pull request.
 

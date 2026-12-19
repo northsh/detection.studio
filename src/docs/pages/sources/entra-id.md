@@ -11,7 +11,7 @@ badges: ["azure / auditlogs", "azure / signinlogs", "hardening", "filters"]
 > 3. Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
 > 4. Alert on any sign-in by an emergency access account.
 
-Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. This page covers getting both into your SIEM and writing rules that match the field names you'll find there. [Log sources](/docs/sources) covers the collection problems all SaaS sources share, and [Okta](/docs/sources/okta) is the same page for the other big identity provider.
+Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](/docs/sources) covers the collection problems all SaaS sources share, and [Okta](/docs/sources/okta) is the same page for the other big identity provider.
 
 ## Collecting the Entra ID logs
 
@@ -68,7 +68,7 @@ Each control comes from CISA's SCuBA Entra ID baseline, ASD's Blueprint or Micro
 | Conditional Access blocking legacy auth (MS.AAD.1.1v1), device code flow (MS.AAD.3.9v1) and risky sign-ins (MS.AAD.2.x) | `Update conditional access policy`, `Delete conditional access policy` |
 | Trusted and blocked named locations | `Update named location`, `Delete named location` |
 | Security Defaults, for tenants without Conditional Access | `Update security defaults` |
-| Phishing-resistant MFA, with SMS, voice and email OTP turned off (MS.AAD.3.5v2) | `Authentication Methods Policy Update` |
+| SMS, voice and email OTP methods turned off (MS.AAD.3.5v2) | `Authentication Methods Policy Update` |
 | No permanent active assignments to privileged roles (MS.AAD.7.4v1), granted only through PIM (MS.AAD.7.5v1) | `Add member to role`, `Add eligible member to role` |
 | Global Administrator activation needs approval (MS.AAD.7.6v1) | `Update role setting in PIM` |
 | Users can't register apps or consent to them (MS.AAD.5.1v1, 5.2v1), and guests have restricted access and invite rights (MS.AAD.8.1v1, 8.2v1) | `Update authorization policy` |
@@ -99,7 +99,7 @@ Settings the table above doesn't cover:
 - Turn on [token protection](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/conditional-access/concept-token-protection.md) in Conditional Access for Exchange Online, SharePoint Online and Teams. It binds sign-in tokens to the device, so a replayed token from another machine fails. Run it in report-only mode first.
 - Scope a location-based [Conditional Access policy to workload identities](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/conditional-access/workload-identity.md), so single-tenant service principals can only sign in from your egress ranges. It needs Workload Identities Premium and doesn't cover managed identities or multitenant apps.
 - Set **Assignment required?** to Yes on the Microsoft Graph Command Line Tools and Azure PowerShell enterprise apps, then assign only your admin group. The [restrict an app to a set of users](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity-platform/howto-restrict-your-app-to-a-set-of-users.md) doc shows the setting.
-- Require managed devices for authentication and for MFA registration (SCuBA MS.AAD.3.7v1 and 3.8v1). An attacker holding a phished password then can't register their own authenticator from an unmanaged laptop. The [SCuBA baseline](https://github.com/cisagov/ScubaGear/blob/main/PowerShell/ScubaGear/baselines/aad.md) gives the policy settings.
+- Require managed devices for authentication and for MFA registration (SCuBA MS.AAD.3.7v1 and 3.8v1). An attacker holding a phished password then can't register their own authenticator from an unmanaged laptop.
 - Lower the [smart lockout](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md) threshold to match your password spray tolerance, and keep it below the AD DS lockout threshold if you sync passwords. Custom values need Entra ID P1.
 
 ## Common rule failures

@@ -11,7 +11,7 @@ attack: ["T1552.001"]
 > 2. Exclude each store's owning tool from its own store with a [filter file](/docs/pipelines/filters), pinned to full paths.
 > 3. Alert when one login identity on one host reads 3 or more distinct stores within 10 minutes.
 
-An intruder who lands on a developer laptop or a build worker reads every secret within reach before doing anything else. Humans do it with a script, and autonomous agents do it as a matter of course: list the home directory, `cat` whatever looks like a key, try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
+An intruder on a developer laptop or a build worker reads every secret within reach before doing anything else. Humans do it with a script, and autonomous agents list the home directory, `cat` whatever looks like a key and try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
 
 The signal sits high on the [Pyramid of Pain](/docs/method). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
 
@@ -129,7 +129,7 @@ filter:
   condition: not 1 of owner_*
 ```
 
-The test events check which reads reach the count. The threshold runs in the converted query, because counting needs a time series. Each filter selection pairs a tool with its own store, so `kubectl` reading `~/.ssh` still counts, and a copy of `kubectl` in `/tmp` fails the pinned path. The [testing page](/docs/first-rule#prove-it-with-events) explains why exclusions pin full paths. Python stays in the count on purpose. `gcloud` and a boto3 script add one store each, and an agent reading three stores through Python crosses the threshold.
+The test events check which reads reach the count. The threshold runs in the converted query, because counting needs a time series. Each filter selection pairs a tool with its own store, so `kubectl` reading `~/.ssh` still counts, and a copy of `kubectl` in `/tmp` fails the pinned path. Python stays in the count on purpose. `gcloud` and a boto3 script add one store each, and an agent reading three stores through Python crosses the threshold.
 
 The agent in this example reads AWS, Kubernetes and SSH secrets within a minute, which is 3 distinct keys for `auid` 1000 on `dev01.contoso.com`. The engineer who ran the CLI, `kubectl` and `git` contributes nothing after the filter.
 

@@ -11,7 +11,7 @@ badges: ["google workspace", "Reports API", "hardening", "filters"]
 > 3. Alert on every change to 2-Step Verification enforcement, allowed 2SV methods, less secure app access and third-party app trust.
 > 4. Keep your SIEM copy for at least a year. CISA's SCuBA baseline asks for 3 months searchable and 12 months retrievable, which is longer than Google keeps the audit log.
 
-Google Workspace is the identity provider, mail server and file store for a lot of organisations, so a Workspace super admin owns all three at once. The attacks you'll see are the ones you already know from Microsoft 365 and [Okta](/docs/sources/okta): a phished admin, an OAuth app granted mail scopes, a forwarding address that copies every message out. The Reports API records each of them as a named event, and this page is about getting those events into your SIEM in time to act on them.
+Google Workspace is the identity provider, mail server and file store for a lot of organisations, so a Workspace super admin owns all three at once. The attacks you'll see are the ones you already know from Microsoft 365 and [Okta](/docs/sources/okta): a phished admin, an OAuth app granted mail scopes, a forwarding address that copies every message out. The Reports API records each of them as a named event.
 
 ## Collecting the Reports API
 
@@ -37,21 +37,21 @@ SigmaHQ's Workspace rules use `product: gcp` with `service: google_workspace.adm
 - The admin rules use flat names: `eventName`, plus each event parameter in lower case, such as `new_value` and `setting_name`.
 - The login rules use the Cloud Logging shape, `protoPayload.metadata.event.eventName`, as they were written against logs shared into Google Cloud.
 
-The Reports API itself returns parameters as a list of `{"name": "NEW_VALUE", "value": "false"}` pairs. Sigma can't match a value inside such a list, so the collector has to flatten it. Elastic's integration does that, and Splunk's add-on keeps the list as multivalue fields, so plan on `spath` or a calculated field there.
+The Reports API itself returns parameters as a list of `{"name": "NEW_VALUE", "value": "false"}` pairs. Sigma can't match a value inside such a list, so the collector has to flatten it. Elastic's integration does that. Splunk's add-on keeps the Reports API names and puts every parameter value in the multivalue `event.parameters{}.value`, so plan on `spath` or a calculated field there.
 
-| Reports API field | Elastic field | Splunk add-on field | Use it for |
-| --- | --- | --- | --- |
-| `events[].name` | `event.action` | `event.name` | The action, such as `ASSIGN_ROLE` |
-| `id.applicationName` | `data_stream.dataset` (`google_workspace.admin`) | `id.applicationName` | Which Reports API application wrote it |
-| `actor.email` | `source.user.email` | `actor.email` | The admin or user who did it |
-| `ipAddress` | `source.ip` | `ipAddress` | Where the request came from |
-| Parameter `ROLE_NAME` | `google_workspace.admin.role.name` | `event.parameters{}.value` | The role granted. `_SEED_ADMIN_ROLE` is super admin |
-| Parameters `NEW_VALUE`, `OLD_VALUE` | `google_workspace.admin.new_value`, `.old_value` | `event.parameters{}.value` | The setting before and after |
-| Parameter `SETTING_NAME` | `google_workspace.admin.setting.name` | `event.parameters{}.value` | Which setting changed |
+| Reports API field | Elastic field | Use it for |
+| --- | --- | --- |
+| `events[].name` | `event.action` | The action, such as `ASSIGN_ROLE` |
+| `id.applicationName` | `data_stream.dataset` (`google_workspace.admin`) | Which Reports API application wrote it |
+| `actor.email` | `source.user.email` | The admin or user who did it |
+| `ipAddress` | `source.ip` | Where the request came from |
+| Parameter `ROLE_NAME` | `google_workspace.admin.role.name` | The role granted. `_SEED_ADMIN_ROLE` is super admin |
+| Parameters `NEW_VALUE`, `OLD_VALUE` | `google_workspace.admin.new_value`, `.old_value` | The setting before and after |
+| Parameter `SETTING_NAME` | `google_workspace.admin.setting.name` | Which setting changed |
 
 ## Hardening controls and their events
 
-The controls below come from CISA's Secure Cloud Business Applications (SCuBA) baselines for Google Workspace. Every event name is from the Reports API's `admin`, `login` or `token` applications.
+The controls below come from CISA's Secure Cloud Business Applications (SCuBA) baselines for Google Workspace. Each event comes from the Reports API's `admin` application unless the cell names another, such as `login`, `token` or `drive`.
 
 | Control | Event names that show it weakened |
 | --- | --- |
@@ -66,7 +66,7 @@ The controls below come from CISA's Secure Cloud Business Applications (SCuBA) b
 | Automatic forwarding and mail delegation off (GWS.GMAIL.11.1, 1.1) | `CHANGE_EMAIL_SETTING`, `CHANGE_GMAIL_SETTING` (admin), `email_forwarding_out_of_domain` (login) |
 | POP and IMAP off (GWS.GMAIL.9.1) | `CHANGE_EMAIL_SETTING` |
 
-`AUTHORIZE_API_CLIENT_ACCESS` deserves its own page. A client with domain-wide delegation can act as any user in the tenant for the scopes it holds, without that user's password or 2SV, so it's the Workspace version of a [golden SAML](/docs/deeper/golden-saml) certificate. For user-granted OAuth apps, [Illicit OAuth consent](/docs/deeper/oauth-consent) has the method, written for Entra ID, and the `token` application's `authorize` event carries the same `client_id`, `app_name` and scope list.
+Page on every `AUTHORIZE_API_CLIENT_ACCESS`. A client with domain-wide delegation can act as any user in the tenant for the scopes it holds, without that user's password or 2SV, so it's the Workspace version of a [golden SAML](/docs/deeper/golden-saml) certificate. For user-granted OAuth apps, [Illicit OAuth consent](/docs/deeper/oauth-consent) has the method, written for Entra ID, and the `token` application's `authorize` event carries the same `client_id`, `app_name` and scope list.
 
 ## Hardening guides
 

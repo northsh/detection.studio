@@ -49,11 +49,11 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 
 ## How to fix it
 
-`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. If you drop it, you catch the AES request, and RC4 clients that do pre-authenticate still do not match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
+`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
 
 Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address. A roast of the same account from a workstation still alerts, and that is the request an attacker would make, because the account shows up in any query for roastable users.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-11"
+```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
 title: AS-REP roasting
 id: 4f1c2a8e-7b3d-4e9a-a6c5-1d8e2f7b9c30
 logsource:
@@ -63,7 +63,6 @@ detection:
   selection:
     EventID: 4768
     Status: '0x0'
-    ServiceName: krbtgt
     PreAuthType: '0'
   condition: selection
 level: medium
@@ -129,7 +128,7 @@ Neither rule sees an attacker who already holds the hash from a backup or an old
 
 A roastable account also opens a route to Kerberoasting with no password. `Rubeus.exe kerberoast /nopreauth:svc_print /spns:spns.txt` sends AS-REQs that ask for each service directly instead of for `krbtgt`, and the Rubeus README notes that this leaves event 4768 rather than the 4769 that Kerberoasting rules watch. Charlie Clark at Semperis published the technique in 2022, and the attacker needs only the roastable account's name and a list of target accounts.
 
-The 4768 rule above pins `ServiceName` to `krbtgt`, so it may skip these requests. You should run that Rubeus command against a lab domain controller, check which `ServiceName` the 4768 carries, and drop the `krbtgt` condition if it names the target. A successful AS request with `PreAuthType` `0` is worth an alert whichever service it names.
+SigmaHQ's rule pins `ServiceName` to `krbtgt`, so it can skip these requests. The fixed rule above leaves the service out, because a successful AS request with `PreAuthType` `0` deserves an alert whichever service it names.
 
 ## Sigma rules on GitHub
 

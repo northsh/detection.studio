@@ -121,7 +121,14 @@ The rule misses persistence that doesn't touch an IAM user. A new role with a tr
 
 ## Second key on one user
 
-The `fieldref` filter has a blind spot. An attacker holding Bob's key can create a second key for Bob himself, which the rule reads as Bob managing his own credentials. IAM allows two keys per user so that rotation can overlap, and CloudTrail doesn't say how many keys the user already had, so no single event shows the difference. The IAM credential report does: a user with both `access_key_1_active` and `access_key_2_active` set to `true` for more than a day is either mid-rotation for too long or carrying a key someone else added. A daily scheduled job that pulls `aws iam generate-credential-report` and alerts on that pair fills the gap the event rule leaves.
+The `fieldref` filter has a blind spot. An attacker holding Bob's key can create a second key for Bob himself, which the rule reads as Bob managing his own credentials. IAM allows two keys per user so that rotation can overlap, and CloudTrail doesn't say how many keys the user already had, so no single event shows the difference. The IAM credential report does: a user with both `access_key_1_active` and `access_key_2_active` set to `true` for more than a day is either mid-rotation for too long or carrying a key someone else added. Run this daily and alert on any user it prints twice in a row.
+
+```bash
+aws iam generate-credential-report >/dev/null   # rerun until State is COMPLETE
+aws iam get-credential-report --query Content --output text | base64 -d |
+  awk -F, 'NR==1 {for (i = 1; i <= NF; i++) c[$i] = i; next}
+    $c["access_key_1_active"] == "true" && $c["access_key_2_active"] == "true" {print $1}'
+```
 
 ## Lessons from a real intrusion
 

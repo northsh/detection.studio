@@ -19,7 +19,7 @@ The chain on the endpoint looks the same whatever the loader:
 
 | Step | Evidence | Where to look |
 | --- | --- | --- |
-| The user opens `invoice.iso` from Downloads or an Outlook attachment | `invoice.iso.lnk` written to `%APPDATA%\Microsoft\Windows\Recent\` | Sysmon event 11, `file_event` |
+| The user opens `invoice.iso` from Downloads or an Outlook attachment | `invoice.iso.lnk` written to the Recent folder | Sysmon event 11, `file_event` |
 | Explorer mounts it as the next free drive letter, often `E:` | Event 4663 on `\Device\CdRom0\...` if removable storage auditing is on | Security log |
 | The user clicks `invoice.lnk` inside the image | `rundll32.exe E:\data\x.dll,Start` or `cmd.exe /c start x.bat`, parent `explorer.exe`, working directory `E:\` | Sysmon event 1, `process_creation` |
 

@@ -48,13 +48,7 @@ export const NAV: NavGroup[] = [
     title: "Methodology",
     icon: "target",
     accent: "#e11d48",
-    pages: [
-      "method",
-      "method/coverage",
-      "method/baselines",
-      "method/weak-signals",
-      "method/anomaly-scoring",
-    ],
+    pages: ["method/start", "method", "method/coverage", "method/scoring"],
   },
   {
     title: "Running detections",
@@ -220,6 +214,25 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    section: "Advanced",
+    title: "Advanced techniques",
+    icon: "test",
+    accent: "#4f46e5",
+    pages: ["advanced"],
+  },
+  {
+    title: "Nation-state tradecraft",
+    icon: "shield",
+    accent: "#4f46e5",
+    pages: ["advanced/volt-typhoon", "advanced/midnight-blizzard", "advanced/delegation-abuse"],
+  },
+  {
+    title: "Infrastructure takeover",
+    icon: "windows",
+    accent: "#4f46e5",
+    pages: ["advanced/sccm-abuse", "advanced/esxi-ransomware"],
+  },
+  {
     section: "SIEM guides",
     title: "Splunk",
     collapsible: true,
@@ -316,6 +329,9 @@ export function pageFor(url: string): DocPage | undefined {
 
 /** Pages merged into others: old path → new path and anchor, kept so old links still land. */
 export const REDIRECTS: Record<string, string> = {
+  "method/baselines": "method#baselining-a-behaviour-rule",
+  "method/weak-signals": "method/scoring#chaining-weak-signals",
+  "method/anomaly-scoring": "method/scoring#scoring-anomalies-in-python",
   testing: "first-rule#prove-it-with-events",
   "method/robustness": "method#scoring-rules",
   "why/ai": "why#model-written-rules",

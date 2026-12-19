@@ -16,7 +16,7 @@ The diagram uses Splunk's names, `_time` for the event and `_indextime` for its 
 
 <IngestLagDiagram />
 
-Switch the diagram to the arrival-time window and you'll see the 10:45 run catch B. That switch is the whole fix, and on most platforms it's one setting. The alternative, a look-back much longer than the schedule, catches late events only up to the extra length and makes on-time events alert on several runs.
+Switch the diagram to the arrival-time window and you'll see the 10:45 run catch B. That switch is the fix, and on most platforms it's one setting. A look-back much longer than the schedule catches late events only up to the extra length, and on-time events then alert on several runs unless the SIEM suppresses duplicates.
 
 > [!FIELD] Elastic detection-rules, 2026
 > Of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) in December 2026, 2,082 set `timestamp_override = "event.ingested"`. Elastic's own content picks its window by arrival time.
@@ -33,11 +33,19 @@ Switch the diagram to the arrival-time window and you'll see the 10:45 run catch
 
 You should measure lag before you choose a value, as one slow source sets the window for every rule that reads it. The [Splunk](/docs/splunk#measure-lag) and [Sentinel](/docs/sentinel#schedule-and-late-events) pages each have a query that reports the 95th percentile and worst lag per source, and one of them belongs in a daily report. A worst value that jumps from minutes to hours is usually the first sign that a forwarder stopped and then caught up.
 
-Elastic's timestamp override has a fallback you should know about. When a document has no `event.ingested`, the rule searches it by `@timestamp` instead, so a source whose ingest path doesn't set the field slips back into the event-time gap without any warning. Check each data stream for documents missing `event.ingested` before you trust the override. If a source's `@timestamp` is unreliable, Elastic's **Do not use @timestamp as a fallback timestamp field** option makes the rule skip those documents, which turns the gap into a missing-field problem your coverage report can see.
+Elastic's timestamp override has a fallback you should know about. When a document has no `event.ingested`, the rule searches it by `@timestamp` instead, so a source whose ingest path doesn't set the field slips back into the event-time gap without any warning. Check each data stream for documents missing `event.ingested` before you trust the override, and expect an empty result.
+
+```esql [Hand-written: ES|QL]
+FROM logs-*
+| WHERE event.ingested IS NULL
+| STATS docs = COUNT(*) BY data_stream.dataset
+```
+
+If a source's `@timestamp` is unreliable, Elastic's **Do not use @timestamp as a fallback timestamp field** option makes the rule skip those documents, which turns the gap into a missing-field problem your coverage report can see.
 
 ## Timestamps in the future
 
-An arrival-time window has no ceiling on how late an event can be, but it can't help an event stamped in the future. That event sits outside every event-time filter until real time catches up, so it alerts hours late or, with a narrow event-time bound, not at all. If you see negative lag in the measurement query, the cause is usually a timestamp parsed in the wrong time zone. You should fix the parsing for that source rather than widen rules around it. An attacker who changes a host's clock produces the same effect on purpose, which [time tampering](/docs/deeper/time-tampering) covers.
+An arrival-time window has no ceiling on how late an event can be, but it can't help an event stamped in the future. That event sits outside every event-time filter until real time catches up, so it alerts hours late or, with a narrow event-time bound, not at all. Negative lag in the measurement query, often a whole number of hours, usually means a timestamp parsed in the wrong time zone, as with RFC 3164 syslog lines that carry no zone. Fix the parsing for that source rather than widen rules around it. An attacker who changes a host's clock produces the same effect on purpose, which [time tampering](/docs/deeper/time-tampering) covers.
 
 ## References
 

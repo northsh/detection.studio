@@ -11,7 +11,11 @@ Someone will ask what percentage of ATT&CK you cover, and the honest answer depe
 > 1. Give every in-house log a Sigma `logsource` and a [pipeline](/docs/pipelines) that points it at its index or table.
 > 2. Write down which ATT&CK data components each log source provides, in a file next to your rules.
 > 3. Count techniques your logs can observe before you count techniques your rules cover, and report both.
-> 4. Treat a technique with one rule as a gap with a name on it, and score that rule with the [robustness levels](/docs/method#scoring-rules).
+> 4. Count each estate segment against its own scoped matrix, minus the techniques that can't occur there.
+> 5. Treat a technique with one rule as a gap with a name on it, and score that rule with the [robustness levels](/docs/method#scoring-rules).
+
+> [!WARNING] Keep coverage charts away from auditors
+> Don't show an ATT&CK coverage dashboard to an auditor. They'll treat 100% as the goal, and a mapping percentage gives the board a false sense of security. ATT&CK exists to show defenders which parts of their business are unmapped, so report which parts are still unmapped and leave the percentage out.
 
 ## Log sources in Sigma's taxonomy
 
@@ -218,6 +222,44 @@ Without backstage_audit, 9 techniques go dark: T1213.004 T1213.005 T1534 T1621 T
 The two "seen" columns bracket the truth, and the gap between 486 and 196 is wide because most ATT&CK analytics correlate several components. [T1003.001](https://attack.mitre.org/techniques/T1003/001/) is the clearest case. Its only Windows analytic wants Sysmon events 1, 10, 11 and 13 plus Security event 4673. This estate doesn't map 4673 (DC0013), so the strict count calls LSASS dumping unobservable even though 17 rules in the slice match Sysmon event 10. The strict number is the one to quote to leadership, and the optimistic one is for finding to find techniques where one extra event ID would close a gap.
 
 The "go dark" lines are the most useful part. They say what you lose when a source stops arriving, which is a better argument for a log pipeline's budget than a heat map, and a reason to alert on [silent hosts](/docs/deeper/silent-hosts). The 53 auditd rules are the opposite problem: they are tagged, they show up on every coverage chart, and they can't fire, because this estate doesn't ship auditd.
+
+## Scoping the matrix by estate
+
+The 706 techniques above include Office macros, ESXi and network device firmware, whether your estate runs them or not. Split the count by estate segment and ATT&CK platform instead, and each segment gets a denominator it can reach. The Enterprise bundle tags every technique with `x_mitre_platforms`.
+
+| Segment | ATT&CK platforms | Typical log sources |
+| --- | --- | --- |
+| Laptops | Windows, macOS, Office Suite | Endpoint agent, Sysmon, Microsoft 365 audit |
+| Servers | Linux, Windows, ESXi | auditd, endpoint agent, vCenter events |
+| Cloud | IaaS, SaaS, Identity Provider | CloudTrail, Backstage, Entra ID |
+| Clusters | Containers | Kubernetes audit, runtime sensor |
+| Network | Network Devices | Firewall and router syslog |
+
+Phones and plant floors have their own matrices, [Mobile](https://github.com/mitre/cti/tree/master/mobile-attack) (Android, iOS) and [ICS](https://github.com/mitre/cti/tree/master/ics-attack), in separate bundles. Load them only for segments that run managed phones or operational technology.
+
+Platform tags are still too coarse. ATT&CK lists T1059.005 Visual Basic under Linux, which counts against an Ubuntu database server with no office suite. Describe each segment in a file, have a model mark the techniques that can't occur there with a reason, and review its answer before anything leaves the count.
+
+```yaml [examples/coverage/segments.yml]
+linux_servers:
+  platforms: [Linux]
+  sources: [auditd, edr_linux]
+  description: Ubuntu 24.04 web and database hosts. No desktop, no office suite, no mail client. Admins log in over SSH.
+prompt: >
+  For each technique in the segment's platforms, answer applies: false only when
+  the description rules it out, and quote the words that do. Otherwise applies: true.
+```
+
+```yaml [examples/coverage/not-applicable.yml]
+linux_servers:
+  - id: T1059.005   # Visual Basic
+    model: "No office suite, so no VBA macros"
+    review: accepted
+  - id: T1204.002   # Malicious File
+    model: "No desktop, so no user opens attachments"
+    review: rejected, admins download and run scripts over SSH
+```
+
+Drop the accepted IDs from that segment's denominator before you divide, and keep the rejected ones with the reviewer's reason, so the next model run doesn't relitigate them. Re-run the model when a segment's description changes, such as a new desktop image on the servers.
 
 ## Counting rules with sigma analyze
 

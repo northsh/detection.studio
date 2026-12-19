@@ -6,13 +6,9 @@ badges: ["cidr", "network_connection", "filters"]
 attack: ["T1071"]
 ---
 
-Some Windows programs have no business talking to the internet. `rundll32.exe` loads a DLL and runs one of its functions, and on most hosts it only ever connects to internal addresses, if it connects at all. When it opens a connection to a public address, the usual explanation is a malicious DLL calling home, which ATT&CK tracks under [T1218.011 Rundll32](https://attack.mitre.org/techniques/T1218/011/) and [T1071 Application Layer Protocol](https://attack.mitre.org/techniques/T1071/). The same reasoning applies to `regsvr32.exe`, `mshta.exe`, `certutil.exe` and outbound SMB, RDP or WinRM.
-
-You'll want to alert on connections from these programs, except to private address space. Most of this page is about the "except". IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. On this page you'll fix a text-based exclusion with Sigma's `cidr` modifier, then exclude your organisation's own public servers with a filter the attacker cannot satisfy.
+`rundll32.exe` connecting to a public address usually means a malicious DLL calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)). The same goes for `regsvr32.exe`, `mshta.exe` and `certutil.exe`. Alerting is easy. Excluding private address space is where rules break, because ranges don't line up with text prefixes and each SIEM compares addresses differently. This page fixes a `startswith` exclusion with `cidr`, then excludes your own public servers with a filter an attacker can't satisfy.
 
 ## Private address space
-
-Private addresses are defined by network ranges written in CIDR notation, such as `172.16.0.0/12`. The number after the slash is how many leading bits are fixed. A `/8` fixes the first octet, so `10.0.0.0/8` is every address that starts with `10.`. A `/12` fixes only half of the second octet, so `172.16.0.0/12` runs from `172.16.0.0` to `172.31.255.255`, and no single text prefix describes it.
 
 | Range | Purpose | Text prefix that matches it |
 | --- | --- | --- |
@@ -25,11 +21,11 @@ Private addresses are defined by network ranges written in CIDR notation, such a
 | `fe80::/10` | IPv6 link-local | None: `fe8`, `fe9`, `fea` and `feb` |
 | `fc00::/7` | IPv6 unique local ([RFC 4193](https://datatracker.ietf.org/doc/html/rfc4193)) | `fc` and `fd`, as long as addresses are stored in text form |
 
-The examples on this page use the [documentation ranges](https://datatracker.ietf.org/doc/html/rfc5737) `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`, and `2001:db8::/32` for IPv6. They are reserved for examples and not routed on the internet, but a rule treats them as public, which is what the examples need.
+The test events use the [documentation ranges](https://datatracker.ietf.org/doc/html/rfc5737) `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` and `2001:db8::/32`, which a rule treats as public.
 
 ## The naive rule
 
-The rule below is a simplified version of SigmaHQ's [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads [Sysmon](/docs/sources) event 3, which Sigma calls the `network_connection` category, and excludes private destinations with `startswith`. The test events include two public destinations that should alert and four internal ones that should not.
+This is a cut-down SigmaHQ [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads [Sysmon](/docs/sources) event 3 (`network_connection`) and excludes private destinations with `startswith`.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-15"
 title: Rundll32 connects to a public address
@@ -64,13 +60,13 @@ Three of the six events behave as expected. The proxy at `172.20.1.15` is privat
 
 ## The `cidr` modifier
 
-A CIDR range is a rule about bits, not characters. The number after the slash says how many leading bits of an address must match the network, and the remaining bits can be anything. A `/8` boundary falls between two octets, so a text prefix can describe it. A `/12` boundary falls inside the second octet, and a text prefix cannot.
+The number after the slash is how many leading bits must match. A `/8` boundary falls between octets, so a text prefix can describe it. A `/12` boundary falls inside the second octet, so `172.16.0.0/12` (up to `172.31.255.255`) has no single prefix.
 
 <CidrExplorer />
 
 Switch between the ranges and move the prefix. The `10` prefix also matches `100.64.1.1`, and `172.` matches public addresses in `172.64.0.0`, so both string exclusions hide traffic you want the rule to see.
 
-With `cidr`, the converter treats each value as a network range and asks the backend to compare addresses numerically. A `/12` is no harder than a `/8`, and IPv6 ranges use the same syntax. The list below is the one SigmaHQ uses across its network rules, so a rule you write this way excludes the same space as the rules you import.
+With `cidr`, the backend compares addresses numerically, and IPv6 uses the same syntax. The list below is the one SigmaHQ uses across its network rules, so your rules exclude the same space as the ones you import.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,eql,sqlite" focus="10-19"
 title: Rundll32 connects to a public address
@@ -112,27 +108,25 @@ The `Initiated: 'true'` condition matters as much as the ranges. Sysmon logs bot
 
 ## Range matching per backend
 
-`cidr` is one of the modifiers where the converted query depends most on the backend, because some query languages have native IP types and others only have text. Switch the target in the example above and you can compare them.
+Switch the target in the example above to compare these.
 
 | Backend | Converted form | Notes |
 | --- | --- | --- |
-| Splunk | `DestinationIp="10.0.0.0/8"` | The `search` command matches IPv4 CIDR values natively. Community reports say it does not do the same for IPv6, where `cidrmatch()` in `where` is the documented route. |
-| ES\|QL | `cidr_match(DestinationIp, "10.0.0.0/8")` | Works for IPv4 and IPv6 on `ip` fields. |
-| EQL | `cidrMatch(DestinationIp, "10.0.0.0/8")` | As for ES\|QL. |
-| Lucene | `DestinationIp:10.0.0.0\/8` | Elasticsearch only treats this as a range on fields mapped as `ip`. On a `keyword` field it is a literal string. |
-| KQL | `ipv4_is_in_range(RemoteIP, "10.0.0.0/8")` | This converter also uses `ipv4_is_in_range` for the IPv6 ranges. Kusto has a separate `ipv6_is_in_range` function, so check the output before deploying. |
-| SQLite | `DestinationIp LIKE '10.%'` | No IP type, so ranges are expanded into text prefixes. `172.16.0.0/12` becomes sixteen `LIKE` clauses, IPv6 ranges become patterns such as `fe8_:%`, and `::1` is checked in its short and long forms. |
+| Splunk | `DestinationIp="10.0.0.0/8"` | IPv4 only in `search`. For IPv6, community reports point to `cidrmatch()` in `where` |
+| ES\|QL | `cidr_match(DestinationIp, "10.0.0.0/8")` | IPv4 and IPv6 on `ip` fields |
+| EQL | `cidrMatch(DestinationIp, "10.0.0.0/8")` | As for ES\|QL |
+| Lucene | `DestinationIp:10.0.0.0\/8` | A range on `ip` fields, a literal string on `keyword` |
+| KQL | `ipv4_is_in_range(RemoteIP, "10.0.0.0/8")` | Also used for the IPv6 ranges, which needs `ipv6_is_in_range` |
+| SQLite | `DestinationIp LIKE '10.%'` | Text prefixes: sixteen `LIKE` clauses for one `/12`, `fe8_:%` for IPv6 |
 
-The Kusto row deserves extra care. In this build the `microsoft_xdr` [pipeline](/docs/pipelines) also drops the `Initiated` condition, so the KQL query does not distinguish inbound from outbound connections. Read the converted query for every target you deploy to, and keep test events for both directions.
+The `microsoft_xdr` [pipeline](/docs/pipelines) also drops the `Initiated` condition, so the KQL query matches inbound connections too. Read the converted query for every target you deploy to.
 
 > [!TIP] Check the field type first
-> On Elastic, `cidr` only works if the destination address field is mapped as `ip`. The Elastic Common Schema maps `destination.ip` that way, but a custom index that stores addresses as `keyword` turns every range into a string comparison that does not match. A rule whose exclusion silently matches nothing fires on every internal connection, which is noisy but at least visible. The reverse mistake, in an inclusion rule, is silent.
+> ECS maps `destination.ip` as `ip`. A custom index that stores addresses as `keyword` turns every range into a string comparison that matches nothing. In an exclusion that's noisy, in an inclusion rule it's silent.
 
 ## Excluding your own public servers
 
-Many organisations own public address space and run services on it, such as a software distribution server. Here Contoso's update servers live in `198.51.100.0/24`, and a Contoso agent loads a DLL with `rundll32.exe` that checks them for updates. Those connections are public, so the rule fires, and the team wants them excluded.
-
-There are two tempting ways to do this, and one of them is unsafe. Sysmon records a `DestinationHostname` field, and an exclusion on `*.contoso.com` reads well. But Sysmon fills that field with a reverse DNS lookup of the destination address, and whoever controls an IP range controls its reverse DNS. An attacker can make their own server's address resolve to `update.contoso.com`. The destination address is different, because traffic to an address only reaches whoever is routed that range. Excluding Contoso's range by `cidr` is therefore the safe choice. The last test event below is a server with a convincing host name on someone else's address.
+Contoso's update servers live in `198.51.100.0/24`, and a Contoso agent checks them through `rundll32.exe`. The tempting exclusion is `DestinationHostname|endswith: '.contoso.com'`. Sysmon fills that field from a reverse DNS lookup, and whoever owns an IP range controls its reverse DNS, so an attacker can make their server resolve to `update.contoso.com`. Exclude Contoso's range by `cidr` instead. The last test event is a convincing host name on someone else's address.
 
 > [!FIELD] Mandiant, 2020
 > In the [SUNBURST intrusions](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor), the attackers set the hostnames of their own servers to match legitimate hostnames in each victim's environment, and mostly used addresses in the victim's own country. A name or a country tells you little about who owns a server.
@@ -181,19 +175,19 @@ filter:
   condition: not selection
 ```
 
-The update server is excluded by address, and the server that only claims the Contoso name still alerts. Keeping the range in a filter has a second benefit: Contoso's address space is a fact about Contoso, and the same filter can list every network rule that needs it. When the company adds a second range, one line changes in one file.
+The update server is excluded by address, and the impostor still alerts. The same [filter](/docs/pipelines/filters) can list every network rule that needs Contoso's ranges, so a new range is one line in one file.
 
 > [!WARNING] Cloud ranges are not your ranges
 > SigmaHQ's version of this rule excludes a few large Microsoft ranges because they caused false positives. Excluding a cloud provider's range also excludes every attacker who rents a server from that provider. Prefer exclusions on the process and its command line for those cases, and keep `cidr` exclusions for address space your organisation controls.
 
-The opposite mistake is to trust residential or domestic addresses. Attackers rent or borrow addresses that look ordinary, so a destination that is neither private nor yours deserves the alert, wherever it appears to be.
+Don't trust residential addresses either. A destination that is neither private nor yours deserves the alert.
 
 > [!FIELD] Microsoft, 2023
 > Microsoft reported that [Volt Typhoon](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) proxied all of its network traffic to targets through compromised small office and home office routers, to blend into normal network activity. Reputation and geolocation lists see an ordinary broadband customer, so a rule that only flags known-bad addresses stays quiet.
 
 ## Keeping the list in Sigma
 
-The final rule is 21 lines, and every range in it is written the way network engineers write ranges. The queries it becomes range from a set of `cidr_match` calls to sixteen `LIKE` clauses for a single `/12`, and in at least one backend the IPv6 ranges convert to a function that only understands IPv4. Writing the ranges once in Sigma, with test events for each kind of address, means a backend change that breaks one of them shows up as a failing test rather than as months of missed alerts.
+Write the ranges once in Sigma, with a test event for each kind of address. A backend change that breaks one of them, like the IPv4-only Kusto function, then shows up as a failing test in [CI](/docs/ci) instead of months of missed alerts.
 
 ## Hunting tips
 

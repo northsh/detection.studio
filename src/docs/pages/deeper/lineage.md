@@ -48,11 +48,11 @@ Three of seven behave as expected. The rule pages on every administrator who typ
 
 ## Parent and child together
 
-The fix has two halves. The parent selections name the processes that serve requests: web servers by image, and Python or Node runtimes by what their command line says they are running. The child selections accept either a recon tool, or a shell whose command line contains one. `1 of selection_parent_*` and `1 of selection_child_*` keep the halves independent, so adding a parent does not weaken the child check.
+The fix has two halves. The parent selections name the processes that serve requests: web servers by image, and Java, Python or Node runtimes by what their command line says they're running, such as `catalina` for Tomcat. The child selections accept either a recon tool, or a shell whose command line contains one. `1 of selection_parent_*` and `1 of selection_child_*` keep the halves independent, so adding a parent does not weaken the child check.
 
 The health check is the one routine pair left. You move it to a filter file, and the filter matches the exact command line with no wildcards. An attacker who wants that exclusion can only run that one harmless `curl`.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-47"
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-46"
 title: Request-serving process starts recon
 id: 5d0c9a8e-2f4b-4e61-9c3a-7b1e8f6d2a40
 logsource:
@@ -66,11 +66,10 @@ detection:
       - '/nginx'
       - '/lighttpd'
       - '/caddy'
-      - '/java'
-      - '/node'
   selection_parent_runtime:
     ParentCommandLine|contains:
       - 'php-fpm'
+      - 'catalina'
       - 'ipykernel_launcher'
       - 'jupyter'
       - 'marimo'
@@ -136,7 +135,7 @@ PHP's `mail()` runs `sendmail` through `sh -c`, and the rule ignores it without 
 ## Limits of lineage
 
 - **One hop only.** Most schemas carry the parent and nothing above it. An interactive shell, like the marimo terminal, alerts only if the shell's own command line gives it away. The commands typed into it have `bash` as their parent. Defender's `DeviceProcessEvents` adds `InitiatingProcessParentFileName`, and Elastic Defend records `process.Ext.ancestry`, so on those platforms add a native grandparent rule.
-- **Runtimes are generic.** A bare `/python3` or `/node` parent is every script on the box. Name the runtime by its command line, as `selection_parent_runtime` does, and add your own app servers to it.
+- **Runtimes are generic.** A bare `/python3`, `/node` or `/java` parent is every script and build job on the box. Name the runtime by its command line, as `selection_parent_runtime` does, and add your own app servers to it.
 - **Coding agents on laptops.** Claude Code, Cursor and similar coding agents exist to run shells. Scope this rule to servers, where an agent or MCP server has no business running `whoami`, and leave laptops to content rules.
 - **Masquerading parents.** A process named `nginx` in `/tmp` passes the parent check. Pair this rule with the location checks on [process masquerading](/docs/deeper/masquerading).
 

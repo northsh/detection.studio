@@ -144,7 +144,7 @@ detection:
     Image|endswith: '\svchost.exe'
     TargetFilename|re: '^C:\\Windows\\Temp\\[A-Za-z]{8}\.tmp$'
   condition: selection
-level: high
+level: medium
 ```
 ```json events
 [
@@ -183,13 +183,11 @@ Keep both rules, as an older Impacket build on the attacker's laptop still write
 
 ## Severity
 
-The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation, and the filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. You should treat a hit on either as a confirmed credential dump. Reset the local administrator password on the host, and on every host that shares it if LAPS is not deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs.
+The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation, and the filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. You should treat a hit on either as a confirmed credential dump. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
 
 ## Hunting tips
 
 A hive save run through Impacket's `wmiexec.py` carries its own fingerprint. The tool wraps every command as `cmd.exe /Q /c <command> 1> \\127.0.0.1\ADMIN$\__<time> 2>&1`, and Mandiant's UNC3313 write-up shows three `reg save` lines with the same `__1637143994.2306612` suffix. The number is the Unix time `wmiexec.py` started, set once per run, so you can search that string across your fleet to find every command the operator sent in the same session.
-
-Treat a hive dump as proof that every local account on that host is compromised, then check whether the local administrator password is shared. In the SonicWall Email Security intrusion, Mandiant found that the victim used one local Administrator password across many hosts, which gave the attacker lateral movement straight after the `reg save` of all three hives.
 
 ## Sigma rules on GitHub
 

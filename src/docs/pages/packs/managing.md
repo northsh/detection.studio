@@ -5,11 +5,18 @@ description: Keep rules in git, promote them by status, and fork upstream rules 
 badges: ["detection-as-code", "status", "related"]
 ---
 
-Importing a rule pack takes an afternoon, and running it for two years takes far more. Upstream rules change and get deprecated, your own rules pile up next to them, and the analyst who wrote half of them moves to another team. Keeping every rule in git, with every change in a pull request that CI tests before anything reaches the SIEM, is how [Splunk](/docs/splunk)'s [security_content](https://github.com/splunk/security_content), Elastic's [detection-rules](https://github.com/elastic/detection-rules) and SigmaHQ itself work, and this page sets up the same for Sigma.
+> [!TIP] Do this
+> 1. Keep upstream rules, your own rules, filters and pipelines in separate folders, and don't edit `rules/upstream/` by hand.
+> 2. Gate every pull request on `sigma check --fail-on-issues` and the tests in [Testing in CI](/docs/ci).
+> 3. Build a shadow set from `experimental` rules and a production set from `test` and up, and promote with a one-line pull request.
+> 4. Fork an upstream rule with a new `id` and `related: type: derived`.
+> 5. Before each upgrade, look up every newly deprecated rule's `id` in `filters/` and `rules/local/`.
+
+[Splunk](/docs/splunk)'s [security_content](https://github.com/splunk/security_content), Elastic's [detection-rules](https://github.com/elastic/detection-rules) and SigmaHQ all keep rules in git and test every pull request before anything reaches the SIEM. This page sets up the same for Sigma.
 
 ## Repository layout
 
-The layout below separates three things that change for different reasons. Upstream rules change when you upgrade the pinned release. Your own rules change when your team writes or tunes them. Filters and pipelines change when your environment changes. Keeping them in separate folders means a reviewer can tell at a glance which kind of change a pull request makes.
+Upstream rules change when you upgrade the pinned release, your own rules when your team writes or tunes them, and filters and pipelines when your environment changes. Separate folders show a reviewer which kind of change a pull request makes.
 
 ```text
 detections/
@@ -26,7 +33,7 @@ detections/
     └── CODEOWNERS         # who reviews which folder
 ```
 
-Files in `rules/upstream/` aren't edited by hand. If an upstream rule needs an exclusion, it goes in `filters/`. If it needs different logic, it is forked into `rules/local/` with a new `id`, as shown later on this page. That one rule is what makes upgrades a matter of replacing a folder.
+An exclusion for an upstream rule goes in `filters/`, and different logic goes in a [fork](#forking-an-upstream-rule) in `rules/local/`. Upgrades then come down to replacing one folder.
 
 ## Checks in CI
 
@@ -39,14 +46,10 @@ Every pull request should lint, prove each rule still fires on its recorded atta
 
 The `status` field is the most useful field in a Sigma rule for operations, because it tells every tool and every person how far to trust the rule. The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#status) defines `experimental` (could be noisy), `test` (mostly stable, may need slight adjustments for an environment) and `stable` (fit for production), plus `deprecated` for rules replaced by another rule and `unsupported` for rules that can't be used as written.
 
-SigmaHQ requires every new rule to start as `experimental`, and it has a [script](https://github.com/SigmaHQ/sigma/blob/master/tests/promote_rules_status.py) that promotes `experimental` rules to `test` once they have gone 300 days without a change.
-
-You can use the same values in your own repository, with meanings your team can check.
+SigmaHQ requires every new rule to start as `experimental`, and its [script](https://github.com/SigmaHQ/sigma/blob/master/tests/promote_rules_status.py) promotes `experimental` rules to `test` once they have gone 300 days without a change. Use the same values in your own repository, with meanings your team can check.
 
 > [!FIELD] FireEye, 2020
 > When FireEye disclosed in December 2020 that its red team tools had been stolen, it [published hundreds of countermeasures](https://cloud.google.com/blog/topics/threat-intelligence/unauthorized-access-of-fireeye-red-team-tools) in the same post. The [repository](https://github.com/mandiant/red_team_tool_countermeasures) labels each rule Production, meaning it should work with minimal tuning, or Supplemental, meaning it needs environment-specific tuning and suits hunting. Even a rushed release benefits from saying how far to trust each rule.
-
-Each definition below names a check you can run.
 
 | Status | Meaning in your repository | Where it runs |
 | --- | --- | --- |
@@ -87,7 +90,7 @@ Sometimes a filter isn't enough. You might need the rule to match a variant that
 
 The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#identification) says a rule should get a new `id` when its logic changes substantially or when a rule is derived from another and both may remain active. The fork records where it came from in `related`, with type `derived`. Keeping the upstream `id` on a changed rule is the common mistake: two different rules then share an identifier, filters written for one apply to the other, and your next upgrade overwrites the fork or collides with it.
 
-`sigma check` catches a kept `id`, but only when it sees both files in one run. Point it at `rules/` with `upstream/` and `local/` inside, and it reports an `IdentifierCollisionIssue` for the shared `id` and a `DuplicateTitleIssue` for a kept title, which `--fail-on-issues` turns into a red build. Check `rules/local/` alone and the fork passes, so you should keep both folders in the same command.
+`sigma check` catches a kept `id`, but only when it sees both files in one run. Run `sigma check --fail-on-issues rules/` with `upstream/` and `local/` inside, and it reports an `IdentifierCollisionIssue` for the shared `id` and a `DuplicateTitleIssue` for a kept title, which `--fail-on-issues` turns into a red build. Check `rules/local/` alone and the fork passes, so you should keep both folders in the same command.
 
 | `related` type | Meaning |
 | --- | --- |
@@ -237,7 +240,18 @@ related:
     type: obsolete
 ```
 
-Before each upgrade, list the upstream rules that moved to `deprecated/`, then check three things for each one. First, search the new release for a rule whose `related` list contains its `id` with `type: obsolete`. Second, search your `filters/` folder for its `id`, because a filter for a deprecated rule stops doing anything without an error, and the exclusion needs to move to the replacement rule. Third, search `rules/local/` for forks that name it as `derived`, because the fork may now duplicate the replacement.
+Before each upgrade, look up the `id` of every rule that moved to `deprecated/`. With SigmaHQ pinned as a submodule in `vendor/sigma`, as on the [rule packs page](/docs/packs#pin-and-upgrade), one loop does it:
+
+```bash
+git -C vendor/sigma diff --name-only --diff-filter=AR r2026-04-01 r2026-07-01 -- deprecated/ |
+while read -r f; do
+  id=$(awk '/^id:/ {print $2; exit}' "vendor/sigma/$f")
+  echo "== $f $id"
+  grep -rl "$id" vendor/sigma/rules vendor/sigma/rules-emerging-threats filters/ rules/local/
+done
+```
+
+A hit under `vendor/sigma` is usually the replacement, listing the old `id` with `type: obsolete`. A hit in `filters/` is an exclusion that now does nothing, without an error, and has to move to the replacement. A hit in `rules/local/` is a fork that may now duplicate the replacement.
 
 The same applies when you deprecate your own rules. Set `status: deprecated`, update `modified`, add the replacement to `related`, and keep the file for a release or two so anyone searching for the old `id` finds an explanation instead of nothing.
 
@@ -247,9 +261,7 @@ The `modified` field records the last change to a rule, and the specification li
 
 ## Staged rollout
 
-You shouldn't send a new rule, or a newly enabled upstream rule, straight to the paging queue. You should run it in shadow mode first and count its matches per day, the hosts and parent processes or users behind them, and how many you'd have acted on.
-
-You should set a budget before you look at the numbers, as it's too easy to accept whatever the rule produces once you've invested in it. A reasonable starting point is that your `high` rule should average less than one alert a day across the estate after tuning, and a `medium` rule should produce matches you can review in a few minutes a day. A rule that misses its budget stays in shadow mode while you add filters, or it moves to a scheduled hunt instead of an alert.
+In shadow mode, count each rule's matches per day, the hosts and parent processes or users behind them, and how many you'd have acted on. Set a budget before you look at the numbers, as it's too easy to accept whatever the rule produces once you've invested in it. A reasonable starting point is that your `high` rule should average less than one alert a day across the estate after tuning, and a `medium` rule should produce matches you can review in a few minutes a day. A rule that misses its budget stays in shadow mode while you add filters, or it moves to a scheduled hunt instead of an alert.
 
 Lowering a rule's `level` in your fork is also a legitimate outcome. Many upstream `medium` rules are better used as context for an investigation than as alerts in their own right, and the specification describes `low` as "notable event but rarely an incident". Record that decision in the rule rather than in a SIEM setting, so the next person can see it.
 

@@ -32,21 +32,25 @@ Before you pick a package, it's best to know how SigmaHQ labels its rules. The f
 
 SigmaHQ cuts a release every one to three months, tagged `rYYYY-MM-DD`, and each release carries five ZIP files built from those status and level values.
 
-| Package | File | Status | Level | Folders |
-| --- | --- | --- | --- | --- |
-| Core | `sigma_core.zip` | `test`, `stable` | `high`, `critical` | `rules/` |
-| Core+ | `sigma_core+.zip` | `test`, `stable` | `medium` and up | `rules/` |
-| Core++ | `sigma_core++.zip` | `experimental` and up | `medium` and up | `rules/` |
-| Emerging threats add-on | `sigma_emerging_threats_addon.zip` | `experimental` and up | `medium` and up | `rules-emerging-threats/` |
-| All rules | `sigma_all_rules.zip` | `experimental` and up | `medium` and up | `rules/` and `rules-emerging-threats/` |
+| Package | Status | Level | Folders |
+| --- | --- | --- | --- |
+| Core | `test` and up | `high` and up | `rules/` |
+| Core+ | `test` and up | `medium` and up | `rules/` |
+| Core++ | `experimental` and up | `medium` and up | `rules/` |
+| Emerging threats add-on | `experimental` and up | `medium` and up | `rules-emerging-threats/` |
+| All rules | `experimental` and up | `medium` and up | both |
 
-No package holds `low` or `informational` rules, or the hunting and placeholder folders. The [package notes](https://github.com/SigmaHQ/sigma/blob/master/Releases.md) advise you not to alert on anything outside them. They also call Core's status "testing", but the value in rules and scripts is `test`.
+The files are `sigma_core.zip`, `sigma_core+.zip`, `sigma_core++.zip`, `sigma_emerging_threats_addon.zip` and `sigma_all_rules.zip`. No package holds `low` or `informational` rules, or the hunting and placeholder folders. The [package notes](https://github.com/SigmaHQ/sigma/blob/master/Releases.md) advise you not to alert on anything outside them. They also call Core's status "testing", but the value in rules and scripts is `test`.
 
 ## Choose a starting pack
 
 Start with Core alone. A Core deployment with a manageable queue proves that your [log sources](/docs/sources), mappings and pipelines work, whereas a Core+ deployment with 400 alerts on day one proves nothing, because mapping bugs and noisy rules look the same in the queue.
 
-Before converting anything, drop the rules for log sources you don't collect. A `registry_set` rule converts without error against an index with no registry events, and then sits in your coverage report while matching nothing.
+Before converting anything, drop the rules for log sources you don't collect. A `registry_set` rule converts without error against an index with no registry events, and then sits in your coverage report while matching nothing. Leave those folders out when you unzip the package. Without Sysmon registry events, for example:
+
+```bash
+unzip sigma_core.zip -x 'rules/windows/registry/*' -d rules/upstream
+```
 
 Before you enable a rule, check SigmaHQ's own list of rules that fire on clean Windows. Its [Goodlog Tests](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/goodlog-tests.yml) workflow runs every Windows rule against Nextron's baseline event logs, and [known-FPs.csv](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/known-FPs.csv) records the matches the maintainers accept, about 85 rows of rule ID and matching string. A rule on that list fires on a stock install already, so give it a filter or a lower level before it reaches your queue.
 
@@ -101,19 +105,20 @@ sigma convert -t splunk -p splunk_windows rules/ -o /dev/null
 sigma convert -t splunk -p splunk_windows -p pipelines/production-gate.yml -s rules/
 ```
 
-Your gated run needs `-s` (`--skip-unsupported`) so refused rules are listed as ignored instead of stopping the run. That flag also hides rules that fail for any other reason, which is why you convert every rule without it in the first command and fails the build on a real error, as the [pipelines page](/docs/pipelines#a-folder-of-rules) warns.
+Your gated run needs `-s` (`--skip-unsupported`) so refused rules are listed as ignored instead of stopping the run. That flag also hides rules that fail for any other reason, so the first command converts every rule without it and fails the build on a real error, as the [pipelines page](/docs/pipelines#a-folder-of-rules) warns.
 
 ## Pin and upgrade
 
-| Method | How | Good for |
-| --- | --- | --- |
-| Release ZIP | Unzip a package into `rules/upstream/` | Small teams who want exactly what SigmaHQ curated |
-| Git submodule | `git submodule add https://github.com/SigmaHQ/sigma.git vendor/sigma` | `git diff` between releases and a pinned commit |
-| Sparse checkout | `git clone --filter=blob:none --sparse`, then `git sparse-checkout set rules/windows rules-emerging-threats` | Large repositories that need a few folders |
+| Method | Good for |
+| --- | --- |
+| Release ZIP unzipped into `rules/upstream/` | Small teams who want exactly what SigmaHQ curated |
+| Git submodule in `vendor/sigma` | `git diff` between releases and a pinned commit |
+| Sparse checkout of the folders you deploy | Large repositories that need only `rules/windows` or `rules-emerging-threats` |
 
-Whichever package you choose, pin a release tag rather than tracking `master`, so every upgrade goes through review.
+Whichever method you choose, pin a release tag rather than tracking `master`, so every upgrade goes through review. With a submodule:
 
 ```bash
+git submodule add https://github.com/SigmaHQ/sigma.git vendor/sigma
 git -C vendor/sigma fetch --tags
 git -C vendor/sigma checkout r2026-07-01
 git add vendor/sigma
@@ -128,7 +133,7 @@ git diff --stat r2026-04-01 r2026-07-01 -- rules/ rules-emerging-threats/
 git diff --name-status r2026-04-01 r2026-07-01 -- deprecated/
 ```
 
-Three kinds of change move your alert volume. Rules moved to `deprecated/` vanish from the packages, so find their replacements first. Rules with a new `modified` date may match more than before. Rules promoted from `experimental` to `test` enter Core+ and your status gate without anyone on your team writing code. Run the new release against your stored [test events](/docs/first-rule#prove-it-with-events) before you deploy it.
+Three kinds of change move your alert volume. Rules moved to `deprecated/` vanish from the packages, so find their replacements first. Rules with a new `modified` date may match more than before. Rules promoted from `experimental` to `test` enter Core or Core+ and your status gate without anyone on your team writing code. Run the new release against your stored [test events](/docs/first-rule#prove-it-with-events) before you deploy it.
 
 ## Tune without editing
 

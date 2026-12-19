@@ -16,9 +16,9 @@ Every pull request to a rule repository should answer five questions. Is every r
   { label: 'Pull request', sub: 'rules, filters, events' },
   { label: 'sigma check', sub: 'syntax and conventions', code: true, via: 'lint' },
   { label: 'sigma match', sub: 'attacks fire, benign quiet', code: true, via: 'test' },
-  { label: 'Engines', sub: 'Elasticsearch, Loki, SQLite', via: 'run queries' },
+  { label: 'Engines', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
   { label: 'sigma convert', sub: 'pipelines and filters', code: true, via: 'build' },
-  { label: 'build/', sub: 'savedsearches.conf to review', code: true, via: 'upload', accent: true },
+  { label: 'build/', sub: 'Splunk config to review', code: true, via: 'upload', accent: true },
 ]" />
 
 ## Repository

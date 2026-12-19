@@ -25,11 +25,11 @@ Microsoft calls Lumma Stealer the most prolific ClickFix payload it has seen, de
 > [!FIELD] Microsoft Threat Intelligence, 2025
 > In an April 2025 Lumma campaign, the fake robot check copied an `mshta` command that fetched code from the attacker's domain, and the page told users to paste it into the Run prompt. Microsoft's hunting query for it looks for `explorer.exe` writing to the `RunMRU` key, and Defender raises "Suspicious command in RunMRU registry".
 
-The Run dialog leaves two traces you can alert on:
+The Run dialog leaves two traces you can alert on. The full key is `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU`.
 
 | Evidence | Log source | Detail |
 | --- | --- | --- |
-| A new value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU` | Sysmon event 13, Defender `DeviceRegistryEvents` | Values are named `a`, `b`, `c` and hold the command plus `\1`. `MRUList` stores the order |
+| A new value under `HKCU\...\Explorer\RunMRU` | Sysmon event 13, Defender `DeviceRegistryEvents` | Values are named `a`, `b`, `c` and hold the command plus `\1`. `MRUList` stores the order |
 | `powershell.exe` or `mshta.exe` with `explorer.exe` as parent | Sysmon event 1, Security 4688 with command lines | The parent is the same as a Start menu launch |
 
 Microsoft notes that Windows only writes the `RunMRU` value when the command starts. A typo leaves nothing, and a successful paste leaves the full command, lure comment included, in your user's hive for the next responder to read.

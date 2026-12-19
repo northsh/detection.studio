@@ -121,13 +121,13 @@ filter:
   condition: not selection
 ```
 
-The filter compares the full image path, which only an administrator can write to, so the payload named `WerFault.exe` in `C:\Users\Public` still alerts. An operator can run the payload through `cmd.exe /c start` to put one more process between it and `fodhelper.exe`, but `cmd.exe` is then the child, and the rule fires on that instead.
+The filter compares the full image path in `System32`, which belongs to TrustedInstaller, so the payload named `WerFault.exe` in `C:\Users\Public` still alerts. An operator can run the payload through `cmd.exe /c start` to put one more process between it and `fodhelper.exe`, but `cmd.exe` is then the child, and the rule fires on that instead.
 
 You'll find the better fix outside the SIEM. If you set UAC to `Always notify`, you stop most auto-elevation bypasses, and a user who isn't a local administrator has no full token to steal.
 
 ## Severity
 
-The registry rule and the child-process rule both run at high, and either is enough to page. A UAC bypass needs code already running as a local administrator with a filtered token, so a hit means a foothold exists and the operator is now taking the full token. False positives come mostly from Windows Error Reporting, which the filter file excludes by full image path.
+The registry rule and the child-process rule both run at high, and either is enough to page. A UAC bypass needs code already running as a local administrator with a filtered token, so a hit means a foothold exists and the operator is now taking the full token.
 
 ## Hunting tips
 

@@ -104,7 +104,7 @@ Look at the `esql@ecs_windows` tab before you deploy, because `ServiceName` beco
 
 ## Severity and the AES gap
 
-You should run this rule at `medium`, and treat every filter entry as a ticket to fix the account. Set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line. Handled that way, your filter file stops being a list of permanent exceptions and becomes a short, shrinking list of accounts that still need a long password.
+You should run this rule at `medium`, and treat every filter entry as a ticket to fix the account. Set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line.
 
 The rule has one gap you cannot tune away. A roast that asks for AES tickets looks like normal traffic, and dropping the encryption condition would alert on every service ticket in the domain. A [honey SPN](/docs/deeper/honeytokens) covers that case with no threshold at all, because legitimate users have no reason to request its ticket, so deploy both.
 

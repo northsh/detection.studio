@@ -6,12 +6,12 @@ badges: ["T1552.005", "IMDS", "SSRF", "filters"]
 attack: ["T1552.005"]
 ---
 
-Every cloud VM can ask a link-local metadata service for the temporary credentials of its attached role. An attacker with a shell on the workload, or an SSRF bug in its web app, asks the same question and walks away with keys that work from anywhere. ATT&CK files this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/). Any attacker that lands on a cloud host, human or automated, has a reason to ask, because the answer is a working identity.
+Every cloud VM can ask a link-local metadata service for the temporary credentials of its attached role. An attacker with a shell on the workload, or an SSRF bug in its web app, asks the same question and walks away with keys that work from anywhere. ATT&CK files this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/).
 
 > [!TIP] Do this
-> - On process logs, match the **credential paths**, not the address. SDKs and agents talk to `169.254.169.254` all day. Almost nothing legitimate puts a credential path on a command line.
-> - Exclude the few real callers with a **filter file** keyed on process and working directory, which the attacker does not control.
-> - On web server logs, match the **address and its encodings** in the query string, where they do not belong.
+> - On process logs, match the credential paths from the table below. SDKs and agents talk to `169.254.169.254` all day, and almost nothing legitimate puts a credential path on a command line.
+> - Exclude the few real callers in a [filter file](/docs/pipelines/filters) keyed on process and working directory.
+> - On web server logs, match the address and its encodings in the query string.
 > - Enforce IMDSv2 on AWS. It stops most SSRF, and it does nothing against a shell.
 
 | Cloud | Credential request | Required header |

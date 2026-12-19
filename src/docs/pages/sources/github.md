@@ -11,7 +11,7 @@ badges: ["github", "audit log", "hardening", "filters"]
 > 3. Alert on every change that weakens 2FA, SSO, push protection, branch protection or Actions policy. SigmaHQ's push protection rule misses the repository-level switch, so use the fixed rule below.
 > 4. Alert when the audit log stream is paused, changed or deleted.
 
-GitHub holds your source, your build pipelines and the secrets those pipelines use, so an attacker with an owner's session or a stolen token can ship code to production. In March 2025 a popular third-party action, tj-actions/changed-files, was compromised, and the CVE record says versions before 46 let attackers read secrets from Actions logs. Every repository that ran it handed its secrets to anyone who could read the logs. The audit log is where you'll see who changed the settings that would have contained that, and this page is about collecting it and alerting on it.
+GitHub holds your source, your build pipelines and the secrets those pipelines use, so an attacker with an owner's session or a stolen token can ship code to production. In March 2025 a popular third-party action, tj-actions/changed-files, was compromised, and the CVE record says versions before 46 let attackers read secrets from Actions logs. Public repositories that ran it printed their secrets in build logs anyone could read. The audit log is where you'll see who changed the settings that would have contained that.
 
 ## Collecting the audit log
 
@@ -45,7 +45,7 @@ SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on 
 | `hashed_token`, `token_id`, `programmatic_access_type` | `github.hashed_token`, `github.token_id`, `github.programmatic_access_type` | Which token made the call, and its type |
 | `repo`, `visibility`, `previous_visibility` | `github.repo`, `github.visibility`, `github.previous_visibility` | Which repository, and whether it went public |
 
-`hashed_token` is the field you'll want first in an incident. Take the SHA-256 of a leaked token as GitHub's docs describe, then search for that hash, and every action that token took comes back in one result set. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
+`hashed_token` is the field you'll want first in an incident. Hash a leaked token with `echo -n TOKEN | openssl dgst -sha256 -binary | base64`, then search for `hashed_token:"VALUE"`, with the quotes, and every action that token took comes back in one result set. GitHub's own search skips Git events, so run the same search on your streamed copy. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
 
 ## Hardening controls and their events
 
@@ -70,7 +70,7 @@ The controls below come from GitHub's own security documentation and its Actions
 | Private repositories stay private | `repo.access` with `visibility` set to `public` |
 | Logs leaving GitHub | `audit_log_streaming.update`, `audit_log_streaming.destroy` |
 
-GitHub's secure use reference says to set the default `GITHUB_TOKEN` to read-only and raise it per job, and to pin third-party actions to a full commit SHA. It also says to keep self-hosted runners away from public repositories, as any pull request can run code on them. Pinning would have kept a moved tag like the tj-actions one out of your builds. The audit log can't show a workflow file pinned to a tag, so check those in [CI](/docs/ci) with a linter instead.
+Pin third-party actions to a full commit SHA, as GitHub's secure use reference says. That would have kept the moved tj-actions tag out of your builds. The audit log can't show a workflow pinned to a tag, so check pins in [CI](/docs/ci) with Scorecard's Pinned-Dependencies check instead.
 
 ## Hardening guides
 

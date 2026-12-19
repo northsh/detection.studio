@@ -83,22 +83,17 @@
 }
 
 /* Tables: quick reference */
-/* Tables sit in a wrapper that scrolls sideways. The two "local" gradients
-   cover the two "scroll" shadows until there is more table past that edge,
-   so a shadow on an edge means more columns that way. */
+/* Desktop (md and wider): a table fits the column. Cells wrap, inline code
+   breaks anywhere inside a cell, and the wrapper clips instead of scrolling. */
 .docs-prose .table-wrap {
   margin: 1.5rem 0;
-  overflow-x: auto;
+  overflow-x: clip;
   border: 1px solid var(--border);
   border-radius: 0.75rem;
-  background:
-    linear-gradient(to right, var(--background) 40%, transparent) left / 2rem 100% no-repeat local,
-    linear-gradient(to left, var(--background) 40%, transparent) right / 2rem 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, color-mix(in oklab, var(--foreground) 35%, transparent), transparent) left / 1rem 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--foreground) 35%, transparent), transparent) right / 1rem 100% no-repeat scroll;
 }
 .docs-prose table {
   width: 100%;
+  table-layout: auto;
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
@@ -111,17 +106,28 @@
   color: var(--foreground);
   background: color-mix(in oklab, var(--muted) 60%, transparent);
   border-bottom: 1px solid var(--border);
-  white-space: nowrap;
 }
-.docs-prose th, .docs-prose td { padding: 0.5rem 0.85rem; vertical-align: top; }
+.docs-prose th, .docs-prose td { padding: 0.5rem 0.85rem; vertical-align: top; overflow-wrap: anywhere; }
 .docs-prose tbody tr + tr td { border-top: 1px solid var(--border); }
-.docs-prose td:first-child { color: var(--foreground); font-weight: 500; white-space: nowrap; }
-/* Phones: a column keeps a readable width and the table scrolls, instead of
-   every column being squeezed to a word per line */
-@media (max-width: 640px) {
+.docs-prose td:first-child { color: var(--foreground); font-weight: 500; }
+.docs-prose :is(td, th) :is(code, code.nowrap, .ext-tail) { white-space: normal; overflow-wrap: anywhere; }
+/* Phones and small tablets: a column keeps a readable width and the table
+   scrolls sideways. The two "local" gradients cover the two "scroll" shadows
+   until there is more table past that edge, so a shadow on an edge means
+   more columns that way. */
+@media (max-width: 767.98px) {
+  .docs-prose .table-wrap {
+    overflow-x: auto;
+    background:
+      linear-gradient(to right, var(--background) 40%, transparent) left / 2rem 100% no-repeat local,
+      linear-gradient(to left, var(--background) 40%, transparent) right / 2rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, color-mix(in oklab, var(--foreground) 35%, transparent), transparent) left / 1rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--foreground) 35%, transparent), transparent) right / 1rem 100% no-repeat scroll;
+  }
   .docs-prose table { width: max-content; min-width: 100%; }
-  .docs-prose th, .docs-prose td { max-width: 15rem; }
-  .docs-prose td:first-child { white-space: normal; min-width: 6rem; }
+  .docs-prose thead th { white-space: nowrap; }
+  .docs-prose th, .docs-prose td { max-width: 15rem; overflow-wrap: break-word; }
+  .docs-prose td:first-child { min-width: 6rem; }
 }
 
 /* Expandable sections: <details> with a chevron instead of the browser's triangle */
@@ -265,43 +271,7 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* References: the list under "## References" becomes link cards with their domain */
-.docs-prose h2#references + ul { list-style: none; padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
-.docs-prose h2#references + ul > li { margin: 0; }
-.docs-prose h2#references + ul > li::before { display: none; }
-.docs-prose h2#references + ul a {
-  color: var(--foreground);
-  display: block;
-  height: 100%;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--card);
-  text-decoration: none;
-  font-size: 14px;
-  line-height: 1.4;
-  transition: border-color 150ms, background-color 150ms;
-}
-.docs-prose h2#references + ul a:hover { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); background: color-mix(in oklab, var(--primary) 3%, var(--card)); }
-/* The link's domain, on its own line under the title */
-.docs-prose h2#references + ul a::after,
-.docs-prose h2#references + ul a.ext:not(:has(.ext-tail))::after {
-  content: attr(data-domain);
-  display: block;
-  width: auto;
-  height: auto;
-  margin: 0.2rem 0 0;
-  background: none;
-  mask: none;
-  opacity: 1;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted-foreground);
-}
-.docs-prose h2#references + ul .ext-tail::after { display: none; }
-/* An item with several links stacks them; a full-height card each would spill into the next row */
-.docs-prose h2#references + ul > li:has(a + a) { display: flex; flex-direction: column; gap: 0.5rem; }
-.docs-prose h2#references + ul > li:has(a + a) a { height: auto; }
+/* References: the list under "## References" renders as References.vue (markdown.ts) */
 
 /* Steps: each h3 is a numbered step on a rail */
 .docs-steps { counter-reset: step; margin: 1.5rem 0; padding-left: 2.25rem; position: relative; }
@@ -358,4 +328,33 @@
 @media (prefers-reduced-motion: reduce) {
   .explorable * { transition: none !important; animation: none !important; }
 }
+}
+
+/* "Open in Studio" beside a link to a Sigma rule on GitHub (markdown.ts, docs_rule_links) */
+.docs-prose a.rule-studio {
+  display: inline-flex;
+  vertical-align: -0.15em;
+  margin-left: 0.35em;
+  padding: 0.15em;
+  border-radius: 0.3em;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  transition: color 0.15s, background-color 0.15s;
+}
+.docs-prose a.rule-studio:hover { color: var(--primary); background: color-mix(in oklab, var(--primary) 10%, transparent); }
+.docs-prose a[data-rule] { cursor: help; }
+/* Rule tables: the rule column keeps room for a title and its repository badge */
+.docs-prose td:first-child:has(a[data-rule]) { min-width: 12rem; }
+.docs-prose .rule-repo {
+  display: inline-block;
+  margin-left: 0.4em;
+  padding: 0 0.35em;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  vertical-align: 0.1em;
+  white-space: nowrap;
 }

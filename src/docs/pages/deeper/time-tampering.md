@@ -175,13 +175,13 @@ SecurityEvent
 
 ## Lag threshold for servers
 
-Ordinary lag looks the same as tampering in these queries, and you've to plan for it. A laptop that spent the weekend off the VPN sends two days of events on Monday morning, and a forwarder restart replays its queue. [Measure lag per source](/docs/splunk#measure-lag) first, then set the threshold above the worst lag from healthy hosts.
+Ordinary lag looks the same as tampering in these queries. A laptop that spent the weekend off the VPN sends two days of events on Monday morning, and a forwarder restart replays its queue. [Measure lag per source](/docs/splunk#measure-lag) first, then set the threshold above the worst lag from healthy hosts.
 
 One hour is a sensible start, on servers and domain controllers only. They stay connected, so an hour of lag there is either a broken forwarder or a wound-back clock, and both deserve a ticket. You can leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
 
 ## Hunting tips
 
-The 4616 rule trusts the Windows Time service. Its main filter drops any change made by `svchost.exe` as `S-1-5-19`, so an operator who points W32Time at an NTP server they control gets the clock moved by the one process you excluded. Microsoft's [Windows Time service settings](https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings) list the `w32tm /config /manualpeerlist:` option that sets the peer. You should alert on `w32tm.exe` command lines containing `/config` outside your build scripts, and read a large `NewTime` minus `PreviousTime` gap in the excluded 4616 events as a hunt lead.
+The 4616 rule trusts the Windows Time service, so an operator who points W32Time at an NTP server they control moves the clock through the one process you excluded. [NTP hijacking](/docs/deeper/ntp-hijacking#hunting-time-source-changes) covers the `w32tm /config /manualpeerlist` rule. In the excluded 4616 events, read a `NewTime` minus `PreviousTime` gap of more than a few seconds as a hunt lead.
 
 Linux has no 4616, but auditd can record the same change. The community [auditd ruleset](https://github.com/Neo23x0/auditd/blob/master/audit.rules) watches the `adjtimex`, `settimeofday` and `clock_settime` syscalls under the key `time`, and `/etc/localtime` under `localtime`. Your NTP daemon calls `adjtimex` all day, so filter it by its account (`chrony`, `ntp` or `systemd-timesync`, which the ruleset's comments name) and alert on the rest.
 

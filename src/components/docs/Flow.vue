@@ -1,43 +1,29 @@
 <script setup lang="ts">
 /**
- * A small left-to-right flow of steps, stacked vertically on narrow screens.
- * In markdown: <Flow :steps="[{ label: 'rules/', sub: 'Sigma YAML' }, { label: 'sigma convert' }]" />
+ * A path diagram: each step is a tinted icon tile with a short name, arrows carry
+ * the protocol or action, and the steps that run on one system share a band.
+ * Where the figure is wide enough the flow reads left to right. Phones, and flows too
+ * long for the article, read down a rail, so a figure never scrolls sideways. Fan-outs
+ * split side by side on the rail when their names fit, and stack as a tree otherwise.
+ *
+ * In markdown: <Flow :steps="[{ label: 'rules/', sub: 'Sigma YAML' }, { label: 'sigma convert', via: 'CI' }]" />
  * - `via` labels the arrow into a step.
- * - `group` draws consecutive steps with the same value inside one labelled box,
- *   such as the event log and the agent on one Windows host.
- * - `branches` fans a step out into separate boxes, one per destination.
- * - `title` and `mode` add a header with a push or pull badge; `etl` lists a step's stages.
+ * - `group` puts consecutive steps with the same value in one band, such as the event
+ *   log and the agent on one Windows host.
+ * - `branches` fans a step out into separate destinations.
+ * - `title` and `mode` (push, pull or both) add a header. `etl` marks a step's stages,
+ *   shown as glyphs with a legend under the diagram.
  */
 import { computed } from "vue";
-import FlowBox from "./FlowBox.vue";
-import FlowArrow from "./FlowArrow.vue";
+import { DOCS_ICONS } from "@/docs/icons";
+import FlowNode from "./FlowNode.vue";
+import { ETL_GLYPHS, fitClasses, groupIcon, horizontalMinWidth, splitsSideBySide, type FlowStep } from "./flow";
 
-export type EtlStage = "extract" | "transform" | "load" | "buffer";
-
-export interface FlowStep {
-  label: string;
-  /** A second, muted line */
-  sub?: string;
-  /** Kept for old pages: labels are never monospace now */
-  code?: boolean;
-  /** An icon from src/docs/icons.ts; guessed from the label when left out */
-  icon?: string;
-  /** Text on the arrow leading into this step */
-  via?: string;
-  /** Highlight the step */
-  accent?: boolean;
-  /** ETL stages this step performs */
-  etl?: EtlStage[];
-  /** The system this step runs on; consecutive steps with the same group share a box */
-  group?: string;
-  /** Separate destinations this step fans out to, drawn as stacked boxes in place of this one */
-  branches?: Omit<FlowStep, "branches" | "group" | "via">[];
-}
+export type { EtlStage, FlowStep } from "./flow";
 
 const props = defineProps<{ steps: FlowStep[]; caption?: string; title?: string; mode?: "push" | "pull" | "both" }>();
 
-const MODE = { push: "push", pull: "pull", both: "push and pull" };
-const hasEtl = computed(() => props.steps.some((s) => s.etl?.length || s.branches?.some((b) => b.etl?.length)));
+const MODE = { push: "Push: the source sends", pull: "Pull: a collector polls", both: "Push and pull" };
 
 /** Consecutive steps that share a group, or single ungrouped steps */
 const segments = computed(() => {
@@ -49,43 +35,261 @@ const segments = computed(() => {
   }
   return out;
 });
+
+const legend = computed(() => {
+  const used = new Set(props.steps.flatMap((s) => [...(s.etl ?? []), ...(s.branches ?? []).flatMap((b) => b.etl ?? [])]));
+  return ETL_GLYPHS.filter((g) => used.has(g.stage));
+});
+
+const fit = computed(() => fitClasses(horizontalMinWidth(props.steps)));
+
+/**
+ * Tile tops in the left-to-right layout. A band's name sits above its tiles, so with
+ * bands every loose tile drops to the same line. The arrows run through the tiles' centres.
+ */
+const rowVars = computed(() => {
+  const top = props.steps.some((s) => s.group) ? 48 : 36;
+  return { "--flow-top": `${top}px`, "--flow-y": `${top + 20}px` };
+});
+
+const bandIcon = (group: string) => DOCS_ICONS[groupIcon(group)].icon;
+
+/** Left offset of the centre of column i of n in a grid with an 8px gap */
+const colCentre = (i: number, n: number) => `calc((100% - ${(n - 1) * 8}px) / ${n} * ${i + 0.5} + ${i * 8}px)`;
 </script>
 
 <template>
-  <figure class="not-prose my-6" :class="title ? 'border-t pt-3' : ''" data-test-id="docs-flow">
-    <div v-if="title || mode" class="mb-3 flex flex-wrap items-center gap-2">
-      <span v-if="title" class="text-sm font-medium">{{ title }}</span>
-      <span v-if="mode" class="ml-auto rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground" data-test-id="flow-mode">{{ MODE[mode] }}</span>
-    </div>
-    <div class="flex flex-col items-stretch sm:flex-row sm:items-center" role="list">
+  <figure class="@container not-prose my-6 rounded-2xl border bg-card/40 p-4 sm:p-5" data-test-id="docs-flow">
+    <figcaption v-if="title || mode" class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <span v-if="title" class="text-sm font-semibold">{{ title }}</span>
+      <span v-if="mode" class="text-xs text-muted-foreground" data-test-id="flow-mode">{{ MODE[mode] }}</span>
+    </figcaption>
+
+    <!-- Left to right, where the figure is wide enough -->
+    <div class="hidden items-start" :class="fit.row" :style="rowVars" role="list">
       <template v-for="(seg, si) in segments" :key="si">
-        <FlowArrow v-if="seg.group && si > 0" :via="seg.steps[0].via" />
+        <div v-if="si > 0" class="flow-link" aria-hidden="true">
+          <span v-if="seg.steps[0].via" class="flow-via">{{ seg.steps[0].via }}</span>
+        </div>
+
         <div
           v-if="seg.group"
-          class="flex min-w-0 flex-col self-stretch rounded-xl border border-dashed px-2 pb-2 pt-1.5"
+          class="flex min-w-0 flex-col rounded-2xl bg-muted/50 px-3 pb-3 pt-2 ring-1 ring-inset ring-border/70"
           :style="{ flex: `${seg.steps.length} 1 0%` }"
           data-test-id="flow-group"
         >
-          <div class="pb-1.5 text-left text-xs font-medium text-muted-foreground">{{ seg.group }}</div>
-          <div class="flex flex-1 flex-col items-stretch sm:flex-row sm:items-center">
+          <div class="flex h-6 min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <component :is="bandIcon(seg.group)" class="size-3.5 shrink-0" aria-hidden="true" /><span class="truncate">{{ seg.group }}</span>
+          </div>
+          <div class="flex items-start pt-4" style="--flow-y: 20px">
             <template v-for="(step, i) in seg.steps" :key="i">
-              <FlowArrow v-if="i > 0" :via="step.via" />
-              <FlowBox :step="step" />
+              <div v-if="i > 0" class="flow-link" aria-hidden="true">
+                <span v-if="step.via" class="flow-via">{{ step.via }}</span>
+              </div>
+              <FlowNode :step="step" />
             </template>
           </div>
         </div>
-        <template v-else>
-          <template v-for="(step, i) in seg.steps" :key="i">
-            <FlowArrow v-if="si > 0" :via="step.via" />
-            <div v-if="step.branches?.length" class="flex min-w-0 flex-auto flex-col gap-2 self-stretch sm:basis-0" data-test-id="flow-branches">
-              <FlowBox v-for="(b, bi) in step.branches" :key="bi" :step="b" />
-            </div>
-            <FlowBox v-else :step="step" />
-          </template>
-        </template>
+
+        <div
+          v-else-if="seg.steps[0].branches?.length"
+          class="flex min-w-0 flex-col gap-3 self-start pt-[calc(var(--flow-top)-16px)]"
+          style="flex: 1.3 1 0%"
+          data-test-id="flow-branches"
+        >
+          <div v-for="(b, bi) in seg.steps[0].branches" :key="bi" class="flow-branch pl-4">
+            <FlowNode :step="b" layout="row" />
+          </div>
+        </div>
+
+        <div v-else class="flex min-w-0 flex-1 basis-0 pt-[var(--flow-top)]">
+          <FlowNode :step="seg.steps[0]" />
+        </div>
       </template>
     </div>
-    <figcaption v-if="caption" class="mt-2 text-center text-xs text-muted-foreground">{{ caption }}</figcaption>
-    <span v-if="hasEtl" class="sr-only">Stages: extract reads the source, transform parses and renames fields, load writes to storage, buffer queues events.</span>
+
+    <!-- Down a rail: phones, and flows too long for the article -->
+    <div class="flex flex-col" :class="fit.rail" role="list">
+      <template v-for="(seg, si) in segments" :key="si">
+        <div v-if="si > 0" class="flow-rail" aria-hidden="true">
+          <span class="flow-rail-line" /><span v-if="seg.steps[0].via" class="flow-via-rail">{{ seg.steps[0].via }}</span>
+        </div>
+
+        <div v-if="seg.group" class="rounded-2xl bg-muted/50 px-3 pb-3 pt-2 ring-1 ring-inset ring-border/70" data-test-id="flow-group">
+          <div class="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <component :is="bandIcon(seg.group)" class="size-3.5 shrink-0" aria-hidden="true" />{{ seg.group }}
+          </div>
+          <template v-for="(step, i) in seg.steps" :key="i">
+            <div v-if="i > 0" class="flow-rail flow-rail-in" aria-hidden="true">
+              <span class="flow-rail-line" /><span v-if="step.via" class="flow-via-rail">{{ step.via }}</span>
+            </div>
+            <FlowNode :step="step" layout="row" />
+          </template>
+        </div>
+
+        <div v-else-if="seg.steps[0].branches?.length && splitsSideBySide(seg.steps[0].branches)" class="px-3" data-test-id="flow-branches">
+          <div class="relative h-3" aria-hidden="true">
+            <span class="flow-fan absolute top-0 h-px" :style="{ left: '20px', right: `calc(100% - ${colCentre(seg.steps[0].branches.length - 1, seg.steps[0].branches.length)})` }" />
+            <span v-for="(_, bi) in seg.steps[0].branches" :key="bi" class="flow-fan absolute top-0 h-3 w-px" :style="{ left: colCentre(bi, seg.steps[0].branches.length) }" />
+          </div>
+          <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${seg.steps[0].branches.length}, minmax(0, 1fr))` }">
+            <div v-for="(b, bi) in seg.steps[0].branches" :key="bi" class="rounded-xl bg-muted/40 px-1.5 py-2.5 ring-1 ring-inset ring-border/60">
+              <FlowNode :step="b" />
+            </div>
+          </div>
+        </div>
+
+        <div v-else-if="seg.steps[0].branches?.length" class="flex flex-col gap-2 pl-8" data-test-id="flow-branches">
+          <div v-for="(b, bi) in seg.steps[0].branches" :key="bi" class="flow-branch flow-branch-tree pl-4">
+            <FlowNode :step="b" layout="row" />
+          </div>
+        </div>
+
+        <div v-else class="px-3">
+          <FlowNode :step="seg.steps[0]" layout="row" />
+        </div>
+      </template>
+    </div>
+
+    <div v-if="legend.length || caption" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-[11px] text-muted-foreground">
+      <span v-for="g in legend" :key="g.stage" class="inline-flex items-center gap-1"><component :is="g.icon" class="size-3.5" aria-hidden="true" />{{ g.label.split(":")[0] }}</span>
+      <span v-if="caption" class="basis-full text-xs">{{ caption }}</span>
+    </div>
   </figure>
 </template>
+
+<style scoped>
+figure {
+  --flow-line: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+}
+
+/* Left-to-right arrow: a line through the tiles' centres, its label above it */
+.flow-link {
+  position: relative;
+  flex: 0.55 1 0%;
+  min-width: 2.75rem;
+  max-width: 7rem;
+  align-self: stretch;
+  color: var(--muted-foreground);
+}
+.flow-link::before {
+  content: "";
+  position: absolute;
+  top: var(--flow-y);
+  left: 6px;
+  right: 7px;
+  border-top: 1.5px solid var(--flow-line);
+}
+.flow-link::after {
+  content: "";
+  position: absolute;
+  top: var(--flow-y);
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-top: 1.5px solid var(--flow-line);
+  border-right: 1.5px solid var(--flow-line);
+  transform: rotate(45deg);
+  transform-origin: top right;
+}
+.flow-via {
+  position: absolute;
+  bottom: calc(100% - var(--flow-y) + 5px);
+  left: 2px;
+  right: 2px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* Fan-out drawn as a tree: a spine down the left, a tick into each destination's tile */
+.flow-branch {
+  --gap: 0.75rem;
+  position: relative;
+}
+.flow-branch-tree {
+  --gap: 0.5rem;
+}
+.flow-branch::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(var(--gap) * -1);
+  bottom: 0;
+  border-left: 1.5px solid var(--flow-line);
+}
+.flow-branch:first-child::before {
+  top: 20px;
+}
+.flow-branch-tree:first-child::before {
+  top: 0;
+}
+.flow-branch:last-child::before {
+  bottom: auto;
+  height: calc(20px + var(--gap));
+}
+.flow-branch:first-child:last-child::before {
+  height: 0;
+}
+.flow-branch-tree:first-child:last-child::before {
+  height: 20px;
+}
+.flow-branch::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 20px;
+  width: 0.75rem;
+  border-top: 1.5px solid var(--flow-line);
+}
+
+/* Rail arrow: a short line down the tiles' column, its label beside it */
+.flow-rail {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 1.75rem;
+  padding: 0.15rem 0 0.15rem 0.75rem;
+  color: var(--muted-foreground);
+}
+.flow-rail-in {
+  padding-left: 0;
+}
+.flow-rail-line {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  align-self: stretch;
+}
+.flow-rail-line::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 4px;
+  left: calc(50% - 0.75px);
+  border-left: 1.5px solid var(--flow-line);
+}
+.flow-rail-line::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid var(--flow-line);
+  border-bottom: 1.5px solid var(--flow-line);
+  transform: rotate(45deg);
+  transform-origin: center;
+}
+.flow-via-rail {
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.flow-fan {
+  background: var(--flow-line);
+}
+</style>

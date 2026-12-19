@@ -394,3 +394,80 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - google-workspace: knowledge.workspace.google.com, cisecurity.org and both developers.google.com links from search results only. Only the SCuBA file was opened.
 - github: the CIS supply chain benchmark page and its five-section structure from a search summary.
 - aws: docs.aws.amazon.com, cisecurity.org and cyber.gov.au URLs from search results. Only the SRA README was opened.
+
+## Methodology merge and Advanced pages (2026-12-19)
+
+### method/start.md
+
+- The Red Canary 2026 report URL comes from search results only (redcanary.com is blocked).
+- The SpecterOps "Detection Spectrum" and "Detection in Depth" URLs come from search results only.
+- The Detection Engineering Weekly substack URL comes from search results only.
+- The claim that most intrusions start with a stolen session or phished login rests on memory.
+- The rule counts, tier numbers and retirement thresholds are my opinions.
+
+### method/index.md
+
+- Splunk's PEAK post suggests baselining groups of similar systems separately (splunk.com is blocked here).
+- The 35-day hunt window.
+- ES|QL wraps values in `to_lower`: the local backend is 2.2.1, the app pins 2.3.0.
+
+### method/scoring.md
+
+- SigmaHQ has a `rules-threat-hunting` folder (memory).
+- `asset_criticality` is an example lookup name, not a Splunk default.
+
+### advanced/esxi-ransomware.md
+
+- The cisa.gov and Broadcom KB pages were blocked. CISA's DragonForce claim and the Broadcom reference titles come from search results only.
+- The vCenter event message wording ("Service SSH started", "Ruleset sshServer enabled"). The page tells readers to check it.
+- shell.log and auth.log join on process ID (secondary source).
+- The exact title of the GTIG post.
+- Audit record exit status 126 (from a WebFetch summary).
+
+### advanced/sccm-abuse.md
+
+- Enhanced HTTP replaces the network access account.
+- The Run Scripts command line in the example event, and that it runs from `C:\Windows\CCM\ScriptStore\`.
+- Which process starts an attacker's UNC-path deployment (`CcmExec.exe` or `Ccm32BitLauncher.exe`).
+- The `addcomputer.py` syntax in the lab table.
+- That SCCMVNC's settings changes are visible as client remote control changes.
+- The real-world case (Mandiant UNC1549) covers SCCM remote control only. I found no intrusion report of theft of the network access account or relay of client push.
+
+### advanced/delegation-abuse.md
+
+- The 4769 field shapes for S4U2Self and S4U2Proxy: TargetUserName as the impersonated user, and the TransmittedServices format.
+- Unconstrained hosts caching TGTs.
+- 4738 or 4742 when msDS-AllowedToDelegateTo changes.
+- The flags for Impacket addcomputer.py, rbcd.py and getST.py.
+- The RBCD SDDL value format.
+- KrbRelayUp coming out in 2022 (search summary). Netwrix and GuidePoint references come from search results only.
+- learn.microsoft.com and shenaniganslabs.io are blocked.
+
+### advanced/volt-typhoon.md
+
+- That WMIC wrapped ntdsutil (lab step 5) rests on a search summary of the ACSC page.
+- That ntdsutil IFM writes ESENT 216/325/326/327 rests only on the SigmaHQ rule.
+- I never opened the CISA, ACSC and DOJ reference URLs.
+- The sms_client TriggerSchedule command line comes from memory.
+
+### advanced/midnight-blizzard.md
+
+- Detection date of 12 January 2024 and the late 2023 start (search summary only, msrc.microsoft.com was blocked)
+- Which app `ServicePrincipal.ObjectID`/`DisplayName` names in the app role event (the grantee is assumed), so the filter key rests on that
+- `MailboxOwnerUPN`, `ClientIPAddress` and `AppId`/`ClientAppId` in raw `MailItemsAccessed` (memory, plus Splunk's search)
+- Which audit operation `az ad app credential reset` writes
+- Error 50126 for the lab spray
+- What `ClientInfoString` value the lab's EWS client produces
+
+## Quality pass (2026-12-19)
+
+- method/start: that pySigma `custom_attributes` reach the Atomic runner in `tests/atomics.yml`; the 30-minute alert window is the writer's own figure.
+- method/index: CTID's claim that most benign LSASS access uses `0x1fffff`; the Elastic Platinum requirement for anomaly scoring.
+- late-events: the ES|QL query for documents missing `event.ingested` was never run.
+- packs/managing: the deprecation loop was tested on a mock repository only.
+- sources/aws: the organization trail `create-trail` and `start-logging` flags are from memory.
+- deeper/iam-persistence: credential report columns `access_key_1_active` and `access_key_2_active`, and the CLI returning `Content` base64-encoded.
+- deeper/asrep-roasting: which `ServiceName` a Rubeus `/nopreauth` event 4768 carries.
+- advanced/delegation-abuse: LDAPS channel binding stopping the relay. advanced/sccm-abuse: status message IDs 30152, 30226 and 40800.
+- why: the ES|QL counts 469, 700 and 891 were checked against backend 2.2.1, not 2.3.0. A recount of the correlation gave 433 against the page's 438.
+- References kinds (vendor docs, research, rule repositories) are guessed from the domain.
