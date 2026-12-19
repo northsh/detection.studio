@@ -22,6 +22,8 @@ ATT&CK revoked DLL Side-Loading (T1574.002) and folded it into [T1574.001](https
 
 The DFIR Report described the same pattern in a 2025 Bumblebee intrusion that ended in Akira ransomware. Search summaries of that report say the trojanized installer staged a copy of `consent.exe` beside a malicious `msimg32.dll`, so the real `msimg32.dll` in `System32` was skipped.
 
+<Screenshot src="/images/docs/dll-sideloading/planted-dll.png" alt="File Explorer showing consent.exe and msimg32.dll side by side in a Temp folder under AppData with the same modified time, above the Properties dialogs of both files" caption="A copy of consent.exe (1) sits in a Temp folder beside msimg32.dll (2), and both were written in the same minute. The program carries a valid Microsoft Windows signature, while the DLL has no Digital Signatures tab at all (3), which is the pairing the fixed rule below looks for." />
+
 ## Common rule failures
 
 Most sideloading rules start from a list of DLL names that attackers have abused, and alert when one loads from outside `System32`. The rule below follows that pattern with four well-known names.

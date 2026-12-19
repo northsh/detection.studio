@@ -15,6 +15,8 @@ attack: ["T1546.015"]
 
 Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so an attacker registers a DLL for a CLSID that `explorer.exe` or Office loads at every logon. Their code then runs inside a signed Microsoft process without administrator rights or a new autostart entry. The machine-wide key stays as it was, so a check of `HKLM` finds nothing wrong.
 
+<Screenshot src="/images/docs/com-hijacking/per-user-clsid.png" alt="Two Registry Editor windows on the same CLSID InprocServer32 key, the HKEY_CURRENT_USER copy pointing at msaa.dll in AppData Local Temp and the HKEY_LOCAL_MACHINE copy pointing at oleacc.dll in System32" caption="Both keys hold the same CLSID. Windows merges them into HKEY_CLASSES_ROOT and the per-user copy wins, so every process that creates this class loads msaa.dll from Temp (1) and skips oleacc.dll (2)." />
+
 You'll find this in real intrusions as well as red team kits. SigmaHQ's rule for hijacked system CLSIDs cites reports on Microsoft's Knotweed, RomCom's SnipBot and Kaspersky's ForumTroll, and ESET's write-up on RomCom's WinRAR zero-day (CVE-2025-8088) reports a shortcut that pointed a per-user `InprocServer32` key at a DLL called `msedge.dll` in `%TEMP%`.
 
 There are four values to watch, all under `CLSID\{GUID}` in the user's hive.

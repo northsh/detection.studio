@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="screen-width" content="860"><link rel="stylesheet" href="../base.css">
+<style>
+.browser { width: 804px; }
+.url { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.url .q { color: #80868b; }
+.url .q b { color: #b91c1c; font-weight: 500; }
+.viewport { background: #eef1f5 !important; padding: 26px 0 30px; display: flex; justify-content: center; position: relative; }
+.card { width: 420px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); padding: 26px 30px 22px; }
+.acct { font-size: 13px; color: #374151; margin-bottom: 10px; }
+.card h2 { font-size: 21px; font-weight: 600; margin: 0 0 14px; }
+.appr { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.appi { width: 40px; height: 40px; border-radius: 6px; background: #e0e7ff; display: grid; place-items: center; font-weight: 700; color: #3730a3; }
+.appr .name { font-weight: 600; font-size: 15px; }
+.appr .pub { display: inline-block; font-size: 12.5px; color: #b45309; padding: 0 4px; }
+.want { font-size: 13.5px; margin-bottom: 6px; color: #374151; }
+ul { margin: 0 0 14px; padding: 0 6px; list-style: none; font-size: 13.5px; }
+li { padding: 6px 0; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; gap: 10px; }
+li code { color: #6b7280; font-size: 11.5px; }
+.fine { font-size: 11.5px; color: #6b7280; margin-bottom: 16px; }
+.pin { position: absolute; }
+</style></head>
+<body><div id="screen" class="desktop">
+<div class="win browser">
+  <div class="tabs"><div class="tab">Sign in to your account</div></div>
+  <div class="bar"><span class="nav">&#8592; &#8594; &#8635;</span><div class="url"><span class="host">login.microsoftonline.com</span><span class="q">/common/oauth2/v2.0/authorize?scope=<b>Mail.Read+Files.ReadWrite.All+offline_access</b>+User.Read&amp;client_id=4f1c...&amp;redirect_uri=https://docs-viewer.example.com/auth</span></div></div>
+  <div class="viewport">
+    <div class="card">
+      <div class="acct">amira.haddad@contoso.com</div>
+      <h2>Permissions requested</h2>
+      <div class="appr"><div class="appi">DV</div><div><div class="name">Document Viewer</div><div class="pub mark">unverified</div></div></div>
+      <div class="want">This app would like to:</div>
+      <ul class="mark">
+        <li><span>Read your mail</span><code>Mail.Read</code></li>
+        <li><span>Have full access to all files you have access to</span><code>Files.ReadWrite.All</code></li>
+        <li><span>Maintain access to data you have given it access to</span><code>offline_access</code></li>
+        <li><span>Sign you in and read your profile</span><code>User.Read</code></li>
+      </ul>
+      <div class="fine">Accepting these permissions means that you allow this app to use your data as specified in their terms of service and privacy statement.</div>
+      <div class="buttons"><span class="btn">Cancel</span><span class="btn primary">Accept</span></div>
+    </div>
+    <span class="pin" style="left:178px; top:112px">1</span>
+    <span class="pin" style="left:178px; top:198px">2</span>
+  </div>
+</div>
+</div></body></html>

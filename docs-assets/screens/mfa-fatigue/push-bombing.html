@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="screen-width" content="740"><link rel="stylesheet" href="../base.css">
+<style>
+#screen { display: inline-flex; gap: 26px; align-items: center; }
+.phone .screen { padding-top: 40px; min-height: 0; }
+.notif { padding: 8px 12px; }
+.notif.top { padding: 10px 12px 0; }
+.ic { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #64748b; margin-right: 6px; vertical-align: -1px; }
+.det { color: #4b5563; font-size: 12px; }
+.notif.top .det { margin-top: 2px; }
+.acts { display: flex; border-top: 1px solid #d1d5db; margin: 10px -12px 0; }
+.acts span { flex: 1; text-align: center; padding: 8px 0; font-weight: 600; color: #374151; }
+.acts span + span { border-left: 1px solid #d1d5db; }
+.acts .ok { color: #1d4ed8; }
+.more { text-align: center; font-size: 12px; opacity: .75; margin-top: 4px; }
+.notes { width: 260px; font-size: 13px; color: #1f2328; }
+.notes div { display: flex; gap: 10px; margin-bottom: 18px; align-items: flex-start; }
+.notes .pin { flex: none; }
+.notes code { display: block; white-space: nowrap; font-size: 10.5px; margin-top: 2px; }
+</style></head>
+<body><div id="screen" class="desktop">
+<div class="phone"><div class="screen">
+<div class="clock">2:14</div><div class="date">Tuesday 9 December</div>
+<div class="notif top"><div class="app"><span><span class="ic"></span>OKTA VERIFY</span><span>now</span></div>
+<b>Did you just try to sign in?</b><div class="det">alice@example.com, contoso.okta.example.com<br>Near 203.0.113.45</div>
+<div class="acts"><span>Deny</span><span class="ok">Approve</span></div></div><div class="notif"><div class="app"><span><span class="ic"></span>OKTA VERIFY</span><span>1m ago</span></div><b>Did you just try to sign in?</b> <span class="det">Near 203.0.113.45</span></div><div class="notif"><div class="app"><span><span class="ic"></span>OKTA VERIFY</span><span>3m ago</span></div><b>Did you just try to sign in?</b> <span class="det">Near 203.0.113.45</span></div><div class="notif"><div class="app"><span><span class="ic"></span>OKTA VERIFY</span><span>7m ago</span></div><b>Did you just try to sign in?</b> <span class="det">Near 203.0.113.45</span></div>
+<div class="more">+ 11 more from Okta Verify</div>
+</div></div>
+<div class="notes">
+<div><span class="pin">1</span><span>Fifteen pushes since 02:07, one per attacker sign-in. Okta logs each as <code>system.push.send_factor_verify_push</code></span></div>
+<div><span class="pin">2</span><span>Every push names the same address, the attacker's, not one Alice uses.</span></div>
+<div><span class="pin">3</span><span>No number to match, so one sleepy tap on Approve finishes the attack.</span></div>
+</div>
+</div></body></html>

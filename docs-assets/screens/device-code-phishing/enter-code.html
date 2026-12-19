@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="screen-width" content="860"><link rel="stylesheet" href="../base.css">
+<style>
+.browser { width: 804px; }
+.viewport { background: #eef1f5 !important; padding: 30px 34px; display: flex; gap: 26px; justify-content: center; }
+.card { width: 340px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.12); padding: 30px 30px 26px; position: relative; }
+.card .logo { width: 22px; height: 22px; background: #d1d5db; border-radius: 3px; margin-bottom: 18px; }
+.card h2 { font-size: 19px; line-height: 1.35; font-weight: 600; margin: 0 0 10px; }
+.card p { font-size: 13.5px; margin: 0 0 16px; color: #374151; }
+.line { border-bottom: 1px solid #6b7280; padding: 6px 2px; font: 15px "DejaVu Sans Mono", monospace; letter-spacing: 2px; margin-bottom: 26px; }
+.user { font-size: 13px; color: #374151; margin-bottom: 12px; }
+.buttons { justify-content: flex-end; }
+.step { position: absolute; top: -11px; left: -11px; }
+.app { display: inline-block; margin-top: 4px; }
+</style></head>
+<body><div id="screen" class="desktop">
+<div class="win browser">
+  <div class="tabs"><div class="tab">Enter code</div></div>
+  <div class="bar"><span class="nav">&#8592; &#8594; &#8635;</span><div class="url"><span class="host">login.microsoftonline.com</span><span class="path">/common/oauth2/deviceauth</span></div></div>
+  <div class="viewport">
+    <div class="card">
+      <span class="pin step">1</span>
+      <div class="logo"></div>
+      <h2>Enter code</h2>
+      <p>Enter the code displayed on your app or device.</p>
+      <div class="line mark">KQ7R4XW2N</div>
+      <div class="buttons"><span class="btn primary">Next</span></div>
+    </div>
+    <div class="card">
+      <span class="pin step">2</span>
+      <div class="logo"></div>
+      <div class="user">amira.haddad@contoso.com</div>
+      <h2>Are you trying to sign in to <span class="app mark">Microsoft Authentication Broker?</span></h2>
+      <p>Only continue if you downloaded the app from a store or website that you trust.</p>
+      <div class="buttons"><span class="btn">Cancel</span><span class="btn primary">Continue</span></div>
+    </div>
+  </div>
+</div>
+</div></body></html>

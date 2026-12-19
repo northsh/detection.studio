@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="screen-width" content="660"><link rel="stylesheet" href="../base.css">
+<style>
+.win { width: 604px; }
+.chat { padding: 18px 20px 22px; background: #f9fafb; }
+.ext { font-size: 12px; color: #92400e; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 6px; padding: 6px 10px; margin-bottom: 14px; }
+.msg { display: flex; gap: 12px; }
+.av { width: 34px; height: 34px; border-radius: 50%; background: #cbd5e1; flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #334155; }
+.who { font-size: 12.5px; color: #4b5563; margin-bottom: 4px; }
+.who b { color: #111827; font-weight: 600; }
+.bubble { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; font-size: 13.5px; max-width: 470px; }
+.bubble p { margin: 0 0 8px; }
+.bubble p:last-child { margin: 0; }
+.code { font: 600 16px "DejaVu Sans Mono", monospace; letter-spacing: 2px; }
+a { color: #2563eb; }
+.pin { margin-left: 6px; vertical-align: middle; }
+</style></head>
+<body><div id="screen" class="desktop">
+<div class="win">
+  <div class="titlebar"><span class="app-icon"></span><span class="title">Chat: Dr. Elena Varga</span><span class="controls"><span>&#8212;</span><span>&#10005;</span></span></div>
+  <div class="chat">
+    <div class="ext">Elena Varga (external) is outside your organisation.</div>
+    <div class="msg">
+      <div class="av">EV</div>
+      <div>
+        <div class="who"><b>Dr. Elena Varga</b> &nbsp;08:52</div>
+        <div class="bubble">
+          <p>Hi Amira, thanks again for agreeing to join the panel. We start at 09:00.</p>
+          <p>To join the secure room, open <a>microsoft.com/devicelogin</a> and enter the meeting code:</p>
+          <p><span class="code mark">KQ7R4XW2N</span><span class="pin">1</span></p>
+          <p>The code is only valid for 15 minutes, so please join now.<span class="pin">2</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div></body></html>

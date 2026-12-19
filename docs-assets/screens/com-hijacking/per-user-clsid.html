@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="screen-width" content="1040">
+<link rel="stylesheet" href="../base.css">
+<style>
+.stack { display: grid; gap: 18px; width: 984px; }
+.regedit .panes { grid-template-columns: 350px 1fr; min-height: 0; }
+.regedit table { table-layout: fixed; } .regedit th:nth-child(1) { width: 140px; } .regedit th:nth-child(2) { width: 124px; }
+.regedit .tree { padding: 6px 0 8px; }
+.regedit td.data { font-family: "DejaVu Sans Mono", monospace; font-size: 11.5px; }
+.regedit .pin { margin-left: 8px; transform: scale(.9); vertical-align: middle; }
+.label { font-size: 12px; font-weight: 600; color: #334155; margin: 0 0 6px 4px; }
+.fold { display: inline-block; width: 13px; height: 10px; background: #e8b84a; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.ab { display: inline-block; font: 700 9px/12px sans-serif; color: #b91c1c; border: 1px solid #d1d5db; padding: 0 2px; margin-right: 6px; vertical-align: 1px; }
+</style>
+</head><body>
+<div id="screen" class="desktop"><div class="stack">
+  <div><div class="label">Per-user class, written by the attacker</div><div class="win regedit">
+    <div class="titlebar"><span class="app-icon"></span><span class="title">Registry Editor</span><span class="controls"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></span></div>
+    <div class="path">Computer\HKEY_CURRENT_USER\Software\Classes\CLSID\{B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}\InprocServer32</div>
+    <div class="panes"><div class="tree"><div><span class="fold"></span>Software</div><div>&nbsp;&nbsp;&nbsp;<span class="fold"></span>Classes</div><div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fold"></span>CLSID</div><div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fold"></span>{B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}</div><div class="sel">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fold"></span>InprocServer32</div></div><div><table><tr><th>Name</th><th>Type</th><th>Data</th></tr><tr class="hl"><td><span class="ab">ab</span>(Default)</td><td>REG_SZ</td><td class="data"><span class="mark">C:\Users\alice\AppData\Local\Temp\msaa.dll</span><span class="pin">1</span></td></tr><tr><td><span class="ab">ab</span>ThreadingModel</td><td>REG_SZ</td><td class="data">Both</td></tr></table></div></div>
+  </div></div>
+  <div><div class="label">Machine-wide class, unchanged</div><div class="win regedit">
+    <div class="titlebar"><span class="app-icon"></span><span class="title">Registry Editor</span><span class="controls"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></span></div>
+    <div class="path">Computer\HKEY_LOCAL_MACHINE\SOFTWARE\Classes\CLSID\{B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}\InprocServer32</div>
+    <div class="panes"><div class="tree"><div><span class="fold"></span>SOFTWARE</div><div>&nbsp;&nbsp;&nbsp;<span class="fold"></span>Classes</div><div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fold"></span>CLSID</div><div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fold"></span>{B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}</div><div class="sel">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="fold"></span>InprocServer32</div></div><div><table><tr><th>Name</th><th>Type</th><th>Data</th></tr><tr class="hl"><td><span class="ab">ab</span>(Default)</td><td>REG_EXPAND_SZ</td><td class="data"><span class="mark">%SystemRoot%\System32\oleacc.dll</span><span class="pin">2</span></td></tr><tr><td><span class="ab">ab</span>ThreadingModel</td><td>REG_SZ</td><td class="data">Both</td></tr></table></div></div>
+  </div></div>
+</div></div>
+</body></html>

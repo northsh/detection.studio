@@ -13,6 +13,9 @@ attack: ["T1621", "T1098.005"]
 
 Push bombing needs a valid password and patience. The attacker signs in as the victim over and over, each attempt sends an Okta Verify push to the victim's phone, and sooner or later someone taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used it against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
 
+<Screenshot src="/images/docs/mfa-fatigue/push-bombing.png" alt="A phone lock screen at 2:14 a.m. stacked with Okta Verify pushes asking Did you just try to sign in, each near 203.0.113.45, with Deny and Approve buttons and 11 more pushes collapsed below" caption="Each attacker sign-in puts one more push on Alice's lock screen, all from the same address. Without number matching, Approve asks nothing of her, so one tap at 2 a.m. hands over the session." />
+
+
 The Okta System Log records each step under its own `eventType`. The field names below are Okta's own, and the [SaaS hunting section](/docs/sources#hunting-in-saas-logs) shows how Splunk and Elastic rename them.
 
 | Event type | Meaning |

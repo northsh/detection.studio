@@ -1,0 +1,76 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="screen-width" content="1030">
+<link rel="stylesheet" href="../base.css">
+<style>
+.ex .addr { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid #e5e7eb; font-size: 12.5px; color: #374151; }
+.ex .addr .nav { color: #9ca3af; letter-spacing: 6px; }
+.ex .addr .crumbs { flex: 1; border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 10px; }
+.ex .addr .search { width: 150px; border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 10px; color: #9ca3af; }
+.ex .panes { display: grid; grid-template-columns: 170px 1fr; min-height: 190px; }
+.ex .side { border-right: 1px solid #e5e7eb; padding: 8px 0; font-size: 12.5px; color: #374151; }
+.ex .side div { padding: 3px 14px; white-space: nowrap; }
+.ex .side .sel { background: #dbeafe; }
+.ex table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.ex th { text-align: left; font-weight: 500; color: #6b7280; padding: 6px 10px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+.ex td { padding: 5px 10px; white-space: nowrap; vertical-align: middle; }
+.ex td.name { display: flex; align-items: center; gap: 8px; }
+.ex tr.hidden td { color: #9ca3af; }
+.ex tr.hl td { background: #fef3c7; }
+.ex .status { padding: 4px 12px; border-top: 1px solid #e5e7eb; font-size: 11.5px; color: #6b7280; }
+.ico { position: relative; display: inline-block; width: 16px; height: 18px; flex: none; }
+.ico.folder { height: 13px; width: 18px; background: #e8b84a; border-radius: 2px; }
+.ico.folder.dim { opacity: .45; }
+.ico.page { background: #fff; border: 1px solid #9ca3af; border-radius: 2px; }
+.ico.pdf::after { content: ""; position: absolute; left: 1px; right: 1px; bottom: 3px; height: 5px; background: #dc2626; }
+.ico.exe { background: #e5e7eb; border: 1px solid #6b7280; border-radius: 2px; height: 14px; width: 18px; }
+.ico.exe::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #3b82f6; }
+.ico.dll::after { content: ""; position: absolute; left: 3px; top: 4px; width: 8px; height: 8px; border: 2px solid #6b7280; border-radius: 50%; }
+.ico .arrow { position: absolute; left: -3px; bottom: -3px; width: 10px; height: 10px; background: #fff; border: 1px solid #6b7280; font: 700 8px/8px sans-serif; text-align: center; color: #2563eb; }
+.props { width: 400px; font-size: 12.5px; }
+.props .tabsrow { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid #d1d5db; }
+.props .tabsrow span { padding: 5px 10px; color: #4b5563; }
+.props .tabsrow .on { background: #fff; border: 1px solid #d1d5db; border-bottom-color: #fff; border-radius: 4px 4px 0 0; margin-bottom: -1px; color: #111827; }
+.props .body { padding: 14px 16px; }
+.props .row { display: grid; grid-template-columns: 100px 1fr; align-items: center; gap: 8px; margin-bottom: 9px; }
+.props .row .k { color: #374151; }
+.props .row .box { border: 1px solid #9ca3af; border-radius: 3px; padding: 4px 7px; background: #fff; white-space: nowrap; overflow: hidden; font-family: "DejaVu Sans Mono", monospace; font-size: 11.5px; }
+.props hr { border: 0; border-top: 1px solid #e5e7eb; margin: 10px 0; }
+.stage { position: relative; width: 974px; height: 540px; } .stage .ex { position: absolute; left: 0; top: 0; width: 600px; } .stage .props { position: absolute; right: 0; top: 200px; width: 520px; } .pin { margin-left: 8px; vertical-align: middle; transform: scale(.9); }
+</style>
+</head><body>
+<div id="screen" class="desktop"><div class="stage">
+  <div class="win ex">
+    <div class="titlebar"><span class="app-icon"></span><span class="title">DVD Drive (E:) INVOICE_0412</span><span class="controls"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></span></div>
+    <div class="addr"><span class="nav">&larr;&rarr;&uarr;</span><span class="crumbs">This PC &rsaquo; DVD Drive (E:) INVOICE_0412</span><span class="search">Search</span></div>
+    <div class="panes">
+      <div class="side">
+        <div>Quick access</div><div>Downloads</div><div>Documents</div><div>This PC</div><div>&nbsp;&nbsp;Local Disk (C:)</div><div class="sel">&nbsp;&nbsp;DVD Drive (E:)<span class="pin">1</span></div><div>Network</div>
+      </div>
+      <div>
+        <table>
+          <tr><th>Name</th><th>Date modified</th><th>Type</th><th>Size</th></tr>
+          <tr class="hidden"><td class="name"><span class="ico folder dim"></span>data<span class="pin">2</span></td><td>04/12 09:41</td><td>File folder</td><td></td></tr>
+          <tr class="hl"><td class="name"><span class="ico page pdf"><span class="arrow">&#8599;</span></span><span class="mark">invoice</span><span class="pin">3</span></td><td>04/12 09:41</td><td>Shortcut</td><td>2 KB</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="status">2 items &nbsp;&middot;&nbsp; Hidden items shown</div>
+  </div>
+  <div class="win props">
+    <div class="titlebar"><span class="title">invoice Properties</span><span class="controls"><span>&#10005;</span></span></div>
+    <div class="tabsrow"><span>General</span><span class="on">Shortcut</span><span>Security</span><span>Details</span></div>
+    <div class="body">
+      <div class="row"><span class="k">Target type:</span><span>Application</span></div>
+      <div class="row"><span class="k">Target location:</span><span>System32</span></div>
+      <div class="row"><span class="k">Target:<span class="pin">4</span></span><span class="box mark" style="font-size:11px">C:\Windows\System32\rundll32.exe data\x.dll,IternalJob</span></div>
+      <hr>
+      <div class="row"><span class="k">Start in:</span><span class="box">&nbsp;</span></div>
+      <div class="row"><span class="k">Run:</span><span class="box" style="font-family:inherit">Minimized</span></div>
+      <div class="row"><span class="k">Comment:</span><span class="box">&nbsp;</span></div>
+      <div class="buttons" style="margin-top:14px"><span class="btn">Change Icon...</span><span class="btn primary">OK</span><span class="btn">Cancel</span></div>
+    </div>
+  </div>
+</div></div>
+</body></html>

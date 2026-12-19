@@ -321,3 +321,68 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - Datalake: Security Lake 2.0 partitions time_dt/region/accountid and 1.0 eventDay YYYYMMDD, from search summary of AWS docs; AWS blog and ASD publication URLs from search results
 - SQLite: ->> operator version (3.38+) not stated, tested only on 3.53.1; SANS ISC and WithSecure card URLs from search results
 - Cloudflare: blog.cloudflare.com Log4j card URLs from search results (blog host blocked)
+
+## Source pages and illustrations (2026-12-19)
+
+### src/docs/pages/deeper/inbox-rules.md, src/docs/pages/deeper/log-tampering.md, src/docs/pages/deeper/edr-silencing.md
+
+- filters.xml element layout from netsh wfp show filters (displayData/name, flags numItems, layerKey FWPM_LAYER_ALE_AUTH_CONNECT_V4, conditionValue asString, FWP_ACTION_BLOCK) rests on memory
+- netsh output line 'Data collection successful; output = filters.xml' rests on memory
+- Event Viewer 1102 rendering (Source Eventlog, Task Category Log clear, User N/A) rests on memory
+
+### src/docs/pages/deeper/iso-lnk-delivery.md, src/docs/pages/deeper/dll-sideloading.md, src/docs/pages/deeper/com-hijacking.md, src/docs/pages/deeper/run-keys.md
+
+- com-hijacking image: the HKLM InprocServer32 of CLSID {B5F8350B-0548-48B1-A6EE-88BD00B4A5E7} shown as REG_EXPAND_SZ %SystemRoot%\System32\oleacc.dll with ThreadingModel Both (from memory)
+- iso-lnk-delivery image: the shortcut's Start in field is shown blank and Run as Minimized; the page does not state either
+- dll-sideloading image: file sizes, timestamps and the tab list of the DLL Properties dialog are illustrative
+
+### src/docs/pages/deeper/clickfix.md, src/docs/pages/deeper/device-code-phishing.md, src/docs/pages/deeper/mfa-fatigue.md, src/docs/pages/deeper/oauth-consent.md
+
+- Entra device code confirmation wording 'Are you trying to sign in to <app>? Only continue if you downloaded the app from a store or website that you trust.' is from memory
+- Consent prompt wording ('Permissions requested', 'This app would like to', scope descriptions such as 'Maintain access to data you have given it access to') is from memory
+- Okta Verify push text 'Did you just try to sign in?' and the location line are approximations from memory
+- Run dialog scrolling to the end of pasted text so only the lure comment shows is from memory
+
+### src/docs/pages/sources/github.md
+
+- The 'Common rule failures' broken rule is SigmaHQ github_push_protection_disabled.yml detection verbatim; the fix adds repository_secret_scanning_push_protection.disable and the two bypass_list.add actions (names from github/docs enterprise.json)
+- CIS: a GitHub benchmark exists under CIS Software Supply Chain Security (search summary says current version 1.2.0); the page claims only that it covers most listed controls, not checked against the PDF
+- tj-actions: NVD CVE text ('before 46 allows remote attackers to discover secrets by reading actions logs') seen in search results only; the March 2025 date and the 'moved tag' wording rest on SecurityWeek/SentinelOne summaries
+- Elastic field names github.hashed_token, github.programmatic_access_type, github.repo, github.visibility, github.previous_visibility are assumed to pass through unrenamed (only renames checked in the ingest pipeline)
+- Bot actors appear as 'name[bot]' in the actor field (from memory)
+- Splunk add-on sourcetype not named on the page on purpose (not verified)
+- The ACSC/ASD has no GitHub-specific guidance cited; the hardening table rests on GitHub docs
+
+### src/docs/pages/sources/entra-id.md
+
+- Microsoft docs list CA activities with capitals ('Update Conditional Access policy'). The page uses SigmaHQ's lowercase form, which matches without case on Splunk, ES|QL to_lower and Kusto in~. Not checked against a live tenant
+- SessionId staying the same across interactive and non-interactive sign-ins in one session (from memory)
+- Splunk Microsoft Cloud Services add-on reading Entra logs from Event Hubs. Only the sourcetype azure:monitor:aad was confirmed, in splunk/security_content
+- Elastic data stream names logs-azure.auditlogs-* and logs-azure.signinlogs-* follow the naming convention. Field names were checked in fields.yml
+- 'Update authorization policy' covering consent, app registration and guest settings, and the PermissionGrantPolicyIdsAssignedToDefaultUserRole property name (from memory)
+- Conditional Access report-only state value enabledForReportingButNotEnforced appearing in modifiedProperties (from memory)
+- ASD Blueprint Conditional Access design page: seen only in search results (blueprint.asd.gov.au is blocked). Cited but not quoted
+- ResultType 50126 as the invalid-password error (from memory)
+- Defender XDR advanced hunting retention and table details were not fetched (defender-docs raw paths 404). The page links to /docs/sentinel instead
+
+### src/docs/pages/sources/aws.md
+
+- CloudTrail prices ($2.00 per 100,000 extra management event copies, $0.10 per 100,000 data events) came only from search summaries, so the page doesn't quote the figures. The pricing link in the references wasn't opened (aws.amazon.com is blocked).
+- The event names PutAccountPublicAccessBlock and DeleteAccountPublicAccessBlock come from search summaries of the AWS S3 docs and Datadog. DeleteBucketPublicAccessBlock is inferred from SigmaHQ's PutBucketPublicAccessBlock naming. The requestParameters shape for the account-level put is assumed to match the bucket-level one.
+- Security Hub FSBP control mappings other than EC2.8 (CloudTrail, GuardDuty, root, S3 Block Public Access, Config) and the CIS mappings (90-day key rotation, flow logs) are from memory. The page names the standards but no control numbers, apart from EC2.8.
+- ModifyInstanceMetadataOptions with HttpTokens set to optional: the API semantics are from search summaries. The exact CloudTrail field path was not seen.
+- These CloudTrail event names are from memory: DisassociateFromAdministratorAccount, DeleteResolverQueryLogConfig, DisassociateResolverQueryLogConfig, ModifyInstanceMetadataDefaults, DeactivateMFADevice, and Organizations DetachPolicy/UpdatePolicy/DeletePolicy/LeaveOrganization.
+- Collectors per SIEM (Splunk Add-on for AWS SQS-based S3 input, the Sentinel 'Amazon Web Services S3' connector name), GuardDuty billing by log volume, Config billing per configuration item, CloudTrail Lake billing, and the AKIA/ASIA key prefixes are from memory.
+- The ASD event logging recommendation (log control plane operations, including reads, writes, admin changes and sign-ins) comes from a search summary. cyber.gov.au is blocked.
+- Live blocks have not been run in the rsigma evaluator. The events use JSON booleans against YAML `false` values, and errorCode|exists. Check them with docs-check.cjs.
+
+### src/docs/pages/sources/google-workspace.md
+
+- Retention of about six months for most audit events, and Admin near real time with OAuth up to a few hours: seen only in search summaries of knowledge.workspace.google.com/admin/reports/data-retention-and-lag-times (the host is blocked here)
+- Which logs reach Cloud Logging when you share data with Google Cloud (Admin, Enterprise Groups, Login, OAuth Token and SAML), and how long they are kept: from search summaries only. The same list appears in the CISA SCuBA 14.1 text
+- BigQuery export available only on some Workspace editions: from memory, and stated vaguely on the page
+- _SEED_ADMIN_ROLE as the super admin role name: from search summaries of Google's Directory API manage-roles guide and of Datadog's rule. The Datadog link cited is the /ja/ URL seen in search
+- The claim that role assignment in the Admin console writes ASSIGN_ROLE: inferred from Elastic's and Datadog's rules, not from Google's docs
+- The protoPayload.metadata.event.eventName shape for Cloud Logging copies of Workspace logs: taken from SigmaHQ's rule text only
+- Splunk add-on sourcetypes beyond gws:reports:login
+- No ASD/ACSC or CIS guidance specific to Google Workspace was opened, so the hardening table cites CISA SCuBA (ScubaGoggles baselines, verified) only

@@ -21,6 +21,8 @@ Windows Run keys are the oldest persistence trick on the platform and still one 
 | `Details` | `C:\Users\alice\AppData\Roaming\odsync\odsync.exe` |
 | `Image` | `C:\Users\alice\Downloads\invoice.exe` |
 
+<Screenshot src="/images/docs/run-keys/hkcu-run.png" alt="Registry Editor on HKEY_CURRENT_USER Software Microsoft Windows CurrentVersion Run with OneDrive, OneDriveSync and Spotify values, all pointing into AppData" caption="All three values point into AppData, as OneDrive and Spotify install per user. The OneDriveSync value (1) borrows a familiar name and starts odsync.exe from its own folder under Roaming (2), so you need the writing process to tell it apart, which the filter further down does." />
+
 So many desktop apps register a Run value that matching the key alone is useless, so the rule has to look at where the value points. Properly installed software goes in `C:\Program Files`, which needs administrator rights to write. A Run value that starts something from `AppData`, `Temp`, `C:\Users\Public` or `ProgramData`, or that hands a script to `powershell`, `mshta`, `wscript` or `rundll32`, is what SigmaHQ's [Run key image folder rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_susp_run_key_img_folder.yml) and [PowerShell in Run keys rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_powershell_in_run_keys.yml) look for.
 
 ## Common rule failures

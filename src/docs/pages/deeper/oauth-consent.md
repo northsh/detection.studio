@@ -13,6 +13,9 @@ attack: ["T1528", "T1566.002"]
 
 Consent phishing skips the password. The attacker registers a multi-tenant app called something like "Document Viewer", sends a link to Microsoft's real sign-in page, and asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. The victim signs in with their own MFA and clicks Accept, and the app now holds a refresh token that keeps reading their mailbox after a password reset. Microsoft and Proofpoint have both documented campaigns that work this way, and ATT&CK files the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
+<Screenshot src="/images/docs/oauth-consent/consent-prompt.png" alt="A consent prompt on login.microsoftonline.com for an unverified app called Document Viewer, asking amira.haddad@contoso.com to grant Mail.Read, Files.ReadWrite.All, offline_access and User.Read" caption="The unverified label at pin 1 is what the verified publishers consent setting checks. The scopes at pin 2 match the scope parameter in the URL, and Entra ID writes them to ConsentAction.Permissions when your user clicks Accept." />
+
+
 Entra ID writes one audit event per grant, with `OperationName` set to `Consent to application`. The interesting details sit inside `TargetResources[0].modifiedProperties`, as name and value pairs.
 
 | `modifiedProperties` name | Example value |

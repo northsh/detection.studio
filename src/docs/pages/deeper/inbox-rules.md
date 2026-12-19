@@ -32,6 +32,8 @@ Exchange Online writes rule changes made in Outlook on the web or with the Excha
 
 `ClientIP` carries the source address with a port, and `AppPoolName` tells you which front end took the request (`MSExchangeOWAAppPool` for Outlook on the web).
 
+<Screenshot src="/images/docs/inbox-rules/rule-editor.png" alt="A web mail rule editor showing a rule named with a single dot that moves mail containing invoice or payment to RSS Feeds, marks it as read and stops processing more rules" caption="This is the first attacker event in the test data below, as the mailbox owner would see it. The dot name (1) reads as blank in the rules list, and RSS Feeds (2) with Mark as read (3) keep the mail out of the inbox and off the unread count. Each setting becomes one Parameters pair in the audit record." />
+
 ## Common rule failures
 
 The rule below copies the idea behind many shared detections. It looks for new rules that mention finance words, which reads well and fits the business email compromise (BEC) story. The live block runs it against six events shaped like real audit records.

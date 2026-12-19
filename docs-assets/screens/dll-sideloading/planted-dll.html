@@ -1,0 +1,89 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="screen-width" content="980">
+<link rel="stylesheet" href="../base.css">
+<style>
+.ex .addr { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid #e5e7eb; font-size: 12.5px; color: #374151; }
+.ex .addr .nav { color: #9ca3af; letter-spacing: 6px; }
+.ex .addr .crumbs { flex: 1; border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 10px; }
+.ex .addr .search { width: 150px; border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 10px; color: #9ca3af; }
+.ex .panes { display: grid; grid-template-columns: 170px 1fr; min-height: 190px; }
+.ex .side { border-right: 1px solid #e5e7eb; padding: 8px 0; font-size: 12.5px; color: #374151; }
+.ex .side div { padding: 3px 14px; white-space: nowrap; }
+.ex .side .sel { background: #dbeafe; }
+.ex table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.ex th { text-align: left; font-weight: 500; color: #6b7280; padding: 6px 10px; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+.ex td { padding: 5px 10px; white-space: nowrap; vertical-align: middle; }
+.ex td.name { display: flex; align-items: center; gap: 8px; }
+.ex tr.hidden td { color: #9ca3af; }
+.ex tr.hl td { background: #fef3c7; }
+.ex .status { padding: 4px 12px; border-top: 1px solid #e5e7eb; font-size: 11.5px; color: #6b7280; }
+.ico { position: relative; display: inline-block; width: 16px; height: 18px; flex: none; }
+.ico.folder { height: 13px; width: 18px; background: #e8b84a; border-radius: 2px; }
+.ico.folder.dim { opacity: .45; }
+.ico.page { background: #fff; border: 1px solid #9ca3af; border-radius: 2px; }
+.ico.pdf::after { content: ""; position: absolute; left: 1px; right: 1px; bottom: 3px; height: 5px; background: #dc2626; }
+.ico.exe { background: #e5e7eb; border: 1px solid #6b7280; border-radius: 2px; height: 14px; width: 18px; }
+.ico.exe::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #3b82f6; }
+.ico.dll::after { content: ""; position: absolute; left: 3px; top: 4px; width: 8px; height: 8px; border: 2px solid #6b7280; border-radius: 50%; }
+.ico .arrow { position: absolute; left: -3px; bottom: -3px; width: 10px; height: 10px; background: #fff; border: 1px solid #6b7280; font: 700 8px/8px sans-serif; text-align: center; color: #2563eb; }
+.props { width: 400px; font-size: 12.5px; }
+.props .tabsrow { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid #d1d5db; }
+.props .tabsrow span { padding: 5px 10px; color: #4b5563; }
+.props .tabsrow .on { background: #fff; border: 1px solid #d1d5db; border-bottom-color: #fff; border-radius: 4px 4px 0 0; margin-bottom: -1px; color: #111827; }
+.props .body { padding: 14px 16px; }
+.props .row { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; margin-bottom: 9px; }
+.props .row .k { color: #374151; }
+.props .row .box { border: 1px solid #9ca3af; border-radius: 3px; padding: 4px 7px; background: #fff; white-space: nowrap; overflow: hidden; font-family: "DejaVu Sans Mono", monospace; font-size: 11.5px; }
+.props hr { border: 0; border-top: 1px solid #e5e7eb; margin: 10px 0; }
+.stack { display: grid; gap: 18px; width: 924px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.pair .props { width: auto; }
+.ex .panes { min-height: 0; }
+.ex .pin, .props .pin { margin-left: 8px; transform: scale(.9); vertical-align: middle; }
+.sigs { border: 1px solid #d1d5db; border-radius: 3px; }
+.sigs table { border-collapse: collapse; width: 100%; font-size: 12px; }
+.sigs th { text-align: left; font-weight: 500; color: #6b7280; padding: 4px 8px; border-bottom: 1px solid #e5e7eb; }
+.sigs td { padding: 4px 8px; }
+.sigs tr.hl td { background: #dbeafe; }
+.muted { color: #6b7280; }
+.tabsrow .pin { align-self: center; margin-left: 6px; }
+</style>
+</head><body>
+<div id="screen" class="desktop"><div class="stack">
+  <div class="win ex">
+    <div class="titlebar"><span class="app-icon"></span><span class="title">opm</span><span class="controls"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></span></div>
+    <div class="addr"><span class="nav">&larr;&rarr;&uarr;</span><span class="crumbs">Local Disk (C:) &rsaquo; Users &rsaquo; jdoe &rsaquo; AppData &rsaquo; Local &rsaquo; Temp &rsaquo; opm</span><span class="search">Search opm</span></div>
+    <div class="panes">
+      <div class="side"><div>Quick access</div><div>Downloads</div><div>This PC</div><div>&nbsp;&nbsp;Local Disk (C:)</div><div>Network</div></div>
+      <div>
+        <table>
+          <tr><th>Name</th><th>Date modified</th><th>Type</th><th>Size</th></tr>
+          <tr><td class="name"><span class="ico exe"></span>consent.exe<span class="pin">1</span></td><td>11/03 10:14</td><td>Application</td><td>186 KB</td></tr>
+          <tr class="hl"><td class="name"><span class="ico page dll"></span><span class="mark">msimg32.dll</span><span class="pin">2</span></td><td>11/03 10:14</td><td>Application extension</td><td>412 KB</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="status">2 items</div>
+  </div>
+  <div class="pair">
+    <div class="win props">
+      <div class="titlebar"><span class="title">consent.exe Properties</span><span class="controls"><span>&#10005;</span></span></div>
+      <div class="tabsrow"><span>General</span><span>Compatibility</span><span class="on">Digital Signatures</span><span>Details</span></div>
+      <div class="body">
+        <div style="margin-bottom:6px">Signature list</div>
+        <div class="sigs"><table><tr><th>Name of signer</th><th>Digest</th></tr><tr class="hl"><td>Microsoft Windows</td><td>sha256</td></tr></table></div>
+      </div>
+    </div>
+    <div class="win props">
+      <div class="titlebar"><span class="title">msimg32.dll Properties</span><span class="controls"><span>&#10005;</span></span></div>
+      <div class="tabsrow"><span class="on">General</span><span>Security</span><span>Details</span><span>Previous Versions</span><b class="pin">3</b></div>
+      <div class="body">
+        <div class="row"><span class="k">Type of file:</span><span>Application extension (.dll)</span></div>
+        <div class="row"><span class="k">Location:</span><span class="muted">C:\Users\jdoe\AppData\Local\Temp\opm</span></div>
+      </div>
+    </div>
+  </div>
+</div></div>
+</body></html>

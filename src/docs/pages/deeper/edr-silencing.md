@@ -17,6 +17,10 @@ Killing an EDR agent is loud, as tamper protection blocks the obvious attempts a
 
 The tool's source fixes most of what you'll see in the logs. Every filter is called `Custom Outbound Filter` and goes on the ALE Connect v4 and v6 layers with the maximum weight. It carries the `FWPM_FILTER_FLAG_PERSISTENT` flag, so it survives a reboot, and belongs to a provider named `Microsoft Corporation` with the description `Microsoft Windows WFP Built-in custom provider.`
 
+You can see the same filter on a live host with `netsh wfp show filters`, which writes every filter to `filters.xml`.
+
+<Screenshot src="/images/docs/edr-silencing/wfp-filters.png" alt="A PowerShell terminal running netsh wfp show filters, then an excerpt of filters.xml showing a persistent block filter named Custom Outbound Filter on the ALE connect v4 layer with an application ID condition on msmpeng.exe" caption="The stock name (1), the persistent flag (2), the application ID condition on the sensor's path (3) and the block action (4) are the values event 5447 reports as FilterName, the ALE Connect v4 layer, the d78e1e87 condition GUID and %%16389." />
+
 Trend Micro reported in October 2024 that its telemetry showed threat actors trying to fold EDRSilencer into their intrusions, and that adding missing agent binaries to the list made the tested EDR stop sending logs.
 
 | Evidence | Where | Audit setting |

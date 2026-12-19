@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="screen-width" content="820"><link rel="stylesheet" href="../base.css">
+<style>
+.browser { width: 764px; }
+.viewport { height: 350px; position: relative; background: #f3f4f6 !important; }
+.blur { position: absolute; inset: 0; padding: 30px 40px; color: #9ca3af; filter: blur(2px); }
+.blur .h { height: 22px; width: 60%; background: #d1d5db; border-radius: 4px; margin-bottom: 18px; }
+.blur .l { height: 10px; background: #e5e7eb; border-radius: 3px; margin-bottom: 10px; }
+.box { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); width: 440px; background: #fff; border: 1px solid #d1d5db; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+.box .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #e5e7eb; }
+.box .top .chk { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.box .top .box2 { width: 24px; height: 24px; border: 2px solid #16a34a; border-radius: 4px; display: grid; place-items: center; color: #16a34a; font-weight: 700; }
+.badge { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #93c5fd; }
+.steps { padding: 14px 20px 18px; }
+.steps h3 { margin: 0 0 10px; font-size: 15px; }
+.steps ol { margin: 0; padding-left: 20px; font-size: 14px; }
+.steps li { margin: 7px 0; }
+kbd { font: 600 12px "DejaVu Sans Mono", monospace; border: 1px solid #9ca3af; border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; background: #f9fafb; }
+.verify { margin-top: 14px; text-align: right; }
+.pin { position: absolute; }
+.copied { font-size: 12px; color: #6b7280; padding: 0 20px 14px; }
+</style></head>
+<body><div id="screen" class="desktop">
+<div class="win browser">
+  <div class="tabs"><div class="tab">Just a moment...</div></div>
+  <div class="bar"><span class="nav">&#8592; &#8594; &#8635;</span><div class="url"><span class="host">stream-movies.example.com</span><span class="path">/watch/verify</span></div></div>
+  <div class="viewport">
+    <div class="blur"><div class="h"></div><div class="l"></div><div class="l" style="width:85%"></div><div class="l" style="width:70%"></div><div class="l"></div><div class="l" style="width:55%"></div></div>
+    <div class="box">
+      <div class="top"><div class="chk"><span class="box2">&#10003;</span> I'm not a robot</div><div class="badge"></div></div>
+      <div class="steps">
+        <h3>Verification steps</h3>
+        <ol>
+          <li>Press <kbd>Win</kbd> + <kbd>R</kbd></li>
+          <li>Press <kbd>Ctrl</kbd> + <kbd>V</kbd></li>
+          <li>Press <kbd>Enter</kbd></li>
+        </ol>
+        <div class="verify"><span class="btn primary">Verify</span></div>
+      </div>
+      <div class="copied">Verification code copied to clipboard</div>
+    </div>
+    <span class="pin" style="left:152px; top:180px">1</span>
+    <span class="pin" style="left:152px; top:280px">2</span>
+  </div>
+</div>
+</div></body></html>

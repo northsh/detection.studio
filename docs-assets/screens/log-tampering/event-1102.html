@@ -1,0 +1,68 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="screen-width" content="860">
+<link rel="stylesheet" href="../base.css">
+<style>
+.win { width: 800px; }
+.menu { padding: 4px 12px; font-size: 12.5px; color: #374151; border-bottom: 1px solid #e5e7eb; }
+.panes { display: grid; grid-template-columns: 210px 1fr; }
+.tree { border-right: 1px solid #e5e7eb; padding: 8px 0; font-size: 12.5px; color: #374151; }
+.tree div { padding: 2px 12px; white-space: nowrap; }
+.tree .i1 { padding-left: 26px; } .tree .i2 { padding-left: 40px; }
+.tree .sel { background: #dbeafe; }
+.hdr { padding: 6px 12px; font-size: 12.5px; background: #fafafa; border-bottom: 1px solid #e5e7eb; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th { text-align: left; font-weight: 500; color: #6b7280; padding: 5px 10px; border-bottom: 1px solid #e5e7eb; }
+td { padding: 4px 10px; white-space: nowrap; }
+tr.hl td { background: #fef3c7; }
+.detail { border-top: 1px solid #e5e7eb; padding: 10px 14px 14px; font-size: 12.5px; }
+.detail .tab { display: inline-block; padding: 3px 10px; border: 1px solid #d1d5db; border-bottom: none; border-radius: 4px 4px 0 0; background: #fff; margin-right: 4px; }
+.detail .tab.off { background: #f3f4f6; color: #6b7280; }
+.msg { border: 1px solid #d1d5db; padding: 10px 12px; line-height: 1.6; }
+.subj { display: grid; grid-template-columns: 120px auto; gap: 0 10px; margin: 2px 0 0 22px; align-items: center; }
+.meta { display: grid; grid-template-columns: 110px 1fr 110px 1fr; gap: 3px 10px; margin-top: 10px; }
+.meta span:nth-child(odd) { color: #6b7280; }
+.empty td { color: #9ca3af; font-style: italic; }
+</style></head><body>
+<div id="screen" class="desktop">
+ <div class="win">
+  <div class="titlebar"><span class="app-icon"></span><span class="title">Event Viewer</span><span class="controls"><span>–</span><span>□</span><span>✕</span></span></div>
+  <div class="menu">File&nbsp;&nbsp;&nbsp;Action&nbsp;&nbsp;&nbsp;View&nbsp;&nbsp;&nbsp;Help</div>
+  <div class="panes">
+   <div class="tree">
+    <div>Event Viewer (Local)</div>
+    <div class="i1">Custom Views</div>
+    <div class="i1">Windows Logs</div>
+    <div class="i2">Application</div>
+    <div class="i2 sel">Security</div>
+    <div class="i2">Setup</div>
+    <div class="i2">System</div>
+    <div class="i2">Forwarded Events</div>
+    <div class="i1">Applications and Services</div>
+   </div>
+   <div>
+    <div class="hdr"><b>Security</b>&nbsp;&nbsp;Number of events: 1 <span class="pin" style="margin-left:6px">1</span></div>
+    <table>
+     <tr><th>Keywords</th><th>Date and Time</th><th>Source</th><th>Event ID</th><th>Task Category</th></tr>
+     <tr class="hl"><td>Audit Success</td><td>19/12/2026 02:14:07</td><td>Eventlog</td><td>1102</td><td>Log clear</td></tr>
+    </table>
+    <div class="detail">
+     <div><span class="tab">General</span><span class="tab off">Details</span></div>
+     <div class="msg">The audit log was cleared.<br>Subject:
+      <div class="subj">
+       <span>Security ID:</span><span><span class="mark">CONTOSO\adm_jdoe</span> &nbsp;<span class="pin">2</span></span>
+       <span>Account Name:</span><span>adm_jdoe</span>
+       <span>Domain Name:</span><span>CONTOSO</span>
+       <span>Logon ID:</span><span>0x5A3F21</span>
+      </div></div>
+     <div class="meta">
+      <span>Log Name:</span><span>Security</span><span>Logged:</span><span>19/12/2026 02:14:07</span>
+      <span>Source:</span><span>Eventlog</span><span>Task Category:</span><span>Log clear</span>
+      <span>Event ID:</span><span>1102</span><span>Keywords:</span><span>Audit Success</span>
+      <span>Computer:</span><span>ws01.contoso.com</span><span>User:</span><span>N/A</span>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</div>
+</body></html>

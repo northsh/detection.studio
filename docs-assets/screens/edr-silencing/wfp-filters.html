@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="screen-width" content="860">
+<link rel="stylesheet" href="../base.css">
+<style>
+.terminal { width: 800px; position: relative; }
+.terminal .p { color: #93c5fd; }
+.terminal .tag { color: #94a3b8; }
+.terminal .pin { position: absolute; right: 18px; }
+</style></head><body>
+<div id="screen" class="desktop dark">
+<div class="terminal"><span class="p">PS C:\Users\adm_jdoe&gt;</span> netsh wfp show filters
+Data collection successful; output = filters.xml
+<span class="p">PS C:\Users\adm_jdoe&gt;</span> Get-Content .\filters.xml
+<span class="dim">&lt;!-- the &lt;item&gt; whose condition names msmpeng.exe, trimmed --&gt;</span>
+<span class="tag">&lt;displayData&gt;</span>
+  <span class="tag">&lt;name&gt;</span><span class="hit">Custom Outbound Filter</span><span class="tag">&lt;/name&gt;</span>                           <span class="pin" style="margin-top:-2px">1</span>
+<span class="tag">&lt;/displayData&gt;</span>
+<span class="tag">&lt;flags numItems="1"&gt;&lt;item&gt;</span><span class="hit">FWPM_FILTER_FLAG_PERSISTENT</span><span class="tag">&lt;/item&gt;&lt;/flags&gt;</span>     <span class="pin" style="margin-top:-2px">2</span>
+<span class="tag">&lt;providerKey&gt;</span>{a4b43ab7-75d5-4d88-a62c-8b5d2677c73d}<span class="tag">&lt;/providerKey&gt;</span>
+<span class="tag">&lt;layerKey&gt;</span><span class="hit">FWPM_LAYER_ALE_AUTH_CONNECT_V4</span><span class="tag">&lt;/layerKey&gt;</span>
+<span class="tag">&lt;weight&gt;&lt;type&gt;</span>FWP_UINT64<span class="tag">&lt;/type&gt;&lt;uint64&gt;</span>18446744073709551615<span class="tag">&lt;/uint64&gt;&lt;/weight&gt;</span>
+<span class="tag">&lt;filterCondition&gt;&lt;item&gt;</span>
+  <span class="tag">&lt;fieldKey&gt;</span><span class="hit">FWPM_CONDITION_ALE_APP_ID</span><span class="tag">&lt;/fieldKey&gt;</span>                         <span class="pin" style="margin-top:-2px">3</span>
+  <span class="tag">&lt;matchType&gt;</span>FWP_MATCH_EQUAL<span class="tag">&lt;/matchType&gt;</span>
+  <span class="tag">&lt;conditionValue&gt;...&lt;asString&gt;</span><span class="hit">\device\harddiskvolume3\programdata\microsoft\windows</span>
+    <span class="hit">defender\platform\4.18.26040.7-0\msmpeng.exe</span><span class="tag">&lt;/asString&gt;...</span>
+<span class="tag">&lt;/item&gt;&lt;/filterCondition&gt;</span>
+<span class="tag">&lt;action&gt;&lt;type&gt;</span><span class="hit">FWP_ACTION_BLOCK</span><span class="tag">&lt;/type&gt;&lt;/action&gt;</span>                          <span class="pin" style="margin-top:-2px">4</span>
+<span class="tag">&lt;filterId&gt;</span>305460<span class="tag">&lt;/filterId&gt;</span></div>
+</div>
+</body></html>

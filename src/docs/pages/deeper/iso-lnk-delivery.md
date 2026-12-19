@@ -25,6 +25,8 @@ The chain on the endpoint looks the same whatever the loader:
 
 The last row is where the alert belongs. The operator does not know which drive letter the image will get, so the shortcut usually calls its payload with a relative path and relies on Windows starting it in the image's root, which puts the mounted drive in `CurrentDirectory`.
 
+<Screenshot src="/images/docs/iso-lnk-delivery/mounted-image.png" alt="File Explorer showing an image mounted as DVD Drive E with a hidden data folder and a shortcut named invoice with a PDF icon, next to the shortcut's Properties dialog whose target runs rundll32.exe on x.dll in the data folder" caption="The image mounts as drive E (1) with the payload in a hidden data folder (2). Explorer hides the .lnk extension, so the shortcut (3) reads as a PDF invoice, and its target (4) runs rundll32.exe on the DLL by a relative path." />
+
 ## Common rule failures
 
 This version assumes images mount at `D:` or `E:`, which is true on most desktops in a lab.

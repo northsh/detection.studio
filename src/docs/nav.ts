@@ -46,7 +46,7 @@ export const NAV: NavGroup[] = [
     title: "Log sources and hardening",
     icon: "shield",
     accent: "#0d9488",
-    pages: ["sources/okta"],
+    pages: ["sources/okta", "sources/entra-id", "sources/google-workspace", "sources/github", "sources/aws"],
   },
   {
     title: "Methodology",

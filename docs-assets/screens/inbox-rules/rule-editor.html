@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="screen-width" content="860">
+<link rel="stylesheet" href="../base.css">
+<style>
+.browser { width: 800px; }
+.app { display: grid; grid-template-columns: 250px 1fr; min-height: 430px; }
+.side { background: #f8fafc; border-right: 1px solid #e5e7eb; padding: 16px 0; }
+.side h3 { margin: 0 16px 10px; font-size: 13px; font-weight: 600; color: #374151; }
+.rule { display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 13px; color: #374151; }
+.rule .tog { width: 28px; height: 16px; border-radius: 8px; background: #2563eb; position: relative; flex: none; }
+.rule .tog::after { content: ""; position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.rule.sel { background: #e0e7ff; }
+.rule .nm { font-family: "DejaVu Sans Mono", monospace; }
+.main { padding: 18px 22px; }
+.main h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
+.lbl { font-size: 12px; color: #6b7280; margin: 12px 0 4px; }
+.box { border: 1px solid #d1d5db; border-radius: 5px; padding: 7px 10px; font-size: 13px; background: #fff; display: flex; gap: 8px; align-items: center; }
+.box .k { color: #6b7280; min-width: 170px; }
+.row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.row .box { flex: 1; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 12px; }
+.chk .b { width: 16px; height: 16px; border-radius: 3px; background: #2563eb; color: #fff; font-size: 11px; display: grid; place-items: center; }
+.foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.pin { position: relative; top: 0; flex: none; }
+</style></head><body>
+<div id="screen" class="desktop">
+ <div class="win browser">
+  <div class="tabs"><div class="tab">Settings · Mail · Rules</div></div>
+  <div class="bar"><span class="nav">‹ › ⟳</span><div class="url"><span class="host">mail.example.com</span><span class="path">/settings/mail/rules</span></div></div>
+  <div class="viewport app">
+   <div class="side">
+    <h3>Inbox rules</h3>
+    <div class="rule"><span class="tog"></span><span>Newsletters</span></div>
+    <div class="rule sel"><span class="tog"></span><span class="nm mark">.</span><span class="pin">1</span></div>
+    <div class="rule"><span class="tog"></span><span class="nm">..</span></div>
+   </div>
+   <div class="main">
+    <h2>Edit rule</h2>
+    <div class="lbl">Name</div>
+    <div class="box"><span class="mono">.</span></div>
+    <div class="lbl">Add a condition</div>
+    <div class="row"><div class="box"><span class="k">Subject or body includes</span><span>invoice; payment</span></div></div>
+    <div class="lbl">Add an action</div>
+    <div class="row"><div class="box mark"><span class="k">Move to</span><span>RSS Feeds</span></div><span class="pin">2</span></div>
+    <div class="row"><div class="box mark"><span class="k">Mark as read</span><span></span></div><span class="pin">3</span></div>
+    <div class="chk"><span class="b">✓</span>Stop processing more rules</div>
+    <div class="foot"><span class="btn">Discard</span><span class="btn primary">Save</span></div>
+   </div>
+  </div>
+ </div>
+</div>
+</body></html>

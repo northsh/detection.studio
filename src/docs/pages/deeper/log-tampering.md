@@ -23,6 +23,8 @@ Attackers clear logs late in an intrusion, when they have what they came for and
 
 You can count on Windows to record its own clearing. Wiping the Security log writes event 1102 into the fresh, empty Security log, and wiping any other log writes event 104 into the System log, with the cleared log's name in `Channel`. Both come from the `Microsoft-Windows-Eventlog` provider, and SigmaHQ covers them in [Security Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_audit_log_cleared.yml) and [Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml) rules.
 
+<Screenshot src="/images/docs/log-tampering/event-1102.png" alt="Event Viewer showing a Security log with one event, 1102 The audit log was cleared, with the subject account CONTOSO\adm_jdoe on ws01.contoso.com" caption="After a clear, the Security log holds one event, the 1102 (1), and its Subject names the account that ran the clear (2). Event Viewer shows the source as Eventlog, while the XML and your SIEM carry Microsoft-Windows-Eventlog in Provider_Name." />
+
 ## The cleared-log events
 
 You should deploy these two rules first. They don't depend on a command line, so they also catch an attacker who calls the clearing API from their own binary, which a process rule cannot see.

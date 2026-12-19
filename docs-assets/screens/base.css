@@ -1,0 +1,76 @@
+/*
+ * Shared styles for the docs screen mock-ups (rendered by scripts/render-screens.cjs).
+ * The look is generic on purpose: no vendor logos, product names only where a
+ * page names the product, and example.com / contoso data.
+ *
+ * Building blocks: .desktop, .win (window with .titlebar), .browser (tab strip,
+ * address bar), .dialog, .field, .btn, .regedit (tree + values table), .phone,
+ * .notif, .terminal, .callout-pin (a numbered marker you place over a detail).
+ */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+body { font: 14px/1.45 Inter, "DejaVu Sans", system-ui, sans-serif; color: #1f2328; -webkit-font-smoothing: antialiased; }
+code, .mono { font-family: "DejaVu Sans Mono", ui-monospace, monospace; font-size: 12.5px; }
+
+#screen { display: inline-block; padding: 28px; }
+.desktop { background: linear-gradient(135deg, #dfe7f3 0%, #c9d6ea 45%, #b9c9e2 100%); border-radius: 14px; }
+.desktop.dark { background: linear-gradient(135deg, #1c2333 0%, #222b3f 50%, #283350 100%); }
+
+/* Windows */
+.win { background: #fff; border-radius: 10px; box-shadow: 0 18px 50px rgba(15, 23, 42, .22), 0 0 0 1px rgba(15, 23, 42, .08); overflow: hidden; }
+.titlebar { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 0 0 14px; background: #f3f4f6; border-bottom: 1px solid #e5e7eb; font-size: 12.5px; color: #374151; }
+.titlebar .title { flex: 1; }
+.titlebar .controls { display: flex; height: 100%; }
+.titlebar .controls span { width: 44px; display: grid; place-items: center; color: #6b7280; font-size: 13px; }
+.app-icon { width: 16px; height: 16px; border-radius: 4px; background: #3b82f6; display: inline-block; }
+
+/* Browser */
+.browser .tabs { display: flex; align-items: end; gap: 6px; height: 38px; padding: 0 10px; background: #e8eaed; }
+.browser .tab { background: #fff; border-radius: 8px 8px 0 0; padding: 8px 14px; font-size: 12.5px; color: #3c4043; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.browser .bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.browser .nav { color: #9aa0a6; letter-spacing: 6px; font-size: 13px; }
+.browser .url { flex: 1; background: #f1f3f4; border-radius: 999px; padding: 6px 14px; font-size: 13px; color: #3c4043; }
+.browser .url .host { color: #202124; }
+.browser .url .path { color: #80868b; }
+.browser .viewport { background: #fff; }
+
+/* Dialogs and controls */
+.dialog { padding: 18px 20px 16px; }
+.dialog p { margin: 0 0 12px; }
+.field { display: flex; align-items: center; gap: 10px; margin: 6px 0 16px; }
+.field label { width: 56px; color: #374151; }
+.field .input { flex: 1; border: 1px solid #9ca3af; border-bottom: 2px solid #2563eb; border-radius: 4px; padding: 6px 8px; background: #fff; white-space: nowrap; overflow: hidden; }
+.buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.btn { min-width: 84px; text-align: center; padding: 6px 14px; border-radius: 5px; border: 1px solid #d1d5db; background: #f9fafb; font-size: 13px; }
+.btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+.checkbox { display: inline-flex; align-items: center; gap: 10px; border: 1px solid #d1d5db; border-radius: 6px; padding: 14px 18px; background: #fafafa; }
+.checkbox .box { width: 26px; height: 26px; border: 2px solid #9ca3af; border-radius: 4px; background: #fff; }
+
+/* Registry editor */
+.regedit .path { padding: 6px 12px; border-bottom: 1px solid #e5e7eb; font-size: 12.5px; color: #374151; background: #fafafa; }
+.regedit .panes { display: grid; grid-template-columns: 220px 1fr; min-height: 220px; }
+.regedit .tree { border-right: 1px solid #e5e7eb; padding: 8px 0; font-size: 12.5px; color: #374151; }
+.regedit .tree div { padding: 2px 12px; white-space: nowrap; }
+.regedit .tree .sel { background: #dbeafe; }
+.regedit table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.regedit th { text-align: left; font-weight: 500; color: #6b7280; padding: 6px 12px; border-bottom: 1px solid #e5e7eb; }
+.regedit td { padding: 4px 12px; white-space: nowrap; vertical-align: top; }
+.regedit tr.hl td { background: #fef3c7; }
+
+/* Phone */
+.phone { width: 330px; border-radius: 38px; background: #111827; padding: 12px; box-shadow: 0 18px 50px rgba(15, 23, 42, .3); }
+.phone .screen { border-radius: 28px; background: linear-gradient(160deg, #334155, #1e293b); min-height: 560px; padding: 54px 14px 20px; color: #fff; }
+.phone .clock { text-align: center; font-size: 58px; font-weight: 300; line-height: 1; margin-bottom: 4px; }
+.phone .date { text-align: center; font-size: 14px; opacity: .8; margin-bottom: 26px; }
+.notif { background: rgba(255, 255, 255, .9); color: #111827; border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; }
+.notif .app { display: flex; justify-content: space-between; font-size: 11.5px; color: #4b5563; margin-bottom: 2px; }
+.notif b { font-weight: 600; }
+
+/* Terminal */
+.terminal { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 14px 16px; font-family: "DejaVu Sans Mono", monospace; font-size: 12.5px; line-height: 1.55; white-space: pre; box-shadow: 0 18px 50px rgba(15, 23, 42, .3); }
+.terminal .dim { color: #64748b; }
+.terminal .hit { color: #fbbf24; }
+
+/* Numbered markers that point at the detail the caption explains */
+.pin { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #dc2626; color: #fff; font: 600 12px/1 Inter, sans-serif; box-shadow: 0 0 0 3px #fff; }
+.mark { outline: 2px solid #dc2626; outline-offset: 2px; border-radius: 3px; }

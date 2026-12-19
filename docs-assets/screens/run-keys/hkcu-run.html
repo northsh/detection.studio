@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="screen-width" content="1080">
+<link rel="stylesheet" href="../base.css">
+<style>
+.win { width: 1024px; }
+.regedit .panes { grid-template-columns: 170px 1fr; min-height: 190px; }
+.regedit .menu { padding: 4px 12px; font-size: 12.5px; color: #374151; border-bottom: 1px solid #e5e7eb; }
+.regedit .menu span { margin-right: 16px; }
+.regedit td.data { font-family: "DejaVu Sans Mono", monospace; font-size: 11.5px; }
+.regedit .pin { margin-left: 8px; transform: scale(.9); vertical-align: middle; }
+.fold { display: inline-block; width: 13px; height: 10px; background: #e8b84a; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.ab { display: inline-block; font: 700 9px/12px sans-serif; color: #b91c1c; border: 1px solid #d1d5db; padding: 0 2px; margin-right: 6px; vertical-align: 1px; }
+</style>
+</head><body>
+<div id="screen" class="desktop">
+  <div class="win regedit">
+    <div class="titlebar"><span class="app-icon"></span><span class="title">Registry Editor</span><span class="controls"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></span></div>
+    <div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Favorites</span><span>Help</span></div>
+    <div class="path">Computer\HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run</div>
+    <div class="panes">
+      <div class="tree">
+        <div><span class="fold"></span>CurrentVersion</div>
+        <div>&nbsp;&nbsp;&nbsp;<span class="fold"></span>Policies</div>
+        <div>&nbsp;&nbsp;&nbsp;<span class="fold"></span>PushNotifications</div>
+        <div class="sel">&nbsp;&nbsp;&nbsp;<span class="fold"></span>Run</div>
+        <div>&nbsp;&nbsp;&nbsp;<span class="fold"></span>RunOnce</div>
+        <div>&nbsp;&nbsp;&nbsp;<span class="fold"></span>Search</div>
+        <div>&nbsp;&nbsp;&nbsp;<span class="fold"></span>Shell Extensions</div>
+      </div>
+      <div>
+        <table>
+          <tr><th>Name</th><th>Type</th><th>Data</th></tr>
+          <tr><td><span class="ab">ab</span>(Default)</td><td>REG_SZ</td><td>(value not set)</td></tr>
+          <tr><td><span class="ab">ab</span>OneDrive</td><td>REG_SZ</td><td class="data">"C:\Users\alice\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background</td></tr>
+          <tr class="hl"><td><span class="ab">ab</span><span class="mark">OneDriveSync</span><span class="pin">1</span></td><td>REG_SZ</td><td class="data"><span class="mark">C:\Users\alice\AppData\Roaming\odsync\odsync.exe</span><span class="pin">2</span></td></tr>
+          <tr><td><span class="ab">ab</span>Spotify</td><td>REG_SZ</td><td class="data">"C:\Users\alice\AppData\Roaming\Spotify\Spotify.exe" --autostart --minimized</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>
