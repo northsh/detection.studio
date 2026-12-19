@@ -4,7 +4,7 @@ title: Getting started with Sigma
 description: Write a rule for AWS root sign-ins, prove it with test events and keep false positives out with a filter.
 ---
 
-Sigma is a YAML format for detection rules, and a converter turns each rule into the query language of your SIEM. On this page we write two short rules against AWS CloudTrail, test them against events, and then move the exceptions for your own automation out of the rules and into a file of their own. Sigma's documentation covers every key in detail, so we only stop on what a first rule needs.
+Sigma is a YAML format for detection rules, and a converter turns each rule into the query language of your SIEM. On this page you'll write two short rules against AWS CloudTrail, test them against events, and then move the exceptions for your own automation out of the rules and into a file of their own. Sigma's documentation covers every key in detail, so this page only stops on what your first rule needs.
 
 > [!TIP] Short version
 > 1. Write the rule against a [standard log source](https://sigmahq.io/docs/basics/log-sources.html), with the field names the log itself uses.
@@ -45,7 +45,7 @@ level: high
 ]
 ```
 
-The rule matches the successful root sign-in and leaves the failed attempt and the IAM user alone. Each part of the rule below plays a role in that, so it's worth taking them one at a time.
+The rule matches the successful root sign-in and leaves the failed attempt and the IAM user alone. Each part of the rule plays a role in that, so you'll take them one at a time below.
 
 <Steps>
 
@@ -57,10 +57,10 @@ logsource:
   service: cloudtrail
 ```
 
-The rule only names the log. Where that log lives is a fact about your SIEM, so your [pipeline](/docs/pipelines) supplies it, whether that is an index in Splunk, a data stream in Elastic or the `AWSCloudTrail` table in Sentinel. [Log sources](/docs/sources#cloud-audit-logs) shows the pipeline for each.
+Your rule only names the log. Where that log lives is a fact about your SIEM, so your [pipeline](/docs/pipelines) supplies it, whether that is an index in Splunk, a data stream in Elastic or the `AWSCloudTrail` table in Sentinel. [Log sources](/docs/sources#cloud-audit-logs) shows the pipeline for each.
 
 > [!WARNING] Use a standard log source
-> A custom name such as `service: aws_logs` converts without an error, but the pipelines do not know where to find it, so the query searches every log or none.
+> If you use a custom name such as `service: aws_logs`, it converts without an error, but the pipelines don't know where to find it, so your query searches every log or none.
 
 ### Selections
 
@@ -71,11 +71,11 @@ selection:
   responseElements.ConsoleLogin: Success
 ```
 
-Keys in one map must all match, while the items of a list match if any one of them does. A dot reaches into a nested field, so `userIdentity.type` reads `type` inside `userIdentity`, which is how CloudTrail writes it.
+Keys you put in one map must all match, while the items of a list match if any one of them does. A dot lets you reach into a nested field, so `userIdentity.type` reads `type` inside `userIdentity`, which is how CloudTrail writes it.
 
 ### Modifiers
 
-A modifier after `|` changes how a value is compared. Without one, the field must equal the value, ignoring case.
+You add a modifier after `|` to change how a value is compared. Without one, the field must equal the value, ignoring case.
 
 | Modifier | What it matches | Example |
 |---|---|---|
@@ -86,7 +86,7 @@ A modifier after `|` changes how a value is compared. Without one, the field mus
 | `cidr` | An IPv4 or IPv6 range | `sourceIPAddress\|cidr: 10.0.0.0/8` |
 | `exists` | The presence of a field, whatever its value | `errorCode\|exists: true` |
 
-The [full list](https://sigmahq.io/docs/basics/modifiers.html) has a dozen more. Some backends compare case-sensitively even without `cased`, and the [Elastic](/docs/elastic) and [SQLite](/docs/sqlite) pages show where that bites.
+You'll find a dozen more in the [full list](https://sigmahq.io/docs/basics/modifiers.html). Some backends compare case-sensitively even without `cased`, and the [Elastic](/docs/elastic) and [SQLite](/docs/sqlite) pages show you where that bites.
 
 ### condition
 
@@ -94,7 +94,7 @@ The [full list](https://sigmahq.io/docs/basics/modifiers.html) has a dozen more.
 condition: selection
 ```
 
-The condition combines selections with `and`, `or` and `not`. Once a rule grows several selections, `1 of selection_*` refers to them by prefix, so you don't have to list each one.
+You combine selections in the condition with `and`, `or` and `not`. Once a rule grows several selections, `1 of selection_*` refers to them by prefix, so you don't have to list each one.
 
 ### Metadata
 
@@ -105,13 +105,13 @@ The condition combines selections with `and`, `or` and `not`. Once a rule grows 
 | `falsepositives` | Known benign causes, so you check those first when it fires. |
 
 > [!NOTE] Why root sign-ins rate high
-> AWS [recommends against](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html) using the root user for everyday tasks, even administrative ones. Root is needed for only a [few account tasks](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html), so every sign-in deserves a look.
+> AWS [recommends against](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html) using the root user for everyday tasks, even administrative ones. You need root for only a [few account tasks](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html), so every sign-in deserves a look.
 
 </Steps>
 
 ## Prove it with events
 
-A rule that converts can still match the wrong events, and you'll want to find that out while you're writing it, before your on-call analyst does. Test events do that job. The rule below should catch a new access key being created, which is a common way to keep access to an account after the first break-in.
+A rule that converts can still match the wrong events, and you'll want to find that out while you're writing it, before your on-call analyst does. Test events do that job. The rule below should catch a new access key being created, a common way for an attacker to keep access to your AWS account after the first break-in.
 
 > [!TASK] Fix the rule
 > Two events are false positives. Before reading on, change one line of the rule until every event behaves as expected.
@@ -137,18 +137,18 @@ level: medium
 ]
 ```
 
-`contains` also matches `ListAccessKeys` and `DeleteAccessKey`, because both names include `AccessKey`. Matching the exact event name fixes it.
+`contains` also matches `ListAccessKeys` and `DeleteAccessKey`, because both names include `AccessKey`. You fix it by matching the exact event name.
 
 ```yaml
 eventName: CreateAccessKey
 ```
 
 > [!FIELD] Datadog Stratus Red Team
-> Stratus Red Team emulates [creating an access key on an IAM user](https://github.com/DataDog/stratus-red-team/blob/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-user.md) as a persistence step, citing Sysdig's SCARLETEEL 2.0 and Permiso's LUCR-3 write-ups. Its detection note warns that the `CreateAccessKey` event "can hardly be considered suspicious by itself", which is why the rule needs exceptions for the automation that creates keys every day.
+> Stratus Red Team emulates [creating an access key on an IAM user](https://github.com/DataDog/stratus-red-team/blob/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-user.md) as a persistence step, citing Sysdig's SCARLETEEL 2.0 and Permiso's LUCR-3 write-ups. Its detection note warns that the `CreateAccessKey` event "can hardly be considered suspicious by itself", which is why your rule needs exceptions for the automation that creates keys every day.
 
 ## Exclude false positives
 
-Your own automation creates access keys too, and every one of those shows as a **False positive**. You could add a `not` to the rule, but the exception is a fact about your accounts rather than about the attack, and you may share the rule with other teams or have taken it from SigmaHQ in the first place. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) keeps the exception in its own file instead. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
+Your own automation creates access keys too, and every one of those shows as a **False positive**. You could add a `not` to the rule, but the exception is a fact about your accounts rather than about the attack, and you may share the rule with other teams or have taken it from SigmaHQ in the first place. You're better off with a [Sigma filter](https://sigmahq.io/docs/meta/filters.html), which keeps the exception in its own file. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
 
 > [!TASK] Finish the filter
 > The filter covers the key rotation role, but an onboarding role also creates keys. Before reading on, add it in the filter tab.
@@ -186,7 +186,7 @@ filter:
   condition: not selection
 ```
 
-Adding the onboarding role as a second value is enough. Every rule in the filter's `rules:` list picks up the change, and the rule files stay untouched.
+You only need to add the onboarding role as a second value. Every rule in the filter's `rules:` list picks up the change, and you don't touch the rule files.
 
 ```diff [filters/our-automation.yml]
    selection:
@@ -199,11 +199,11 @@ Adding the onboarding role as a second value is enough. Every rule in the filter
 > [!WARNING] Pin the whole role
 > `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Choosing the key](/docs/method/baselines#choosing-the-key) for other fields.
 
-Filters belong in a folder next to the rules, converted with `sigma convert -t splunk --filter filters/ rules/`. [Filters](/docs/pipelines/filters) goes further into how they match rules and when a pipeline is the better place for an exception.
+You'll want your filters in a folder next to the rules, converted with `sigma convert -t splunk --filter filters/ rules/`. The [Filters](/docs/pipelines/filters) page goes further into how they match rules and when you're better off putting an exception in a pipeline.
 
 ## Rules that stay silent
 
-A silent rule looks the same as a quiet network, which is why it can go unnoticed for months. When a rule passes its test events and still finds nothing in production, the rule and the data disagree about something, and the table below lists the usual suspects.
+A silent rule looks the same as a quiet network, so you can miss it for months. When your rule passes its test events and still finds nothing in production, the rule and your logs disagree about something, and the table below lists the usual suspects.
 
 | Symptom | Usual cause | Mostly in |
 |---|---|---|
@@ -212,7 +212,7 @@ A silent rule looks the same as a quiet network, which is why it can go unnotice
 | Fired last week, silent now | Events arrive later than the search looks back. See [late events](/docs/late-events) and Elastic's [look-back guidance](https://www.elastic.co/docs/troubleshoot/security/detection-rules). | <SiemIcons ids="splunk,esql,kusto" note="Scheduled searches that filter on event time: Splunk, Elastic and Sentinel" /> |
 | Matches nothing on exact values | The backend compares case-sensitively: Lucene on `keyword` fields, Kusto with `==`, SQLite on non-ASCII letters. See [Elastic](/docs/elastic). | <SiemIcons ids="esql,kusto,sqlite" note="Elastic Lucene keyword fields, Kusto ==, and SQLite LIKE on non-ASCII text" /> |
 
-The quickest check is to upload a sample of your own events in the [Studio](/), which lists the rule fields your data doesn't have. After that, keep the test events with the rule so the next change can't break it without someone noticing. [Testing in CI](/docs/ci) runs them against your SIEM's pipelines on every pull request.
+Your quickest check is to upload a sample of your own events in the [Studio](/), which lists the rule fields your data doesn't have. After that, keep the test events with the rule so the next change can't break it without someone noticing. [Testing in CI](/docs/ci) runs them against your SIEM's pipelines on every pull request.
 
 ## References
 

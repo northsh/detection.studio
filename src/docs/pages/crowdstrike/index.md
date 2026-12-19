@@ -8,9 +8,9 @@ badges: ["windows / process_creation", "Terraform"]
 > [!TIP] Do this
 > Convert with `crowdstrike_falcon`, rewrite path conditions on parent images into file names, and treat any converted query without `#event_simpleName` in it as broken. Deploy with the `crowdstrike_correlation_rule` Terraform resource.
 
-Falcon already ships thousands of behavioural detections, so the reason to bring Sigma to a Falcon tenant is the part of your environment they cannot know about. That means the admin tool only your helpdesk runs, the service account that should not spawn a shell, and the SigmaHQ rule written last month for an intrusion you want to check against. Next-Gen SIEM stores the sensor's raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns a Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
+Falcon already ships thousands of behavioural detections, so you'd bring Sigma to your Falcon tenant for the parts of your environment CrowdStrike can't know about. Think of the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and the SigmaHQ rule written last month for an intrusion you want to check against. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
 
-Falcon telemetry looks nothing like Sysmon, though. A process start is a `ProcessRollup2` event, the image path is in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and the parent is known only by its file name. The `crowdstrike_falcon` [pipeline](/docs/pipelines) handles that translation, and most of this page is about where it stops.
+You'll find Falcon telemetry looks nothing like Sysmon, though. A process start is a `ProcessRollup2` event, the image path sits in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](/docs/pipelines) handles that translation for you, and most of this page is about where it stops.
 
 ## Converting with the Falcon pipeline
 
@@ -39,19 +39,19 @@ level: medium
 ]
 ```
 
-With the pipeline, the query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which is what keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename` with a lowercase n, a difference you would otherwise find after a week of missed alerts.
+With the pipeline, your query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename` with a lowercase n, a difference you'd otherwise find after a week of missed alerts.
 
-Without the pipeline, the query searches fields called `Image` and `CommandLine`, which Falcon events do not have. LogScale does not complain about a filter on a field that does not exist, so the rule deploys, runs every hour and cannot fire. A missing `#event_simpleName` should count as a conversion failure for that reason.
+Without the pipeline, your query searches fields called `Image` and `CommandLine`, which Falcon events don't have. LogScale won't complain about a filter on a field that doesn't exist, so the rule deploys, runs every hour and can't fire. You should treat a missing `#event_simpleName` as a conversion failure for that reason.
 
 ## Reading OR before AND
 
-Look at the end of the Falcon query, where the `windash` values follow the image group without brackets. In most languages that would match any process with ` /all` in its command line, but CQL gives `or` a higher precedence than `and`, so `a b or c` means `a and (b or c)`. The backend knows this and writes the query correctly.
+Look at the end of the Falcon query, where the `windash` values follow the image group without brackets. In most languages you'd read that as matching any process with ` /all` in its command line, but CQL gives `or` a higher precedence than `and`, so `a b or c` means `a and (b or c)`. The backend knows this and writes your query correctly.
 
-The precedence bites when you hand-edit a converted query in the console. Appending `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query widens the last group only, which is rarely what you meant. Add brackets around anything changed by hand, even where CQL does not need them, so that the next reader does not need to know the precedence rule either.
+The precedence bites when you hand-edit a converted query in the console. If you append `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query, you widen the last group only, which is rarely what you meant. It's best to put brackets around anything you change by hand, even where CQL doesn't need them, so the next engineer reading your query doesn't need to know the precedence rule either.
 
 ## Paths that Falcon does not record
 
-The Falcon pipeline refuses some rules outright. Process events carry only the parent's file name in `ParentBaseFileName`, and network and registry events carry only `ContextBaseFileName`. Any condition on a full parent path, or on a full image path outside process events, therefore stops the conversion with "Only file name of image is available".
+The Falcon pipeline refuses some of your rules outright. Process events carry only the parent's file name in `ParentBaseFileName`, and network and registry events carry only `ContextBaseFileName`. If your rule has a condition on a full parent path, or on a full image path outside process events, the conversion stops with "Only file name of image is available".
 
 Before reading on, switch the rule below to the Falcon target and try to make it convert without losing what it detects.
 
@@ -71,7 +71,7 @@ detection:
 level: high
 ```
 
-The rule only cares about Office as the parent, so the fix is to name the Office binaries instead of their install folder. The pipeline turns `ParentImage|endswith` into an exact match on `ParentBaseFileName`, which Falcon does record.
+The rule only cares about Office as the parent, so you fix it by naming the Office binaries instead of their install folder. The pipeline turns your `ParentImage|endswith` into an exact match on `ParentBaseFileName`, which Falcon does record.
 
 ```sigma live targets="log_scale@crowdstrike_falcon" focus="7-9" [Office spawning a shell, fixed]
 title: Office spawning a shell
@@ -97,7 +97,7 @@ level: high
 ]
 ```
 
-You lose one thing with that fix. A `winword.exe` copied to `C:\Users\Public` now matches as well, which for this rule is a feature, but for a rule whose filter excludes a vendor's install folder it opens a hole. When a filter needs a path, move it into a [filter file](/docs/pipelines/filters) on `ImageFileName`, which does hold the full device path.
+You lose one thing with that fix. A `winword.exe` copied to `C:\Users\Public` now matches as well, which for this rule is a feature, but for a rule whose filter excludes a vendor's install folder it opens a hole. When your filter needs a path, you're better off moving it into a [filter file](/docs/pipelines/filters) on `ImageFileName`, which does hold the full device path.
 
 ## Twenty SigmaHQ rules
 
@@ -110,11 +110,11 @@ Twenty SigmaHQ rules from the Windows, Linux and AWS folders were converted with
 | Conversion error | `aws_iam_backdoor_users_keys` | `fieldref` with `contains`, which the backend does not support |
 | Converts, matches nothing | `create_remote_thread_win_susp_relevant_source_image`, `proc_access_win_lsass_memdump`, `win_security_susp_rc4_kerberos` | The pipeline has no mapping for the category, so `SourceImage`, `TargetImage` and `EventID` pass through untouched |
 
-The errors are easy to live with because CI catches them. The three silent rules are worse, because a `sigma convert` in CI succeeds and the queries look plausible. Those rules need rewriting by hand against Falcon's own event types, because no mapping turns Sysmon event 10 into something Falcon records. Fail the build on any Falcon query without `#event_simpleName`, using a single `grep -L` over the output folder in [CI](/docs/ci).
+You can live with the errors, as your CI catches them. The three silent rules are worse, because `sigma convert` in CI succeeds and the queries look plausible. You'll have to rewrite those by hand against Falcon's own event types, as there's no mapping that turns Sysmon event 10 into something Falcon records. You should fail the build on any Falcon query without `#event_simpleName`, with a single `grep -L` over the output folder in [CI](/docs/ci).
 
 ## Deploying as correlation rules
 
-Next-Gen SIEM runs scheduled queries as correlation rules, and CrowdStrike maintains a [Terraform provider](https://github.com/CrowdStrike/terraform-provider-crowdstrike) with a `crowdstrike_correlation_rule` resource. A `template` postprocessing step can wrap each converted query in that resource, so a folder of Sigma rules becomes a folder of `.tf` files that `terraform plan` can review.
+Next-Gen SIEM runs your scheduled queries as correlation rules, and CrowdStrike maintains a [Terraform provider](https://github.com/CrowdStrike/terraform-provider-crowdstrike) with a `crowdstrike_correlation_rule` resource. You can wrap each converted query in that resource with a `template` postprocessing step, so your folder of Sigma rules becomes a folder of `.tf` files you review with `terraform plan`.
 
 ```sigma live targets="log_scale@crowdstrike_falcon" stacked [Correlation rule]
 title: Whoami all
@@ -165,15 +165,15 @@ postprocessing:
       }
 ```
 
-The heredoc matters because CQL regexes are full of backslashes, and a heredoc passes them through without the double escaping a quoted HCL string would need. The provider's [resource documentation](https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/correlation_rule.md) sets the other constraints. `start_on` must be at least 15 minutes in the future when the rule is created, the interval cannot be shorter than five minutes, the lookback can reach 168 hours, and every rule needs at least one notification marked `is_guardrail`.
+You want the heredoc because CQL regexes are full of backslashes, and a heredoc passes them through without the double escaping a quoted HCL string would need. The provider's [resource documentation](https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/correlation_rule.md) sets the other constraints. Your `start_on` must be at least 15 minutes in the future when you create the rule, the interval can't be shorter than five minutes, the lookback can reach 168 hours, and every rule needs at least one notification marked `is_guardrail`.
 
 You'll want to plan for that guardrail. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so it's best to send guardrail notifications to your detection engineering channel rather than to the security operations centre (SOC).
 
-The lookback should run 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/late-events) explains the overlap, and the provider's `use_ingest_time` flag is the other way to handle it, at the cost of alert timestamps that differ from the host's.
+You should set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/late-events) explains the overlap. If you'd rather use the provider's `use_ingest_time` flag, you can, at the cost of alert timestamps that differ from the host's.
 
 ## Falcon Data Replicator exports
 
-You might not hunt in Next-Gen SIEM at all, and instead replicate Falcon telemetry to S3 with Falcon Data Replicator (FDR) and query it in your own lake. The backend ships a `crowdstrike_fdr` pipeline for that case, which differs from the Falcon one mainly in writing `event_simpleName` as a plain field instead of a `#` tag. You'll want it when your destination is LogScale fed from FDR. For SQL over the same files, the [data lake guide](/docs/datalake) maps the fields in a page pipeline instead.
+You might not hunt in Next-Gen SIEM at all, and instead replicate Falcon telemetry to S3 with Falcon Data Replicator (FDR) and query it in your own lake. The backend ships a `crowdstrike_fdr` pipeline for that case, which differs from the Falcon one mainly in writing `event_simpleName` as a plain field instead of a `#` tag. You'll want it when your destination is LogScale fed from FDR. If you run SQL over the same files, the [data lake guide](/docs/datalake) shows you how to map the fields in a page pipeline instead.
 
 ## References
 

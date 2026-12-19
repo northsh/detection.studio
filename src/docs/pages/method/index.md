@@ -5,9 +5,9 @@ description: How indicator, tool and behaviour rules differ in lifetime, shown o
 badges: ["IOCs", "behaviour", "T1003.001"]
 ---
 
-Every rule picks something to look for, and that choice decides how long the rule stays useful. A hash rule is exact, and it stops working the moment the attacker recompiles. A behaviour rule can survive new tools for years, but it also fires on administrators and security products until you tune it, so you pay for its lifetime in triage.
+Every rule you write picks something to look for, and that choice decides how long the rule stays useful. Your hash rule is exact, and it stops working the moment the attacker recompiles. A behaviour rule can survive new tools for years, but it also fires on administrators and security products until you tune it, so you pay for its lifetime in triage.
 
-To see the trade-off on one attack, this page detects LSASS (Local Security Authority Subsystem Service) credential dumping three ways, by hash, by tool and by behaviour. [Scoring rules](#scoring-rules) at the end then turns the same idea into a number you can write into each rule.
+To see the trade-off on one attack, you'll detect LSASS (Local Security Authority Subsystem Service) credential dumping three ways on this page, by hash, by tool and by behaviour. [Scoring rules](#scoring-rules) at the end then turns the same idea into a number you can write into each rule.
 
 > [!TIP] Do this
 > 1. Build core coverage from behaviour rules. Add tool rules for the common tools.
@@ -15,7 +15,7 @@ To see the trade-off on one attack, this page detects LSASS (Local Security Auth
 
 ## The pyramid
 
-David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html) orders what you can detect by how much it costs the attacker to change. The lower the level, the cheaper the change, and the sooner a rule built on it breaks.
+David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html) orders what you can detect by how much it costs the attacker to change. The lower the level, the cheaper the change, and the sooner your rule built on it breaks.
 
 | Level | Fields in your logs | What breaks the rule |
 | --- | --- | --- |
@@ -26,18 +26,18 @@ David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the
 | Tools | `OriginalFileName`, tool arguments, `Imphash` | A different tool |
 | Tactics, techniques and procedures (TTPs) | Access rights, process lineage | Dropping the technique |
 
-The bottom three levels are what most people call IOCs. They describe one attacker at one moment, which makes them useful in incident response and retro-hunts, but they go stale within weeks as standing detections.
+You'll know the bottom three levels as IOCs. They describe one attacker at one moment, so you'll find them useful in incident response and retro-hunts, but they go stale within weeks as standing detections.
 
 > [!NOTE] Agent-driven intrusions age IOCs faster
-> An [agent-driven intrusion](/docs/deeper/machine-speed) can rebuild its tooling and rotate its infrastructure for each target, which shortens the life of hash, network and tool rules further, so core rules belong against techniques. Even then, fidelity varies inside a technique. The access-mask rule below is a TTP rule that still depends on one tool's habits, and only the read-bit rule after it covers the technique itself.
+> An [agent-driven intrusion](/docs/deeper/machine-speed) can rebuild its tooling and rotate its infrastructure for each target, which shortens the life of hash, network and tool rules further, so you should aim your core rules at techniques. Even then, fidelity varies inside a technique. The access-mask rule below is a TTP rule that still depends on one tool's habits, and only the read-bit rule after it covers the technique itself.
 
 ## An LSASS dump example
 
-The attack is credential dumping from LSASS, [T1003.001](https://attack.mitre.org/techniques/T1003/001/). The attacker starts with an off-the-shelf Mimikatz binary. When that gets caught, they rebuild it under another file name, and after that they run it interactively so the command line shows only a path. Each section below writes the rule a defender would reach first at that stage, and shows which step of the attacker's breaks it.
+The attack is credential dumping from LSASS, [T1003.001](https://attack.mitre.org/techniques/T1003/001/). The attacker starts with an off-the-shelf Mimikatz binary. When that gets caught, they rebuild it under another file name, and after that they run it interactively so the command line shows only a path. Each section below writes the rule you'd try first at that stage, and shows which of the attacker's steps breaks it.
 
 ## Matching the hash
 
-The easiest rule you can write comes straight from an incident report that lists the SHA256 of the Mimikatz build. [Sysmon](/docs/sources) writes all hashes into one `Hashes` field, so the rule uses `contains`. The hash values here are invented.
+The easiest rule you can write comes straight from an incident report that lists the SHA256 of the Mimikatz build. [Sysmon](/docs/sources) writes all hashes into one `Hashes` field, so you need `contains`. The hash values here are invented.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-8"
 title: Known Mimikatz build by hash
@@ -59,26 +59,26 @@ level: high
 ]
 ```
 
-The rule catches the renamed copy, because renaming doesn't change the contents, but it misses the rebuild. You could add the new hash, but that only restarts a race the attacker wins every time. The [Microsoft Defender](/docs/defender) tab shows the converter turning the match into a lookup on Defender's own `SHA256` column.
+The rule catches the renamed copy, because renaming doesn't change the contents, but it misses the rebuild. You could add the new hash, but that only restarts a race the attacker wins every time. In the [Microsoft Defender](/docs/defender) tab you can see the converter turning the match into a lookup on Defender's own `SHA256` column.
 
 ### Keeping IOCs out of rules
 
-Hash rules turn every threat feed update into a commit, and a repository of thousands of them is hard to review even though each carries a `status`, a `modified` date and `references`. Where your SIEM can match against a list, IOCs belong there, with an expiry on each entry. Splunk does it with lookups and an `inputlookup` subsearch, and Elastic Security does it with indicator match rules. Grafana Loki and plain Elasticsearch have no lookup tables, so there an IOC rule is the practical option. Give it a review date and put it with the campaign rules, as SigmaHQ does in [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats).
+Hash rules turn every threat feed update into a commit in your repository, and thousands of them are hard to review even though each carries a `status`, a `modified` date and `references`. If your SIEM can match against a list, you're better off keeping IOCs there, with an expiry on each entry. In Splunk you'd use lookups and an `inputlookup` subsearch, and in Elastic Security indicator match rules. Grafana Loki and plain Elasticsearch have no lookup tables, so on those an IOC rule is your practical option. Give it a review date and put it with your campaign rules, as SigmaHQ does in [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats).
 
 ## Matching the tool
 
-One level up, a tool rule looks for Mimikatz itself, through its `module::command` arguments such as `sekurlsa::` and its `OriginalFileName`, which comes from the version resource and survives a rename. That catches the rebuild, but the attacker can still edit the version resource or switch to another dumper.
+One level up, you write a tool rule that looks for Mimikatz itself, through its `module::command` arguments such as `sekurlsa::` and its `OriginalFileName`, which comes from the version resource and survives a rename. That catches the rebuild, but the attacker can still edit the version resource or switch to another dumper.
 
 > [!FIELD] Microsoft Threat Intelligence, 2022
 > Between March and August 2022, Microsoft saw tracked actors dump LSASS with the `comsvcs.dll` MiniDump export, ProcDump's `-ma` switch, Task Manager and modified Mimikatz builds, as its [LSASS credential dumping post](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) describes. Only one of those four would trip a Mimikatz tool rule.
 
-Tool rules still belong in the alert queue as high-precision alerts, as you know which tool ran when one fires. Don't count them as coverage of the technique, though.
+You should still keep tool rules in your alert queue as high-precision alerts, as you know which tool ran when one fires. Don't count them as coverage of the technique, though.
 
 ## Matching the behaviour
 
-To cover the technique, look at the one thing every dumper has to do. Every LSASS dumper must open `lsass.exe` with the right to read its memory, and Sysmon logs that request as [event ID 10](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-10-processaccess), Sigma's `process_access` category, with the granted rights in `GrantedAccess`. The rule below lists the masks Mimikatz requests, taken from MITRE's Cyber Analytics Repository ([CAR-2019-04-004](https://car.mitre.org/analytics/CAR-2019-04-004)), and excludes an endpoint detection and response (EDR) agent that reads LSASS as part of its job.
+To cover the technique, you look at the one thing every dumper has to do. Every LSASS dumper must open `lsass.exe` with the right to read its memory, and Sysmon logs that request as [event ID 10](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-10-processaccess), Sigma's `process_access` category, with the granted rights in `GrantedAccess`. The rule below lists the masks Mimikatz requests, taken from MITRE's Cyber Analytics Repository ([CAR-2019-04-004](https://car.mitre.org/analytics/CAR-2019-04-004)), and excludes an endpoint detection and response (EDR) agent that reads LSASS as part of its job.
 
-The rule doesn't care about the tool's name, hash or arguments, so the renamed Mimikatz matches. Two dumpers that ask for different rights still slip past, though. Before reading on, try to make the rule catch every access that can read LSASS memory without listing more masks. The memory-read right is `PROCESS_VM_READ`, which is `0x0010`.
+Your rule doesn't care about the tool's name, hash or arguments, so the renamed Mimikatz matches. Two dumpers that ask for different rights still slip past it, though. Before reading on, try to make the rule catch every access that can read LSASS memory without listing more masks. The memory-read right is `PROCESS_VM_READ`, which is `0x0010`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="8-12"
 title: LSASS memory read access
@@ -114,7 +114,7 @@ level: high
 
 ## Testing the read bit
 
-The `GrantedAccess` field holds a hex bit mask, so `0x1010` is `0x1000` (`PROCESS_QUERY_LIMITED_INFORMATION`) plus `0x0010` (`PROCESS_VM_READ`). The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so a regular expression tests that digit instead.
+The `GrantedAccess` field holds a hex bit mask, so `0x1010` is `0x1000` (`PROCESS_QUERY_LIMITED_INFORMATION`) plus `0x0010` (`PROCESS_VM_READ`). The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so you test that digit with a regular expression instead.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="8"
 title: LSASS memory read access
@@ -141,15 +141,15 @@ level: medium
 ]
 ```
 
-All six events now behave as expected, because the rule asks whether the process could read LSASS memory, whatever numbers one tool happens to prefer. In the [ES|QL](/docs/elastic) tab the backend rewrote the case-insensitive flag into explicit character classes. If your SIEM has no regular expressions, SigmaHQ's [suspicious LSASS access flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_susp_access_flag.yml) rule lists `GrantedAccess|endswith` values such as `10`, `30` and `50` instead.
+All six events now behave as expected, because the rule asks whether the process could read LSASS memory, whatever numbers one tool happens to prefer. In the [ES|QL](/docs/elastic) tab you'll see the backend rewrote the case-insensitive flag into explicit character classes. If your SIEM has no regular expressions, you can use SigmaHQ's [suspicious LSASS access flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_susp_access_flag.yml) rule, which lists `GrantedAccess|endswith` values such as `10`, `30` and `50` instead.
 
 These events are made up, so run the rule against your own logs and field names before you ship it, as [Testing in CI](/docs/ci) and [Prove it with events](/docs/first-rule#prove-it-with-events) show.
 
 ## Splitting the alerts
 
-The bit rule is harder to evade, and it is also noisier. MITRE's Center for Threat-Informed Defense (CTID) found in field testing that most benign LSASS access uses full access (`0x1fffff`), while `0x1010` and `0x1410` are rare, so any rule that includes full access fires on EDR sensors, backup agents and installers.
+The bit rule is harder to evade, and it is also noisier. MITRE's Center for Threat-Informed Defense (CTID) found in field testing that most benign LSASS access uses full access (`0x1fffff`), while `0x1010` and `0x1410` are rare, so any rule of yours that includes full access fires on your EDR sensors, backup agents and installers.
 
-That leaves a choice about how to split the alerts. The better order is to alert on the exact-mask rule first and run the bit rule as a hunt, reviewing its hits by `SourceImage` for a few weeks and adding each confirmed product to a [filter file](/docs/pipelines/filters). Once those filters settle, promote the bit rule to alerting.
+That leaves you a choice about how to split the alerts. It's best to alert on the exact-mask rule first and run the bit rule as a hunt, reviewing its hits by `SourceImage` for a few weeks and adding each confirmed product to a [filter file](/docs/pipelines/filters). Once those filters settle, you can promote the bit rule to alerting.
 
 > [!FIELD] Red Canary, 2023
 > Red Canary's [LSASS Memory analysis](https://redcanary.com/threat-detection-report/techniques/lsass-memory/) recommends learning which tools access LSASS for legitimate reasons in your environment first, then alerting on deviations. It names cross-process events, which event ID 10 provides, as some of the best telemetry for this technique.
@@ -158,7 +158,7 @@ When you write those exclusions, key each one on a value the attacker can't prod
 
 ## Scoring rules
 
-As the LSASS rules show, two rules for the same technique can differ by years in how long they keep working. Scoring each field tells you which rule an attacker can step around before a real attacker shows you. CTID's [Summiting the Pyramid](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/levels/) gives each field a level by who controls its value.
+As the LSASS rules show, two of your rules for the same technique can differ by years in how long they keep working. Scoring each field tells you which rule an attacker can step around before a real attacker shows you. CTID's [Summiting the Pyramid](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/levels/) gives each field a level by who controls its value.
 
 | Level | Who controls the value | Examples in Sigma fields |
 | --- | --- | --- |
@@ -168,9 +168,9 @@ As the LSASS rules show, two rules for the same technique can differ by years in
 | 2 | The attacker's tool | Arguments, `OriginalFileName` of Mimikatz |
 | 1 | The attacker, freely | `Hashes`, `Image`, IP addresses, domains, pipe names |
 
-The same field can score differently depending on what it describes. `OriginalFileName` is level 3 for `rundll32.exe`, whose signature breaks if edited, and level 2 for Mimikatz, which the attacker rebuilds. Once each field has a level, follow the `condition` to [combine the scores](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/detection-ttv/combiningobservables/). Fields joined with `and` take the lowest level, and alternatives joined with `or` take the highest.
+The same field can score differently depending on what it describes. `OriginalFileName` is level 3 for `rundll32.exe`, whose signature breaks if edited, and level 2 for Mimikatz, which the attacker rebuilds. Once you've given each field a level, follow the `condition` to [combine the scores](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/detection-ttv/combiningobservables/). Fields joined with `and` take the lowest level, and alternatives joined with `or` take the highest.
 
-The `and` rule is what catches people during tuning. MITRE's CAR analytic adds a Mimikatz-specific `CallTrace` (level 2) to its mask check (level 4), so the whole analytic scores 2. The three rules on this page score 1, 2 and 4, and every tuning change can move a score, so score the rule again after each one.
+The `and` rule is the one that'll catch you out during tuning. MITRE's CAR analytic adds a Mimikatz-specific `CallTrace` (level 2) to its mask check (level 4), so the whole analytic scores 2. The three rules on this page score 1, 2 and 4, and every tuning change can move a score, so you should score the rule again after each one.
 
 A score only helps if the next engineer can see it, so write the score and the blind spots into the rule itself. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) lists the sections a rule should carry, and most of them map to existing Sigma fields.
 
@@ -183,7 +183,7 @@ falsepositives:
 robustness: 4
 ```
 
-The Sigma specification allows custom fields such as `robustness`, but check that your CI validators accept them before you add one to every rule. Environment exclusions still go in a [filter file](/docs/pipelines/filters), so the rule describes the attack and the filter describes your fleet.
+You can add custom fields such as `robustness`, as the Sigma specification allows them, but check that your CI validators accept them before you add one to every rule. Your environment exclusions still go in a [filter file](/docs/pipelines/filters), so the rule describes the attack and the filter describes your fleet.
 
 ## References
 
