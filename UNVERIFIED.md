@@ -386,3 +386,11 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - The protoPayload.metadata.event.eventName shape for Cloud Logging copies of Workspace logs: taken from SigmaHQ's rule text only
 - Splunk add-on sourcetypes beyond gws:reports:login
 - No ASD/ACSC or CIS guidance specific to Google Workspace was opened, so the hardening table cites CISA SCuBA (ScubaGoggles baselines, verified) only
+
+## Hardening guides sections (2026-12-19)
+
+- okta: every card and bullet URL came from search results (stigviewer, sec.okta.com, help.okta.com, cisa.gov, cyber.trackr.live), none opened. The STIG's 2025 date, version 1.1 adding network and non-human identity checks, V-273187's 15-minute idle time and the 3-in-15-minutes lockout rest on search summaries.
+- entra-id: the three blueprint.asd.gov.au URLs and cisecurity.org/benchmark/microsoft_365 from search results. CIS's Entra admin center section, and "Assignment required" on the Graph CLI and Azure PowerShell apps, from memory.
+- google-workspace: knowledge.workspace.google.com, cisecurity.org and both developers.google.com links from search results only. Only the SCuBA file was opened.
+- github: the CIS supply chain benchmark page and its five-section structure from a search summary.
+- aws: docs.aws.amazon.com, cisecurity.org and cyber.gov.au URLs from search results. Only the SRA README was opened.

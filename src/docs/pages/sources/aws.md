@@ -83,6 +83,26 @@ Each control below comes from AWS's Foundational Security Best Practices (FSBP),
 
 ASD's event logging guidance asks you to log control plane operations, including reads, writes, admin changes and sign-ins. That's a trail with management events for reads and writes. A trail that only records write events misses the `List*` and `Get*` calls attackers make while they look around.
 
+## Hardening guides
+
+Start with the AWS Security Reference Architecture. It decides which account holds the trail, GuardDuty and Security Hub, and the controls above assume that layout. Then turn on FSBP in Security Hub CSPM to track drift, and use CIS when an auditor asks for it.
+
+<Cards>
+<Card title="AWS: Security Reference Architecture" icon="shield" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/">The multi-account layout for AWS security services. Read the Log Archive and Security Tooling account sections first, since they decide where your detections run.</Card>
+<Card title="AWS: Foundational Security Best Practices" icon="shield" href="https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-standards-fsbp.html">The control list Security Hub CSPM scores your accounts against. Start with the CloudTrail, GuardDuty and IAM controls, which map to the table above.</Card>
+<Card title="CIS: AWS Foundations Benchmark" icon="shield" href="https://cisecurity.org/benchmark/amazon_web_services">The consensus benchmark auditors ask for, free as a PDF for non-commercial use. Its logging and monitoring sections list the CloudTrail calls to alert on.</Card>
+<Card title="ASD: Cloud computing security for tenants" icon="shield" href="https://www.cyber.gov.au/business-government/protecting-devices-systems/cloud-computing/cloud-computing-security-for-tenants">ASD's risk table and mitigations for cloud tenants. Read the mitigations on administration and logging first.</Card>
+<Card title="AWS: SRA examples on GitHub" icon="shield" href="https://github.com/aws-samples/aws-security-reference-architecture-examples">CloudFormation and Terraform that deploy the reference architecture across an organization. Read it to see which delegated administrator each service gets.</Card>
+</Cards>
+
+These settings go beyond the table above, and each one adds CloudTrail events worth a rule.
+
+- Attach resource control policies that deny access to S3 buckets, KMS keys and STS roles from principals outside your organization. They cap what a resource policy can grant, so a careless bucket policy can't open data to an outside account. See [AWS: Resource control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html).
+- Set the EC2 IMDS defaults with a declarative policy from the management account. Account administrators can't change the value, which closes the `ModifyInstanceMetadataDefaults` path in the table. See [AWS: Declarative policy syntax and examples](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative_syntax.html).
+- Turn on centralized root access for member accounts, then delete their root credentials. Privileged tasks run as short sessions through `AssumeRoot`, so alert on that call from anything but your security account. See [AWS: Centralize root access for member accounts](https://docs.aws.amazon.com/en_us/IAM/latest/UserGuide/id_root-enable-root-access.html).
+- Create an IAM Access Analyzer unused access analyzer with a tracking period such as 90 days. Its findings list unused roles, access keys and passwords, the credentials attackers reuse. See [AWS: IAM Access Analyzer findings](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-findings.html).
+- Make one member account the GuardDuty delegated administrator in all Regions and set auto-enable to `ALL`. The `NEW` setting leaves existing member accounts out. See [AWS: Setting organization auto-enable preferences](https://docs.aws.amazon.com/guardduty/latest/ug/set-guardduty-auto-enable-preferences.html).
+
 ## Common rule failures
 
 SigmaHQ's rule for S3 Block Public Access watches one event name, `PutBucketPublicAccessBlock`, and checks whether any of its four settings is set to `false`. The rule below is a trimmed copy of it.

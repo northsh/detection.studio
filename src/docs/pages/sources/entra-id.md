@@ -81,6 +81,27 @@ Each control comes from CISA's SCuBA Entra ID baseline, ASD's Blueprint or Micro
 
 Microsoft's emergency access guidance asks for two or more cloud-only accounts on `*.onmicrosoft.com`, excluded from Conditional Access policies that block sign-in and protected with a FIDO2 key instead. Those exclusions make them the accounts an attacker most wants, so Microsoft tells you to alert on every sign-in by them.
 
+## Hardening guides
+
+Start from CISA's SCuBA baseline. Each control has an ID you can put in a rule's `references`, and ScubaGear checks your tenant against it. Use ASD's Blueprint when you want the exact setting value for a policy SCuBA only names.
+
+<Cards>
+<Card title="CISA: SCuBA Entra ID baseline" icon="shield" href="https://github.com/cisagov/ScubaGear/blob/main/PowerShell/ScubaGear/baselines/aad.md">Numbered controls for Conditional Access, MFA, PIM, app consent and guests. Read sections 2, 3 and 7 first, as they cover risky sign-ins, MFA methods and privileged roles.</Card>
+<Card title="ASD Blueprint: Entra ID configuration" icon="shield" href="https://blueprint.asd.gov.au/configuration/entra-id">ASD's as-built settings for an Entra ID tenant on Microsoft 365 E5. Read the protection pages for authentication methods, Identity Protection and Conditional Access.</Card>
+<Card title="ASD Blueprint: Authentication hardening" icon="shield" href="https://blueprint.asd.gov.au/security-and-governance/system-security-plan/system-hardening-authentication/">The authentication controls mapped to the ISM, including legacy auth, phishing-resistant MFA and account lockout. Read the sign-in logging controls first.</Card>
+<Card title="CIS: Microsoft 365 Foundations Benchmark" icon="shield" href="https://www.cisecurity.org/benchmark/microsoft_365">Level 1 and Level 2 recommendations for the whole Microsoft 365 tenant, free as a PDF for non-commercial use. Read the Entra admin center section first.</Card>
+<Card title="Microsoft: Conditional Access templates" icon="shield" href="https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/conditional-access/concept-conditional-access-policy-common.md">Microsoft's ready-made policies, grouped by identity, device and emerging threat. Read the policy list first, then compare it with the policies in your tenant.</Card>
+</Cards>
+
+Settings the table above doesn't cover:
+
+- Require the built-in Phishing-resistant MFA authentication strength in a Conditional Access policy scoped to your privileged roles (SCuBA MS.AAD.3.6v1). The [authentication strengths](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/concept-authentication-strengths.md) doc lists which methods each built-in strength allows.
+- Turn on [token protection](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/conditional-access/concept-token-protection.md) in Conditional Access for Exchange Online, SharePoint Online and Teams. It binds sign-in tokens to the device, so a replayed token from another machine fails. Run it in report-only mode first.
+- Scope a location-based [Conditional Access policy to workload identities](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/conditional-access/workload-identity.md), so single-tenant service principals can only sign in from your egress ranges. It needs Workload Identities Premium and doesn't cover managed identities or multitenant apps.
+- Set **Assignment required?** to Yes on the Microsoft Graph Command Line Tools and Azure PowerShell enterprise apps, then assign only your admin group. The [restrict an app to a set of users](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity-platform/howto-restrict-your-app-to-a-set-of-users.md) doc shows the setting.
+- Require managed devices for authentication and for MFA registration (SCuBA MS.AAD.3.7v1 and 3.8v1). An attacker holding a phished password then can't register their own authenticator from an unmanaged laptop. The [SCuBA baseline](https://github.com/cisagov/ScubaGear/blob/main/PowerShell/ScubaGear/baselines/aad.md) gives the policy settings.
+- Lower the [smart lockout](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md) threshold to match your password spray tolerance, and keep it below the AD DS lockout threshold if you sync passwords. Custom values need Entra ID P1.
+
 ## Common rule failures
 
 SigmaHQ's three Conditional Access rules match `properties.message`. The rule below is the update rule as it ships, run against events shaped like Sentinel's `AuditLogs` table.

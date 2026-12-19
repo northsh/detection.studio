@@ -68,6 +68,26 @@ The controls below come from CISA's Secure Cloud Business Applications (SCuBA) b
 
 `AUTHORIZE_API_CLIENT_ACCESS` deserves its own page. A client with domain-wide delegation can act as any user in the tenant for the scopes it holds, without that user's password or 2SV, so it's the Workspace version of a [golden SAML](/docs/deeper/golden-saml) certificate. For user-granted OAuth apps, [Illicit OAuth consent](/docs/deeper/oauth-consent) has the method, written for Entra ID, and the `token` application's `authorize` event carries the same `client_id`, `app_name` and scope list.
 
+## Hardening guides
+
+Start from CISA's SCuBA baselines. Each policy names the Admin console path, and the ScubaGoggles tool checks your tenant against it, so you get a list of settings to alert on as well as a list to fix. Use Google's checklist to fill the gaps for Chrome, Calendar and Chat, and the CIS benchmark if your auditors already score you against CIS.
+
+<Cards>
+<Card title="CISA: SCuBA Common Controls" icon="shield" href="https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md">The baseline behind the table above, with Gmail, Drive and Groups baselines alongside it. Read sections 1, 6 and 10 first, as they cover 2SV, super admins and third-party app access.</Card>
+<Card title="Google: Security checklist for 100+ users" icon="shield" href="https://knowledge.workspace.google.com/admin/security/security-checklist-for-medium-and-large-businesses-100-users">Google's own list for accounts, apps, sharing, Chrome and devices. The Accounts section lists the admin email alerts to switch on before anything reaches your SIEM.</Card>
+<Card title="CIS: Google Workspace Foundations" icon="shield" href="https://www.cisecurity.org/benchmark/google_workspace">The CIS benchmark, a free PDF for non-commercial use, covering directory, apps, security, reporting and rules settings. Read the Reporting and Rules sections first.</Card>
+<Card title="Google: Govern Apps Script projects" icon="shield" href="https://developers.google.com/apps-script/guides/admin/project-governance">How admins find, audit and shut down Apps Script projects in the tenant. Read the part on Cloud projects, as deleting one stops the script it belongs to.</Card>
+</Cards>
+
+These settings aren't in the table above, and each one changes what your Workspace rules see:
+
+- Turn on Context-Aware Access under Security, Access and data control, Context-Aware Access, and apply device or network access levels to admin sessions. The [SCuBA Context-Aware Access policy](https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md#2-context-aware-access) covers the options, and SigmaHQ's access level rule fires when someone edits them.
+- Set post-SSO verification under Security, Authentication, Login challenges, so Google applies 2SV and suspicious sign-in checks to users who arrive from your identity provider. The [SCuBA login challenges policy](https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md#3-login-challenges) notes that SSO users skip your 2SV policy without it.
+- Cap web sessions at 12 hours under Security, Access and data control, Google session control. A stolen session cookie then expires within a working day, per the [SCuBA session duration policy](https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md#4-user-session-duration).
+- Enrol super admins in the Advanced Protection Program under Security, Authentication, Advanced Protection Program. The [SCuBA Advanced Protection policy](https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md#9-gws-advanced-protection-program) requires it for privileged accounts, and a `titanium_unenroll` for a super admin should then page you.
+- Switch on the system-defined rules under Rules, with Send to alert center set, and pull the alerts into your SIEM through the [Alert Center API](https://developers.google.com/admin-sdk/alertcenter/guides/). SCuBA lists the rules to enable, and some of them, such as leaked password and device compromised, come from Google's own detections.
+- Turn Apps Script off for organisational units that don't need it, and block high-risk Gmail and Drive scopes for scripts you haven't trusted. A script a user authorises with Gmail scopes can read and send that user's mail, so follow Google's guide to [monitor and restrict Apps Script data access](https://developers.google.com/apps-script/guides/admin/monitor-restrict-oauth-scopes).
+
 ## Common rule failures
 
 SigmaHQ's "Google Workspace User Granted Admin Privileges" rule looks for the two older privilege events. The rule below is that rule as it ships.

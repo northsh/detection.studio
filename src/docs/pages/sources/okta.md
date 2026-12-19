@@ -67,6 +67,26 @@ Each control below comes from Okta's own guidance or ASD's Blueprint. The event 
 
 Admin session binding ends an admin console session when requests arrive from a different AS number, which is the defence against a replayed HAR file token. Protected actions make an admin authenticate again before high-impact changes. Okta's support guidance suggests watching `user.session.access_admin_app` for admin console sign-ins from unexpected places.
 
+## Hardening guides
+
+Start from the Okta IDaaS STIG even if you don't work for the US government. Okta wrote it with DISA, each check names the Admin Console setting it tests, and version 1.1 added network and non-human identity checks. Run HealthInsight next to see which of those your tenant fails today.
+
+<Cards>
+<Card title="DISA: Okta IDaaS STIG" icon="shield" href="https://www.stigviewer.com/stigs/okta_identity_as_a_service_idaas">The checklist Okta and DISA published in 2025. Read the high-severity findings first, then the session and lockout checks.</Card>
+<Card title="Okta Security: STIG update for non-human identities" icon="shield" href="https://sec.okta.com/articles/2026/02/okta-STIG-hardening-nhi/">Okta's notes on the STIG revision. Read the API token and service app sections, as those are the credentials attackers reuse after a breach.</Card>
+<Card title="Okta Help: HealthInsight tasks" icon="shield" href="https://help.okta.com/oie/en-us/Content/topics/security/healthinsight/healthinsight-security-task-recomendations.htm">The settings Okta audits under Security, HealthInsight, each rated for security and end-user impact. Start with the tasks that change sign-on policy.</Card>
+<Card title="Okta Security: Protecting admin sessions" icon="shield" href="https://sec.okta.com/protectingadminsessions">Okta's own guide for admin accounts after the 2023 support breach. Read the admin session binding and protected actions sections.</Card>
+<Card title="CISA: Phishing-resistant MFA" icon="shield" href="https://cisa.gov/sites/default/files/publications/fact-sheet-implementing-phishing-resistant-mfa-508c.pdf">The 2022 fact sheet on FIDO and PKI authenticators. Read the section on which accounts to move first.</Card>
+</Cards>
+
+Settings the table above doesn't cover:
+
+- Set "Maximum app session idle time" to 15 minutes on the Okta Admin Console app's Sign On tab, as [STIG finding V-273187](https://www.stigviewer.com/stigs/okta_identity_as_a_service_idaas/2025-11-19/finding/V-273187) requires. A stolen admin cookie is then useful for a shorter window.
+- Lock accounts after three failed sign-ins in 15 minutes in the password policy, per the [Okta IDaaS STIG checks](https://cyber.trackr.live/stig/Okta_Identity_as_a_Service_%28IDaaS%29/1/1). Each lock writes `user.account.lock`, which gives a spray rule a second signal.
+- Turn on admin email notifications for protected actions under Settings, Account, so a second admin hears about a super admin grant. The [protected actions help page](https://help.okta.com/en-us/Content/Topics/security/admin-console-protected-actions.htm) lists which changes count.
+- Enable number matching for Okta Verify push for users who can't move to FastPass or FIDO2 yet. CISA treats it as the interim step in its [number matching guidance](https://cisa.gov/news-events/alerts/2022/10/31/cisa-releases-guidance-phishing-resistant-and-numbers-matching).
+- If you license Identity Threat Protection, set an entity risk policy that ends sessions in Universal Logout apps when a user's risk turns high. The [ITP overview](https://help.okta.com/oie/en-us/Content/topics/itp/overview.htm) links the policy and Universal Logout setup pages.
+
 ## Common rule failures
 
 SigmaHQ splits policy changes into two rules, one for policies and one for policy rules. Both list `update` and `delete`. The rule below combines them as they ship.

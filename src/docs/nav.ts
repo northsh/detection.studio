@@ -29,8 +29,10 @@ export interface NavGroup {
   pages: string[];
   /** A SIEM track: its pages show the SIEM's logo in their header */
   brand?: boolean;
-  /** The group's colour (any CSS colour): header label, tile and backdrop glow */
+  /** The group's colour (any CSS colour): header label, nav tile, active link and backdrop glow */
   accent?: string;
+  /** Folded in the nav unless the current page is in the group */
+  collapsible?: boolean;
 }
 
 export const NAV: NavGroup[] = [
@@ -40,13 +42,7 @@ export const NAV: NavGroup[] = [
     title: "Basics",
     icon: "pipeline",
     accent: "#a78bfa",
-    pages: ["sources", "pipelines", "pipelines/filters"],
-  },
-  {
-    title: "Log sources and hardening",
-    icon: "shield",
-    accent: "#0d9488",
-    pages: ["sources/okta", "sources/entra-id", "sources/google-workspace", "sources/github", "sources/aws"],
+    pages: ["pipelines", "pipelines/filters"],
   },
   {
     title: "Methodology",
@@ -67,14 +63,35 @@ export const NAV: NavGroup[] = [
     pages: ["packs", "packs/managing", "ci", "late-events"],
   },
   {
+    section: "Log sources",
+    title: "Collecting logs",
+    icon: "onboard",
+    accent: "#0d9488",
+    pages: ["sources"],
+  },
+  {
+    title: "Identity providers",
+    icon: "shield",
+    accent: "#0d9488",
+    pages: ["sources/okta", "sources/entra-id", "sources/google-workspace"],
+  },
+  {
+    title: "Cloud and code",
+    icon: "cloud",
+    accent: "#0d9488",
+    pages: ["sources/aws", "sources/github"],
+  },
+  {
     section: "Digging deeper",
     title: "Initial access",
+    collapsible: true,
     icon: "target",
     accent: "#d97706",
     pages: ["deeper/office-child-processes", "deeper/iso-lnk-delivery", "deeper/clickfix"],
   },
   {
     title: "Execution",
+    collapsible: true,
     icon: "hunt",
     accent: "#d97706",
     pages: [
@@ -90,6 +107,7 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Persistence and lateral movement",
+    collapsible: true,
     icon: "windows",
     accent: "#d97706",
     pages: [
@@ -107,12 +125,14 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Privilege escalation",
+    collapsible: true,
     icon: "shield",
     accent: "#d97706",
     pages: ["deeper/uac-bypass", "deeper/accessibility-features"],
   },
   {
     title: "Credential access",
+    collapsible: true,
     icon: "shield",
     accent: "#d97706",
     pages: [
@@ -133,6 +153,7 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Evasion and impact",
+    collapsible: true,
     icon: "target",
     accent: "#d97706",
     pages: [
@@ -148,6 +169,7 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Network and cloud",
+    collapsible: true,
     icon: "cloud",
     accent: "#d97706",
     pages: [
@@ -160,6 +182,7 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Identity and SaaS",
+    collapsible: true,
     icon: "shield",
     accent: "#d97706",
     pages: [
@@ -174,6 +197,7 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Linux and containers",
+    collapsible: true,
     icon: "stream",
     accent: "#d97706",
     pages: [
@@ -186,6 +210,7 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Agent-driven intrusions",
+    collapsible: true,
     icon: "agent",
     accent: "#d97706",
     pages: [
@@ -197,6 +222,7 @@ export const NAV: NavGroup[] = [
   {
     section: "SIEM guides",
     title: "Splunk",
+    collapsible: true,
     icon: "splunk",
     pages: ["splunk", "splunk/tuning"],
     brand: true,
@@ -204,6 +230,7 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Elastic",
+    collapsible: true,
     icon: "elastic",
     pages: ["elastic", "elastic/tuning"],
     brand: true,
@@ -211,6 +238,7 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Microsoft",
+    collapsible: true,
     icon: "defender",
     pages: ["defender", "sentinel"],
     brand: true,
@@ -218,12 +246,14 @@ export const NAV: NavGroup[] = [
   },
   {
     title: "Other SIEMs",
+    collapsible: true,
     icon: "hunt",
     accent: "#f46800",
     pages: ["crowdstrike", "secops", "sentinelone", "loki"],
   },
   {
     title: "Lakes and edge",
+    collapsible: true,
     icon: "database",
     accent: "#0ea5e9",
     pages: ["datalake", "sqlite", "edge/cloudflare"],
@@ -290,7 +320,6 @@ export const REDIRECTS: Record<string, string> = {
   "method/robustness": "method#scoring-rules",
   "why/ai": "why#model-written-rules",
   "pipelines/scope": "pipelines#settings-per-rule",
-  "sources/aws": "sources#cloud-audit-logs",
   "packs/sources": "packs#other-rule-sources",
   "packs/community": "packs#community-platforms",
   "splunk/windows": "splunk#windows-field-names",

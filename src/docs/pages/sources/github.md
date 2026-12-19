@@ -72,6 +72,25 @@ The controls below come from GitHub's own security documentation and its Actions
 
 GitHub's secure use reference says to set the default `GITHUB_TOKEN` to read-only and raise it per job, and to pin third-party actions to a full commit SHA. It also says to keep self-hosted runners away from public repositories, as any pull request can run code on them. Pinning would have kept a moved tag like the tj-actions one out of your builds. The audit log can't show a workflow file pinned to a tag, so check those in [CI](/docs/ci) with a linter instead.
 
+## Hardening guides
+
+Start with GitHub's own supply chain guides. They use the same setting names as the table above, so each recommendation maps to an audit log action you can alert on. Use the CIS benchmark afterwards as the checklist for an audit, and Scorecard to check workflows across every repository.
+
+<Cards>
+<Card title="GitHub: Securing your end-to-end supply chain" icon="shield" href="https://github.com/github/docs/blob/main/content/code-security/tutorials/implement-supply-chain-best-practices/end-to-end-supply-chain-overview.md">Three guides covering accounts, code and builds. Read the builds guide first, as it covers attestations, immutable releases and locking build dependencies.</Card>
+<Card title="GitHub: Secure use reference for Actions" icon="shield" href="https://github.com/github/docs/blob/main/content/actions/reference/security/secure-use.md">The Actions settings behind half the table above. Read the sections on script injection and third-party actions first.</Card>
+<Card title="CIS: Software Supply Chain Security benchmark" icon="shield" href="https://www.cisecurity.org/benchmark/software-supply-chain-security">A GitHub edition of the benchmark, split into source code, build pipelines, dependencies, artifacts and deployment. Read the build pipelines section first.</Card>
+<Card title="OpenSSF: Scorecard checks" icon="shield" href="https://github.com/ossf/scorecard/blob/main/docs/checks.md">Automated checks that score a repository's practices. Read Dangerous-Workflow, Token-Permissions and Pinned-Dependencies first, as they flag the workflow problems the audit log can't see.</Card>
+<Card title="StepSecurity: Harden-Runner" icon="shield" href="https://github.com/step-security/harden-runner">An agent that monitors and restricts network egress from Actions runners. Read the section on blocking egress with a domain allowlist.</Card>
+</Cards>
+
+- Require code owner review in the default branch ruleset, and put `CODEOWNERS` in `.github/` with an owner for the file itself. An approval from any one code owner satisfies the rule, so keep owner teams small. See [About code owners](https://github.com/github/docs/blob/main/content/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners.md).
+- Add the "Require signed commits" rule to protected branches. A collaborator who pushes an unsigned commit has to rebase and force push, so roll it out after signing is set up on developer machines. See [Available rules for rulesets](https://github.com/github/docs/blob/main/content/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets.md).
+- Put production deploy secrets in an environment with required reviewers, "Prevent self-review" and a deployment branch limit. Jobs can read environment secrets only after those rules pass. See [Managing environments for deployment](https://github.com/github/docs/blob/main/content/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments.md).
+- Generate artifact attestations in release workflows, which needs `id-token: write` and `attestations: write` on the job. GitHub signs them, so there's no signing key for an attacker to steal. See [Using artifact attestations](https://github.com/github/docs/blob/main/content/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations.md).
+- Set the organisation's base permission to none or read, and grant write through teams. Members get read on public repositories by default, and a higher grant on one repository overrides the base. See [Setting base permissions](https://github.com/github/docs/blob/main/content/organizations/managing-user-access-to-your-organizations-repositories/managing-repository-roles/setting-base-permissions-for-an-organization.md).
+- Run Harden-Runner with `egress-policy: audit` for a few weeks to build a baseline, then switch to a domain allowlist. A compromised action that sends secrets to its own server then fails to connect. See the [Harden-Runner README](https://github.com/step-security/harden-runner).
+
 ## Common rule failures
 
 SigmaHQ's push protection rule lists the enterprise and organisation switches and the custom pattern events. The rule below is its detection as it ships.

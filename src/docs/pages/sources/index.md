@@ -16,6 +16,18 @@ A rule only fires if its events exist, carry the fields it names, and arrive bef
 > 3. Upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](/) next to the rule. It lists every rule field the sample doesn't contain.
 > 4. For pulled sources, widen the search window past the polling interval.
 
+## Pages per source
+
+Identity and cloud control planes get their own pages, each pairing collection with the hardening controls an attacker turns off first and the events that show it.
+
+<Cards>
+<Card title="Okta" icon="shield" href="/docs/sources/okta">System Log polling and streaming, and alerts on policy, zone and admin changes.</Card>
+<Card title="Microsoft Entra ID" icon="shield" href="/docs/sources/entra-id">Sign-in and audit logs through diagnostic settings, and Conditional Access, PIM and consent changes.</Card>
+<Card title="Google Workspace" icon="shield" href="/docs/sources/google-workspace">Reports API lag, and 2SV, app access, sharing and mail settings.</Card>
+<Card title="AWS" icon="cloud" href="/docs/sources/aws">CloudTrail, GuardDuty and flow logs, and the calls that weaken an account's guardrails.</Card>
+<Card title="GitHub" icon="ci" href="/docs/sources/github">Audit log streaming, and 2FA, token, Actions and branch protection changes.</Card>
+</Cards>
+
 ## Reading the diagrams
 
 Each diagram on this page shows one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. The chips on each hop show which ETL (extract, transform, load) stage happens there, because that tells you where field names change and where events can be lost.
@@ -245,7 +257,7 @@ The collection path decides an identity provider's field names. Splunk keeps Okt
 
 ## Cloud audit logs
 
-Cloud providers write audit logs to their own service first, and from there you either push them to the SIEM as a stream or write them to a storage bucket that the SIEM reads.
+Cloud providers write audit logs to their own service first ([AWS](/docs/sources/aws) has the CloudTrail details), and from there you either push them to the SIEM as a stream or write them to a storage bucket that the SIEM reads.
 
 <details>
 <summary>Diagram: CloudTrail through a bucket</summary>

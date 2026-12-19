@@ -6,7 +6,7 @@ description: An introduction to detection engineering with Sigma, for people who
 
 Detection engineering means you decide what an attacker would have to do in your environment, make sure those actions reach a log, and write the searches that alert when they happen. The searches get the attention, but you'll spend most of your effort on the first two parts. Picking behaviour worth alerting on takes judgement, and finding out which events your SIEM receives means you dig through forwarders, parsers and index settings until you trust them.
 
-The nav follows the same work. [Getting started](/docs/first-rule) writes and tests a first rule. The Basics get events in with [Log sources](/docs/sources) and shape them with [pipelines](/docs/pipelines) and [filter files](/docs/pipelines/filters). [Methodology](/docs/method) is about choosing what to detect, and Running detections covers rule packs, their management and CI.
+The nav follows the same work. [Getting started](/docs/first-rule) writes and tests a first rule. The Basics shape events with [pipelines](/docs/pipelines) and [filter files](/docs/pipelines/filters), and [Log sources](/docs/sources) gets them in, with a hardening page per identity and cloud provider. [Methodology](/docs/method) is about choosing what to detect, and Running detections covers rule packs, their management and CI.
 
 <CoverageExplorer />
 
@@ -53,7 +53,6 @@ Before you write a rule, write down why it exists. Palantir's [Alerting and Dete
 ## Basics
 
 <Cards>
-<Card title="Log sources" icon="onboard" href="/docs/sources" tag="10 min">Which path your events take, and what each hop does to them.</Card>
 <Card title="Pipelines" icon="pipeline" href="/docs/pipelines" tag="8 min">Map fields to your schema, fail on unknown ones and set per-rule search options.</Card>
 <Card title="Filter files" icon="filter" href="/docs/pipelines/filters" tag="6 min">Keep exclusions for your own tools out of the rule, and check their rule IDs.</Card>
 </Cards>
@@ -74,6 +73,14 @@ Before you write a rule, write down why it exists. Palantir's [Alerting and Dete
 <Card title="Rule packs" icon="book" href="/docs/packs" tag="15 min">Start from a pinned SigmaHQ package and vet every rule from anywhere else.</Card>
 <Card title="Managing detections" icon="database" href="/docs/packs/managing" tag="12 min">Status, forks, deprecations and staged rollout.</Card>
 <Card title="Testing in CI" icon="ci" href="/docs/ci" tag="8 min">Lint, test against events, then run the queries in Elasticsearch, Loki and SQLite.</Card>
+</Cards>
+
+## Log sources
+
+<Cards>
+<Card title="Collecting logs" icon="onboard" href="/docs/sources" tag="10 min">Which path your events take, and what each hop does to them.</Card>
+<Card title="Identity providers" icon="shield" href="/docs/sources/okta">Okta, Entra ID and Google Workspace logs, and the hardening changes to alert on.</Card>
+<Card title="Cloud and code" icon="cloud" href="/docs/sources/aws">AWS and GitHub audit logs, and the guardrails attackers remove first.</Card>
 </Cards>
 
 ## Digging deeper
