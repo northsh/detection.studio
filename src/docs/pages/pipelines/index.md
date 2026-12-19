@@ -261,6 +261,30 @@ postprocessing:
 > [!WARNING] Postprocessing sees the finished output
 > In `-f savedsearches`, the query a template receives is the whole stanza, which is why the Splunk template edits the `search = ` line. In Elastic's `siem_rule` and `siem_rule_ndjson` formats it is a Python dict, and a template turns it into unreadable text. Keep ES|QL templates to the default format, and set Elastic schedules with backend options (`-O schedule_interval=5 -O loopback_time=4`).
 
+## Host lists and many-field mappings
+
+Two pipeline features save you from editing rules for site facts. A rule value written `Computer|expand: '%domain_controllers%'` is a placeholder, and a `value_placeholders` step fills it from the pipeline's `vars`, so you keep the list of domain controllers in one YAML file. A `field_name_mapping` entry whose value is a list turns one Sigma field into an OR across several of yours, which is what you want when the Security log splits a user between `SubjectUserName` and `TargetUserName`.
+
+```yaml [pipelines/site.yml]
+name: Site host lists and user fields
+priority: 50
+vars:
+  domain_controllers:
+    - DC01.contoso.com
+    - DC02.contoso.com
+transformations:
+  - id: host_lists
+    type: value_placeholders
+  - id: user_fields
+    type: field_name_mapping
+    mapping:
+      User:
+        - SubjectUserName
+        - TargetUserName
+```
+
+With this pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selection on `Computer|expand: '%domain_controllers%'`, into `NOT (Computer IN ("DC01.contoso.com", "DC02.contoso.com"))` and `User: 'CONTOSO\svc_backup'` into `SubjectUserName="CONTOSO\\svc_backup" OR TargetUserName="CONTOSO\\svc_backup"`. Convert the same rule without the pipeline and you'll get `Attempt to convert unhandled placeholder`, so a rule can't ship with its host list missing.
+
 ## A folder of rules
 
 With the mapping, the checks and the per-rule settings all in YAML, you can convert the whole repository with one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](/), export the workspace, which gives you a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing in CI](/docs/ci#repository) expects.
@@ -297,3 +321,6 @@ Each layer catches a mistake the others let through.
 - [Splunk CIM: Endpoint data model](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint)
 - [Elastic Common Schema: Process fields](https://www.elastic.co/docs/reference/ecs/ecs-process)
 - [sysmon-modular](https://github.com/olafhartong/sysmon-modular)
+- [SigmaHQ on Medium: Connecting Sigma rule sets to your environment with processing pipelines](https://medium.com/sigma-hq/connecting-sigma-rule-sets-to-your-environment-with-processing-pipelines-4ee1bd577070)
+- [Thomas Patzke: Full example pipeline from the processing pipelines post](https://gist.github.com/thomaspatzke/815a492eef8082484a3717e1ab28b395)
+- [hack.lu 2024: Operationalization of Sigma rules with processing pipelines](https://pretalx.com/hack-lu-2024/talk/UJAWVW/)

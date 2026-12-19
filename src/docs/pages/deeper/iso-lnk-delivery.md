@@ -128,7 +128,7 @@ Once an attacker knows this rule exists, they change the shortcut so the payload
 | Variation | Effect on the rule | What still catches it |
 | --- | --- | --- |
 | Set the shortcut's "Start in" to `C:\Windows\System32` and loop over drive letters with `for %d in (D E F G H) do if exist %d:\x.dll ...` | `CurrentDirectory` is on `C:` | The mount itself, below, and `rundll32.exe` loading a DLL from a non-system drive |
-| Pad the shortcut's arguments with hundreds of spaces so the Properties dialog shows only the target | None, the rule does not read arguments | SigmaHQ's [Hidden Powershell in Link File Pattern](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lnk_exec_hidden_cmd.yml) |
+| Pad the shortcut's arguments with hundreds of spaces so the Properties dialog shows only the target | None, the rule does not read arguments | SigmaHQ's [LNK command-line padding rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lnk_exec_hidden_cmd.yml) |
 | Ship the payload as a signed EXE inside the image, with no LOLBin at all | No match | Any process whose `Image` starts with a mounted drive letter, which is rare enough to hunt weekly |
 | Use a ZIP instead of an image | Explorer copies the file it runs from the archive into a `Temp1_<name>.zip` folder under `%TEMP%`, so `CurrentDirectory` is on `C:` | A LOLBin whose working directory contains `\Temp1_`, which is worth a hunt of its own |
 
@@ -164,11 +164,31 @@ The mounted-drive rule belongs at high, because a LOLBin started from a removabl
 
 Images often carry a document as a decoy next to the shortcut, and some still carry a macro document, because a file inside a mounted image was the classic way around the Mark of the Web. [Office child processes](/docs/deeper/office-child-processes) covers what a macro launches.
 
+## Hunting tips
+
+Images rarely arrive as plain attachments. Mandiant's write-up of APT29's 2022 phishing describes ROOTSAW, an HTML attachment whose JavaScript decodes an embedded ISO or IMG and writes it to disk. So the process that creates the `.iso` is often your browser, saving into Downloads, a minute after the user opened an `.html` file from Outlook's attachment cache. SigmaHQ's temp-folder ISO rule below watches the Outlook cache and ZIP paths only, so you'll want a hunt for browser processes writing `.iso` or `.img` files next to it.
+
+The shortcut itself is good threat intelligence. Mandiant found that APT29's LNK files reused the same icon location, machine ID and MAC address across campaigns a year apart. If your mail gateway or sandbox parses shortcut metadata, keep those fields and pivot on them. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, which is why a shortcut with a PDF icon fools users who check extensions.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [ISO File Created Within Temp Folders](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_iso_file_mount.yml) | SigmaHQ/sigma | An `.iso` saved into Outlook's attachment cache or opened from a ZIP in `%TEMP%` |
+| [Suspicious LNK Double Extension File Created](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_susp_lnk_double_extension.yml) | SigmaHQ/sigma | Shortcuts named like `invoice.pdf.lnk` written outside the Recent folders |
+| [Hidden Powershell in Link File Pattern](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_embed_exe_lnk.yml) | SigmaHQ/sigma | `cmd.exe` started by Explorer with `powershell` and `.lnk` on its command line |
+| [Suspicious Invoke-Item From Mount-DiskImage](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_run_from_mount_diskimage.yml) | SigmaHQ/sigma | A script that mounts an image and opens a file from its drive letter |
+| [Suspicious Mount-DiskImage](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_mount_diskimage.yml) | SigmaHQ/sigma | Any `Mount-DiskImage -ImagePath` in script block logs, a broader hunting version |
+| [ISO File Write to Suspicious Folder](https://github.com/mbabinski/Sigma-Rules/blob/main/2023_RedCanary_ThreatDetectionReport/technique_motw_bypass_iso_write_susp_folder.yml) | mbabinski/Sigma-Rules | Any `.iso` written to Downloads or AppData, from Red Canary's 2023 report (experimental) |
+
 ## References
 
 - [SigmaHQ: LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml)
 - [SigmaHQ: ISO or Image Mount Indicator in Recent Files](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_iso_file_recent.yml)
 - [SigmaHQ: ISO Image Mounted](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_iso_mount.yml)
-- [SigmaHQ: Hidden Powershell in Link File Pattern](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lnk_exec_hidden_cmd.yml)
+- [SigmaHQ: Suspicious LNK Command-Line Padding with Whitespace Characters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lnk_exec_hidden_cmd.yml)
 - [ATT&CK T1553.005: Mark-of-the-Web Bypass](https://attack.mitre.org/techniques/T1553/005/)
 - [ATT&CK T1204.002: Malicious File](https://attack.mitre.org/techniques/T1204/002/)
+- [Mandiant: Tracking APT29 phishing campaigns](https://cloud.google.com/blog/topics/threat-intelligence/tracking-apt29-phishing-campaigns/)
+- [Microsoft: Breaking down NOBELIUM's latest early-stage toolset](https://www.microsoft.com/en-us/security/blog/2021/05/28/breaking-down-nobeliums-latest-early-stage-toolset/)
+- [Microsoft: Raspberry Robin worm and pre-ransomware activity](https://www.microsoft.com/en-us/security/blog/2022/10/27/raspberry-robin-worm-part-of-larger-ecosystem-facilitating-pre-ransomware-activity/)

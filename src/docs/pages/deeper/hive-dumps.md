@@ -156,9 +156,53 @@ level: high
 
 The file event carries no service name, so other services hosted in `svchost.exe` that happen to write eight-letter `.tmp` names will match too. It's best to run it for a week before paging on it, and pair it with the Remote Registry service start in the System log, which turns an odd file into a clear sign of a remote dump.
 
+On the target host, the same dump shows up in Security event 5145 when secretsdump reads each file back through `ADMIN$`. SigmaHQ's [Possible Impacket SecretDump Remote Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_impacket_secretdump.yml) looks for `SYSTEM32\` and `.tmp` in `RelativeTargetName`, but current Impacket saves to `..\Temp\` and reads `Temp\<eight letters>.tmp`, so that rule misses it. The rule below matches the current path.
+
+```sigma live targets="splunk,esql@ecs_windows" focus="6-10"
+title: Hive read back over ADMIN$ by secretsdump
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5145
+    ShareName|endswith: '\ADMIN$'
+    RelativeTargetName|re: '^Temp\\[A-Za-z]{8}\.tmp$'
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "secretsdump reads the saved SAM hive back through ADMIN$", "EventID": 5145, "ShareName": "\\\\*\\ADMIN$", "RelativeTargetName": "Temp\\hYqXeLwB.tmp", "IpAddress": "192.0.2.50"},
+  {"_expect": false, "_note": "An older secretsdump path that the SigmaHQ rule targets", "EventID": 5145, "ShareName": "\\\\*\\ADMIN$", "RelativeTargetName": "SYSTEM32\\hYqXeLwB.tmp", "IpAddress": "192.0.2.50"},
+  {"_expect": false, "_note": "A deployment tool copies an installer through ADMIN$", "EventID": 5145, "ShareName": "\\\\*\\ADMIN$", "RelativeTargetName": "Temp\\ContosoAgentSetup.msi", "IpAddress": "198.51.100.20"}
+]
+```
+
+Keep both rules, as an older Impacket build on the attacker's laptop still writes the old path. Event 5145 comes from the Detailed File Share audit subcategory, which is noisy on file servers, so you should start with workstations and member servers.
+
 ## Severity
 
 The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation, and the filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. You should treat a hit on either as a confirmed credential dump. Reset the local administrator password on the host, and on every host that shares it if LAPS is not deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs.
+
+## Hunting tips
+
+A hive save run through Impacket's `wmiexec.py` carries its own fingerprint. The tool wraps every command as `cmd.exe /Q /c <command> 1> \\127.0.0.1\ADMIN$\__<time> 2>&1`, and Mandiant's UNC3313 write-up shows three `reg save` lines with the same `__1637143994.2306612` suffix. The number is the Unix time `wmiexec.py` started, set once per run, so you can search that string across your fleet to find every command the operator sent in the same session.
+
+Treat a hive dump as proof that every local account on that host is compromised, then check whether the local administrator password is shared. In the SonicWall Email Security intrusion, Mandiant found that the victim used one local Administrator password across many hosts, which gave the attacker lateral movement straight after the `reg save` of all three hives.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Potential SAM Database Dump](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_sam_dump.yml) | SigmaHQ/sigma | File events for the output names that dump tools and HiveNightmare write, such as `\sam.save` and `\hive_sam_` |
+| [Transferring Files with Credential Data via Network Shares](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_transf_files_with_cred_data_via_network_shares.yml) | SigmaHQ/sigma | Event 5145 reads of `config\SAM`, `SECURITY`, `SYSTEM` or `ntds.dit` over a share |
+| [Possible Impacket SecretDump Remote Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_impacket_secretdump.yml) | SigmaHQ/sigma | Event 5145 for the older `SYSTEM32\*.tmp` path, see the note above |
+| [PowerShell SAM Copy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_sam_access.yml) | SigmaHQ/sigma | `Copy-Item` and .NET copies of `config\sam` from a shadow copy |
+| [VolumeShadowCopy Symlink Creation Via Mklink](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_mklink_shadow_copies_access_symlink.yml) | SigmaHQ/sigma | Stable, `mklink` to a shadow copy device, the step before reading locked hives through it |
+| [Critical Hive In Suspicious Location Access Bits Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_kernel_general/win_system_susp_critical_hive_location_access_bits_cleared.yml) | SigmaHQ/sigma | Kernel-General event 16 when a `SAM` or `SECURITY` hive under `\Temp\` is accessed |
+| [Possible Impacket SecretDump Remote Activity - Zeek](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_smb_converted_win_impacket_secretdump.yml) | SigmaHQ/sigma | The same `ADMIN$` read seen from Zeek's SMB logs, with the same older path |
+| [SecretsDump File Modification](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_os_cred_dumping_secretsdump_file_modification.yml) | mbabinski/Sigma-Rules | Experimental, `svchost.exe` loading `regsvc.dll`, which doesn't depend on the dump path |
 
 ## References
 
@@ -166,4 +210,8 @@ The process rule pages at high on workstations and servers alike, because a hive
 - [SigmaHQ: Sensitive File Access Via Volume Shadow Copy Backup](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml)
 - [SigmaHQ: Sensitive File Copy Via Esentutl](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_esentutl_sensitive_file_copy.yml)
 - [Impacket: secretsdump.py](https://github.com/fortra/impacket/blob/master/examples/secretsdump.py)
+- [Mandiant: Left On Read, Telegram malware spotted in latest Iranian cyber espionage activity](https://cloud.google.com/blog/topics/threat-intelligence/telegram-malware-iranian-espionage)
+- [Mandiant: Zero-day exploits in SonicWall Email Security lead to enterprise compromise](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-exploits-in-sonicwall-email-security-lead-to-compromise)
+- [Kevin Beaumont: HiveNightmare proof of concept](https://github.com/GossiTheDog/HiveNightmare)
+- [Impacket: wmiexec.py](https://github.com/fortra/impacket/blob/master/examples/wmiexec.py)
 - [ATT&CK T1003.002: Security Account Manager](https://attack.mitre.org/techniques/T1003/002/)

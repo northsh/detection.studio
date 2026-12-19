@@ -87,6 +87,8 @@ Sometimes a filter isn't enough. You might need the rule to match a variant that
 
 The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#identification) says a rule should get a new `id` when its logic changes substantially or when a rule is derived from another and both may remain active. The fork records where it came from in `related`, with type `derived`. Keeping the upstream `id` on a changed rule is the common mistake: two different rules then share an identifier, filters written for one apply to the other, and your next upgrade overwrites the fork or collides with it.
 
+`sigma check` catches a kept `id`, but only when it sees both files in one run. Point it at `rules/` with `upstream/` and `local/` inside, and it reports an `IdentifierCollisionIssue` for the shared `id` and a `DuplicateTitleIssue` for a kept title, which `--fail-on-issues` turns into a red build. Check `rules/local/` alone and the fork passes, so you should keep both folders in the same command.
+
 | `related` type | Meaning |
 | --- | --- |
 | `derived` | This rule was derived from the referenced rule, which may stay active |
@@ -281,3 +283,5 @@ Before you share an ATT&CK heat map, filter it by status and level so shadow rul
 - [FireEye: Unauthorized access of FireEye red team tools (2020)](https://cloud.google.com/blog/topics/threat-intelligence/unauthorized-access-of-fireeye-red-team-tools)
 - [Mandiant: red_team_tool_countermeasures](https://github.com/mandiant/red_team_tool_countermeasures)
 - [Elastic detection-rules](https://github.com/elastic/detection-rules)
+- [Elastic: Rolling your own Detections as Code with Elastic Security](https://www.elastic.co/blog/detections-as-code-elastic-security)
+- [Elastic Security Labs: Detections as Code timeline and new features](https://www.elastic.co/security-labs/detection-as-code-timeline-and-new-features)

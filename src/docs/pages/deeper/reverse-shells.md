@@ -206,6 +206,24 @@ The filter names one destination and one port, so an attacker who gets into the 
 
 Both rules belong at high, with the network rule paging from internet-facing hosts, because a shell on a web server has no innocent reason to talk to an address outside the organisation's own ranges. Developer workstations are the exception, since people use `/dev/tcp` for quick port checks, so scope the network rule to servers with a host group in the [filter file](/docs/pipelines/filters) rather than lowering its level.
 
+## Hunting tips
+
+The first thing most operators do with a raw shell is upgrade it to a TTY, so `su`, `sudo` and editors work. The usual commands are `python3 -c 'import pty; pty.spawn("/bin/sh")'` and `/usr/bin/script -qc /bin/bash /dev/null`, followed by `stty raw -echo` on their side. The upgrade starts a new process even when the payload was typed into an existing shell, so it gives you a process event for the case the command-line rule misses. SigmaHQ's Python Spawning Pretty TTY rule catches the Python form, and Interactive Bash Suspicious Children catches it under `bash -i`.
+
+Relay tools take the attacker's address out of the picture. Microsoft's November 2026 write-up on GSocket describes web server intrusions where `gs-netcat` and the operator both connect outbound to the public Global Socket relay network, so there is "no threat actor-owned IP address or domain to block". The shell's parent is `gs-netcat`, which holds the relay connection, so expect the network rule above to stay quiet. Hunt for `gs-netcat` process names, staging under `/dev/shm/.gs-`, and connections to `gsocket.io`, and add `/gs-netcat` to `selection_interactive_parent` once you know the binary names on your hosts.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Interactive Bash Suspicious Children](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_interactive_bash.yml) | SigmaHQ/sigma | Children of `bash -i` such as `pty.spawn`, `whoami` and netcat, the session after the shell connects |
+| [Python Spawning Pretty TTY Via PTY Module](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_python_pty_spawn.yml) | SigmaHQ/sigma | The Python TTY upgrade, with or without a socket in the same command |
+| [Potential Perl Reverse Shell Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_perl_reverse_shell.yml) | SigmaHQ/sigma | `perl -e` one-liners with `Socket`, `connect` and `exec` |
+| [Potential PHP Reverse Shell](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_php_reverse_shell.yml) | SigmaHQ/sigma | `php -r` with `fsockopen` and a shell name |
+| [Potential Ruby Reverse Shell](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_ruby_reverse_shell.yml) | SigmaHQ/sigma | `ruby -e` with `TCPSocket` and a shell name |
+| [Suspicious Use of /dev/tcp](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/builtin/lnx_susp_dev_tcp.yml) | SigmaHQ/sigma | Keyword search for ten fixed `/dev/tcp` payloads in any Linux log, shell history included |
+| [Linux LOLBin - Netcat Reverse Shell Flags](https://github.com/dcrowder252/threat-hunting-detections/blob/main/linux/lolbins-curl-wget-python-netcat/linux_lolbin_netcat_reverse_shell_flags.yml) | dcrowder252/threat-hunting-detections | Experimental. Adds the `--exec` long form to the `-e` check |
+
 ## References
 
 - [SigmaHQ: Suspicious Reverse Shell Command Line](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/builtin/lnx_shell_susp_rev_shells.yml)
@@ -215,3 +233,5 @@ Both rules belong at high, with the network rule paging from internet-facing hos
 - [SigmaHQ: Named Pipe Created Via Mkfifo](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_mkfifo_named_pipe_creation.yml)
 - [GNU Bash manual: Redirections](https://www.gnu.org/software/bash/manual/html_node/Redirections.html)
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
+- [Microsoft: How threat actors are weaponizing GSocket for stealthy C2](https://www.microsoft.com/en-us/security/blog/2026/11/11/global-socket-how-threat-actors-weaponizing-gsocket-stealthy-c2/)
+- [InternalAllTheThings: Reverse shell cheat sheet](https://github.com/swisskyrepo/InternalAllTheThings/blob/main/docs/cheatsheets/shell-reverse-cheatsheet.md)

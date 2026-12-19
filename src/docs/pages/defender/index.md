@@ -229,6 +229,8 @@ A hunt only runs when you remember to run it. A [custom detection rule](https://
 
 Paste the converted query into Advanced Hunting with `| summarize count() by DeviceName, ProcessCommandLine`. The noise shows up in the first rows.
 
+For rules on files and processes, summarise by `SHA1` instead and add `| invoke FileProfile(SHA1, 1000)`. The [FileProfile()](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-fileprofile-function) enrichment adds Microsoft's `GlobalPrevalence`, `GlobalFirstSeen` and `Signer` to each row, so a binary seen on millions of machines and signed by your software vendor sorts away from one first seen last week, unsigned. Bert-Jan Pals' [file enrichment query](https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules/blob/main/DFIR/Defender%20For%20Endpoint/MDE%20-%20FileEnrichmentOnSuspiciousFile.md) uses the same pattern and notes that Sentinel doesn't support the function, so keep it in the hunt and out of the rule you share across both.
+
 ### Tune
 
 Add exclusions to the Sigma rule as [filters](/docs/pipelines/filters), not to the KQL, so they survive conversion to other platforms.
@@ -298,6 +300,9 @@ Advanced Hunting holds 30 days of data. A query runs for up to 10 minutes and re
 > [!FIELD] FalconForce, 2022
 > Olaf Hartong tested what Defender for Endpoint uploads and found [caps and sampling](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f) on several event types, with DLL loads sampled heavily. Treat an empty result on `DeviceImageLoadEvents` or `DeviceNetworkEvents` as "not seen", and anchor important rules on `DeviceProcessEvents`.
 
+> [!TIP] Check audit policy before blaming a rule
+> Some Defender for Endpoint telemetry comes from Windows' own event logging, so a Group Policy audit setting on one OU can leave those hosts without rows your rule needs. FalconForce's [audit settings write-up](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x02-audit-settings-and-telemetry-1d0af3ebfb27) compares the required settings with the Windows defaults and shares a script to check them. When a converted rule is silent on one business unit and fires elsewhere, run `DeviceEvents | summarize count() by ActionType, DeviceName` for that OU's hosts against a healthy OU before you touch the Sigma logic.
+
 ## References
 
 - [Microsoft Learn: Advanced hunting overview](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview)
@@ -316,3 +321,6 @@ Advanced Hunting holds 30 days of data. A query runs for up to 10 minutes and re
 - [Microsoft: HAFNIUM targeting Exchange Servers](https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/)
 - [FalconForce: MDE telemetry unreliability](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f)
 - [Bert-Jan Pals: Hunting queries and detection rules](https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules)
+- [FalconForce: MDE internals 0x02, audit settings and telemetry](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x02-audit-settings-and-telemetry-1d0af3ebfb27)
+- [Microsoft Learn: FileProfile() function](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-fileprofile-function)
+- [Bert-Jan Pals: File enrichment on a suspicious file](https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules/blob/main/DFIR/Defender%20For%20Endpoint/MDE%20-%20FileEnrichmentOnSuspiciousFile.md)

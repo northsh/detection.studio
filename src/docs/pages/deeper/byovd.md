@@ -120,6 +120,8 @@ The MSI Afterburner event is a true positive even though a user installed it. Th
 | Copy the driver into `C:\Windows\System32\drivers\` first | The writable-path selection misses it | The hash selection, and a file creation by a non-installer process in that folder |
 | Register the service through the registry and call `NtLoadDriver` | No `sc.exe`, no event 7045 | Sysmon event 6, plus a registry write to `HKLM\SYSTEM\CurrentControlSet\Services\<name>\ImagePath` |
 
+Check Point Research reported a campaign that used more than 2,500 distinct builds of a legacy Truesight.sys driver (version 2.0.2) from Adlice's RogueKiller to kill security processes. That version stayed off Microsoft's blocklist through the policy exception for drivers signed before 29 July 2015, until Microsoft added it in December 2024. A hash list can't keep up with thousands of builds of one signed driver. You should hunt by the driver's original file name and version in your EDR's image metadata as well, and keep the writable-path selection whatever your hash list holds.
+
 A capable team combines the second and third rows: a driver missing from LOLDrivers, placed where Windows keeps its own. That leaves you the kernel service creation, so keep a process rule on `sc.exe` as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`, and a rule that copies either spelling misses the other.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
@@ -150,7 +152,21 @@ level: medium
 
 ## Severity and prevention
 
-Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load, and Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones. Neither covers an unreported driver. The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR, and the `sc.exe` rule at medium as context for it.
+Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load, and Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones. Neither covers an unreported driver. Microsoft updates the built-in blocklist with each major Windows release, typically once or twice a year, so it trails LOLDrivers by months. You can deploy the current blocklist XML as an App Control for Business policy in audit mode, and every driver it would have stopped then appears in the `Microsoft-Windows-CodeIntegrity/Operational` log. Treat a blocked load as an alert too: event 3077 (policy block) or 3023 (revoked driver) means someone with administrator rights tried to load a kernel driver and failed, and the next attempt will use a different one. SigmaHQ's CodeIntegrity rules in the table below cover both.
+
+The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR, and the `sc.exe` rule at medium as context for it.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Driver Load From A Temporary Directory](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_susp_temp_use.yml) | SigmaHQ/sigma | Any driver from a `\Temp\` path, a narrower form of this page's writable-path selection |
+| [CodeIntegrity - Blocked Image/Driver Load For Policy Violation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/code_integrity/win_codeintegrity_enforced_policy_block.yml) | SigmaHQ/sigma | Event 3077, a load the blocklist or an App Control policy stopped |
+| [CodeIntegrity - Blocked Driver Load With Revoked Certificate](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/code_integrity/win_codeintegrity_revoked_driver_blocked.yml) | SigmaHQ/sigma | Event 3023, a driver Microsoft has revoked |
+| [Vulnerable WinRing0 Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_winring0_driver.yml) | SigmaHQ/sigma | One signed driver by name and imphash, which the rule says XMRig miners and other malware load |
+| [RTCore Suspicious Service Installation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_rtcore64_service_install.yml) | SigmaHQ/sigma | Event 7045 for the `RTCore64` service name, trivial to rename |
+| [Windows Vulnerable Driver Blocklist Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_vulnerable_driver_blocklist_disable.yml) | SigmaHQ/sigma | Experimental. `VulnerableDriverBlocklistEnable` set to 0, turning the blocklist off through the registry |
+| [Vulnerable Driver Blocklist Registry Tampering Via CommandLine](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_vulnerable_driver_blocklist_registry_tampering.yml) | SigmaHQ/sigma | Experimental. The same change made with `reg.exe` or PowerShell |
 
 ## References
 
@@ -160,3 +176,5 @@ Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by def
 - [SigmaHQ: New Service Creation Using Sc.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_sc_create_service.yml)
 - [Microsoft: Recommended driver block rules](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/design/microsoft-recommended-driver-block-rules)
 - [ATT&CK T1068: Exploitation for Privilege Escalation](https://attack.mitre.org/techniques/T1068/)
+- [Check Point Research: Large-scale exploitation of a legacy driver](https://research.checkpoint.com/2025/large-scale-exploitation-of-legacy-driver/)
+- [Microsoft Defender Experts: Strategies to monitor and prevent vulnerable driver attacks](https://techcommunity.microsoft.com/blog/microsoft-defender-experts/strategies-to-monitor-and-prevent-vulnerable-driver-attacks/4103985)

@@ -160,6 +160,8 @@ The correlation needs a field that says which rule matched, and the Sigma correl
 
 ES|QL is different. Its output combines the base rules with `or` and does not set `event_type`, so `count_distinct(event_type)` has nothing to count. On Elastic, you'll want to run the base rules as their own detection rules and count distinct `kibana.alert.rule.name` per host over the alerts index. Splunk Enterprise Security does the same with the risk index, as [Splunk tuning](/docs/splunk/tuning#risk-based-alerting) covers. Set `generate: true` in the correlation when you want the converter to emit each base rule as a standalone query for that purpose.
 
+On Elastic, mark each base rule as a building block (**Advanced settings**, then **Mark all generated alerts as "building block" alerts**). The Alerts table hides building block alerts by default, and Elastic still writes them to `.alerts-security.alerts-*`, so the correlation rule reads them from there and counts distinct `kibana.alert.rule.name` per `host.name`. Your analysts then see one alert per host instead of four informational ones, and anyone investigating it can turn on **Include building block alerts** to see the habits behind it.
+
 ## Distinct rules beat event count
 
 You might try an `event_count` correlation over the same four `rules`, which adds up matches instead. The trouble is that the administrator who pipes into `head` 40 times in a morning crosses any useful threshold on one habit, and you end up tuning the threshold upward until the agent stops crossing it too. A distinct count ignores repetition and measures breadth of behaviour, so the agent's advantage, a uniform framework, becomes the signal.
@@ -183,3 +185,6 @@ These rules describe tool behaviour, the Tools level of the [Pyramid of Pain](/d
 - [Sysdig: AI agent at the wheel](https://www.sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots)
 - [Splunk Security Content: Windows Common Abused Cmd Shell Risk Behavior](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_common_abused_cmd_shell_risk_behavior.yml)
 - [Splunk: Risk-based alerting community repository](https://github.com/splunk/rba)
+- [Elastic: About building block rules](https://www.elastic.co/guide/en/security/current/building-block-rule.html)
+- [Splunk: Risk-Based Alerting, the new frontier for SIEM](https://www.splunk.com/en_us/blog/security/risk-based-alerting-the-new-frontier-for-siem.html)
+- [Splunk: Implementing risk-based alerting (Lantern)](https://lantern.splunk.com/Security_Use_Cases/Threat_Investigation/Implementing_risk-based_alerting)

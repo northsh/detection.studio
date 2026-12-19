@@ -146,6 +146,21 @@ level: high
 
 Pay attention to the second event. A decoy key has no permissions, so every call made with it fails, and a rule that only looks at successful calls would miss each one. How each SIEM stores CloudTrail fields is on the [AWS sources page](/docs/sources#cloud-audit-logs). If you would rather not run the infrastructure, [Thinkst Canarytokens](https://github.com/thinkst/canarytokens) issues AWS keys, documents and DNS tokens that alert for you.
 
+## Hunting tips
+
+Put a decoy object in Active Directory as well as a decoy account. Give a fake user or group a SACL that audits reads, then alert on event 4662 whose `ObjectName` is that object's GUID. BloodHound and other LDAP collectors read every object, so the decoy fires during enumeration, hours before anyone requests a ticket. mdecrevoisier's rules below show both halves, the 4662 read and any 4624, 4768, 4769 or 5145 that names the decoy account.
+
+Mint your AWS decoy keys in an account you own. Truffle Security says TruffleHog decodes the account ID inside an access key offline and flags keys that belong to known canarytokens.org accounts, which means a careful intruder can spot a free canary key without calling AWS. A key from your own empty account looks like any other leaked key.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Active Directory honeypot used for lateral movement](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-honeypot%20object%20usage%20detected.yaml) | mdecrevoisier/SIGMA-detection-rules | Logon, Kerberos and share events for a list of decoy accounts (experimental) |
+| [Active Directory honeypot enumerated by a suspicious host](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-honeypot%20account%20discovery.yaml) | mdecrevoisier/SIGMA-detection-rules | 4662 reads of a decoy object's GUID during LDAP enumeration (experimental) |
+| [Kerberoasting Activity - Initial Query](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) | SigmaHQ/sigma | Successful RC4 service tickets outside machine accounts, the broad rule your decoy backs up |
+| [DNS Query to External Service Interaction Domains](https://github.com/SigmaHQ/sigma/blob/master/rules/network/dns/net_dns_external_service_interaction_domains.yml) | SigmaHQ/sigma | DNS lookups of out-of-band services including `canarytokens.com`, which also fire when your own token trips |
+
 ## References
 
 - [SigmaHQ: Suspicious Kerberos RC4 Ticket Encryption](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml)
@@ -153,3 +168,5 @@ Pay attention to the second event. A decoy key has no permissions, so every call
 - [Microsoft Defender for Identity: entity tags](https://github.com/MicrosoftDocs/ATADocs/blob/main/ATPDocs/entity-tags.md)
 - [Thinkst Canarytokens](https://github.com/thinkst/canarytokens)
 - [ATT&CK T1558.003: Kerberoasting](https://attack.mitre.org/techniques/T1558/003/)
+- [Truffle Security: Canaries](https://trufflesecurity.com/canaries)
+- [mdecrevoisier: Active Directory honeypot rules](https://github.com/mdecrevoisier/SIGMA-detection-rules/tree/main/windows-active_directory)

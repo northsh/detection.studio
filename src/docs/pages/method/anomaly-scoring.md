@@ -144,13 +144,17 @@ Before reading on, try to write the rule with `anomaly_score|lt: -0.6` and no ga
 
 You should point the converted query at `anomaly-scores-*` with a [pipeline](/docs/pipelines) that sets the index, and keep the rule at `level: low`, because a fast session alone shouldn't page anyone. Give it a `name` instead and count it as one input in the [weak-signals correlation](/docs/method/weak-signals), next to discovery commands and new outbound destinations from the same host.
 
+The threshold is yours to set, and `contamination` won't move it. In scikit-learn, `score_samples` ignores that parameter, which only sets `offset_`, the cut-off `predict` uses. With `contamination="auto"` the offset is -0.5, and `decision_function` returns `score_samples - offset_`, so it puts the model's own boundary at 0. You should store the raw `score_samples` value, as the script does, so the `-0.7` in the rule means the same thing after you change `contamination`.
+
 ## Limits
 
 IsolationForest finds rows that are easy to isolate, and it knows nothing about intent, so a fast CI job, an Ansible run or an administrator pasting a script all score like an agent. It's best to exclude known automation accounts with a [filter](/docs/pipelines/filters) on the alert rule and keep them in the training data so the model learns what normal fast activity looks like.
 
 It also misses anything that looks normal row by row. Beaconing that opens one ordinary connection every 60 seconds produces sessions that are each unremarkable, and catching it needs a periodicity test across sessions, which this feature set doesn't measure. An agent told to sleep two to ten seconds between commands passes too.
 
-Finally, the model needs a few hundred sessions to be stable. With fewer rows, `contamination="auto"` and the score scale shift from run to run, so a fixed threshold drifts. The script fits and scores the same hour with a fixed `random_state`, which suits a busy fleet, but a small one is better trained on a rolling week and scored on the last hour only.
+For beaconing, you're better off with [RITA](https://github.com/activecm/rita), which reads Zeek connection logs and has beaconing detection built in. Active Countermeasures' post on [detecting beacons with jitter](https://www.activecountermeasures.com/detecting-beacons-with-jitter/) makes the case for windows of an hour or a day, as random jitter around a 60-second interval still averages out to about 60 connections an hour. Give RITA's top results a `name` and count them in the same weak-signals correlation as this rule.
+
+Finally, the model needs a few hundred sessions to be stable. With fewer rows, the score scale shifts from run to run, so a fixed threshold drifts. The script fits and scores the same hour with a fixed `random_state`, which suits a busy fleet, but a small one is better trained on a rolling week and scored on the last hour only.
 
 > [!NOTE] In-cluster inference
 > [eland](https://github.com/elastic/eland) can import scikit-learn models into Elasticsearch for use in an ingest pipeline. Check your licence tier before you plan on that, because the script above runs on Basic by scoring outside the cluster.
@@ -163,3 +167,6 @@ Given those limits, you'll want to run this as a hunting feed for two weeks befo
 - [Elasticsearch Python client: helpers](https://elasticsearch-py.readthedocs.io/en/stable/helpers.html)
 - [Sigma specification: modifiers appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md)
 - [eland on GitHub](https://github.com/elastic/eland)
+- [scikit-learn source: IsolationForest offset_ and contamination](https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/ensemble/_iforest.py)
+- [Active Countermeasures: RITA](https://github.com/activecm/rita)
+- [Active Countermeasures: Detecting beacons with jitter](https://www.activecountermeasures.com/detecting-beacons-with-jitter/)

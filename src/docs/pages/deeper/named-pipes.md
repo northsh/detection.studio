@@ -141,6 +141,23 @@ The second row is where most mature red teams end up, and it is why the name rul
 
 The default names stay at critical, because no legitimate software uses them and a hit means an operator with a beacon on the host. The mojo and lookalike selections can share that level once the Electron and WebView2 filter is in place, though if you cannot install apps machine-wide they will need a week of tuning at high first.
 
+## Hunting tips
+
+An operator who starts from a public malleable profile inherits its pipe names, so the names in those profiles are worth a rule. The [threatexpress profile walkthrough](https://github.com/threatexpress/malleable-c2/blob/master/MalleableExplained.md) sets the post-exploitation pipe to `Winsock2\CatalogChangeListener-###-0,`, a copy of a real Windows pipe name with a trailing comma. SigmaHQ's [CobaltStrike Named Pipe Patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_susp_pipe_patterns.yml) rule keys on that `-0,` ending, which the pipes Windows creates don't have. You should grep the public profile collections for other names that differ from a real pipe by one character, as each one is a selection with almost no false positives.
+
+The PowerShell runtime creates a pipe whose name starts with `\PSHost` in whichever process hosts it. SigmaHQ's [Alternate PowerShell Hosts Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_powershell_alternate_host_pipe.yml) alerts when that process isn't `powershell.exe`, `pwsh.exe` or one of a short list of Microsoft hosts, which is how unmanaged PowerShell inside a sacrificial `rundll32.exe` shows up. A State Farm red team write-up reports that the pipe name also carries the host's process ID and name, so you can tie the pipe back to its process even where event 17 is enriched poorly.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Alternate PowerShell Hosts Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_powershell_alternate_host_pipe.yml) | SigmaHQ/sigma | A `\PSHost` pipe from a process that isn't a known PowerShell host |
+| [Malicious Named Pipe Created](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_susp_malicious_namedpipes.yml) | SigmaHQ/sigma | Pipe names from known malware families and APT tooling |
+| [HackTool - Credential Dumping Tools Named Pipe Created](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_generic_cred_dump_tools_pipes.yml) | SigmaHQ/sigma | `\lsadump`, `\cachedump` and `\wceservicepipe` from credential dumpers |
+| [PUA - PAExec Default Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_pua_paexec_default_pipe.yml) | SigmaHQ/sigma | The PsExec clone's `\PAExec` pipe, used for lateral movement over SMB |
+| [Suspicious Impacket Pipe Creation - Psexec](https://github.com/mbabinski/Sigma-Rules/blob/main/2023_Impacket/psexec/win_pipe_created_remcom_impacket_psexec.yml) | mbabinski/Sigma-Rules | A `\RemCom_` pipe from an eight-letter binary in `C:\Windows`, experimental |
+| [Cobalt Strike Beacon Implant Command Issued via Named Pipe](https://github.com/mbabinski/Sigma-Rules/blob/main/2023_RedCanary_ThreatDetectionReport/threat_cobalt_strike_beacon_implant.yml) | mbabinski/Sigma-Rules | Red Canary's prefix list, including `\lsarpc_` and `\samr_` lookalikes, experimental and set to low |
+
 ## References
 
 - [SigmaHQ: CobaltStrike Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike.yml)
@@ -148,3 +165,7 @@ The default names stay at critical, because no legitimate software uses them and
 - [SigmaHQ: CobaltStrike Named Pipe Patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_susp_pipe_patterns.yml)
 - [Guide to Named Pipes and Hunting for Cobalt Strike Pipes](https://svch0st.medium.com/guide-to-named-pipes-and-hunting-for-cobalt-strike-pipes-dc46b2c5f575)
 - [ATT&CK T1559: Inter-Process Communication](https://attack.mitre.org/techniques/T1559/)
+- [WithSecure: Detecting Cobalt Strike default modules via named pipe analysis](https://labs.withsecure.com/blog/detecting-cobalt-strike-default-modules-via-named-pipe-analysis)
+- [Unit 42: Attackers exploit public Cobalt Strike profiles](https://unit42.paloaltonetworks.com/attackers-exploit-public-cobalt-strike-profiles/)
+- [State Farm: Red Team Research, Runspace Debugging](https://engineering.statefarm.com/blog/red-team-research-runspace-debugging)
+- [threatexpress: Malleable C2 profile explained](https://github.com/threatexpress/malleable-c2/blob/master/MalleableExplained.md)

@@ -161,6 +161,27 @@ The decision left to you is what to do with an empty `ParentImage`, which some s
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the attackers [replaced a legitimate utility](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor) with their own, ran it, and restored the original. Their tool had the right name in the right folder, so name and path checks saw nothing. Mandiant's suggested detection looked for SMB sessions that delete, create, execute, delete and create a file in quick succession.
 
+## Hunting tips
+
+Exact-name rules catch `lsass.exe` in the wrong folder and miss `lsas.exe`. In a ransomware case Microsoft investigated, the attackers [renamed PSCP to `lsas.exe`](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/) and ran it from `C:\Windows\Temp`. You should run a weekly hunt for process names one character away from the names in the table above, and add SigmaHQ's homoglyph rule for Cyrillic lookalike characters, as neither case reaches an `endswith: '\lsass.exe'` selection.
+
+The Phorpiex botnet dropped its loader as `lsass.exe` or `svchost.exe` in a folder named with a random number 13 to 15 digits long, such as `C:\19197205241657\lsass.exe`. Microsoft's [hunting query for it](https://www.microsoft.com/en-us/security/blog/2021/05/20/phorpiex-morphs-how-a-longstanding-botnet-persists-and-thrives-in-the-current-threat-environment/) matched the fake process names against a regex for that folder shape. A folder made only of digits is rare across a fleet, so you can add it as a second condition to a hunt that would be too noisy on names alone.
+
+A folder named `C:\Windows \System32\`, with a space after `Windows`, reads as the real one in a process list. SigmaHQ's TrustedPath rule describes these mock folders as a UAC bypass method and flags any image under one at `critical`. The anchored `startswith` filter on this page treats that path as outside System32 and alerts, while the original `contains: '\System32\'` filter hides it.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Files With System Process Name In Unsuspected Locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_creation_system_file.yml) | SigmaHQ/sigma | The file write of a system process name outside the system folders, before it runs |
+| [TrustedPath UAC Bypass Pattern](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_trustedpath.yml) | SigmaHQ/sigma | Any image under the trailing-space `C:\Windows \` mock folder |
+| [Potential MsiExec Masquerading](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msiexec_masquerading.yml) | SigmaHQ/sigma | `msiexec.exe` by name or `OriginalFileName` outside System32, SysWOW64 and WinSxS |
+| [Potential Binary Impersonating Sysinternals Tools](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_sysinternals_tools_masquerading.yml) | SigmaHQ/sigma | Sysinternals file names whose PE `Company` or `Product` isn't Sysinternals |
+| [Potential Homoglyph Attack Using Lookalike Characters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_homoglyph_cyrillic_lookalikes.yml) | SigmaHQ/sigma | Cyrillic characters that look like Latin letters in a command line |
+| [Masquerading as Linux Crond Process](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/execve/lnx_auditd_masquerading_crond.yml) | SigmaHQ/sigma | auditd `execve` of `cp /bin/sh .../crond`, the Linux version of the trick |
+| [Svchost Not Matching Normal Execution Parameters](https://github.com/mbabinski/Sigma-Rules/blob/main/2022_RedCanary_ThreatDetectionReport/svchost_wout_normal_parameters.yml) | mbabinski/Sigma-Rules | `svchost.exe` started without `-k`, whatever its folder (experimental) |
+| [SearchIndexer suspicious process activity](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-searchindexer%20suspicious%20process%20activity.yaml) | mdecrevoisier/SIGMA-detection-rules | `SearchIndexer.exe` outside System32 or starting itself (experimental) |
+
 ## References
 
 - [SigmaHQ: Suspicious Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml)
@@ -172,3 +193,6 @@ The decision left to you is what to do with an empty `ParentImage`, which some s
 - [Mandiant: SUNBURST and the SolarWinds supply chain](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor)
 - [SANS: Hunt Evil poster](https://www.sans.org/posters/hunt-evil/)
 - [ATT&CK T1036.005: Match Legitimate Name or Location](https://attack.mitre.org/techniques/T1036/005/)
+- [Microsoft: Phorpiex morphs, how a longstanding botnet persists and thrives](https://www.microsoft.com/en-us/security/blog/2021/05/20/phorpiex-morphs-how-a-longstanding-botnet-persists-and-thrives-in-the-current-threat-environment/)
+- [Microsoft: Defenders beware, a case for post-ransomware investigations](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/)
+- [BleepingComputer: Bypassing Windows 10 UAC with mock folders and DLL hijacking](https://www.bleepingcomputer.com/news/security/bypassing-windows-10-uac-with-mock-folders-and-dll-hijacking/)

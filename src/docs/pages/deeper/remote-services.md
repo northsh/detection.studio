@@ -125,6 +125,27 @@ PsExec should stay in scope rather than on an allowlist. An administrator using 
 
 PsExec-style tools talk to the new service over a named pipe, and Cobalt Strike's default pipe names are a cheaper signal on the same intrusion, as [named pipes](/docs/deeper/named-pipes) shows. Most of these tools also authenticate with a stolen NTLM hash, which [pass-the-hash](/docs/deeper/pass-the-hash) catches on the target's logon events.
 
+## Hunting tips
+
+Count 7045 events per host when you see `smbexec.py`. Its source creates a service, starts it and deletes it again for every command the operator types, so one interactive session writes a burst of 7045 events on the target, each with a new image path and a `del %SYSTEMROOT%\<8 letters>.bat` at the end. A single 7045 with that shape is worth an alert, and ten in a minute tell you someone is typing.
+
+Event 7045 doesn't record where the request came from. If you audit detailed file share access, event 5145 on `\\*\ADMIN$` carries the source `IpAddress` and the file written, which gives you the operator's host for the timeline. mdecrevoisier's rules below key on `PSEXESVC` and on shells written to `ADMIN$`.
+
+You can also turn on the Defender attack surface reduction rule "Block process creations originating from PSExec and WMI commands" (GUID `d1e49aac-8f56-4280-b9ba-993a6d77406c`) where your admins don't use PsExec. Its block event 1121 names `psexesvc.exe`, and SigmaHQ alerts on it at high.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [smbexec.py Service Installation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_hack_smbexec.yml) | SigmaHQ/sigma | 7045 with the `__output` redirect and `.bat & del` image path, plus the old `BTOBTO` name |
+| [PsExec Service Child Process Execution as LOCAL SYSTEM](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_sysinternals_psexesvc_as_system.yml) | SigmaHQ/sigma | Children of `C:\Windows\PSEXESVC.exe` running as SYSTEM, for hosts without the System log |
+| [PsExec Service File Creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_sysinternals_psexec_service.yml) | SigmaHQ/sigma | The service binary written to disk, before 7045 exists |
+| [PSExec and WMI Process Creations Block](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_asr_psexec_wmi.yml) | SigmaHQ/sigma | Defender ASR block event 1121 for `psexesvc.exe` and `wmiprvse.exe` |
+| [Suspicious PsExec Execution - Zeek](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_smb_converted_win_susp_psexec.yml) | SigmaHQ/sigma | PsExec-style `-stdin`, `-stdout` and `-stderr` pipes on `IPC$` whose name isn't `PSEXESVC`, so renamed clones |
+| [Remote shell execution via SMB admin share](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-remote%20shell%20execution%20via%20SMB%20admin%20share.yaml) | mdecrevoisier/SIGMA-detection-rules | 5145 for `cmd.exe` or PowerShell written to `ADMIN$`, with the source address (experimental) |
+| [PSexec service installation](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-PSexec%20service%20install.yaml) | mdecrevoisier/SIGMA-detection-rules | 7045 and Security 4697 together, plus 4674 on the SC Manager object (experimental) |
+| [SMBexec.py Execution](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/threat_impacket_smbexec_execution.yml) | mbabinski/Sigma-Rules | Red Canary's process creation version of the smbexec pattern (experimental) |
+
 ## References
 
 - [SigmaHQ: PsExec Service Installation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_sysinternals_psexec.yml)
@@ -135,3 +156,6 @@ PsExec-style tools talk to the new service over a named pipe, and Cobalt Strike'
 - [Impacket on GitHub](https://github.com/fortra/impacket)
 - [ATT&CK T1569.002: Service Execution](https://attack.mitre.org/techniques/T1569/002/)
 - [ATT&CK T1021.002: SMB/Windows Admin Shares](https://attack.mitre.org/techniques/T1021/002/)
+- [Impacket: smbexec.py source](https://github.com/fortra/impacket/blob/master/examples/smbexec.py)
+- [Synacktiv: Traces of Windows remote command execution](https://www.synacktiv.com/publications/traces-of-windows-remote-command-execution)
+- [Intel 471: Threat hunting case study, PsExec](https://intel471.com/blog/threat-hunting-case-study-psexec)

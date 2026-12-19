@@ -132,6 +132,23 @@ An attacker who gets one approval rarely stops there. The next move is to enrol 
 
 Your push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it, or against adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks, and that is the change to push for before tuning this rule further.
 
+## Hunting tips
+
+Okta sends each push to every push-capable device the user has enrolled. [Okta's own mismatch detection](https://github.com/okta/customer-detections/blob/master/detections/mismatch_between_source_and_response_okta_verify_push.yml) groups `system.push.send_factor_verify_push` events into two-second buckets before counting, so a user with a phone and a tablet counts once per sign-in. Without that, your 5-in-10 threshold fires on that user's third attempt. Do the bucketing in your SIEM, or raise the threshold for users with more than one Okta Verify enrolment.
+
+Number matching moves the denial signal to a new field. On `user.authentication.auth_via_mfa`, a plain push that the user denies carries `debugContext.debugData.pushOnlyResponseType` `OV_RESPONSE_DENY`, while a number challenge answered with the wrong number carries `debugContext.debugData.pushWithNumberChallengeResponseType` `OV_WITH_CHALLENGE_RESPONSE_INVALID`. Okta publishes both as [hunts](https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_number_challenge.yml). Once number matching is on, alert on the wrong-number value, as a user who keeps picking the wrong number is often guessing at a prompt they didn't start.
+
+Pushes the victim ignores show up too. [Okta's MFA abandonment detection](https://github.com/okta/customer-detections/blob/master/detections/suspicious_mfa_abandonment.yml) counts `auth_via_mfa` events with `outcome.result` `UNANSWERED` or `ABANDONED` by `client.ipAddress`, and alerts when one address abandons MFA for more than five users within an hour. That's a password spray that has already reached the push stage, which a per-user count misses.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Okta Suspicious Activity Reported by End-user](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_suspicious_activity_enduser_report.yml) | SigmaHQ/sigma | The user pressing "report suspicious activity", a high-confidence push-bombing signal |
+| [Multifactor Authentication Denied](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_mfa_denies.yml) | SigmaHQ/sigma | The Entra ID equivalent, a sign-in with `MFA Denied` in `Status` |
+| [Multifactor Authentication Interrupted](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_mfa_interrupted.yml) | SigmaHQ/sigma | Entra ID result codes 50074 and 500121, an attacker with the password stuck at MFA |
+| [Okta FastPass Phishing Detection](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_fastpass_phishing_detection.yml) | SigmaHQ/sigma | FastPass refusing a phishing site, the adversary-in-the-middle case the push count misses |
+
 ## References
 
 - [SigmaHQ: Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml)
@@ -140,3 +157,7 @@ Your push count catches noisy bombing well. It does nothing against an attacker 
 - [Okta: Event types](https://developer.okta.com/docs/reference/api/event-types/)
 - [Sigma: Correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [ATT&CK T1621: Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/)
+- [Okta: Hunt on failed number challenge](https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_number_challenge.yml)
+- [Okta Security: Detecting and preventing MFA fatigue attacks](https://sec.okta.com/everythingisyes)
+- [ServiceNow Security Lab: Defeating MFA number challenges through phishing](https://securitylab.servicenow.com/research/2023-09-06-defeating-mfa-number-challenges/)
+- [CISA: Implementing number matching in MFA applications](https://www.cisa.gov/sites/default/files/publications/fact-sheet-implement-number-matching-in-mfa-applications-508c.pdf)

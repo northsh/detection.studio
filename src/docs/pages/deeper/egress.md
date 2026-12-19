@@ -195,6 +195,24 @@ The opposite mistake is to trust residential or domestic addresses. Attackers re
 
 The final rule is 21 lines, and every range in it is written the way network engineers write ranges. The queries it becomes range from a set of `cidr_match` calls to sixteen `LIKE` clauses for a single `/12`, and in at least one backend the IPv6 ranges convert to a function that only understands IPv4. Writing the ranges once in Sigma, with test events for each kind of address, means a backend change that breaks one of them shows up as a failing test rather than as months of missed alerts.
 
+## Hunting tips
+
+Overlay VPNs put a third kind of address on your endpoints. Tailscale hands out node addresses from the carrier-grade NAT block `100.64.0.0/10`, which its [source](https://github.com/tailscale/tailscale/blob/main/net/tsaddr/tsaddr.go) defines as `CGNATRange`. That block isn't in RFC 1918, so the rule treats it as public and fires on every `rundll32.exe` connection to a tailnet peer. If you run Tailscale, add `100.64.0.0/10` to the Contoso filter file rather than the rule, so the exclusion is visible as a fact about your network. If you don't, leave it out, as an operator's own tailnet on a compromised laptop looks the same.
+
+The process that opens the connection is often a host for injected code rather than the program that loaded the payload. Microsoft found that [Raspberry Robin](https://www.microsoft.com/en-us/security/blog/2022/10/27/raspberry-robin-worm-part-of-larger-ecosystem-facilitating-pre-ransomware-activity/) injects into `regsvr32.exe`, `rundll32.exe` and `dllhost.exe` before it contacts command and control servers on Tor nodes, and that the [SolarWinds attackers](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/) ran TEARDROP through `rundll32.exe`, which was also their main process for talking to C2. Copy this page's rule for `dllhost.exe` and `regsvr32.exe` with the same `cidr` filter, and you cover the injection targets as well as the loaders.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Network Connection Initiated By Regsvr32.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_regsvr32_network_activity.yml) | SigmaHQ/sigma | Any outbound connection from `regsvr32.exe`, with no range exclusion at all |
+| [Outbound Network Connection Initiated By Script Interpreter](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_wscript_cscript_outbound_connection.yml) | SigmaHQ/sigma | `wscript.exe` and `cscript.exe` to public addresses, with a Microsoft `/11` excluded |
+| [Dllhost.EXE Initiated Network Connection To Non-Local IP Address](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/network_connection/net_connection_win_dllhost_non_local_ip.yml) | SigmaHQ/sigma | A threat hunting rule for the injection target named in the tips above |
+| [RegAsm.EXE Initiating Network Connection To Public IP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_regasm_network_activity.yml) | SigmaHQ/sigma | The .NET assembly registration tool to public addresses |
+| [Outbound Network Connection Initiated By Cmstp.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_cmstp_initiated_connection.yml) | SigmaHQ/sigma | `cmstp.exe` to public addresses, with the same private range list as this page |
+| [Office Application Initiated Network Connection To Non-Local IP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_office_outbound_non_local_ip.yml) | SigmaHQ/sigma | Word, Excel and Outlook to public addresses, with a long list of Microsoft and Akamai ranges to review before you deploy it |
+| [Linux LOLBin - Curl or Wget External Network Connection](https://github.com/dcrowder252/threat-hunting-detections/blob/main/linux/lolbins-curl-wget-python-netcat/linux_lolbin_curl_wget_external_connection.yml) | dcrowder252/threat-hunting-detections | Experimental. The same pattern on Linux, with IPv4 private ranges only, so IPv6 destinations all alert |
+
 ## References
 
 - [Sigma specification: Modifiers](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md)
@@ -208,4 +226,7 @@ The final rule is 21 lines, and every range in it is written the way network eng
 - [RFC 4193: IPv6 unique local addresses](https://datatracker.ietf.org/doc/html/rfc4193)
 - [RFC 5737: IPv4 documentation ranges](https://datatracker.ietf.org/doc/html/rfc5737)
 - [Splunk community: cidrmatch with IPv6](https://community.splunk.com/t5/Splunk-Search/How-to-use-the-cidrmatch-function-with-IPV6-IP-addresses/td-p/134337)
+- [Microsoft: Raspberry Robin and pre-ransomware activity](https://www.microsoft.com/en-us/security/blog/2022/10/27/raspberry-robin-worm-part-of-larger-ecosystem-facilitating-pre-ransomware-activity/)
+- [Microsoft: Solorigate second-stage activation, SUNBURST to TEARDROP](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/)
+- [Tailscale: tsaddr.go, the CGNAT range](https://github.com/tailscale/tailscale/blob/main/net/tsaddr/tsaddr.go)
 - [ATT&CK T1218.011: Rundll32](https://attack.mitre.org/techniques/T1218/011/)

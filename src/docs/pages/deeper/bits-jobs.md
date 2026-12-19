@@ -111,6 +111,8 @@ bitsadmin /resume upd
 
 SigmaHQ's [Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_potential_persistence.yml) only fires when the notify command names `cmd.exe`, `%COMSPEC%` or `regsvr32.exe`, so the `/SetNotifyCmdLine` line above passes it and only the `/addfile` line, with its URL, alerts. You're better off dropping that second condition and alerting on `/SetNotifyCmdLine` alone at high severity, as a software deployment has no reason to run it through `bitsadmin`, and each false positive costs one look at a job list. The COM route sets the same property with no command line at all, so during a response, also run `bitsadmin /list /allusers /verbose` on the host and read the notification command line of every job it lists.
 
+The transfer doesn't have to succeed. In a 2020 Ryuk intrusion, Mandiant found a job named `System update` that pulled a file from `http://127.0.0.1/tst/12/`, which doesn't exist, so every attempt failed and the error state ran the KEGTAP backdoor as the notify command. The BITS client log showed event 3 for the job, event 61 when the transfer stopped, and event 64 when the notify launch failed and BITS scheduled a retry. You should alert on any event 64 and on any job whose URL names `127.0.0.1` or `localhost`, as an updater has no reason to download from the host it runs on.
+
 ## Catching the notify payload
 
 Whichever way the notify command was set, BITS starts it from its own service host, `svchost.exe -k netsvcs -p -s BITS`, so the payload shows up as a child of that process. Elastic's [Persistence via BITS Job Notify Cmdline](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_via_bits_job_notify_command.toml) is built on that parent, and it catches the COM route that leaves no `bitsadmin` command line. The only children Elastic excludes are the Windows Error Reporting binaries and the DirectX database updater.
@@ -147,6 +149,24 @@ Where Windows runs BITS inside a shared `netsvcs` host instead of its own, the p
 
 The job rule belongs at medium on workstations, where the allowlist stays short. Servers that pull their own updates produce a noisier client list, and an [egress rule](/docs/deeper/egress) does more there. A program started by a BITS notification and `/SetNotifyCmdLine` on a command line both deserve high severity, since neither appears in a normal software rollout.
 
+## Hunting tips
+
+The COM route leaves a trace in the client process too. A program that drives BITS through its COM interfaces loads `BitsProxy.dll`, and SigmaHQ's hunting rule in the table below lists the handful of Windows binaries that load it in a normal build. An implant in `AppData` loading that DLL is the same signal as the event 3 allowlist, from Sysmon event 7 instead of the BITS log, which helps on hosts where the BITS client channel isn't collected.
+
+Jobs disappear from `bitsadmin /list` once they complete or are cancelled, but their records often survive in the queue manager database, `%ALLUSERSPROFILE%\Microsoft\Network\Downloader\qmgr.db` on Windows 10 and later. Mandiant's BitsParser reads that file and carves deleted jobs with `--carvedb` or `--carveall`. Stop the BITS service before you copy the file, as the service opens it without sharing.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [BITS Transfer Job Download To Potential Suspicious Folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/bits_client/win_bits_client_new_trasnfer_susp_local_folder.yml) | SigmaHQ/sigma | Event 16403 saving to `C:\Users\Public\`, `C:\PerfLogs\` or a desktop, whichever client made the job |
+| [BITS Transfer Job Downloading File Potential Suspicious Extension](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/bits_client/win_bits_client_new_transfer_saving_susp_extensions.yml) | SigmaHQ/sigma | Event 16403 writing scripts, DLLs or executables, except an `AppData` file from a `.com` URL |
+| [BITS Transfer Job With Uncommon Or Suspicious Remote TLD](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/bits_client/win_bits_client_new_transfer_via_uncommon_tld.yml) | SigmaHQ/sigma | Event 16403 to any URL outside `.com/` and a short list of Microsoft CDNs |
+| [File Download Via Bitsadmin To A Suspicious Target Folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_download_susp_targetfolder.yml) | SigmaHQ/sigma | `bitsadmin /transfer`, `/create` or `/addfile` into user-writable folders, matched by `OriginalFileName` too |
+| [Bitsadmin to Uncommon IP Server Address](https://github.com/SigmaHQ/sigma/blob/master/rules/web/proxy_generic/proxy_ua_bitsadmin_susp_ip.yml) | SigmaHQ/sigma | Proxy logs with the `Microsoft BITS/` user agent going to a bare IP address |
+| [BITS Client BitsProxy DLL Loaded By Uncommon Process](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/image_load/image_load_dll_bitsproxy_load_by_uncommon_process.yml) | SigmaHQ/sigma | Experimental hunting rule for the COM route, from Sysmon image loads |
+| [Bitsadmin Spawned by Suspicious Parent Process](https://github.com/dcrowder252/threat-hunting-detections/blob/main/windows/lolbins-rundll32-wcript-bitsadmin/bitsadmin_suspicious_parent.yml) | dcrowder252/threat-hunting-detections | Experimental, `bitsadmin.exe` started by Office, script hosts or a shell |
+
 ## References
 
 - [SigmaHQ: New BITS Job Created Via Bitsadmin](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/bits_client/win_bits_client_new_job_via_bitsadmin.yml)
@@ -155,4 +175,6 @@ The job rule belongs at medium on workstations, where the allowlist stays short.
 - [SigmaHQ: Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_potential_persistence.yml)
 - [Elastic: Persistence via BITS Job Notify Cmdline](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_via_bits_job_notify_command.toml)
 - [Microsoft: bitsadmin setnotifycmdline](https://github.com/MicrosoftDocs/windowsserverdocs/blob/main/WindowsServerDocs/administration/windows-commands/bitsadmin-setnotifycmdline.md)
+- [Mandiant: Back in a Bit, attacker use of the Windows Background Intelligent Transfer Service](https://cloud.google.com/blog/topics/threat-intelligence/attacker-use-of-windows-background-intelligent-transfer-service/)
+- [Mandiant: BitsParser](https://github.com/fireeye/BitsParser)
 - [ATT&CK T1197: BITS Jobs](https://attack.mitre.org/techniques/T1197/)

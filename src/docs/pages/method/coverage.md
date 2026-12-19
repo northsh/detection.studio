@@ -176,6 +176,8 @@ sources:
 
 Be stingy with [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/). It's the catch-all component, and listing it for Backstage is what makes T1621 look observable, through an analytic written for Okta's `MFAChallengeIssued` event. That claim only holds if Backstage logs MFA prompts, so check each technique a custom source adds against the event names it writes.
 
+You can start the map from published work. MITRE's Center for Threat-Informed Defense (CTID) maintains [Sensor Mappings to ATT&CK](https://github.com/center-for-threat-informed-defense/sensor-mappings-to-attack) (SMAP), which ties ATT&CK data sources to concrete logs and sensors. [DeTT&CT](https://github.com/rabobank-cdc/DeTTECT) keeps YAML files that score each data source's quality apart from your visibility and detection scores, the same split between observing and alerting this page reports. SMAP was built on ATT&CK v13 data sources, so check each entry against the current component IDs before you copy it.
+
 ## Techniques your logs can observe
 
 The script [`examples/coverage/reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) reads ATT&CK's STIX bundle from [mitre/cti](https://github.com/mitre/cti), the source map and a folder of Sigma rules. It counts a technique as seen when an analytic for one of your platforms reads any of your data components, and again when it reads every one of them. The rules here are a slice of SigmaHQ (Windows process access, the Windows Security log, CloudTrail and Linux auditd) plus the Backstage rule.
@@ -236,6 +238,8 @@ The layer declares ATT&CK 20.1 and opens in the Navigator as a heat map, which i
 
 Tags only count if they are current. SigmaHQ has moved firewall and tool tampering to newer IDs such as T1685, and a rule tagged with a revoked technique drops out of a fresh layer without a warning. If you run [`sigma check`](/docs/ci) in CI, a bad tag fails the build.
 
+If you count from a SigmaHQ clone, point `sigma analyze attack` at `rules/` and leave the other folders out. `rules-threat-hunting/` holds more than 120 rules with technique tags and `rules-placeholder/` another 25, and neither folder is meant to alert. A broad hunting query counted as coverage hides the techniques where you most need an alerting rule.
+
 ## Reading the numbers
 
 A technique with one rule is covered in the heat map and nearly uncovered against an attacker who knows the rule. In the slice above, 67 of the 118 covered techniques rest on a single rule, and many of those rules match a tool name or a command line, which score at the bottom of the [robustness scale](/docs/method#scoring-rules). Five rules on one technique aren't five times the coverage either, because they usually read the same field from the same log and fail together when that log stops.
@@ -254,3 +258,6 @@ The numbers worth reporting are three per tactic: techniques your logs can obser
 - [sigma-cli](https://github.com/SigmaHQ/sigma-cli)
 - [pySigma processing pipelines](https://sigmahq-pysigma.readthedocs.io/en/latest/Processing_Pipelines.html)
 - [ATT&CK T1098: Account Manipulation](https://attack.mitre.org/techniques/T1098/)
+- [ASD's ACSC: Best practices for event logging and threat detection (2024)](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/best-practices-event-logging-threat-detection)
+- [CTID: Sensor Mappings to ATT&CK](https://github.com/center-for-threat-informed-defense/sensor-mappings-to-attack)
+- [DeTT&CT: data source, visibility and detection scoring](https://github.com/rabobank-cdc/DeTTECT)

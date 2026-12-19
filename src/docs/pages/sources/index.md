@@ -60,6 +60,8 @@ PowerShell 7 writes 4104 to a different channel, so make sure your agent collect
 | `windows / security` | The Security channel | The relevant audit subcategories |
 | `windows / sysmon` | The Sysmon channel | Sysmon installed with a configuration |
 
+Log size is the setting people forget. Yamato Security, the team behind Hayabusa, estimates that the default Windows audit settings support only about 10 to 20% of Sigma rules. Their README also points out that the classic Security, System and Application logs default to 20 MB and most other channels to 1 MB. If your agent stops for longer than the log takes to wrap, the events it missed are gone. Their [EnableWindowsLogSettings](https://github.com/yamato-security/enablewindowslogsettings) scripts raise the sizes (128 MB or more for most channels) and turn on the audit policy, and you should copy the values into Group Policy rather than run a script per host.
+
 > [!FIELD] Microsoft Threat Intelligence, 2023
 > Volt Typhoon used built-in tools such as `ntdsutil` and `netsh`, and the [hunting queries Microsoft published](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) match on command-line arguments alone. Without command lines, none of them fire.
 
@@ -419,4 +421,8 @@ Edge logs follow the same push pattern. Logpush filters records and pushes them 
 - [rsyslog: omfwd](https://github.com/rsyslog/rsyslog/blob/main/doc/source/configuration/modules/omfwd.rst)
 - [SigmaHQ: Okta rules](https://github.com/SigmaHQ/sigma/tree/master/rules/identity/okta)
 - [Microsoft: Expanding cloud logging (2023)](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/)
+- [Yamato Security: EnableWindowsLogSettings](https://github.com/yamato-security/enablewindowslogsettings)
+- [NSA Cybersecurity: Event Forwarding Guidance](https://github.com/nsacyber/Event-Forwarding-Guidance)
+- [ASD's ACSC: Windows event logging and forwarding](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/windows-event-logging-and-forwarding)
+- [Palantir: Windows Event Forwarding for network defense](https://medium.com/%40palantir/windows-event-forwarding-for-network-defense-cb208d5ff86f)
 - [Microsoft: Volt Typhoon living-off-the-land techniques (2023)](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)

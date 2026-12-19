@@ -142,6 +142,27 @@ The Microsoft Defender XDR pipeline has no table for the Defender operational lo
 
 Deploy the process rule at `high` with the filter, and the 5001 and 5007 rule at `high` on servers and `medium` on workstations, where users with local administrator rights toggle settings for their own reasons. You should look at an exclusion added through any route within the hour.
 
+## Hunting tips
+
+The regex above expects `$true` or `1` after the switch, and PowerShell accepts any expression that evaluates to true. Micah Babinski's rule for Vice Society's Defender tampering covers values such as `(0 -eq $false)`, which the selection on this page misses, by turning the check around. It matches `-DisableRealtimeMonitoring` with any value and drops only the script blocks where the value is `$false` or `0`. You should do the same, so an unknown value alerts and only a plain re-enable is excluded.
+
+Tamper protection turns some of these attempts into event 5013 in the same Defender operational log, which records the setting it blocked. SigmaHQ's stable Tamper Protection Trigger rule matches 5013 for real-time, behaviour, IOAV and script scanning values. A blocked change still tells you that someone with administrator rights tried to blind the host, so you should route 5013 at the same severity as a successful 5001.
+
+Exclusion paths tell you a lot about intent. Storm-1175 used encoded PowerShell to [exclude the whole `C:\` drive](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/), and Storm-2570 [excluded `C:\PerfLogs`](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/) before deploying ransomware. A drive root, `C:\PerfLogs`, `C:\Users\Public` or `C:\Windows\Temp` in a 5007 `NewValue` deserves a page on any host. Microsoft's hardening advice in both reports is tenant-wide tamper protection, and the Storm-1175 report pairs it with the `DisableLocalAdminMerge` setting.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Microsoft Defender Tamper Protection Trigger](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_tamper_protection_trigger.yml) | SigmaHQ/sigma | Event 5013, a change tamper protection blocked (stable) |
+| [Windows Defender Configuration Changes](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_suspicious_features_tampering.yml) | SigmaHQ/sigma | Event 5007 for settings this page's rule leaves out, such as `DisableBlockAtFirstSeen` (stable) |
+| [Windows Defender Threat Detection Service Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_defender_disabled.yml) | SigmaHQ/sigma | Service Control Manager event 7036 for the Defender service stopping (stable) |
+| [Windows Defender Exclusion List Modified](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_windows_defender_exclusions_registry_modified.yml) | SigmaHQ/sigma | Security event 4657 on the exclusions key, which names the process that wrote it |
+| [Disable Tamper Protection on Windows Defender](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_disabled_tamper_protection_on_microsoft_defender.yml) | SigmaHQ/sigma | Registry writes that switch tamper protection off |
+| [Potential Windows Defender Tampering Via Wmic.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_namespace_defender.yml) | SigmaHQ/sigma | `wmic` calls into the Defender WMI namespace, the route around `Set-MpPreference` |
+| [Powershell MS Defender Tampering - ScriptBlockLogging](https://github.com/mbabinski/Sigma-Rules/blob/main/2022_ViceSociety_Ransomware/pwsh_ms_defender_tampering_vsociety.yml) | mbabinski/Sigma-Rules | Boolean expressions such as `(0 -eq $false)` passed to `Set-MpPreference` (experimental) |
+| [Deleting Windows Defender scheduled tasks](https://github.com/tsale/Sigma_rules/blob/main/MISC/proc_creation_windows_schtasks_win-def-removal.yml) | tsale/Sigma_rules | `schtasks` deleting Defender's own scheduled tasks (experimental) |
+
 ## References
 
 - [SigmaHQ: Powershell Defender Disable Scan Feature](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_disable_feature.yml)
@@ -151,3 +172,6 @@ Deploy the process rule at `high` with the filter, and the 5001 and 5007 rule at
 - [SigmaHQ: Windows Defender Exclusions Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_config_change_exclusion_added.yml)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1562.001: Disable or Modify Tools](https://attack.mitre.org/techniques/T1562/001/)
+- [Microsoft: Storm-1175 in high-tempo Medusa ransomware operations](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/)
+- [Microsoft: Beyond the ransomware, tracking Storm-2570's tradecraft](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/)
+- [Microsoft: DEV-0832 (Vice Society) opportunistic ransomware campaigns](https://www.microsoft.com/en-us/security/blog/2022/10/25/dev-0832-vice-society-opportunistic-ransomware-campaigns-impacting-us-education-sector/)

@@ -164,6 +164,24 @@ Per-IP grouping after sign-in still has one use: as a second signal. A known ide
 
 Ten distinct API names in five minutes is a starting point. Engineers clicking through the console produce bursts of `Describe*` calls, so it's best to run the correlation for a week as a hunt and set your threshold above the busiest human identity. Agents move faster than people. Sysdig's case took 22 seconds for 12 calls. A shorter window with a lower threshold suits them, and fixed time buckets split a burst in two, as the [spraying page](/docs/deeper/spraying#choosing-group-by-and-timespan) explains.
 
+## Hunting tips
+
+Read the access key prefix before you read anything else in the alert. AWS documents `AKIA` as the prefix of a long-term access key and `ASIA` as the prefix of a temporary STS key, as listed in [IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md). An `AKIA` key enumerating from rotating addresses is a leaked static secret you can disable now. An `ASIA` key belongs to a session issued to a role, so you'll also need to find what handed it out and revoke the role's active sessions.
+
+Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case shows the pattern outside agent tooling. A leaked `AKIA` key in an organization management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values would have grouped those five addresses under one ARN, where per-IP rules saw five quiet sources.
+
+## Sigma rules on GitHub
+
+The public rules below match single events. None of them counts enumeration per identity, so feed them into the correlation or run them beside it.
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Potential Bucket Enumeration on AWS](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_enum_buckets.yml) | SigmaHQ/sigma | `ListBuckets` from anything but an assumed role, so it skips stolen role sessions |
+| [Malicious Usage Of IMDS Credentials Outside Of AWS Infrastructure](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_imds_malicious_usage.yml) | SigmaHQ/sigma | Instance role credentials (`assumed-role/aws:`) used for calls AWS doesn't log as internal |
+| [AWS STS GetSessionToken Misuse](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_sts_getsessiontoken_misuse.yml) | SigmaHQ/sigma | An IAM user minting temporary credentials, which splits later calls across new `ASIA` keys |
+| [AWS STS GetCallerIdentity Enumeration Via TruffleHog](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_sts_getcalleridentity_trufflehog.yml) | SigmaHQ/sigma | The key validity check secret scanners run first, by user agent, experimental |
+| [PUA - AWS TruffleHog Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_pua_trufflehog.yml) | SigmaHQ/sigma | Any CloudTrail call with the `TruffleHog` user agent, experimental |
+
 ## References
 
 - [Sysdig: AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots)
@@ -171,3 +189,5 @@ Ten distinct API names in five minutes is a starting point. Engineers clicking t
 - [AWS: CloudTrail userIdentity element](https://github.com/awsdocs/aws-cloudtrail-user-guide/blob/master/doc_source/cloudtrail-event-reference-user-identity.md)
 - [SigmaHQ: AWS Enumeration of S3 Buckets](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_enum_buckets.yml)
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
+- [Datadog Security Labs: The attacker doth persist too much, methinks](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/)
+- [AWS: IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md)

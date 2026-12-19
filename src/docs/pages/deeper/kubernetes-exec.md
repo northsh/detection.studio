@@ -165,6 +165,24 @@ The on-call group stays out of this filter on purpose. An engineer exec-ing into
 
 Exec belongs at medium and privileged workload creation at high. The rule only sees what the audit policy records, and the default policies on managed clusters often log pods at the `Metadata` level, which keeps the verb and `objectRef` but drops `requestObject`. Check yours before trusting the privileged half. It also misses an attacker who already runs code on a node, because `crictl exec` or `nsenter` there does not touch the API server. Runtime sensors such as Falco or Tetragon cover that gap, and [container escapes](/docs/deeper/container-escape) covers what a privileged pod does next on the node.
 
+## Hunting tips
+
+Check which AKS diagnostic category you ship. Microsoft's 2023 AKS hunting guide says `kube-audit-admin` cuts volume by excluding all `get` and `list` events, and its exec query filters on `verb == "create"`. A current kubectl execs over WebSockets, which the audit log records as `get`, so a cluster that ships only `kube-audit-admin` drops that exec before it reaches your SIEM. You should ship `kube-audit` for at least the `pods/exec` and `pods/attach` subresources.
+
+The command is in `requestURI`, one `command=` parameter per argument, and it's often URL-encoded, so `/bin/sh` can arrive as `%2Fbin%2Fsh`. SigmaHQ's enumeration rule below matches both spellings of each shell and tool, and you can copy that pattern into the exec rule to raise severity when the command is a shell.
+
+Exec also reaches containers through the kubelet. Elastic's rule for `nodes/proxy` watches `requestURI` paths such as `/proxy/exec` and `/proxy/run`, which the API server logs under the `nodes` resource, so a rule that only matches `pods/exec` misses them. Graham Helton's research reports that `get` on `nodes/proxy` is enough to run commands this way, and that a direct connection to the kubelet on port 10250 leaves no exec record in the audit log at all. Alert on any non-system identity using `nodes/proxy`, and review who holds that permission.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Kubernetes Potential Enumeration Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_potential_enumeration_activity.yml) | SigmaHQ/sigma | Shells and tools in `requestURI`, plain and URL-encoded, plus scanner user agents (experimental, and check its `responseStatus.code` value against your logs) |
+| [Creation Of Pod In System Namespace](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_pod_in_system_namespace.yml) | SigmaHQ/sigma | Any pod created in `kube-system`, where a privileged DaemonSet hides |
+| [Potential Sidecar Injection Into Running Deployment](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_sidecar_injection.yml) | SigmaHQ/sigma | A `patch` on a Deployment, the route to a new container without exec |
+| [Kubernetes Secrets Enumeration](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_secrets_enumeration.yml) | SigmaHQ/sigma | `list` on secrets, often the next step after exec with a pod's token |
+| [Kubernetes Unauthorized or Unauthenticated Access](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_unauthorized_unauthenticated_actions.yml) | SigmaHQ/sigma | 401 and 403 responses from a stolen token probing what it can do |
+
 ## References
 
 - [SigmaHQ: Potential Remote Command Execution In Pod Container](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_exec_into_container.yml)
@@ -174,3 +192,6 @@ Exec belongs at medium and privileged workload creation at high. The rule only s
 - [Kubernetes: Auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)
 - [Microsoft: Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/)
 - [ATT&CK T1609: Container Administration Command](https://attack.mitre.org/techniques/T1609/)
+- [Microsoft MSRC: Azure Kubernetes Service threat hunting](https://www.microsoft.com/en-us/msrc/blog/2023/03/azure-kubernetes-service-aks-threat-hunting)
+- [Elastic: Kubernetes API Server Proxying Request to Kubelet rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/kubernetes/privilege_escalation_api_proxy_to_node.toml)
+- [Graham Helton: nodes/proxy GET to remote code execution](https://grahamhelton.com/blog/nodes-proxy-rce)

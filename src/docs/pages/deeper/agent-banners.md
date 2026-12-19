@@ -123,6 +123,23 @@ It still belongs in the rule set, for two reasons. Operators who run an off-the-
 
 It's best to ship it at `medium` rather than as an automatic containment trigger on its own, and to feed it into a [weak-signals](/docs/method/weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Tempo is expensive for an agent to give up, and the banner is cheap. Together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
 
+## Hunting tips
+
+Anthropic's report on the [first AI-orchestrated espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage) it disrupted says the agent made thousands of requests, often several per second, and occasionally hallucinated credentials. On your hosts, a hallucinated credential is a failed login for an account or password that was not issued. When the banner rule fires, pull authentication failures from the same host and window, as a burst of them for accounts that don't exist in your directory is a second agent tell.
+
+Google's [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) from November 2026 says these frameworks trade stealth for velocity and rely on recognizable identifiers, and names CyberStrikeAI, HexStrike AI and PentAGI among them. It also lists one credential reused from many IP addresses that share a user agent as an LLMJacking sign. If the banner host holds cloud keys, run the per-identity count from [group by identity](/docs/deeper/identity-grouping) against them.
+
+## Sigma rules on GitHub
+
+The public Sigma repositories searched for this table hold rules for the commands an agent sends inside its banners, and none for the banners themselves. They make good companions in a [weak-signals](/docs/method/weak-signals) correlation.
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Linux Webshell Indicators](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_webshell_detection.yml) | SigmaHQ/sigma | Recon binaries such as `whoami` and `ip` started by a web server, the foothold in the first test event |
+| [Print History File Contents](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_history_recon.yml) | SigmaHQ/sigma | `cat`, `head` or `tail` on shell history files, a common first read for an agent |
+| [Container Residence Discovery Via Proc Virtual FS](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_container_residence_discovery.yml) | SigmaHQ/sigma | Reads of `/proc/*/cgroup` and `/proc/2/` to check for a container |
+| [Linux Recon Indicators](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_recon_indicators.yml) | SigmaHQ/sigma | `find` for SUID binaries and `.htpasswd` files |
+
 ## References
 
 - [Elastic Security Labs: 36 hours, no isolation](https://www.elastic.co/security-labs/threat-command/agentic-attack-endpoint-telemetry-detection)
@@ -130,3 +147,5 @@ It's best to ship it at `medium` rather than as an automatic containment trigger
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [MITRE CTID: Summiting the Pyramid](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/)
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
+- [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage)
+- [Google Threat Intelligence: Agentic threat activity crosses a significant threshold](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold)

@@ -157,6 +157,23 @@ filter:
 
 The same file name dropped in a temp folder still alerts. The upper-case system path does not count as a rename because Sigma ignores case. Copy `OriginalFileName` values with the developer's casing anyway, because [Lucene](/docs/elastic/tuning#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. The blind spot to know about is an empty `OriginalFileName`, which does not alert here, so you should pair this rule with one for unsigned executables in user-writable folders.
 
+## Hunting tips
+
+Elastic's [Renamed Utility Executed with Short Program Name](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_suspicious_short_program_name.toml) catches renames you didn't list. It matches any process named with a single letter or digit plus `.exe` that still carries an original file name, which covers staged copies such as `a.exe` or `1.exe` of any signed tool. It needs no list of tools, so it pairs well with the selection above. The query has no exclusions, and Elastic rates legitimate hits as unlikely.
+
+If a fleet logs only event 4688, you can't see `OriginalFileName`, so key on arguments that only one binary accepts. SigmaHQ's Potential Renamed Rundll32 Execution alerts on `DllRegisterServer` from any image other than `rundll32.exe`, and the Red Canary 2024 rules in mbabinski's repository do the same for `iex` outside `powershell.exe`. For PowerShell, classic event 400 records the host path in `HostApplication`, which survives a rename without Sysmon.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Potential Renamed Rundll32 Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_rundll32_dllregisterserver.yml) | SigmaHQ/sigma | `DllRegisterServer` from an image other than `rundll32.exe`, so it works on 4688 without `OriginalFileName` |
+| [Renamed Powershell Under Powershell Channel](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_classic/posh_pc_renamed_powershell.yml) | SigmaHQ/sigma | PowerShell event 400 whose `HostApplication` is not a `powershell.exe` path |
+| [LOL-Binary Copied From System Directory](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_copy_system_dir_lolbin.yml) | SigmaHQ/sigma | The `copy`, `Copy-Item` or `robocopy` of a System32 tool that comes before the rename |
+| [Renamed ProcDump Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_sysinternals_procdump.yml) | SigmaHQ/sigma | ProcDump under any other name, matched by its original name or its `-ma` and `-accepteula` flags |
+| [Processes Executing with Unusual Command Lines](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_rename_system_utils_unusual_cmdline.yml) | mbabinski/Sigma-Rules | `iex` or `Invoke-Expression` from any image but `powershell.exe` (experimental, low level) |
+| [Masquerading as Linux Crond Process](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/execve/lnx_auditd_masquerading_crond.yml) | SigmaHQ/sigma | The Linux variant, `cp /bin/sh` to a file named `crond` (auditd) |
+
 ## References
 
 - [SigmaHQ: Process Memory Dump Via Comsvcs.DLL](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_process_dump_via_comsvcs.yml)
@@ -169,3 +186,6 @@ The same file name dropped in a temp folder still alerts. The upper-case system 
 - [ATT&CK T1036.003: Rename Legitimate Utilities](https://attack.mitre.org/techniques/T1036/003/)
 - [ATT&CK T1003.001: LSASS Memory](https://attack.mitre.org/techniques/T1003/001/)
 - [ATT&CK T1218.011: Rundll32](https://attack.mitre.org/techniques/T1218/011/)
+- [Red Canary: Rename System Utilities](https://redcanary.com/threat-detection-report/techniques/rename-system-utilities/)
+- [Elastic: Renamed Utility Executed with Short Program Name](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_suspicious_short_program_name.toml)
+- [MITRE ATT&CK: DET0005 Renamed Legitimate Utility Execution](https://attack.mitre.org/detectionstrategies/DET0005)

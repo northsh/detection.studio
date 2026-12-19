@@ -123,10 +123,27 @@ The rule misses persistence that doesn't touch an IAM user. A new role with a tr
 
 The `fieldref` filter has a blind spot. An attacker holding Bob's key can create a second key for Bob himself, which the rule reads as Bob managing his own credentials. IAM allows two keys per user so that rotation can overlap, and CloudTrail doesn't say how many keys the user already had, so no single event shows the difference. The IAM credential report does: a user with both `access_key_1_active` and `access_key_2_active` set to `true` for more than a day is either mid-rotation for too long or carrying a key someone else added. A daily scheduled job that pulls `aws iam generate-credential-report` and alerts on that pair fills the gap the event rule leaves.
 
+## Lessons from a real intrusion
+
+Datadog Security Labs traced an attacker who started from one leaked long-term access key. They created IAM users such as `adminslabs` and `git-lab965` and gave them admin rights either with `AttachUserPolicy` or through a group with `AttachGroupPolicy`, so you should add `AttachGroupPolicy` with `AdministratorAccess` and `AddUserToGroup` on your admin groups to `selection_admin`. They also tried `CreateLoginProfile` on IAM users, which the rule above already catches.
+
+Revoking the key didn't end it. The attacker had deployed a Lambda function behind an API Gateway URL that created IAM users on request, and Datadog notes that calls from Lambda carry `exec-env/AWS_Lambda` in `userAgent`. A `CreateUser` or `CreateAccessKey` with that user agent is rare enough to alert on, and it may be the only sign left once the original key is gone.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [AWS User Login Profile Was Modified](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_update_login_profile.yml) | SigmaHQ/sigma | `UpdateLoginProfile`, but its `fieldref` compares the full `userIdentity.arn` with a bare user name, so the self filter excludes nothing |
+| [AWS IAM S3Browser User or AccessKey Creation](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_iam_s3browser_user_or_accesskey_creation.yml) | SigmaHQ/sigma | `CreateUser` and `CreateAccessKey` from the S3 Browser client |
+| [AWS IAM Access Key Created](https://github.com/dcrowder252/threat-hunting-detections/blob/main/cloud/aws-identity/aws_iam_access_key_created.yml) | dcrowder252/threat-hunting-detections | Every successful `CreateAccessKey`, a baseline for the credential report check (experimental) |
+| [AWS IAM Privilege Escalation via Policy Change](https://github.com/dcrowder252/threat-hunting-detections/blob/main/cloud/aws-identity/aws_iam_privilege_escalation.yml) | dcrowder252/threat-hunting-detections | Successful policy attachments to users, groups and roles, including the group path above (experimental) |
+
 ## References
 
 - [SigmaHQ: AWS IAM Backdoor Users Keys](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_iam_backdoor_users_keys.yml)
 - [SigmaHQ: AWS IAM S3Browser LoginProfile Creation](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_iam_s3browser_loginprofile_creation.yml)
+- [Datadog Security Labs: The attacker doth persist too much, methinks](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/)
+- [Stratus Red Team: Create an Access Key on an IAM User](https://github.com/DataDog/stratus-red-team/blob/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-user.md)
 - [Sigma: Modifiers](https://sigmahq.io/docs/basics/modifiers.html)
 - [Pacu: iam__backdoor_users_keys](https://github.com/RhinoSecurityLabs/pacu/blob/master/pacu/modules/iam__backdoor_users_keys/main.py)
 - [Stratus Red Team: Create a Login Profile on an IAM User](https://stratus-red-team.cloud/attack-techniques/AWS/aws.persistence.iam-create-user-login-profile/)

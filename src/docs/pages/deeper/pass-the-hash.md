@@ -123,10 +123,30 @@ level: low
 
 The type 9 rule belongs at `high` because outside `runas /netonly` nothing legitimate creates that logon. It misses passes made from outside Windows, and it misses overpass-the-hash with Rubeus `asktgt`, which turns the hash into a Kerberos ticket and shows up instead as an RC4 event 4768 from a host that normally asks for AES. The [Kerberoasting](/docs/deeper/kerberoasting) page covers reading encryption types on the domain controller. The lasting fix sits outside the SIEM, with unique local administrator passwords through LAPS and NTLM restricted for admin accounts, which leaves the hunt above with less noise to read through.
 
+## Hunting tips
+
+Elastic ships the type 9 `seclogo` logic as a new terms rule on `user.id` with a 10-day history, and keeps only SIDs that start with `S-1-5-21` or `S-1-12-1`. You get one alert the first time an account makes a NewCredentials logon, and an admin's daily `runas /netonly` drops out after the first day without a filter entry. It's a good fit when you can't keep the per-admin filter above current, though an attacker who borrows an admin's own account on the admin's own workstation won't alert either.
+
+Your next question after an alert is what the borrowed credentials ran. mdecrevoisier's rule notes give the join: the 4624's `TargetLogonId` matches the `SubjectLogonId` on event 4672 and the `TargetLogonId` on the process creation event 4688. That pulls up the `cmd.exe` or beacon started with `/run:`, and every command after it.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Outgoing Logon with New Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_susp_logon_newcredentials.yml) | SigmaHQ/sigma | Every type 9 logon, without the `seclogo` condition, at low severity for hunting |
+| [HackTool - Rubeus Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_rubeus.yml) | SigmaHQ/sigma | Rubeus command lines, including `asktgt /user:` for overpass-the-hash |
+| [HackTool - Potential Impacket Lateral Movement Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml) | SigmaHQ/sigma | The child processes `wmiexec.py` and friends leave on the target after a hash is passed from outside |
+| [smbexec.py Service Installation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_hack_smbexec.yml) | SigmaHQ/sigma | The service `smbexec.py` installs on the target |
+| [NTLM Logon](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/ntlm/win_susp_ntlm_auth.yml) | SigmaHQ/sigma | Event 8002 in the NTLM operational log, a baseline for the NTLM hunt |
+| [Potential Pass the Hash Activity](https://github.com/SigmaHQ/sigma/blob/master/rules-placeholder/windows/builtin/security/win_security_potential_pass_the_hash.yml) | SigmaHQ/sigma | NTLM type 3 logons between workstations, using a `%Workstations%` placeholder you fill in a pipeline |
+
 ## References
 
 - [SigmaHQ: Successful Overpass the Hash Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml)
 - [SigmaHQ: Pass the Hash Activity 2](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_pass_the_hash_2.yml)
 - [Microsoft: Event 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624)
+- [Elastic: Potential Pass-the-Hash (PtH) Attempt](https://github.com/elastic/detection-rules/blob/main/rules/windows/lateral_movement_alternate_creds_pth.toml)
+- [mdecrevoisier: Mimikatz Pass-the-hash login](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-Pass-the-hash%20login%20with%20Mimikatz.yaml)
+- [SpecterOps: Pass-the-Hash Is Dead, Long Live LocalAccountTokenFilterPolicy](https://specterops.io/blog/2017/03/16/pass-the-hash-is-dead-long-live-localaccounttokenfilterpolicy/)
 - [Mimikatz: sekurlsa::pth](https://github.com/gentilkiwi/mimikatz/wiki/module-~-sekurlsa#pth)
 - [ATT&CK T1550.002: Pass the Hash](https://attack.mitre.org/techniques/T1550/002/)

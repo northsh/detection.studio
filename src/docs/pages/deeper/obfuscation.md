@@ -92,6 +92,23 @@ Matching obfuscated text is a workaround for a log you may not have. With [scrip
 
 Beukema's [ArgFuscator](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so you'll need a behaviour rule for each risky tool as well, one that doesn't care how the command was spelled. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself. The [renamed binaries](/docs/deeper/renamed) and [network egress](/docs/deeper/egress) pages cover the other layers.
 
+## Hunting tips
+
+Red Canary's [Threat Detection Report](https://redcanary.com/threat-detection-report/techniques/windows-command-shell/) counts obfuscation characters instead of matching one trick. Micah Babinski's Sigma port fires when a `cmd.exe` command line holds eight or more of `^ = % ! [ ( ;` or a space, using one anchored `re`. It catches carets, `set` substrings and `for` loops in a single rule, whatever name they hide. You should run it at low severity and raise the count for your fleet, as installers and login scripts pass long `cmd /c` chains full of spaces. It's also a nested-quantifier regex, so keep the `Image` condition next to it.
+
+Lookalike characters break string matches another way. SigmaHQ's Unicode rule below matches characters such as `ˣ` (U+02E3), `―` (U+2015) and the Braille blank (U+2800) in `cmd.exe`, PowerShell and script host command lines, and its comments call some of them letters that "get auto-replaced". DEVCORE's [WorstFit research](https://devco.re/blog/2025/01/09/worstfit-unveiling-hidden-transformers-in-windows-ansi/) reports that Windows best-fit conversion, which maps a UTF-16 character missing from the ANSI code page to a similar one, can turn such characters into switches and quotes, and ties it to the PHP-CGI argument injection CVE-2024-4577. Sysmon and 4688 log the Unicode string, so your rule still sees the lookalike even when the program received ASCII.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Obfuscated Commands - Command Shell](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_command_shell_obfuscated_commands.yml) | mbabinski/Sigma-Rules | Eight or more obfuscation characters in a `cmd.exe` command line, from Red Canary's 2024 report (experimental) |
+| [Potential CommandLine Obfuscation Using Unicode Characters From Suspicious Image](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_cli_obfuscation_unicode_img.yml) | SigmaHQ/sigma | Lookalike dashes, slashes and blanks in shell and script host command lines |
+| [Potential CommandLine Obfuscation Using Unicode Characters](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_cli_obfuscation_unicode.yml) | SigmaHQ/sigma | The same characters from any process, for hunting |
+| [Powershell Token Obfuscation - Process Creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_token_obfuscation.yml) | SigmaHQ/sigma | Backtick and `-f` format-string tokens from Invoke-Obfuscation, matched with `re` |
+| [Potential Commandline Obfuscation Using Escape Characters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_cli_obfuscation_escape_char.yml) | SigmaHQ/sigma | Only `h^t^t^p` and `h"t"t"p`, a narrow start for the rule on this page |
+| [Obfuscated IP Via CLI](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_obfuscated_ip_via_cli.yml) | SigmaHQ/sigma | Hex, octal and percent-encoded IP addresses passed to `ping`, `arp` and URLs |
+
 ## References
 
 - [Sigma modifiers](https://sigmahq.io/docs/basics/modifiers.html)
@@ -102,4 +119,7 @@ Beukema's [ArgFuscator](https://github.com/wietze/windows-command-line-obfuscati
 - [windows-command-line-obfuscation on GitHub](https://github.com/wietze/windows-command-line-obfuscation)
 - [Daniel Bohannon: DOSfuscation](https://cloud.google.com/blog/topics/threat-intelligence/dosfuscation-exploring-obfuscation-and-detection-techniques)
 - [SigmaHQ: Potential Dosfuscation Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_dosfuscation.yml)
+- [Red Canary: Windows Command Shell](https://redcanary.com/threat-detection-report/techniques/windows-command-shell/)
+- [Red Canary: Obfuscated Files or Information](https://redcanary.com/threat-detection-report/techniques/obfuscated-files-information/)
+- [DEVCORE: WorstFit, hidden transformers in Windows ANSI](https://devco.re/blog/2025/01/09/worstfit-unveiling-hidden-transformers-in-windows-ansi/)
 - [ATT&CK T1027.010: Command Obfuscation](https://attack.mitre.org/techniques/T1027/010/)

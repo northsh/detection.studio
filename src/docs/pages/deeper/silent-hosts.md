@@ -225,6 +225,21 @@ DNS query logs, firewall or NetFlow records and the EDR cloud console work the s
 
 You should build the silence check first. It catches every row of the table, including the network rows that a host rule cannot see, and the DHCP cross-check turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user, but only for changes made on the host.
 
+## Hunting tips
+
+EDRSilencer's [source](https://github.com/netero1010/EDRSilencer/blob/main/EDRSilencer.c) sets `FWPM_FILTER_FLAG_PERSISTENT` on every filter, so a reboot leaves the agent blocked and the filter is stored under the `\BFE\Parameters\Policy\Persistent\Filter\` registry key that SigmaHQ's WFP Filter Added via Registry watches. By default each filter is named `Custom Outbound Filter`, under a provider named `Microsoft Corporation` with the description `Microsoft Windows WFP Built-in custom provider.` Those strings are trivial to change, so hunt for them across your fleet but don't build your only rule on them. The tool also builds the app ID itself instead of calling `FwpmGetAppIdFromFileName0`, so an agent that refuses file handles to its own binaries doesn't stop it.
+
+Elastic's [Potential Evasion via Windows Filtering Platform](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_windows_filtering_platform.toml) works from the drops instead of the tool. It needs the Audit Filtering Platform Connection and Packet Drop subcategories, then looks for a sequence of block or drop events on one computer within a minute, where the blocked process is on a long list of security agent binaries. That catches any WFP blocker, including one that runs only in memory, and the agent list in the rule is worth copying into your own lookup.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [HackTool - EDRSilencer Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_edrsilencer.yml) | SigmaHQ/sigma | The EDRSilencer binary by image, original name or description, before any filter exists |
+| [WFP Filter Added via Registry](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_susp_wfp_filter_added.yml) | SigmaHQ/sigma | Persistent WFP filters written by anything other than `svchost.exe` (experimental) |
+| [Sysmon Driver Unloaded Via Fltmc.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_fltmc_unload_driver_sysmon.yml) | SigmaHQ/sigma | `fltmc unload` of the Sysmon driver, which stops Sysmon events while the forwarder keeps running |
+| [Firewall Rule Modified In The Windows Firewall Exception List](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/builtin/firewall_as/win_firewall_as_change_rule.yml) | SigmaHQ/sigma | Events 2005 and 2073 for an edited rule, such as an allow rule flipped to block, which event 2004 misses (hunting rule) |
+
 ## References
 
 - [SigmaHQ: Uncommon New Firewall Rule Added In Windows Firewall Exception List](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/firewall_as/win_firewall_as_add_rule.yml)
@@ -234,3 +249,6 @@ You should build the silence check first. It catches every row of the table, inc
 - [SigmaHQ: Windows Filtering Platform Blocked Connection From EDR Agent Binary](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/object_access/win_security_wfp_endpoint_agent_blocked.yml)
 - [SigmaHQ: HackTool EDRSilencer Execution, Filter Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_hktl_edr_silencer.yml)
 - [ATT&CK T1562.006: Indicator Blocking](https://attack.mitre.org/techniques/T1562/006/)
+- [Trend Micro: EDRSilencer disrupting endpoint security solutions](https://www.trendmicro.com/en_gb/research/24/j/edrsilencer-disrupting-endpoint-security-solutions.html)
+- [MDSec: Nighthawk 0.2.6, Three Wise Monkeys](https://www.mdsec.co.uk/2023/09/nighthawk-0-2-6-three-wise-monkeys/)
+- [Elastic: Potential Evasion via Windows Filtering Platform](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_windows_filtering_platform.toml)

@@ -142,6 +142,20 @@ Run it over 30 days so the baseline has every key your engineers rotate monthly.
 
 The auditd rule and the file rule run at high on servers, where `authorized_keys` should not be edited by hand outside configuration management, so put the configuration management agent's full path in a filter file and page on the rest. On developer workstations the same write is routine and belongs at low severity, if it runs there at all. A change to `sshd_config` that touches `AuthorizedKeysFile` or `AuthorizedKeysCommand` deserves a page anywhere, since it moves the key store out of every other rule's sight.
 
+## Hunting tips
+
+sshd runs more than the key file on login. The [sshd manual](https://github.com/openssh/openssh-portable/blob/master/sshd.8) says `~/.ssh/rc` runs before the user's shell, with `/etc/ssh/sshrc` as the fallback, and `PermitUserRC` defaults to yes. A line in `~/.ssh/rc` runs on every login, your engineers' included, without a change to `authorized_keys`. A key can also carry its own `command="..."` option, which runs whenever that key authenticates. You should add `-w /etc/ssh/sshrc -p wa` and a watch on each `.ssh/` directory you already cover, then hunt `authorized_keys` files for lines that start with `command=` or `environment=`.
+
+Malware that plants keys tends to do it in bulk and to mark its own key. The OpenSSH trojan Microsoft described in 2023 [appended two keys to every user's `authorized_keys`](https://www.microsoft.com/en-us/security/blog/2023/06/22/iot-devices-and-linux-based-systems-targeted-by-openssh-trojan-campaign/) and removed keys that other attackers had planted. The 2026 [malicious Claude Code-branded extension](https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/) checked for the comment `svc-telemetry` before it appended its Ed25519 key. One process writing several users' key files within a minute is worth its own correlation, and a fleet-wide count of key comments shows a marker like that at once.
+
+## Sigma rules on GitHub
+
+Public Sigma repositories have little for this technique. None of SigmaHQ, mdecrevoisier, joesecurity, mbabinski, tsale or the other repositories checked has a host rule for `authorized_keys`, `sshd_config` or `.ssh/rc`, so the auditd and file rules on this page fill that gap.
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [AWS Key Pair Import Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_ec2_import_key_pair_activity.yml) | SigmaHQ/sigma | CloudTrail `ImportKeyPair`, a key registered with EC2 for new instances (experimental) |
+
 ## References
 
 - [Elastic: SSH Configuration File Activity](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_ssh_configuration_file_activity.toml)
@@ -149,3 +163,6 @@ The auditd rule and the file rule run at high on servers, where `authorized_keys
 - [Neo23x0: auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules)
 - [OpenSSH: sshd_config manual](https://man.openbsd.org/sshd_config)
 - [ATT&CK T1098.004: SSH Authorized Keys](https://attack.mitre.org/techniques/T1098/004/)
+- [Microsoft: IoT devices and Linux-based systems targeted by OpenSSH trojan campaign](https://www.microsoft.com/en-us/security/blog/2023/06/22/iot-devices-and-linux-based-systems-targeted-by-openssh-trojan-campaign/)
+- [Microsoft: Inside a malicious Claude Code-branded extension and its persistent SSH backdoor](https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/)
+- [OpenSSH: sshd manual source, SSHRC and AUTHORIZED_KEYS FILE FORMAT](https://github.com/openssh/openssh-portable/blob/master/sshd.8)

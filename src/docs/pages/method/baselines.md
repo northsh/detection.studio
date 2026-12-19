@@ -195,6 +195,8 @@ A stack count approves whatever is already running. If an intruder has been on t
 
 Your baseline also goes stale over time. A new golden image, an upgraded agent in a versioned folder or a new EDR changes the paths, and the old entries then exclude nothing while the new ones alert. Rerun the hunt when the image changes or the review date passes, and diff the result against the filter in a pull request. The `author` and `date` fields tell you who to ask.
 
+Run the hunt over at least 35 days. Patch Tuesday, month-end finance jobs and monthly agent updates show up once in a 30-day window, and a 7-day hunt leaves them out, so they alert in week two and someone widens the filter in a hurry. Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) write-up also suggests grouping similar systems, such as desktops and application servers, and baselining each group separately. A parent that's normal on 40 build servers is worth an alert on a finance laptop, so you should add the host group to the filter entry next to the path.
+
 For behaviours too common to list by hand, you'll want to score first-seen values statistically instead, as [anomaly scoring](/docs/method/anomaly-scoring) does. For rare behaviours like this one, you're better off with the explicit list, since it's short enough to review and anything missing from it alerts.
 
 ## References
@@ -206,3 +208,5 @@ For behaviours too common to list by hand, you'll want to score first-seen value
 - [Sigma filters specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-filters-specification.md)
 - [MITRE CTID: Summiting the Pyramid](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/)
 - [ATT&CK T1218.011: Rundll32](https://attack.mitre.org/techniques/T1218/011/)
+- [Splunk: Baseline Hunting with the PEAK Framework](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting)
+- [Splunk: Introducing the PEAK Threat Hunting Framework](https://www.splunk.com/en_us/blog/security/peak-threat-hunting-framework)

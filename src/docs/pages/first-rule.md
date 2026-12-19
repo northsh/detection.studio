@@ -146,6 +146,8 @@ eventName: CreateAccessKey
 > [!FIELD] Datadog Stratus Red Team
 > Stratus Red Team emulates [creating an access key on an IAM user](https://github.com/DataDog/stratus-red-team/blob/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-user.md) as a persistence step, citing Sysdig's SCARLETEEL 2.0 and Permiso's LUCR-3 write-ups. Its detection note warns that the `CreateAccessKey` event "can hardly be considered suspicious by itself", which is why your rule needs exceptions for the automation that creates keys every day.
 
+Hand-written events prove the logic, and a real detonation proves the field names. In a sandbox account, `stratus detonate aws.persistence.iam-backdoor-user --cleanup` creates the IAM user and its access key, then removes both. Stratus puts a per-run correlation ID in the User-Agent of every AWS call it makes, so you can find your run's `CreateAccessKey` in CloudTrail by its `userAgent` field and paste that event into the rule's test events. You get the exact nesting your SIEM stores, which is where rules on `requestParameters` usually go wrong.
+
 ## Exclude false positives
 
 Your own automation creates access keys too, and every one of those shows as a **False positive**. You could add a `not` to the rule, but the exception is a fact about your accounts rather than about the attack, and you may share the rule with other teams or have taken it from SigmaHQ in the first place. You're better off with a [Sigma filter](https://sigmahq.io/docs/meta/filters.html), which keeps the exception in its own file. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
@@ -225,6 +227,8 @@ Your quickest check is to upload a sample of your own events in the [Studio](/),
 - [AWS: AWS account root user](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html)
 - [AWS: Tasks that require root user credentials](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html)
 - [AWS: CloudTrail sign-in events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html)
+- [Stratus Red Team: Usage](https://github.com/DataDog/stratus-red-team/blob/main/docs/user-guide/usage.md)
+- [SigmaHQ: Rule conventions](https://github.com/SigmaHQ/sigma-specification/blob/main/sigmahq/sigmahq-rule-convention.md)
 - [Stratus Red Team: Create an access key on an IAM user](https://github.com/DataDog/stratus-red-team/blob/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-user.md)
 - [Microsoft: Command line process auditing](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/command-line-process-auditing)
 - [Elastic: Troubleshoot detection rules](https://www.elastic.co/docs/troubleshoot/security/detection-rules)

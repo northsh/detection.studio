@@ -39,6 +39,8 @@ These pages treat Sigma as a tool, with no loyalty attached. [Hayabusa](https://
 
 We use Sigma for the examples because one rule shows the same idea in every SIEM at once, and because its filter files and test events put the tuning work where you can see it. You can carry the techniques over to whichever language you write detections in.
 
+Before you write a rule, write down why it exists. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for nine sections per detection, from Goal and Blind Spots and Assumptions to Validation and Response. Most of them fit inside a Sigma rule, with `description` for the goal, `tags` for the categorization, `falsepositives` for known benign causes and test events for validation. Blind spots and response steps have no field, so keep them in a markdown file next to the rule where the analyst who gets paged can find them.
+
 <StudioCta />
 
 ## Getting started
@@ -113,6 +115,8 @@ The same Sigma condition can mean different things on different platforms, and t
 - [SigmaHQ rule repository](https://github.com/SigmaHQ/sigma)
 - [pySigma backends](https://sigmahq.io/docs/digging-deeper/backends.html)
 - [MITRE ATT&CK](https://attack.mitre.org/)
+- [Palantir: Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework)
+- [ASD's ACSC and partners: Best practices for event logging and threat detection (2024)](https://cisa.gov/resources-tools/resources/best-practices-event-logging-and-threat-detection)
 - [ATT&CK T1505.003: Web Shell](https://attack.mitre.org/techniques/T1505/003/)
 - [Microsoft: Analyzing attacks on Exchange Server vulnerabilities (2021)](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/)
 - [SigmaHQ: Webshell Detection With Command Line Keywords](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_webshell_recon_commands_and_processes.yml)

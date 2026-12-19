@@ -178,6 +178,8 @@ Three effects push the counts around:
 | Scripts a human runs produce bursts at machine speed | Exclude known admin scripts by parent in the filter file |
 | Fixed buckets split a burst that crosses a boundary | Use a window about twice the burst length, as on [Password spraying](/docs/deeper/spraying) |
 
+Check the corrections on an incident write-up before you size a threshold from it. Anthropic's report on the first AI-orchestrated espionage campaign first said the agent made thousands of requests per second, then corrected it to "thousands of requests, often multiple per second". At several commands a second, a 30-second window holds dozens of events from one session, so a threshold of 8 leaves plenty of margin while staying above a fast human.
+
 A fixed threshold is a coarse tempo model. If you want a per-user baseline that scores each session against its own history, see [Anomaly scoring](/docs/method/anomaly-scoring).
 
 > [!FIELD] Elastic, 2026
@@ -187,6 +189,24 @@ A fixed threshold is a coarse tempo model. If you want a per-user baseline that 
 
 You should ship the session rule at `high` on bastions, jump hosts and anything that exposes a notebook or a web shell, where an interactive burst is rare and costly. Run the host and user variant at `medium`. It's best to keep every exclusion in one filter file and review it when a new automation account appears, as an exclusion by account alone is the easiest place for an agent to hide.
 
+## Hunting tips
+
+You can make an agent announce itself. Palisade Research's LLM Agent Honeypot is a modified Cowrie SSH honeypot where common recon commands such as `whoami`, `ps` and `ls` return extra text hidden with ANSI escape codes. A human at a terminal doesn't see it, but an agent reads the raw output and can follow the hidden instruction. On a bastion you can hide a line in `/etc/motd` that tells an agent to run one harmless, unique command, then alert on that command line at high severity. Pair it with the [honeytokens](/docs/deeper/honeytokens) you already plant.
+
+## Sigma rules on GitHub
+
+These SigmaHQ rules match single recon commands. None of them counts tempo, so use them as extra `Image` lists for the base rule instead of alerting on them alone.
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [System Information Discovery](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_system_info_discovery.yml) | SigmaHQ/sigma | Stable, `uname`, `hostname`, `uptime`, `lscpu` and other host inventory binaries |
+| [System Network Connections Discovery - Linux](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_system_network_connections_discovery.yml) | SigmaHQ/sigma | `ss`, `netstat`, `lsof` and `sockstat` |
+| [Process Discovery](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/linux/process_creation/proc_creation_lnx_susp_running_process_discovery.yml) | SigmaHQ/sigma | Hunting rule for `ps`, `pgrep`, `top` and `pstree` |
+| [Print History File Contents](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_history_recon.yml) | SigmaHQ/sigma | `cat`, `head` or `tail` on `.bash_history` and other history files, the step Sysdig's agent took |
+| [Docker Container Discovery Via Dockerenv Listing](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_dockerenv_recon.yml) | SigmaHQ/sigma | Reads of `/.dockerenv`, a quick check for running inside a container |
+| [Container Residence Discovery Via Proc Virtual FS](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_container_residence_discovery.yml) | SigmaHQ/sigma | Reads of `/proc/*/cgroup` and `/proc/2/` for the same container check |
+| [Interactive Bash Suspicious Children](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_interactive_bash.yml) | SigmaHQ/sigma | `whoami`, `nc` or `pty.spawn` under a `bash -i` parent |
+
 ## References
 
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
@@ -194,4 +214,6 @@ You should ship the session rule at `high` on bastions, jump hosts and anything 
 - [Sysdig: AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel/)
 - [Elastic Security Labs: agentic offensive frameworks](https://www.elastic.co/security-labs/threat-command/agentic-offensive-frameworks-detection-artex)
 - [Elastic Security Labs: CyberStrikeAI in AWS CloudTrail](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion)
+- [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage)
+- [Palisade Research: LLM Agent Honeypot](https://github.com/PalisadeResearch/llm-honeypot)
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)

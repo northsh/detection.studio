@@ -99,6 +99,8 @@ level: high
 
 You lose one thing with that fix. A `winword.exe` copied to `C:\Users\Public` now matches as well, which for this rule is a feature, but for a rule whose filter excludes a vendor's install folder it opens a hole. When your filter needs a path, you're better off moving it into a [filter file](/docs/pipelines/filters) on `ImageFileName`, which does hold the full device path.
 
+Network and DNS events don't carry a command line either, but you can get one back when you triage. Each event a process causes holds that process's Falcon process ID in `ContextProcessId`, and it matches the `TargetProcessId` of the process's own `ProcessRollup2` event. A hand-written CQL `join()` on `aid` and those two fields adds `CommandLine` and `ImageFileName` to a `DnsRequest` hit, and CrowdStrike's [LogScale knowledge base](https://library.humio.com/kb/kb-do-a-join-statement.html) shows the join with `field=TargetProcessId, key=ContextProcessId`. You should keep the join in your hunting queries and out of scheduled rules, as it runs a second search over every process event in the window.
+
 ## Twenty SigmaHQ rules
 
 Twenty SigmaHQ rules from the Windows, Linux and AWS folders were converted with backend 4.0.0 and the Falcon pipeline. Thirteen produced a query that runs against Falcon telemetry. The other seven split into two groups, and the second group is the one to worry about.
@@ -182,3 +184,5 @@ You might not hunt in Next-Gen SIEM at all, and instead replicate Falcon telemet
 - [CrowdStrike Terraform provider](https://github.com/CrowdStrike/terraform-provider-crowdstrike)
 - [SigmaHQ: whoami /all execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml)
 - [CQL operator precedence](https://library.humio.com/crowdstrike-query-language/syntax-operators.html)
+- [CrowdStrike LogScale: FAQ on join() statements](https://library.humio.com/kb/kb-do-a-join-statement.html)
+- [Splunk Security Content: CrowdStrike ProcessRollup2 data source](https://research.splunk.com/sources/cbb06880-9dd9-4542-ac60-bd6e5d3c3e4e/)

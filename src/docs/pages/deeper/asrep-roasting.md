@@ -49,7 +49,7 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 
 ## How to fix it
 
-`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. If you drop it, you catch the AES request, and RC4 clients that do pre-authenticate still do not match.
+`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. If you drop it, you catch the AES request, and RC4 clients that do pre-authenticate still do not match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
 
 Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address. A roast of the same account from a workstation still alerts, and that is the request an attacker would make, because the account shows up in any query for roastable users.
 
@@ -125,6 +125,23 @@ The 4768 rule runs at `medium`, and every filter entry is a debt: the better fix
 
 Neither rule sees an attacker who already holds the hash from a backup or an old dump and cracks it offline. Find the exposure before they do with `Get-ADUser -Filter 'DoesNotRequirePreAuth -eq $true'`, and pair the rule with a [honey account](/docs/deeper/honeytokens) that has the flag set and a long random password, so the first roast of that account pages someone.
 
+## Service tickets without pre-authentication
+
+A roastable account also opens a route to Kerberoasting with no password. `Rubeus.exe kerberoast /nopreauth:svc_print /spns:spns.txt` sends AS-REQs that ask for each service directly instead of for `krbtgt`, and the Rubeus README notes that this leaves event 4768 rather than the 4769 that Kerberoasting rules watch. Charlie Clark at Semperis published the technique in 2022, and the attacker needs only the roastable account's name and a list of target accounts.
+
+The 4768 rule above pins `ServiceName` to `krbtgt`, so it may skip these requests. You should run that Rubeus command against a lab domain controller, check which `ServiceName` the 4768 carries, and drop the `krbtgt` condition if it names the target. A successful AS request with `PreAuthType` `0` is worth an alert whichever service it names.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Kerberos AS-REP Roasting ticket request detected](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-Kerberos%20AS-REP%20Roasting.yaml) | mdecrevoisier/SIGMA-detection-rules | The same 4768 test with no cipher condition, keyed on the `krbtgt` SID ending `-502` and excluding domain controller addresses, experimental |
+| [Account set with Kerberos pre-authentication not required](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-user%20set%20with%20Kerberos%20pre-authentication%20not%20required%20%28AS-REP%20Roasting%29.yaml) | mdecrevoisier/SIGMA-detection-rules | Event 4738 with `UserAccountControl` equal to `%%2096`, an exact match where this page uses `contains`, experimental |
+| [Get-ADUser Enumeration Using UserAccountControl Flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_as_rep_roasting.yml) | SigmaHQ/sigma | The search for roastable accounts before the roast, a script block filtering on bit `4194304` |
+| [Potential Active Directory Reconnaissance/Enumeration Via LDAP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/ldap/win_ldap_recon.yml) | SigmaHQ/sigma | The same search over LDAP, including the `4194304` matching-rule filter, from the LDAP client debug channel |
+| [HackTool - Rubeus Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_rubeus.yml) | SigmaHQ/sigma | `asreproast` on a Rubeus command line, stable, and blind to a renamed or in-memory build |
+| [HackTool - Impacket Tools Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_tools.yml) | SigmaHQ/sigma | Compiled Impacket binaries such as `GetNPUsers_windows.exe` run on a Windows host |
+
 ## References
 
 - [SigmaHQ: Potential AS-REP Roasting via Kerberos TGT Requests](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberos_asrep_roasting.yml)
@@ -132,3 +149,6 @@ Neither rule sees an attacker who already holds the hash from a backup or an old
 - [Microsoft: Event 4768](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4768)
 - [Rubeus: AS-REP roasting](https://github.com/GhostPack/Rubeus#asreproast)
 - [ATT&CK T1558.004: AS-REP Roasting](https://attack.mitre.org/techniques/T1558/004/)
+- [Will Schroeder: Roasting AS-REPs](https://www.harmj0y.net/blog/activedirectory/roasting-as-reps/)
+- [Semperis: New Attack Paths? AS Requested Service Tickets](https://www.semperis.com/blog/new-attack-paths-as-requested-sts/)
+- [Compass Security: Kerberos, part 3, AS-REP roasting](https://www.compass-security.com/fileadmin/Research/Presentations/2025_03_Kerberos_Deep_Dive_P3_AS-REP_Roasting.pdf)

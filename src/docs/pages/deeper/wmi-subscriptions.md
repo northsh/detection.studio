@@ -111,6 +111,24 @@ At execution time, a `CommandLineEventConsumer` payload runs as a child of `WmiP
 
 You should run the subscription rule at high. Outside a short list of management agents, which the filter file names by their full `Destination`, nothing on a workstation creates a permanent consumer, and each hit means code that will run as SYSTEM on the next matching event. The execution-time rules for `WmiPrvSE.exe` children and `scrcons.exe` are noisier on servers that run SCCM or monitoring scripts, so you're better off running them as medium-severity context next to this rule than as pages of their own.
 
+## Hunting tips
+
+If a host group can't run Sysmon, you can make WMI report on itself. Mandiant's [WMI vs. WMI](https://cloud.google.com/blog/topics/threat-intelligence/wmi-vs-wmi-monitor) registers a permanent subscription of its own that watches for new `__EventConsumer` instances and writes each one to the Application log through `NTEventLogEventConsumer`, so your Windows event forwarding picks it up. Their [WMI_Monitor](https://github.com/realparisi/WMI_Monitor) script does the setup. Deploy it before you need it, and check from your configuration management that it still exists, as an operator with SYSTEM can delete it like any other subscription.
+
+A consumer also leaves a trace each time it fires. `WmiPrvSE.exe` loads `wbemcons.dll` to run a `CommandLineEventConsumer`, and `scrcons.exe` loads `vbscript.dll`, `wshom.ocx` or `scrrun.dll` for a script consumer, which the two image load rules in the table below match. Those loads show a subscription running even when it was created before you started collecting event 20, so run them as a hunt across the fleet on the day you turn on WMI logging.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [WMI Persistence - Command Line Event Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_wmi_persistence_commandline_event_consumer.yml) | SigmaHQ/sigma | `WmiPrvSE.exe` loading `wbemcons.dll` when a command line consumer runs |
+| [WMI ActiveScriptEventConsumers Activity Via Scrcons.EXE DLL Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_scrcons_wmi_scripteventconsumer.yml) | SigmaHQ/sigma | Script engine DLLs loaded into `scrcons.exe` when a script consumer runs |
+| [Suspicious Encoded Scripts in a WMI Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_susp_encoded_scripts.yml) | SigmaHQ/sigma | Base64 PE headers and `WriteProcessMemory` inside event 20's `Destination`, with `base64offset` |
+| [Powershell WMI Persistence](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_wmi_persistence.yml) | SigmaHQ/sigma | `New-CimInstance` creating a filter or consumer in `root/subscription`, from script block logs |
+| [NewActiveScriptEventConsumer Creation Attempt via Wmic.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_eventconsumer_creation.yml) | SigmaHQ/sigma | `wmic` creating an `ActiveScriptEventConsumer` on the command line |
+| [WMI Persistence - Security](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_wmi_persistence.yml) | SigmaHQ/sigma | Security event 4662 on a WMI namespace named `subscription`, for hosts without Sysmon |
+| [WMI registration](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-WMI%20event%20registration.yaml) | mdecrevoisier/SIGMA-detection-rules | Every Sysmon event 19, 20 and 21, experimental and noisier than alerting on event 20 alone |
+
 ## References
 
 - [SigmaHQ: WMI Event Subscription](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_event_subscription.yml)
@@ -118,3 +136,5 @@ You should run the subscription rule at high. Outside a short list of management
 - [SigmaHQ: WMI Persistence - Script Event Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmi_persistence_script_event_consumer.yml)
 - [SigmaHQ: WMI Persistence](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/wmi/win_wmi_persistence.yml)
 - [ATT&CK T1546.003: Windows Management Instrumentation Event Subscription](https://attack.mitre.org/techniques/T1546/003/)
+- [Mandiant: WMI vs. WMI, monitoring for malicious activity](https://cloud.google.com/blog/topics/threat-intelligence/wmi-vs-wmi-monitor)
+- [GitHub: realparisi/WMI_Monitor](https://github.com/realparisi/WMI_Monitor)

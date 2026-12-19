@@ -103,6 +103,23 @@ filter:
 
 The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while any user can drop a `deploy-agent.exe` in a download folder. It's best to use `windash` on every Windows switch you write, even for tools you believe accept only one form, as the extra patterns are cheap and you rarely know every parser. SigmaHQ does the same across its `certutil` rules.
 
+## Tricks `windash` misses
+
+`windash` only rewrites the switch's first character. Beukema's `analyse_obfuscation` tool tests four more tricks that defeat a `contains` match: character substitution (`reg eˣport`), character insertion (`wevtutil gࢯli`), quote insertion (`netsh ad"vfi"rewall`) and shorthands (`powershell /encod`). Before you ship a rule for a built-in tool, run its command line through [Invoke-ArgFuscator](https://github.com/wietze/Invoke-ArgFuscator) or ArgFuscator.net and see which variants still run. Shorter values absorb some of them. SigmaHQ's own [download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) matches `urlcache ` with a trailing space and no prefix, which survives every switch character, while a quote inside the switch name still gets past it.
+
+You should pair `windash` with a rule on the odd characters themselves, as an en dash in a `certutil` command line has no innocent reason to be there. SigmaHQ's Unicode obfuscation rules list the em dash and the horizontal bar but not the en dash (U+2013), so the third test event on this page passes both. Add `–` to your copy of either rule.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Potential CommandLine Obfuscation Using Unicode Characters From Suspicious Image](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_cli_obfuscation_unicode_img.yml) | SigmaHQ/sigma | Unicode dashes, slashes and modifier letters in cmd, PowerShell and script host command lines, at `high`, without the en dash |
+| [Potential CommandLine Obfuscation Using Unicode Characters](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_cli_obfuscation_unicode.yml) | SigmaHQ/sigma | The same characters in any process, as a threat-hunting rule |
+| [File Decoded From Base64/Hex Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_decode.yml) | SigmaHQ/sigma | `windash` on `-decode ` and `-decodehex `, each with a trailing space so one value can't match the other |
+| [File Encoded To Base64 Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_encode.yml) | SigmaHQ/sigma | `windash` on `-encode`, the shortest form of the pattern |
+| [Potential Commandline Obfuscation Using Escape Characters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_cli_obfuscation_escape_char.yml) | SigmaHQ/sigma | Caret and quote insertion inside `http`, a trick `windash` can't absorb |
+| [CertUtil Downloading Malicious Binaries](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_ingress_tools_transfer_certutil_download.yml) | mbabinski/Sigma-Rules | Experimental. Matches `urlcache` and `split` with no prefix at all, which sidesteps the switch character |
+
 ## References
 
 - [Sigma modifiers](https://sigmahq.io/docs/basics/modifiers.html)
@@ -113,3 +130,6 @@ The filter compares the full parent path, because writing to `C:\Program Files` 
 - [SigmaHQ: Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml)
 - [ATT&CK T1027.010: Command Obfuscation](https://attack.mitre.org/techniques/T1027/010/)
 - [ATT&CK T1105: Ingress Tool Transfer](https://attack.mitre.org/techniques/T1105/)
+- [Wietze Beukema: Invoke-ArgFuscator](https://github.com/wietze/Invoke-ArgFuscator)
+- [ArgFuscator: Command-line obfuscation for system-native executables](https://argfuscator.net/)
+- [Wietze Beukema: Bypassing detections with command-line obfuscation](https://www.wietzebeukema.nl/blog/bypassing-detections-with-command-line-obfuscation)

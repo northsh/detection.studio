@@ -144,6 +144,24 @@ Tarrask, the HAFNIUM tool Microsoft described in 2022, hid its tasks from `schta
 
 The 4698 rule runs at medium and goes to triage rather than paging anyone, because enterprise software registers tasks all day. The two that page are the 4702 copy and the index tamper rule. If 4698 stops arriving from a host altogether, you're looking at an audit policy change, which [Log tampering](/docs/deeper/log-tampering) covers with event 4719.
 
+## Hunting tips
+
+Impacket's `atexec.py` leaves a shape you can hunt for even when the command is clean. Its [source](https://github.com/fortra/impacket/blob/master/examples/atexec.py) registers a task in the root folder named eight random letters, with `<Hidden>true</Hidden>`, `S-1-5-18` as the user and `cmd.exe /C <command> > %windir%\Temp\<name>.tmp 2>&1` as the action. It runs the task, then deletes it, so 4698 and 4699 for the same `TaskName` arrive seconds apart. Correlate those two events per host and task name within a minute, and you'll also catch other remote task tools that clean up after themselves the same way.
+
+A path rule won't see a payload that sits under `C:\Windows`. In a ransomware case Microsoft's incident responders [wrote up](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/), the actor installed OpenSSH in `C:\Windows\OpenSSH`, renamed `ssh.exe` to `svchost.exe` there, and used a SYSTEM scheduled task to hold an SSH connection to their server on TCP 443. Alert when event 129's `Path` names a system binary outside `System32`, as [masquerading](/docs/deeper/masquerading) covers, and a task that starts `svchost.exe` from `C:\Windows\OpenSSH` stands out.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Scheduled Task Executed Uncommon LOLBIN](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/taskscheduler/win_taskscheduler_lolbin_execution_via_task_scheduler.yml) | SigmaHQ/sigma | Event 129 when a task starts `mshta`, `regsvr32`, `wscript` or similar |
+| [Removal Of SD Value to Hide Schedule Task - Registry](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_delete/registry_delete_schtasks_hide_task_via_sd_value_removal.yml) | SigmaHQ/sigma | The Tarrask trick of deleting the task's `SD` value |
+| [Scheduled TaskCache Change by Uncommon Program](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_taskcache_entry.yml) | SigmaHQ/sigma | `TaskCache` writes by anything other than the Task Scheduler service, which catches tasks written straight to the registry |
+| [Persistence and Execution via GPO Scheduled Task](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_gpo_scheduledtasks.yml) | SigmaHQ/sigma | Events 5136 and 5145 for a `ScheduledTasks.xml` pushed through Group Policy, a common ransomware deployment step |
+| [Powershell Create Scheduled Task](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_cmdlet_scheduled_task.yml) | SigmaHQ/sigma | `Register-ScheduledTask` and the CIM class in script block logs, the PowerShell route that skips `schtasks.exe` |
+| [Important Scheduled Task Deleted/Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_delete_or_disable.yml) | SigmaHQ/sigma | Events 4699 and 4701 for Defender, backup and System Restore tasks before encryption |
+| [Impacket AtExec Suspicious Registry Modification](https://github.com/mbabinski/Sigma-Rules/blob/main/2023_Impacket/atexec/win_registry_events_impacket_atexec.yml) | mbabinski/Sigma-Rules | Experimental. A regex for the eight-letter task key `atexec.py` creates under `TaskCache\Tree` |
+
 ## References
 
 - [SigmaHQ: Suspicious Scheduled Task Creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_creation.yml)
@@ -152,4 +170,6 @@ The 4698 rule runs at medium and goes to triage rather than paging anyone, becau
 - [SigmaHQ: Scheduled Task Executed From A Suspicious Location](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/taskscheduler/win_taskscheduler_execution_from_susp_locations.yml)
 - [SigmaHQ: Hide Schedule Task Via Index Value Tamper](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_hide_scheduled_task_via_index_tamper.yml)
 - [Microsoft: Tarrask malware uses scheduled tasks for defense evasion](https://www.microsoft.com/en-us/security/blog/2022/04/12/tarrask-malware-uses-scheduled-tasks-for-defense-evasion/)
+- [Microsoft: Defenders beware, a case for post-ransomware investigations](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/)
+- [Impacket: atexec.py source](https://github.com/fortra/impacket/blob/master/examples/atexec.py)
 - [ATT&CK T1053.005: Scheduled Task](https://attack.mitre.org/techniques/T1053/005/)

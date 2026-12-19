@@ -152,6 +152,8 @@ level: high
 
 The backend accepts `block`, `challenge`, `js_challenge`, `managed_challenge` and `log`, and fails the conversion on anything else, so a typo in an action fails the pull request instead of reaching the zone. If your rules already carry ATT&CK tags, a pipeline can set the key instead with a `set_custom_attribute` transformation and a `tag` rule condition. The [backend's README](https://github.com/sifex/pySigma-backend-cloudflare#actions-per-rule) shows one.
 
+Check your plan before you trust that default. Cloudflare's [custom rules](https://developers.cloudflare.com/waf/custom-rules/) page lists the Log action as Enterprise only, and it caps a zone at 5 custom rules on Free, 20 on Pro, 100 on Business and 1,000 on Enterprise. On Pro, your Sigma folder can hold 20 rules at most, and none of them can soak in `log` mode. There you're better off soaking each rule as a hunting query over your Logpush or origin logs, which the same Sigma file converts for, and setting `cloudflare_action` to `managed_challenge` when it reaches the zone.
+
 ### Your own traffic
 
 Your own uptime monitor will trip some of these rules sooner or later. Cloudflare's usual answer is a `skip` rule, but `skip` needs parameters the backend does not write, so it is handled before conversion with a [filter](/docs/pipelines/filters). The filter adds the exclusion to every rule, and the uptime checks do not match any of them.
@@ -306,3 +308,6 @@ Each of these accepts a different subset of Sigma, in the same way the WAF refus
 - [Cloudflare: Logpush](https://developers.cloudflare.com/logs/logpush/)
 - [Sigma taxonomy: webserver](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md)
 - [pySigma plugin directory](https://github.com/SigmaHQ/pySigma-plugin-directory)
+- [Cloudflare: Exploitation of Log4j CVE-2021-44228 before public disclosure and evolution of evasion](https://blog.cloudflare.com/exploitation-of-cve-2021-44228-before-public-disclosure-and-evolution-of-waf-evasion-patterns/)
+- [Cloudflare: Actual CVE-2021-44228 payloads captured in the wild](https://blog.cloudflare.com/actual-cve-2021-44228-payloads-captured-in-the-wild/)
+- [Cloudflare: Rules language actions](https://developers.cloudflare.com/ruleset-engine/rules-language/actions/)

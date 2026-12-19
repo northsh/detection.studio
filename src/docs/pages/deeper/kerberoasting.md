@@ -110,9 +110,32 @@ The rule has one gap you cannot tune away. A roast that asks for AES tickets loo
 
 Accounts with Kerberos preauthentication turned off leak a crackable hash with no service ticket at all, through event 4768 instead of 4769. [AS-REP roasting](/docs/deeper/asrep-roasting) covers that variant.
 
+## Hunting tips
+
+Leave `TicketOptions` out of the rule. TrustedSec's write-up on Orpheus describes Kerberoast detections that keyed on one Ticket Options value, and Orpheus wraps Impacket's `GetUserSPNs.py` so the operator can set any KDC option flag and switch between RC4 and AES-256. The rule above reads only the status, the encryption type and the service, so Orpheus gets past it only by asking for AES, and the honey SPN covers that.
+
+Rubeus chooses its targets around this rule. Its README says `/rc4opsec` filters out AES-enabled accounts, and `/usetgtdeleg` "requests RC4 for AES accounts". Every RC4-only account in your filter file is the account an operator using `/rc4opsec` roasts, so setting AES on it beats any exclusion. `/nopreauth` roasts through an account without Kerberos preauthentication by sending AS-REQs, so you shouldn't count on a 4769 for it. Removing that flag from every account, as the [AS-REP roasting](/docs/deeper/asrep-roasting) page says, closes the path.
+
+Updated domain controllers on Windows Server 2019, 2022 and 2025 add three fields to events 4768 and 4769: the account's `msds-SupportedEncryptionTypes`, its available keys and the session encryption type. An RC4 ticket for a service whose available keys include AES is a client asking for a downgrade, the `/usetgtdeleg` case, and it alerts with less noise than the plain RC4 rule. Microsoft also plans to change the domain controller's default encryption types by mid-2026, for accounts with no `msds-SupportedEncryptionTypes` value, and recommends AES for that default. Expect your RC4 baseline to shrink after that update.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Kerberoast ticket request detected](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-kerberoast%20ticket%20detected.yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. RC4 4769 plus a correlation that counts source IPs per service in 30 minutes. It also excludes `$@` requesters, the gap this page fixes |
+| [Kerberos Network Traffic RC4 Ticket Encryption](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_susp_kerberos_rc4.yml) | SigmaHQ/sigma | The same RC4 test on Zeek `kerberos.log`, keyed on the service, for networks without DC event forwarding |
+| [Suspicious modification of a user account SPN to enable Kerberoast attack](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-spn%20modification%20of%20a%20user%20account%20%28Kerberoasting%29.yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. Event 5136 adding an SPN to a user, the setup step of targeted Kerberoasting |
+| [HackTool - Rubeus Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_rubeus.yml) | SigmaHQ/sigma | Rubeus by PE metadata or arguments such as `kerberoast ` on the attacker's host |
+| [Suspicious Kerberos Ticket Request via PowerShell Script - ScriptBlock](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_request_kerberos_ticket.yml) | SigmaHQ/sigma | Script blocks that request service tickets through the .NET `KerberosRequestorSecurityToken` class |
+| [Potential SPN Enumeration Via Setspn.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_setspn_spn_enumeration.yml) | SigmaHQ/sigma | `setspn -q` listing SPNs before the roast |
+
 ## References
 
 - [SigmaHQ: Kerberoasting Activity, Initial Query](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml)
 - [SigmaHQ: Suspicious Kerberos RC4 Ticket Encryption](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml)
 - [Microsoft: Event 4769](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769)
 - [ATT&CK T1558.003: Kerberoasting](https://attack.mitre.org/techniques/T1558/003/)
+- [Microsoft: Guidance to help mitigate Kerberoasting](https://www.microsoft.com/en-us/security/blog/2024/10/11/microsofts-guidance-to-help-mitigate-kerberoasting/)
+- [Microsoft: Beyond RC4 for Windows authentication](https://www.microsoft.com/en-us/windows-server/blog/2025/12/03/beyond-rc4-for-windows-authentication/)
+- [TrustedSec: The art of bypassing Kerberoast detections with Orpheus](https://trustedsec.com/blog/the-art-of-bypassing-kerberoast-detections-with-orpheus)
+- [GhostPack: Rubeus](https://github.com/GhostPack/Rubeus)

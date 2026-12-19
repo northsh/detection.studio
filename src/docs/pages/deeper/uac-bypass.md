@@ -129,10 +129,30 @@ You'll find the better fix outside the SIEM. If you set UAC to `Always notify`, 
 
 The registry rule and the child-process rule both run at high, and either is enough to page. A UAC bypass needs code already running as a local administrator with a filtered token, so a hit means a foothold exists and the operator is now taking the full token. False positives come mostly from Windows Error Reporting, which the filter file excludes by full image path.
 
+## Hunting tips
+
+Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml) joins the two signals on this page. It's a `sequence with maxspan=3m` of a registry write to `*\ms-settings*` under `HKEY_USERS`, then a child of `fodhelper.exe` whose token integrity is `high`, excluding `WerFault.exe`. If you run Sysmon, its `IntegrityLevel` field gives you the same check. A child at `Medium` means the bypass failed, for example under `Always notify`, so you can route it at a lower severity than a `High` one.
+
+The same user-hive trick works on environment variables. SilentCleanup is an auto-elevated scheduled task that runs `%windir%\system32\cleanmgr.exe`, so an operator sets `HKCU\Environment\windir` to a command and starts the task. SigmaHQ's SilentCleanup rule below alerts on any `\Environment\windir` value other than `%SystemRoot%`, and Elastic's [windir or systemroot rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml) covers `systemroot` as well. Both writes are rare enough on a workstation to page on.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Registry Modification of MS-settings Protocol Handler](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_registry_modification_of_ms_setting_protocol_handler.yml) | SigmaHQ/sigma | `reg add` or PowerShell `Set-ItemProperty` naming the `ms-settings` key, for fleets without registry logging |
+| [Bypass UAC Using SilentCleanup Task](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_bypass_uac_using_silentcleanup_task.yml) | SigmaHQ/sigma | A user's `windir` environment variable set to anything but `%SystemRoot%` |
+| [UAC Bypass via ICMLuaUtil](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_icmluautil.yml) | SigmaHQ/sigma | Children of the `dllhost.exe` that hosts the elevated ICMLuaUtil COM interface |
+| [Suspicious Shell Open Command Registry Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_susp_shell_open_keys_modification_patterns.yml) | SigmaHQ/sigma | Any `shell\open\command` pointing into `Users\Public`, `Temp` and similar folders (experimental) |
+| [Fodhelper UAC Bypass](https://github.com/joesecurity/sigma-rules/blob/master/rules/fodhelperuacbypass.yml) | joesecurity/sigma-rules | `reg add` on the `HKCU` `ms-settings` path, a narrow command-line match (experimental) |
+| [Explorer UAC Bypass Via /NOUACCHECK Parameter](https://github.com/tsale/Sigma_rules/blob/main/malware/proc_creation_windows_Explorer_NOUACCHECK.yml) | tsale/Sigma_rules | A shell started by `explorer.exe /nouaccheck` (experimental) |
+
 ## References
 
 - [SigmaHQ: Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml)
 - [SigmaHQ: UAC Bypass Tools Using ComputerDefaults](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_computerdefaults.yml)
 - [SigmaHQ: Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml)
+- [Elastic Security Labs: Exploring Windows UAC bypasses](https://www.elastic.co/security-labs/exploring-windows-uac-bypasses-techniques-and-detection-strategies)
+- [Elastic: UAC Bypass via FodHelper Execution Hijack](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml)
+- [Elastic: Privilege Escalation via Windir or SystemRoot Environment Variable](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml)
 - [UACME: list of UAC bypass methods](https://github.com/hfiref0x/UACME)
 - [ATT&CK T1548.002: Bypass User Account Control](https://attack.mitre.org/techniques/T1548/002/)

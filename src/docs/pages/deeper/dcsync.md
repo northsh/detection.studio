@@ -103,10 +103,28 @@ The list will go stale the day someone promotes a new domain controller, so gene
 > [!WARNING] The rights are the finding
 > An alert from this rule on an account you didn't expect means that account holds replication rights. Remove them after you respond, and audit the ACL on the domain root for other holders.
 
+## Hunting tips
+
+Your allow list trusts the sync account, so the server it runs on is a domain controller in all but name. In the Storm-0501 intrusion [Microsoft described in 2025](https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/), the actor had compromised an Entra Connect Sync server that had no Defender for Endpoint sensor, and also ran DCSync against a domain controller. You should treat that server as tier 0, with endpoint telemetry and a page on any interactive logon, as a replication request from its account will pass your filter whoever sent it.
+
+The 4662 rule depends on a SACL that someone can remove. A network sensor doesn't. DCSync calls `IDL_DRSGetNCChanges` on the MS-DRSR interface `e3514235-4b06-11d1-ab04-00c04fc2dcd2`, and the [MSRPC-to-ATT&CK notes](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md) on that interface treat domain controller to domain controller as the normal path for it. If Zeek watches your domain controller segment, a `DRSGetNCChanges` operation in `dce_rpc.log` from any address outside your domain controller subnets is the same finding, with the source IP included.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Powerview Add-DomainObjectAcl DCSync AD Extend Right](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_account_backdoor_dcsync_rights.yml) | SigmaHQ/sigma | Event 5136 when the replication GUIDs are added to an ACL, which catches the backdoor before it's used |
+| [Possible DCSync Attack](https://github.com/SigmaHQ/sigma/blob/master/rules/application/rpc_firewall/rpc_firewall_dcsync_attack.yml) | SigmaHQ/sigma | MS-DRSR calls from hosts that aren't domain controllers, logged by the open source RPC Firewall |
+| [Possible Impacket Secretsdump.py Activity](https://github.com/mbabinski/Sigma-Rules/blob/main/2023_Impacket/secretsdump/zeek_dce_impacket_rpc_secretsdump.yml) | mbabinski/Sigma-Rules | Experimental. `DRSGetNCChanges` in Zeek's DCE-RPC log, with no Windows auditing needed |
+| [Replication privileges accessed to perform DCSync attack](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-replication%20privilege%20accessed%20%28SecretDump%2C%20DCsync%29.yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. The 4662 rule with `AccessMask: 0x100` added, and the same `$` exclusion this page removes |
+| [Suspicious Get-ADReplAccount](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_get_adreplaccount.yml) | SigmaHQ/sigma | The DSInternals cmdlet that replicates every account, seen in script block logs on the client |
+
 ## References
 
 - [SigmaHQ: Active Directory Replication from Non Machine Account](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml)
 - [SigmaHQ: Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml)
 - [Microsoft: Event 4662](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4662)
 - [Microsoft: Entra Connect accounts and permissions](https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/reference-connect-accounts-permissions)
+- [Microsoft: Storm-0501's evolving techniques lead to cloud-based ransomware](https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/)
+- [jsecurity101: MS-DRSR in MSRPC-to-ATT&CK](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md)
 - [ATT&CK T1003.006: DCSync](https://attack.mitre.org/techniques/T1003/006/)

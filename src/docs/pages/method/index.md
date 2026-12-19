@@ -156,6 +156,12 @@ That leaves you a choice about how to split the alerts. It's best to alert on th
 
 When you write those exclusions, key each one on a value the attacker can't produce, as [Choosing the key](/docs/method/baselines#choosing-the-key) explains.
 
+### Brokered LSASS handles
+
+Your exclusions for Windows binaries are where the read-bit rule leaks. [NanoDump](https://github.com/fortra/nanodump) can make the seclogon service open LSASS and hand it a duplicate handle (`--seclogon-duplicate`), or make `WerFault.exe` write the dump through SilentProcessExit (`--silent-process-exit`). Sysmon then shows `svchost.exe` or `WerFault.exe` as `SourceImage`, two processes you'd be tempted to filter. The seclogon route also asks for `0x14c0`, whose second-to-last digit is even, so the read-bit regex misses it.
+
+SigmaHQ covers both routes with [Suspicious LSASS Access Via MalSecLogon](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_seclogon_access.yml), which wants `seclogon.dll` in `CallTrace`, and [Credential Dumping Attempt Via WerFault](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_werfault.yml). You should run them next to the bit rule and keep `svchost.exe` and `WerFault.exe` out of any LSASS filter that matches on name alone.
+
 ## Scoring rules
 
 As the LSASS rules show, two of your rules for the same technique can differ by years in how long they keep working. Scoring each field tells you which rule an attacker can step around before a real attacker shows you. CTID's [Summiting the Pyramid](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/levels/) gives each field a level by who controls its value.
@@ -202,3 +208,6 @@ You can add custom fields such as `robustness`, as the Sigma specification allow
 - [SigmaHQ: ProcDump LSASS dump rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_sysinternals_procdump_lsass.yml)
 - [SigmaHQ: Suspicious LSASS access flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_susp_access_flag.yml)
 - [SigmaHQ: Potential Credential Dumping Activity Via LSASS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_memdump.yml)
+- [SpecterOps: Capability Abstraction (2020)](https://specterops.io/blog/2020/02/06/capability-abstraction/)
+- [Fortra: NanoDump handle and dump options](https://github.com/fortra/nanodump)
+- [Elastic: LSASS handle access via MalSecLogon rule](https://github.com/elastic/detection-rules/blob/main/rules/windows/credential_access_lsass_handle_via_malseclogon.toml)

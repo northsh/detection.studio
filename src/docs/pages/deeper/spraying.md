@@ -210,6 +210,26 @@ Spray detection belongs in Sigma even on a backend that has to run the count nat
 
 A spray that finds a valid password often runs into MFA next, and the attacker's answer is to send pushes until the user approves one. [MFA fatigue](/docs/deeper/mfa-fatigue) counts those pushes with the same correlation approach.
 
+## Hunting tips
+
+Kerberos sprays skip event 4625. The [kerbrute README](https://github.com/ropnop/kerbrute) says its pre-authentication guesses don't trigger 4625 and generate 4771 on the domain controller instead, while still counting towards lockout. If your base rule reads only 4625, a kerbrute spray from a workstation inside your network is invisible to it. You should write a second base rule on 4771 with `Status` `0x18`, the wrong-password code, and feed it to the same `value_count` correlation on `TargetUserName`.
+
+Entra ID's smart lockout [ignores repeats of the last three bad password hashes](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md), so a phone retrying an old password fills the sign-in log without moving the lockout counter. Raw failure counts per account overstate those phones, which is one more reason to count distinct accounts. Entra returns error 50053 for a locked account and also for sign-ins it blocks on IP and behaviour signals, so a burst of `ResultType` 50053 across many accounts deserves its own rule.
+
+Distributed sprays often share tooling even when they share no address. Peach Sandstorm sprayed thousands of organisations [from Tor addresses](https://www.microsoft.com/en-us/security/blog/2023/09/14/peach-sandstorm-password-spray-campaigns-enable-intelligence-collection-at-high-value-targets/) with a `go-http-client` user agent, almost only between 09:00 and 17:00 Iran Standard Time. You can add a third correlation grouped by the user agent, which catches what the per-address rule misses.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Brutforce enumeration with unexisting users (Kerberos)](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-Kerberos%20%20brutforce%20enumeration%20with%20unexisting%20users.yaml) | mdecrevoisier/SIGMA-detection-rules | 4768 and 4771 with `Status` `0x6`, counted per domain controller with a `value_count` correlation (experimental) |
+| [Password Spray Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/identity_protection/azure_identity_protection_password_spray.yml) | SigmaHQ/sigma | Entra ID Protection's own `passwordSpray` risk detection |
+| [Account Lockout](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_account_lockout.yml) | SigmaHQ/sigma | Entra sign-ins with `ResultType` 50053 |
+| [Okta Security Threat Detected](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_security_threat_detected.yml) | SigmaHQ/sigma | Okta's `security.threat.detected` events, where ThreatInsight reports sprays |
+| [Okta User Account Locked Out](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_user_account_locked_out.yml) | SigmaHQ/sigma | Okta lockouts after the maximum sign-in attempts |
+| [Potential Password Spraying Attempt Using Dsacls.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_dsacls_password_spray.yml) | SigmaHQ/sigma | `dsacls` binding to LDAP with `/user:` and `/passwd:`, the spray seen from the attacker's host |
+| [Potential Kerberos Pre-Authentication Failure for Machine Accounts](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/builtin/security/win_security_susp_failed_logon_for_service_account.yml) | SigmaHQ/sigma | 4771 failures for machine accounts, a hunting rule (experimental) |
+
 ## References
 
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
@@ -222,3 +242,6 @@ A spray that finds a valid password often runs into MFA next, and the attacker's
 - [Microsoft: Storm-0940 uses credentials from password spray attacks](https://www.microsoft.com/en-us/security/blog/2024/10/31/chinese-threat-actor-storm-0940-uses-credentials-from-password-spray-attacks-from-a-covert-network/)
 - [Microsoft: Midnight Blizzard, guidance for responders](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/)
 - [ATT&CK T1110.003: Password Spraying](https://attack.mitre.org/techniques/T1110/003/)
+- [Microsoft: Peach Sandstorm password spray campaigns enable intelligence collection](https://www.microsoft.com/en-us/security/blog/2023/09/14/peach-sandstorm-password-spray-campaigns-enable-intelligence-collection-at-high-value-targets/)
+- [ropnop: kerbrute, Kerberos pre-authentication spraying](https://github.com/ropnop/kerbrute)
+- [Microsoft: Entra smart lockout](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md)

@@ -126,9 +126,13 @@ python -m content_manager rules update
 
 The backend writes every rule into one stream, so you'll need a short script that splits it on `rule ` into one file per rule before Content Manager can read them. It's best to keep new rules at `alerting: false` in `rule_config.yaml` for their first week, so the detection engine records matches without paging your on-call analyst, and switch alerting on once the [baseline](/docs/method/baselines) looks right.
 
+Your [filter files](/docs/pipelines/filters) turn into chains of `nocase` regexes inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. You're better off keeping a long allowlist, such as your admin jump hosts, in one list and writing the exclusion by hand once per rule. Google's English page caps a rule at 10 `in` statements, with at most five using regex and five using CIDR, and its translations disagree on the CIDR figure, so check the limit in your tenant first.
+
 ## References
 
 - [pySigma SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops)
 - [Content Manager for Google SecOps](https://github.com/chronicle/detection-rules/tree/main/tools/content_manager)
 - [Google SecOps detection rules](https://github.com/chronicle/detection-rules)
 - [SigmaHQ: whoami /all execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml)
+- [Google SecOps: Reference lists and data tables in YARA-L 2.0](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax)
+- [Google SecOps: Detection rules overview](https://docs.cloud.google.com/chronicle/docs/detection/default-rules)

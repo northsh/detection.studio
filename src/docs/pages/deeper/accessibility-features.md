@@ -146,6 +146,21 @@ You should run both rules at critical with no filter file. Setting the registry 
 
 The backdoor needs a logon screen to reach, and on a host behind NAT the operator often gets one through a reverse SSH tunnel to port 3389, which [RDP tunnelling](/docs/deeper/rdp-tunnelling) detects.
 
+## Hunting tips
+
+The process rule above lists only shells as replacements. Elastic's [Potential Modification of Accessibility Binaries](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_priv_escalation_via_accessibility_features.toml) inverts the check. It alerts when `winlogon.exe` or `Utilman.exe` starts a SYSTEM process with an accessibility binary in its arguments. The process's original file name must fall outside a fixed list of the real ones. That catches a replacement that is an implant or a renamed `rundll32`. Copy the list from the rule instead of writing your own, as it holds names you wouldn't guess, such as `utilman2.exe`, `ScreenMagnifier.exe` and `SR.exe`. The rule's `Utilman.exe` parent is worth copying too, so a tool started from the Ease of Access menu is covered.
+
+You can also test from outside. Praetorian's write-up on its open-source Brutus scanner reports that it checks RDP logon screens for these backdoors, and that it found them on about 1 in 1,000 internet-exposed RDP servers. Running a scanner like this against your own exposed RDP hosts finds a backdoor planted before your sensor was installed.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Suspicious Debugger Registration Cmdline](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_registry_install_reg_debugger_backdoor.yml) | SigmaHQ/sigma | A command line that names the IFEO key and one of the eight accessibility binaries, for hosts without registry events |
+| [Potential Privilege Escalation Using Symlink Between Osk and Cmd](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_mklink_osk_cmd.yml) | SigmaHQ/sigma | A third route, `mklink` pointing `osk.exe` at `cmd.exe` |
+| [Suspicious Recursive Takeown](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_takeown_recursive_own.yml) | SigmaHQ/sigma | `takeown /f /r`, which only covers the recursive form of the ownership step before a binary swap |
+| [File or Folder Permissions Modifications](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_file_permission_modifications.yml) | SigmaHQ/sigma | `icacls`, `cacls`, `attrib` and `takeown` permission changes, a hunting rule to scope to System32 paths |
+
 ## References
 
 - [SigmaHQ: Sticky Key Like Backdoor Usage - Registry](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_stickykey_like_backdoor.yml)
@@ -154,3 +169,6 @@ The backdoor needs a logon screen to reach, and on a host behind NAT the operato
 - [SigmaHQ: Potential Persistence Via GlobalFlags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_persistence_globalflags.yml)
 - [ATT&CK T1546.008: Accessibility Features](https://attack.mitre.org/techniques/T1546/008/)
 - [ATT&CK T1546.012: Image File Execution Options Injection](https://attack.mitre.org/techniques/T1546/012/)
+- [Elastic: Potential Modification of Accessibility Binaries](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_priv_escalation_via_accessibility_features.toml)
+- [Praetorian: Et Tu, RDP? Detecting sticky keys backdoors with Brutus](https://www.praetorian.com/blog/rdp-sticky-keys-backdoor-brutus/)
+- [Alert Logic: Windows Sticky Keys Utilman Registry cmd.exe Backdoor](https://support.alertlogic.com/hc/en-us/articles/360007307931-Windows-Sticky-Keys-Utilman-Registry-cmd-exe-Backdoor)

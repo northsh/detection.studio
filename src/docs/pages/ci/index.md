@@ -215,6 +215,9 @@ These tests depend on having events to test with, and recorded attacks are the e
 > [!FIELD] SigmaHQ, 2025
 > SigmaHQ stores regression data next to its rules. The [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) carries a `regression_tests_path` pointing at an EVTX sample and the match count it must produce, and every pull request also runs against the evtx-baseline false positive set.
 
+
+SigmaHQ runs the benign half against seven Windows builds, and you can borrow its job. Its [Goodlog Tests](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/goodlog-tests.yml) workflow downloads `evtx-sigma-checker` and baseline EVTX archives from the [evtx-baseline](https://github.com/NextronSystems/evtx-baseline) releases, covering Windows 7, 10, 11 and Server 2022 with a domain controller, and reports every rule match not listed in `known-FPs.csv`. Copy one job and point `--rule-path` at your `rules/` folder to get benign Windows events you didn't have to record. The checker reads raw EVTX field names through SigmaHQ's `tests/thor.yml` log source map, so a rule written against your pipeline's field names won't match there.
+
 ## References
 
 - [sigma-cli](https://github.com/SigmaHQ/sigma-cli)
@@ -224,3 +227,6 @@ These tests depend on having events to test with, and recorded attacks are the e
 - [Atomic Red Team tests](https://github.com/redcanaryco/atomic-red-team)
 - [Splunk: attack_data](https://github.com/splunk/attack_data)
 - [MITRE ATT&CK STIX data](https://github.com/mitre-attack/attack-stix-data)
+- [SigmaHQ: Goodlog Tests workflow](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/goodlog-tests.yml)
+- [Splunk: contentctl build and test tooling](https://github.com/splunk/contentctl)
+- [Elastic: Rolling your own Detections as Code with Elastic Security](https://www.elastic.co/blog/detections-as-code-elastic-security)

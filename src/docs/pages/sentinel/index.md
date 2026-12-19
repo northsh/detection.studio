@@ -25,6 +25,15 @@ Microsoft Sentinel queries a Log Analytics workspace that holds whatever you con
 
 Sentinel leaves the Azure portal after [31 March 2027](https://www.helpnetsecurity.com/2026/01/30/microsoft-transitioning-sentinel-to-defender-timeline/). Microsoft now [recommends custom detections](https://learn.microsoft.com/en-us/azure/sentinel/compare-analytics-rules-custom-detections) for your new work, and you'll still want analytics rules for firewall, SaaS and custom logs. The [data lake tier](https://learn.microsoft.com/en-us/azure/sentinel/datalake/sentinel-lake-overview) is cheap, though your analytics rules can't read it. Every table you drop to save ingest cost is a set of rules you can't run, so decide on detections before you trim tables.
 
+Before you drop an event ID with an ingestion-time [filter transformation](https://learn.microsoft.com/en-us/azure/sentinel/transformation-filter-split), ask your rule folder which IDs it needs. The hand-written command below converts every rule and counts the IDs in the output, single values and lists alike, so cutting 5156 from `SecurityEvent` becomes a decision you can check in review instead of a guess.
+
+```bash
+sigma convert -t kusto -p azure_monitor rules/ | grep -oE 'EventID (==|in~?) \(?[0-9", ]+' | sort | uniq -c
+```
+
+> [!TIP] Port queries between the two stores
+> The same sign-in reads differently on each side. Matt Zorich's [Sentinel vs Advanced Hunting table](https://github.com/reprise99/Sentinel-Queries/blob/main/Sentinel%20vs%20Advanced%20Hunting/README.md) shows Sentinel splitting interactive and non-interactive sign-ins across `SigninLogs` and `AADNonInteractiveUserSignInLogs`, while Advanced Hunting keeps both in `AADSignInEventsBeta` and tells them apart by `LogonType`. `UserPrincipalName` becomes `AccountUpn`, `ResultType` becomes `ErrorCode`, and `ConditionalAccessStatus` turns from `"success"` into `"0"`. A Sigma pipeline that maps Entra fields has to pick one side, so you'll want two pipelines rather than one with both names.
+
 > [!FIELD] Microsoft, 2021
 > Microsoft concluded that a [protracted operation](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/) like SolarWinds needs months of history to investigate. A 30-day hunting window would have held none of the initial access. Stream the Defender tables your rules and hunts use into a store that keeps them longer.
 
@@ -437,3 +446,7 @@ The rule ID becomes the resource name, so the Terraform address stays the same w
 - [Help Net Security: New timeline for the Sentinel transition](https://www.helpnetsecurity.com/2026/01/30/microsoft-transitioning-sentinel-to-defender-timeline/)
 - [Microsoft: Solorigate second-stage activation](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/)
 - [Microsoft: Analyzing Solorigate](https://www.microsoft.com/en-us/security/blog/2020/12/18/analyzing-solorigate-the-compromised-dll-file-that-started-a-sophisticated-cyberattack-and-how-microsoft-defender-helps-protect/)
+- [Matt Zorich: Sentinel vs Advanced Hunting](https://github.com/reprise99/Sentinel-Queries/blob/main/Sentinel%20vs%20Advanced%20Hunting/README.md)
+- [Microsoft Learn: Transform data using filter and split](https://learn.microsoft.com/en-us/azure/sentinel/transformation-filter-split)
+- [NVISO: Reducing Microsoft Sentinel costs without compromising detection, part 2](https://blog.nviso.eu/2026/07/07/reducing-microsoft-sentinel-costs-without-compromising-detection-part-2-the-firewall-quest/)
+- [ASD's ACSC: Best practices for event logging and threat detection](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/best-practices-for-event-logging-and-threat-detection)

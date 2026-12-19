@@ -43,6 +43,12 @@ export const NAV: NavGroup[] = [
     pages: ["sources", "pipelines", "pipelines/filters"],
   },
   {
+    title: "Log sources and hardening",
+    icon: "shield",
+    accent: "#0d9488",
+    pages: ["sources/okta"],
+  },
+  {
     title: "Methodology",
     icon: "target",
     accent: "#e11d48",
@@ -65,7 +71,7 @@ export const NAV: NavGroup[] = [
     title: "Initial access",
     icon: "target",
     accent: "#d97706",
-    pages: ["deeper/office-child-processes", "deeper/iso-lnk-delivery"],
+    pages: ["deeper/office-child-processes", "deeper/iso-lnk-delivery", "deeper/clickfix"],
   },
   {
     title: "Execution",
@@ -79,6 +85,7 @@ export const NAV: NavGroup[] = [
       "deeper/renamed",
       "deeper/masquerading",
       "deeper/lineage",
+      "deeper/dll-sideloading",
     ],
   },
   {
@@ -87,6 +94,7 @@ export const NAV: NavGroup[] = [
     accent: "#d97706",
     pages: [
       "deeper/run-keys",
+      "deeper/com-hijacking",
       "deeper/scheduled-tasks",
       "deeper/bits-jobs",
       "deeper/wmi-subscriptions",
@@ -118,6 +126,9 @@ export const NAV: NavGroup[] = [
       "deeper/secrets-sweeps",
       "deeper/metadata-credentials",
       "deeper/ldap-recon",
+      "deeper/adcs-abuse",
+      "deeper/shadow-credentials",
+      "deeper/coercion",
     ],
   },
   {
@@ -127,7 +138,9 @@ export const NAV: NavGroup[] = [
     pages: [
       "deeper/log-tampering",
       "deeper/time-tampering",
+      "deeper/ntp-hijacking",
       "deeper/silent-hosts",
+      "deeper/edr-silencing",
       "deeper/defender-tampering",
       "deeper/byovd",
       "deeper/shadow-copies",
@@ -154,6 +167,9 @@ export const NAV: NavGroup[] = [
       "deeper/mfa-fatigue",
       "deeper/saas-hunting",
       "deeper/oauth-consent",
+      "deeper/device-code-phishing",
+      "deeper/inbox-rules",
+      "deeper/golden-saml",
     ],
   },
   {

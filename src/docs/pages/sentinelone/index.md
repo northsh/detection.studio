@@ -99,9 +99,13 @@ uvx --from sigma-cli --with pysigma-backend-sentinelone-pq==0.1.6 \
 
 Whatever pushes the rules, run it from [CI](/docs/ci) on merge, and keep the Sigma `id` in the console rule's name or description. When a rule fires, that ID is the only link from the alert back to the file, its tests and its history in Git.
 
+Before your script creates a detection, run each converted query in the console's PowerQuery search over the last 30 days and note the row count beside the rule in your pull request. A rule that returns hundreds of rows a day goes back for a [filter](/docs/pipelines/filters) before it ships, and the anchor problem shows up here as well, as a `contains` that should have been `endswith` pulls in processes your test events left out. A rule that returns nothing over 30 days is fine, as long as its [test events](/docs/ci#true-positives) prove it can match.
+
 ## References
 
 - [pySigma SentinelOne PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq)
 - [pySigma SentinelOne Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone)
 - [SigmaHQ: rundll32 without parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml)
 - [SigmaHQ: netcat reverse shell on Linux](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_netcat_reverse_shell.yml)
+- [SentinelOne: PowerQuery brings new data analytics capabilities to Singularity XDR](https://www.sentinelone.com/blog/powerquery-brings-new-data-analytics-capabilities-to-singularity-xdr/)
+- [SentinelOne: 7 practical tips to find and stop threats faster](https://www.sentinelone.com/blog/soc-team-power-up-7-practical-tips-to-find-and-stop-threats-faster-with-sentinelone/)

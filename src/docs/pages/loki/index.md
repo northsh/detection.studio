@@ -144,6 +144,32 @@ groups:
 
 The rule evaluates a one-minute window, so set the ruler's evaluation interval to one minute as well, or lines that arrive between evaluations go uncounted. That window is picked by each line's timestamp, so a line that Alloy ships two minutes late lands in a window the ruler has already evaluated, which is the [late events](/docs/late-events) problem every scheduled search has. Loki 2.x had a `ruler_evaluation_delay_duration` limit that shifted every evaluation back in time, but Loki 3.0 [removed it](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml). On Loki 3, the workaround is a wider range in the expression, such as `[10m]`, with the one-minute interval kept. The alert then stays firing for ten minutes after a match, and Alertmanager sends one notification for it rather than ten. You should set a `limit:` on each rule group too, so one bad rule can't flood Alertmanager.
 
+Loki fails a metric query outright when any sample carries an `__error__` label, according to its [query reference](https://github.com/grafana/loki/blob/main/docs/sources/query/query_reference.md). The `json` parser meets a line it can't read, such as a plain-text startup message in the Tetragon stream, and tags that line instead of dropping it, and a negated Sigma filter such as `CommandLine!~` lets it through, as the missing field matches the negation. Each evaluation then fails instead of firing, and any real match in that window goes unreported. You can add `| __error__=""` after the parser with a `replace` postprocessing step, which works on the default format. In `-f ruler` output, pySigma 2.5 hands that step the rule as a dictionary and stops with a `TypeError`, so patch the YAML after conversion.
+
+```yaml [drop-errors.yml]
+name: Drop lines the parser rejected
+priority: 100
+postprocessing:
+  - id: drop_parser_errors
+    type: replace
+    pattern: '\| json \|'
+    replacement: '| json | __error__=`` |'
+```
+
+With `labels.yml` and this file, a curl rule with a negated filter converts to the query below.
+
+```text
+{service_name=`tetragon`} | json | __error__=`` | process_exec_process_binary=~`(?i).*/curl$` and process_exec_process_arguments!~`(?i).*example\.com.*`
+```
+
+The ruler can also tell you when a source goes quiet, which a rule that counts matches can't.
+
+```logql [Hand-written: sshd stream silent for 15 minutes]
+absent_over_time({service_name="sshd"}[15m])
+```
+
+The query returns 1 once the stream has written nothing for 15 minutes. One such alert per stream your rules read catches a dead Alloy agent before it costs you a week of detections. [Silent hosts](/docs/deeper/silent-hosts) covers the same check on other SIEMs.
+
 ### Correlation rules
 
 Correlation rules convert to a metric query in the default format, and the `group-by` field becomes the `by` clause. Before reading on, look at this conversion of a correlation that groups failed sshd logins by `src` and try to say what Loki will return.
@@ -179,3 +205,4 @@ On Loki, match the structure of the attack instead of its spelling, such as a `$
 - [Cilium Tetragon](https://github.com/cilium/tetragon)
 - [Neo23x0/log4shell-detector](https://github.com/Neo23x0/log4shell-detector)
 - [Grafana: Threat hunting with Loki and Sigma](https://grafana.com/blog/2022/12/15/a-guide-to-cyber-threat-hunting-with-promtail-grafana-loki-sigma-and-grafana-cloud)
+- [Loki: Pipeline errors in metric queries](https://github.com/grafana/loki/blob/main/docs/sources/query/query_reference.md)

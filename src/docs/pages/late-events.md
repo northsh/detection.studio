@@ -33,6 +33,8 @@ Switch the diagram to the arrival-time window and you'll see the 10:45 run catch
 
 You should measure lag before you choose a value, as one slow source sets the window for every rule that reads it. The [Splunk](/docs/splunk#measure-lag) and [Sentinel](/docs/sentinel#schedule-and-late-events) pages each have a query that reports the 95th percentile and worst lag per source, and one of them belongs in a daily report. A worst value that jumps from minutes to hours is usually the first sign that a forwarder stopped and then caught up.
 
+Elastic's timestamp override has a fallback you should know about. When a document has no `event.ingested`, the rule searches it by `@timestamp` instead, so a source whose ingest path doesn't set the field slips back into the event-time gap without any warning. Check each data stream for documents missing `event.ingested` before you trust the override. If a source's `@timestamp` is unreliable, Elastic's **Do not use @timestamp as a fallback timestamp field** option makes the rule skip those documents, which turns the gap into a missing-field problem your coverage report can see.
+
 ## Timestamps in the future
 
 An arrival-time window has no ceiling on how late an event can be, but it can't help an event stamped in the future. That event sits outside every event-time filter until real time catches up, so it alerts hours late or, with a narrow event-time bound, not at all. If you see negative lag in the measurement query, the cause is usually a timestamp parsed in the wrong time zone. You should fix the parsing for that source rather than widen rules around it. An attacker who changes a host's clock produces the same effect on purpose, which [time tampering](/docs/deeper/time-tampering) covers.
@@ -43,3 +45,5 @@ An arrival-time window has no ceiling on how late an event can be, but it can't 
 - [Elastic: Common rule settings](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/common-rule-settings.md)
 - [Microsoft Learn: Handle ingestion delay in scheduled analytics rules](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay)
 - [elastic/detection-rules](https://github.com/elastic/detection-rules)
+- [Elastic: Troubleshoot ingestion pipeline delay](https://github.com/elastic/docs-content/blob/main/troubleshoot/security/detection-rules.md)
+- [Microsoft Tech Community: Handling ingestion delay in Azure Sentinel scheduled alert rules (2021)](https://techcommunity.microsoft.com/t5/azure-sentinel/handling-ingestion-delay-in-azure-sentinel-scheduled-alert-rules/ba-p/2052851)

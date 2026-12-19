@@ -148,6 +148,21 @@ This rule deserves a page. It fires a few times a year in a well-run estate, and
 
 Regions are less of a worry than people expect. An attacker working in a region you don't use still shows up, because a multi-region trail records management events from every region and from global services. If your trail is single-region, fix that before tuning anything here.
 
+## Hunting tips
+
+Add GuardDuty's own finding as a second source. When a trail stops, GuardDuty raises an `IAMUser/CloudTrailLoggingDisabled` finding, and Datadog Security Labs lists it beside the `StopLogging` event in its write-up of the attack. The finding reaches you through EventBridge or Security Hub, so it still arrives if a broken pipeline drops the CloudTrail event.
+
+Treat CloudTrail as a record of the APIs AWS chose to log. Datadog found that the undocumented `iamadmin` service, which the console uses, returned IAM data with no CloudTrail event until AWS fixed it in October 2022, and GuardDuty missed it too, as GuardDuty reads CloudTrail. Their later research found more gaps in other services. Keep a [silent hosts](/docs/deeper/silent-hosts) style check on event volume beside this rule, as it catches gaps a tampering rule can't see.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [AWS Config Disabling Channel/Recorder](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_config_disable_recording.yml) | SigmaHQ/sigma | `StopConfigurationRecorder` and `DeleteDeliveryChannel`, the configuration history beside CloudTrail |
+| [AWS VPC Flow Logs Deleted](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_vpc_flow_logs_deleted.yml) | SigmaHQ/sigma | Successful `DeleteFlowLogs`, the blind spot listed above (experimental) |
+| [AWS SecurityHub Findings Evasion](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_securityhub_finding_evasion.yml) | SigmaHQ/sigma | `BatchUpdateFindings`, `UpdateFindings` and insight changes, used to bury the findings this page's rule raises |
+| [AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) | SigmaHQ/sigma | `StopLogging`, `UpdateTrail` and `DeleteTrail` only, so add `PutEventSelectors` yourself |
+
 ## References
 
 - [SigmaHQ: AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml)
@@ -158,3 +173,6 @@ Regions are less of a worry than people expect. An attacker working in a region 
 - [AWS: S3 bucket-level actions in CloudTrail](https://github.com/awsdocs/amazon-s3-developer-guide/blob/master/doc_source/cloudtrail-logging.md)
 - [AWS: Logging management events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-management-events-with-cloudtrail.html)
 - [ATT&CK T1562.008: Disable or Modify Cloud Logs](https://attack.mitre.org/techniques/T1562/008/)
+- [Datadog Security Labs: Stopping a CloudTrail trail](https://securitylabs.datadoghq.com/cloud-security-atlas/attacks/stopping-cloudtrail-trail)
+- [Datadog Security Labs: Undocumented API allows CloudTrail bypass](https://securitylabs.datadoghq.com/articles/iamadmin-cloudtrail-bypass/)
+- [Datadog Security Labs: Non-production endpoints as an attack surface in AWS](https://securitylabs.datadoghq.com/articles/non-production-endpoints-as-an-attack-surface-in-aws/)

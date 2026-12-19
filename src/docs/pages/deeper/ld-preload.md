@@ -132,9 +132,25 @@ level: medium
 
 This one stays at medium. Sanitizers, `faketime` and some game launchers set `LD_PRELOAD` on purpose, so it needs a week of tuning before it pages anyone, while the `/etc/ld.so.preload` rule can page from day one.
 
+If you run Elastic Defend, you can see the variable even when a shell set it. The agent records chosen environment variables on every `exec`, which is off by default, and Elastic's [Unusual Preload Environment Variable Process Execution](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_unusual_preload_env_vars.toml) rule asks you to set `linux.advanced.capture_env_vars` to `LD_PRELOAD,LD_LIBRARY_PATH` in the policy's advanced settings. The values then appear in `process.env_vars`, which catches the plain `LD_PRELOAD=/tmp/x.so ./tool` that a command-line rule misses.
+
+## Patched dynamic loaders
+
+Watching `/etc/ld.so.preload` assumes the rootkit uses that file. Elastic's [Dynamic Linker Copy](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_dynamic_linker_backup.toml) rule describes Linux malware that copies the loader binary, `ld-linux-x86-64.so.2`, before patching the loader to preload its own library, and cites Intezer's research on OrBit. Its sequence matches `cp`, `rsync` or `mv` taking the loader as an argument, followed by the same process creating a `.so` file within a minute.
+
+You should add auditd watches on the real loader files your distributions ship, such as `-w /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 -p wa -k ld_preload`, so a write to the loader carries the same key as the fixed rule. A glibc update writes there too, so filter it by the package manager's `exe` the way the APM agent is filtered above.
+
 ## Checking a suspect host
 
-On a host you suspect, run checks the rootkit can't hook. A statically linked BusyBox, such as Debian's `busybox-static` package, ignores the preload file, so `busybox cat /etc/ld.so.preload` shows the real contents even when `cat` prints nothing. `ldd /bin/ls` lists the libraries the loader would map, including preloaded ones, and comparing the output with a known-good host of the same build is the quickest way to spot an extra entry. If `ldd` itself is hooked, image the disk and read the file offline.
+On a host you suspect, run checks the rootkit can't hook. A statically linked BusyBox, such as Debian's `busybox-static` package, ignores the preload file, so `busybox cat /etc/ld.so.preload` shows the real contents even when `cat` prints nothing. `ldd /bin/ls` lists the libraries the loader would map, including preloaded ones, and comparing the output with a known-good host of the same build is the quickest way to spot an extra entry. If `ldd` itself is hooked, image the disk and read the file offline. BlackBerry and Intezer's Symbiote report says it hooks `execve` to hide from `ldd`, so treat a clean `ldd` on a suspect host as weak evidence.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Modification of ld.so.preload](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/path/lnx_auditd_ld_so_preload_mod.yml) | SigmaHQ/sigma | The auditd `PATH` record with the absolute path, the starting point of this page |
+| [Code Injection by ld.so Preload](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/builtin/lnx_ldso_preload_injection.yml) | SigmaHQ/sigma | A keyword search for `/etc/ld.so.preload` in any Linux log, cheap and blind to relative paths |
+| [macOS DYLD Injection Environment Variables in Process Launch](https://github.com/dcrowder252/threat-hunting-detections/blob/main/macOS/gatekeeper-tcc-dylib-hijacking/macos_dyld_injection_environment_variables.yml) | dcrowder252/threat-hunting-detections | The macOS form, `DYLD_INSERT_LIBRARIES` on a command line, with filters for Xcode simulator tooling, experimental |
 
 ## References
 
@@ -145,3 +161,7 @@ On a host you suspect, run checks the rootkit can't hook. A statically linked Bu
 - [Neo23x0: auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules)
 - [ld.so manual page](https://man7.org/linux/man-pages/man8/ld.so.8.html)
 - [ATT&CK T1574.006: Dynamic Linker Hijacking](https://attack.mitre.org/techniques/T1574/006/)
+- [Elastic: Dynamic Linker Copy](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_dynamic_linker_backup.toml)
+- [Elastic: Unusual Preload Environment Variable Process Execution](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_unusual_preload_env_vars.toml)
+- [Intezer: OrBit, a new undetected Linux threat](https://www.intezer.com/blog/incident-response/orbit-new-undetected-linux-threat/)
+- [BlackBerry: Symbiote, a new nearly impossible to detect Linux threat](https://blogs.blackberry.com/en/2022/06/symbiote-a-new-nearly-impossible-to-detect-linux-threat)

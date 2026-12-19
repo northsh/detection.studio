@@ -62,6 +62,10 @@ The converted query now ends in a `NOT (...)` clause. The third event is an atta
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the actor named its servers after [legitimate hostnames in each victim's environment](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor). An exclusion on one field an attacker controls, such as a host or account name, is the first thing that kind of actor copies.
 
+### Host lists in one place
+
+Your scanner hosts change more often than the filters that name them. Write the filter's selection as `Computer|expand: '%scanner_hosts%'` and keep the list in a pipeline's `vars` with a `value_placeholders` step, as [Pipelines](/docs/pipelines#host-lists-and-many-field-mappings) shows. Every filter that names the placeholder picks up a new scanner from one YAML change, and sigma-cli's Splunk backend turns the filter into `NOT (Computer IN ("SCAN01.contoso.com", "SCAN02.contoso.com"))`. If you convert without that pipeline, the run stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`, so a missing host list fails your build instead of dropping the exclusion.
+
 ## Wrong IDs fail silently
 
 The same agent also runs `nltest /domain_trusts`, which trips a second rule. The filter below is the same file as above, yet the agent's event still alerts. Before reading on, try to make both events pass.
@@ -194,4 +198,6 @@ You might wonder why the filter doesn't expire itself. Sigma has no date type, s
 - [Sigma specification: Filters](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-filters-specification.md)
 - [SigmaHQ: Rule conventions](https://github.com/SigmaHQ/sigma-specification/blob/main/sigmahq/sigmahq-rule-convention.md)
 - [sigma-cli](https://github.com/SigmaHQ/sigma-cli)
+- [SigmaHQ on Medium: Connecting Sigma rule sets to your environment with processing pipelines](https://medium.com/sigma-hq/connecting-sigma-rule-sets-to-your-environment-with-processing-pipelines-4ee1bd577070)
+- [Panther: Your guide to the Sigma rules open standard](https://panther.com/blog/your-guide-to-the-sigma-rules-open-standard-for-threat-detection)
 - [Mandiant: SUNBURST backdoor (2020)](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor)

@@ -119,6 +119,21 @@ filter:
 
 This rule runs at medium, and each hit counts as a phishing report that has already succeeded. Your response should be to revoke the grant (remove the app's delegated permission grant, then revoke the user's sessions), because resetting the password alone leaves the refresh token working. You're better off fixing it in the tenant, so set user consent to "verified publishers, low-impact permissions" and route other requests through the admin consent workflow. Admin consent then shows up as `Consent to application` with `IsAdminConsent` true, which is SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) territory and deserves a high-severity rule of its own.
 
+## Hunting tips
+
+Admin consent to app roles is the quieter path. In the Midnight Blizzard intrusion, Microsoft [reported](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that the actor compromised a legacy test OAuth app with elevated access and used it to grant the Office 365 Exchange Online `full_access_as_app` role, which reads every mailbox. No user clicked Accept, so the rule above stays silent. You should alert on `Add app role assignment to service principal` naming `full_access_as_app`, and review every app that holds it or `EWS.AccessAsUser.All`, as Microsoft's guidance advises.
+
+Some phishing skips the consent screen. Push Security's ConsentFix research, as reported by NVISO and others, describes users signing in to the first-party Azure CLI app and pasting the `localhost` redirect URL, which carries the authorization code, into the attacker's page. First-party apps are pre-consented, so no `Consent to application` event appears. Hunt in the Entra ID sign-in logs instead, for Azure CLI or Azure PowerShell sign-ins by users outside your engineering and admin groups. A non-interactive sign-in for the same app from another IP address shortly after is the pattern to look for.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [App Granted Microsoft Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_permissions_msft.yml) | SigmaHQ/sigma | Delegated grants and app role assignments, the operation Midnight Blizzard used |
+| [Delegated Permissions Granted For All Users](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_delegated_permissions_all_users.yml) | SigmaHQ/sigma | `Add delegated permission grant`, which an admin consent for the whole tenant writes |
+| [Azure Illicit OAuth Consent Grant](https://github.com/dcrowder252/threat-hunting-detections/blob/main/cloud/azure-entra-identity/azure_illicit_consent_grant.yml) | dcrowder252/threat-hunting-detections | Every successful `Consent to application`, for review against your app inventory (experimental) |
+| [Suspicious OAuth App File Download Activities](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/m365/threat_management/microsoft365_susp_oauth_app_file_download_activities.yml) | SigmaHQ/sigma | The Defender for Cloud Apps alert for an app pulling many SharePoint or OneDrive files after consent |
+
 ## References
 
 - [SigmaHQ: End User Consent](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_end_user_consent.yml)
@@ -126,4 +141,7 @@ This rule runs at medium, and each hit counts as a phishing report that has alre
 - [SigmaHQ: App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml)
 - [Microsoft: Detect and remediate illicit consent grants](https://learn.microsoft.com/en-us/defender-office-365/detect-and-remediate-illicit-consent-grants)
 - [Microsoft: Configure how users consent to applications](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/configure-user-consent)
+- [Microsoft: Midnight Blizzard guidance for responders](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/)
+- [NVISO: Detecting ConsentFix OAuth2 authorization code phishing](https://blog.nviso.eu/2026/01/29/consentfix-a-k-a-authcodefix-detecting-oauth2-authorization-code-phishing/)
+- [Push Security: ConsentFix debrief](https://pushsecurity.com/blog/consentfix-debrief)
 - [ATT&CK T1528: Steal Application Access Token](https://attack.mitre.org/techniques/T1528/)

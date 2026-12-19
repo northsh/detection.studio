@@ -138,6 +138,39 @@ You should run this rule at `high` on every Windows host and route it to whoever
 
 Shadow copies are also a read path, because an operator who creates one can copy the locked SAM, SYSTEM and SECURITY hives out of it. [Registry hive dumps](/docs/deeper/hive-dumps) covers that route.
 
+## Closing the remaining gaps
+
+The fixed rule needs both `shadow` and `delete`, and PowerShell's removal cmdlets contain neither verb. `Get-CimInstance Win32_ShadowCopy | Remove-CimInstance` wipes every snapshot and passes. Elastic's [Volume Shadow Copy Deletion via PowerShell](https://github.com/elastic/detection-rules/blob/main/rules/windows/impact_volume_shadow_copy_deletion_via_powershell.toml) lists the forms to add, `Remove-WmiObject`, `Remove-CimInstance` and their aliases `rwmi` and `rcim`. You should split the verb into its own selection, so `all of selection_vss_*` still ties it to the image.
+
+```diff [shadow-copies.yml]
+   selection_vss_cli:
+-    CommandLine|contains|all:
+-      - 'shadow'
+-      - 'delete'
++    CommandLine|contains: 'shadow'
++  selection_vss_verb:
++    CommandLine|contains:
++      - 'delete'
++      - 'Remove-CimInstance'
++      - 'Remove-WmiObject'
++      - 'rcim'
++      - 'rwmi'
+```
+
+The COM route is harder. ATT&CK lists Diavol deleting snapshots through the `IVssBackupComponents` COM object and its `DeleteSnapshots` method, from inside the ransomware's own process. That leaves no command line, but the process has to load the VSS client library. SigmaHQ's image-load rules for [`vssapi.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vssapi_susp_load.yml) and [`vss_ps.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vss_ps_susp_load.yml) alert when a binary outside `System32` and `Program Files` loads them. They need Sysmon event 7, which many configurations trim for volume, so check that yours keeps loads of those two DLLs.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Suspicious Volume Shadow Copy Vssapi.dll Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vssapi_susp_load.yml) | SigmaHQ/sigma | Ransomware calling the VSS API from its own binary, with no `vssadmin` or `wmic` process |
+| [Suspicious Volume Shadow Copy VSS_PS.dll Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vss_ps_susp_load.yml) | SigmaHQ/sigma | The same idea for the VSS proxy library, with a longer list of Windows processes to exclude |
+| [Delete Volume Shadow Copies Via WMI With PowerShell](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_classic/posh_pc_delete_volume_shadow_copies.yml) | SigmaHQ/sigma | `Win32_ShadowCopy` with `Delete()` or `Remove-WmiObject` in the PowerShell classic log, stable |
+| [All Backups Deleted Via Wbadmin.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wbadmin_delete_all_backups.yml) | SigmaHQ/sigma | `wbadmin delete ... backup -keepVersions:0`, a backup wipe that the `catalog` match on this page misses |
+| [Registry Disable System Restore](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_disable_system_restore.yml) | SigmaHQ/sigma | `DisableSR` or `DisableConfig` set to 1 under the System Restore keys |
+| [Windows Recovery Environment Disabled Via Reagentc](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reagentc_disable_windows_recovery_environment.yml) | SigmaHQ/sigma | `reagentc /disable`, a second way to remove the recovery environment beside `bcdedit`, experimental |
+| [VSS backup deletion or resize (command)](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-backup%20VSS%20deletion%20or%20resize%20%28command%29.yaml) | mdecrevoisier/SIGMA-detection-rules | The `vssadmin` delete and resize verbs on Security event 4688 field names, for hosts without Sysmon, experimental |
+
 ## References
 
 - [SigmaHQ: Shadow Copies Deletion Using Operating Systems Utilities](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_deletion.yml)
@@ -145,3 +178,7 @@ Shadow copies are also a read path, because an operator who creates one can copy
 - [SigmaHQ: Windows Backup Deleted Via Wbadmin.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wbadmin_delete_backups.yml)
 - [Atomic Red Team: T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml)
 - [ATT&CK T1490: Inhibit System Recovery](https://attack.mitre.org/techniques/T1490/)
+- [Elastic: Volume Shadow Copy Deletion via PowerShell](https://github.com/elastic/detection-rules/blob/main/rules/windows/impact_volume_shadow_copy_deletion_via_powershell.toml)
+- [Fortinet: Stomping Shadow Copies, a second look into deletion methods](https://www.fortinet.com/blog/threat-research/stomping-shadow-copies-a-second-look-into-deletion-methods)
+- [Fortinet: Diavol, a new ransomware used by Wizard Spider?](https://www.fortinet.com/blog/threat-research/diavol-new-ransomware-used-by-wizard-spider)
+- [VMware: New method of volume shadow backup deletion seen in recent ransomware](https://blogs.vmware.com/security/2022/09/threat-research-new-method-of-volume-shadow-backup-deletion-seen-in-recent-ransomware.html)

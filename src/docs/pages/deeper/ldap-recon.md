@@ -151,6 +151,24 @@ The event's fields arrive as positional data, so their names depend on your forw
 
 Run the process rule at `high`, because AdFind and SharpHound have no business on a user's workstation, and the LDAP client rule at `medium`, because some administration tools send the delegation searches too. Neither rule sees a collector that runs off your endpoints, which is why the 1644 hunt sits beside them. A [honey account](/docs/deeper/honeytokens) with `adminCount=1` and an SPN catches the next step, when the attacker acts on what the collector found.
 
+## Hunting tips
+
+A decoy user with an audit entry turns any bulk read into event 4662 on the domain controller. Audit "Read all properties" for the `Everyone` principal on that one object, the requirement SigmaHQ's AD user enumeration rule states, and a collector that dumps users reads it, while an administrator looking up a named colleague rarely does. The event carries the reader's `SubjectLogonId`, and mdecrevoisier's honeypot rule joins it to `TargetLogonId` in event 4624 on the same domain controller to recover the source address, which also covers `bloodhound.py` from a laptop. SigmaHQ's rule excludes machine accounts and accounts starting `MSOL_`, as the Entra Connect sync account reads every user. Your backup and identity governance accounts need the same exclusion in a filter file.
+
+SharpHound's session collection touches each computer it targets as well as the directory. SigmaHQ's SharpHound Recon Sessions rule catches the RPC call to the server service interface `4b324fc8-1670-01d3-1278-5a47bf6ee188`, opnum 12, where RPC Firewall is deployed. Without it, mdecrevoisier's Kerberos rule looks for one client asking for service tickets (event 4769) to many computer accounts within minutes, which needs only the domain controller logs you already collect.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Renamed AdFind Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_renamed_adfind.yml) | SigmaHQ/sigma | AdFind's dump switches and import hashes, whatever the file is called |
+| [PUA - Suspicious ActiveDirectory Enumeration Via AdFind.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_adfind_enumeration.yml) | SigmaHQ/sigma | Password policy reads, `admincountdmp` and Exchange address dumps |
+| [BloodHound Collection Files](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_bloodhound_collection.yml) | SigmaHQ/sigma | SharpHound's default output names, which survive in-memory execution |
+| [Potential AD User Enumeration From Non-Machine Account](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_user_enumeration.yml) | SigmaHQ/sigma | Event 4662 reads of user objects, once a read SACL is in place |
+| [SharpHound Recon Sessions](https://github.com/SigmaHQ/sigma/blob/master/rules/application/rpc_firewall/rpc_firewall_sharphound_recon_sessions.yml) | SigmaHQ/sigma | Session enumeration over RPC, logged by RPC Firewall |
+| [Active Directory honeypot enumerated by a suspicious host (Bloodhound)](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-honeypot%20account%20discovery.yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. Event 4662 on a decoy object's GUID |
+| [SharpHound host enumeration over Kerberos](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-active_directory/win-ad-SharpHound%20host%20enumeration%20over%20Kerberos.yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. A burst of event 4769 tickets for computer accounts from one client |
+
 ## References
 
 - [SigmaHQ: PUA - AdFind Suspicious Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_adfind_susp_usage.yml)
@@ -158,3 +176,6 @@ Run the process rule at `high`, because AdFind and SharpHound have no business o
 - [SigmaHQ: Potential Active Directory Reconnaissance/Enumeration Via LDAP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/ldap/win_ldap_recon.yml)
 - [SharpHound: collection methods](https://github.com/SpecterOps/SharpHound)
 - [ATT&CK T1087.002: Domain Account](https://attack.mitre.org/techniques/T1087/002/)
+- [Huntress: Event 5156 correlation, proving source IP attribution is possible](https://www.huntress.com/blog/ldap-active-directory-detection-part-5b)
+- [Huntress: netlogon.log coverage that event 1644 misses](https://www.huntress.com/blog/ldap-active-directory-detection-part-six)
+- [Unit 42: Lightweight Directory Access Protocol based attacks](https://unit42.paloaltonetworks.com/lightweight-directory-access-protocol-based-attacks)

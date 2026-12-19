@@ -125,6 +125,12 @@ One noisy rule can still push an object over the threshold on its own by firing 
 
 The same reasoning decides where [throttling](/docs/splunk#throttle-per-host) goes. You should throttle the risk incident rule per entity and leave the risk rules unthrottled, as repetition is exactly what the incident rule is there to judge and a throttled risk rule hides it from you.
 
+> [!TIP] Stop the sliding-window repeats
+> A risk incident rule reads a rolling window, so the same host fires again as each new risk event arrives and again as old ones age out, and two incident rules can fire on the same events. Throttling can't tell a new story from a repeat. The RBA community's [deduplication method](https://github.com/splunk/rba/blob/main/docs/searches/deduplicate_notables.md) runs a search every 5 to 30 minutes over about 30 days of findings, records per entity why it chose `alert=yes` or `alert=no` in a lookup, and only lets a finding through when something about that entity has changed since the last one. You also get an audit trail of every suppressed repeat.
+
+> [!TIP] Score threat objects by rarity
+> A command line seen on one laptop this week deserves more points than one seen on 400 servers. The [threat object prevalence](https://github.com/splunk/rba/blob/main/docs/searches/threat_object_prevalence.md) search runs `| from datamodel Risk.All_Risk` over at least 7 days and counts users, hosts and rules per threat object, so your incident rule can weight rare objects up and fleet-wide ones down without editing a single Sigma rule.
+
 ## Lookups or Sigma filters
 
 Every exclusion needs a home, and Splunk offers two. A lookup is a CSV or KV store table that a search consults at run time, while a [Sigma filter](/docs/pipelines/filters) is a YAML file that the converter merges into the query. You'll hear teams argue about which to use, and both sides are right, as they suit different kinds of facts.
@@ -259,3 +265,6 @@ When you convert a Sigma rule for Splunk, look up the ESCU detection for the sam
 - [Microsoft: Volt Typhoon targets US critical infrastructure](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)
 - [Splunk: Volt Typhoon analytic story](https://github.com/splunk/security_content/blob/develop/stories/volt_typhoon.yml)
 - [Sigma filters](/docs/pipelines/filters)
+- [Splunk RBA community: Deduplicate notable events](https://github.com/splunk/rba/blob/main/docs/searches/deduplicate_notables.md)
+- [Splunk RBA community: Threat object prevalence](https://github.com/splunk/rba/blob/main/docs/searches/threat_object_prevalence.md)
+- [Splunk RBA community: Limit score stacking](https://github.com/splunk/rba/blob/main/docs/searches/limit_score_stacking.md)

@@ -179,10 +179,26 @@ Ordinary lag looks the same as tampering in these queries, and you've to plan fo
 
 One hour is a sensible start, on servers and domain controllers only. They stay connected, so an hour of lag there is either a broken forwarder or a wound-back clock, and both deserve a ticket. You can leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
 
+## Hunting tips
+
+The 4616 rule trusts the Windows Time service. Its main filter drops any change made by `svchost.exe` as `S-1-5-19`, so an operator who points W32Time at an NTP server they control gets the clock moved by the one process you excluded. Microsoft's [Windows Time service settings](https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings) list the `w32tm /config /manualpeerlist:` option that sets the peer. You should alert on `w32tm.exe` command lines containing `/config` outside your build scripts, and read a large `NewTime` minus `PreviousTime` gap in the excluded 4616 events as a hunt lead.
+
+Linux has no 4616, but auditd can record the same change. The community [auditd ruleset](https://github.com/Neo23x0/auditd/blob/master/audit.rules) watches the `adjtimex`, `settimeofday` and `clock_settime` syscalls under the key `time`, and `/etc/localtime` under `localtime`. Your NTP daemon calls `adjtimex` all day, so filter it by its account (`chrony`, `ntp` or `systemd-timesync`, which the ruleset's comments name) and alert on the rest.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml) | SigmaHQ/sigma | Event 4616 from any process but the Windows Time service and VMware or VirtualBox guest tools, at low |
+| [File Creation Date Changed to Another Year](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/file/file_change/file_change_win_date_changed_to_another_year.yml) | SigmaHQ/sigma | Sysmon event 2 moving a file's creation time out of the 2020s, the file-level form of T1070.006 |
+| [Powershell Timestomp](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_timestomp.yml) | SigmaHQ/sigma | Script blocks that set `CreationTime`, `LastWriteTime` or `LastAccessTime` on a file |
+
 ## References
 
 - [SigmaHQ: Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml)
 - [Microsoft: 4616 The system time was changed](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4616)
 - [Microsoft: Handle ingestion delay in scheduled analytics rules](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay)
+- [Microsoft: Windows Time service tools and settings](https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings)
+- [Neo23x0: auditd best practice rules](https://github.com/Neo23x0/auditd/blob/master/audit.rules)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1070.006: Timestomp](https://attack.mitre.org/techniques/T1070/006/)

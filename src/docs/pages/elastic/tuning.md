@@ -111,6 +111,9 @@ If you come from Sigma, some exception behaviour will surprise you. In EQL rules
 
 You should let your analysts add exceptions when they triage, as that's fast and keeps the queue usable. Then review the exceptions weekly and move the ones that should stay into Sigma filters, where they're reviewed, tested and versioned. Exceptions make a good inbox and a poor long-term home.
 
+> [!TIP] Exclude by signer with a nested condition
+> On Elastic Defend data, a signer exception outlives every path change of an updater. `process.Ext.code_signature` holds an array of signatures, though, and Elastic's [exceptions guide](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) lists it among the fields that need **Add nested condition**. Written as two flat conditions, `subject_name` and `trusted: true` can each match a different entry, so a file carrying your vendor's name on an untrusted signature next to some other trusted one slips through. Nest both conditions under `process.Ext.code_signature`, and do the same for the `process.parent`, `dll` and `file` variants.
+
 ### A filter that is too broad
 
 The rule below is the certutil rule from the overview page, with a filter for a software deployment agent that legitimately downloads files with certutil. The filter checks only the end of the parent path. You should look at the third event before reading on, and try to tighten the filter so that it excludes the real agent and nothing else.
@@ -224,3 +227,5 @@ Elastic's own [building block rules](https://github.com/elastic/detection-rules/
 - [elastic/detection-rules: hunting](https://github.com/elastic/detection-rules/tree/main/hunting)
 - [pySigma Elasticsearch backend](https://github.com/SigmaHQ/pySigma-backend-elasticsearch)
 - [ATT&CK T1105: Ingress Tool Transfer](https://attack.mitre.org/techniques/T1105/)
+- [Elastic: Create and manage value lists](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/create-manage-value-lists.md)
+- [Elastic Security Labs: Triaging noisy curl and wget alerts with ES|QL COMPLETION](https://www.elastic.co/security-labs/esql-completion-curl-wget-detection-triage)

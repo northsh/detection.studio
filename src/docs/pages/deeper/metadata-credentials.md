@@ -139,6 +139,23 @@ IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejec
 
 If someone steals your instance credentials, they'll usually spend them quickly on something that lasts longer than the session token. [IAM persistence](/docs/deeper/iam-persistence) covers new access keys and users created with them, and [SSH keys](/docs/deeper/ssh-keys) covers keys pushed to instances through the metadata service and EC2 Instance Connect.
 
+## Cloud-side tips
+
+CloudTrail marks how an instance got its role credentials. Datadog Security Labs shows `userIdentity.sessionContext.ec2RoleDelivery` set to `2.0` on a call made with credentials fetched over IMDSv2, and uses the field to find the roles that still fetch over IMDSv1. Group your role sessions by that field before you enforce IMDSv2, and treat any other value from a role that should be on IMDSv2 as worth a look.
+
+GuardDuty's `InstanceCredentialExfiltration.OutsideAWS` and `.InsideAWS` findings fire when instance credentials turn up away from their account, but Hacking the Cloud documents two gaps. Calls routed through VPC endpoints in the attacker's own account skipped the finding, which GuardDuty started closing in October 2024 for services that log network activity events. Credentials stolen from a second instance and used from the first instance in the same account don't trigger it at all, so keep the process rule for lateral moves inside one account.
+
+SigmaHQ's IMDS rule below matches only sessions whose role name starts with `aws:`, which its description ties to the EC2 instance identity role. Keys from the instance profile role you attach, such as `web-prod`, fall outside it.
+
+## Sigma rules on GitHub
+
+The corpus of public Sigma repositories this page draws on holds two rules for this technique, both over CloudTrail.
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Malicious Usage Of IMDS Credentials Outside Of AWS Infrastructure](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_imds_malicious_usage.yml) | SigmaHQ/sigma | Calls by the instance identity role (`assumed-role/aws:`) outside SSM, not the attached role |
+| [AWS ECS Task Definition That Queries The Credential Endpoint](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_ecs_task_definition_cred_endpoint_query.yml) | SigmaHQ/sigma | An ECS task whose command reads `$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI`, the container version of this technique |
+
 ## References
 
 - [ATT&CK T1552.005: Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/)
@@ -146,4 +163,6 @@ If someone steals your instance credentials, they'll usually spend them quickly 
 - [Elastic: Web server cloud metadata SSRF request](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml)
 - [Elastic: Bedrock AgentCore code interpreter metadata credentials](https://github.com/elastic/detection-rules/blob/main/rules/integrations/aws_bedrock_agentcore/credential_access_bedrock_agentcore_code_interpreter_instance_metadata_credentials.toml)
 - [SigmaHQ: Malicious usage of IMDS credentials outside of AWS](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_imds_malicious_usage.yml)
+- [Datadog Security Labs: From detection to enforcement, migrating from IMDSv1 to IMDSv2](https://securitylabs.datadoghq.com/articles/from_detection_to_enforcement_migrating_from_imdsv1_to_imdsv2/)
+- [Hacking the Cloud: Bypass credential exfiltration detection](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/avoiding-detection/steal-keys-undetected.md)
 - [Hacking the Cloud: Introduction to the instance metadata service](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md)

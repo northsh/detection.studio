@@ -93,6 +93,20 @@ security          93    2026-11-02T07:34:03.000Z  2026-11-06T09:32:00.000Z
 
 For real cases, [evtx_dump](https://github.com/omerbenamram/evtx) turns EVTX (Windows event log) files into JSON Lines with `-o jsonl --separate-json-attributes`, and adding `--recover-records` pulls back records still sitting in the free space of a cleared log. Flatten the `Event.EventData` keys and the same `build.py` loop loads them.
 
+You can skip the flattening step when the export is already JSON. Load each record into a single `doc` column and put a view per log source over it, with SQLite's `->>` operator pulling each Sigma field out by path. Give every view column `COLLATE NOCASE`, as the `->>` result carries no collation and `OriginalFileName='whoami.exe'` then misses `WHOAMI.EXE`. A test with SQLite 3.53 returned no rows from the plain view and one row from the one with the collation.
+
+```sql [views.sql]
+CREATE TABLE raw (doc TEXT);
+CREATE VIEW process_creation AS
+SELECT doc->>'$.Event.EventData.Image'            COLLATE NOCASE AS Image,
+       doc->>'$.Event.EventData.OriginalFileName' COLLATE NOCASE AS OriginalFileName,
+       doc->>'$.Event.EventData.CommandLine'      COLLATE NOCASE AS CommandLine
+FROM raw
+WHERE doc->>'$.Event.System.EventID' = 1;
+```
+
+The backend's `SELECT * FROM process_creation` runs against the view unchanged, and a new field is one more line in the view instead of a reload of the case.
+
 ## Sweeping SigmaHQ first
 
 The first hunt to run on any case database is all of SigmaHQ's rules for the log sources it holds, because it costs a second and shows where to look. The `zircolite` output format writes every converted rule into one JSON file with its title and level, and [`sweep.py`](https://github.com/northsh/detection.studio/blob/main/examples/sqlite-hunt/sweep.py) runs each query and prints the rules that matched. It also registers a `regexp` function, because SQLite parses `REGEXP` but ships no implementation, and Python's `sqlite3` module doesn't add one.
@@ -470,3 +484,5 @@ When the case is over, the useful queries from it become rules. Open the stackin
 - [Zircolite](https://github.com/wagga40/Zircolite)
 - [Chainsaw](https://github.com/WithSecureLabs/chainsaw)
 - [Hayabusa](https://github.com/Yamato-Security/hayabusa)
+- [SANS ISC: Chainsaw, hunt, search, and extract event log records](https://isc.sans.edu/diary/29066)
+- [WithSecure Labs: Chainsaw](https://labs.withsecure.com/tools/chainsaw)

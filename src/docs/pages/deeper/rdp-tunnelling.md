@@ -141,6 +141,25 @@ index=wineventlog EventCode=4624 Logon_Type=10
 
 The logon rule also misses a tunnel that ends on a different host, where the operator forwards through the workstation to `SRV12:3389` and the logon on SRV12 comes from the workstation's address. That pivot looks like an ordinary RDP session, and the best signal left is a workstation making RDP connections at all, which most networks can block at the host firewall long before a rule has to find it.
 
+## Hunting tips
+
+Plink leaves a record of every SSH server it reaches. [Mandiant's RDP tunnelling write-up](https://cloud.google.com/blog/topics/threat-intelligence/bypassing-network-restrictions-through-rdp-tunneling) points to `HKCU\Software\SimonTatham\PuTTY\SshHostKeys`, which holds the host key of each server, renamed binary or not, and to `HKLM\SYSTEM\CurrentControlSet\Services\PortProxy\v4tov4`, where `netsh interface portproxy` stores its forwards. A sweep of both keys across your workstations finds tunnels built before your process logging started, and SigmaHQ's New PortProxy Registry Entry Added rule watches the second one live.
+
+Event 4624 isn't the only log with the loopback address. Mandiant lists events 21 (logon) and 25 (reconnection) in `Microsoft-Windows-TerminalServices-LocalSessionManager/Operational`, and mdecrevoisier's rule below reads the address from event 1149 in the RemoteConnectionManager log. They sit outside the Security log, so they're your fallback on hosts where logon auditing is missing or the Security log has rolled over.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [RDP Login from Localhost](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_rdp_localhost_login.yml) | SigmaHQ/sigma | Event 4624 type 10 from `127.0.0.1` or `::1`, exact values only, so `127.0.0.2` gets past it |
+| [Potential Remote Desktop Tunneling](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_remote_desktop_tunneling.yml) | SigmaHQ/sigma | `:3389` plus an SSH-style switch in any process, whatever the binary is called |
+| [Suspicious Plink Port Forwarding](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_plink_port_forwarding.yml) | SigmaHQ/sigma | Plink by its PE `Description` with any `-R` forward, not only to 3389 |
+| [New PortProxy Registry Entry Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_portproxy_registry_key.yml) | SigmaHQ/sigma | The `netsh` port proxy written to the registry, whatever tool wrote it |
+| [RDP to HTTP or HTTPS Target Ports](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rdp_to_http.yml) | SigmaHQ/sigma | `svchost.exe` connecting out from source port 3389 to 80 or 443 |
+| [RDP tunneling detected](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-rdp/win-rdp-tunneling%20detected%20(native).yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. Event 1149 with `Param3` `127.0.0.1`, for hosts without logon auditing |
+| [RDP tunneling via ngrok detected](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-rdp/win-rdp-tunneling%20ngrok%20detected%20(native).yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. LocalSessionManager and 1149 addresses that start with `::%`, which the author ties to ngrok |
+| [Reverse SSH Tunnel Established via SSH.exe](https://github.com/dcrowder252/threat-hunting-detections/blob/main/intel-hunts/bumblebee-adaptixc2-akira/intel_reverse_ssh_tunnel.yml) | dcrowder252/threat-hunting-detections | Experimental. Any `ssh.exe -R`, written after the Bumblebee and Akira intrusion |
+
 ## References
 
 - [SigmaHQ: RDP over Reverse SSH Tunnel WFP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_rdp_reverse_tunnel.yml)
@@ -148,3 +167,5 @@ The logon rule also misses a tunnel that ends on a different host, where the ope
 - [SigmaHQ: Potential RDP Tunneling Via SSH](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_ssh_rdp_tunneling.yml)
 - [SigmaHQ: RDP Port Forwarding Rule Added Via Netsh.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_netsh_port_forwarding_3389.yml)
 - [ATT&CK T1572: Protocol Tunneling](https://attack.mitre.org/techniques/T1572/)
+- [Mandiant: Bypassing Network Restrictions Through RDP Tunneling](https://cloud.google.com/blog/topics/threat-intelligence/bypassing-network-restrictions-through-rdp-tunneling)
+- [The DFIR Report: From Bing Search to Ransomware, Bumblebee and AdaptixC2 Deliver Akira](https://thedfirreport.com/2025/08/05/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira/)

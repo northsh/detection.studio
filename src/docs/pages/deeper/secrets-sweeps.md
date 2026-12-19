@@ -145,6 +145,23 @@ You should group the count by `auid`. Agents often start a new shell for every c
 
 A sweep that also uses a scanner such as `trufflehog` shows up in process creation as well. SigmaHQ's [credential scanner rule](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_script_interpretor_spawn_credential_scanner.yml) covers that path from the Shai-Hulud npm worm, and pairs well with this count.
 
+## Hunting tips
+
+TruffleHog checks every AWS key it finds by calling `sts:GetCallerIdentity`, and its source replaces the AWS SDK's user agent with `TruffleHog`. That call shows up in the CloudTrail of the account that owns the key, from the attacker's machine, even when the sweep ran on a host you can't see, such as a contractor laptop or a CI runner you don't own. SigmaHQ's TruffleHog STS rule below catches it unless the operator passes `--no-verification`, and it's one of the few signals you get from a sweep that happened outside your estate.
+
+File reads are only half of a modern sweep. Microsoft's Shai-Hulud 2.0 analysis lists `~/.aws/credentials` and `~/.aws/config` next to probes of the instance metadata service at `169.254.169.254`, the ECS endpoint at `169.254.170.2`, and a shell under Bun running `az account get-access-token` and `azd auth token`. You should pair this page's count with a process rule for token-printing CLI commands under a package manager or script runtime, and with the [metadata credential](/docs/deeper/metadata-credentials) rules.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [AWS STS GetCallerIdentity Enumeration Via TruffleHog](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_sts_getcalleridentity_trufflehog.yml) | SigmaHQ/sigma | TruffleHog's key check in CloudTrail, by user agent (experimental) |
+| [PUA - TruffleHog Execution - Linux](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_pua_trufflehog.yml) | SigmaHQ/sigma | TruffleHog run against Git, Docker images, S3 and SaaS sources (experimental) |
+| [Credentials In Files - Linux](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/execve/lnx_auditd_find_cred_in_files.yml) | SigmaHQ/sigma | `grep` for `password` in auditd `EXECVE` records, the manual sweep |
+| [Credentials In Files](https://github.com/SigmaHQ/sigma/blob/master/rules/macos/process_creation/proc_creation_macos_find_cred_in_files.yml) | SigmaHQ/sigma | The same `grep`, plus LaZagne, on macOS developer laptops |
+| [Linux Recon Indicators](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_recon_indicators.yml) | SigmaHQ/sigma | `find` for `.htpasswd` files and SUID binaries |
+| [Shai-Hulud Malicious GitHub Workflow Creation](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2025/Malware/Shai-Hulud/file_event_lnx_mal_shai_hulud_workflow.yml) | SigmaHQ/sigma | The workflow file the worm writes to exfiltrate GitHub secrets (experimental) |
+
 ## References
 
 - [Elastic Security Labs: Hugging Face breach, mapping AI agent tactics](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)
@@ -153,3 +170,5 @@ A sweep that also uses a scanner such as `trufflehog` shows up in process creati
 - [SigmaHQ: Script Interpreter Spawning Credential Scanner](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_script_interpretor_spawn_credential_scanner.yml)
 - [Neo23x0: auditd best practice configuration](https://github.com/Neo23x0/auditd)
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
+- [Microsoft: Shai-Hulud 2.0 detection and defense guidance](https://www.microsoft.com/en-us/security/blog/2025/12/09/shai-hulud-2-0-guidance-for-detecting-investigating-and-defending-against-the-supply-chain-attack/)
+- [TruffleHog: AWS access key detector source](https://github.com/trufflesecurity/trufflehog/blob/main/pkg/detectors/aws/access_keys/accesskey.go)

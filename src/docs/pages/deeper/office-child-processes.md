@@ -173,6 +173,25 @@ The fixed rule stays at high and goes to a person. On a typical estate it fires 
 
 Since Microsoft blocked macros in files from the internet, many phishing campaigns moved to disk images and shortcut files, which do not start Office. [ISO and LNK delivery](/docs/deeper/iso-lnk-delivery) covers that route.
 
+## Hunting tips
+
+Add `EQNEDT32.EXE` to your parent list on estates that still carry old Office builds. Equation Editor exploits such as CVE-2017-11882 run inside `EQNEDT32.EXE`, which Office starts as its own process, so a rule keyed on `WINWORD.EXE` as the parent misses the payload it launches. SigmaHQ lists it as a parent in its [user directory rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_spawn_exe_from_users_directory.yml) and alerts on any [network connection from it](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_eqnedt.yml).
+
+You'll also catch payloads your LOLBin list doesn't name if you add a second selection for any `.exe` under `C:\Users\` started by an Office app. Dropped loaders get random or harmless-looking names, but they tend to be written to the user profile, the folder an unelevated Office process can write to. SigmaHQ's rule leaves `OUTLOOK.EXE` out because of false positives, so test Outlook separately before you add it.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Suspicious Binary In User Directory Spawned From Office Application](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_spawn_exe_from_users_directory.yml) | SigmaHQ/sigma | Any `.exe` under `C:\Users\` with an Office or Equation Editor parent |
+| [Suspicious WMIC Execution Via Office Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_susp_execution_via_office_process.yml) | SigmaHQ/sigma | `wmic process call create` from Office, the first hop of the WMI parent trick |
+| [Potential Arbitrary File Download Using Office Application](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_arbitrary_cli_download.yml) | SigmaHQ/sigma | Office binaries started with a URL on the command line |
+| [VBA DLL Loaded Via Office Application](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_office_vbadll_load.yml) | SigmaHQ/sigma | Macro runtime loads, a hunting signal that fires before any child exists |
+| [Network Connection Initiated By Eqnedt32.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_eqnedt.yml) | SigmaHQ/sigma | Equation Editor exploits fetching a second stage |
+| [Office Products Spawning WMI](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_wmi_office_product_parent.yml) | mbabinski/Sigma-Rules | Red Canary's 2024 report logic for Office starting WMI tools (experimental) |
+| [Emotet: Regsvr32 Execution from Microsoft Excel](https://github.com/mbabinski/Sigma-Rules/blob/main/2023_RedCanary_ThreatDetectionReport/threat_emotet_excel_regsvr32_execution.yml) | mbabinski/Sigma-Rules | Excel starting `regsvr32.exe`, the Emotet pattern (experimental) |
+| [PowerShell Spawned by Suspicious Parent Process](https://github.com/dcrowder252/threat-hunting-detections/blob/main/windows/powershell-abuse/powershell_suspicious_parent.yml) | dcrowder252/threat-hunting-detections | PowerShell under Office and other unusual parents (experimental) |
+
 ## References
 
 - [SigmaHQ: Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml)
@@ -181,3 +200,5 @@ Since Microsoft blocked macros in files from the internet, many phishing campaig
 - [Microsoft: Attack surface reduction rules reference](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference)
 - [ATT&CK T1204.002: Malicious File](https://attack.mitre.org/techniques/T1204/002/)
 - [ATT&CK T1566.001: Spearphishing Attachment](https://attack.mitre.org/techniques/T1566/001/)
+- [Proofpoint: How threat actors are adapting to a post-macro world](https://www.proofpoint.com/us/blog/threat-insight/how-threat-actors-are-adapting-post-macro-world)
+- [SigmaHQ: Network Connection Initiated By Eqnedt32.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_eqnedt.yml)

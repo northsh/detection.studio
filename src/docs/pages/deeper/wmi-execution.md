@@ -127,6 +127,24 @@ SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/mast
 
 Remote execution through `Win32_Process` runs once. An operator who wants WMI to run their payload again after a reboot creates a permanent event subscription instead, which [WMI event subscriptions](/docs/deeper/wmi-subscriptions) covers. A WMI launch from a macro shows up with Office as the requesting process, and [Office child processes](/docs/deeper/office-child-processes) explains why macros use that route.
 
+## Hunting tips
+
+Don't build on the output file name. Mandiant saw UNC3524 run a modified wmiexec that wrote its output to `\\127.0.0.1\ADMIN$\debug\DEBUG.LOG`, which slips past every rule keyed on Impacket's double-underscore files. The redirect itself survived. Microsoft's hunting query from the Prestige ransomware case keys on it, matching `cmd.exe` under `WmiPrvSE.exe` with ` 1> \\127.0.0.1\`, `/Q `, `/c ` and ` 2>&1` all on one line. You can add those tokens to the shell rule as a second, high-confidence selection.
+
+Microsoft advised turning on the attack surface reduction (ASR) rule "Block process creations originating from PSExec and WMI commands" after Prestige. Each launch it blocks writes Defender event 1121, and SigmaHQ's rule in the table below alerts when its process is `WmiPrvSE.exe`. Hosts without process telemetry still show the call on the wire, as Zeek's DCE-RPC log records `IWbemServices` and `ExecMethod`, which SigmaHQ's network rule matches.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Suspicious WmiPrvSE Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_susp_child_processes.yml) | SigmaHQ/sigma | LOLBins, and `cmd.exe` running script hosts, under the provider host |
+| [Wmiexec Default Output File](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_wmiexec_default_filename.yml) | SigmaHQ/sigma | The `__<timestamp>` output file on `ADMIN$`, `C$` or `D$`, missed by renamed forks |
+| [PSExec and WMI Process Creations Block](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_asr_psexec_wmi.yml) | SigmaHQ/sigma | Defender event 1121 from the ASR rule blocking a WMI launch |
+| [Successful Account Login Via WMI](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_susp_wmi_login.yml) | SigmaHQ/sigma | Event 4624 with `WmiPrvSE.exe` as the logon process |
+| [Potentially Suspicious DCE-RPC Calls Indicating Remote Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml) | SigmaHQ/sigma | `IWbemServices` `ExecMethod` and service control calls in Zeek's DCE-RPC log |
+| [Remote DCOM/WMI Lateral Movement](https://github.com/SigmaHQ/sigma/blob/master/rules/application/rpc_firewall/rpc_firewall_remote_dcom_or_wmi.yml) | SigmaHQ/sigma | Remote DCOM and WMI interface calls logged by RPC Firewall |
+| [WMIexec via SMB admin share](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-WMIexec%20via%20SMB%20admin%20share.yaml) | mdecrevoisier/SIGMA-detection-rules | Event 5145 for the `__<timestamp>` file on `ADMIN$`, the share-audit view (experimental) |
+
 ## References
 
 - [SigmaHQ: Potential Impacket Lateral Movement Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml)
@@ -134,3 +152,5 @@ Remote execution through `Win32_Process` runs once. An operator who wants WMI to
 - [SigmaHQ: WMIC Remote Command Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_remote_execution.yml)
 - [Impacket wmiexec.py](https://github.com/fortra/impacket/blob/master/examples/wmiexec.py)
 - [ATT&CK T1047: Windows Management Instrumentation](https://attack.mitre.org/techniques/T1047/)
+- [Microsoft: New Prestige ransomware impacts organizations in Ukraine and Poland](https://www.microsoft.com/en-us/security/blog/2022/10/14/new-prestige-ransomware-impacts-organizations-in-ukraine-and-poland/)
+- [Mandiant: UNC3524, Eye Spy on Your Email](https://cloud.google.com/blog/topics/threat-intelligence/unc3524-eye-spy-email)

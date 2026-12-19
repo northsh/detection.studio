@@ -157,6 +157,22 @@ The same idea applies wherever a mistaken assumption leaves an error. Rank them 
 
 It's best to deploy the 4776 rule with the filter first, as it's cheap to run and its false positives point at real account hygiene work. You can add the database rule wherever a database is reachable from a host that runs internet-facing code.
 
+## Hunting tips
+
+Malware that asks a model for its next command produces different command lines on each run, so rules on the command text age fast. Google's Threat Intelligence Group describes PROMPTSTEAL, which APT28 used in Ukraine and CERT-UA reported as LAMEHUG, asking Qwen2.5-Coder through the Hugging Face API for commands, then running them "blindly" and staging output under `C:\Programdata\info`. Hunt on what the prompt fixes in place, such as the staging folder and the API host, and on the failures blind execution leaves when a generated command doesn't fit the host.
+
+The same report describes PROMPTFLUX logging model responses to `%TEMP%\thinking_robot_log.txt`. A file write rule on that name is cheap, though you should expect the name to change in later samples.
+
+## Sigma rules on GitHub
+
+Public rules for this tell are rare, and the closest ones look for unknown account names in bulk, which is the spraying view of the same event.
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Brutforce enumeration with non existing users (login)](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-brutforce%20enumeration%20with%20unexisting%20users.yaml) | mdecrevoisier/SIGMA-detection-rules | 4625 with `0xc0000064`, plus a correlation on 20 names in 30 minutes (experimental) |
+| [Brutforce enumeration on Windows OpenSSH server with non existing user](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-openssh/win-os-OpenSSH%20brutforce%20enumeration%20with%20unexisting%20users.yaml) | mdecrevoisier/SIGMA-detection-rules | The same status from `sshd.exe` on Windows OpenSSH (experimental) |
+| [SQL Server brutforce enumeration with non existing users](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-sql_server/sql_server-brutforce%20enumeration%20with%20unexisting%20users.yaml) | mdecrevoisier/SIGMA-detection-rules | SQL Server audit 33205 failures for logins that don't exist, the database version of a guessed name (experimental, legacy count syntax) |
+
 ## References
 
 - [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage)
@@ -165,3 +181,4 @@ It's best to deploy the 4776 rule with the filter first, as it's cheap to run an
 - [PostgreSQL: errcodes.txt](https://github.com/postgres/postgres/blob/master/src/backend/utils/errcodes.txt)
 - [PostgreSQL: jsonlog.c field names](https://github.com/postgres/postgres/blob/master/src/backend/utils/error/jsonlog.c)
 - [Debian sources: bash_command_not_found](https://sources.debian.org/src/command-not-found/23.04.0-3/bash_command_not_found)
+- [Google Threat Intelligence Group: Advances in threat actor usage of AI tools](https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools)

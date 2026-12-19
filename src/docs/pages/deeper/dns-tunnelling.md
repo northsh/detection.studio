@@ -136,11 +136,30 @@ level: medium
 
 The site's evaluator does not evaluate correlation thresholds, so the events bar shows `-` for this block, and the events only show which queries the base rule counts. You can tune `gte` and `timespan` from a week of your own data. Software updaters and endpoint agents are the usual top talkers, and they belong in `filter_browser` under a better name. The `ecs_windows` pipeline leaves `Computer` unmapped (`winlog.event_data.Computer`), so in Elastic group by `host.name` instead. Sysmon has no field for the parent domain, so this counts per process across all domains. If your DNS source has a registered-domain field, add it to `group-by` so each count covers one parent domain, and lower the threshold to match.
 
+## Hunting tips
+
+Tunnel tools pick record types that carry the most data back, and those types are rare in normal traffic. iodine's README names `NULL` and `PRIVATE` (type 65399) as its preferred query types for downstream bandwidth, falling back through `TXT`, `SRV`, `MX`, `CNAME` and `A`. If your DNS source records the query type, as Zeek's `dns.log` does in `qtype_name`, a count of `NULL`, `TXT` and private-range queries per client is a cheap second rule that doesn't depend on label length.
+
+dnscat2 has a direct mode for operators without their own domain. The client sends queries straight to the attacker's server on UDP port 53, and every name starts with the static tag `dnscat.` instead of ending in a registered domain. Those queries bypass your resolver, so they're missing from resolver logs. You should alert on outbound port 53 from any host other than your resolvers in firewall or flow logs, and match the `dnscat.` prefix on any network sensor that parses DNS.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Suspicious Cobalt Strike DNS Beaconing - Sysmon](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/dns_query/dns_query_win_mal_cobaltstrike.yml) | SigmaHQ/sigma | Sysmon event 22 names that start `aaa.stage.` or `post.1`, prefixes known from Cobalt Strike DNS beacons |
+| [Suspicious Cobalt Strike DNS Beaconing - DNS Client](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/dns_client/win_dns_client_mal_cobaltstrike.yml) | SigmaHQ/sigma | The same prefixes from DNS Client event 3008, for hosts without Sysmon |
+| [Cobalt Strike DNS Beaconing](https://github.com/SigmaHQ/sigma/blob/master/rules/network/dns/net_dns_mal_cobaltstrike.yml) | SigmaHQ/sigma | The same prefixes in resolver or network DNS logs |
+| [DNS TXT Answer with Possible Execution Strings](https://github.com/SigmaHQ/sigma/blob/master/rules/network/dns/net_dns_susp_txt_exec_strings.yml) | SigmaHQ/sigma | `TXT` answers that carry `IEX`, `Invoke-Expression` or `cmd.exe`, the download-cradle side of DNS C2 |
+| [Nslookup PowerShell Download Cradle - ProcessCreation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_nslookup_poweshell_download.yml) | SigmaHQ/sigma | PowerShell starting `nslookup` with a `TXT` query type to fetch a payload |
+| [Suspicious DNS Z Flag Bit Set](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dns_susp_zbit_flag.yml) | SigmaHQ/sigma | Zeek queries with the reserved `Z` header bit set, which normal clients leave at 0 |
+
 ## References
 
 - [SigmaHQ: DNS Exfiltration and Tunneling Tools Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_dns_exfiltration_tools_execution.yml)
 - [SigmaHQ: Suspicious DNS Query with B64 Encoded String](https://github.com/SigmaHQ/sigma/blob/master/rules/network/dns/net_dns_susp_b64_queries.yml)
 - [Splunk: DNS Query Length With High Standard Deviation](https://github.com/splunk/security_content/blob/develop/detections/network/dns_query_length_with_high_standard_deviation.yml)
+- [iodine: README, query types and encodings](https://github.com/yarrick/iodine/blob/master/README.md)
+- [dnscat2: protocol documentation](https://github.com/iagox86/dnscat2/blob/master/doc/protocol.md)
 - [Sigma correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1071.004: DNS](https://attack.mitre.org/techniques/T1071/004/)

@@ -130,6 +130,22 @@ If your fleet runs on Puppet or Ansible, a new crontab owned by root is routine,
 
 For a one-off hunt across hosts without a file sensor, you can list what already exists. `systemctl list-timers --all` and `ls -la /var/spool/cron/ /var/spool/cron/crontabs/ 2>/dev/null` show the system side, and `find / -path '*/systemd/user/*.timer' 2>/dev/null` finds user timers that `list-timers` only shows when you run it as their owner. You should read any entry that runs `curl`, `wget` or a file in `/tmp` or `/dev/shm` line by line.
 
+## Hunting tips
+
+Elastic's [systemd timer hunt](https://github.com/elastic/detection-rules/blob/main/hunting/linux/queries/persistence_via_systemd_timers.toml) watches more directories than the timer row above. It adds `/etc/systemd/user/`, `/run/systemd/system/`, `~/.local/share/systemd/user/` and the generator directories such as `/etc/systemd/system-generators/`. A generator is a program systemd runs at boot to write units, so a file dropped there needs no `.timer` suffix at all. Elastic's `at` rule watches `/var/spool/cron/atjobs/` and `/var/spool/atjobs/`. The first sits under the spool prefix this page alerts on, the second doesn't.
+
+The writer can be a server process instead of a shell. Elastic's [RedisRaider rule](https://github.com/elastic/detection-rules/blob/main/rules/network/persistence_potential_redis_config_set_cron_persistence.toml) describes attackers pointing an exposed Redis server's `CONFIG SET dir` at `/etc/cron.d` or `/var/spool/cron`, setting `dbfilename`, storing the payload with `SET` and flushing it with `BGSAVE`. On a file sensor that shows up as a cron file written by `redis-server`, so add a selection for writers like `redis-server` and your web server at critical, outside the filter file. Datadog's report says the campaign gave the key a short expiry, so the Redis data itself may hold nothing by the time you look.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Linux Suspicious Cron Job Content](https://github.com/dcrowder252/threat-hunting-detections/blob/main/linux/scheduled-task-abuse/linux_suspicious_cron_content.yml) | dcrowder252/threat-hunting-detections | Children of `cron` running `curl`, `wget`, `base64` or files in `/tmp` and `/dev/shm`, so it fires on entries planted before your sensor (experimental) |
+| [Linux Systemd Timer or Service Unit Created](https://github.com/dcrowder252/threat-hunting-detections/blob/main/linux/scheduled-task-abuse/linux_systemd_timer_created.yml) | dcrowder252/threat-hunting-detections | `.timer` and `.service` files in the system unit directories, with no user timers (experimental) |
+| [Scheduled Cron Task/Job - Linux](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_schedule_task_job_cron.yml) | SigmaHQ/sigma | `crontab` loading a table from `/tmp/`, a process rule for hosts without file events |
+| [Triple Cross eBPF Rootkit Default Persistence](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/file_event/file_event_lnx_triple_cross_rootkit_persistence.yml) | SigmaHQ/sigma | The TripleCross rootkit's `ebpfbackdoor` file in `cron.d` |
+| [Linux System Cron Directory or File Modified](https://github.com/dcrowder252/threat-hunting-detections/blob/main/linux/scheduled-task-abuse/linux_cron_directory_modified.yml) | dcrowder252/threat-hunting-detections | System cron paths and the Debian spool with no exclusions, so baseline it first (experimental) |
+
 ## References
 
 - [SigmaHQ: New Cron File Created](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/file_event/file_event_lnx_susp_cron_file_created.yml)
@@ -138,3 +154,7 @@ For a one-off hunt across hosts without a file sensor, you can list what already
 - [Elastic: Systemd Timer Created](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_systemd_scheduled_timer_created.toml)
 - [ATT&CK T1053.003: Cron](https://attack.mitre.org/techniques/T1053/003/)
 - [ATT&CK T1053.006: Systemd Timers](https://attack.mitre.org/techniques/T1053/006/)
+- [Elastic Security Labs: Linux detection engineering, a primer on persistence mechanisms](https://www.elastic.co/security-labs/primer-on-persistence-mechanisms)
+- [Elastic Security Labs: Linux detection engineering, a sequel on persistence mechanisms](https://www.elastic.co/security-labs/sequel-on-persistence-mechanisms)
+- [Datadog Security Labs: RedisRaider, weaponizing misconfigured Redis](https://securitylabs.datadoghq.com/articles/redisraider-weaponizing-misconfigured-redis/)
+- [Elastic: Persistence via Systemd (Timers) hunt](https://github.com/elastic/detection-rules/blob/main/hunting/linux/queries/persistence_via_systemd_timers.toml)

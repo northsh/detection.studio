@@ -136,6 +136,22 @@ This rule belongs at high, raised to critical when the parent is an interactive 
 
 The rule can't see a container created through the API by a program other than `curl`, such as a Python script using the Docker SDK. For that, watch `/var/run/docker.sock` connections from processes other than the Docker CLI and your orchestrator, or collect the Docker daemon's events. On Kubernetes, privileged pods and `hostPath` mounts of `/` show up in the API server's audit log, the source [Kubernetes exec](/docs/deeper/kubernetes-exec) builds on, which is a better place to catch them than the node.
 
+## Escapes without a flag
+
+Two runtime bugs give the same result as `--privileged` with a command line that looks clean. The record for [CVE-2022-0492](https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/0xxx/CVE-2022-0492.json) describes a kernel flaw in which the cgroup v1 `release_agent` feature could be used to escalate privileges and bypass namespace isolation. Any write to a `release_agent` file from a process in a container is worth an alert, as nothing in an ordinary workload writes it, so add the path to the file monitoring you run on container hosts.
+
+The advisory for [CVE-2024-21626](https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/01/GHSA-xr7r-f8xq-vfvv/GHSA-xr7r-f8xq-vfvv.json) describes a file descriptor that runc 1.1.11 and earlier leaked into the container, so a working directory of `/proc/self/fd/7/` pointed into the host's filesystem. The number can change, and a malicious image can hide the path behind an innocent-looking symlink. Add `-w /proc/self/fd/` and `--workdir=/proc/self/fd/` to the flag list for the cheap case, and check your hosts' runc version against the fix in 1.1.12 for the image case, which no command line shows.
+
+## Sigma rules on GitHub
+
+SigmaHQ has no host-side rule for the flags on this page. Its two escape rules read the Kubernetes audit log instead.
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Privileged Container Deployed](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_privileged_pod_creation.yml) | SigmaHQ/sigma | Pod creation with a `capabilities` field in the audit event |
+| [Container With A hostPath Mount Created](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_hostpath_mount.yml) | SigmaHQ/sigma | Pod creation with a `hostPath` volume, the Kubernetes form of `-v /:/host` |
+| [Container Residence Discovery Via Proc Virtual FS](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_container_residence_discovery.yml) | SigmaHQ/sigma | Reads of `/proc/*/cgroup`, `/proc/*/sched` and `/proc/2/`, the checks an attacker runs to learn they're in a container before trying to leave |
+
 ## References
 
 - [Elastic: Privileged Docker Container Creation](https://github.com/elastic/detection-rules/blob/main/rules/linux/execution_potentially_overly_permissive_container_creation.toml)
@@ -144,4 +160,7 @@ The rule can't see a container created through the API by a program other than `
 - [SigmaHQ: Docker Container Discovery Via Dockerenv Listing](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_dockerenv_recon.yml)
 - [Docker: Docker daemon attack surface](https://docs.docker.com/engine/security/#docker-daemon-attack-surface)
 - [Prometheus: node exporter in Docker](https://github.com/prometheus/node_exporter#docker)
+- [Microsoft: Threat matrix for Kubernetes](https://www.microsoft.com/en-us/security/blog/2020/04/02/attack-matrix-kubernetes/)
+- [GitHub advisory: runc container breakout through process.cwd and leaked fds](https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/01/GHSA-xr7r-f8xq-vfvv/GHSA-xr7r-f8xq-vfvv.json)
+- [CVE Program: CVE-2022-0492, cgroup v1 release_agent](https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/0xxx/CVE-2022-0492.json)
 - [ATT&CK T1611: Escape to Host](https://attack.mitre.org/techniques/T1611/)

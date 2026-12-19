@@ -260,6 +260,9 @@ alert.suppress.fields = dest,user
 
 The script runs in the same job as the [CI](/docs/ci) conversion check, and the job fails if `merge.py` raises, so a rule that stops converting doesn't reach the app. Splunk merges stanzas that share a name, so the job should also fail when two rules share a title.
 
+> [!TIP] Spread the quarter-hour pile-up
+> Two hundred converted rules on `*/15 * * * *` all start at :00, :15, :30 and :45, and the scheduler skips whatever it can't fit. Don't stagger them by hand with crons such as `3-59/15`, as the [spec](https://github.com/splunk/vscode-extension-splunk/blob/master/spec_files/8.2/savedsearches.conf.spec) says `allow_skew` can then only move the second a search starts. Add `allow_skew: 5m` to the `default` block in `splunk.yml` instead. The skew for each search stays constant between runs, so a rule's 15-minute index-time windows still line up end to end. Splunk's own [schedule windows vs. skewing](https://www.splunk.com/en_us/blog/platform/schedule-windows-vs-skewing.html) post prefers `schedule_window` for searches that can start late, and the spec notes it can't be combined with a raised `schedule_priority`.
+
 ## Throttle per host
 
 A rule that keeps matching the same host every 15 minutes trains your analysts to ignore it, which is why the `splunk.yml` defaults above throttle per entity.
@@ -290,3 +293,6 @@ Splunk raises one alert per `dest` and `user` pair, then stays silent about that
 - [SigmaHQ: Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml)
 - [Sophos X-Ops: RDP queries for investigation](https://www.sophos.com/en-us/blog/remote-desktop-protocol-queries-for-investigation)
 - [Event 4625: An account failed to log on](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4625)
+- [Splunk: Schedule windows vs. skewing](https://www.splunk.com/en_us/blog/platform/schedule-windows-vs-skewing.html)
+- [Splunk: Are you skipping? Please read](https://www.splunk.com/en_us/blog/tips-and-tricks/are-you-skipping-please-read.html?locale=en_us)
+- [ASD's ACSC: Best practices for event logging and threat detection](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/best-practices-for-event-logging-and-threat-detection)

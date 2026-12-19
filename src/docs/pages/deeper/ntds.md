@@ -109,6 +109,25 @@ Your rule can't see one route at all. An operator who opens `ntdsutil` interacti
 
 On your member servers and workstations, the equivalent prize is the local SAM database, which an operator copies with `reg save` or from a shadow copy. [Registry hive dumps](/docs/deeper/hive-dumps) covers those routes.
 
+## Hunting tips
+
+The interactive `ntdsutil` session in the previous section still writes to the Application log. The ESENT database engine logs event 325 when it creates a new database, with the path in the event data, so an install from media run shows the new `ntds.dit` location even when the command line is bare. SigmaHQ's [Dump Ntds.dit To Suspicious Location](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/application/esent/win_esent_ntdsutil_abuse_susp_location.yml) keys on 325 with a temp or user folder in the path. Check that your forwarding collects the Application log from domain controllers, as a Security-only subscription misses it.
+
+A copied `ntds.dit` is useless without the boot key in the `SYSTEM` hive, which encrypts the secret attributes. The [DSInternals `Get-ADDBAccount` examples](https://github.com/MichaelGrafnetter/DSInternals/blob/master/Documentation/PowerShell/Get-ADDBAccount.md) read the key from an IFM set's `registry\SYSTEM` file. Install from media copies the hive for the attacker, but the shadow copy and `esentutl` routes need a second copy of `\Windows\System32\config\SYSTEM`. Correlate this rule with [registry hive dumps](/docs/deeper/hive-dumps) on the same domain controller within a few minutes, and you'll see both halves of the theft in one incident.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Dump Ntds.dit To Suspicious Location](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/application/esent/win_esent_ntdsutil_abuse_susp_location.yml) | SigmaHQ/sigma | ESENT event 325 creating `ntds.dit` in a temp, public or user folder, which catches interactive `ntdsutil` |
+| [Ntdsutil Abuse](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/application/esent/win_esent_ntdsutil_abuse.yml) | SigmaHQ/sigma | Any ESENT 216, 325, 326 or 327 event naming `ntds.dit`, broader and noisier |
+| [Sensitive File Dump Via Wbadmin.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wbadmin_dump_sensitive_files.yml) | SigmaHQ/sigma | A fourth route, `wbadmin start backup` naming `NTDS.dit` or the registry hives |
+| [VolumeShadowCopy Symlink Creation Via Mklink](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_mklink_shadow_copies_access_symlink.yml) | SigmaHQ/sigma | `mklink` exposing a shadow copy as a folder, which skips the `GLOBALROOT` path, stable |
+| [NTDS.DIT Creation By Uncommon Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_ntds_dit_uncommon_process.yml) | SigmaHQ/sigma | A file named `ntds.dit` written by a shell, script host or binary in a user-writable folder |
+| [Suspicious Get-ADDBAccount Usage](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_module/posh_pm_get_addbaccount.yml) | SigmaHQ/sigma | DSInternals reading a copied database with a boot key, from PowerShell module logs |
+| [NTDSutil Pulling of NTDS.dit File](https://github.com/mbabinski/Sigma-Rules/blob/main/2022_ViceSociety_Ransomware/win_ntdsutil_credential_theft_vsociety.yml) | mbabinski/Sigma-Rules | `ntdsutil` with `create` or `full` from Vice Society cases, experimental and image-name only |
+| [NTDS.dit Extraction via wbadmin.exe](https://github.com/dcrowder252/threat-hunting-detections/blob/main/intel-hunts/bumblebee-adaptixc2-akira/intel_ntds_extraction_wbadmin.yml) | dcrowder252/threat-hunting-detections | The `wbadmin` route from a BumbleBee to Akira intrusion, experimental |
+
 ## References
 
 - [SigmaHQ: Suspicious Process Patterns NTDS.DIT Exfil](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_ntds.yml)
@@ -118,3 +137,5 @@ On your member servers and workstations, the equivalent prize is the local SAM d
 - [SigmaHQ: Invocation of Active Directory Diagnostic Tool](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_ntdsutil_usage.yml)
 - [Atomic Red Team: T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml)
 - [ATT&CK T1003.003: NTDS](https://attack.mitre.org/techniques/T1003/003/)
+- [DSInternals: Get-ADDBAccount](https://github.com/MichaelGrafnetter/DSInternals/blob/master/Documentation/PowerShell/Get-ADDBAccount.md)
+- [Microsoft Security: How cyberattackers exploit domain controllers using ransomware](https://www.microsoft.com/en-us/security/blog/2025/04/09/how-cyberattackers-exploit-domain-controllers-using-ransomware)

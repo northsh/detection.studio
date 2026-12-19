@@ -164,6 +164,25 @@ filter:
 
 The filter compares the full parent path, and writing to that path needs administrator rights. You shouldn't apply this filter to the 1102 and 104 rules, though. A cleared log on a production host has no innocent explanation worth trusting, so those two should page you every time.
 
+## Hunting tips
+
+[Phant0m](https://github.com/hlldz/Phant0m) leaves the Event Log service running and kills its threads inside `svchost.exe`, found either by the service tag in each thread's thread environment block (TEB) or by threads that use `wevtsvc.dll`. The service still looks healthy, nothing writes 1102, 104 or the 1100 shutdown event, and the host goes quiet. You'll catch the tool itself with Sysmon event 10, where SigmaHQ's [Suspicious Svchost Process Access](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_svchost_susp_access_request.yml) looks for full access to `svchost.exe` from a call trace with `UNKNOWN` frames. Catch the result with a [silent hosts](/docs/deeper/silent-hosts) rule, since that one fires whatever stopped the logging.
+
+Clearing is loud, and an operator who knows it has quieter options. `wevtutil sl Security /e:false` turns a channel off, `wevtutil sl Security /ms:` with a small size makes new events overwrite old ones, and a `MiniNt` key under `HKLM\SYSTEM\CurrentControlSet\Control` stops the Event Log service writing events after the next reboot. The rule on this page misses all three, as it only looks for `cl` and `clear-log`. SigmaHQ's registry rule for the channel `Enabled` value excludes `wevtutil.exe` to keep manifest installs quiet, so you should add mdecrevoisier's command-line rule for `sl` from the table below instead of relying on the registry event.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Suspicious Svchost Process Access](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_svchost_susp_access_request.yml) | SigmaHQ/sigma | Phant0m-style thread killing in the Event Log service's `svchost.exe` |
+| [Important Windows Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_susp_eventlog_cleared.yml) | SigmaHQ/sigma | Event 104 limited to the core channels, quieter than the generic 104 rule |
+| [Important Windows Event Auditing Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_disable_event_auditing_critical.yml) | SigmaHQ/sigma | Event 4719 removing auditing for subcategories such as Process Creation and Logon |
+| [Event log deactivation or size reduction (command)](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-event%20log%20disabled%20or%20size%20reduced%20(command).yaml) | mdecrevoisier/SIGMA-detection-rules | `wevtutil sl` with `/e:false` or `/ms:`, keyed on the 4688 `NewProcessName` field, experimental |
+| [Disable Windows Event Logging Via Registry](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_disable_winevt_logging.yml) | SigmaHQ/sigma | A channel's `Enabled` value set to 0 under `WINEVT\Channels` |
+| [Disable Security Events Logging Adding Reg Key MiniNt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_disable_security_events_logging_adding_reg_key_minint.yml) | SigmaHQ/sigma | The `MiniNt` key that stops event logging after a reboot |
+| [Potential EventLog File Location Tampering](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_evtx_file_key_tamper.yml) | SigmaHQ/sigma | A channel's `File` value pointed away from the default `.evtx` path |
+| [Failed Event Log Clear Via WMI NTEventLogFile ClearEventLog](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/wmi/win_wmi_activity_nteventlogfile_cleareventlog.yml) | SigmaHQ/sigma | A failed clear through the WMI class, logged as event 5858 only when the call errors |
+
 ## References
 
 - [SigmaHQ: Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml)
@@ -172,3 +191,5 @@ The filter compares the full parent path, and writing to that path needs adminis
 - [SigmaHQ: Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1070.001: Clear Windows Event Logs](https://attack.mitre.org/techniques/T1070/001/)
+- [Phant0m: Windows Event Log Killer](https://github.com/hlldz/Phant0m)
+- [ired.team: Disabling Windows Event Logs by suspending EventLog service threads](https://ired.team/offensive-security/defense-evasion/disabling-windows-event-logs-by-suspending-eventlog-service-threads)

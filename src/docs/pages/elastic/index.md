@@ -118,6 +118,9 @@ Kibana asks for a rule type before it asks for a query, and a query written for 
 | A burst of volume | Threshold | Hand-built from a correlation |
 | A value seen for the first time | New terms | No Sigma equivalent |
 
+> [!TIP] Turn a noisy Sigma rule into a new terms rule
+> "No Sigma equivalent" doesn't mean you can't reuse the rule. Convert it to `lucene`, paste the query into a new terms rule, and set `new_terms_fields` to `["host.id", "user.name"]` with `history_window_start: now-30d`. A certutil rule that fires daily then alerts only when a user runs it on a host where they haven't in the past 30 days. Elastic's [new terms guide](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/new-terms.md) allows up to three fields, evaluates at most 100 value combinations per document, and warns against absolute dates, as the range then grows on every run. Keep high-cardinality fields such as `process.command_line` out of the list, or every event looks new.
+
 EQL sequences are the type most missed on other platforms, because they catch behaviour whose strings you cannot predict. Five failed logons followed by a success takes three lines.
 
 ```text [EQL: failed logons, then a success]
@@ -216,7 +219,7 @@ Before you import a converted rule, compare it with Elastic's [prebuilt rules](h
 | Habit | Why |
 |---|---|
 | Set `timestamp_override = "event.ingested"` and a 9 minute lookback | The `siem_rule` default of 5 minutes plus 1 misses [late events](/docs/late-events) |
-| Keep `_id` in ES\|QL rules | Elastic deduplicates alerts by `_id`. `KEEP` or `DROP` without it can alert twice |
+| Keep `_id` in ES\|QL rules | Elastic deduplicates alerts by `_id`. `KEEP` or `DROP` without it can alert twice. Stack 9.4 adds `METADATA _id` at run time, while 9.3 and earlier need it in your `FROM` |
 | Use `:`, `in~`, `like~` and `regex~` in hand-written EQL | They ignore case |
 | List spellings in KQL, as in `process.name:(CMD.EXE or Cmd.exe or cmd.exe)` | Keyword fields compare with case |
 | Use triple-quoted strings for paths in ES\|QL `LIKE` | Backslash escapes both the pattern and the string literal |
@@ -318,3 +321,6 @@ The backend supports `event_count` and `value_count` correlations over one base 
 - [ElastAlert 2: FAQ](https://github.com/jertel/elastalert2/blob/master/docs/source/recipes/faq.rst)
 - [CISA Logging Made Easy: ElastAlert2 integration](https://github.com/cisagov/lme-docs/blob/main/docs/integrations/elastalert.md)
 - [Security Onion: ElastAlert](https://github.com/Security-Onion-Solutions/securityonion-docs/blob/master/elastalert.rst)
+- [Elastic: New terms rules](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/new-terms.md)
+- [Elastic: ES|QL rules and alert deduplication](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/esql.md)
+- [Elastic Security Labs: AI-assisted ES|QL detection rule creation](https://www.elastic.co/security-labs/ai-esql-detection-rule-creation)

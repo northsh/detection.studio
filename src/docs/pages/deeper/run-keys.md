@@ -128,6 +128,41 @@ The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, t
 
 Run keys are one of several autostart locations an operator can pick from, and the ones that survive a cleanup of `HKCU` are usually [scheduled tasks](/docs/deeper/scheduled-tasks), [BITS jobs](/docs/deeper/bits-jobs) with a notify command and [WMI event subscriptions](/docs/deeper/wmi-subscriptions). A response that finds a malicious Run value should check all three on the same host.
 
+## RunOnce prefixes and Safe Mode
+
+Windows skips Run and RunOnce in Safe Mode, but Microsoft's documentation for the keys says a `RunOnce` value name that starts with an asterisk runs there too. Ransomware that reboots into Safe Mode to get away from the endpoint detection and response (EDR) agent uses this, and ATT&CK lists AvosLocker running itself from `RunOnce` that way. The other documented prefix, `!`, keeps the value until its command has finished, so a payload that fails gets another try at the next start.
+
+You should alert on any `RunOnce` value name that starts with `*`, at `high` and with no filter. In Sigma `*` is a wildcard, so you have to escape it as `\*`. Written as `'\RunOnce\*'`, the rule matches every `RunOnce` write. Pair it with SigmaHQ's [bcdedit tampering rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_susp_execution.yml), which matches `safeboot` on the `bcdedit` command line.
+
+```sigma live targets="splunk,esql@ecs_windows"
+title: RunOnce value forced to run in Safe Mode
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: '\CurrentVersion\RunOnce\\\*'
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "Ransomware registers itself to run after the reboot into Safe Mode", "EventType": "SetValue", "Image": "C:\\Users\\Public\\svc.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\*SafeSvc", "Details": "C:\\Users\\Public\\svc.exe"},
+  {"_expect": false, "_note": "An installer finishes its setup at the next logon", "EventType": "SetValue", "Image": "C:\\Windows\\System32\\msiexec.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\ContosoSetup", "Details": "\"C:\\Program Files\\Contoso\\setup.exe\" /finish"},
+  {"_expect": false, "_note": "An installer keeps its value until the command succeeds", "EventType": "SetValue", "Image": "C:\\Windows\\System32\\msiexec.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\!ContosoCleanup", "Details": "\"C:\\Program Files\\Contoso\\cleanup.exe\""}
+]
+```
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Suspicious Run Key from Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_susp_download_run_key.yml) | SigmaHQ/sigma | Keys on the writer instead of the data: a Run value set by a process in `Downloads` or an Outlook attachment folder |
+| [Direct Autorun Keys Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reg_direct_asep_registry_keys_modification.yml) | SigmaHQ/sigma | The `reg add` command line, for hosts without Sysmon registry events, plus Winlogon `Userinit` and `Shell` |
+| [Registry Persistence via Explorer Run Key](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_susp_reg_persist_explorer_run.yml) | SigmaHQ/sigma | The Group Policy `Policies\Explorer\Run` key pointing at `ProgramData`, `Temp` or the Recycle Bin |
+| [Wow6432Node CurrentVersion Autorun Keys Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_wow6432node.yml) | SigmaHQ/sigma | Every write to the 32-bit Run keys, with a long list of vendor filters worth copying into your own filter files |
+| [Register Wscript In Run Key](https://github.com/joesecurity/sigma-rules/blob/master/rules/registerwscriptinrunkey.yml) | joesecurity/sigma-rules | Sysmon event 13 with `wscript.exe` in the data, experimental and with no filters |
+
 ## References
 
 - [SigmaHQ: New RUN Key Pointing to Suspicious Folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_susp_run_key_img_folder.yml)
@@ -135,3 +170,6 @@ Run keys are one of several autostart locations an operator can pick from, and t
 - [SigmaHQ: CurrentVersion Autorun Keys Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_asep_reg_keys_modification_currentversion.yml)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1547.001: Registry Run Keys / Startup Folder](https://attack.mitre.org/techniques/T1547/001/)
+- [Microsoft: Run and RunOnce registry keys](https://github.com/MicrosoftDocs/win32/blob/docs/desktop-src/SetupApi/run-and-runonce-registry-keys.md)
+- [JUMPSEC Labs: Running once, running twice, pwned](https://labs.jumpsec.com/running-once-running-twice-pwned-windows-registry-run-keys/)
+- [Trend Micro: Ransomware Spotlight AvosLocker](https://www.trendmicro.com/vinfo/us/security/news/ransomware-spotlight/ransomware-spotlight-avoslocker)

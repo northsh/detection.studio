@@ -1,0 +1,184 @@
+---
+icon: hunt
+title: Authentication coercion
+description: Catch PetitPotam, PrinterBug and DFSCoerce calls on your domain controllers, and the relayed logon that follows them on AD CS.
+badges: ["5145", "4624", "RPC filters", "filters"]
+attack: ["T1187", "T1557", "T1649"]
+---
+
+> [!TIP] Do this
+> 1. Turn on "Detailed File Share" auditing on your domain controllers and AD CS servers, and alert on event 5145 for the `efsrpc`, `netdfs`, `spoolss` and `Fssagentrpc` pipes plus anonymous `lsarpc`.
+> 2. Allow your admin jump hosts by IP in a [filter file](/docs/pipelines/filters), not by account.
+> 3. On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
+> 4. Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
+
+## Forced authentication to a relay
+
+Coercion tricks a server into authenticating to a host the attacker picks. The attacker calls an RPC method that takes a UNC path, such as `EfsRpcOpenFileRaw` in MS-EFSRPC, and points the path at their own box. The domain controller connects out as `DC01$` and hands over its NTLM authentication, which they relay to the AD CS web enrollment endpoint for a certificate in the domain controller's name, or to LDAP. A certificate for `DC01$` gets you a Kerberos ticket for it and from there a [DCSync](/docs/deeper/dcsync).
+
+| Tool | Protocol | Pipes it opens | Interface UUID |
+| --- | --- | --- | --- |
+| PetitPotam | MS-EFSRPC | `lsarpc`, `efsrpc` | `c681d488-d850-11d0-8c52-00c04fd90f7e`, `df1941c5-fe89-4e79-bf10-463657acf44d` |
+| PrinterBug, SpoolSample | MS-RPRN | `spoolss` | `12345678-1234-abcd-ef00-0123456789ab` |
+| DFSCoerce | MS-DFSNM | `netdfs` | `4fc742e0-4a10-11cf-8273-00aa004ae673` |
+| ShadowCoerce | MS-FSRVP | `Fssagentrpc` | `a8e0653c-2744-4389-a61d-7373df8b2292` |
+
+The UUIDs and pipe names come from the [Coercer](https://github.com/p0dalirius/Coercer) source, which tries each method it knows in turn. PetitPotam's README says it prefers `lsarpc` as that pipe is more common, and that it needs no credentials against a domain controller. Microsoft's August 2021 fix for CVE-2021-36942 is reported to block the anonymous call, and the README calls that patch incomplete, as an authenticated domain user can still make it.
+
+Symantec reported in August 2021 that LockFile ransomware operators got in through Exchange servers, then used PetitPotam to take over a domain controller and copied the ransomware into SYSVOL, so clients ran it when they next authenticated. Coercion went from proof of concept to ransomware playbook within weeks.
+
+## Common rule failures
+
+The first public rules for [T1187](https://attack.mitre.org/techniques/T1187/) came out within weeks of PetitPotam, and they matched what the original proof of concept did, which was an anonymous bind to `lsarpc`. SigmaHQ and Splunk both still ship that logic. It reads event 5145, which Windows writes when a client opens a named pipe on the `IPC$` share.
+
+```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
+title: PetitPotam anonymous pipe access
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5145
+    ShareName|endswith: '\IPC$'
+    RelativeTargetName: lsarpc
+    SubjectUserName: ANONYMOUS LOGON
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "Unpatched DC01 receives PetitPotam over an anonymous lsarpc bind", "EventID": 5145, "Computer": "DC01.contoso.com", "SubjectUserName": "ANONYMOUS LOGON", "SubjectDomainName": "NT AUTHORITY", "IpAddress": "198.51.100.23", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "lsarpc", "AccessMask": "0x3"},
+  {"_expect": true, "_note": "PetitPotam with a phished user's password over the efsrpc pipe", "EventID": 5145, "Computer": "DC01.contoso.com", "SubjectUserName": "jdoe", "SubjectDomainName": "CONTOSO", "IpAddress": "198.51.100.23", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "efsrpc", "AccessMask": "0x3"},
+  {"_expect": true, "_note": "DFSCoerce against DC02 with the same user", "EventID": 5145, "Computer": "DC02.contoso.com", "SubjectUserName": "jdoe", "SubjectDomainName": "CONTOSO", "IpAddress": "198.51.100.23", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "netdfs", "AccessMask": "0x3"},
+  {"_expect": true, "_note": "PrinterBug through the print spooler on DC02", "EventID": 5145, "Computer": "DC02.contoso.com", "SubjectUserName": "jdoe", "SubjectDomainName": "CONTOSO", "IpAddress": "198.51.100.23", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "spoolss", "AccessMask": "0x3"},
+  {"_expect": false, "_note": "A workstation looks up a SID through LSA, as every domain member does", "EventID": 5145, "Computer": "DC01.contoso.com", "SubjectUserName": "WKS042$", "SubjectDomainName": "CONTOSO", "IpAddress": "192.0.2.42", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "lsarpc", "AccessMask": "0x3"}
+]
+```
+
+The rule catches the 2021 proof of concept and misses the rest. The other three attacks come from a user account, and each one uses a different pipe. Before reading on, try to widen the rule so it catches all four attacks while the workstation's `lsarpc` lookup stays quiet.
+
+## How to fix it
+
+Domain members open `lsarpc` on a domain controller all day, so you can't alert on that pipe for authenticated users. The other coercion pipes are quiet on a domain controller: clients have little reason to call EFS, DFS namespace management, the print spooler or the VSS agent there. So the fixed rule keeps anonymous `lsarpc` and adds the other four pipes for any account. Put it on your AD CS servers too, as an attacker who coerces the CA's own computer account can relay that elsewhere.
+
+```sigma live targets="splunk,esql@ecs_windows" focus="7-21"
+title: Authentication coercion pipe opened
+id: 01d21938-31e9-4929-a70f-a09b3c940259
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_pipes:
+    EventID: 5145
+    ShareName|endswith: '\IPC$'
+    RelativeTargetName:
+      - efsrpc
+      - netdfs
+      - spoolss
+      - Fssagentrpc
+  selection_anonymous:
+    EventID: 5145
+    ShareName|endswith: '\IPC$'
+    RelativeTargetName: lsarpc
+    SubjectUserName: ANONYMOUS LOGON
+  condition: 1 of selection_*
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "Unpatched DC01 receives PetitPotam over an anonymous lsarpc bind", "EventID": 5145, "Computer": "DC01.contoso.com", "SubjectUserName": "ANONYMOUS LOGON", "SubjectDomainName": "NT AUTHORITY", "IpAddress": "198.51.100.23", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "lsarpc", "AccessMask": "0x3"},
+  {"_expect": true, "_note": "PetitPotam with a phished user's password over the efsrpc pipe", "EventID": 5145, "Computer": "DC01.contoso.com", "SubjectUserName": "jdoe", "SubjectDomainName": "CONTOSO", "IpAddress": "198.51.100.23", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "efsrpc", "AccessMask": "0x3"},
+  {"_expect": true, "_note": "DFSCoerce against DC02 with the same user", "EventID": 5145, "Computer": "DC02.contoso.com", "SubjectUserName": "jdoe", "SubjectDomainName": "CONTOSO", "IpAddress": "198.51.100.23", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "netdfs", "AccessMask": "0x3"},
+  {"_expect": true, "_note": "PrinterBug through the print spooler on DC02", "EventID": 5145, "Computer": "DC02.contoso.com", "SubjectUserName": "jdoe", "SubjectDomainName": "CONTOSO", "IpAddress": "198.51.100.23", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "spoolss", "AccessMask": "0x3"},
+  {"_expect": false, "_note": "A workstation looks up a SID through LSA, as every domain member does", "EventID": 5145, "Computer": "DC01.contoso.com", "SubjectUserName": "WKS042$", "SubjectDomainName": "CONTOSO", "IpAddress": "192.0.2.42", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "lsarpc", "AccessMask": "0x3"},
+  {"_expect": false, "_note": "An admin edits a DFS namespace from the jump host", "EventID": 5145, "Computer": "DC01.contoso.com", "SubjectUserName": "adm_jdoe", "SubjectDomainName": "CONTOSO", "IpAddress": "192.0.2.10", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "netdfs", "AccessMask": "0x3"},
+  {"_expect": true, "_note": "The same admin account calls DFS from a workstation it doesn't belong on", "EventID": 5145, "Computer": "DC01.contoso.com", "SubjectUserName": "adm_jdoe", "SubjectDomainName": "CONTOSO", "IpAddress": "198.51.100.23", "ShareName": "\\\\*\\IPC$", "RelativeTargetName": "netdfs", "AccessMask": "0x3"}
+]
+```
+```yaml filter focus="8-11"
+title: Admin hosts that manage DFS and printers
+logsource:
+  product: windows
+  service: security
+filter:
+  rules:
+    - 01d21938-31e9-4929-a70f-a09b3c940259 # Authentication coercion pipe opened
+  jump_hosts:
+    IpAddress:
+      - 192.0.2.10
+      - 192.0.2.11
+  condition: not jump_hosts
+```
+
+Allow the jump hosts by IP and not by account. An attacker who coerces a domain controller often does it with a stolen admin account, and the last event above shows that account calling from a box it has no reason to use. Your print servers' admins may need the same treatment for `spoolss`, so add their hosts to the list as you find them.
+
+The pipe rule still has one blind spot. EFSRPC answers on more than `lsarpc` and `efsrpc`: Coercer's MS-EFSR methods also bind through `samr`, `netlogon` and `lsass`, and an authenticated call on any of those looks like normal traffic in 5145. You need a second signal that doesn't care which pipe started it.
+
+### The relayed logon on AD CS
+
+Whatever coercion method the attacker uses, the domain controller's NTLM authentication ends up on the relay target. On an AD CS server that's event 4624 for `DC01$` with `AuthenticationPackageName` set to `NTLM`, and `IpAddress` set to the relay box, not the domain controller. Domain controllers talk Kerberos to member servers, so an NTLM network logon by one is worth an alert.
+
+```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
+title: Domain controller account logs on with NTLM
+id: 09d6f4ec-bfd0-435a-963e-fec608f26d17
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType: 3
+    AuthenticationPackageName: NTLM
+    TargetUserName:
+      - DC01$
+      - DC02$
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "The CA's IIS logs DC01$ relayed from the attacker's host", "EventID": 4624, "Computer": "CA01.contoso.com", "TargetUserName": "DC01$", "TargetDomainName": "CONTOSO", "LogonType": 3, "AuthenticationPackageName": "NTLM", "LmPackageName": "NTLM V2", "IpAddress": "198.51.100.23", "WorkstationName": "DC01"},
+  {"_expect": false, "_note": "DC01 reads a share on the CA with Kerberos", "EventID": 4624, "Computer": "CA01.contoso.com", "TargetUserName": "DC01$", "TargetDomainName": "CONTOSO", "LogonType": 3, "AuthenticationPackageName": "Kerberos", "LmPackageName": "-", "IpAddress": "192.0.2.5", "WorkstationName": "-"},
+  {"_expect": false, "_note": "A user enrols for a certificate through web enrollment with NTLM", "EventID": 4624, "Computer": "CA01.contoso.com", "TargetUserName": "jdoe", "TargetDomainName": "CONTOSO", "LogonType": 3, "AuthenticationPackageName": "NTLM", "LmPackageName": "NTLM V2", "IpAddress": "192.0.2.42", "WorkstationName": "WKS042"}
+]
+```
+
+Generate the domain controller list the way the [DCSync page](/docs/deeper/dcsync#allow-named-accounts) does, from `Get-ADDomainController` in CI. Run the rule on each server that accepts NTLM from domain controllers, as the relay can also target LDAP on another domain controller or an SMB server without signing.
+
+## Hunting tips
+
+- RPC filters stop the call before it reaches the service. Add a `netsh rpc filter` rule that blocks each interface UUID from the table, and keep a permit rule with `audit=enable` for any you can't block, such as EFSRPC on file servers that use it. Enable the "RPC Events" audit subcategory with `auditpol /set /subcategory:"RPC Events" /success:enable /failure:enable`, and Windows logs the permitted calls in the Security log. The [RPCFilterManager](https://github.com/MichaelGrafnetter/RPCFilterManager) module makes the filters and audit events easier to manage than raw `netsh`.
+- Detailed File Share auditing on a domain controller logs each SYSVOL and NETLOGON read by domain members. Keep only events whose `ShareName` ends in `IPC$` in your Windows Event Forwarding subscription or forwarder config, and the cost drops to a fraction.
+- A coerced domain controller opens SMB (445) or, through the WebClient service, HTTP (80) to the listener. Domain controllers rarely start SMB sessions to workstation subnets, so a firewall or Sysmon event 3 rule for that direction catches coercion methods you haven't heard of yet.
+- Zeek's `dce_rpc.log` records the operation name, so `operation` starting with `efs` against a domain controller names the call even when it came over `lsarpc`.
+- After an ESC8 relay (NTLM relayed to AD CS web enrollment) the attacker asks for a TGT with the stolen certificate, which shows up as event 4768 for a computer account with a `CertThumbprint`. SigmaHQ's PetitPotam TGT rule below covers that step. See [AS-REP roasting](/docs/deeper/asrep-roasting) for more on reading 4768.
+- Harden the relay targets. Microsoft's KB5005413 covers AD CS with Extended Protection for Authentication and HTTPS on web enrollment, and SpecterOps' Certified Pre-Owned paper suggests removing the web enrollment role if you don't use it. Enforce LDAP signing and channel binding and SMB signing for the other relay targets. Once those are in place, a coercion alert means someone tried and failed, which is still worth an incident.
+
+> [!WARNING] Patching leaves the methods open
+> The 2021 fix targeted the anonymous EFSRPC call. Coercer still lists authenticated methods for all four protocols in the table, so plan on them working for any domain user until you block them with RPC filters or turn off the service.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Possible PetitPotam Coerce Authentication Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_network_share.yml) | SigmaHQ/sigma | The anonymous `lsarpc` bind from the broken rule above, which misses authenticated calls |
+| [DCERPC SMB Spoolss Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_dce_rpc_smb_spoolss_named_pipe.yml) | SigmaHQ/sigma | Event 5145 on the `spoolss` pipe for PrinterBug, for any account |
+| [Potential PetitPotam Attack Via EFS RPC Calls](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_potential_petit_potam_efs_rpc_call.yml) | SigmaHQ/sigma | Zeek `dce_rpc` operations starting with `efs`, whichever pipe carried them |
+| [SMB Spoolss Name Piped Usage](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_smb_spoolss_named_pipe.yml) | SigmaHQ/sigma | Zeek `smb_files` access to `spoolss` on `IPC$` |
+| [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) | SigmaHQ/sigma | Event 4768 for a computer account with a certificate, the step after an ESC8 relay |
+| [Discovery for print spooler bug abuse via named pipe](https://github.com/mdecrevoisier/SIGMA-detection-rules/blob/main/windows-os/win-os-print%20spooler%20bug%20discovery%20via%20named%20pipe.yaml) | mdecrevoisier/SIGMA-detection-rules | Experimental. Counts `spoolss` opens with the `AccessMask` values printerbug.py and Get-SpoolStatus.ps1 use, per source IP |
+| [Potential SMB Relay Attack Tool Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_relay_attacks_tools.yml) | SigmaHQ/sigma | PetitPotam and potato relay tools by image name on the attacker's Windows host |
+| [Potential Kerberos Coercion by Spoofing SPNs via DNS Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberos_coercion_via_dns_object.yml) | SigmaHQ/sigma | Experimental. The marshaled DNS record attackers add to coerce Kerberos instead of NTLM |
+
+## References
+
+- [Symantec: LockFile ransomware uses PetitPotam to compromise Windows domain controllers](https://www.security.com/threat-intelligence/lockfile-ransomware-new-petitpotam-windows)
+- [SpecterOps: Certified Pre-Owned](https://specterops.io/research/certified-pre-owned/)
+- [Microsoft: PetitPotam, Defender for Identity has it covered](https://techcommunity.microsoft.com/blog/microsoft-security-blog/petitpotam-microsoft-defender-for-identity-has-it-covered/2656271)
+- [Microsoft: How Defender for Identity protects against DFSCoerce](https://techcommunity.microsoft.com/blog/microsoft-security-blog/how-microsoft-defender-for-identity-protects-against-dfscoerce/3562912)
+- [Akamai: Guide to RPC filters](https://www.akamai.com/blog/security/guide-rpc-filter)
+- [Splunk: PetitPotam Network Share Access Request](https://github.com/splunk/security_content/blob/develop/detections/endpoint/petitpotam_network_share_access_request.yml)
+- [topotam: PetitPotam](https://github.com/topotam/PetitPotam)
+- [Wh04m1001: DFSCoerce](https://github.com/Wh04m1001/DFSCoerce)
+- [p0dalirius: Coercer](https://github.com/p0dalirius/Coercer)
+- [ATT&CK T1187: Forced Authentication](https://attack.mitre.org/techniques/T1187/)
