@@ -1,104 +1,122 @@
 <script setup lang="ts">
 /**
- * One frame of the Prologue's coverage picture. The organisation's hosts and
- * services, the part the SIEM receives, the slices rules match, and an attack
- * path through them. `focus` decides what the frame brings forward.
+ * One frame of the Prologue's coverage picture: the organisation's sources,
+ * the part the SIEM receives, the slices rules match, and an attack path
+ * through them. `focus` decides what the frame brings forward, and `layout`
+ * picks the wide (desktop) or tall (phone) geometry.
  */
 import { computed } from "vue";
-import { Cloud, Database, Globe, Laptop, Printer, Server, Smartphone } from "lucide-vue-next";
-import { DEVICES, EXCLUSION, LOGS, PATH, RULES, STORY, VIEW, WORLD, ZONE_LABELS, type Focus } from "@/lib/explorables/coverage";
+import { AppWindow, Cloud, Laptop, Printer, Server, Smartphone } from "lucide-vue-next";
+import { DEVICE_INFO, LAYOUTS, STEPS, STORY, ZONE_LABELS, type DeviceKind, type Focus, type Label } from "@/lib/explorables/coverage";
 
-const props = defineProps<{ focus: Focus }>();
+const props = defineProps<{ focus: Focus; layout: "wide" | "tall" }>();
 
-const ICONS = { laptop: Laptop, server: Server, cloud: Cloud, phone: Smartphone, printer: Printer, database: Database, globe: Globe };
+const L = computed(() => LAYOUTS[props.layout]);
+const ICONS: Record<DeviceKind, unknown> = { phones: Smartphone, printers: Printer, saas: AppWindow, laptops: Laptop, servers: Server, cloud: Cloud };
+const kinds = Object.keys(DEVICE_INFO) as DeviceKind[];
+const hatch = computed(() => `coverage-hatch-${props.layout}`);
+
 const at = (f: Focus) => STORY.findIndex((s) => s.focus === f);
 const step = computed(() => at(props.focus));
 const shown = (f: Focus) => step.value >= at(f);
-const ruleOpacity = computed(() => (props.focus === "rules" ? 1 : shown("rules") ? 0.7 : 0));
-const pathShown = computed(() => shown("path"));
-const labelled = computed(() => step.value >= at("path"));
 const zoned = computed(() => props.focus === "hide" || props.focus === "caught");
 
-function deviceOpacity(logged: boolean) {
-  if (props.focus === "world") return 0.9;
-  return logged ? 0.75 : 0.25;
+function deviceOpacity(kind: DeviceKind) {
+  if (props.focus === "world") return 1;
+  return DEVICE_INFO[kind].logged ? 0.9 : 0.45;
 }
 function stepOpacity(zone: string) {
   if (props.focus === "caught") return zone === "caught" ? 1 : 0.3;
   return 1;
 }
-const labelX = (s: (typeof PATH)[number]) => (s.anchor === "start" ? s.x - 10 : s.anchor === "end" ? s.x + 10 : s.x);
-const linePoints = PATH.map((s) => `${s.x},${s.y}`).join(" ");
+const anchor = (l: Label) => l.anchor ?? "middle";
+/** The zone label sits one line further from the dot than the step's name */
+const zoneY = (id: (typeof STEPS)[number]["id"]) => {
+  const s = L.value.steps[id];
+  const line = L.value.text.small + 3;
+  return s.label.y < s.y ? s.label.y - line - 2 : s.label.y + line;
+};
+const linePoints = computed(() => STEPS.map((s) => `${L.value.steps[s.id].x},${L.value.steps[s.id].y}`).join(" "));
 </script>
 
 <template>
-  <svg :viewBox="`0 0 ${VIEW.width} ${VIEW.height}`" class="block w-full" role="img" aria-hidden="true">
+  <svg :viewBox="`0 0 ${L.view.width} ${L.view.height}`" class="block w-full font-sans" role="img" aria-hidden="true">
     <defs>
-      <pattern id="coverage-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-        <line x1="0" y1="0" x2="0" y2="6" class="stroke-foreground/40" stroke-width="1.5" />
+      <pattern :id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" class="stroke-foreground/45" stroke-width="1.5" />
       </pattern>
     </defs>
 
-    <rect v-bind="WORLD" class="fill-none stroke-border" stroke-width="1" />
-    <text :x="WORLD.x + 14" :y="WORLD.y + 22" class="fill-muted-foreground text-[12px] max-sm:text-[20px]">Your organisation</text>
+    <!-- The organisation -->
+    <rect v-bind="L.world" class="fill-none stroke-border" stroke-width="1" />
+    <text :x="L.worldLabel.x" :y="L.worldLabel.y" :font-size="L.text.region" class="fill-muted-foreground font-medium">Your organisation</text>
 
     <!-- The part the SIEM receives -->
     <g class="fade" :style="{ opacity: shown('logs') ? 1 : 0 }">
-      <ellipse v-bind="LOGS" class="fill-foreground/[0.04] stroke-foreground/35" stroke-width="1.25" />
-      <text :x="LOGS.cx" :y="LOGS.cy + LOGS.ry - 12" text-anchor="middle" class="fill-muted-foreground text-[12px] max-sm:text-[20px]">Events in your SIEM</text>
+      <ellipse
+        v-bind="L.logs"
+        class="fade-colors"
+        :class="focus === 'logs' ? 'fill-foreground/[0.08] stroke-foreground/70' : 'fill-foreground/[0.05] stroke-foreground/35'"
+        stroke-width="1.5"
+      />
+      <text :x="L.logsLabel.x" :y="L.logsLabel.y" :font-size="L.text.region" text-anchor="middle" class="fill-foreground/80 font-medium">Events in your SIEM</text>
     </g>
 
-    <!-- Hosts and services -->
-    <component
-      :is="ICONS[d.icon]"
-      v-for="(d, i) in DEVICES"
-      :key="i"
-      :x="d.x - 9"
-      :y="d.y - 9"
-      :width="18"
-      :height="18"
-      :stroke-width="1.5"
-      class="fade text-foreground"
-      :style="{ opacity: deviceOpacity(d.logged) }"
-    />
+    <!-- Sources, grouped by whether the SIEM receives them -->
+    <g v-for="k in kinds" :key="k" class="fade" :style="{ opacity: deviceOpacity(k) }">
+      <component :is="ICONS[k]" :x="L.devices[k].x - 10" :y="L.devices[k].y - 10" :width="20" :height="20" :stroke-width="1.5" class="text-foreground" />
+      <text :x="L.devices[k].x" :y="L.devices[k].y + 25" :font-size="L.text.small" text-anchor="middle" class="fill-muted-foreground">{{ DEVICE_INFO[k].label }}</text>
+    </g>
 
     <!-- Slices that rules match, with a filter inside one -->
-    <g class="fade" :style="{ opacity: ruleOpacity }">
-      <circle v-for="(c, i) in RULES" :key="i" v-bind="c" class="fill-none stroke-foreground/60" stroke-width="1.25" stroke-dasharray="1 0" />
-      <circle v-bind="EXCLUSION" fill="url(#coverage-hatch)" class="stroke-foreground/45" stroke-width="1" stroke-dasharray="3 2" />
-      <text :x="RULES[0].cx" :y="RULES[0].cy - RULES[0].r - 7" text-anchor="middle" class="fill-muted-foreground text-[12px] max-sm:text-[20px]">Sigma rule</text>
-      <text :x="EXCLUSION.cx + EXCLUSION.r + 5" :y="EXCLUSION.cy - EXCLUSION.r + 2" class="fill-muted-foreground text-[11px] max-sm:text-[19px]">filter</text>
+    <g class="fade" :style="{ opacity: shown('rules') ? 1 : 0 }">
+      <circle
+        v-for="(c, i) in L.rules"
+        :key="i"
+        v-bind="c"
+        class="fade-colors"
+        :class="focus === 'rules' ? 'fill-foreground/[0.1] stroke-foreground/80' : 'fill-foreground/[0.06] stroke-foreground/50'"
+        stroke-width="1.5"
+      />
+      <circle v-bind="L.exclusion" :fill="`url(#${hatch})`" class="stroke-foreground/50" stroke-width="1" stroke-dasharray="3 2" />
+      <text :x="L.rulesLabel.x" :y="L.rulesLabel.y" :font-size="L.text.region" text-anchor="middle" class="fill-foreground/80 font-medium">Sigma rules</text>
+      <text :x="L.exclusionLabel.x" :y="L.exclusionLabel.y" :font-size="L.text.small" :text-anchor="anchor(L.exclusionLabel)" class="fill-muted-foreground">filter</text>
     </g>
 
     <!-- The attack path -->
-    <g class="fade" :style="{ opacity: pathShown ? 1 : 0 }">
+    <g class="fade" :style="{ opacity: shown('path') ? 1 : 0 }">
       <polyline :points="linePoints" fill="none" class="stroke-red-500/60" stroke-width="1.5" stroke-dasharray="5 4" />
-      <g v-for="s in PATH" :key="s.label" class="fade" :style="{ opacity: stepOpacity(s.zone) }">
+      <g v-for="s in STEPS" :key="s.id" class="fade" :style="{ opacity: stepOpacity(s.zone) }">
         <circle
-          :cx="s.x"
-          :cy="s.y"
+          :cx="L.steps[s.id].x"
+          :cy="L.steps[s.id].y"
           :r="s.zone === 'caught' && focus === 'caught' ? 8 : 5.5"
-          :class="s.zone === 'caught' && focus === 'caught' ? 'fill-red-600 stroke-background' : 'fill-red-500 stroke-background'"
+          class="grow fill-red-500 stroke-background"
           stroke-width="2"
-          class="grow"
         />
         <text
-          class="fade"
-          :style="{ opacity: labelled ? 1 : 0 }"
-          :x="labelX(s)"
-          :y="s.above ? s.y - 14 : s.y + 22"
-          :text-anchor="s.anchor ?? 'middle'"
-          :class="'fill-foreground text-[13px] font-medium max-sm:text-[24px]'"
+          :x="L.steps[s.id].label.x"
+          :y="L.steps[s.id].label.y"
+          :font-size="L.text.step"
+          :text-anchor="anchor(L.steps[s.id].label)"
+          class="fill-foreground font-semibold"
+          paint-order="stroke"
+          stroke-width="4"
+          stroke-linejoin="round"
+          style="stroke: var(--card)"
         >
           {{ s.label }}
         </text>
         <text
-          class="fade"
-          :style="{ opacity: zoned ? 1 : 0 }"
-          :x="labelX(s)"
-          :y="s.above ? s.y - 30 : s.y + 37"
-          :text-anchor="s.anchor ?? 'middle'"
-          :class="'fill-muted-foreground text-[11px] max-sm:hidden'"
+          class="fade fill-muted-foreground"
+          :style="{ opacity: zoned ? 1 : 0, stroke: 'var(--card)' }"
+          :x="L.steps[s.id].label.x"
+          :y="zoneY(s.id)"
+          :font-size="L.text.small"
+          :text-anchor="anchor(L.steps[s.id].label)"
+          paint-order="stroke"
+          stroke-width="4"
+          stroke-linejoin="round"
         >
           {{ ZONE_LABELS[s.zone] }}
         </text>
@@ -111,7 +129,12 @@ const linePoints = PATH.map((s) => `${s.x},${s.y}`).join(" ");
 .fade {
   transition: opacity 800ms ease;
 }
+.fade-colors {
+  transition:
+    fill 600ms ease,
+    stroke 600ms ease;
+}
 .grow {
-  transition: r 600ms ease, fill 600ms ease;
+  transition: r 600ms ease;
 }
 </style>

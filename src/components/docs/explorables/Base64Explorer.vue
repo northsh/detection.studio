@@ -39,7 +39,29 @@ onMounted(() => {
   if (area.value) observer.observe(area.value);
 });
 onBeforeUnmount(() => observer?.disconnect());
-const CELL = computed(() => Math.max(9, Math.min(16, Math.floor(width.value / l.value.bits.length))));
+/**
+ * Bits per row: everything on one row while a bit stays at least 9px wide,
+ * otherwise wrap at whole 24-bit blocks (3 bytes, 4 Base64 characters), so
+ * a phone shows one block per row instead of clipping the drawing.
+ */
+const MIN_CELL = 9;
+const perRow = computed(() => {
+  const total = l.value.bits.length;
+  if (total * MIN_CELL <= width.value) return total;
+  return Math.min(total, Math.max(24, Math.floor(width.value / (MIN_CELL * 24)) * 24));
+});
+const CELL = computed(() => Math.max(MIN_CELL, Math.min(16, Math.floor(width.value / perRow.value))));
+const rows = computed(() => {
+  const out: { from: number; to: number }[] = [];
+  for (let from = 0; from < l.value.bits.length; from += perRow.value) out.push({ from, to: Math.min(from + perRow.value, l.value.bits.length) });
+  return out;
+});
+/** A span of bit columns clipped to a row, as a CSS grid column, or null when it falls outside */
+function col(row: { from: number; to: number }, from: number, to: number) {
+  const a = Math.max(from, row.from);
+  const b = Math.min(to, row.to);
+  return b > a ? `${a - row.from + 1} / span ${b - a}` : null;
+}
 const hue = (owner: number) => (owner * 53 + 255) % 360;
 const ownerColour = (owner: number, alpha = 1) =>
   owner < 0 ? `color-mix(in oklab, var(--muted-foreground) ${alpha * 35}%, transparent)` : `oklch(0.7 0.14 ${hue(owner)} / ${alpha})`;
@@ -89,9 +111,9 @@ const unstableCount = computed(() => l.value.groups.length - stableCount.value);
       />
     </template>
 
-    <div class="flex">
+    <div v-for="(row, r) in rows" :key="row.from" class="flex" :class="{ 'border-t': r > 0 }">
       <!-- Row labels -->
-      <div class="flex w-16 shrink-0 flex-col gap-1.5 border-r bg-muted/20 py-4 pl-3 pr-2 text-[10px] text-muted-foreground sm:w-20 sm:pl-4 sm:text-[11px]">
+      <div class="flex w-16 shrink-0 flex-col gap-1.5 border-r bg-muted/20 py-4 pl-3 pr-2 text-[11px] text-muted-foreground sm:w-20 sm:pl-4 sm:text-xs">
         <div class="flex h-7 items-center">characters</div>
         <div class="flex h-6 items-center">bytes</div>
         <div class="flex h-6 items-center">bits</div>
@@ -101,15 +123,15 @@ const unstableCount = computed(() => l.value.groups.length - stableCount.value);
 
       <!-- The drawing: scrolls inside the figure on narrow screens -->
       <div class="min-w-0 flex-1 overflow-x-auto px-4 py-4" @mouseleave="hover = null">
-        <div ref="area" class="w-full" aria-hidden="true"></div>
-        <div class="grid gap-y-1.5" :style="{ gridTemplateColumns: `repeat(${l.bits.length}, ${CELL}px)`, width: `${l.bits.length * CELL}px` }">
+        <div v-if="r === 0" :ref="(el) => (area = el as HTMLElement | null)" class="w-full" aria-hidden="true"></div>
+        <div class="grid gap-y-1.5" :style="{ gridTemplateColumns: `repeat(${row.to - row.from}, ${CELL}px)`, width: `${(row.to - row.from) * CELL}px` }">
           <!-- Characters: one per byte in UTF-8, one per two bytes in UTF-16 -->
           <template v-for="(b, i) in l.bytes" :key="`c${i}`">
             <div
-              v-if="!(wide && b.owner >= 0 && b.char === '\u0000')"
+              v-if="!(wide && b.owner >= 0 && b.char === '\u0000') && col(row, i * 8, i * 8 + span(b))"
               class="flex h-7 items-center justify-center rounded-md font-mono text-sm transition-opacity duration-200"
               :class="[b.owner < 0 ? 'text-muted-foreground/60' : 'font-semibold text-foreground', lit(i * 8, i * 8 + span(b)) ? 'opacity-100' : 'opacity-25']"
-              :style="{ gridColumn: `${i * 8 + 1} / span ${span(b)}`, gridRow: 1, background: b.owner >= 0 ? ownerColour(b.owner, 0.14) : undefined }"
+              :style="{ gridColumn: col(row, i * 8, i * 8 + span(b))!, gridRow: 1, background: b.owner >= 0 ? ownerColour(b.owner, 0.14) : undefined }"
               @mouseenter="hover = { from: i * 8, to: i * 8 + span(b) }"
             >
               {{ label(b.char) }}
@@ -117,56 +139,60 @@ const unstableCount = computed(() => l.value.groups.length - stableCount.value);
           </template>
 
           <!-- Bytes in hex -->
-          <div
-            v-for="(b, i) in l.bytes"
-            :key="`b${i}`"
-            class="mx-px flex h-6 items-center justify-center rounded border font-mono text-[11px] tabular-nums transition-opacity duration-200"
-            :class="[b.owner < 0 ? 'border-dashed text-muted-foreground/70' : 'text-foreground', lit(i * 8, i * 8 + 8) ? 'opacity-100' : 'opacity-25']"
-            :style="{ gridColumn: `${i * 8 + 1} / span 8`, gridRow: 2, borderColor: b.owner >= 0 ? ownerColour(b.owner, 0.6) : undefined }"
-            @mouseenter="hover = { from: i * 8, to: i * 8 + 8 }"
-          >
-            0x{{ b.value.toString(16).padStart(2, "0") }}
-          </div>
+          <template v-for="(b, i) in l.bytes" :key="`b${i}`">
+            <div
+              v-if="col(row, i * 8, i * 8 + 8)"
+              class="mx-px flex h-6 items-center justify-center rounded border font-mono text-[11px] tabular-nums transition-opacity duration-200"
+              :class="[b.owner < 0 ? 'border-dashed text-muted-foreground/70' : 'text-foreground', lit(i * 8, i * 8 + 8) ? 'opacity-100' : 'opacity-25']"
+              :style="{ gridColumn: col(row, i * 8, i * 8 + 8)!, gridRow: 2, borderColor: b.owner >= 0 ? ownerColour(b.owner, 0.6) : undefined }"
+              @mouseenter="hover = { from: i * 8, to: i * 8 + 8 }"
+            >
+              0x{{ b.value.toString(16).padStart(2, "0") }}
+            </div>
+          </template>
 
           <!-- Bits -->
-          <div
-            v-for="(bit, i) in l.bits"
-            :key="`t${i}`"
-            class="flex h-6 items-center justify-center font-mono text-[11px] transition-all duration-200"
-            :class="[lit(i, i + 1) ? 'opacity-100' : 'opacity-20', bit.value ? 'font-bold text-foreground' : 'text-muted-foreground']"
-            :style="{ gridRow: 3, gridColumn: i + 1, background: ownerColour(bit.owner, bit.value ? 0.3 : 0.12), borderRadius: i % 8 === 0 ? '4px 0 0 4px' : i % 8 === 7 ? '0 4px 4px 0' : undefined }"
-            @mouseenter="hover = { from: i - (i % 6), to: i - (i % 6) + 6 }"
-          >
-            {{ bit.value }}
-          </div>
+          <template v-for="(bit, i) in l.bits" :key="`t${i}`">
+            <div
+              v-if="i >= row.from && i < row.to"
+              class="flex h-6 items-center justify-center font-mono text-[11px] transition-all duration-200"
+              :class="[lit(i, i + 1) ? 'opacity-100' : 'opacity-20', bit.value ? 'font-bold text-foreground' : 'text-muted-foreground']"
+              :style="{ gridRow: 3, gridColumn: i - row.from + 1, background: ownerColour(bit.owner, bit.value ? 0.3 : 0.12), borderRadius: i % 8 === 0 ? '4px 0 0 4px' : i % 8 === 7 ? '0 4px 4px 0' : undefined }"
+              @mouseenter="hover = { from: i - (i % 6), to: i - (i % 6) + 6 }"
+            >
+              {{ bit.value }}
+            </div>
+          </template>
 
           <!-- Six-bit groups -->
-          <div
-            v-for="g in l.groups"
-            :key="`g${g.start}`"
-            class="mx-px flex h-6 items-center justify-center rounded font-mono text-[11px] tabular-nums transition-opacity duration-200"
-            :class="lit(g.start, g.start + 6) ? 'opacity-100' : 'opacity-25'"
-            :style="{ gridRow: 4, gridColumn: `${g.start + 1} / span 6`, background: groupFill(g.owners) }"
-            @mouseenter="hover = { from: g.start, to: g.start + 6 }"
-          >
-            {{ g.value }}
-          </div>
+          <template v-for="g in l.groups" :key="`g${g.start}`">
+            <div
+              v-if="g.start >= row.from && g.start < row.to"
+              class="mx-px flex h-6 items-center justify-center rounded font-mono text-[11px] tabular-nums transition-opacity duration-200"
+              :class="lit(g.start, g.start + 6) ? 'opacity-100' : 'opacity-25'"
+              :style="{ gridRow: 4, gridColumn: `${g.start - row.from + 1} / span 6`, background: groupFill(g.owners) }"
+              @mouseenter="hover = { from: g.start, to: g.start + 6 }"
+            >
+              {{ g.value }}
+            </div>
+          </template>
 
           <!-- Base64 characters -->
-          <div
-            v-for="g in l.groups"
-            :key="`o${g.start}`"
-            class="mx-0.5 flex h-9 items-center justify-center rounded-lg font-mono text-base transition-all duration-300"
-            :class="[
-              g.stable ? 'bg-primary/12 font-semibold text-primary ring-1 ring-primary/30' : 'border border-dashed text-muted-foreground/60',
-              lit(g.start, g.start + 6) ? 'opacity-100' : 'opacity-25',
-            ]"
-            :style="{ gridRow: 5, gridColumn: `${g.start + 1} / span 6` }"
-            :title="g.stable ? 'Every bit comes from the value: safe to search for' : 'Shares bits with the neighbouring bytes: changes with the context'"
-            @mouseenter="hover = { from: g.start, to: g.start + 6 }"
-          >
-            {{ g.char }}
-          </div>
+          <template v-for="g in l.groups" :key="`o${g.start}`">
+            <div
+              v-if="g.start >= row.from && g.start < row.to"
+              class="mx-0.5 flex h-9 items-center justify-center rounded-lg font-mono text-base transition-all duration-300"
+              :class="[
+                g.stable ? 'bg-primary/12 font-semibold text-primary ring-1 ring-primary/30' : 'border border-dashed text-muted-foreground/60',
+                lit(g.start, g.start + 6) ? 'opacity-100' : 'opacity-25',
+              ]"
+              :style="{ gridRow: 5, gridColumn: `${g.start - row.from + 1} / span 6` }"
+              :title="g.stable ? 'Every bit comes from the value: safe to search for' : 'Shares bits with the neighbouring bytes: changes with the context'"
+              @mouseenter="hover = { from: g.start, to: g.start + 6 }"
+            >
+              {{ g.char }}
+            </div>
+          </template>
         </div>
       </div>
     </div>

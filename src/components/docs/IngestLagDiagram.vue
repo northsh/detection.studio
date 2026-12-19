@@ -16,6 +16,11 @@ const EVENTS = [
   { id: "A", time: 5, index: 6, note: "on time" },
   { id: "B", time: 8, index: 37, note: "29 min late" },
 ];
+/** Phone layout: time runs down the page, one column per timestamp */
+const Y0 = 52;
+const PY = 9; // px per minute
+const y = (min: number) => Y0 + min * PY;
+const COL = { time: 120, index: 210 };
 const clock = (min: number) => `10:${String(min).padStart(2, "0")}`;
 
 /** Which run sees which event, in the current mode. */
@@ -50,7 +55,48 @@ const outcome = computed(() => EVENTS.map((e) => ({ ...e, run: seenBy(e) })));
       </div>
     </div>
 
-    <svg viewBox="0 0 720 230" class="w-full h-auto text-foreground" role="img" aria-label="Timeline of two events and three scheduled searches">
+    <!-- Phone: the same timeline turned on its side so the labels stay readable -->
+    <svg viewBox="0 0 340 476" class="h-auto w-full text-foreground sm:hidden" role="img" aria-label="Timeline of two events and three scheduled searches">
+      <g font-size="12" fill="currentColor" class="fill-muted-foreground" font-family="ui-monospace, monospace" text-anchor="middle">
+        <text :x="COL.time" y="24">_time</text>
+        <text :x="COL.index" y="24">_indextime</text>
+      </g>
+      <line :x1="COL.time" :x2="COL.time" :y1="y(0)" :y2="y(46)" stroke="currentColor" stroke-opacity="0.15" />
+      <line :x1="COL.index" :x2="COL.index" :y1="y(0)" :y2="y(46)" stroke="currentColor" stroke-opacity="0.15" />
+
+      <g font-size="11" class="fill-muted-foreground" font-family="ui-monospace, monospace">
+        <text v-for="m in [0, 15, 30, 45]" :key="m" x="8" :y="y(m) + 4">{{ clock(m) }}</text>
+      </g>
+
+      <g v-for="run in RUNS" :key="run">
+        <rect
+          :x="(mode === 'time' ? COL.time : COL.index) - 24"
+          :y="y(run - 15) + 2"
+          width="48"
+          :height="15 * PY - 4"
+          rx="6"
+          class="fill-primary/10 stroke-primary/30 transition-all duration-500"
+        />
+        <line x1="52" x2="332" :y1="y(run)" :y2="y(run)" stroke="currentColor" stroke-opacity="0.18" stroke-dasharray="2 4" />
+        <text x="332" :y="y(run) - 6" text-anchor="end" font-size="11" class="fill-muted-foreground" font-family="ui-monospace, monospace">run {{ clock(run) }}</text>
+      </g>
+
+      <g v-for="e in outcome" :key="e.id">
+        <path
+          :d="`M ${COL.time} ${y(e.time)} C ${COL.time + 45} ${y(e.time)}, ${COL.index - 45} ${y(e.index)}, ${COL.index} ${y(e.index)}`"
+          fill="none"
+          stroke="currentColor"
+          stroke-opacity="0.35"
+          stroke-dasharray="3 3"
+        />
+        <circle :cx="COL.time" :cy="y(e.time)" r="6" :class="e.run ? 'fill-emerald-500' : 'fill-red-500'" class="transition-colors duration-500" />
+        <circle :cx="COL.index" :cy="y(e.index)" r="6" :class="e.run ? 'fill-emerald-500' : 'fill-red-500'" class="transition-colors duration-500" />
+        <text :x="COL.time - 32" :y="y(e.time) + 4" text-anchor="end" font-size="12" font-weight="600" fill="currentColor">{{ e.id }}</text>
+        <text :x="COL.index + 14" :y="y(e.index) + 4" font-size="11" class="fill-muted-foreground">{{ e.note }}</text>
+      </g>
+    </svg>
+
+    <svg viewBox="0 0 720 230" class="h-auto w-full text-foreground max-sm:hidden" role="img" aria-label="Timeline of two events and three scheduled searches">
       <!-- Lanes -->
       <g font-size="11" fill="currentColor">
         <text :x="8" :y="LANE.time + 4" class="fill-muted-foreground" font-family="ui-monospace, monospace">_time</text>

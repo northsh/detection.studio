@@ -70,17 +70,23 @@ watch(playing, () => (last = 0));
 
 <template>
   <section ref="root" class="not-prose my-8" aria-roledescription="carousel" aria-label="Where detection happens" data-test-id="coverage-explorer">
-    <div class="rounded-2xl border bg-card p-5 sm:p-7" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
-      <div class="relative min-h-[8.5rem] sm:min-h-[6.5rem]">
+    <div class="rounded-2xl border bg-card p-4 sm:p-6" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
+      <!-- Every caption sits in the same grid cell, so the card keeps the height of the longest one -->
+      <div class="grid">
+        <div v-for="s in STORY" :key="s.focus" class="invisible col-start-1 row-start-1" aria-hidden="true">
+          <h3 class="text-lg font-semibold leading-snug sm:text-xl">{{ s.title }}</h3>
+          <p class="mt-1 max-w-prose text-[15px] leading-relaxed">{{ s.text }}</p>
+        </div>
         <Transition name="story" mode="out-in">
-          <div :key="index" aria-live="polite">
+          <div :key="index" class="col-start-1 row-start-1" aria-live="polite">
             <h3 class="text-lg font-semibold leading-snug sm:text-xl">{{ STORY[index].title }}</h3>
-            <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-muted-foreground">{{ STORY[index].text }}</p>
+            <p class="mt-1 max-w-prose text-[15px] leading-relaxed text-muted-foreground">{{ STORY[index].text }}</p>
           </div>
         </Transition>
       </div>
-      <div class="-mx-2 mt-4 sm:mx-0 sm:mt-5">
-        <CoverageScene :focus="STORY[index].focus" />
+      <div class="mt-4">
+        <CoverageScene class="sm:hidden" layout="tall" :focus="STORY[index].focus" />
+        <CoverageScene class="max-sm:hidden" layout="wide" :focus="STORY[index].focus" />
       </div>
     </div>
 

@@ -13,7 +13,7 @@ const title = computed(() => props.note ?? `Mostly seen in ${names.value.join(",
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-1.5 whitespace-nowrap align-middle" :title="title" tabindex="0">
+  <span class="relative inline-flex items-center gap-1.5 whitespace-nowrap align-middle" :title="title" tabindex="0">
     <SiemMark v-for="id in list" :key="id" :spec="id" />
     <span class="sr-only">{{ title }}</span>
   </span>

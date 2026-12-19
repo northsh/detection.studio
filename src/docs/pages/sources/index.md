@@ -90,8 +90,8 @@ Once the events exist on the host, an agent ships them. Each SIEM renames fields
 
 <Cards>
 <Card title="Splunk forwarders" icon="splunk" href="/docs/splunk">The Universal Forwarder ships raw events, and the add-on extracts fields at search time. Install the Sysmon add-on on the search head too.</Card>
-<Card title="Elastic Agent" icon="elastic" href="/docs/elastic#ecs-fields">The ingest pipeline renames fields to ECS, so `Image` becomes `process.executable`.</Card>
-<Card title="Microsoft Sentinel" icon="defender" href="/docs/sentinel">The Azure Monitor Agent picks events with XPath in a data collection rule and writes to `SecurityEvent` or `Event`.</Card>
+<Card title="Elastic Agent" icon="elastic" href="/docs/elastic#ecs-fields">The ingest pipeline renames fields to ECS, so <code>Image</code> becomes <code>process.executable</code>.</Card>
+<Card title="Microsoft Sentinel" icon="defender" href="/docs/sentinel">The Azure Monitor Agent picks events with XPath in a data collection rule and writes to <code>SecurityEvent</code> or <code>Event</code>.</Card>
 </Cards>
 
 <details>

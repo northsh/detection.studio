@@ -122,7 +122,7 @@ const fmt = (n: number) => n.toLocaleString("en");
         >
           <span class="truncate">
             <span class="font-mono text-foreground">{{ row.ip }}</span>
-            <span class="ml-1.5 text-[10px] text-muted-foreground">{{ row.note }}</span>
+            <span class="ml-1.5 text-[11px] text-muted-foreground">{{ row.note }}</span>
           </span>
           <span class="hidden gap-1 sm:flex">
             <span v-for="o in 4" :key="o" class="flex">

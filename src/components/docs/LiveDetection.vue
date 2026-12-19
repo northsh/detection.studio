@@ -252,9 +252,21 @@ async function convertActive() {
 const outputText = computed(() => output.value?.query ?? "");
 function errorLine(conversion?: Conversion) {
   const lines = (conversion?.error ?? "").trim().split("\n").filter(Boolean);
-  return (lines[lines.length - 1] ?? "").trim().replace(/^sigma\.exceptions\./, "");
+  const line = (lines[lines.length - 1] ?? "").trim().replace(/^sigma\.exceptions\./, "");
+  // Some backends list every known field in the message: keep the part that says what went wrong
+  return line.length > 240 ? `${line.slice(0, 240)}…` : line;
 }
 const firstErrorLine = computed(() => errorLine(output.value));
+
+/** Whether the output pane holds more query below its height cap */
+const outputScroller = useTemplateRef<HTMLElement>("outputScroller");
+const outputMore = ref(false);
+function updateOutputFade() {
+  const el = outputScroller.value;
+  outputMore.value = !!el && el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+}
+// The editor lays its text out after Vue renders it, so measure once it has
+watch(outputText, () => nextTick(() => setTimeout(updateOutputFade, 100)));
 
 // ── Evaluation against the events ─────────────────────────────
 interface TestEvent {
@@ -428,8 +440,12 @@ onMounted(() => {
     { rootMargin: "400px" },
   );
   if (root.value) observer.observe(root.value);
+  window.addEventListener("resize", updateOutputFade, { passive: true });
 });
-onBeforeUnmount(() => observer?.disconnect());
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  window.removeEventListener("resize", updateOutputFade);
+});
 
 const reconvert = useDebounceFn(convertActive, 300);
 const retest = useDebounceFn(evaluate, 300);
@@ -596,7 +612,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
 
       <!-- Every target's query, one under another -->
       <div v-if="stacked" class="grid min-w-0 border-t bg-muted/30 sm:grid-cols-2" data-test-id="live-stacked">
-        <div v-for="spec in specs" :key="spec" class="min-w-0 border-b px-3 py-2 sm:odd:border-r" data-test-id="live-output">
+        <div v-for="spec in specs" :key="spec" class="min-w-0 border-b px-3 py-2 sm:odd:border-r sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:border-r-0" data-test-id="live-output">
           <div class="mb-1 flex items-center gap-1.5 text-xs font-medium">
             <SiemMark :spec="spec" />
             {{ label(spec) }}
@@ -644,7 +660,14 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             <template v-else-if="converting">converting</template>
           </span>
         </div>
-        <div class="live-editor live-output relative" :style="{ '--live-h': editorHeight }" data-test-id="live-output">
+        <div class="relative">
+        <div
+          ref="outputScroller"
+          class="live-editor live-output relative"
+          :style="{ '--live-h': editorHeight }"
+          data-test-id="live-output"
+          @scroll.passive="updateOutputFade"
+        >
           <div v-if="!output && visible" class="absolute inset-0 flex items-center justify-center gap-2 text-xs text-muted-foreground">
             <LoaderCircle class="size-3.5 animate-spin" />
             {{ converterReady ? "Installing backend" : "Loading pySigma in your browser" }}
@@ -660,6 +683,13 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             class="h-full"
           />
         </div>
+        <!-- More query below the height cap: a fade at the bottom edge says so -->
+        <div
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-card to-transparent transition-opacity"
+          :class="outputMore ? 'opacity-100' : 'opacity-0'"
+          aria-hidden="true"
+        ></div>
+        </div>
 
       </div>
     </div>
@@ -668,7 +698,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
     <div v-if="tests.length" class="border-t" data-test-id="live-events">
       <div class="flex items-center gap-2 px-3 pt-2 pb-1">
         <ListChecks class="size-3.5 text-muted-foreground" />
-        <span class="text-xs font-medium">Test events</span>
+        <span class="shrink-0 whitespace-nowrap text-xs font-medium">Test events</span>
         <!-- An unfinished exercise: a quiet ping that something is left to do -->
         <span v-if="graded && evaluation && !evalError && !solved" class="relative flex size-2" aria-hidden="true">
           <span class="absolute inline-flex size-full animate-ping rounded-full bg-orange-400 opacity-60 motion-reduce:animate-none"></span>
@@ -702,7 +732,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
         </div>
         <span v-if="evalError" class="text-[11px] text-destructive truncate">{{ evalError }}</span>
       </div>
-      <ul class="pb-1">
+      <ul>
         <li v-for="({ event, expect, note }, i) in tests" :key="i" :data-match="matchByIndex.has(i) ? 'true' : 'false'" :data-verdict="verdict(i, expect)">
           <button
             type="button"
@@ -752,7 +782,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
                 <dd class="break-all" :class="f.used ? 'text-foreground' : 'text-muted-foreground'">{{ f.value }}</dd>
               </template>
             </dl>
-            <p class="mt-1.5 text-[10.5px] text-muted-foreground">Bold fields are the ones the rule reads.</p>
+            <p class="mt-1.5 text-xs text-muted-foreground">Bold fields are the ones the rule reads.</p>
           </div>
         </li>
       </ul>
@@ -769,7 +799,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
   </div>
 
     <!-- Further reading: outside the box, quiet, and plainly off-site -->
-    <p v-if="learn.length" class="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-0.5 text-[10.5px] leading-tight text-muted-foreground/55" data-test-id="live-learn">
+    <p v-if="learn.length" class="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-0.5 text-xs leading-snug text-muted-foreground/60" data-test-id="live-learn">
       <span>Sigma reference:</span>
       <a
         v-for="link in learn"
@@ -835,12 +865,22 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
 .live-stacked-output :deep(.prism-code-editor) {
   padding-block: 5px;
 }
-/* Stacked outputs sit on the panel's muted background, without the editor theme's own */
+/* Editors sit on the block's own panels: the theme paints its background
+   through --pce-bg, so clearing the variable lets the panel show edge to edge */
+/* A converted query is often one long line, wrapped. The editor's active-line
+   highlight then shades the whole query as a box inside the panel, so
+   read-only outputs drop it */
+.live-output :deep(.prism-code-editor),
 .live-stacked-output :deep(.prism-code-editor) {
+  --pce-bg-highlight: transparent;
+}
+.live-stacked-output :deep(.prism-code-editor) {
+  --pce-bg: transparent;
   background: transparent;
   font-size: 13px;
 }
 .live-editor :deep(.prism-code-editor) {
+  --pce-bg: transparent;
   height: 100%;
   background: transparent;
   font-size: 13px;

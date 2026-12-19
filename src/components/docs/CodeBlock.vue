@@ -15,20 +15,21 @@ async function copy() {
 
 <template>
   <div class="code-block not-prose group relative my-5 rounded-xl border bg-card overflow-hidden" :data-code-title="title || lang">
-    <div v-if="title" class="flex items-center border-b px-3 py-1.5 text-xs text-muted-foreground">
-      <span class="font-medium text-foreground/80">{{ title }}</span>
+    <!-- The title or language sits in a header bar, so it never covers the first line of code -->
+    <div v-if="title || lang" class="flex h-8 items-center border-b px-3 text-xs text-muted-foreground">
+      <span v-if="title" class="font-medium text-foreground/80">{{ title }}</span>
+      <span v-else class="font-medium">{{ lang }}</span>
     </div>
     <button
       type="button"
-      class="absolute right-2 top-2 z-10 rounded-md border bg-background/80 p-1 text-muted-foreground opacity-0 backdrop-blur transition-opacity hover:text-foreground group-hover:opacity-100 focus:opacity-100"
-      :class="{ 'top-10': title }"
+      class="absolute right-2 z-10 rounded-md border bg-background/80 p-1 text-muted-foreground opacity-0 backdrop-blur transition-opacity hover:text-foreground group-hover:opacity-100 focus:opacity-100"
+      :class="title || lang ? 'top-1' : 'top-2'"
       aria-label="Copy code"
       @click="copy"
     >
       <Check v-if="copied" class="size-3.5" />
       <Copy v-else class="size-3.5" />
     </button>
-    <span v-if="lang && !title" class="pointer-events-none absolute right-3 top-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 group-hover:opacity-0">{{ lang }}</span>
     <div ref="body" class="overflow-x-auto"><slot /></div>
   </div>
 </template>

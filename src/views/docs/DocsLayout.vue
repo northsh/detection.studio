@@ -133,12 +133,8 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
             <div class="mb-3 flex flex-wrap items-center gap-2">
               <IconTile v-if="headerIcon" :name="headerIcon" :accent="accent" />
               <span v-if="page.group" class="docs-group-label text-sm font-semibold" data-test-id="docs-group">{{ page.group }}</span>
-              <span
-                v-for="b in page.frontmatter.badges ?? []"
-                :key="b"
-                class="font-mono text-[11px] text-muted-foreground before:mr-2 before:text-border before:content-['/']"
-                >{{ b }}</span
-              >
+              <!-- One line of text that wraps between words, so no separator starts a line -->
+              <span v-if="page.frontmatter.badges?.length" class="text-xs text-muted-foreground">{{ page.frontmatter.badges.join(" · ") }}</span>
             </div>
             <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl" data-test-id="docs-title">{{ page.frontmatter.title }}</h1>
             <p v-if="page.frontmatter.description" class="mt-3 text-lg text-muted-foreground text-pretty">{{ page.frontmatter.description }}</p>
@@ -154,7 +150,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
               :to="prev.url"
               class="group rounded-xl border p-4 transition-colors hover:border-primary/40"
             >
-              <span class="flex items-center gap-1 text-xs text-muted-foreground"><ArrowLeft class="size-3" /> {{ prev.group }}</span>
+              <span class="flex items-center gap-1 text-xs text-muted-foreground"><ArrowLeft class="size-3" /> {{ prev.group && prev.group !== prev.frontmatter.title ? prev.group : "Previous" }}</span>
               <span class="mt-1 block font-medium group-hover:text-primary">{{ prev.frontmatter.title }}</span>
             </router-link>
             <router-link
@@ -162,7 +158,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
               :to="next.url"
               class="group rounded-xl border p-4 text-right transition-colors hover:border-primary/40 sm:col-start-2"
             >
-              <span class="flex items-center justify-end gap-1 text-xs text-muted-foreground">{{ next.group }} <ArrowRight class="size-3" /></span>
+              <span class="flex items-center justify-end gap-1 text-xs text-muted-foreground">{{ next.group && next.group !== next.frontmatter.title ? next.group : "Next" }} <ArrowRight class="size-3" /></span>
               <span class="mt-1 block font-medium group-hover:text-primary">{{ next.frontmatter.title }}</span>
             </router-link>
           </nav>

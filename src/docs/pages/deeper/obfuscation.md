@@ -2,7 +2,7 @@
 icon: hunt
 title: Carets and quotes
 description: Match program names that cmd.exe escapes with carets and quotes, using case-insensitive regular expressions.
-badges: ["re", "i"]
+badges: ["|re", "|re|i"]
 attack: ["T1027.010"]
 ---
 

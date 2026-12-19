@@ -1,8 +1,10 @@
 /**
  * The Prologue's opening picture: everything that happens in an organisation,
  * the part it logs, the parts its rules read, and an attack path whose steps
- * land in each of them. The zone of each step is declared, and a unit test
- * checks it against the geometry, so the drawing never contradicts the text.
+ * land in each of them. There are two layouts, wide for desktop and tall for
+ * phones, so labels stay readable at either width. The zone of each step is
+ * declared, and a unit test checks it against both layouts' geometry, so the
+ * drawing never contradicts the text.
  */
 export interface Circle {
   cx: number;
@@ -15,84 +17,145 @@ export interface Ellipse {
   rx: number;
   ry: number;
 }
-
-export const VIEW = { width: 640, height: 300 };
-/** Everything that happens: processes, logins, requests */
-export const WORLD = { x: 8, y: 8, width: 624, height: 284, rx: 18 };
-/** What the organisation logs */
-export const LOGS: Ellipse = { cx: 370, cy: 160, rx: 230, ry: 112 };
-/** What its rules read */
-export const RULES: Circle[] = [
-  { cx: 262, cy: 132, r: 50 },
-  { cx: 440, cy: 118, r: 50 },
-  { cx: 470, cy: 214, r: 38 },
-];
-/** An exclusion written for the organisation's own tools, inside a rule */
-export const EXCLUSION: Circle = { cx: 462, cy: 102, r: 20 };
-
-export type Zone = "unlogged" | "uncovered" | "excluded" | "caught";
-
-export interface Step {
-  label: string;
+export interface Point {
   x: number;
   y: number;
-  zone: Zone;
-  /** Put the label above the dot, to keep it clear of its neighbour's */
-  above?: boolean;
-  /** Text anchor of the label, for steps near the picture's edge */
-  anchor?: "start" | "middle" | "end";
 }
 
+export type Zone = "unlogged" | "uncovered" | "excluded" | "caught";
+export type StepId = "initial" | "execution" | "credential" | "lateral" | "exfiltration";
+
 /** An attack path: every step has to succeed for the attack to succeed */
-export const PATH: Step[] = [
-  { label: "Initial access", x: 70, y: 214, zone: "unlogged", above: true, anchor: "start" },
-  { label: "Execution", x: 182, y: 220, zone: "uncovered" },
-  { label: "Credential access", x: 272, y: 124, zone: "caught" },
-  { label: "Lateral movement", x: 462, y: 104, zone: "excluded" },
-  { label: "Exfiltration", x: 566, y: 196, zone: "uncovered", anchor: "end" },
+export const STEPS: { id: StepId; label: string; zone: Zone }[] = [
+  { id: "initial", label: "Initial access", zone: "unlogged" },
+  { id: "execution", label: "Execution", zone: "uncovered" },
+  { id: "credential", label: "Credential access", zone: "caught" },
+  { id: "lateral", label: "Lateral movement", zone: "excluded" },
+  { id: "exfiltration", label: "Exfiltration", zone: "uncovered" },
 ];
 
 export const ZONE_LABELS: Record<Zone, string> = {
   unlogged: "not logged",
-  uncovered: "logged, no rule reads it",
-  excluded: "read, then excluded",
-  caught: "a rule fires",
+  uncovered: "no rule",
+  excluded: "filtered out",
+  caught: "rule fires",
 };
 
-const inCircle = (c: Circle, x: number, y: number) => (x - c.cx) ** 2 + (y - c.cy) ** 2 <= c.r ** 2;
-const inEllipse = (e: Ellipse, x: number, y: number) => ((x - e.cx) / e.rx) ** 2 + ((y - e.cy) / e.ry) ** 2 <= 1;
+/** Sources in the organisation. `logged` says whether the SIEM receives their events. */
+export type DeviceKind = "phones" | "printers" | "saas" | "laptops" | "servers" | "cloud";
+export const DEVICE_INFO: Record<DeviceKind, { label: string; logged: boolean }> = {
+  phones: { label: "Phones", logged: false },
+  printers: { label: "Printers", logged: false },
+  saas: { label: "SaaS apps", logged: false },
+  laptops: { label: "Laptops", logged: true },
+  servers: { label: "Servers", logged: true },
+  cloud: { label: "Cloud", logged: true },
+};
+
+export interface Label extends Point {
+  anchor?: "start" | "middle" | "end";
+}
+export interface StepPlace extends Point {
+  /** Where the step's name goes. Its zone label sits one line further from the dot. */
+  label: Label;
+}
+
+export interface Layout {
+  view: { width: number; height: number };
+  world: { x: number; y: number; width: number; height: number; rx: number };
+  worldLabel: Label;
+  logs: Ellipse;
+  logsLabel: Label;
+  rules: Circle[];
+  rulesLabel: Label;
+  /** An exclusion for the organisation's own tools, inside a rule */
+  exclusion: Circle;
+  exclusionLabel: Label;
+  devices: Record<DeviceKind, Point>;
+  steps: Record<StepId, StepPlace>;
+  /** Font sizes in view units */
+  text: { region: number; step: number; small: number };
+}
+
+export const WIDE: Layout = {
+  view: { width: 640, height: 300 },
+  world: { x: 8, y: 8, width: 624, height: 284, rx: 18 },
+  worldLabel: { x: 26, y: 34 },
+  logs: { cx: 380, cy: 158, rx: 224, ry: 120 },
+  logsLabel: { x: 380, y: 264 },
+  rules: [
+    { cx: 272, cy: 134, r: 46 },
+    { cx: 438, cy: 118, r: 46 },
+    { cx: 528, cy: 196, r: 32 },
+  ],
+  rulesLabel: { x: 272, y: 78 },
+  exclusion: { cx: 456, cy: 104, r: 17 },
+  exclusionLabel: { x: 490, y: 76, anchor: "start" },
+  devices: {
+    phones: { x: 64, y: 82 },
+    printers: { x: 64, y: 148 },
+    saas: { x: 64, y: 214 },
+    laptops: { x: 306, y: 210 },
+    servers: { x: 380, y: 210 },
+    cloud: { x: 454, y: 210 },
+  },
+  steps: {
+    initial: { x: 132, y: 262, label: { x: 146, y: 266, anchor: "start" } },
+    execution: { x: 214, y: 206, label: { x: 214, y: 228 } },
+    credential: { x: 278, y: 144, label: { x: 278, y: 166 } },
+    lateral: { x: 456, y: 104, label: { x: 438, y: 146 } },
+    exfiltration: { x: 574, y: 136, label: { x: 586, y: 112, anchor: "end" } },
+  },
+  text: { region: 13, step: 13, small: 11 },
+};
+
+export const TALL: Layout = {
+  view: { width: 360, height: 470 },
+  world: { x: 6, y: 6, width: 348, height: 458, rx: 16 },
+  worldLabel: { x: 22, y: 32 },
+  logs: { cx: 180, cy: 292, rx: 160, ry: 160 },
+  logsLabel: { x: 180, y: 430 },
+  rules: [
+    { cx: 110, cy: 250, r: 44 },
+    { cx: 242, cy: 252, r: 40 },
+    { cx: 262, cy: 338, r: 28 },
+  ],
+  rulesLabel: { x: 110, y: 196 },
+  exclusion: { cx: 122, cy: 236, r: 16 },
+  exclusionLabel: { x: 160, y: 214, anchor: "start" },
+  devices: {
+    phones: { x: 50, y: 70 },
+    printers: { x: 120, y: 70 },
+    saas: { x: 190, y: 70 },
+    laptops: { x: 130, y: 384 },
+    servers: { x: 196, y: 384 },
+    cloud: { x: 262, y: 384 },
+  },
+  steps: {
+    initial: { x: 300, y: 100, label: { x: 300, y: 84 } },
+    execution: { x: 290, y: 190, label: { x: 290, y: 172 } },
+    credential: { x: 242, y: 246, label: { x: 242, y: 272 } },
+    lateral: { x: 122, y: 236, label: { x: 110, y: 280 } },
+    exfiltration: { x: 84, y: 340, label: { x: 84, y: 362 } },
+  },
+  text: { region: 14, step: 14, small: 12 },
+};
+
+export const LAYOUTS = { wide: WIDE, tall: TALL };
+
+const inCircle = (c: Circle, p: Point) => (p.x - c.cx) ** 2 + (p.y - c.cy) ** 2 <= c.r ** 2;
+const inEllipse = (e: Ellipse, p: Point) => ((p.x - e.cx) / e.rx) ** 2 + ((p.y - e.cy) / e.ry) ** 2 <= 1;
+
+export const inLogs = (l: Layout, p: Point) => inEllipse(l.logs, p);
+export const inAnyRule = (l: Layout, p: Point) => l.rules.some((c) => inCircle(c, p));
 
 /** Where a point falls, from the geometry alone */
-export function zoneAt(x: number, y: number): Zone {
-  if (!inEllipse(LOGS, x, y)) return "unlogged";
-  if (inCircle(EXCLUSION, x, y)) return "excluded";
-  if (RULES.some((c) => inCircle(c, x, y))) return "caught";
+export function zoneAt(l: Layout, p: Point): Zone {
+  if (!inEllipse(l.logs, p)) return "unlogged";
+  if (inCircle(l.exclusion, p)) return "excluded";
+  if (l.rules.some((c) => inCircle(c, p))) return "caught";
   return "uncovered";
 }
-
-/** Hosts, cloud services and apps in the organisation. `logged` says whether the SIEM receives their events. */
-export interface Device {
-  icon: "laptop" | "server" | "cloud" | "phone" | "printer" | "database" | "globe";
-  x: number;
-  y: number;
-  logged: boolean;
-}
-export const DEVICES: Device[] = [
-  { icon: "laptop", x: 44, y: 52, logged: false },
-  { icon: "phone", x: 118, y: 40, logged: false },
-  { icon: "printer", x: 42, y: 128, logged: false },
-  { icon: "cloud", x: 596, y: 40, logged: false },
-  { icon: "globe", x: 528, y: 34, logged: false },
-  { icon: "server", x: 606, y: 268, logged: false },
-  { icon: "laptop", x: 150, y: 278, logged: false },
-  { icon: "server", x: 320, y: 214, logged: true },
-  { icon: "laptop", x: 250, y: 200, logged: true },
-  { icon: "database", x: 200, y: 150, logged: true },
-  { icon: "cloud", x: 350, y: 78, logged: true },
-  { icon: "server", x: 370, y: 168, logged: true },
-];
-export const inLogs = (x: number, y: number) => inEllipse(LOGS, x, y);
-export const inAnyRule = (x: number, y: number) => RULES.some((c) => inCircle(c, x, y));
 
 /** The story, one idea at a time. `focus` names what the drawing brings forward. */
 export type Focus = "world" | "logs" | "rules" | "path" | "hide" | "caught";
@@ -100,31 +163,31 @@ export const STORY: { focus: Focus; title: string; text: string }[] = [
   {
     focus: "world",
     title: "Activity in the organisation",
-    text: "Every process start, sign-in and HTTP request on every host and cloud account. Most of it is never written to a log.",
+    text: "Every process, sign-in and request on every device. Most of it is never logged.",
   },
   {
     focus: "logs",
     title: "Events in your SIEM",
-    text: "Licence cost and storage limit what reaches Splunk, Elasticsearch or Sentinel, so each team ingests a subset. A rule reads only these events.",
+    text: "Licence cost and storage decide which sources reach the SIEM. Rules can only read these.",
   },
   {
     focus: "rules",
     title: "Events a rule matches",
-    text: "Each rule matches a narrow slice of one log source, and a filter inside it drops the events from your own admin tools.",
+    text: "Each rule matches a narrow slice of one source. A filter inside it drops your own admin tools.",
   },
   {
     focus: "path",
     title: "Attack steps (ATT&CK)",
-    text: "An intrusion runs as a chain of ATT&CK techniques, and the attacker needs every step to succeed. One rule that fires on any step is enough to start a response.",
+    text: "An intrusion is a chain of techniques, and one caught step is enough to start a response.",
   },
   {
     focus: "hide",
     title: "Steps no rule catches",
-    text: "A step goes unseen when its events are never ingested, when no rule matches them, or when a filter drops them. A filter is the cheapest place to hide, because the SIEM reads the event and then discards it.",
+    text: "A step goes unseen when it isn't logged, when no rule matches it, or when a filter drops it.",
   },
   {
     focus: "caught",
     title: "Choosing steps to detect",
-    text: "Pick the techniques an intrusion of this kind cannot skip, such as credential access before lateral movement. Check that their events reach the SIEM, then write a rule that still matches when the attacker renames the tool.",
+    text: "Write rules for the steps an attacker can't skip, on sources that reach the SIEM.",
   },
 ];

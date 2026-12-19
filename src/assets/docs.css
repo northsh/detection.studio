@@ -2,6 +2,13 @@
  * Docs typography. Hierarchy by weight and colour, not size; one accent;
  * borders over shadows. Applies to the markdown pages (.docs-prose).
  */
+/*
+ * Everything here sits in Tailwind's components layer, so a utility class on
+ * an element inside a component (mt-1, text-sm...) always beats these rules.
+ * Unlayered, `.docs-prose p { margin }` used to override `mt-1` inside live
+ * blocks and cards.
+ */
+@layer components {
 /* Ink and accent for the docs: body text carries a little of the brand hue
    instead of a flat grey, and links sit lighter and softer than the app's
    primary so they read as part of the text */
@@ -76,20 +83,27 @@
 }
 
 /* Tables: quick reference */
+/* Tables sit in a wrapper that scrolls sideways. The two "local" gradients
+   cover the two "scroll" shadows until there is more table past that edge,
+   so a shadow on an edge means more columns that way. */
+.docs-prose .table-wrap {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background:
+    linear-gradient(to right, var(--background) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--background) 40%, transparent) right / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in oklab, var(--foreground) 35%, transparent), transparent) left / 1rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--foreground) 35%, transparent), transparent) right / 1rem 100% no-repeat scroll;
+}
 .docs-prose table {
   width: 100%;
-  margin: 1.5rem 0;
+  margin: 0;
   font-size: 13px;
   line-height: 1.5;
   border-collapse: separate;
   border-spacing: 0;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  overflow: hidden;
-}
-/* Narrow screens: scroll wide tables sideways instead of squeezing them */
-@media (max-width: 640px) {
-  .docs-prose table { display: block; overflow-x: auto; }
 }
 .docs-prose thead th {
   text-align: left;
@@ -102,6 +116,31 @@
 .docs-prose th, .docs-prose td { padding: 0.5rem 0.85rem; vertical-align: top; }
 .docs-prose tbody tr + tr td { border-top: 1px solid var(--border); }
 .docs-prose td:first-child { color: var(--foreground); font-weight: 500; white-space: nowrap; }
+/* Phones: a column keeps a readable width and the table scrolls, instead of
+   every column being squeezed to a word per line */
+@media (max-width: 640px) {
+  .docs-prose table { width: max-content; min-width: 100%; }
+  .docs-prose th, .docs-prose td { max-width: 15rem; }
+  .docs-prose td:first-child { white-space: normal; min-width: 6rem; }
+}
+
+/* Expandable sections: <details> with a chevron instead of the browser's triangle */
+.docs-prose details { margin: 1.25rem 0; padding: 0.6rem 0.9rem; border: 1px solid var(--border); border-radius: 0.75rem; }
+.docs-prose summary { display: flex; align-items: center; gap: 0.45rem; cursor: pointer; list-style: none; font-weight: 500; color: var(--foreground); }
+.docs-prose summary::-webkit-details-marker { display: none; }
+.docs-prose summary::before {
+  content: "";
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  background: currentColor;
+  opacity: 0.55;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 150ms;
+}
+.docs-prose details[open] > summary { margin-bottom: 0.5rem; }
+.docs-prose details[open] > summary::before { transform: rotate(90deg); }
+.docs-prose details > :last-child { margin-bottom: 0; }
 
 /* Callouts: > [!TIP] */
 .docs-prose .callout {
@@ -212,7 +251,9 @@
 .docs-prose .callout .callout-title { display: block; font-weight: 600; color: var(--foreground); margin-bottom: 0.15rem; }
 
 /* External links: a small arrow, like Stripe's */
-.docs-prose a.ext::after {
+.docs-prose .ext-tail, .docs-prose code.nowrap { white-space: nowrap; }
+.docs-prose a.ext:not(:has(.ext-tail))::after,
+.docs-prose a.ext .ext-tail::after {
   content: "";
   display: inline-block;
   width: 0.62em;
@@ -230,9 +271,7 @@
 .docs-prose h2#references + ul > li::before { display: none; }
 .docs-prose h2#references + ul a {
   color: var(--foreground);
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
+  display: block;
   height: 100%;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--border);
@@ -244,15 +283,22 @@
   transition: border-color 150ms, background-color 150ms;
 }
 .docs-prose h2#references + ul a:hover { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); background: color-mix(in oklab, var(--primary) 3%, var(--card)); }
-.docs-prose h2#references + ul a::before {
+/* The link's domain, on its own line under the title */
+.docs-prose h2#references + ul a::after,
+.docs-prose h2#references + ul a.ext:not(:has(.ext-tail))::after {
   content: attr(data-domain);
-  order: 2;
-  font-size: 11px;
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0.2rem 0 0;
+  background: none;
+  mask: none;
+  opacity: 1;
+  font-size: 12px;
   font-weight: 400;
   color: var(--muted-foreground);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
-.docs-prose h2#references + ul a::after { position: absolute; display: none; }
+.docs-prose h2#references + ul .ext-tail::after { display: none; }
 /* An item with several links stacks them; a full-height card each would spill into the next row */
 .docs-prose h2#references + ul > li:has(a + a) { display: flex; flex-direction: column; gap: 0.5rem; }
 .docs-prose h2#references + ul > li:has(a + a) a { height: auto; }
@@ -283,6 +329,7 @@
 /* Components inside a page (live examples) opt out of prose list styling */
 .docs-prose .not-prose ul, .docs-prose .not-prose ol { margin: 0; padding: 0; }
 .docs-prose .not-prose li { margin: 0; }
+.docs-prose .not-prose :is(h2, h3, h4, p, table) { margin: 0; }
 .docs-prose .not-prose li::before { content: none; }
 
 /* Explorables: interactive explainers (src/components/docs/explorables) */
@@ -310,4 +357,5 @@
 .ex-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) {
   .explorable * { transition: none !important; animation: none !important; }
+}
 }

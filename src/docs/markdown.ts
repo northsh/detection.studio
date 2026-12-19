@@ -188,6 +188,44 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
     }
   });
 
+  // External links end in an arrow (docs.css). The last word and the arrow sit in
+  // one unbreakable span, so the arrow never wraps onto a line by itself.
+  md.core.ruler.push("docs_ext_tail", (state) => {
+    for (const block of state.tokens) {
+      if (block.type !== "inline" || !block.children) continue;
+      const kids = block.children;
+      for (let i = 0; i < kids.length; i++) {
+        if (kids[i].type !== "link_open" || !/^https?:\/\//.test(kids[i].attrGet("href") ?? "")) continue;
+        let close = i + 1;
+        while (close < kids.length && kids[close].type !== "link_close") close++;
+        const last = kids[close - 1];
+        if (close >= kids.length || last?.type !== "text") continue;
+        const m = /^(.*?)(\S+)$/s.exec(last.content);
+        if (!m) continue;
+        const open = new state.Token("html_inline", "", 0);
+        open.content = '<span class="ext-tail">';
+        const word = new state.Token("text", "", 0);
+        word.content = m[2];
+        const shut = new state.Token("html_inline", "", 0);
+        shut.content = "</span>";
+        last.content = m[1];
+        kids.splice(close, 0, open, word, shut);
+        i = close + 3;
+      }
+    }
+  });
+
+  // Short inline code never breaks inside itself ("certutil -" / "urlcache"); long values may still wrap
+  const defaultCode = md.renderer.rules.code_inline!;
+  md.renderer.rules.code_inline = (tokens, idx, options, env, self) => {
+    if (tokens[idx].content.length <= 30) tokens[idx].attrJoin("class", "nowrap");
+    return defaultCode(tokens, idx, options, env, self);
+  };
+
+  // Tables scroll sideways inside a wrapper that draws edge shadows while more columns are off-screen
+  md.renderer.rules.table_open = () => '<div class="table-wrap"><table>\n';
+  md.renderer.rules.table_close = () => "</table></div>\n";
+
   const defaultLink = md.renderer.rules.link_open ?? ((tokens, idx, options, _env, self) => self.renderToken(tokens, idx, options));
   md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
     const href = tokens[idx].attrGet("href") ?? "";

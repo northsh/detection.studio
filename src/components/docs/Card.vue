@@ -18,7 +18,7 @@ const external = /^https?:\/\//.test(props.href);
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2">
         <span class="text-sm font-semibold text-foreground">{{ title }}</span>
-        <span v-if="tag" class="rounded-full bg-muted px-1.5 py-px text-[10px] font-medium text-muted-foreground">{{ tag }}</span>
+        <span v-if="tag" class="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{{ tag }}</span>
         <ArrowUpRight v-if="external" class="ml-auto size-4 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-primary" />
         <ArrowRight v-else class="ml-auto size-4 shrink-0 text-muted-foreground/60 transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
       </div>
