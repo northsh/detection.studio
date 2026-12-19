@@ -1,6 +1,10 @@
 # Words and stock phrases that language models, Claude in particular, overuse. Say the
 # concrete thing instead. Sources: ossa-ma's "AI Writing Tropes to Avoid" gist, the
-# Wikipedia "Signs of AI writing" guide (via press coverage), and the banned list in AGENTS.md.
+# Wikipedia "Signs of AI writing" guide (via press coverage), the banned list in AGENTS.md,
+# and these MIT or Apache-2.0 projects: eric-tramel/slop-guard, berelevant-ai/slopless,
+# tbhb/vale-ai-tells, hardikpandya/stop-slop, blader/humanizer and sam-paech/antislop-sampler.
+# Left out on purpose: words with a security or UI meaning (pivot, orchestrate, granular,
+# highlight, align, scalable, actionable, proactive, navigate, notable events, beacon, dynamic).
 # Technical senses that collide with these words are left out (registry "key",
 # ATT&CK "framework", "underscore" as a character, Microsoft's CTI-REALM).
 extends: existence
@@ -118,6 +122,210 @@ tokens:
   - boils down to
   - despite these challenges
   - what (most people|nobody) (miss|mention)(es|s)?
+  # Imported from the OSS lists named at the top
+  - additionally
+  - adept
+  - aforementioned
+  - amidst
+  - authenticity
+  - best-in-class
+  - best-of-breed
+  - bleeding-edge
+  - boast(s|ed|ing)?
+  - breathtaking
+  - burgeoning
+  - bustling
+  - cacophony
+  - camaraderie
+  - captivating
+  - catalyz(e|es|ing)
+  - cognizant
+  - cornerstones?
+  - delv(es|ed|ing)
+  - democratiz(e|es|ed|ing)
+  - elucidat(e|es|ed|ing)
+  - embark(s|ed|ing)?
+  - empower(ed|ment)
+  - encompass(es|ed|ing)?
+  - endeavou?r(s|ed|ing)?
+  - enduring
+  - enigma(tic)?
+  - exceptional(ly)?
+  - expanses?
+  - fascinating(ly)?
+  - formidable
+  - furthermore
+  - game-changing
+  - garner(s|ed|ing)?
+  - gossamer
+  - groundbreaking
+  - grappl(e|es|ed|ing)
+  - headwinds
+  - holistic(ally)?
+  - ignit(e|es|ed|ing)
+  - impactful
+  - impeccabl[ey]
+  - indelibl[ey]
+  - invaluable
+  - intricacies
+  - interplay
+  - intertwin(e|es|ed|ing)
+  - kaleidoscop(e|ic)
+  - labyrinth(ine)?
+  - learnings
+  - meaningful(ly)?
+  - moreover
+  - multifaceted
+  - must-visit
+  - myriad
+  - next-generation
+  - next-level
+  - noteworthy
+  - odyssey
+  - palpabl[ey]
+  - paradigms
+  - paramount
+  - pinnacle
+  - pioneering
+  - plethora
+  - profound(ly)?
+  - quintessential
+  - reimagin(e|es|ed|ing)
+  - remarkabl[ey]
+  - reshap(e|es|ed|ing)
+  - revolutioni[sz](e|es|ed|ing)
+  - revolutionary
+  - rightsizing
+  - salient(ly)?
+  - solace
+  - sophistication
+  - state-of-the-art
+  - stunning(ly)?
+  - supercharg(e|es|ed|ing)
+  - symphony
+  - synergistic
+  - tailwinds
+  - testament
+  - transcend(s|ed|ing)?
+  - transformative
+  - turbocharg(e|es|ed|ing)
+  - ubiquitous
+  - underpin(s|ned|ning)?
+  - unleash(es|ed|ing)?
+  - unparalleled
+  - unprecedented(ly)?
+  - unravel(s|led|ling)?
+  - unspoken
+  - vibrant(ly)?
+  - visionary
+  - vitally
+  - waft(s|ed|ing)?
+  - win-win
+  - world-class
+  - versatil(e|ity)
+  - symboli[sz](e|es|ing)
+  - as (i|we) mentioned( earlier)?
+  - as mentioned( earlier| above)?
+  - as we'll see
+  - can feel overwhelming
+  - could potentially
+  - don't hesitate to
+  - dressed up as
+  - experts (say|suggest|agree)
+  - feel free to
+  - full stop
+  - great question
+  - here are (a few|some) options
+  - i hope this helps
+  - i'm not saying
+  - it turns out
+  - it remains unclear
+  - it is widely (believed|accepted)
+  - let me be clear
+  - let me walk you through
+  - let that sink in
+  - let's break (this|it) down
+  - lens through which
+  - make no mistake
+  - many believe
+  - might arguably
+  - no guessing
+  - plot twist
+  - rather than simply
+  - research (suggests|shows)
+  - some (argue|might say|critics argue)
+  - studies show
+  - that is to say
+  - the architecture of
+  - the consequences are real
+  - the currency of
+  - the deeper issue
+  - the implications are significant
+  - the obvious question is
+  - the practical (consequence|implication) is
+  - the reality is
+  - the reasons are structural
+  - the stakes are high
+  - the truth is
+  - the uncomfortable truth
+  - these (findings|results|observations|measurements|metrics) suggest
+  - this is exactly
+  - this is genuinely
+  - this is the deepest
+  - (this|that) is where (things|it) gets
+  - this matters because
+  - to put it (another way|simply)
+  - what makes this work
+  - what (really|truly) matters
+  - what this means is
+  - when it comes to
+  - without further ado
+  - you might be wondering
+  - you're absolutely right
+  - would you like me to
+  - something shifted
+  - everything changed
+  - then something interesting happened
+  - untethered from
+  - lived reality
+  - can vary based on
+  - does not necessarily (imply|mean)
+  - a tempting approach
+  - address(es)? this gap
+  - highlight(s)? the need
+  - as technology continues
+  - no discussion would be complete
+  - the results will follow
+  - small fixes add up
+  - informed decisions?
+  - your specific needs
+  - keep an eye on
+  - in today's (world|landscape|fast-paced)
+  - fast-paced
+  - ever-(changing|evolving|growing)
+  - navigate the complexities
+  - a (seismic|paradigm) shift
+  - stands as a
+  - a reminder that
+  - a powerful reminder
+  - speaks volumes
+  - paints a (vivid )?picture
+  - the heart of
+  - at the heart of
+  - the intersection of
+  - in the realm of
+  - a myriad of
+  - a plethora of
+  - plays a (significant|crucial|vital|key|pivotal) role
+  - it's not just
+  - not just about
+  - more than just
+  - whether you're
+  - look no further
+  - rest assured
+  - i'd be happy to
+  - happy to help
+  - hope this helps
   # Clichés
   - deep[- ]dive
   - game[- ]changer

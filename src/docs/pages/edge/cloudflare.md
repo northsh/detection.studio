@@ -265,7 +265,7 @@ The plan does more than diff the files, because it also checks the rules with Cl
 
 ### Without Terraform
 
-If you would rather not run Terraform, the `rule` format writes the same rules, with their actions and `ref`s, as a stream of JSON objects. A `PUT` to the phase entry point [replaces the whole rule list](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/) with no state to keep. The cost is that nothing shows the change before it goes live, so it only suits a zone with a few rules and one owner.
+If you would rather not run Terraform, the `rule` format writes the same rules, with their actions and `ref`s, as a stream of JSON objects. A `PUT` to the phase entry point [replaces the whole rule list](https://developers.cloudflare.com/ruleset-engine/rulesets-api/update/) with no state to keep. Nothing shows the change before it goes live, so it only suits a zone with a few rules and one owner.
 
 ```bash
 sigma convert -t cloudflare -f rule --filter filters/uptime-monitor.yml rules/*.yml \

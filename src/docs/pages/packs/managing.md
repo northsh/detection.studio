@@ -253,7 +253,7 @@ done
 
 A hit under `vendor/sigma` is usually the replacement, listing the old `id` with `type: obsolete`. A hit in `filters/` is an exclusion that now does nothing, without an error, and has to move to the replacement. A hit in `rules/local/` is a fork that may now duplicate the replacement.
 
-The same applies when you deprecate your own rules. Set `status: deprecated`, update `modified`, add the replacement to `related`, and keep the file for a release or two so anyone searching for the old `id` finds an explanation instead of nothing.
+To deprecate one of your own rules, set `status: deprecated`, update `modified`, add the replacement to `related`, and keep the file for a release or two so anyone searching for the old `id` finds an explanation instead of nothing.
 
 ## Modified dates
 

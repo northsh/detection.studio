@@ -93,7 +93,7 @@ It's best to run the rule over 30 days of your own DNS before deploying it, and 
 
 ## Short labels, many names
 
-A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule. What it cannot hide is the number of distinct names one process looks up in a short window, so the correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because they resolve hundreds of names on a busy page.
+A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule. It cannot hide the number of distinct names one process looks up in a short window, so the correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because they resolve hundreds of names on a busy page.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-14,18-28"
 title: DNS query from a non-browser process

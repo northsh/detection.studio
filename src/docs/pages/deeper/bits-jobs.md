@@ -151,7 +151,7 @@ The job rule belongs at medium on workstations, where the allowlist stays short.
 
 ## Hunting tips
 
-The COM route leaves a trace in the client process too. A program that drives BITS through its COM interfaces loads `BitsProxy.dll`, and SigmaHQ's hunting rule in the table below lists the handful of Windows binaries that load it in a normal build. An implant in `AppData` loading that DLL is the same signal as the event 3 allowlist, from Sysmon event 7 instead of the BITS log, which helps on hosts where the BITS client channel isn't collected.
+The COM route leaves a trace in the client process too. A program that drives BITS through its COM interfaces loads `BitsProxy.dll`, and SigmaHQ's hunting rule in the table below lists the few Windows binaries that load it in a normal build. An implant in `AppData` loading that DLL is the same signal as the event 3 allowlist, from Sysmon event 7 instead of the BITS log, which helps on hosts where the BITS client channel isn't collected.
 
 Jobs disappear from `bitsadmin /list` once they complete or are cancelled, but their records often survive in the queue manager database, `%ALLUSERSPROFILE%\Microsoft\Network\Downloader\qmgr.db` on Windows 10 and later. Mandiant's BitsParser reads that file and carves deleted jobs with `--carvedb` or `--carveall`. Stop the BITS service before you copy the file, as the service opens it without sharing.
 

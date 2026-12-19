@@ -151,9 +151,9 @@ Each exclusion pairs an account with the parent process that automation uses. Th
 > [!FIELD] Sysdig, 2026
 > In the first agent-driven intrusion Sysdig captured, an LLM agent went from a vulnerable marimo notebook to an internal PostgreSQL database in under an hour. On the bastion it ran eight parallel SSH sessions that enumerated containers, read shell history and SSH keys, pulled credentials from `.pgpass`, and exfiltrated the database in under two minutes. Grouped by host over an hour, eight sessions blend into a busy bastion. Grouped by session over 30 seconds, each one stands out.
 
-## Sessions over hosts
+## Grouping by session
 
-A host-level count adds every person, cron job and agent on the machine together. A bastion or a CI host is busy by design, so its total says nothing about any one actor. A session key separates them: one human typing, one SSH channel, one agent loop. It also keeps the threshold meaningful, because it compares one session with the fastest human session.
+A host-level count adds every person, cron job and agent on the machine together. A bastion or a CI host is busy by design, so its total says nothing about any one actor. A session key separates one human typing, one SSH channel and one agent loop. It also keeps the threshold comparable across hosts, because it compares one session with the fastest human session.
 
 You should use the session identifier your sensor records, and map it to `LogonId` in your [pipeline](/docs/pipelines).
 

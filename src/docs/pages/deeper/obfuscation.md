@@ -73,7 +73,7 @@ level: medium
 
 You'll want to keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events. Switch targets and you'll see how differently each backend applies the pattern. The differences decide how much the rule costs to run.
 
-| Backend | How the pattern is applied | What to watch |
+| Backend | Pattern handling | What to watch |
 | --- | --- | --- |
 | Splunk | A `\| regex` command after the base search | The base search must narrow the events first |
 | ES\|QL | `rlike` with `.*(...).*`, and `(?i)` turned into `[cC]` classes | `rlike` must match the whole value |

@@ -13,7 +13,7 @@ attack: ["T1204.002", "T1566.001", "T1218"]
 
 ## Office as a parent process
 
-A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is one of the few process trees that rarely happens on a normal working day. That rarity earns this rule a high severity on most estates, and red teams put a lot of effort into breaking the parent link.
+A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is one of the few process trees that rarely happens on a normal working day. That rarity justifies a high severity for this rule on most estates, and red teams put a lot of effort into breaking the parent link.
 
 | Operator's launch method | Parent of the payload | What still catches it |
 | --- | --- | --- |

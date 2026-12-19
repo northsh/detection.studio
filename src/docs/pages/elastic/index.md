@@ -205,7 +205,7 @@ The three targets count in different ways, and the differences decide which one 
 
 | Target | Output | Catch |
 |---|---|---|
-| `lucene` | Query DSL with a `terms` aggregation and `bucket_selector` | A `_search` body, not a Kibana rule |
+| `lucene` | Query DSL with a `terms` aggregation and `bucket_selector` | A `_search` body for the Elasticsearch API |
 | `esql` | Fixed ten-minute buckets with `date_trunc` | 12 failures at 10:08 and 8 at 10:11 do not reach 20 |
 | `eql` | `sequence by source.ip` with `runs=20` | EQL [limits](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/eql/eql-syntax.md) `runs` to 100 |
 

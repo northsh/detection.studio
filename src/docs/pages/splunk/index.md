@@ -37,7 +37,7 @@ detection:
   condition: selection
 ```
 
-Two search-time habits explain most empty results after that. Field names are case-sensitive and values aren't, so `CommandLine="*urlcache*"` matches `URLCACHE` while `commandline=...` matches nothing, and the case of the field name is the first thing to check when a rule goes silent. Leading wildcards such as `Image="*\\certutil.exe"`, which is exactly what Sigma's `endswith` produces, can't use the index lexicon, so Splunk reads every event in the window. [Hunting and tuning](/docs/splunk/tuning) shows how `tstats` on an accelerated data model avoids that scan.
+Two search-time habits explain most empty results after that. Field names are case-sensitive and values aren't, so `CommandLine="*urlcache*"` matches `URLCACHE` while `commandline=...` matches nothing, and the case of the field name is the first thing to check when a rule goes silent. Leading wildcards such as `Image="*\\certutil.exe"`, which Sigma's `endswith` produces, can't use the index lexicon, so Splunk reads every event in the window. [Hunting and tuning](/docs/splunk/tuning) shows how `tstats` on an accelerated data model avoids that scan.
 
 > [!WARNING] NLA turns RDP failures into type 3
 > With Network Level Authentication, credentials are checked before the RDP session exists. Sophos X-Ops [notes](https://www.sophos.com/en-us/blog/remote-desktop-protocol-queries-for-investigation) that a failed RDP logon then appears as 4625 with `LogonType: 3` rather than 10, so a rule that counts only type 10 failures misses RDP brute force on most modern servers. [Password spraying](/docs/deeper/spraying) covers the counting.
@@ -108,7 +108,7 @@ definition = index=edr source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operation
 definition = index=wineventlog (source="WinEventLog:Security" OR source="XmlWinEventLog:Security")
 ```
 
-A rule whose category has no macro fails with an unknown macro error on its first run, instead of reading the default indexes without complaint.
+A rule whose category has no macro fails with an unknown macro error on its first run. Without the macro check, it would read the default indexes and report nothing.
 
 The rule itself only knows `-urlcache`. The [LOLBAS entry for certutil](https://lolbas-project.github.io/lolbas/Binaries/Certutil/) also lists `-verifyctl` and `-URL`, and SigmaHQ's [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) matches all three, so copy that flag list before you ship it.
 

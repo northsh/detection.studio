@@ -124,7 +124,7 @@ filter:
   condition: not selection
 ```
 
-With the service desk exclusion in the filter, the rule stays the same in every tenant and your own install host is the only thing you maintain. Anchor it with `startswith` on the whole command. A `contains` on the hostname would let a lure that mentions `software.contoso.com` after its `#` walk past.
+With the service desk exclusion in the filter, the rule stays the same in every tenant and your own install host is the only thing you maintain. Anchor it with `startswith` on the full command line. A `contains` on the hostname would let a lure that mentions `software.contoso.com` after its `#` walk past.
 
 ## File Explorer and upload dialogs
 

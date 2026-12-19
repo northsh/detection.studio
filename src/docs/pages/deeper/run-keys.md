@@ -70,7 +70,7 @@ The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a s
 
 The backslash causes a worse problem on the `kusto@microsoft_xdr` tab, where the broken rule matches nothing at all. Defender keeps the value name in a separate `RegistryValueName` column, so the pipeline rewrites the value to `RegistryKey endswith "\CurrentVersion\Run*"`, and Kusto's `endswith` treats that `*` as a literal character. Without the backslash the pipeline writes `RegistryKey contains "\CurrentVersion\Run"`, which works. If you run Defender, grep your registry rules for a `contains` value that ends in `\'`.
 
-While it is open, the fixed rule also picks up two things SigmaHQ lists. One is the Group Policy key `Policies\Explorer\Run`, and the other is the unexpanded `%AppData%` and `%Temp%` forms, because `REG_EXPAND_SZ` values are stored before expansion. The 32-bit `WOW6432Node` view needs nothing extra, since it already matches the first `TargetObject` value.
+The fixed rule also picks up two things SigmaHQ lists. One is the Group Policy key `Policies\Explorer\Run`, and the other is the unexpanded `%AppData%` and `%Temp%` forms, because `REG_EXPAND_SZ` values are stored before expansion. The 32-bit `WOW6432Node` view needs nothing extra, since it already matches the first `TargetObject` value.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10,17-18"
 title: Run key points at a user folder or script host

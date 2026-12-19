@@ -84,7 +84,7 @@ The lower-case path matches too, and the ES|QL output lowers the field before `s
 
 ## Checking the parent
 
-Your path check stops being useful once the attacker has administrator rights, because they can drop a real `svchost.exe` copy into `System32`. What they cannot easily fake is the parent, since the real service host is only ever started by `services.exe`. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents that show up in real fleets, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`, which repeats the mistake from the first rule.
+Your path check stops being useful once the attacker has administrator rights, because they can drop a real `svchost.exe` copy into `System32`. The parent is harder to fake, since the real service host is only ever started by `services.exe`. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents that show up in real fleets, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`, which repeats the mistake from the first rule.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Svchost with an unexpected parent

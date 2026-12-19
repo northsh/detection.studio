@@ -39,7 +39,7 @@ level: medium
 ]
 ```
 
-With the pipeline, your query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename` with a lowercase n, a difference you'd otherwise find after a week of missed alerts.
+With the pipeline, your query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename` with a lowercase n. Without the pipeline, that one letter shows up as a week of missed alerts.
 
 Without the pipeline, your query searches fields called `Image` and `CommandLine`, which Falcon events don't have. LogScale won't complain about a filter on a field that doesn't exist, so the rule deploys, runs every hour and can't fire. You should treat a missing `#event_simpleName` as a conversion failure for that reason.
 

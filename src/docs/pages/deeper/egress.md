@@ -6,7 +6,7 @@ badges: ["cidr", "network_connection", "filters"]
 attack: ["T1071"]
 ---
 
-`rundll32.exe` connecting to a public address usually means a malicious DLL calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)). The same goes for `regsvr32.exe`, `mshta.exe` and `certutil.exe`. Alerting is easy. Excluding private address space is where rules break, because ranges don't line up with text prefixes and each SIEM compares addresses differently. This page fixes a `startswith` exclusion with `cidr`, then excludes your own public servers with a filter an attacker can't satisfy.
+`rundll32.exe` connecting to a public address usually means a malicious DLL calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)). `regsvr32.exe`, `mshta.exe` and `certutil.exe` call home the same way. Alerting is easy. Excluding private address space is where rules break, because ranges don't line up with text prefixes and each SIEM compares addresses differently. This page fixes a `startswith` exclusion with `cidr`, then excludes your own public servers with a filter an attacker can't satisfy.
 
 ## Private address space
 

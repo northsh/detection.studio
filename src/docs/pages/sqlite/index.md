@@ -206,7 +206,7 @@ medium          23  Failed Logon From Public IP
   ...
 ```
 
-The 116 failures are rules for event IDs this export doesn't hold, such as 4662, 4663 and 4648, whose columns `build.py` didn't create. Each failure names a part of the Security log the case is missing. The three hits all point at `203.0.113.45`, which sprayed 23 names and then logged on to the jump host twice, and the [spray section](#spray-then-success) below follows that address.
+The 116 failures are rules for event IDs this export doesn't hold, such as 4662, 4663 and 4648, whose columns `build.py` didn't create. Each failure names a part of the Security log the case is missing. The three hits all point at `203.0.113.45`, which sprayed 23 names and then logged on to the jump host twice, and the [spray section](#spray-followed-by-a-success) below follows that address.
 
 ## Reading one rule's hits
 
@@ -370,7 +370,7 @@ time      source    n   event
 
 The attacker needed about three minutes from the first failed logon to a desktop, and fourteen more to start copying the finance share.
 
-## Spray, then success
+## Spray followed by a success
 
 This hand-written query counts failed logons per source address and joins any later success from the same address. Loopback failures are console typos, so they stay out.
 

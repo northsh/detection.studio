@@ -240,7 +240,7 @@ SaaS apps such as Okta, GitHub and Google Workspace expose audit logs through an
 | Collector down | Catches up from its checkpoint | Events are lost unless the vendor retries |
 | Setup | Outbound only | A public HTTPS endpoint that checks signatures |
 
-Polling is the safer default for audit logs, because the API keeps the history and the collector can catch up after an outage. Webhooks are for fast alerting on top, not the only copy.
+Polling is the safer default for audit logs, because the API keeps the history and the collector can catch up after an outage. Add webhooks on top for fast alerting, and keep polling as the copy of record.
 
 Polling is not trouble-free, though, and these are the most common failures.
 
@@ -302,7 +302,7 @@ It's best to keep the bucket in a separate logging account that your workload ac
 
 ### Re-ingesting a gap
 
-The bucket earns back its cost the first time ingestion breaks. A broken input, an expired credential or a full queue stops ingestion while files keep arriving in the bucket, so alert on silence for each source and then re-ingest the gap.
+The bucket pays for itself the first time ingestion breaks. A broken input, an expired credential or a full queue stops ingestion while files keep arriving in the bucket, so alert on silence for each source and then re-ingest the gap.
 
 1. Find the window from the silence alert, such as 02:00 to 06:30 UTC.
 2. List the files for that window. CloudTrail writes them under `AWSLogs/<account>/CloudTrail/<region>/YYYY/MM/DD/`.

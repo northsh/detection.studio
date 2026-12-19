@@ -192,7 +192,7 @@ filter:
 
 The first two events are what the rule is for, and the renamed `svc.exe` is still caught by `OriginalFileName`. The `PATCH02` job is a **False positive** because the filter only names `PATCH01`.
 
-Before reading on, try to fix the filter so the `PATCH02` job is excluded and every other event behaves as expected. You'll want to keep an eye on the last event, where `svc_patch` on `PATCH01` launches PsExec from `cmd.exe` instead of the orchestrator, which is what an attacker with the stolen password would do.
+Before reading on, try to fix the filter so the `PATCH02` job is excluded and every other event behaves as expected. Look closely at the last event, where `svc_patch` on `PATCH01` launches PsExec from `cmd.exe` instead of the orchestrator, which is what an attacker with the stolen password would do.
 
 ## The tuned filter
 
