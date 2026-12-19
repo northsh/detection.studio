@@ -68,15 +68,7 @@ jq.first('test("whoami[.]exe$")', "whoami.exe")
   );
 });
 
-describe("integration: bundled google-re2 and PyYAML wheels", () => {
-  it(
-    "provides a working RE2 engine and the libyaml-accelerated PyYAML",
-    async () => {
-      const pyodide = await loadPyodide();
-      await pyodide.loadPackage("micropip");
-      await installBundledWheels(pyodide);
-      const result = pyodide
-        .runPython(`
+const WHEEL_CHECK = `
 import re2, yaml
 out = [
     yaml.__version__,
@@ -91,8 +83,16 @@ try:
 except re2.error:
     out.append("rejected")
 out
-`)
-        .toJs();
+`;
+
+describe("integration: bundled google-re2 and PyYAML wheels", () => {
+  it(
+    "provides a working RE2 engine and the libyaml-accelerated PyYAML",
+    async () => {
+      const pyodide = await loadPyodide();
+      await pyodide.loadPackage("micropip");
+      await installBundledWheels(pyodide);
+      const result = pyodide.runPython(WHEEL_CHECK).toJs();
       expect(result).toEqual(["6.0.5", true, true, true, "a#b#", "rejected"]);
     },
     BOOT_TIMEOUT,
