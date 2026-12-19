@@ -11,7 +11,7 @@ attack: ["T1036.005"]
 > 2. Check the parent against the one process that starts it.
 > 3. Put security product exceptions in a [filter file](/docs/pipelines/filters) keyed on a full path in `C:\Program Files` and the parent.
 
-## Fake system processes
+## Names, folders and parents
 
 Naming malware `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)) works on a tired analyst scrolling a process list, and it is cheap, so attackers keep doing it. They almost always get the name right and the folder or the parent wrong, because the real processes only ever run from one place and start from one parent. The SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) lists the normal values, and the table below covers the ones to check first.
 

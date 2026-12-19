@@ -5,15 +5,12 @@ description: Count cloud API enumeration per credential, because the attacker ca
 badges: ["value_count", "group-by", "aws / cloudtrail", "filter"]
 ---
 
-## Do this
-
-| Question | Answer |
-| --- | --- |
-| What to count | Discovery calls (`List*`, `Describe*`, `GetCallerIdentity`) and access-denied errors |
-| Group by | `userIdentity.arn`, the credential that signed the request |
-| Count | Distinct `eventName` with `value_count`, 10 or more in 5 minutes |
-| Exclude | Known automation roles, by role ARN and source range together, in a [filter file](/docs/pipelines/filters) |
-| Keep IP grouping for | Pre-authentication attacks such as [password spraying](/docs/deeper/spraying), where no identity exists yet |
+> [!TIP] Do this
+> 1. Count discovery calls (`List*`, `Describe*`, `GetCallerIdentity`) and access-denied errors.
+> 2. Group by `userIdentity.arn`, the credential that signed the request.
+> 3. Alert on 10 or more distinct `eventName` values in 5 minutes, with `value_count`.
+> 4. Exclude known automation roles by role ARN and source range together, in a [filter file](/docs/pipelines/filters).
+> 5. Keep IP grouping for pre-authentication attacks such as [password spraying](/docs/deeper/spraying), where no identity exists yet.
 
 An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers, Lambda URLs and residential proxies all give one per request at no cost. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation, and on the [Pyramid of Pain](/docs/method) it sits at the level of tools and behaviour instead of IP addresses.
 

@@ -80,6 +80,8 @@ function html(state: { Token: typeof Token }, content: string): Token {
 }
 
 export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/") {
+  // Example addresses such as alice@contoso.com are data, not mailto links.
+  md.linkify.set({ fuzzyEmail: false });
   // Live examples and code groups: rewrite the token stream before rendering
   md.core.ruler.push("docs_blocks", (state) => {
     const out: Token[] = [];
