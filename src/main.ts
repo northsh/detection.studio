@@ -22,21 +22,24 @@ import Cards from "@/components/docs/Cards.vue";
 import Card from "@/components/docs/Card.vue";
 import StudioCta from "@/components/docs/StudioCta.vue";
 import Steps from "@/components/docs/Steps.vue";
-import IngestLagDiagram from "@/components/docs/IngestLagDiagram.vue";
 import Flow from "@/components/docs/Flow.vue";
-import Base64Explorer from "@/components/docs/explorables/Base64Explorer.vue";
-import CidrExplorer from "@/components/docs/explorables/CidrExplorer.vue";
-import CorrelationExplorer from "@/components/docs/explorables/CorrelationExplorer.vue";
-import PyramidExplorer from "@/components/docs/explorables/PyramidExplorer.vue";
 import Screenshot from "@/components/docs/Screenshot.vue";
 import References from "@/components/docs/References.vue";
-import CoverageExplorer from "@/components/docs/explorables/CoverageExplorer.vue";
-import TechniqueIndex from "@/components/docs/TechniqueIndex.vue";
 import SiemIcons from "@/components/docs/SiemIcons.vue";
+import DocsChangelog from "@/components/docs/DocsChangelog.vue";
 import { defineAsyncComponent } from "vue";
 
 // The editor and converter load with the first docs page that uses them
 const LiveDetection = defineAsyncComponent(() => import("@/components/docs/LiveDetection.vue"));
+
+// Diagrams and explorables used by a few pages each: their own chunks
+const IngestLagDiagram = defineAsyncComponent(() => import("@/components/docs/IngestLagDiagram.vue"));
+const Base64Explorer = defineAsyncComponent(() => import("@/components/docs/explorables/Base64Explorer.vue"));
+const CidrExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CidrExplorer.vue"));
+const CorrelationExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CorrelationExplorer.vue"));
+const PyramidExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/PyramidExplorer.vue"));
+const TechniqueIndex = defineAsyncComponent(() => import("@/components/docs/TechniqueIndex.vue"));
+const CoverageExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CoverageExplorer.vue"));
 
 const routes = [
   {
@@ -106,14 +109,7 @@ export const createApp = ViteSSG(
           Sentry.browserTracingIntegration({
             router,
           }),
-          Sentry.replayIntegration({
-            maskAllText: false,
-            blockAllMedia: false,
-          }),
-          Sentry.feedbackIntegration({
-            // Additional SDK configuration goes in here, for example:
-            colorScheme: "dark",
-          }),
+          // Replay and Feedback load once the page is idle (see below)
         ],
         // Tracing
         tracesSampleRate: 1.0, //  Capture 100% of the transactions
@@ -121,6 +117,14 @@ export const createApp = ViteSSG(
         replaysSessionSampleRate: 0.1, // This sets the sample rate at 10%. You may want to change it to 100% while in development and then sample at a lower rate in production.
         replaysOnErrorSampleRate: 1.0, // If you're not already sampling the entire session, change the sample rate to 100% when sampling sessions where errors occur.
       });
+
+      // Keep Replay and Feedback out of the entry chunk: add them after first paint
+      if (!navigator.webdriver) {
+        const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500));
+        idle(() => {
+          import("@/lib/sentryLazy").then((m) => m.addDeferredIntegrations()).catch(() => {});
+        });
+      }
     }
 
     // Components the docs markdown uses
@@ -132,6 +136,7 @@ export const createApp = ViteSSG(
     app.component("Steps", Steps);
     app.component("IngestLagDiagram", IngestLagDiagram);
     app.component("Flow", Flow);
+    app.component("DocsChangelog", DocsChangelog);
     app.component("StudioCta", StudioCta);
     app.component("CoverageExplorer", CoverageExplorer);
     app.component("TechniqueIndex", TechniqueIndex);

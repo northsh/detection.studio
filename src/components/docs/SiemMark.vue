@@ -2,7 +2,7 @@
 /** The logo of a target spec's SIEM ("kusto@microsoft_xdr" → KQL), or a generic mark. */
 import { computed } from "vue";
 import { Database } from "lucide-vue-next";
-import { parseTarget } from "@/lib/docsEngine";
+import { parseTarget } from "@/lib/docsTarget";
 import { supportedSiems } from "@/types/SIEMs";
 import SqliteLogo from "@/images/sqlite.svg?component";
 

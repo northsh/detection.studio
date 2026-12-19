@@ -6,6 +6,11 @@ import svgLoader from "vite-svg-loader";
 import path from "path";
 
 import sigmaRepoPlugin from "./src/lib/plugins/sigmaRepoPlugin.ts";
+import docsMarkdownPlugin from "./src/lib/plugins/docsMarkdownPlugin.ts";
+import docsOgPlugin from "./src/lib/plugins/docsOgPlugin.ts";
+import docsGitPlugin from "./src/lib/plugins/docsGitPlugin.ts";
+import { writeSiteFiles } from "./src/lib/plugins/siteFiles.ts";
+import { transformHtmlTemplate } from "@unhead/vue/server";
 import tailwindcss from "@tailwindcss/vite";
 import Markdown from "unplugin-vue-markdown/vite";
 import anchor from "markdown-it-anchor";
@@ -34,6 +39,12 @@ export default defineConfig({
       },
     }),
     docsFrontmatterPlugin(path.resolve(__dirname, "src/docs/pages")),
+    // Page dates from git history, and the app release notes, as virtual modules
+    docsGitPlugin(path.resolve(__dirname, "src/docs/pages"), path.resolve(__dirname, "public/changelogs")),
+    // Markdown copies of each page, llms.txt and llms-full.txt
+    docsMarkdownPlugin({ pagesDir: path.resolve(__dirname, "src/docs/pages"), navFile: path.resolve(__dirname, "src/docs/nav.ts") }),
+    // A social preview image per docs page
+    docsOgPlugin({ pagesDir: path.resolve(__dirname, "src/docs/pages"), navFile: path.resolve(__dirname, "src/docs/nav.ts") }),
     tailwindcss(),
     sigmaRepoPlugin(),
     svgLoader(),
@@ -72,5 +83,9 @@ export default defineConfig({
     formatting: "minify",
     dirStyle: "nested",
     mock: true,
+    // The app uses unhead v3 and vite-ssg renders with v2, so apply the page's head here
+    onPageRendered: async (_route, html, ctx) => (ctx.head ? transformHtmlTemplate(ctx.head as never, html) : html),
+    // sitemap.xml and robots.txt
+    onFinished: () => writeSiteFiles("dist", "src/docs/pages", base),
   },
 }) as UserConfig;

@@ -277,6 +277,7 @@ export const NAV: NavGroup[] = [
     accent: "#0ea5e9",
     pages: ["datalake", "sqlite", "edge/cloudflare"],
   },
+  { section: "About", title: "Changelog", icon: "clock", pages: ["changelog"] },
 ];
 
 const components = import.meta.glob<Component>("./pages/**/*.md", {

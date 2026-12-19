@@ -25,3 +25,15 @@ declare module "virtual:docs-examples" {
   const catalog: import("@/lib/docsExamples").ExampleCatalog;
   export default catalog;
 }
+
+declare module "virtual:docs-git" {
+  /** Each docs page's first and latest commit dates, keyed by docs path (src/lib/plugins/docsGitPlugin.ts) */
+  const dates: Record<string, import("@/lib/plugins/docsGitPlugin").PageDates>;
+  export default dates;
+}
+
+declare module "virtual:app-releases" {
+  /** The app's release notes from public/changelogs, newest first */
+  const releases: import("@/lib/plugins/docsGitPlugin").AppRelease[];
+  export default releases;
+}

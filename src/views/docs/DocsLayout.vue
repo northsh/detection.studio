@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** The docs shell: header with search, nav, the page, "on this page" and prev / next. */
 import { computed, ref, useTemplateRef, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Menu, Moon, Search, Sun } from "lucide-vue-next";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import "@/assets/docs.css";
@@ -10,14 +10,28 @@ import DocsNav from "@/components/docs/DocsNav.vue";
 import DocsToc from "@/components/docs/DocsToc.vue";
 import RulePeek from "@/components/docs/RulePeek.vue";
 import IconTile from "@/components/docs/IconTile.vue";
+import LoadingBar from "@/components/docs/LoadingBar.vue";
+import KeyboardShortcuts from "@/components/docs/KeyboardShortcuts.vue";
+import PageActions from "@/components/docs/PageActions.vue";
+import PageFeedback from "@/components/docs/PageFeedback.vue";
+import LastUpdated from "@/components/docs/LastUpdated.vue";
+import DocsPageEnhancements from "@/components/docs/DocsPageEnhancements.vue";
+import { useDocsHead } from "@/lib/useDocsHead";
+import { prefetchWhenIdle, useDocsPrefetch } from "@/lib/prefetch";
 import { ORDER, pageFor } from "@/docs/nav";
 import { useAppColorMode } from "@/composables/useAppColorMode";
 
 const route = useRoute();
 const page = computed(() => pageFor(route.path));
+useDocsHead(page);
 const index = computed(() => ORDER.findIndex((p) => p.url === page.value?.url));
 const prev = computed(() => (index.value > 0 ? ORDER[index.value - 1] : undefined));
 const next = computed(() => (index.value >= 0 ? ORDER[index.value + 1] : undefined));
+
+// Page chunks load on hover, focus or touch of a docs link, and the next page's when idle
+const router = useRouter();
+useDocsPrefetch(router);
+watch(next, (n) => n && prefetchWhenIdle(router, n.url), { immediate: true });
 
 // SIEM tracks wear their brand: logo in the header, colour in the label and glow
 const accent = computed(() => page.value?.navGroup?.accent);
@@ -37,6 +51,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 <template>
   <div class="docs relative min-h-screen bg-background text-foreground" data-test-id="docs" :style="accent ? { '--docs-accent': accent } : undefined">
     <!-- Backdrop: dotted grid and a soft glow behind the page header -->
+    <LoadingBar />
     <div aria-hidden="true" class="docs-backdrop pointer-events-none absolute inset-x-0 top-0 h-[28rem]"></div>
 
     <header class="sticky top-0 z-40 border-b bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
@@ -89,6 +104,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
       <!-- Nav -->
       <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto py-6 pr-5 lg:block" data-test-id="docs-nav">
         <DocsNav :current="page?.url" />
+        <KeyboardShortcuts class="mt-6" :container="content" :prev="prev?.url" :next="next?.url" @search="searchOpen = true" />
       </aside>
 
       <Sheet v-model:open="navOpen">
@@ -109,13 +125,20 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
               <!-- One line of text that wraps between words, so no separator starts a line -->
               <span v-if="page.frontmatter.badges?.length" class="text-xs text-muted-foreground">{{ page.frontmatter.badges.join(" · ") }}</span>
             </div>
-            <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl" data-test-id="docs-title">{{ page.frontmatter.title }}</h1>
+            <div class="flex items-start justify-between gap-4">
+              <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl" data-test-id="docs-title">{{ page.frontmatter.title }}</h1>
+              <PageActions :page="page" class="mt-2" />
+            </div>
             <p v-if="page.frontmatter.description" class="mt-3 text-lg text-muted-foreground text-pretty">{{ page.frontmatter.description }}</p>
           </header>
 
           <DocsToc :container="content" inline class="xl:hidden" />
 
           <router-view />
+
+          <LastUpdated v-if="page" :path="page.path" />
+
+          <PageFeedback v-if="page" :path="page.url" />
 
           <nav v-if="prev || next" class="mt-16 grid gap-3 border-t pt-8 sm:grid-cols-2" aria-label="Previous and next page">
             <router-link
@@ -145,5 +168,6 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
     </div>
 
     <DocsSearch v-model:open="searchOpen" />
+    <DocsPageEnhancements />
   </div>
 </template>

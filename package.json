@@ -71,7 +71,9 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@fontsource/dm-sans": "^5.3.1",
     "@playwright/test": "^1.66.0",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/bun": "^1.4.5",
     "@types/flexsearch": "^0.7.42",
     "@types/fs-extra": "^11.0.4",
@@ -84,6 +86,7 @@
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
     "playwright": "^1.66.0",
+    "satori": "^0.67.1",
     "shiki": "^4.6.1",
     "tw-animate-css": "^1.5.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",

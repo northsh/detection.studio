@@ -26,6 +26,44 @@ export function inlineVideos(html: string): string {
     return `<video${attrs}${extra}>`;
   });
 }
+
+/** The release notes' small markdown subset as HTML (the dialog and /docs/changelog). */
+export function markdownToHtml(markdown: string): string {
+  let html = markdown
+    // Inline code (before bold/italic so `*` inside code is left alone)
+    .replace(/`([^`\n]+)`/g, (_m, code: string) => `<code>${code.replace(/\*/g, "&#42;")}</code>`)
+    // Other headers
+    .replace(/^### (.*$)/gim, "<h3>$1</h3>")
+    .replace(/^## (.*$)/gim, "<h2>$1</h2>")
+    .replace(/^# (.*$)/gim, "<h1>$1</h1>")
+    // Bold
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    // Italic
+    .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
+    // Lists
+    .replace(/^- (.*$)/gim, "<li>$1</li>")
+    // Links
+    .replace(
+      /\[([^\]]+)\]\(([^)]+)\)/g,
+      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
+    )
+    // Horizontal rules
+    .replace(/^---$/gim, "<hr />")
+    // Line breaks
+    .replace(/\n\n/g, "</p><p>")
+    .replace(/\n/g, "<br />")
+    // Items on consecutive lines form one list, not one list per line
+    .replace(/<\/li><br \/>(?=<li>)/g, "</li>");
+
+  // Wrap in paragraph tags
+  html = `<p>${html}</p>`;
+
+  // Wrap consecutive list items in ul tags
+  html = html.replace(/(<li.*?<\/li>(?:\s*<li.*?<\/li>)*)/g, '<ul class="list-disc">$1</ul>');
+
+  return inlineVideos(html);
+}
+
 const DISMISSED_RELEASES_KEY = "dismissedReleases";
 
 export function useChangelog() {
@@ -117,43 +155,6 @@ export function useChangelog() {
     if (!dismissedReleases.value.includes(version)) {
       dismissedReleases.value = [...dismissedReleases.value, version];
     }
-  }
-
-  // Simple markdown to HTML converter with icon support
-  function markdownToHtml(markdown: string): string {
-    let html = markdown
-      // Inline code (before bold/italic so `*` inside code is left alone)
-      .replace(/`([^`\n]+)`/g, (_m, code: string) => `<code>${code.replace(/\*/g, "&#42;")}</code>`)
-      // Other headers
-      .replace(/^### (.*$)/gim, "<h3>$1</h3>")
-      .replace(/^## (.*$)/gim, "<h2>$1</h2>")
-      .replace(/^# (.*$)/gim, "<h1>$1</h1>")
-      // Bold
-      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-      // Italic
-      .replace(/\*(.*?)\*/g, '<em class="italic">$1</em>')
-      // Lists
-      .replace(/^- (.*$)/gim, "<li>$1</li>")
-      // Links
-      .replace(
-        /\[([^\]]+)\]\(([^)]+)\)/g,
-        '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
-      )
-      // Horizontal rules
-      .replace(/^---$/gim, "<hr />")
-      // Line breaks
-      .replace(/\n\n/g, "</p><p>")
-      .replace(/\n/g, "<br />")
-      // Items on consecutive lines form one list, not one list per line
-      .replace(/<\/li><br \/>(?=<li>)/g, "</li>");
-
-    // Wrap in paragraph tags
-    html = `<p>${html}</p>`;
-
-    // Wrap consecutive list items in ul tags
-    html = html.replace(/(<li.*?<\/li>(?:\s*<li.*?<\/li>)*)/g, '<ul class="list-disc">$1</ul>');
-
-    return inlineVideos(html);
   }
 
   return {

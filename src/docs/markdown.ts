@@ -74,6 +74,9 @@ export function createDocsHighlighter(): Promise<Highlighter> {
 
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
 const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+/** lucide "link" */
+const HEADING_LINK_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
 
 function html(state: { Token: typeof Token }, content: string): Token {
   const token = new state.Token("html_block", "", 0);
@@ -309,6 +312,28 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
       tokens.splice(start, end - start + 1, html(state, `<References data="${b64(JSON.stringify(items))}" />`));
     }
   });
+
+  // h2 and h3 end in a link to the section (shown on hover or focus); a click
+  // copies the URL (DocsPageEnhancements). Runs after markdown-it-anchor sets the ids.
+  md.core.ruler.push("docs_heading_links", (state) => {
+    for (let i = 0; i + 1 < state.tokens.length; i++) {
+      const h = state.tokens[i];
+      const id = h.attrGet("id");
+      if (h.type !== "heading_open" || (h.tag !== "h2" && h.tag !== "h3") || !id) continue;
+      const link = new state.Token("html_inline", "", 0);
+      link.content = `<a class="heading-anchor" href="#${attr(id)}" aria-label="Copy link to this section">${HEADING_LINK_ICON}</a>`;
+      state.tokens[i + 1].children?.push(link);
+    }
+  });
+
+  // Images open in a lightbox (DocsPageEnhancements) by click, Enter or Space
+  const defaultImage = md.renderer.rules.image!;
+  md.renderer.rules.image = (tokens, idx, options, env, self) => {
+    tokens[idx].attrSet("data-zoom", "");
+    tokens[idx].attrSet("tabindex", "0");
+    tokens[idx].attrSet("role", "button");
+    return defaultImage(tokens, idx, options, env, self);
+  };
 
   // Short inline code never breaks inside itself ("certutil -" / "urlcache"); long values may still wrap
   const defaultCode = md.renderer.rules.code_inline!;

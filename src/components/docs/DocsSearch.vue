@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import { Search, CornerDownLeft, Hash, FileText } from "lucide-vue-next";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { PAGES } from "@/docs/nav";
+import { prefetchRoute } from "@/lib/prefetch";
 
 const open = defineModel<boolean>("open", { default: false });
 const router = useRouter();
@@ -58,6 +59,11 @@ const results = computed(() => {
 });
 
 watch(query, () => (selected.value = 0));
+// Load the selected result's page chunk before Enter
+watch([open, results, selected], () => {
+  const url = open.value ? results.value[selected.value]?.url : undefined;
+  if (url) prefetchRoute(router, url);
+});
 watch(open, async (v) => {
   if (!v) return;
   query.value = "";

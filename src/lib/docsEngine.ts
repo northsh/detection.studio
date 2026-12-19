@@ -32,11 +32,7 @@ export function warmUp() {
   getConverter();
 }
 
-/** "kusto@microsoft_xdr" → { target: "kusto", pipelines: ["microsoft_xdr"] } */
-export function parseTarget(spec: string): { target: string; pipelines: string[] } {
-  const [target, ...pipelines] = spec.trim().split("@");
-  return { target, pipelines: pipelines.flatMap((p) => p.split("+")).filter(Boolean) };
-}
+export { parseTarget } from "@/lib/docsTarget";
 
 export interface Conversion {
   query: string;

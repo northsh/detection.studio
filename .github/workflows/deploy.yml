@@ -28,8 +28,12 @@ jobs:
         if: github.event.action != 'closed'
 
         steps:
+            # Full history: the docs pages show "Updated" dates and the changelog
+            # lists pages by month, both read from git log at build time
             - name: Checkout repository
               uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
 
             - name: Set up Bun
               uses: oven-sh/setup-bun@v2
