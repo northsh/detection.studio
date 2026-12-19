@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { ref, watch } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
-import { useAppColorMode } from "@/composables/useAppColorMode";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,8 +12,6 @@ import { useSettingsStore, type Theme } from "@/stores/SettingsStore";
 
 // Access the Settings store
 const settingsStore = useSettingsStore();
-
-const { colorMode } = useAppColorMode();
 
 // Refs for form inputs
 const defaultAuthor = ref(settingsStore.defaultAuthor);
@@ -59,10 +56,8 @@ watch(defaultAuthor, (val) => {
 // Immediate save for select inputs
 watch(defaultSIEM, (val) => settingsStore.setDefaultSIEM(val));
 watch(defaultTemplate, (val) => settingsStore.setDefaultTemplate(val));
-watch(theme, (val) => {
-  settingsStore.setTheme(val);
-  colorMode.value = val === "system" ? "auto" : val;
-});
+// The settings store drives the colour mode (useAppColorMode)
+watch(theme, (val) => settingsStore.setTheme(val));
 
 // Flush pending debounce before navigating away
 onBeforeRouteLeave(() => {
