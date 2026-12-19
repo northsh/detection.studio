@@ -49,10 +49,7 @@ function openChangelog() {
             >
               <img src="/images/logomark_light.png" class="h-5 dark:hidden" alt="north.sh logo" />
               <img src="/images/logomark_dark.png" class="h-5 hidden dark:block" alt="north.sh logo" />
-              <div class="flex flex-col">
-                <div class="">Detection Studio</div>
-                <div class="text-xs text-transparent bg-clip-text bg-linear-to-r from-primary to-primary-foreground">by north.sh</div>
-              </div>
+              <span>Detection Studio</span>
             </a>
             <a v-else href="https://north.sh/" target="_blank" class="pl-1 w-full font-semibold pt-2 pb-4">
               <img src="/images/logomark_light.png" class="translate-x-1 h-5 dark:hidden" alt="north.sh logo" />
