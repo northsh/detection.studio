@@ -1,133 +1,48 @@
 ---
 icon: start
 title: Prologue
-description: An introduction to detection engineering with Sigma, for people who already run a SIEM.
+description: Detection engineering in 2027, the changes that reached the people who write rules, and the opinions these docs are built on.
 ---
 
 Detection engineering means you decide what an attacker would have to do in your environment, make sure those actions reach a log, and write the searches that alert when they happen. The searches get the attention, but you'll spend most of your effort on the first two parts. Picking behaviour worth alerting on takes judgement, and finding out which events your SIEM receives means you dig through forwarders, parsers and index settings until you trust them.
 
 <CoverageExplorer />
 
-## Sigma as the working language
+That job description held for a decade. By 2027 three things around it have changed: who runs the intrusion, who writes the query, and how much log data reaches anyone.
 
-Every SIEM has its own query language. If you're on Splunk you write SPL, on Microsoft Sentinel you write KQL, and if you run both you end up writing each detection twice and keeping the two copies in step by hand. [Sigma](https://sigmahq.io/docs/basics/rules.html) is a YAML format for the detection logic itself, and the pySigma converter turns each rule into the query language of whichever SIEM you run. The rule below converts in your browser into five languages, and the queries update as you type.
+## Agents on the other side
 
-```sigma live stacked tutorial targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite" focus="6-12"
-title: Whoami spawned by a web server
-logsource:
-  product: windows
-  category: process_creation
-detection:
-  selection:
-    ParentImage|endswith:
-      - '\w3wp.exe'
-      - '\httpd.exe'
-      - '\tomcat9.exe'
-    Image|endswith: '\whoami.exe'
-  condition: selection
-level: high
-```
+Intrusion reports now include large language model agents holding the shell. An agent runs its reconnaissance in bursts a few seconds apart, wraps command output in labelled banners so it can parse them, and acts on guesses, such as a logon for an account that doesn't exist. A human operator rarely leaves those traces, so each one makes a rule. The [agent-driven intrusions](/docs/deeper/machine-speed) pages cover the tempo, the [banners](/docs/deeper/agent-banners) and the [hallucinated names](/docs/deeper/hallucinations).
 
-The rule looks for `whoami.exe` started by a web server, which is often the first command an attacker runs after landing a [web shell](https://attack.mitre.org/techniques/T1505/003/). Try adding `'\nginx.exe'` to the parent list and watch how each language spells the same change.
+Speed changes the response more than the detection. When the burst is over before an analyst opens the alert, the rule's output has to decide where the alert goes and what happens first. [Risk scoring and routing](/docs/method/scoring) covers that decision.
 
-> [!FIELD] Microsoft Security, 2021
-> During the ProxyLogon attacks on Exchange, Microsoft's hunting guidance included a query for [processes started by the IIS worker process](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/), `w3wp.exe`, and another for PowerShell started by it. A web server has little reason to start a shell or a discovery tool, so this parent and child pair is still one of the first rules worth deploying.
+## Models writing the queries
 
-These pages treat Sigma as a tool, with no loyalty attached. [Hayabusa](https://github.com/Yamato-Security/hayabusa) and [Chainsaw](https://github.com/WithSecureLabs/chainsaw) run Sigma rules straight over EVTX files during an investigation. Elastic, Splunk and Microsoft also publish large rule libraries in their own languages, such as [Elastic's detection-rules](https://github.com/elastic/detection-rules) and [Splunk Security Content](https://github.com/splunk/security_content). Plenty of strong teams write only SPL or KQL, and if native queries are what your team reads and reviews, you should keep writing them.
+On your side, models now draft the first version of most rules, from a threat report or a line in a ticket. They write valid SPL and KQL in seconds, and they also invent field names, so a query can run without an error and match nothing. Your time moves from typing queries to reviewing them. Review needs a rule a person can read in one pass and test events that prove it fires, and [Sigma versus native queries](/docs/why#model-written-rules) shows a model-written rule that converts without an error and stays silent.
 
-The examples use Sigma because one rule shows the same idea in every SIEM at once, and its filter files and test events put the tuning work in view. The techniques carry over to whichever language your team writes.
+## More logs than anyone reads
 
-Before you write a rule, write down why it exists. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for nine sections per detection, from Goal and Blind Spots and Assumptions to Validation and Response. Most of them fit inside a Sigma rule, with `description` for the goal, `tags` for the categorization, `falsepositives` for known benign causes and test events for validation. Blind spots and response steps have no field, so keep them in a markdown file next to the rule where the analyst who gets paged can find them.
+Ingest grows faster than SIEM budgets, so many teams keep alerting data in the SIEM and send the rest to object storage they query with SQL. [SQL data lakes](/docs/datalake) converts the same rules for Athena, Databricks and ClickHouse. More hops also mean more ways for a rule to go quiet. A parser change, a forwarder that stops sending or [events that arrive late](/docs/late-events) leave a rule silent with no error, and on a dashboard a silent rule looks like a quiet network.
 
-<StudioCta />
+## Unchanged since 2013
 
-## Getting started
+The [Pyramid of Pain](/docs/method) still decides how long a rule lives. A rule on a hash or a tool name breaks when the attacker recompiles. A rule on behaviour survives new tools, but it needs baselining before it's quiet enough to page anyone. Agents and models speed up both sides, and the behaviours worth alerting on are still credential dumping, new services, scheduled tasks and sign-ins from countries a user has no history in.
+
+## Opinions in these docs
+
+- Logs come before rules. Measure coverage, parsing and ingest lag, and write a recovery playbook for each, before you add rule number 26. [Detection engineering in 2027](/docs/method/start) gives the order.
+- Every rule ships with events it must match and events it must ignore, and a [CI job](/docs/ci) runs both on every pull request, whether a person or a model wrote the rule.
+- Put exclusions for your own tools in [filter files](/docs/pipelines/filters), and keep the rule itself the same in every estate.
+- Report log coverage, false positive rates and response times. An ATT&CK coverage percentage counts tags, and [coverage](/docs/method/coverage) shows what to count instead.
+- The examples use Sigma because one rule shows the same idea in every SIEM at once. If your team reads and reviews native SPL or KQL, keep writing it, as every technique here carries over.
 
 <Cards>
-<Card title="Getting started with Sigma" icon="rule" href="/docs/first-rule" tag="10 min">Write a rule for AWS root sign-ins, prove it with events, and keep false positives out with a filter.</Card>
-<Card title="Sigma versus native queries" icon="why" href="/docs/why" tag="12 min">One rule's native query grows with every filter and threshold, and models write those queries now.</Card>
-</Cards>
-
-## Basics
-
-<Cards>
-<Card title="Pipelines" icon="pipeline" href="/docs/pipelines" tag="8 min">Map fields to your schema, fail on unknown ones and set per-rule search options.</Card>
-<Card title="Filter files" icon="filter" href="/docs/pipelines/filters" tag="6 min">Keep exclusions for your own tools out of the rule, and check their rule IDs.</Card>
-</Cards>
-
-## Methodology
-
-<Cards>
+<Card title="Introduction" icon="rule" href="/docs/introduction" tag="5 min">Convert one rule for five SIEMs, set up sigma-cli and pick a reading order.</Card>
 <Card title="Detection engineering in 2027" icon="target" href="/docs/method/start">Get logs, lag and coverage right first, then automate, tier thousands of rules and triage threat intel.</Card>
-<Card title="The Pyramid of Pain" icon="target" href="/docs/method" tag="10 min">One LSASS dump detected by hash, by tool and by behaviour, then baselined until it's quiet.</Card>
-<Card title="Logging and technique coverage" icon="target" href="/docs/method/coverage">Map the logs you ingest to ATT&CK data components, then count the techniques your rules cover.</Card>
-<Card title="Risk scoring and routing" icon="target" href="/docs/method/scoring">Score each alert, route it to a page, ticket or risk bucket, and chain weak signals.</Card>
-</Cards>
-
-## Running detections
-
-<Cards>
-<Card title="Rule packs" icon="book" href="/docs/packs" tag="15 min">Start from a pinned SigmaHQ package and vet every rule from anywhere else.</Card>
-<Card title="Managing detections" icon="database" href="/docs/packs/managing" tag="12 min">Status, forks, deprecations and staged rollout.</Card>
-<Card title="Testing in CI" icon="ci" href="/docs/ci" tag="8 min">Lint, test against events, then run the queries in Elasticsearch, Loki and SQLite.</Card>
-</Cards>
-
-## Log sources
-
-<Cards>
-<Card title="Collecting logs" icon="onboard" href="/docs/sources" tag="10 min">Which path your events take, and what each hop does to them.</Card>
-<Card title="Identity providers" icon="shield" href="/docs/sources/okta">Okta, Entra ID and Google Workspace logs, and the hardening changes to alert on.</Card>
-<Card title="Cloud and code" icon="cloud" href="/docs/sources/aws">AWS and GitHub audit logs, and the guardrails attackers remove first.</Card>
-</Cards>
-
-## Digging deeper
-
-One technique per page, each with a broken rule to fix and the filter that keeps it quiet.
-
-<TechniqueIndex />
-
-
-## Advanced
-
-<Cards>
-<Card title="Advanced techniques" icon="test" href="/docs/advanced">Nation-state and infrastructure tradecraft, each with a lab plan for recording real telemetry.</Card>
-</Cards>
-
-## Language quirks
-
-The same Sigma condition can mean different things on different platforms, and the converter gives no warning when it does. These are the differences that most often turn a correct rule into a silent one, so read them before you trust a query you didn't test.
-
-| Language | Quirk |
-| --- | --- |
-| [Splunk SPL](/docs/late-events) | Field names are case-sensitive, but values are not. A scheduled search filters on `_time`, so events that arrive late fall outside its window. |
-| [Kusto KQL](/docs/defender) | Used by Sentinel and Defender, and unrelated to Kibana's KQL. `==` is case-sensitive and `=~` is not. `has` uses the term index, while `contains` scans every value. The Sigma backend writes `=~` and `contains`, so converted rules ignore case. |
-| [Elastic ES\|QL, EQL, Lucene](/docs/elastic) | Lucene matches `keyword` fields case-sensitively. EQL's `:` ignores case, and backend 2.3.0 wraps ES\|QL fields in `to_lower`. |
-| [Grafana LogQL](/docs/loki) | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. |
-| [SQLite](/docs/sqlite) | `LIKE` ignores case for ASCII letters only, so `É` and `é` differ. |
-
-## SIEM guides
-
-<Cards>
-<Card title="Splunk" icon="splunk" href="/docs/splunk">Pipelines, Windows field names and late events.</Card>
-<Card title="Splunk hunting and tuning" icon="tune" href="/docs/splunk/tuning">tstats over data models, risk-based alerting and where exclusions belong.</Card>
-<Card title="Elastic" icon="elastic" href="/docs/elastic">ES|QL, EQL or Lucene, ECS, and ElastAlert or Elastic Security.</Card>
-<Card title="Elastic hunting and tuning" icon="tune" href="/docs/elastic/tuning">Hunt with ES|QL, then fix look-back gaps and broad exceptions.</Card>
-<Card title="Microsoft Defender" icon="defender" href="/docs/defender">Advanced hunting columns, then custom detections.</Card>
-<Card title="Microsoft Sentinel" icon="shield" href="/docs/sentinel">The right Kusto pipeline, then schedule, tune and suppress.</Card>
-<Card title="Grafana Loki" icon="loki" href="/docs/loki">Stream labels decide what every query costs.</Card>
-<Card title="SQLite" icon="sqlite" href="/docs/sqlite">Run rules over exported logs locally.</Card>
-<Card title="Cloudflare WAF" icon="edge" href="/docs/edge/cloudflare">Hunt in Cloudflare logs, then deploy block, challenge and log rules with Terraform.</Card>
 </Cards>
 
 ## References
 
-- [Sigma documentation: rules](https://sigmahq.io/docs/basics/rules.html)
-- [Sigma rule specification](https://github.com/SigmaHQ/sigma-specification)
-- [SigmaHQ rule repository](https://github.com/SigmaHQ/sigma)
-- [pySigma backends](https://sigmahq.io/docs/digging-deeper/backends.html)
-- [MITRE ATT&CK](https://attack.mitre.org/)
-- [Palantir: Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework)
+- [David Bianco: The Pyramid of Pain (2013)](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html)
 - [ASD's ACSC and partners: Best practices for event logging and threat detection (2024)](https://cisa.gov/resources-tools/resources/best-practices-event-logging-and-threat-detection)
-- [ATT&CK T1505.003: Web Shell](https://attack.mitre.org/techniques/T1505/003/)
-- [Microsoft: Analyzing attacks on Exchange Server vulnerabilities (2021)](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/)
-- [SigmaHQ: Webshell Detection With Command Line Keywords](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_webshell_recon_commands_and_processes.yml)
+- [MITRE ATT&CK](https://attack.mitre.org/)

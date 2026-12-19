@@ -13,7 +13,7 @@ export interface Frontmatter {
   icon?: string;
   /** Shown above the title, e.g. the log source the page is about */
   badges?: string[];
-  /** ATT&CK technique IDs the page detects ("T1003.006"), listed on the Prologue */
+  /** ATT&CK technique IDs the page detects ("T1003.006"), listed on the Introduction */
   attack?: string[];
   /** The page's h2 and h3, read from the markdown at build time */
   toc?: { id: string; text: string; level: number }[];
@@ -37,7 +37,7 @@ export interface NavGroup {
 
 export const NAV: NavGroup[] = [
   { title: "Prologue", icon: "start", pages: [""] },
-  { title: "Getting started", icon: "rule", pages: ["first-rule", "why"] },
+  { title: "Getting started", icon: "rule", pages: ["introduction", "first-rule", "why"] },
   {
     title: "Basics",
     icon: "pipeline",

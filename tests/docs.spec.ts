@@ -30,9 +30,9 @@ level: high
 `;
 
 test.describe("Docs", () => {
-  test("the prologue converts one rule for every target at once", async ({ page }) => {
-    await page.goto("/docs");
-    // Live blocks load pySigma once they scroll into view, and this one sits below the carousel
+  test("the introduction converts one rule for every target at once", async ({ page }) => {
+    await page.goto("/docs/introduction");
+    // Live blocks load pySigma once they scroll into view
     await page.locator("[data-test-id=live-stacked]").scrollIntoViewIfNeeded();
     const outputs = page.locator("[data-test-id=live-stacked] [data-test-id=live-output]");
     await expect(outputs).toHaveCount(5);
