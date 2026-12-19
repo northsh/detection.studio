@@ -1,0 +1,253 @@
+# Midnight Blizzard OAuth abuse
+
+> Catch an actor that sprays a forgotten test tenant, grants a legacy OAuth app full_access_as_app and reads your executives' mail over EWS, using Entra ID audit and Exchange audit logs.
+
+Source: https://detection.studio/docs/advanced/midnight-blizzard
+
+> [!TIP] Do this
+> 1. Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](https://detection.studio/docs/pipelines/filters).
+> 2. Alert on new secrets or certificates added to existing apps, as the actor used one to sign in as an app it didn't create.
+> 3. Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
+> 4. List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.
+
+## The campaign
+
+Midnight Blizzard (APT29, NOBELIUM) broke into Microsoft's corporate email in late 2023, and Microsoft reported it in January 2024. The actor got in through a test tenant with no MFA, then used OAuth apps that already had more rights than anyone remembered. Your EDR (endpoint detection and response) agents see none of it, so this page works from Entra ID audit and Exchange audit logs.
+
+> [!FIELD] Microsoft Threat Intelligence, 2024
+> A password spray from residential proxies, with few attempts per account, succeeded against "a legacy, non-production test tenant account that did not have multifactor authentication (MFA) enabled". The actor compromised "a legacy test OAuth application that had elevated access to the Microsoft corporate environment", created more OAuth apps and "a new user account to grant consent", then used the test app to grant them "the Office 365 Exchange Online full_access_as_app role, which allows access to mailboxes". Microsoft says the proxy rotation "makes traditional indicators of compromise (IOC)-based detection infeasible".
+
+CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turned out to hold credentials US agencies had shared with Microsoft. The lesson for your tenant is the app layer. A spray alert would have fired on day one, and every step after it is an audit event most teams don't alert on.
+
+| Stage | Log | Event or field |
+| --- | --- | --- |
+| Spray against test tenant | Entra ID sign-in logs | Failures with error 50126, then one success without MFA |
+| New user to grant consent | Entra ID audit | `Add user`, then `Consent to application` |
+| App role grant | Entra ID audit | `Add app role assignment to service principal`, `AppRole.Value` = `full_access_as_app` |
+| New app credentials | Entra ID audit | `Add service principal credentials`, `Update application - Certificates and secrets management` |
+| App signs in | Service principal sign-in logs | `AADServicePrincipalSignInLogs` in Sentinel |
+| Mailbox reads | Exchange audit | `MailItemsAccessed` with an EWS `ClientInfoString` |
+
+## Attack chain
+
+<Flow title="Midnight Blizzard path to corporate mail" :steps="[
+  { label: 'Password spray', sub: 'residential proxies, few tries', icon: 'hunt' },
+  { label: 'Test tenant account', sub: 'legacy, no MFA', group: 'Test tenant', icon: 'onboard' },
+  { label: 'Legacy OAuth app', sub: 'elevated access to corporate', group: 'Test tenant', icon: 'shield' },
+  { label: 'App permissions', via: 'grants in corporate tenant', branches: [
+    { label: 'New OAuth apps', sub: 'consented by new user' },
+    { label: 'full_access_as_app', sub: 'Exchange Online app role' },
+  ] },
+  { label: 'Mailbox reads', sub: 'EWS from many IPs', icon: 'cloud', accent: true },
+]" />
+
+The spray itself is covered on [password spraying](https://detection.studio/docs/deeper/spraying), including the distributed case where every attempt comes from a new address. User consent phishing is on [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent). The rules here cover the app role grant, the credentials and the mail reads.
+
+## Common rule failures
+
+SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) is the rule most teams copy for this step. It matches `properties.message`, and Sentinel's `AuditLogs` table has no such column. The page pipeline adds the table name for the Kusto tab.
+
+```yaml pipeline target="kusto"
+name: Entra ID audit logs in Sentinel
+priority: 100
+transformations:
+  - id: auditlogs_flatten
+    type: field_name_mapping
+    mapping:
+      TargetResources.modifiedProperties.newValue: TargetResources
+postprocessing:
+  - id: auditlogs_table
+    type: replace
+    pattern: '^'
+    replacement: "AuditLogs\n| where "
+```
+
+```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
+title: App granted privileged app permissions
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    properties.message: Add app role assignment to service principal
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "The legacy test app grants a new app full_access_as_app", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"app": {"displayName": "Legacy Test App", "servicePrincipalId": "4a1d7c2e-3b6f-4e90-8d15-2c7b9e0f6a31"}}, "TargetResources": [{"displayName": "Office 365 Exchange Online", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"full_access_as_app\""}, {"displayName": "ServicePrincipal.DisplayName", "newValue": "\"Mailbox Sync Utility\""}, {"displayName": "ServicePrincipal.ObjectID", "newValue": "\"b3e8f1a6-7c24-4d59-9a0e-5f1c2d8b4e67\""}]}]},
+  {"_expect": true, "_note": "A second app gets Graph Mail.ReadWrite as an app role", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "svc-consent@contoso.com", "ipAddress": "203.0.113.77"}}, "TargetResources": [{"displayName": "Microsoft Graph", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"Mail.ReadWrite\""}, {"displayName": "ServicePrincipal.DisplayName", "newValue": "\"Calendar Helper\""}, {"displayName": "ServicePrincipal.ObjectID", "newValue": "\"0f2a9c47-6e1b-4d83-b5a2-7c9e3f1d8b05\""}]}]},
+  {"_expect": false, "_note": "The HR app gets User.Read.All for its directory sync", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "carol@contoso.com", "ipAddress": "192.0.2.11"}}, "TargetResources": [{"displayName": "Microsoft Graph", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"User.Read.All\""}, {"displayName": "ServicePrincipal.DisplayName", "newValue": "\"Contoso HR Sync\""}, {"displayName": "ServicePrincipal.ObjectID", "newValue": "\"9d4c1b7e-2a58-4f36-8e0b-3c6f5a1d7e92\""}]}]}
+]
+```
+
+Nothing matches, because the operation name is in `OperationName`. Rename the field and you get the opposite problem, as every app role grant fires at high, the HR sync included. Before reading on, try to match only grants of mailbox-wide roles, in Sentinel as well as Splunk.
+
+## How to fix it
+
+The fixed rule keys on `OperationName` and looks for the role inside `TargetResources.modifiedProperties`, where Entra ID writes `AppRole.Value`. `Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, which is the intent. The Kusto pipeline maps the array path to the whole `TargetResources` column, the same trick as on [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent#how-to-fix-it).
+
+```sigma live targets="kusto,splunk,esql" focus="7-18"
+title: App granted mailbox-wide app permission
+id: 3f6b2d84-9c1e-4a7f-b5d2-8e0c4a1f7b93
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    OperationName: Add app role assignment to service principal
+    Result: success
+  selection_role:
+    TargetResources.modifiedProperties.newValue|contains:
+      - 'full_access_as_app'
+      - 'Mail.Read'
+      - 'Mail.Send'
+      - 'MailboxSettings.ReadWrite'
+      - 'Files.Read.All'
+      - 'Sites.Read.All'
+  condition: all of selection*
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "The legacy test app grants a new app full_access_as_app", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"app": {"displayName": "Legacy Test App", "servicePrincipalId": "4a1d7c2e-3b6f-4e90-8d15-2c7b9e0f6a31"}}, "TargetResources": [{"displayName": "Office 365 Exchange Online", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"full_access_as_app\""}, {"displayName": "ServicePrincipal.DisplayName", "newValue": "\"Mailbox Sync Utility\""}, {"displayName": "ServicePrincipal.ObjectID", "newValue": "\"b3e8f1a6-7c24-4d59-9a0e-5f1c2d8b4e67\""}]}]},
+  {"_expect": true, "_note": "A second app gets Graph Mail.ReadWrite as an app role", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "svc-consent@contoso.com", "ipAddress": "203.0.113.77"}}, "TargetResources": [{"displayName": "Microsoft Graph", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"Mail.ReadWrite\""}, {"displayName": "ServicePrincipal.DisplayName", "newValue": "\"Calendar Helper\""}, {"displayName": "ServicePrincipal.ObjectID", "newValue": "\"0f2a9c47-6e1b-4d83-b5a2-7c9e3f1d8b05\""}]}]},
+  {"_expect": false, "_note": "The HR app gets User.Read.All for its directory sync", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "carol@contoso.com", "ipAddress": "192.0.2.11"}}, "TargetResources": [{"displayName": "Microsoft Graph", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"User.Read.All\""}, {"displayName": "ServicePrincipal.DisplayName", "newValue": "\"Contoso HR Sync\""}, {"displayName": "ServicePrincipal.ObjectID", "newValue": "\"9d4c1b7e-2a58-4f36-8e0b-3c6f5a1d7e92\""}]}]},
+  {"_expect": false, "_note": "The approved backup service is granted full_access_as_app again", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "carol@contoso.com", "ipAddress": "192.0.2.11"}}, "TargetResources": [{"displayName": "Office 365 Exchange Online", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"full_access_as_app\""}, {"displayName": "ServicePrincipal.DisplayName", "newValue": "\"Contoso Mail Backup\""}, {"displayName": "ServicePrincipal.ObjectID", "newValue": "\"6e0b3d9a-1f47-4c82-a5e3-8b2d7f4c1a96\""}]}]},
+  {"_expect": false, "_note": "A grant that failed", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "failure", "InitiatedBy": {"user": {"userPrincipalName": "svc-consent@contoso.com", "ipAddress": "203.0.113.77"}}, "TargetResources": [{"displayName": "Office 365 Exchange Online", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"full_access_as_app\""}]}]}
+]
+```
+```yaml filter focus="8-9"
+title: Contoso approved mailbox apps
+logsource:
+  product: azure
+  service: auditlogs
+filter:
+  rules:
+    - 3f6b2d84-9c1e-4a7f-b5d2-8e0c4a1f7b93 # App granted mailbox-wide app permission
+  selection:
+    TargetResources.modifiedProperties.newValue|contains: '6e0b3d9a-1f47-4c82-a5e3-8b2d7f4c1a96' # Contoso Mail Backup
+  condition: not selection
+```
+
+Exclude by the service principal's object ID, as the app's owner picks its display name and an attacker can copy "Contoso Mail Backup". Review the filter file each quarter, with the app inventory from step 4 of "Do this".
+
+### New credentials on an existing app
+
+The actor needed a way to sign in as the legacy app. Adding a secret or certificate to an app you didn't build is that step, and it's the same move as [cloud IAM persistence](https://detection.studio/docs/deeper/iam-persistence) in AWS. Match the operation names with `contains`, as Microsoft's docs, SigmaHQ and Sentinel spell the "Certificates and secrets management" one with different dashes and spacing.
+
+```sigma live targets="kusto,splunk,esql" focus="7-11"
+title: Credential added to an existing app
+id: 8d2a7e15-4b9c-4f06-a3e1-6c5b0d9f2a74
+logsource:
+  product: azure
+  service: auditlogs
+detection:
+  selection:
+    OperationName|contains:
+      - 'Add service principal credentials'
+      - 'Certificates and secrets management'
+    Result: success
+  condition: selection
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "A new client secret on the legacy test app", "OperationName": "Update application - Certificates and secrets management ", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "test-admin@contoso.com", "ipAddress": "198.51.100.23"}}, "TargetResources": [{"displayName": "Legacy Test App", "type": "Application"}]},
+  {"_expect": true, "_note": "A certificate added to a service principal", "OperationName": "Add service principal credentials", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "svc-consent@contoso.com", "ipAddress": "203.0.113.77"}}, "TargetResources": [{"displayName": "Mailbox Sync Utility", "type": "ServicePrincipal"}]},
+  {"_expect": false, "_note": "An engineer updates an app's reply URL", "OperationName": "Update application", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "carol@contoso.com", "ipAddress": "192.0.2.11"}}, "TargetResources": [{"displayName": "Contoso Portal", "type": "Application"}]}
+]
+```
+
+Expect noise from secret rotation pipelines. Put each pipeline's service principal in a filter file by `InitiatedBy.app.servicePrincipalId`, and keep human-added credentials in the alert.
+
+### Mailbox reads over EWS
+
+Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. The in-browser evaluator checks the base rule only, as it doesn't evaluate correlation thresholds.
+
+```sigma live targets="splunk,esql" focus="6-10"
+title: App reads mail over EWS
+name: ews_app_mail_read
+logsource:
+  product: m365
+  service: exchange
+detection:
+  selection:
+    Operation: MailItemsAccessed
+    ClientInfoString|startswith: 'Client=WebServices;ExchangeWebServices'
+    ClientAppId|exists: true
+  condition: selection
+level: low
+---
+title: One app reads many mailboxes over EWS
+correlation:
+  type: value_count
+  rules:
+    - ews_app_mail_read
+  group-by:
+    - ClientAppId
+  timespan: 10m
+  condition:
+    field: MailboxOwnerUPN
+    gte: 5
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "Mailbox Sync Utility reads the CEO's mailbox over EWS", "Operation": "MailItemsAccessed", "Workload": "Exchange", "MailboxOwnerUPN": "ceo@contoso.com", "ClientAppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "AppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "ClientInfoString": "Client=WebServices;ExchangeWebServices/1.0", "ClientIPAddress": "203.0.113.140"},
+  {"_expect": true, "_note": "The same app reads a security lead's mailbox from another address", "Operation": "MailItemsAccessed", "Workload": "Exchange", "MailboxOwnerUPN": "seclead@contoso.com", "ClientAppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "AppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "ClientInfoString": "Client=WebServices;ExchangeWebServices/1.0", "ClientIPAddress": "198.51.100.61"},
+  {"_expect": false, "_note": "Alice reads her own mail in Outlook on the web", "Operation": "MailItemsAccessed", "Workload": "Exchange", "MailboxOwnerUPN": "alice@contoso.com", "ClientInfoString": "Client=OWA;Action=ViaProxy", "ClientIPAddress": "192.0.2.40"},
+  {"_expect": false, "_note": "Alice sends a message", "Operation": "Send", "Workload": "Exchange", "MailboxOwnerUPN": "alice@contoso.com", "ClientInfoString": "Client=OWA;Action=ViaProxy", "ClientIPAddress": "192.0.2.40"}
+]
+```
+
+Your mail backup and journaling apps will cross five mailboxes every run. Add their `ClientAppId` values to a filter file on the base rule, by ID and not by name, so the correlation skips them.
+
+## Hunting tips
+
+- Pull every service principal that holds `full_access_as_app`, `EWS.AccessAsUser.All` or a Graph `Mail.*` app role, with its owner and last sign-in. Anything without a living owner is the legacy test app in your tenant.
+- Join `Add app role assignment to service principal` to `AADServicePrincipalSignInLogs` on the app, and look at the first sign-in after the grant. A first sign-in from a residential ISP address is the pattern Microsoft describes.
+- Check test, dev and acquired tenants for accounts without MFA and for apps trusted by production. The Entra ID [hardening controls](https://detection.studio/docs/sources/entra-id#hardening-controls-and-their-events) list the events that show MFA or Conditional Access being weakened.
+- Hunt for `Add user` followed by `Consent to application` from the same new account within a day. Microsoft says the actor created a user only to grant consent.
+- Audit who holds the Exchange `ApplicationImpersonation` role, which Microsoft's guidance names alongside the app permissions above.
+- Use `MailItemsAccessed` to scope what was read once you have the app ID. Group by `MailboxOwnerUPN` and `ClientIPAddress`, as IOC lists of proxy addresses won't help here.
+
+## Lab plan
+
+> [!NOTE] Labs
+> This section is the plan for the upcoming Labs runs. Each step should produce the telemetry listed, and the rule named should fire on it.
+
+| Step | Command in lab tenant `lab.example.com` | Telemetry | Rule |
+| --- | --- | --- | --- |
+| 1 | `curl -d grant_type=password ... https://login.microsoftonline.com/<lab-tenant>/oauth2/v2.0/token`, one password for 20 users | Sign-in logs, error 50126, ROPC protocol | [Spraying](https://detection.studio/docs/deeper/spraying) correlation |
+| 2 | `az ad user create --display-name svc-consent --user-principal-name svc-consent@lab.example.com` | Audit `Add user` | None, `Add user` then consent hunt |
+| 3 | `az ad app credential reset --id <legacy-app-id> --append` | Audit `Update application - Certificates and secrets management` | Credential added to an existing app |
+| 4 | `az ad app permission add --id <new-app-id> --api <EXO> --api-permissions <role>=Role`, then `az ad app permission admin-consent --id <new-app-id>` | Audit `Add app role assignment to service principal`, `Consent to application` | App granted mailbox-wide app permission |
+| 5 | EWS `FindItem` with a client credentials token against six lab mailboxes | `AADServicePrincipalSignInLogs`, `MailItemsAccessed` with EWS `ClientInfoString` | One app reads many mailboxes over EWS |
+
+In step 4, `<EXO>` is Exchange Online's app ID `00000002-0000-0ff1-ce00-000000000000` and `<role>` is the `full_access_as_app` role ID `dc890d15-9560-4a4c-9b7f-a736ec74ec40`, the same GUIDs Splunk's detection for this grant uses.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) | SigmaHQ/sigma | Every `Add app role assignment to service principal`, through `properties.message` (test) |
+| [App Granted Microsoft Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_permissions_msft.yml) | SigmaHQ/sigma | App role assignments and delegated grants (test) |
+| [Added Credentials to Existing Application](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_credential_added.yml) | SigmaHQ/sigma | Certificates and secrets added to apps, through `properties.message` (test) |
+| [Azure Service Principal or Application Credential Addition](https://github.com/dcrowder252/threat-hunting-detections/blob/main/cloud/azure-entra-identity/azure_service_principal_credential_addition.yml) | dcrowder252/threat-hunting-detections | Four credential operation names, as equality matches (experimental) |
+| [Azure Service Principal Created](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_service_principal_created.yml) | SigmaHQ/sigma | `Add service principal`, the new apps step (test) |
+| [Added Owner To Application](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_owner_added.yml) | SigmaHQ/sigma | New owners who can then add credentials (test) |
+| [Azure Illicit OAuth Consent Grant](https://github.com/dcrowder252/threat-hunting-detections/blob/main/cloud/azure-entra-identity/azure_illicit_consent_grant.yml) | dcrowder252/threat-hunting-detections | Every successful `Consent to application` (experimental) |
+| [Password Spray Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/identity_protection/azure_identity_protection_password_spray.yml) | SigmaHQ/sigma | Entra ID Protection's `passwordSpray` risk detection (test) |
+
+## References
+
+- [Microsoft: Midnight Blizzard, guidance for responders on nation-state attack](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/)
+- [Microsoft: Microsoft actions following attack by nation state actor Midnight Blizzard](https://msrc.microsoft.com/blog/2024/01/microsoft-actions-following-attack-by-nation-state-actor-midnight-blizzard/)
+- [CISA: ED 24-02, mitigating the significant risk from nation-state compromise of Microsoft corporate email system](https://cisa.gov/news-events/directives/ed-24-02-mitigating-significant-risk-nation-state-compromise-microsoft-corporate-email-system)
+- [Microsoft: Microsoft Entra security operations guide for applications](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/architecture/security-operations-applications.md)
+- [Microsoft: Entra audit log activity reference](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/monitoring-health/reference-audit-activities.md)
+- [Microsoft Sentinel: High-privilege application role assigned to service principal](https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/AuditLogs/ApplicationAppRoleAssignedHighPrivilege.yaml)
+- [Splunk: O365 FullAccessAsApp Permission Assigned](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_fullaccessasapp_permission_assigned.yml)
+- [Splunk: O365 Multiple Mailboxes Accessed via API](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_multiple_mailboxes_accessed_via_api.yml)
+- [ATT&CK T1098.003: Additional Cloud Roles](https://attack.mitre.org/techniques/T1098/003/)

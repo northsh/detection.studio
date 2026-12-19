@@ -1,0 +1,153 @@
+# DLL sideloading
+
+> Catch a trusted executable copied into a user-writable folder that loads an unsigned DLL dropped beside it.
+
+Source: https://detection.studio/docs/deeper/dll-sideloading
+
+> [!TIP] Do this
+> 1. Turn on Sysmon image load events (event 7) for user-writable folders, as they're off by default.
+> 2. Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
+> 3. Put your per-user installs and in-house tools in a [filter file](https://detection.studio/docs/pipelines/filters), keyed on the full path of the process and the DLL folder.
+
+## Signed hosts and planted DLLs
+
+Windows looks for a DLL in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a DLL with a name the program imports next to it, and runs the program. Your endpoint detection and response (EDR) tool sees a signed vendor binary start up, and the attacker's code runs inside it.
+
+ATT&CK revoked DLL Side-Loading (T1574.002) and folded it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL", which covers sideloading, search order hijacking and phantom DLLs together. Older rules still carry the `t1574.002` tag, so search your rule repository for both IDs when you measure [coverage](https://detection.studio/docs/principles/collection).
+
+> [!FIELD] Google Threat Intelligence Group, 2025
+> UNC6384 delivered an MSI that held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the Canon tool sideloaded the loader, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.
+
+The DFIR Report described the same pattern in a 2025 Bumblebee intrusion that ended in Akira ransomware. Search summaries of that report say the trojanized installer staged a copy of `consent.exe` beside a malicious `msimg32.dll`, so the real `msimg32.dll` in `System32` was skipped.
+
+<Screenshot src="https://detection.studio/images/docs/dll-sideloading/planted-dll.png" alt="File Explorer showing consent.exe and msimg32.dll side by side in a Temp folder under AppData with the same modified time, above the Properties dialogs of both files" caption="A copy of consent.exe (1) sits in a Temp folder beside msimg32.dll (2), and both were written in the same minute. The program carries a valid Microsoft Windows signature, while the DLL has no Digital Signatures tab at all (3), which is the pairing the fixed rule below looks for." />
+
+## Common rule failures
+
+Most sideloading rules start from a list of DLL names that attackers have abused, and alert when one loads from outside `System32`. The rule below follows that pattern with four well-known names.
+
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-16"
+title: Sideloaded system DLL by name
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+    ImageLoaded|endswith:
+      - '\msimg32.dll'
+      - '\version.dll'
+      - '\WindowsCodecs.dll'
+      - '\dbghelp.dll'
+  filter_system:
+    ImageLoaded|startswith:
+      - 'C:\Windows\System32\'
+      - 'C:\Windows\SysWOW64\'
+      - 'C:\Windows\WinSxS\'
+  condition: selection and not filter_system
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "A staged consent.exe loads msimg32.dll from its own temp folder", "EventID": 7, "Image": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\opm\\consent.exe", "ImageLoaded": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\opm\\msimg32.dll", "Signed": "false", "SignatureStatus": "Unavailable"},
+  {"_expect": false, "_note": "Explorer loads the real msimg32.dll", "EventID": 7, "Image": "C:\\Windows\\explorer.exe", "ImageLoaded": "C:\\Windows\\System32\\msimg32.dll", "Signed": "true", "Signature": "Microsoft Windows", "SignatureStatus": "Valid"},
+  {"_expect": true, "_note": "The Canon tool in AppData loads the CANONSTAGER loader", "EventID": 7, "Image": "C:\\Users\\jdoe\\AppData\\Roaming\\cnmpaui.exe", "ImageLoaded": "C:\\Users\\jdoe\\AppData\\Roaming\\cnmpaui.dll", "Signed": "false", "SignatureStatus": "Unavailable"},
+  {"_expect": false, "_note": "A vendor viewer loads the signed copy of version.dll it ships with", "EventID": 7, "Image": "C:\\Program Files\\Contoso\\Viewer\\viewer.exe", "ImageLoaded": "C:\\Program Files\\Contoso\\Viewer\\version.dll", "Signed": "true", "Signature": "Contoso Ltd", "SignatureStatus": "Valid"}
+]
+```
+
+The rule misses the PlugX loader, as `cnmpaui.dll` belongs to a Canon tool and isn't on any list of Windows DLLs. It also pages you for the Contoso viewer, which ships its own `version.dll`. Before reading on, try to catch the Canon loader without adding its name, and keep the viewer quiet without naming it.
+
+## How to fix it
+
+Stop keying on the DLL name and key on where both files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed, so the fixed rule asks for a process in a user-writable folder that loads an unsigned DLL from one.
+
+```sigma live targets="splunk,esql" focus="7-21"
+title: Unsigned DLL loaded by a process in a user-writable folder
+id: 8d2f4c1a-6b3e-4f7a-9c5d-2e1b0a7f6c93
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection_process:
+    Image|contains:
+      - '\AppData\'
+      - '\ProgramData\'
+      - '\Users\Public\'
+      - '\Windows\Temp\'
+      - '\PerfLogs\'
+  selection_dll:
+    ImageLoaded|contains:
+      - '\AppData\'
+      - '\ProgramData\'
+      - '\Users\Public\'
+      - '\Windows\Temp\'
+      - '\PerfLogs\'
+    Signed: 'false'
+  condition: all of selection_*
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "A staged consent.exe loads msimg32.dll from its own temp folder", "EventID": 7, "Image": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\opm\\consent.exe", "ImageLoaded": "C:\\Users\\jdoe\\AppData\\Local\\Temp\\opm\\msimg32.dll", "Signed": "false", "SignatureStatus": "Unavailable"},
+  {"_expect": false, "_note": "Explorer loads the real msimg32.dll", "EventID": 7, "Image": "C:\\Windows\\explorer.exe", "ImageLoaded": "C:\\Windows\\System32\\msimg32.dll", "Signed": "true", "Signature": "Microsoft Windows", "SignatureStatus": "Valid"},
+  {"_expect": true, "_note": "The Canon tool in AppData loads the CANONSTAGER loader", "EventID": 7, "Image": "C:\\Users\\jdoe\\AppData\\Roaming\\cnmpaui.exe", "ImageLoaded": "C:\\Users\\jdoe\\AppData\\Roaming\\cnmpaui.dll", "Signed": "false", "SignatureStatus": "Unavailable"},
+  {"_expect": false, "_note": "A vendor viewer loads the signed copy of version.dll it ships with", "EventID": 7, "Image": "C:\\Program Files\\Contoso\\Viewer\\viewer.exe", "ImageLoaded": "C:\\Program Files\\Contoso\\Viewer\\version.dll", "Signed": "true", "Signature": "Contoso Ltd", "SignatureStatus": "Valid"},
+  {"_expect": false, "_note": "A per-user Python install loads an unsigned extension module", "EventID": 7, "Image": "C:\\Users\\jdoe\\AppData\\Local\\Programs\\Python\\Python312\\python.exe", "ImageLoaded": "C:\\Users\\jdoe\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\yaml\\_yaml.cp312-win_amd64.pyd", "Signed": "false", "SignatureStatus": "Unavailable"},
+  {"_expect": false, "_note": "The in-house inventory agent, built with PyInstaller, unpacks to Windows\\Temp as SYSTEM", "EventID": 7, "Image": "C:\\ProgramData\\Contoso\\Inventory\\inventory.exe", "ImageLoaded": "C:\\Windows\\Temp\\_MEI41822\\python312.dll", "Signed": "false", "SignatureStatus": "Unavailable"},
+  {"_expect": true, "_note": "An attacker drops python.exe into Users\\Public beside their own DLL", "EventID": 7, "Image": "C:\\Users\\Public\\Libraries\\python.exe", "ImageLoaded": "C:\\Users\\Public\\Libraries\\python312.dll", "Signed": "false", "SignatureStatus": "Unavailable"}
+]
+```
+```yaml filter focus="8-14"
+title: Per-user and in-house software that loads unsigned DLLs
+logsource:
+  product: windows
+  category: image_load
+filter:
+  rules:
+    - 8d2f4c1a-6b3e-4f7a-9c5d-2e1b0a7f6c93 # Unsigned DLL loaded by a process in a user-writable folder
+  python_user_install:
+    Image|endswith: '\AppData\Local\Programs\Python\Python312\python.exe'
+    ImageLoaded|contains: '\AppData\Local\Programs\Python\Python312\Lib\site-packages\'
+  contoso_inventory:
+    Image: 'C:\ProgramData\Contoso\Inventory\inventory.exe'
+    ImageLoaded|startswith: 'C:\Windows\Temp\_MEI'
+  condition: not (python_user_install or contoso_inventory)
+```
+
+Python extension modules (`.pyd`) and PyInstaller bundles are the noisiest sources you'll meet, as both load unsigned DLLs from user-writable folders as part of normal use. Each exclusion pins the process path and the DLL folder together, so the attacker's `python.exe` in `Users\Public` still alerts. SigmaHQ's [Potential Python DLL SideLoading](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_python.yml) carries the same PyInstaller `_MEI` exclusion, and you can borrow its list.
+
+The rule has one blind spot you should plan for. A loader signed with a stolen or purchased certificate passes `Signed: 'false'`, so keep a name-based rule such as SigmaHQ's [Potential System DLL Sideloading From Non System Locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_from_non_system_location.yml) running beside it.
+
+The process selection is there on purpose. Without it, a program in `Program Files` that picks up an unsigned DLL from `AppData` through a writable `PATH` entry would alert too. That's search order hijacking with a different response, as the vulnerable program is installed properly and the fix is the `PATH` entry or the vendor's patch. Give it its own rule so each alert tells the responder which case they're in.
+
+When this rule fires, pull the file creation events (Sysmon event 11) for both files. A sideload usually shows the executable and the DLL written into the folder within seconds of each other, by an installer, an archive tool or a script, and that parent process is where your timeline starts.
+
+## Hunting tips
+
+- Scope Sysmon's `ImageLoad` to the user-writable folders above. Microsoft's Sysmon page warns that logging every image load "will generate a significant amount of logging", and a scoped include list keeps the volume tied to the folders this rule reads.
+- Defender for Endpoint's `DeviceImageLoadEvents` has no signature column, and the `microsoft_xdr` pipeline rejects `Signed` when it converts the fixed rule. Join to `DeviceFileCertificateInfo` on `SHA1` to get `IsSigned`, with `kind=leftouter` so loads of files Defender didn't record stay in the result.
+- [HijackLibs](https://github.com/wietze/HijackLibs) records each sideloadable DLL with its `ExpectedLocations` and the vulnerable executables. Its `msimg32.dll` entry lists `consent.exe` and a PDF reader that ships its own copy in `Program Files`, which is the false positive a name list runs into. Generate your name lists and their folder exclusions from it.
+- Hunt the host binary in process creation too. A Windows binary such as `consent.exe` or `wab.exe` has one home folder, so a copy running anywhere else is worth a look. The [renamed binaries](https://detection.studio/docs/deeper/renamed) and [fake system processes](https://detection.studio/docs/deeper/masquerading) pages cover the path checks.
+- Stack process hashes by folder. A signed vendor executable whose `SHA256` your fleet only ever sees in `Program Files` and that turns up once in `AppData\Roaming` is a lead even when the DLL rules stay quiet.
+- Check persistence that points into the same folder. The UNC6384 Run key started `%APPDATA%\cnmpaui.exe`, and a [Run key](https://detection.studio/docs/deeper/run-keys) rule that flags values under `AppData` would have caught the second launch.
+
+## Sigma rules on GitHub
+
+| Rule | Repository | Covers |
+| --- | --- | --- |
+| [Potential System DLL Sideloading From Non System Locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_from_non_system_location.yml) | SigmaHQ/sigma | Several hundred Windows DLL names loaded from outside the system folders, with maintained vendor exclusions |
+| [Abusable DLL Potential Sideloading From Suspicious Location](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_abused_dlls_susp_paths.yml) | SigmaHQ/sigma | Third-party DLLs such as `libcef.dll` and `coreclr.dll` loaded from `Users\Public`, `Windows\Temp` and profile folders |
+| [Potential DLL Sideloading Of Non-Existent DLLs From System Folders](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_non_existent_dlls.yml) | SigmaHQ/sigma | Phantom DLLs in `System32` without a valid Microsoft signature |
+| [Potential PlugX Activity](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2017/Malware/PlugX/proc_creation_win_malware_plugx_susp_exe_locations.yml) | SigmaHQ/sigma | Process creation of twelve host binaries PlugX has used, outside their install folders |
+| [Potential Python DLL SideLoading](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_python.yml) | SigmaHQ/sigma | `python3*.dll` loaded outside standard installs, with PyInstaller and Anaconda exclusions |
+| [consent.exe Executing From Non-Standard Path](https://github.com/dcrowder252/threat-hunting-detections/blob/main/intel-hunts/bumblebee-adaptixc2-akira/intel_windows_binary_non_standard_path.yml) | dcrowder252/threat-hunting-detections | Experimental, the Bumblebee host binary outside `System32`, with a second rule in the file for `wab.exe` |
+| [Shrpubw Execution from Unexpected File Path](https://github.com/mbabinski/Sigma-Rules/blob/main/2022_RedCanary_ThreatDetectionReport/shrpubw_execution_from_unexpected_path.yml) | mbabinski/Sigma-Rules | Experimental, `shrpubw.exe` running outside `System32` |
+
+## References
+
+- [Google Threat Intelligence Group: PRC-nexus espionage campaign hijacks web traffic to target diplomats](https://cloud.google.com/blog/topics/threat-intelligence/prc-nexus-espionage-targets-diplomats)
+- [The DFIR Report: From Bing Search to Ransomware, Bumblebee and AdaptixC2 Deliver Akira](https://thedfirreport.com/2025/08/05/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira/)
+- [Wietze Beukema: HijackLibs](https://github.com/wietze/HijackLibs)
+- [Microsoft: Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
+- [Microsoft: DeviceFileCertificateInfo table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefilecertificateinfo-table)
+- [ATT&CK T1574.001: DLL](https://attack.mitre.org/techniques/T1574/001/)

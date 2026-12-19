@@ -1,0 +1,24 @@
+{
+    "releases": [
+        {
+            "version": "December 2026 Release",
+            "date": "2026-12-17",
+            "file": "0.4.0.md"
+        },
+        {
+            "version": "May 2026 Release",
+            "date": "2026-05-11",
+            "file": "0.3.0.md"
+        },
+        {
+            "version": "December 2025 Release",
+            "date": "2025-12-11",
+            "file": "0.2.0.md"
+        },
+        {
+            "version": "Initial Release",
+            "date": "2025-03-05",
+            "file": "0.1.0.md"
+        }
+    ]
+}

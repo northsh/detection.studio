@@ -1,0 +1,202 @@
+# detection.studio
+
+> Docs for detection engineers: Sigma rules converted live to Splunk SPL, Elastic ES|QL, Kusto and other query languages, with the quirks of each.
+
+## Prologue
+
+- [Prologue](https://detection.studio/docs.md): Detection engineering in 2027, the changes that reached the people who write rules, and the opinions these docs are built on.
+
+## Getting started
+
+- [Introduction](https://detection.studio/docs/introduction.md): Convert one Sigma rule for five SIEMs, set up sigma-cli, and pick a reading order through these docs.
+- [Getting started with Sigma](https://detection.studio/docs/first-rule.md): Write a rule for AWS root sign-ins, prove it with test events and keep false positives out with a filter.
+- [Sigma versus native queries](https://detection.studio/docs/why.md): Sigma keeps a detection readable as pipelines, filters and thresholds pile up, including when a model writes the native query.
+
+## Basics
+
+- [Pipelines](https://detection.studio/docs/pipelines.md): Generate field mappings from your SIEM, fail on fields it does not have, and set per-rule options, so hundreds of rules convert with no Python.
+- [Filter files](https://detection.studio/docs/pipelines/filters.md): Keep exclusions in filter files, check their rule IDs, silence a rule until a date, and review each exclusion on schedule.
+- [Language quirks](https://detection.studio/docs/quirks.md): Check how each SIEM's query language treats case, time and field names before you trust a converted rule.
+
+## First principles
+
+- [Three circles of coverage](https://detection.studio/docs/principles.md): Picture detection coverage as the overlap of attacker techniques, the logs you collect and the rules you run, and see how each failure shrinks it without an error.
+- [Real attacker behaviour](https://detection.studio/docs/principles/attackers.md): Build the rule list from incident write-ups and threat reports, and score each technique they describe before writing a rule.
+- [Collect on purpose](https://detection.studio/docs/principles/collection.md): Map each ATT&CK technique to the log source that records it, then count the techniques your logs can observe.
+- [Check fields and sources](https://detection.studio/docs/principles/source-health.md): Confirm each log source arrives on time with the fields your rules name, and alert when one drops, lags or loses a field.
+- [Write against behaviour](https://detection.studio/docs/principles/behaviour.md): Match what the attacker has to do on the host, so a renamed tool or an obfuscated command still fires the rule, and baseline it until it is quiet enough to page.
+- [Test and measure rules](https://detection.studio/docs/principles/testing.md): Keep true and false positive events next to every rule, rerun them weekly and report the techniques you can prove.
+- [Prevent where you can](https://detection.studio/docs/principles/prevention.md): Block a technique outright where a control exists, and keep the rule as the check that the control still holds.
+
+## Operating model
+
+- [Operating model](https://detection.studio/docs/operating-model.md): Run a detection programme in order, tier a large rule set, route threat reports, give every rule an owner, and decide where models fit.
+- [Team setups](https://detection.studio/docs/setup.md): Find which of three setups your team runs, what the vendor handles in each, and the test that proves your rules still fire there.
+- [Risk scoring and routing](https://detection.studio/docs/operating-model/scoring.md): Score each alert from severity, measured precision and asset criticality, route it by score, chain weak signals and score tempo in Python.
+
+## Running detections
+
+- [Rule packs](https://detection.studio/docs/packs.md): Start from a pinned SigmaHQ package, tune it with filters, and vet every rule from anywhere else.
+- [Managing detections](https://detection.studio/docs/packs/managing.md): Keep rules in git, promote them by status, and fork upstream rules cleanly.
+- [Testing in CI](https://detection.studio/docs/ci.md): A pull request check that lints rules, proves each one fires, proves benign events stay quiet, and builds what you deploy.
+- [Late events](https://detection.studio/docs/late-events.md): Scheduled rules pick their window by event time, so events that arrive late fall outside every search. Each SIEM has a fix.
+
+## Collecting logs
+
+- [Log sources](https://detection.studio/docs/sources.md): How to collect Windows, syslog, API, SaaS and cloud audit logs so your rules have events to match.
+
+## Identity providers
+
+- [Okta](https://detection.studio/docs/sources/okta.md): Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your tenant.
+- [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id.md): Route every Entra ID sign-in and audit log to your SIEM, map the Sentinel and Elastic field names for Sigma, and alert when someone weakens Conditional Access, PIM or consent settings.
+- [Google Workspace](https://detection.studio/docs/sources/google-workspace.md): Pull the Workspace Reports API into your SIEM with the lag in mind, map its fields for Sigma, and alert when someone weakens 2SV, app access, sharing or mail settings.
+
+## Cloud and code
+
+- [AWS](https://detection.studio/docs/sources/aws.md): Collect CloudTrail and the AWS logs around it without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your accounts.
+- [GitHub](https://detection.studio/docs/sources/github.md): Stream the GitHub audit log before you need it, map its fields for Sigma, and alert when someone weakens the controls on your organisation.
+
+## Initial access
+
+- [Office child processes](https://detection.studio/docs/deeper/office-child-processes.md): Catch Word, Excel and Outlook starting script hosts and LOLBins, and the indirect launches red teams use to hide the parent.
+- [ISO and LNK delivery](https://detection.studio/docs/deeper/iso-lnk-delivery.md): Catch disk images and shortcut files that deliver a payload around Mark of the Web, from the mount to the LOLBin the shortcut starts.
+- [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix.md): Catch the paste-and-run lure that gets a user to start PowerShell or mshta from the Run dialog, File Explorer or a browser upload dialog.
+
+## Execution
+
+- [Base64 offset](https://detection.studio/docs/deeper/encoded.md): Match Base64-encoded commands at any byte alignment, including PowerShell's UTF-16 encoded commands.
+- [Windash switches](https://detection.studio/docs/deeper/windash.md): Match Windows switches written with a slash or a Unicode dash as well as a hyphen.
+- [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads.md): Catch curl, mshta, certutil and BITS fetching payloads, by the connection they make as well as the command line an operator controls.
+- [Carets and quotes](https://detection.studio/docs/deeper/obfuscation.md): Match program names that cmd.exe escapes with carets and quotes, using case-insensitive regular expressions.
+- [Renamed binaries](https://detection.studio/docs/deeper/renamed.md): Catch renamed system tools by the original file name compiled into them.
+- [Fake system processes](https://detection.studio/docs/deeper/masquerading.md): Catch malware named like a system process by its folder and its parent.
+- [Suspicious process lineage](https://detection.studio/docs/deeper/lineage.md): Alert when a process that serves requests starts a shell or a recon tool.
+- [DLL sideloading](https://detection.studio/docs/deeper/dll-sideloading.md): Catch a trusted executable copied into a user-writable folder that loads an unsigned DLL dropped beside it.
+
+## Persistence and lateral movement
+
+- [Run keys](https://detection.studio/docs/deeper/run-keys.md): Catch Run and RunOnce values that start a program from a user-writable folder or a script host.
+- [COM hijacking](https://detection.studio/docs/deeper/com-hijacking.md): Catch per-user COM registrations that shadow a machine-wide class, including the TreatAs and ScriptletURL variants.
+- [Scheduled tasks](https://detection.studio/docs/deeper/scheduled-tasks.md): Catch scheduled tasks that run from user folders or script hosts, from event 4698 instead of the schtasks command line.
+- [BITS jobs](https://detection.studio/docs/deeper/bits-jobs.md): Catch Background Intelligent Transfer Service jobs created by anything other than your known updaters, whichever tool created them.
+- [WMI event subscriptions](https://detection.studio/docs/deeper/wmi-subscriptions.md): Catch permanent WMI event subscriptions from Sysmon events 19 to 21, with an allowlist instead of a list of bad commands.
+- [Remote service creation](https://detection.studio/docs/deeper/remote-services.md): Catch PsExec-style lateral movement from the System log event 7045 on the target host.
+- [WMI remote execution](https://detection.studio/docs/deeper/wmi-execution.md): Catch wmiexec and wmic process call create from the parent on the target and the command line on the source.
+- [Pass the hash](https://detection.studio/docs/deeper/pass-the-hash.md): Catch NewCredentials logons from Mimikatz-style hash passing, and filter admins by the account they borrow.
+- [RDP tunnelling](https://detection.studio/docs/deeper/rdp-tunnelling.md): Catch RDP sessions that arrive from loopback through an SSH or plink tunnel, and the tunnel commands that build them.
+- [C2 named pipes](https://detection.studio/docs/deeper/named-pipes.md): Catch the named pipes that command and control frameworks create, including the renamed ones an operator's profile hides behind browser pipe names.
+
+## Privilege escalation
+
+- [UAC bypass with ms-settings](https://detection.studio/docs/deeper/uac-bypass.md): Catch the fodhelper and ComputerDefaults bypass from the registry write and from the elevated child process.
+- [Accessibility feature backdoors](https://detection.studio/docs/deeper/accessibility-features.md): Catch the sticky keys and Utilman backdoor, set through an Image File Execution Options debugger or by replacing the binary.
+
+## Credential access
+
+- [Password spraying](https://detection.studio/docs/deeper/spraying.md): Count failed logons per source with Sigma correlation rules.
+- [Kerberoasting](https://detection.studio/docs/deeper/kerberoasting.md): Alert on RC4 service tickets for user service accounts, keyed on the service instead of the requester.
+- [AS-REP roasting](https://detection.studio/docs/deeper/asrep-roasting.md): Catch ticket requests for accounts that skip Kerberos pre-authentication, whichever cipher the attacker asks for.
+- [DCSync](https://detection.studio/docs/deeper/dcsync.md): Alert when an account that is not a domain controller uses the directory replication rights.
+- [Registry hive dumps](https://detection.studio/docs/deeper/hive-dumps.md): Catch SAM, SYSTEM and SECURITY hives saved with reg.exe or copied out of a shadow copy.
+- [NTDS.dit extraction](https://detection.studio/docs/deeper/ntds.md): Catch the three ways attackers copy the Active Directory database off a domain controller.
+- [Honey credentials and canaries](https://detection.studio/docs/deeper/honeytokens.md): Plant a decoy service account, key or file, then alert on any use of it with no threshold.
+- [Secrets sweeps](https://detection.studio/docs/deeper/secrets-sweeps.md): Count distinct credential stores read by one identity, and exclude each store's owning tool with a filter.
+- [Instance metadata credentials](https://detection.studio/docs/deeper/metadata-credentials.md): Catch a shell or a web app pulling cloud role credentials from the metadata service.
+- [LDAP reconnaissance](https://detection.studio/docs/deeper/ldap-recon.md): Catch AdFind and SharpHound enumeration from command lines, LDAP client traces and expensive-search events on domain controllers.
+- [AD CS certificate abuse](https://detection.studio/docs/deeper/adcs-abuse.md): Catch certificates requested in another account's name and the Kerberos logons that use them.
+- [Shadow credentials](https://detection.studio/docs/deeper/shadow-credentials.md): Catch an attacker who adds a public key in msDS-KeyCredentialLink and logs on as that account with a certificate.
+- [Authentication coercion](https://detection.studio/docs/deeper/coercion.md): Catch PetitPotam, PrinterBug and DFSCoerce calls on your domain controllers, and the relayed logon that follows them on AD CS.
+
+## Evasion and impact
+
+- [Log tampering](https://detection.studio/docs/deeper/log-tampering.md): Catch cleared event logs and disabled audit policy from the command line and from the logs themselves.
+- [Time tampering](https://detection.studio/docs/deeper/time-tampering.md): Catch an attacker who winds the system clock back so their events land outside every search window.
+- [NTP hijacking and time providers](https://detection.studio/docs/deeper/ntp-hijacking.md): Catch an attacker who points a host at a rogue time source or loads a DLL through the Windows Time service.
+- [Silent hosts](https://detection.studio/docs/deeper/silent-hosts.md): Catch a host that stops sending logs, whether it went offline or someone blocked the path to your collector.
+- [EDR silencing with WFP](https://detection.studio/docs/deeper/edr-silencing.md): Catch an attacker who leaves the EDR sensor running and blocks its outbound traffic with Windows Filtering Platform filters.
+- [Defender tampering](https://detection.studio/docs/deeper/defender-tampering.md): Catch Set-MpPreference switches, exclusions and the Defender events that record the change whatever route made it.
+- [Vulnerable driver loads](https://detection.studio/docs/deeper/byovd.md): Catch an attacker who installs a signed but vulnerable kernel driver to kill EDR or read protected memory.
+- [Shadow copy deletion](https://detection.studio/docs/deeper/shadow-copies.md): Catch the recovery wipe that ransomware runs minutes before it encrypts, whichever tool it uses.
+
+## Network and cloud
+
+- [Network egress](https://detection.studio/docs/deeper/egress.md): Find system tools connecting to public addresses with the cidr modifier.
+- [DNS tunnelling](https://detection.studio/docs/deeper/dns-tunnelling.md): Catch data and commands hidden in DNS names with a label-length regex and a distinct-name count per process.
+- [Group by identity](https://detection.studio/docs/deeper/identity-grouping.md): Count cloud API enumeration per credential, as attackers can rotate source addresses on every call.
+- [CloudTrail and GuardDuty tampering](https://detection.studio/docs/deeper/cloudtrail-stopped.md): Catch an attacker who stops, deletes or narrows a CloudTrail trail, or switches off GuardDuty, before they do anything else in AWS.
+- [Kubernetes exec and privileged pods](https://detection.studio/docs/deeper/kubernetes-exec.md): Catch kubectl exec into running pods and privileged pod creation in Kubernetes audit logs, including exec over WebSockets.
+
+## Identity and SaaS
+
+- [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence.md): Catch access keys and console passwords created for someone else, and AdministratorAccess attached to an IAM user, with field references in Sigma.
+- [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue.md): Count Okta Verify pushes per user to catch push bombing, then follow it with the factor reset an attacker uses to keep the account.
+- [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting.md): Convert SigmaHQ's Okta rules for Splunk, Elastic and Loki, and run the identity hunts that find token theft and new admins.
+- [Illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent.md): Catch a user granting a phishing app mail and file access in Entra ID, from the Consent to application audit event.
+- [Device code phishing](https://detection.studio/docs/deeper/device-code-phishing.md): Catch Entra ID sign-ins that use the device code flow, the device registration that follows, and block the flow with Conditional Access.
+- [Malicious inbox rules](https://detection.studio/docs/deeper/inbox-rules.md): Catch Microsoft 365 inbox rules and mailbox forwarding that hide or copy mail after a business email compromise, from the unified audit log.
+- [Golden SAML](https://detection.studio/docs/deeper/golden-saml.md): Catch theft of the AD FS token-signing key and the trust changes and sign-ins that follow it.
+
+## Linux and containers
+
+- [Cron and systemd timers](https://detection.studio/docs/deeper/cron-persistence.md): Catch new crontabs, cron.d files and systemd timers written for persistence on Linux servers.
+- [SSH authorized keys](https://detection.studio/docs/deeper/ssh-keys.md): Catch keys added to authorized_keys, and the sshd_config changes that move the file somewhere you are not watching.
+- [Reverse shells](https://detection.studio/docs/deeper/reverse-shells.md): Catch bash /dev/tcp, netcat, Python and socat reverse shells, and the network events that catch the ones a command line hides.
+- [LD_PRELOAD rootkits](https://detection.studio/docs/deeper/ld-preload.md): Catch writes to /etc/ld.so.preload and LD_PRELOAD on the command line, from the kernel side where a userland rootkit cannot hide them.
+- [Container escapes](https://detection.studio/docs/deeper/container-escape.md): Catch privileged containers, host mounts, nsenter into PID 1 and direct calls to docker.sock from the host's process events.
+
+## Agent-driven intrusions
+
+- [Machine-speed sessions](https://detection.studio/docs/deeper/machine-speed.md): Catch agent-driven intrusions by the tempo of their shell sessions.
+- [Agent output banners](https://detection.studio/docs/deeper/agent-banners.md): Catch LLM agents by the labels they echo around command output, and count them per host.
+- [Hallucination tells](https://detection.studio/docs/deeper/hallucinations.md): Catch attackers who act on guesses, from logons for made-up accounts to queries for missing tables.
+
+## Advanced techniques
+
+- [Advanced techniques](https://detection.studio/docs/advanced.md): Break nation-state and infrastructure tradecraft into rules you can test, each with a lab plan for recording the telemetry.
+
+## Nation-state tradecraft
+
+- [Volt Typhoon living off the land](https://detection.studio/docs/advanced/volt-typhoon.md): Catch hands-on-keyboard use of ntdsutil, netsh, wmic and event log tools on domain controllers by counting rare combinations per host and account.
+- [Midnight Blizzard OAuth abuse](https://detection.studio/docs/advanced/midnight-blizzard.md): Catch an actor that sprays a forgotten test tenant, grants a legacy OAuth app full_access_as_app and reads your executives' mail over EWS, using Entra ID audit and Exchange audit logs.
+- [Kerberos delegation abuse](https://detection.studio/docs/advanced/delegation-abuse.md): Catch resource-based constrained delegation attacks through the machine account, the attribute write and the S4U service tickets on your domain controllers.
+
+## Infrastructure takeover
+
+- [Configuration Manager abuse](https://detection.studio/docs/advanced/sccm-abuse.md): Catch stolen network access accounts, relayed client push logons and rogue deployments in Microsoft Configuration Manager (SCCM or MECM).
+- [ESXi ransomware](https://detection.studio/docs/advanced/esxi-ransomware.md): Catch a crew that talks its way into vCenter, turns on SSH, powers off every VM and runs an encryptor on the hypervisor, using ESXi and vCenter logs.
+
+## Lateral movement research
+
+- [Service creation over ntsvcs](https://detection.studio/docs/advanced/ntsvcs-lateral-movement.md): Catch remote service creation that connects to the ntsvcs pipe instead of svcctl, stages the binary under a harmless extension and renames it over WMI.
+
+## Splunk
+
+- [Splunk](https://detection.studio/docs/splunk.md): Map your sourcetypes, convert with the right pipeline, schedule by index time and ship savedsearches.conf with per-host throttling.
+- [Hunting and tuning](https://detection.studio/docs/splunk/tuning.md): Search data models, score risk, and tune Splunk detections without editing rules.
+
+## Elastic
+
+- [Elastic](https://detection.studio/docs/elastic.md): ES|QL, EQL and Lucene, the ECS fields and data streams behind them, and where to run the rules.
+- [Hunting and tuning](https://detection.studio/docs/elastic/tuning.md): Hunting with ES|QL and tuning converted rules in Elastic Security.
+
+## Microsoft
+
+- [Microsoft Defender](https://detection.studio/docs/defender.md): Convert rules to Advanced Hunting KQL, avoid the column traps, and promote them to custom detections.
+- [Microsoft Sentinel](https://detection.studio/docs/sentinel.md): Pick the right Kusto pipeline for Sentinel, then schedule, tune and suppress the analytics rules it produces.
+
+## Other SIEMs
+
+- [CrowdStrike Falcon LogScale](https://detection.studio/docs/crowdstrike.md): Convert Sigma to CrowdStrike Query Language for Falcon telemetry, and ship it as Next-Gen SIEM correlation rules with Terraform.
+- [Google SecOps](https://detection.studio/docs/secops.md): Convert Sigma to UDM search and YARA-L 2.0 rules, check what the UDM pipeline refuses, and deploy with Google's Content Manager.
+- [SentinelOne](https://detection.studio/docs/sentinelone.md): Convert Sigma to Deep Visibility and PowerQuery, and know which SigmaHQ rules the two SentinelOne backends refuse, and which conditions PowerQuery widens from endswith to contains.
+- [Grafana Loki](https://detection.studio/docs/loki.md): Design labels for detection, map Sigma log sources onto streams and alert from the Loki ruler.
+
+## Lakes and edge
+
+- [SQL data lakes](https://detection.studio/docs/datalake.md): Convert Sigma to Athena, Databricks and ClickHouse SQL, point it at the right table, and decide which hunts belong in the lake instead of the SIEM.
+- [SQLite](https://detection.studio/docs/sqlite.md): Hunt through exported logs on a laptop with Sigma rules and plain SQL, no server needed.
+- [Cloudflare WAF](https://detection.studio/docs/edge/cloudflare.md): Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
+
+## Changelog
+
+- [Changelog](https://detection.studio/docs/changelog.md): Docs pages added and revised each month, then the Detection Studio releases.
