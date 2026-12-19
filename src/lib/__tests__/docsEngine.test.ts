@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { resolveRuleAttributes } from "@/lib/docsEngine";
+import { conversionError, resolveRuleAttributes } from "@/lib/docsEngine";
 
 const rule = (extra: string) => `title: Example
 ${extra}
@@ -70,5 +70,24 @@ describe("resolveRuleAttributes", () => {
     const p = `name: P\npostprocessing:\n  - id: join\n    type: simple_template\n    template: "{query} | x"\n    rule_conditions:\n      - type: rule_attribute\n        attribute: scope\n        op: in\n        value: developer_workstation\n`;
     expect(parse(resolveRuleAttributes(p, rule("scope:\n  - server"))).postprocessing).toEqual([]);
     expect(parse(resolveRuleAttributes(p, rule("scope:\n  - developer_workstation"))).postprocessing).toHaveLength(1);
+  });
+});
+
+describe("conversionError", () => {
+  it("keeps a multi-line exception message and drops the traceback", () => {
+    const tb = [
+      "Traceback (most recent call last):",
+      '  File "/lib/convert.py", line 12, in convert',
+      "    raise e",
+      "sigma.exceptions.SigmaTransformationError: Invalid SigmaDetectionItem field name encountered: Computer. Please use valid fields:",
+      "AccountDomain, AccountName",
+    ].join("\n");
+    expect(conversionError(tb)).toBe(
+      "sigma.exceptions.SigmaTransformationError: Invalid SigmaDetectionItem field name encountered: Computer. Please use valid fields: AccountDomain, AccountName",
+    );
+  });
+
+  it("returns text without an exception line unchanged", () => {
+    expect(conversionError("worker timed out")).toBe("worker timed out");
   });
 });

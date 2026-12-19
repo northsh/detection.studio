@@ -45,6 +45,29 @@ export interface Conversion {
 }
 
 /**
+ * A Python traceback reduced to its exception, on one line. Some messages run
+ * over several lines (the Kusto backend lists every valid field on the line
+ * after "Invalid SigmaDetectionItem field name encountered: Computer"), so
+ * reading only the last line would show the field list instead of the cause.
+ */
+export function conversionError(error: string): string {
+  const lines = error.trim().split("\n");
+  let start = -1;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (/^[A-Za-z_][\w.]*(Error|Exception|Warning)\b/.test(lines[i])) {
+      start = i;
+      break;
+    }
+  }
+  if (start < 0) return error;
+  return lines
+    .slice(start)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
  * Convert a rule for a target with named (built-in) pipelines and pipeline
  * YAML documents, applied in that order of priority by pySigma.
  */
@@ -63,7 +86,7 @@ export async function convertRule(
     // Several filters travel as one multi-document YAML string
     const result = await c.convert(rule, target, pipelines, pipelineYamls, filterYamls.join("\n---\n"), format, "", {});
     const ms = Math.round(performance.now() - started);
-    return result.error ? { query: "", error: result.error, ms } : { query: result.query ?? "", error: "", ms };
+    return result.error ? { query: "", error: conversionError(result.error), ms } : { query: result.query ?? "", error: "", ms };
   } catch (e) {
     return { query: "", error: e instanceof Error ? e.message : String(e), ms: 0 };
   }
