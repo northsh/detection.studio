@@ -1,36 +1,53 @@
 ---
 icon: start
 title: Prologue
-description: Prove which of your detections still fire, so the models and analysts triaging alerts can trust what they see.
+description: Detection engineering in 2027, the changes that reached the people who write rules, and the opinions these docs are built on.
 ---
 
-Models can triage your alerts, and many teams already let them. A model only sees the alerts your rules raise, though, and nothing tells it about the rule that stopped firing last month. These docs cover the engineering underneath: knowing which techniques you can prove you catch, which ones you only hope you do, and rerunning that list every week.
+Most teams today have more detections than ever, more data than ever, and an AI reading every alert. And yet, ask which attacks they can prove they'd catch, and the room goes quiet. That's not a tooling problem. It's that the habits that kept detections honest got lost along the way.
+
+This book doesn't care what platform you run. Managed, hybrid, or a lake you built yourself on weekends, the problems are the same. Data arrives late, fields change, rules go silent, and nothing tells you.
+
+We start with first principles, the handful of ideas every detection rests on. Then a hundred techniques attackers are using right now, each with how to prevent it, how to detect it, and test data to prove your rule actually fires.
+
+None of this is anti AI. Let it triage, let it summarise, let it write your first draft. But someone still has to own the question of whether your detections work. This book is for that person. Maybe that's you.
+
+## The job
+
+Detection engineering means you decide what an attacker would have to do in your environment, make sure those actions reach a log, and write the searches that alert when they happen. The searches get the attention, but you'll spend most of your effort on the first two parts. Picking behaviour worth alerting on takes judgement, and finding out which events your SIEM receives means you dig through forwarders, parsers and index settings until you trust them.
 
 <CoverageExplorer />
 
-## Three circles
+A technique is covered only where all three overlap: attackers use it, a log you collect records it, and a rule you run matches that log. Each circle can shrink without raising an error, and [Three circles of coverage](/docs/principles) lets you watch it happen.
 
-A technique is covered only where three things overlap. Attackers use it, you collect the log that records it, and a rule matches that log. Each circle shrinks without an error. A parser update renames a field, a forwarder falls 20 minutes behind a 15-minute search, or an exclusion grows until it matches the attack, and the rule keeps running while it catches nothing. [Three circles of coverage](/docs/principles) lets you shrink each circle and watch the middle go with it.
+That job description held for a decade. By 2027 three things around it have changed: who runs the intrusion, who writes the query, and how much log data reaches anyone.
 
-## Detection engineering in 2027
+## Agents on the other side
 
-Three changes since the last decade reached the people who write rules.
+Intrusion reports now include large language model agents holding the shell. An agent runs its reconnaissance in bursts a few seconds apart, wraps command output in labelled banners so it can parse them, and acts on guesses, such as a logon for an account that doesn't exist. A human operator rarely leaves those traces, so each one makes a rule. The [agent-driven intrusions](/docs/deeper/machine-speed) pages cover the tempo, the [banners](/docs/deeper/agent-banners) and the [hallucinated names](/docs/deeper/hallucinations).
 
-| Change | Effect on rules |
-| --- | --- |
-| Intrusion reports include [language model agents](/docs/deeper/machine-speed) holding the shell | Recon arrives in bursts seconds apart, with [labelled banners](/docs/deeper/agent-banners) and [guessed names](/docs/deeper/hallucinations) a human operator rarely leaves, and the burst ends before an analyst opens the alert |
-| Models draft most first versions of a rule | Queries run without an error and match nothing when the model invents a field name, so [review and test events](/docs/why#model-written-rules) carry the load typing used to |
-| Ingest grows faster than SIEM budgets | Teams send more data to [SQL data lakes](/docs/datalake), and every forwarder, parser and queue between the event and the rule is one more place for the rule to [go silent](/docs/late-events) |
+Speed changes the response more than the detection. When the burst is over before an analyst opens the alert, the rule's output has to decide where the alert goes and what happens first. [Risk scoring and routing](/docs/operating-model/scoring) covers that decision.
 
-The [Pyramid of Pain](/docs/principles/behaviour) still decides how long a rule lives. A rule on a hash or a tool name breaks when the attacker recompiles, and a rule on behaviour survives new tools once you've baselined it.
+## Models writing the queries
 
-Hand triage, report summaries and first drafts to models, and keep one named person per rule who signs off the weekly [proven coverage report](/docs/principles/testing). The [operating model](/docs/operating-model#models-and-agents) sets out the split.
+On your side, models now draft the first version of most rules, from a threat report or a line in a ticket. They write valid SPL and KQL in seconds, and they also invent field names, so a query can run without an error and match nothing. Your time moves from typing queries to reviewing them. Review needs a rule a person can read in one pass and test events that prove it fires, and [Sigma versus native queries](/docs/why#model-written-rules) shows a model-written rule that converts without an error and stays silent.
 
-## Teams these docs are for
+## More logs than anyone reads
 
-Security teams in organisations of about 1,000 people or more, and smaller teams with someone keen to run their own ingestion pipeline. The method is the same on a [managed platform, a hybrid SIEM or a self-built data lake](/docs/setup), and that page lists what stays yours in each.
+Ingest grows faster than SIEM budgets, so many teams keep alerting data in the SIEM and send the rest to object storage they query with SQL. [SQL data lakes](/docs/datalake) converts the same rules for Athena, Databricks and ClickHouse. More hops also mean more ways for a rule to go quiet. A parser change, a forwarder that stops sending or [events that arrive late](/docs/late-events) leave a rule silent with no error, and on a dashboard a silent rule looks like a quiet network.
 
-The examples use Sigma because one rule shows the same idea in every SIEM at once, and the [Introduction](/docs/introduction) converts one for five of them. If your team reviews native SPL or KQL, keep writing it, as every technique here carries over.
+## Unchanged since 2013
+
+The [Pyramid of Pain](/docs/principles/behaviour) still decides how long a rule lives. A rule on a hash or a tool name breaks when the attacker recompiles. A rule on behaviour survives new tools, but it needs baselining before it's quiet enough to page anyone. Agents and models speed up both sides, and the behaviours worth alerting on are still credential dumping, new services, scheduled tasks and sign-ins from countries a user has no history in.
+
+## Habits that keep detections honest
+
+- Logs come before rules. Check that each source arrives on time with the fields your rules name, and alert when one doesn't, before you add rule number 26. [Check fields and sources](/docs/principles/source-health) shows how, and the [operating model](/docs/operating-model) gives the order for a new programme.
+- Every rule ships with events it must match and events it must ignore, and a [CI job](/docs/ci) runs both on every pull request, whether a person or a model wrote the rule.
+- Put exclusions for your own tools in [filter files](/docs/pipelines/filters), each with a reason, an owner and a review date, and keep the rule itself the same in every estate.
+- Report the techniques you can prove you catch, week by week. An ATT&CK coverage percentage counts tags, and [Test and measure rules](/docs/principles/testing) shows what to count instead.
+- Give every rule one named owner, whoever or whatever wrote it.
+- The examples use Sigma because one rule shows the same idea in every SIEM at once. If your team reads and reviews native SPL or KQL, keep writing it, as every technique here carries over. The [Introduction](/docs/introduction) converts one rule for five SIEMs.
 
 <DocsMap />
 
