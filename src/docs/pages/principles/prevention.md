@@ -4,7 +4,7 @@ title: Prevent where you can
 description: Block a technique outright where a control exists, and keep the rule as the check that the control still holds.
 ---
 
-If a setting can block a technique outright, turn it on before you tune a rule for it. The block stops the attack on every host where it is enforced, and the rule becomes the backup net for the hosts it misses, the bypasses and the day someone turns it off. You should keep the rule after the control ships, as a match then means the control failed or was removed.
+If a setting can block a technique outright, turn it on before you tune a rule for it. Keep the rule afterwards for the hosts the control misses, the bypasses and the day someone turns it off. A match then means the control failed.
 
 > [!TIP] Do this
 > 1. For every technique you write a rule for, ask whether a setting, a policy or a configuration change blocks it.
@@ -56,7 +56,7 @@ SigmaHQ's description notes the change only takes effect after a reboot. The dri
 
 Each quarter, list every control in the table with the share of hosts or accounts where it is enforced, and pair it with its rules. A control at 100% with a rule that fired means a bypass or a rollback, and that alert outranks any other match of the rule. Rules for blocked techniques still need [tests](/docs/principles/testing), as a quiet rule behind a control looks identical to a broken one.
 
-A managed platform team mostly ships controls as vendor policy, so check the policy reports enforcement per host. A self-built pipeline also has to collect the control's own logs, such as the Defender operational log for 5013 and CodeIntegrity for 3077.
+Collect the control's own logs too, such as the Defender operational log for 5013 and CodeIntegrity for 3077, and on a managed platform check that the policy reports enforcement per host.
 
 ## References
 

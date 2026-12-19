@@ -1,22 +1,21 @@
 ---
 icon: filter
 title: Filter files
-description: Keep exclusions for your own tools in filter files, check their rule IDs, and silence a rule until a set date.
+description: Keep exclusions in filter files, check their rule IDs, silence a rule until a date, and review each exclusion on schedule.
 ---
 
-Your fleet runs software that looks like an attack to somebody's rule, and the exceptions for it belong to your environment rather than to the rule. This page keeps those exceptions in filter files, checks that each one names a real rule, and gives temporary ones an expiry date.
+Exceptions for your own software belong to your environment, so keep them out of the rule and in filter files.
 
 > [!TIP] Do this
 > 1. Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
 > 2. Convert with `sigma convert -t splunk --filter filters/ rules/`, and fail CI when a filter names a rule ID that does not exist.
+> 3. Give each filter a `reason`, `owner` and `review` date, and list the overdue ones every month.
 
 <Cards><Card title="Sigma filters" icon="book" href="https://sigmahq.io/docs/meta/filters.html">The SigmaHQ guide to filter files and how converters apply them.</Card></Cards>
 
 ## Filters for exclusions
 
-Say your inventory agent runs `net group "domain admins"` every night as the `svc_inventory` account, so the domain admin enumeration rule fires every night too. You could add an exception to the rule, but the rule comes from SigmaHQ and every upstream update would overwrite it. You're better off putting the exception in a filter file, which [Getting started](/docs/first-rule#exclude-false-positives) introduced.
-
-Open the filter tab first. It matches both the agent's path and its account, for the reasons in [Choosing the key](/docs/principles/behaviour#choosing-the-key).
+Your inventory agent runs `net group "domain admins"` nightly as `svc_inventory`, tripping the SigmaHQ enumeration rule. An exception edited into the rule is lost at the next upstream update, so it goes in a filter file. Open the filter tab first. It matches the agent's path and its account, for the reasons in [Choosing the key](/docs/principles/behaviour#choosing-the-key).
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr"
 title: Domain admin group enumeration
@@ -57,18 +56,18 @@ filter:
   condition: not selection
 ```
 
-The converted query now ends in a `NOT (...)` clause. The third event is an attacker who stole the service account password and runs `net` from their own shell, and it still alerts, because the parent process isn't the agent.
+The query now ends in `NOT (...)`. The third event, an attacker running `net` from their own shell with the stolen service account, still alerts because the parent isn't the agent. Anyone who reads the repository sees what to imitate, and the [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
 
 > [!FIELD] Mandiant, 2020
-> In the SolarWinds intrusion, the actor named its servers after [legitimate hostnames in each victim's environment](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor). An exclusion on one field an attacker controls, such as a host or account name, is the first thing that kind of actor copies.
+> In the SolarWinds intrusion, the actor named its servers after [legitimate hostnames in each victim's environment](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor). An exclusion on a single host or account name is the first thing that kind of actor copies.
 
 ### Host lists in one place
 
-Your scanner hosts change more often than the filters that name them. Write the filter's selection as `Computer|expand: '%scanner_hosts%'` and keep the list in a pipeline's `vars` with a `value_placeholders` step, as [Pipelines](/docs/pipelines#host-lists-and-many-field-mappings) shows. Every filter that names the placeholder picks up a new scanner from one YAML change, and sigma-cli's Splunk backend turns the filter into `NOT (Computer IN ("SCAN01.contoso.com", "SCAN02.contoso.com"))`. If you convert without that pipeline, the run stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`, so a missing host list fails your build instead of dropping the exclusion.
+Write the selection as `Computer|expand: '%scanner_hosts%'` and keep the list in a pipeline's `vars` with a `value_placeholders` step, as [Pipelines](/docs/pipelines#host-lists-and-many-field-mappings) shows. sigma-cli's Splunk backend then writes `NOT (Computer IN ("SCAN01.contoso.com", "SCAN02.contoso.com"))`. Converting without that pipeline stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`, so a missing host list fails the build instead of dropping the exclusion.
 
 ## Wrong IDs fail silently
 
-The same agent also runs `nltest /domain_trusts`, which trips a second rule. The filter below is the same file as above, yet the agent's event still alerts. Before reading on, try to make both events pass.
+The agent also runs `nltest /domain_trusts`, which trips a second rule, and the same filter file doesn't stop it. Before reading on, try to make both events pass.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="2"
 title: Domain trust discovery with nltest
@@ -105,12 +104,12 @@ filter:
   condition: not selection
 ```
 
-The query has no `NOT` clause, because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` in the filter tab and both events pass. The converter raises no error for a misspelled or deleted ID either, so keep the rule title as a comment next to each one and check the IDs in CI.
+The query has no `NOT` clause because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` and both events pass. The converter raises no error for a misspelled or deleted ID, so keep the rule title as a comment beside each one and check the IDs in CI.
 
 <details id="checking-filter-ids">
 <summary>Check filter IDs in CI</summary>
 
-This script collects every rule `id` and fails if a filter lists one that doesn't exist. It needs Python and PyYAML.
+This script fails if a filter lists a rule `id` that doesn't exist. It needs PyYAML and runs as a step of the [CI workflow](/docs/ci).
 
 ```python [scripts/check_filters.py]
 import pathlib, sys, yaml
@@ -133,14 +132,12 @@ if missing:
     sys.exit(1)
 ```
 
-It runs as a step of the [CI workflow](/docs/ci).
-
 </details>
 
 <details>
 <summary>Filter, pipeline or rule?</summary>
 
-The rule describes the attack, the filter describes your environment, and the pipeline describes your SIEM. Anything you would delete before contributing the rule to SigmaHQ belongs in a filter or a pipeline.
+Anything you would delete before contributing the rule to SigmaHQ belongs in a filter or a pipeline.
 
 | Where | Use it when | Example |
 | --- | --- | --- |
@@ -148,13 +145,11 @@ The rule describes the attack, the filter describes your environment, and the pi
 | Filter file | It is specific to your environment and to named rules | Your inventory agent, scanner hosts, a group of hosts such as domain controllers |
 | Pipeline (`add_condition`) | It applies to every rule for a target or log source | Index names, [schedules and triage columns](/docs/pipelines#settings-per-rule) |
 
-The SigmaHQ [rule conventions](https://github.com/SigmaHQ/sigma-specification/blob/main/sigmahq/sigmahq-rule-convention.md) draw the same line with `filter_main_*` and `filter_optional_*`.
-
 </details>
 
 ## Silence a rule until a date
 
-Some exceptions should only last a while. A pentest runs for two weeks and trips the same rule all day, and you want the alerts back the morning it ends without anyone having to remember to remove the filter. You can give the filter an `expires` date, which pySigma ignores, and fail CI once that date has passed.
+A two-week pentest trips the same rule all day, and the alerts should come back the morning it ends. Give the filter an `expires` date, which pySigma ignores, and fail CI once it has passed.
 
 ```yaml [filters/pentest-2027-01.yml]
 title: January pentest from the red team jump host
@@ -185,12 +180,37 @@ if expired:
     sys.exit(1)
 ```
 
-Run it on a daily schedule as well as on pull requests, so the failure shows up on the day the filter expires.
+Run it daily as well as on pull requests, so it fails on the day the filter expires. Sigma has no date type, so a filter can't expire by itself.
 
-You might wonder why the filter doesn't expire itself. Sigma has no date type, so a filter can't compare an event's timestamp to a date. In Splunk you can get close with epoch seconds on `_time`, since `_time|lt: 1801440000` converts to `NOT _time<1801440000` and the silence lifts by itself on 1 February 2027. ES|QL and KQL store time as a datetime, though, so the same number doesn't work there, and the CI check works on every backend.
+## Reason, owner and review date
 
-> [!WARNING] Filters are visible to anyone who reads your repository
-> A filter tells an attacker exactly what to imitate, so key it on values they can't produce, as [Choosing the key](/docs/principles/behaviour#choosing-the-key) describes. The [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
+A filter added at 2 a.m. outlives the tool it allowed, and an attacker who matches it raises no alert. pySigma ignores unknown top-level keys, so sigma-cli 4.2.0 converts with these in place and `sigma check` raises nothing.
+
+```yaml [filters/inventory-agent.yml]
+title: Asset inventory runs discovery commands
+reason: Nightly AD inventory by inventory-agent.exe, approved in CHG-5120
+owner: alice@contoso.com
+review: 2027-03-31
+logsource:
+  product: windows
+  category: process_creation
+filter:
+  rules:
+    - 6d1e2a4b-0c3f-4e8a-9b7d-1f2e3a4b5c6d # Domain admin group enumeration
+  selection:
+    ParentImage: 'C:\Program Files\Contoso\Inventory\inventory-agent.exe'
+    User: 'CONTOSO\svc_inventory'
+  condition: not selection
+```
+
+Cite a ticket in the reason. Unlike `expires`, a filter past `review` stays in force until its owner acts. Every month, list overdue and undated filters and open a ticket per file. ISO dates sort as text, so `awk` compares them.
+
+```bash
+grep -H '^review:' filters/*.yml | awk -v today="$(date +%F)" '$2 < today'
+grep -L '^review:' filters/*.yml
+```
+
+The owner reads the filter beside the rule's recent alerts, then renews it with a new date, narrows it to fields an attacker can't control, or deletes it. Require a second reviewer on `filters/` with `CODEOWNERS`, as [Managing rule packs](/docs/packs/managing#ownership-and-review) shows. Export exclusions kept in a managed platform's console each quarter and track the same three fields in tickets.
 
 ## References
 
@@ -198,6 +218,4 @@ You might wonder why the filter doesn't expire itself. Sigma has no date type, s
 - [Sigma specification: Filters](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-filters-specification.md)
 - [SigmaHQ: Rule conventions](https://github.com/SigmaHQ/sigma-specification/blob/main/sigmahq/sigmahq-rule-convention.md)
 - [sigma-cli](https://github.com/SigmaHQ/sigma-cli)
-- [SigmaHQ on Medium: Connecting Sigma rule sets to your environment with processing pipelines](https://medium.com/sigma-hq/connecting-sigma-rule-sets-to-your-environment-with-processing-pipelines-4ee1bd577070)
-- [Panther: Your guide to the Sigma rules open standard](https://panther.com/blog/your-guide-to-the-sigma-rules-open-standard-for-threat-detection)
 - [Mandiant: SUNBURST backdoor (2020)](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor)

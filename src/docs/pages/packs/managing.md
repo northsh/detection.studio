@@ -276,7 +276,7 @@ For rules that page someone, a short written strategy helps you at 3 a.m. more t
 
 ## Coverage mapping
 
-Before you share an ATT&CK heat map, filter it by status and level so shadow rules don't count as coverage. [Measure proven coverage](/docs/principles/measure#counting-rules-with-sigma-analyze) has the commands and the numbers worth reporting instead.
+Before you share an ATT&CK heat map, filter it by status and level so shadow rules don't count as coverage. [Test and measure rules](/docs/principles/testing#counting-rules-with-sigma-analyze) has the commands and the numbers worth reporting instead.
 
 ## References
 

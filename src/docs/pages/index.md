@@ -24,21 +24,13 @@ Three changes since the last decade reached the people who write rules.
 
 The [Pyramid of Pain](/docs/principles/behaviour) still decides how long a rule lives. A rule on a hash or a tool name breaks when the attacker recompiles, and a rule on behaviour survives new tools once you've baselined it.
 
-## Models triage, people own efficacy
-
-Hand alert triage, report summaries and first drafts of rules and tests to models. Keep a named person responsible for each detection, deciding what counts as covered and signing off the weekly report of proven, hoped-for and missing techniques. That report is the one to show leadership, and [Measure proven coverage](/docs/principles/measure) builds it.
+Hand triage, report summaries and first drafts to models, and keep one named person per rule who signs off the weekly [proven coverage report](/docs/principles/testing). The [operating model](/docs/operating-model#models-and-agents) sets out the split.
 
 ## Teams these docs are for
 
-These docs are written for security teams in organisations of about 1,000 people or more, and for smaller teams with someone keen to run their own ingestion pipeline. The method is the same whoever runs the SIEM, and the part that stays yours changes with the setup.
+Security teams in organisations of about 1,000 people or more, and smaller teams with someone keen to run their own ingestion pipeline. The method is the same on a [managed platform, a hybrid SIEM or a self-built data lake](/docs/setup), and that page lists what stays yours in each.
 
-| Setup | Still yours |
-| --- | --- |
-| [Managed platform](/docs/setup/managed): CrowdStrike, Google SecOps, SentinelOne, Defender | Coverage gaps, custom rules, and testing what the vendor catches from the outside |
-| [Hybrid SIEM](/docs/setup/hybrid): Sentinel, Splunk, Elastic | Field mapping, ingestion lag, exclusions and rule drift |
-| [Roll your own](/docs/setup/self-built): a data lake, Loki, SQLite, exported CSVs | The whole pipe, from collection to alert |
-
-The examples use Sigma because one rule shows the same idea in every SIEM at once, and the [Introduction](/docs/introduction) converts one for five of them. If your team reads and reviews native SPL or KQL, keep writing it, as every technique here carries over.
+The examples use Sigma because one rule shows the same idea in every SIEM at once, and the [Introduction](/docs/introduction) converts one for five of them. If your team reviews native SPL or KQL, keep writing it, as every technique here carries over.
 
 <DocsMap />
 

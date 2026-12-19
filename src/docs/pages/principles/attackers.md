@@ -25,7 +25,7 @@ CISA advisory AA24-038A and its 2023 companion AA23-144A describe Volt Typhoon o
 | `Get-EventLog security -instanceid 4624` | 2 | 2 | 2 | A new rule in shadow, unless your pack already carries SigmaHQ's EventLog recon rule |
 | Selected event logs cleared | 2 | 2 | 2 | Check the [log tampering](/docs/deeper/log-tampering) rules first |
 
-Two advisories produce one new rule, three checks of existing rules, a log gap and a short-lived lookup, which is a normal yield for a report. The checks matter as much as the new rule, because a filter written last year for the AD backup job can exclude the exact `ntdsutil` path the advisory shows.
+Two advisories produce one new rule, three checks of existing rules, a log gap and a short-lived lookup. A filter written last year for the AD backup job can exclude the exact `ntdsutil` path the advisory shows, so check existing rules as carefully as you write the new one.
 
 The matrix alone would have sent you to T1003.003 and stopped there. The advisory adds the short notation `ac i ntds`, which a rule matching `activate instance` misses, and the detail that the operator reached the domain controller over RDP with a domain administrator account. The [Volt Typhoon lab](/docs/advanced/volt-typhoon) turns those details into quiet rules and a correlation that pages on the combination.
 
@@ -39,9 +39,8 @@ Run two checks each quarter. The first lists rules that cite no report at all, w
 grep -rL '^references:' rules/
 ```
 
-The second works the other way round. Take the last five incident reports relevant to your sector, list the techniques they describe, and mark each one as covered by a tested rule, covered by a rule with no test, or missing. The missing ones go to intake, and the untested ones go to [Test with real data](/docs/principles/testing).
-
-For a managed platform team the intake outcome is often a question to the vendor about whether their content covers the detail, with a custom rule only for what they confirm they miss. A team with a self-built pipeline takes the same outcome straight to a pull request.
+The second works the other way round. Take the last five incident reports relevant to your sector, list the techniques they describe, and mark each one as covered by a tested rule, covered by a rule with no test, or missing. The missing ones go to intake, and the untested ones go to [Test and measure rules](/docs/principles/testing).
+On a managed platform the outcome is often a question to the vendor first, as [Team setups](/docs/setup) describes.
 
 ## References
 
