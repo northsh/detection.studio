@@ -57,13 +57,7 @@ describe("parseGitLog", () => {
   });
 
   it("gives no dates from a shallow clone's boundary commit", () => {
-    const log = [
-      `@@ ${A} 2026-12-12T10:00:00+00:00`,
-      "M\tci/index.md",
-      `@@ ${D} 2026-11-02T09:00:00+00:00`,
-      "A\tci/index.md",
-      "A\tloki/index.md",
-    ].join("\n");
+    const log = [`@@ ${A} 2026-12-12T10:00:00+00:00`, "M\tci/index.md", `@@ ${D} 2026-11-02T09:00:00+00:00`, "A\tci/index.md", "A\tloki/index.md"].join("\n");
     const boundary = parseShallowFile(`${D}\n`);
     expect(parseGitLog(log, ["ci/index.md", "loki/index.md"], boundary)).toEqual({
       "ci/index.md": { updated: "2026-12-12T10:00:00+00:00" },

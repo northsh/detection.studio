@@ -2,11 +2,7 @@ import { computed, ref, type Ref } from "vue";
 import { useVirtualizer, defaultRangeExtractor } from "@tanstack/vue-virtual";
 import type { VirtualRow } from "./useRuleGrouping";
 
-export function useRuleVirtualization(
-  rows: Ref<VirtualRow[]>,
-  stickyIndexes: Ref<number[]>,
-  isSticky: (index: number) => boolean,
-) {
+export function useRuleVirtualization(rows: Ref<VirtualRow[]>, stickyIndexes: Ref<number[]>, isSticky: (index: number) => boolean) {
   const parentRef = ref<HTMLElement | null>(null);
   const activeStickyIndexRef = ref(0);
 
@@ -19,8 +15,7 @@ export function useRuleVirtualization(
     getScrollElement: () => parentRef.value,
     rangeExtractor: (range) => {
       // Find the active sticky header
-      activeStickyIndexRef.value =
-        [...stickyIndexes.value].reverse().find((index) => range.startIndex >= index) ?? 0;
+      activeStickyIndexRef.value = [...stickyIndexes.value].reverse().find((index) => range.startIndex >= index) ?? 0;
 
       // Include active sticky header in rendered items
       const next = new Set([activeStickyIndexRef.value, ...defaultRangeExtractor(range)]);

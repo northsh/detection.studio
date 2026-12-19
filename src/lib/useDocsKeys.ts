@@ -49,7 +49,8 @@ export interface TargetLike {
 }
 
 /** Editors and fields where a letter is text, not a command (PrismEditor wraps a textarea; the rest are guards) */
-const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false']), .prism-editor-ref, .prism-editor-wrapper, .cm-editor, .monaco-editor";
+const EDITABLE =
+  "input, textarea, select, [contenteditable]:not([contenteditable='false']), .prism-editor-ref, .prism-editor-wrapper, .cm-editor, .monaco-editor";
 
 export function isTypingTarget(target: TargetLike | null | undefined): boolean {
   if (!target) return false;
@@ -101,7 +102,9 @@ export interface DocsKeysOptions {
 
 /** True when a reka-ui dialog, sheet or menu is open */
 export function hasOpenOverlay(doc: Document = document): boolean {
-  return !!doc.querySelector('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]');
+  return !!doc.querySelector(
+    '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]',
+  );
 }
 
 export function useDocsKeys({ onAction, isBlocked = () => hasOpenOverlay() }: DocsKeysOptions) {

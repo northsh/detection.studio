@@ -63,7 +63,12 @@ export const pagePathForFile = (file: string) =>
     .replace(/\.md$/, "")
     .replace(/(^|\/)index$/, "");
 
-const plain = (s: string) => s.replace(/`([^`]*)`/g, "$1").replace(/\*\*|__/g, "").replace(/\s+/g, " ").trim();
+const plain = (s: string) =>
+  s
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/\*\*|__/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** Mixes a hex colour toward white until it reads on the background (contrast 4.5 or more). */
 export function readableAccent(hex: string): string {
@@ -167,11 +172,7 @@ export function cardTree(card: OgCard): Node {
         card.title,
       ),
       card.description
-        ? h(
-            "div",
-            { display: "block", width: INNER, marginTop: 28, fontSize: 30, lineHeight: 1.4, color: MUTED, lineClamp: 3 },
-            card.description,
-          )
+        ? h("div", { display: "block", width: INNER, marginTop: 28, fontSize: 30, lineHeight: 1.4, color: MUTED, lineClamp: 3 }, card.description)
         : h("div", { display: "flex" }),
       // Pinned to the bottom: a flex spacer pushes it past the edge in satori
       h(

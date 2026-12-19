@@ -25,60 +25,60 @@ declare const self: DedicatedWorkerGlobalScope;
  * loaded as a worker; exported so consumers can pass engine options.
  */
 export function startSigmaWorker(options: PyodideSigmaOptions = {}): void {
-    const engine = new PyodideSigmaEngine({
-        ...options,
-        onStatus: (status) => {
-            self.postMessage({ type: "status_update", status });
-        },
-    });
+  const engine = new PyodideSigmaEngine({
+    ...options,
+    onStatus: (status) => {
+      self.postMessage({ type: "status_update", status });
+    },
+  });
 
-    void engine.init().catch(() => {
-        /* error is surfaced through status updates */
-    });
+  void engine.init().catch(() => {
+    /* error is surfaced through status updates */
+  });
 
-    self.addEventListener("message", async (event: MessageEvent<WorkerRequest>) => {
-        const message = event.data;
-        if (!message || typeof message.id !== "number") return;
+  self.addEventListener("message", async (event: MessageEvent<WorkerRequest>) => {
+    const message = event.data;
+    if (!message || typeof message.id !== "number") return;
 
-        try {
-            let result: unknown;
-            switch (message.type) {
-                case "convert":
-                    result = await engine.convert(message.conversionParams);
-                    break;
-                case "install":
-                    result = await engine.installBackend(message.target);
-                    break;
-                case "status":
-                    result = engine.getStatus();
-                    break;
-                case "get_pipelines":
-                    result = await engine.getAvailablePipelines(message.target);
-                    break;
-                case "describe_backend":
-                    result = await engine.describeBackend(message.target);
-                    break;
-                case "export_pipeline":
-                    result = await engine.exportPipeline(message.target, message.name);
-                    break;
-                case "preload":
-                    engine.preload(message.targets);
-                    result = null;
-                    break;
-                default:
-                    throw new Error(`Unknown message type: ${(message as { type: string }).type}`);
-            }
-            self.postMessage({ id: message.id, result });
-        } catch (error) {
-            self.postMessage({
-                id: message.id,
-                error: error instanceof Error ? error.message : String(error),
-            });
-        }
-    });
+    try {
+      let result: unknown;
+      switch (message.type) {
+        case "convert":
+          result = await engine.convert(message.conversionParams);
+          break;
+        case "install":
+          result = await engine.installBackend(message.target);
+          break;
+        case "status":
+          result = engine.getStatus();
+          break;
+        case "get_pipelines":
+          result = await engine.getAvailablePipelines(message.target);
+          break;
+        case "describe_backend":
+          result = await engine.describeBackend(message.target);
+          break;
+        case "export_pipeline":
+          result = await engine.exportPipeline(message.target, message.name);
+          break;
+        case "preload":
+          engine.preload(message.targets);
+          result = null;
+          break;
+        default:
+          throw new Error(`Unknown message type: ${(message as { type: string }).type}`);
+      }
+      self.postMessage({ id: message.id, result });
+    } catch (error) {
+      self.postMessage({
+        id: message.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
 }
 
 // Auto-start when executed in a worker global scope.
 if (typeof self !== "undefined" && typeof (self as unknown as { document?: unknown }).document === "undefined") {
-    startSigmaWorker();
+  startSigmaWorker();
 }

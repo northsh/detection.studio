@@ -5,9 +5,14 @@ import SiemMark from "./SiemMark.vue";
 import { supportedSiems } from "@/types/SIEMs";
 
 const props = defineProps<{ ids: string; note?: string }>();
-const list = computed(() => props.ids.split(",").map((s) => s.trim()).filter(Boolean));
+const list = computed(() =>
+  props.ids
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+);
 const names = computed(() =>
-  list.value.map((id) => (id === "kusto" ? "Sentinel and Defender" : supportedSiems.find((s) => s.id === id)?.name.replace("ES | QL", "Elastic") ?? id)),
+  list.value.map((id) => (id === "kusto" ? "Sentinel and Defender" : (supportedSiems.find((s) => s.id === id)?.name.replace("ES | QL", "Elastic") ?? id))),
 );
 const title = computed(() => props.note ?? `Mostly seen in ${names.value.join(", ")}`);
 </script>

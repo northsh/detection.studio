@@ -58,7 +58,9 @@ onBeforeUnmount(() => {
     v-if="visible"
     aria-hidden="true"
     class="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-primary motion-reduce:transition-none"
-    :class="finishing ? 'opacity-0 [transition:transform_200ms_ease-out,opacity_200ms_ease-out_200ms]' : '[transition:transform_6s_cubic-bezier(0.1,0.7,0.2,1)]'"
+    :class="
+      finishing ? 'opacity-0 [transition:transform_200ms_ease-out,opacity_200ms_ease-out_200ms]' : '[transition:transform_6s_cubic-bezier(0.1,0.7,0.2,1)]'
+    "
     :style="{ transform: `scaleX(${progress})` }"
     data-test-id="docs-loading-bar"
   ></div>

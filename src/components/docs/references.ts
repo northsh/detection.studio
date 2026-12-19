@@ -21,7 +21,8 @@ export const KIND_LABELS: Record<ReferenceKind, string> = {
   rules: "Rule repositories",
 };
 
-const GOV = /(^|\.)(gov|gov\.au|gov\.uk|gc\.ca|govt\.nz|europa\.eu|ncsc\.gov\.uk|nist\.gov|cisa\.gov)$|(^|\.)(cyber\.gov\.au|ncsc\.nl|bsi\.bund\.de|ssi\.gouv\.fr)$/;
+const GOV =
+  /(^|\.)(gov|gov\.au|gov\.uk|gc\.ca|govt\.nz|europa\.eu|ncsc\.gov\.uk|nist\.gov|cisa\.gov)$|(^|\.)(cyber\.gov\.au|ncsc\.nl|bsi\.bund\.de|ssi\.gouv\.fr)$/;
 const DOCS_HOST = /^(docs|learn|developer|developers|support|knowledge|library|help|manual|registry|api)\./;
 const DOCS_DOMAIN = /(^|\.)(readthedocs\.io|attack\.mitre\.org|sigmahq\.io|pypi\.org|splunkbase\.splunk\.com|datatracker\.ietf\.org|sqlite\.org)$/;
 

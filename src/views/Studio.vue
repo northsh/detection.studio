@@ -1,71 +1,51 @@
 <script lang="ts" setup>
-import {Separator} from "@/components/ui/separator";
-import {SidebarTrigger} from "@/components/ui/sidebar";
-import {Button} from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
 import Editor from "@/components/Editor.vue";
-import {BookOpen, Github, MoreVertical, Share, Download, PlusIcon, ListChecks} from "lucide-vue-next";
-import {useWorkspaceStore} from "@/stores/WorkspaceStore.ts";
-import {computed} from "vue";
+import { BookOpen, Github, MoreVertical, Share, Download, PlusIcon, ListChecks } from "lucide-vue-next";
+import { useWorkspaceStore } from "@/stores/WorkspaceStore.ts";
+import { computed } from "vue";
 import ShareButton from "@/components/ShareWorkspaceButton.vue";
 import DataView from "@/components/DataView.vue";
 import SIEMSelector from "@/components/SIEMSelector.vue";
 import PipelineSelector from "@/components/PipelineSelector.vue";
-import {useFileDialog} from '@vueuse/core';
-import {useOverflowItems} from "@/composables/useOverflowItems";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { useFileDialog } from "@vueuse/core";
+import { useOverflowItems } from "@/composables/useOverflowItems";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-import {ResizableHandle, ResizablePanel, ResizablePanelGroup} from "@/components/ui/resizable";
-import {
-    Sheet,
-    SheetClose,
-    SheetContent,
-    SheetDescription,
-    SheetFooter,
-    SheetHeader,
-    SheetTitle,
-    SheetTrigger,
-} from '@/components/ui/sheet';
-import {useHead} from "@unhead/vue";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useHead } from "@unhead/vue";
 import ExportButton from "@/components/ExportButton.vue";
 import BulkConvertDialog from "@/components/BulkConvertDialog.vue";
-import {exportWorkspace} from "@/lib/exportWorkspace";
+import { exportWorkspace } from "@/lib/exportWorkspace";
 import SiemOutputQuery from "@/components/SiemOutputQuery.vue";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import {Input} from '@/components/ui/input';
-import {Label} from '@/components/ui/label';
-import {useWorkspaceSharingStore} from "@/stores/ShareStore";
-import {useClipboard} from '@vueuse/core';
-import {ref} from 'vue';
-import {Badge} from "@/components/ui/badge";
-import {useRoute, useRouter} from "vue-router";
-import {watch} from "vue";
-import {toast} from "vue-sonner";
-import {openExampleLink} from "@/lib/openDocsExample";
-import {fetchRule, rawRuleUrl, ruleSeed} from "@/lib/githubRule";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useWorkspaceSharingStore } from "@/stores/ShareStore";
+import { useClipboard } from "@vueuse/core";
+import { ref } from "vue";
+import { Badge } from "@/components/ui/badge";
+import { useRoute, useRouter } from "vue-router";
+import { watch } from "vue";
+import { toast } from "vue-sonner";
+import { openExampleLink } from "@/lib/openDocsExample";
+import { fetchRule, rawRuleUrl, ruleSeed } from "@/lib/githubRule";
 
 /**
  * Head
  */
 useHead({
-    title: 'Detection Studio | detection.studio',
-    meta: [
-        {
-            name: 'description',
-            content: 'Design, build and share detection rules for your security tools.',
-        },
-    ],
-})
+  title: "Detection Studio | detection.studio",
+  meta: [
+    {
+      name: "description",
+      content: "Design, build and share detection rules for your security tools.",
+    },
+  ],
+});
 
 const workspaceStore = useWorkspaceStore();
 const shareStore = useWorkspaceSharingStore();
@@ -77,44 +57,44 @@ const shareStore = useWorkspaceSharingStore();
 const route = useRoute();
 const router = useRouter();
 watch(
-    () => route.query.example,
-    async (example) => {
-        if (typeof example !== 'string' || !example) return;
-        const section = typeof route.query.section === 'string' ? route.query.section : null;
-        const { example: _e, section: _s, ...rest } = route.query;
-        router.replace({ query: rest, hash: route.hash });
-        try {
-            const workspace = await openExampleLink(example, section);
-            if (!workspace) toast.error(`The docs page "${example}" has no example to open.`);
-        } catch (e) {
-            console.error(e);
-            toast.error('The docs examples did not load. Reload the page and try again.');
-        }
-    },
-    { immediate: true },
+  () => route.query.example,
+  async (example) => {
+    if (typeof example !== "string" || !example) return;
+    const section = typeof route.query.section === "string" ? route.query.section : null;
+    const { example: _e, section: _s, ...rest } = route.query;
+    router.replace({ query: rest, hash: route.hash });
+    try {
+      const workspace = await openExampleLink(example, section);
+      if (!workspace) toast.error(`The docs page "${example}" has no example to open.`);
+    } catch (e) {
+      console.error(e);
+      toast.error("The docs examples did not load. Reload the page and try again.");
+    }
+  },
+  { immediate: true },
 );
 
 // /?rule=<raw.githubusercontent.com URL> opens a Sigma rule from GitHub in a new
 // workspace, from the "Open in Studio" links beside rules the docs cite.
 watch(
-    () => route.query.rule,
-    async (rule) => {
-        if (typeof rule !== 'string' || !rule) return;
-        const { rule: _r, ...rest } = route.query;
-        router.replace({ query: rest, hash: route.hash });
-        const raw = rawRuleUrl(rule);
-        if (!raw) {
-            toast.error('Only Sigma rule files on GitHub can be opened this way.');
-            return;
-        }
-        try {
-            workspaceStore.workspaceFromExample(ruleSeed(await fetchRule(raw), raw));
-        } catch (e) {
-            console.error(e);
-            toast.error(e instanceof Error ? e.message : 'The rule did not load.');
-        }
-    },
-    { immediate: true },
+  () => route.query.rule,
+  async (rule) => {
+    if (typeof rule !== "string" || !rule) return;
+    const { rule: _r, ...rest } = route.query;
+    router.replace({ query: rest, hash: route.hash });
+    const raw = rawRuleUrl(rule);
+    if (!raw) {
+      toast.error("Only Sigma rule files on GitHub can be opened this way.");
+      return;
+    }
+    try {
+      workspaceStore.workspaceFromExample(ruleSeed(await fetchRule(raw), raw));
+    } catch (e) {
+      console.error(e);
+      toast.error(e instanceof Error ? e.message : "The rule did not load.");
+    }
+  },
+  { immediate: true },
 );
 
 const hasData = computed(() => !!workspaceStore.currentWorkspace?.dataStore()?.current_data_frame);
@@ -123,92 +103,90 @@ const hasData = computed(() => !!workspaceStore.currentWorkspace?.dataStore()?.c
 // Accepts JSON / NDJSON / JSONL and CSV — the WASM evaluator auto-detects the
 // format from the file contents, so we just pass the raw text through.
 const { open: openDataUpload, onChange: onDataFileChange } = useFileDialog({
-    accept: 'application/json,.ndjson,.jsonl,text/csv,.csv',
-    directory: false,
+  accept: "application/json,.ndjson,.jsonl,text/csv,.csv",
+  directory: false,
 });
 
 onDataFileChange(async (files: FileList | null) => {
-    if (!files?.length) return;
-    const ds = workspaceStore.currentWorkspace?.dataStore();
-    if (ds) {
-        ds.current_data_frame = await files[0].text();
-    }
+  if (!files?.length) return;
+  const ds = workspaceStore.currentWorkspace?.dataStore();
+  if (ds) {
+    ds.current_data_frame = await files[0].text();
+  }
 });
 
 // Share dialog state
 const shareDialogOpen = ref(false);
 const shareUrl = computed(() => {
-    return shareStore.generateShareableUrl(workspaceStore.currentWorkspace)
+  return shareStore.generateShareableUrl(workspaceStore.currentWorkspace);
 });
-const {copy, isSupported} = useClipboard({source: shareUrl});
+const { copy, isSupported } = useClipboard({ source: shareUrl });
 
 function openShareDialog() {
-    shareDialogOpen.value = true;
+  shareDialogOpen.value = true;
 }
 
 function handleShare() {
-    copy(shareUrl.value);
+  copy(shareUrl.value);
 }
 
 // Import workspace from URL
 const importDialogOpen = ref(false);
-const importUrl = ref('');
-const importError = ref('');
+const importUrl = ref("");
+const importError = ref("");
 
 function handleImport() {
-    importError.value = '';
-    const raw = importUrl.value.trim();
-    if (!raw) {
-        importError.value = 'Please enter a share URL.';
-        return;
+  importError.value = "";
+  const raw = importUrl.value.trim();
+  if (!raw) {
+    importError.value = "Please enter a share URL.";
+    return;
+  }
+
+  try {
+    // Accept a full URL with a hash, or just the raw base64url hash
+    let hash = raw;
+    if (raw.includes("#")) {
+      hash = raw.split("#")[1];
     }
 
-    try {
-        // Accept a full URL with a hash, or just the raw base64url hash
-        let hash = raw;
-        if (raw.includes('#')) {
-            hash = raw.split('#')[1];
-        }
-
-        if (!hash) {
-            importError.value = 'Could not find a workspace hash in the provided URL.';
-            return;
-        }
-
-        const workspace = shareStore.reconstructFromUrl(hash);
-
-        // Handle duplicate names
-        const existingName = workspaceStore.availableWorkspaces.some(
-            (w) => w.name.replace(' (Imported)', '') === workspace.name.replace(' (Imported)', ''),
-        );
-
-        if (existingName) {
-            const baseNameMatch = workspace.name.match(/(.*?)( \(\d+\))?( \(Imported\))?$/);
-            const baseName = baseNameMatch ? baseNameMatch[1] : workspace.name;
-            let counter = 1;
-            let newName = `${baseName} (${counter})`;
-            while (workspaceStore.availableWorkspaces.some((w) => w.name.replace(' (Imported)', '') === newName)) {
-                counter++;
-                newName = `${baseName} (${counter})`;
-            }
-            workspace.name = `${newName} (Imported)`;
-        }
-
-        workspaceStore.availableWorkspaces.push(workspace);
-        workspaceStore.setCurrentWorkspace(workspace);
-        importDialogOpen.value = false;
-    } catch (e) {
-        importError.value = 'Invalid workspace URL. Make sure you paste the full share link.';
+    if (!hash) {
+      importError.value = "Could not find a workspace hash in the provided URL.";
+      return;
     }
+
+    const workspace = shareStore.reconstructFromUrl(hash);
+
+    // Handle duplicate names
+    const existingName = workspaceStore.availableWorkspaces.some((w) => w.name.replace(" (Imported)", "") === workspace.name.replace(" (Imported)", ""));
+
+    if (existingName) {
+      const baseNameMatch = workspace.name.match(/(.*?)( \(\d+\))?( \(Imported\))?$/);
+      const baseName = baseNameMatch ? baseNameMatch[1] : workspace.name;
+      let counter = 1;
+      let newName = `${baseName} (${counter})`;
+      while (workspaceStore.availableWorkspaces.some((w) => w.name.replace(" (Imported)", "") === newName)) {
+        counter++;
+        newName = `${baseName} (${counter})`;
+      }
+      workspace.name = `${newName} (Imported)`;
+    }
+
+    workspaceStore.availableWorkspaces.push(workspace);
+    workspaceStore.setCurrentWorkspace(workspace);
+    importDialogOpen.value = false;
+  } catch (e) {
+    importError.value = "Invalid workspace URL. Make sure you paste the full share link.";
+  }
 }
 
 // Export: works from the header button and the overflow menu alike
 const fs = computed(() => workspaceStore.currentWorkspace?.fileStore());
 const bulkConvertOpen = ref(false);
-const hasRules = computed(() => fs.value?.files.some(f => f.type === 'sigma' || f.type === 'correlation') ?? false);
+const hasRules = computed(() => fs.value?.files.some((f) => f.type === "sigma" || f.type === "correlation") ?? false);
 
 function exportFiles() {
-    if (fs.value) exportWorkspace(fs.value.files, workspaceStore.currentWorkspace?.sigmaStore().selected_siem);
+  if (fs.value) exportWorkspace(fs.value.files, workspaceStore.currentWorkspace?.sigmaStore().selected_siem);
 }
 
 // Header overflow.
@@ -222,22 +200,22 @@ type HeaderItem = { id: string; priority: number };
 // can't work without, and the ⋮ menu has no entry for it, so it is pinned and
 // shrinks to fit instead (see the template).
 const headerItems: HeaderItem[] = [
-    { id: 'pipeline', priority: 20 },
-    { id: 'docs',     priority: 25 },
-    { id: 'github',   priority: 10 },
-    { id: 'share',    priority: 40 },
-    { id: 'export',   priority: 30 },
+  { id: "pipeline", priority: 20 },
+  { id: "docs", priority: 25 },
+  { id: "github", priority: 10 },
+  { id: "share", priority: 40 },
+  { id: "export", priority: 30 },
 ];
 
 const {
-    containerRef: headerRowRef,
-    measurementRef: headerMeasureRef,
-    setItemRef: setHeaderItemRef,
-    visibleItems: visibleHeaderItems,
-    overflowItems: overflowHeaderItems,
-    hasOverflow: hasHeaderOverflow,
-// overflowButtonWidth: 32px (⋮ button) + 8px gap = 40 handled internally
-// reservedWidth: 0 — containerRef sits on the flex-1 zone that IS the available space
+  containerRef: headerRowRef,
+  measurementRef: headerMeasureRef,
+  setItemRef: setHeaderItemRef,
+  visibleItems: visibleHeaderItems,
+  overflowItems: overflowHeaderItems,
+  hasOverflow: hasHeaderOverflow,
+  // overflowButtonWidth: 32px (⋮ button) + 8px gap = 40 handled internally
+  // reservedWidth: 0 — containerRef sits on the flex-1 zone that IS the available space
 } = useOverflowItems(headerItems, { gap: 8, overflowButtonWidth: 32, reservedWidth: 0 });
 
 // Function refs: string refs to destructured composable refs aren't seen as
@@ -245,10 +223,10 @@ const {
 const bindHeaderRow = (el: unknown) => (headerRowRef.value = el as HTMLElement | null);
 const bindHeaderMeasure = (el: unknown) => (headerMeasureRef.value = el as HTMLElement | null);
 
-const leftIds  = new Set(['pipeline']);
-const rightIds = new Set(['docs', 'github', 'share', 'export']);
-const visibleLeft  = computed(() => visibleHeaderItems.value.filter(i => leftIds.has(i.id)));
-const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightIds.has(i.id)));
+const leftIds = new Set(["pipeline"]);
+const rightIds = new Set(["docs", "github", "share", "export"]);
+const visibleLeft = computed(() => visibleHeaderItems.value.filter((i) => leftIds.has(i.id)));
+const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => rightIds.has(i.id)));
 </script>
 
 <template>
@@ -262,7 +240,6 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
     <header class="flex h-14 shrink-0 items-center">
       <!-- Outer row: fixed anchors + flex-1 overflow zone + fixed ⋮ button -->
       <div class="w-full flex items-center gap-2 px-4">
-
         <!-- Fixed anchors — not part of overflow measurement -->
         <SidebarTrigger class="shrink-0" />
         <Separator class="h-4! shrink-0" orientation="vertical" />
@@ -274,18 +251,17 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
 
         <!-- Overflow zone — containerRef here gets the true available width -->
         <div :ref="bindHeaderRow" class="flex-1 flex items-center gap-2 min-w-0 relative">
-
           <!-- Hidden measurement layer -->
           <div :ref="bindHeaderMeasure" class="absolute invisible flex items-center gap-2 pointer-events-none" aria-hidden="true">
-            <div :ref="el => setHeaderItemRef('pipeline', el as HTMLElement | null)"><PipelineSelector /></div>
-            <div :ref="el => setHeaderItemRef('docs', el as HTMLElement | null)">
+            <div :ref="(el) => setHeaderItemRef('pipeline', el as HTMLElement | null)"><PipelineSelector /></div>
+            <div :ref="(el) => setHeaderItemRef('docs', el as HTMLElement | null)">
               <Button size="sm" variant="ghost"><BookOpen class="h-4 w-4 text-primary" />Docs</Button>
             </div>
-            <div :ref="el => setHeaderItemRef('github', el as HTMLElement | null)">
+            <div :ref="(el) => setHeaderItemRef('github', el as HTMLElement | null)">
               <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
             </div>
-            <div :ref="el => setHeaderItemRef('share', el as HTMLElement | null)"><ShareButton /></div>
-            <div :ref="el => setHeaderItemRef('export', el as HTMLElement | null)"><ExportButton /></div>
+            <div :ref="(el) => setHeaderItemRef('share', el as HTMLElement | null)"><ShareButton /></div>
+            <div :ref="(el) => setHeaderItemRef('export', el as HTMLElement | null)"><ExportButton /></div>
           </div>
 
           <!-- Left group: selectors, start-aligned -->
@@ -307,8 +283,8 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
             <ShareButton v-else-if="item.id === 'share'" />
             <ExportButton v-else-if="item.id === 'export'" @convert-all="bulkConvertOpen = true" />
           </template>
-
-        </div><!-- end overflow zone -->
+        </div>
+        <!-- end overflow zone -->
 
         <!-- Overflow dropdown — fixed outside the zone so it doesn't affect measurement -->
         <DropdownMenu v-if="hasHeaderOverflow">
@@ -320,45 +296,28 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" class="min-w-72">
             <!-- Pipeline renders as an inline selector, not a flat menu item -->
-            <div
-              v-if="overflowHeaderItems.some(i => i.id === 'pipeline')"
-              class="px-2 py-1.5"
-            >
+            <div v-if="overflowHeaderItems.some((i) => i.id === 'pipeline')" class="px-2 py-1.5">
               <p class="text-xs text-muted-foreground mb-1.5 px-1">Pipeline</p>
               <PipelineSelector :fluid="true" />
             </div>
-            <DropdownMenuItem
-              v-if="overflowHeaderItems.some(i => i.id === 'docs')"
-              as-child
-            >
+            <DropdownMenuItem v-if="overflowHeaderItems.some((i) => i.id === 'docs')" as-child>
               <router-link to="/docs" class="flex items-center gap-2 cursor-pointer" data-test-id="menu-docs">
                 <BookOpen class="h-4 w-4" />
                 Docs
               </router-link>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              v-if="overflowHeaderItems.some(i => i.id === 'github')"
-              as-child
-            >
-              <a
-                href="https://github.com/northsh/detection.studio/"
-                target="_blank"
-                class="flex items-center gap-2 cursor-pointer"
-              >
+            <DropdownMenuItem v-if="overflowHeaderItems.some((i) => i.id === 'github')" as-child>
+              <a href="https://github.com/northsh/detection.studio/" target="_blank" class="flex items-center gap-2 cursor-pointer">
                 <Github class="h-4 w-4" />
                 GitHub
               </a>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              v-if="overflowHeaderItems.some(i => i.id === 'share')"
-              @click="openShareDialog"
-              class="flex items-center gap-2 cursor-pointer"
-            >
+            <DropdownMenuItem v-if="overflowHeaderItems.some((i) => i.id === 'share')" @click="openShareDialog" class="flex items-center gap-2 cursor-pointer">
               <Share class="h-4 w-4" />
               Share
             </DropdownMenuItem>
             <DropdownMenuItem
-              v-if="overflowHeaderItems.some(i => i.id === 'export')"
+              v-if="overflowHeaderItems.some((i) => i.id === 'export')"
               @click="exportFiles"
               :disabled="!fs?.files.length"
               class="flex items-center gap-2 cursor-pointer"
@@ -367,7 +326,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
               Export workspace
             </DropdownMenuItem>
             <DropdownMenuItem
-              v-if="overflowHeaderItems.some(i => i.id === 'export')"
+              v-if="overflowHeaderItems.some((i) => i.id === 'export')"
               @click="bulkConvertOpen = true"
               :disabled="!hasRules"
               class="flex items-center gap-2 cursor-pointer"
@@ -381,11 +340,9 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
     </header>
 
     <!-- Main Content - Flexbox layout with three sections -->
-    <div
-      class="flex flex-col flex-1 h-[calc(100vh-3.5rem)] max-h-[calc(100vh-3.5rem)] min-h-0 w-full overflow-hidden"
-    >
+    <div class="flex flex-col flex-1 h-[calc(100vh-3.5rem)] max-h-[calc(100vh-3.5rem)] min-h-0 w-full overflow-hidden">
       <!-- Use ResizablePanelGroup for vertical layout -->
-          <ResizablePanelGroup auto-save-id="studio-bottom" class="h-full min-h-0 w-full" direction="vertical">
+      <ResizablePanelGroup auto-save-id="studio-bottom" class="h-full min-h-0 w-full" direction="vertical">
         <!-- Editor Panel - Takes ~60% of the space -->
         <ResizablePanel :default-size="70" :min-size="20" class="p-1 min-h-0 flex flex-col">
           <div class="h-full w-full overflow-hidden flex flex-col">
@@ -399,25 +356,16 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
         <!-- Bottom Section - Takes ~40% of the space -->
         <ResizablePanel :default-size="30" :min-size="10" class="p-1 min-h-0 flex flex-col">
           <!-- Nested ResizablePanelGroup for the bottom section -->
-      <ResizablePanelGroup auto-save-id="studio-main" class="h-full min-h-0 w-full" direction="vertical">
+          <ResizablePanelGroup auto-save-id="studio-main" class="h-full min-h-0 w-full" direction="vertical">
             <!-- SIEM Query Output - Compact - Takes only 35% -->
-            <ResizablePanel
-              :default-size="35"
-              :max-size="50"
-              :min-size="15"
-              class="min-h-0 flex flex-col"
-            >
+            <ResizablePanel :default-size="35" :max-size="50" :min-size="15" class="min-h-0 flex flex-col">
               <SiemOutputQuery class="border" />
             </ResizablePanel>
 
             <!-- Resize Handle + DataView panel: only when data is loaded -->
             <template v-if="hasData">
               <ResizableHandle with-handle class="my-1" />
-              <ResizablePanel
-                :default-size="30"
-                :min-size="10"
-                class="min-h-0 flex flex-col"
-              >
+              <ResizablePanel :default-size="30" :min-size="10" class="min-h-0 flex flex-col">
                 <DataView class="h-full w-full border" />
               </ResizablePanel>
             </template>
@@ -440,9 +388,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
     <!-- Mobile View Sheet for small viewports -->
     <Sheet v-if="false" side="bottom">
       <SheetTrigger as-child>
-        <Button class="md:hidden fixed bottom-4 right-4 z-50" variant="outline">
-          View Sample Data
-        </Button>
+        <Button class="md:hidden fixed bottom-4 right-4 z-50" variant="outline"> View Sample Data </Button>
       </SheetTrigger>
       <SheetContent>
         <SheetHeader>
@@ -465,24 +411,15 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
       <DialogContent class="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Import workspace</DialogTitle>
-          <DialogDescription>
-            Paste a detection.studio share URL to import a workspace into your session.
-          </DialogDescription>
+          <DialogDescription> Paste a detection.studio share URL to import a workspace into your session. </DialogDescription>
         </DialogHeader>
         <div class="flex flex-col gap-3">
           <div class="flex flex-col gap-1.5">
             <Label for="import-url">Share URL</Label>
-            <Input
-              id="import-url"
-              v-model="importUrl"
-              placeholder="https://detection.studio/#..."
-              @keydown.enter="handleImport"
-            />
+            <Input id="import-url" v-model="importUrl" placeholder="https://detection.studio/#..." @keydown.enter="handleImport" />
             <p v-if="importError" class="text-xs text-destructive">{{ importError }}</p>
           </div>
-          <Button class="w-full" @click="handleImport">
-            Import workspace
-          </Button>
+          <Button class="w-full" @click="handleImport"> Import workspace </Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -492,26 +429,14 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
       <DialogContent class="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle> Share workspace </DialogTitle>
-          <DialogDescription>
-            Share your detection.studio workspace with others by sending them the link below.
-          </DialogDescription>
+          <DialogDescription> Share your detection.studio workspace with others by sending them the link below. </DialogDescription>
         </DialogHeader>
         <div class="flex flex-col gap-2">
           <Label for="share-url"> Shareable URL </Label>
           <Input id="share-url" :model-value="shareUrl" class="col-span-3" disabled />
-          <Button
-            v-if="isSupported"
-            class="w-full"
-            type="submit"
-            variant="outline"
-            @click="handleShare"
-          >
-            Copy
-          </Button>
+          <Button v-if="isSupported" class="w-full" type="submit" variant="outline" @click="handleShare"> Copy </Button>
           <div v-else class="flex flex-col gap-2">
-            <DialogDescription>
-              Your browser does not support copying to clipboard.
-            </DialogDescription>
+            <DialogDescription> Your browser does not support copying to clipboard. </DialogDescription>
           </div>
         </div>
       </DialogContent>
@@ -523,6 +448,6 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
 <style>
 /* Remove active line styling from SIEM query editor - only custom CSS we need to keep */
 #siem-query-editor .pce-line.active-line:after {
-    content: none;
+  content: none;
 }
 </style>

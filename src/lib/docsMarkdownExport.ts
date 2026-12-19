@@ -56,9 +56,7 @@ export function absolutiseLinks(body: string, origin = SITE_ORIGIN): string {
         return line;
       }
       if (fence) return line;
-      return line
-        .replace(/\]\(\/(?!\/)/g, `](${origin}/`)
-        .replace(/\b(src|href)="\/(?!\/)/g, `$1="${origin}/`);
+      return line.replace(/\]\(\/(?!\/)/g, `](${origin}/`).replace(/\b(src|href)="\/(?!\/)/g, `$1="${origin}/`);
     })
     .join("\n");
 }
@@ -100,9 +98,7 @@ export function buildLlmsTxt(pages: ExportPage[], nav: ExportNavGroup[], origin 
 export function buildLlmsFull(pages: ExportPage[], nav: ExportNavGroup[], origin = SITE_ORIGIN): string {
   const order = [...new Set(nav.flatMap((g) => g.pages))];
   const rank = new Map(order.map((p, i) => [p, i]));
-  const sorted = [...pages].sort(
-    (a, b) => (rank.get(a.path) ?? Infinity) - (rank.get(b.path) ?? Infinity) || a.path.localeCompare(b.path),
-  );
+  const sorted = [...pages].sort((a, b) => (rank.get(a.path) ?? Infinity) - (rank.get(b.path) ?? Infinity) || a.path.localeCompare(b.path));
   return [`# ${SITE_TITLE}`, "", `> ${SITE_SUMMARY}`, "", ...sorted.map((p) => pageMarkdown(p, origin))].join("\n\n");
 }
 

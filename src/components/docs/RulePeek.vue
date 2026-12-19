@@ -115,10 +115,18 @@ onBeforeUnmount(() => {
     >
       <div class="flex items-center gap-2 border-b px-3 py-2">
         <span class="min-w-0 flex-1 truncate text-sm font-semibold">{{ title }}</span>
-        <a :href="studio" class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background hover:opacity-90">
+        <a
+          :href="studio"
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-foreground px-2.5 py-1 text-xs font-medium text-background hover:opacity-90"
+        >
           <FlaskConical class="size-3.5" /> Open in Studio
         </a>
-        <a :href="href" target="_blank" rel="noopener" class="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted">
+        <a
+          :href="href"
+          target="_blank"
+          rel="noopener"
+          class="inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted"
+        >
           GitHub <ArrowUpRight class="size-3.5" />
         </a>
       </div>
@@ -126,7 +134,10 @@ onBeforeUnmount(() => {
       <div v-else-if="!yaml" class="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground">
         <LoaderCircle class="size-4 animate-spin" /> Loading the rule from GitHub
       </div>
-      <pre v-else class="max-h-80 overflow-auto px-3 py-2.5 font-mono text-[11.5px] leading-[1.55]"><template v-for="(l, i) in lines" :key="i"><span>{{ l.indent }}</span><span v-if="l.comment" class="text-muted-foreground">{{ l.comment }}</span><template v-else><span v-if="l.dash" class="text-muted-foreground">{{ l.dash }}</span><span v-if="l.key" class="text-primary">{{ l.key }}</span><span>{{ l.value }}</span></template>{{ "\n" }}</template></pre>
+      <pre
+        v-else
+        class="max-h-80 overflow-auto px-3 py-2.5 font-mono text-[11.5px] leading-[1.55]"
+      ><template v-for="(l, i) in lines" :key="i"><span>{{ l.indent }}</span><span v-if="l.comment" class="text-muted-foreground">{{ l.comment }}</span><template v-else><span v-if="l.dash" class="text-muted-foreground">{{ l.dash }}</span><span v-if="l.key" class="text-primary">{{ l.key }}</span><span>{{ l.value }}</span></template>{{ "\n" }}</template></pre>
     </div>
   </Teleport>
 </template>

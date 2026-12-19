@@ -10,9 +10,9 @@
     "noUncheckedSideEffectImports": true,
     "skipLibCheck": true,
     "paths": {
-      "@/*": ["./src/*"],
-    },
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"],
-  "exclude": ["src/components/ui", "tests/**/*", "src/**/*.test.ts", "src/**/__tests__/**"],
+  "exclude": ["src/components/ui", "tests/**/*", "src/**/*.test.ts", "src/**/__tests__/**"]
 }

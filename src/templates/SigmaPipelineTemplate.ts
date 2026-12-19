@@ -15,8 +15,7 @@ export default function sigmaPipelineTemplate(file: FileItem | undefined, kind?:
     kind = useWorkspaceStore().currentWorkspace?.sigmaStore()?.selected_siem || "splunk";
   }
 
-  const example =
-    (exampleId && findExample(exampleId)) || examplesFor(kind).specific[0] || findExample("rename-fields")!;
+  const example = (exampleId && findExample(exampleId)) || examplesFor(kind).specific[0] || findExample("rename-fields")!;
 
   return renderPipelineExample(example, file?.content, kind);
 }

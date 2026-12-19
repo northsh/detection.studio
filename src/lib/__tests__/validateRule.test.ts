@@ -54,20 +54,15 @@ describe("validateSigmaRule", () => {
   it("reports identifiers missing from the detection section", () => {
     const result = validateSigmaRule(rule("selection and not missing_one"));
     expect(result.valid).toBe(false);
-    expect(result.errors).toEqual([
-      "Condition references undefined search identifier: missing_one",
-    ]);
+    expect(result.errors).toEqual(["Condition references undefined search identifier: missing_one"]);
   });
 
-  it.each(["just a string", "- a\n- b", "~"])(
-    "reports a non-mapping document instead of throwing (%j)",
-    (input) => {
-      expect(validateSigmaRule(input)).toEqual({
-        valid: false,
-        errors: ["Rule must be a YAML mapping"],
-      });
-    },
-  );
+  it.each(["just a string", "- a\n- b", "~"])("reports a non-mapping document instead of throwing (%j)", (input) => {
+    expect(validateSigmaRule(input)).toEqual({
+      valid: false,
+      errors: ["Rule must be a YAML mapping"],
+    });
+  });
 
   it("reports YAML syntax errors", () => {
     const result = validateSigmaRule("title: a\ntitle: b\n");
@@ -176,7 +171,11 @@ describe("validateSigmaRule: correlation rules", () => {
     ["no condition for event_count", "type: event_count\nrules: base\ntimespan: 5m", /correlation.condition/],
     ["two operators", "type: event_count\nrules: base\ntimespan: 5m\ncondition:\n  gte: 1\n  lte: 5", /exactly one/],
     ["an unknown operator", "type: event_count\nrules: base\ntimespan: 5m\ncondition:\n  ge: 1", /exactly one/],
-    ["an unknown condition key", "type: event_count\nrules: base\ntimespan: 5m\ncondition:\n  gte: 1\n  fields: x", /Unknown correlation condition keys: fields/],
+    [
+      "an unknown condition key",
+      "type: event_count\nrules: base\ntimespan: 5m\ncondition:\n  gte: 1\n  fields: x",
+      /Unknown correlation condition keys: fields/,
+    ],
     ["value_count without field", "type: value_count\nrules: base\ntimespan: 5m\ncondition:\n  gte: 1", /needs correlation.condition.field/],
     ["value_sum without field", "type: value_sum\nrules: base\ntimespan: 5m\ncondition:\n  gte: 1", /needs correlation.condition.field/],
     ["a string condition on event_count", "type: event_count\nrules: base\ntimespan: 5m\ncondition: base", /only works with temporal/],
@@ -200,8 +199,7 @@ describe("validateSigmaRule: correlation rules", () => {
 });
 
 describe("validateSigmaRule: filters", () => {
-  const filter = (body: string, logsource = "logsource:\n  product: windows\n") =>
-    `title: Filter\n${logsource}filter:\n${body.replace(/^/gm, "  ")}\n`;
+  const filter = (body: string, logsource = "logsource:\n  product: windows\n") => `title: Filter\n${logsource}filter:\n${body.replace(/^/gm, "  ")}\n`;
 
   it.each([
     ["a list of rules", "rules:\n  - 5f3c1c2a-1111-4222-8333-944455556666\nselection:\n  User: x\ncondition: not selection"],
@@ -220,9 +218,7 @@ describe("validateSigmaRule: filters", () => {
   });
 
   it("rejects a filter without a log source", () => {
-    expect(validateSigmaRule(filter("rules: any\nselection:\n  User: x\ncondition: not selection", "")).errors).toEqual([
-      "Missing required field: logsource",
-    ]);
+    expect(validateSigmaRule(filter("rules: any\nselection:\n  User: x\ncondition: not selection", "")).errors).toEqual(["Missing required field: logsource"]);
   });
 
   it("accepts the filter template", () => {
@@ -243,7 +239,10 @@ describe("validateSigmaRule: rules", () => {
       "action: global\ntitle: G\nlogsource:\n  product: windows\n---\ndetection:\n  a:\n    X: 1\n  condition: a\n---\ndetection:\n  b:\n    Y: 1\n  condition: b\n",
     ],
     ["comments and an empty trailing document", `# leading comment\n${rule("selection")}---\n# nothing\n`],
-    ["anchors and aliases", "title: T\nlogsource: &ls\n  product: windows\ndetection:\n  selection: &sel\n    A: 1\n  other: *sel\n  condition: selection or other\n"],
+    [
+      "anchors and aliases",
+      "title: T\nlogsource: &ls\n  product: windows\ndetection:\n  selection: &sel\n    A: 1\n  other: *sel\n  condition: selection or other\n",
+    ],
     ["flow style", "{title: T, logsource: {product: windows}, detection: {selection: {A: 1}, condition: selection}}"],
   ])("accepts %s", (_label, text) => {
     expect(validateSigmaRule(text)).toEqual({ valid: true, errors: [] });

@@ -49,11 +49,11 @@ export default defineConfig({
     sigmaRepoPlugin(),
     svgLoader(),
     !process.env.CI &&
-    sentryVitePlugin({
-      org: "northsh",
-      project: "detection-studio",
-      telemetry: false,
-    }),
+      sentryVitePlugin({
+        org: "northsh",
+        project: "detection-studio",
+        telemetry: false,
+      }),
   ],
   base,
   root: "./",

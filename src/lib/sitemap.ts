@@ -16,8 +16,7 @@ export function docsUrlForFile(file: string): string {
   return path ? `/docs/${path}` : "/docs";
 }
 
-const escapeXml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const escapeXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
 /** Absolute URL for a site path, under the build's base ("/" in production). */
 export function absoluteUrl(path: string, origin = SITE_ORIGIN, base = "/"): string {
@@ -28,13 +27,7 @@ export function absoluteUrl(path: string, origin = SITE_ORIGIN, base = "/"): str
 /** One <url> per path, sorted and deduplicated. No lastmod: the build has no reliable per-page date. */
 export function buildSitemap(paths: string[], origin = SITE_ORIGIN, base = "/"): string {
   const urls = [...new Set(paths)].sort().map((p) => `  <url><loc>${escapeXml(absoluteUrl(p, origin, base))}</loc></url>`);
-  return [
-    `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
-    ...urls,
-    `</urlset>`,
-    ``,
-  ].join("\n");
+  return [`<?xml version="1.0" encoding="UTF-8"?>`, `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`, ...urls, `</urlset>`, ``].join("\n");
 }
 
 export function buildRobots(origin = SITE_ORIGIN, base = "/"): string {

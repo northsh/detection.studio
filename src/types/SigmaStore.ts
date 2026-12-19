@@ -30,16 +30,9 @@ export interface SigmaStore {
   siem_fields: Ref<FieldMapping[]>;
   addExclusion: (exclusion: Exclusion) => { success: boolean; fileName?: string; fileId?: string; error?: string };
   removeField: (fields: string[]) => { success: boolean; fileName?: string; fileId?: string; error?: string };
-  renameField: (
-    field: string,
-    output: string,
-  ) => { kind: "existing" | "update" | "create"; fileId: string; fileName: string; key: string; scope: string };
-  ejectPipeline: (
-    name: string,
-  ) => Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }>;
-  getAvailablePipelines: (
-    target: string,
-  ) => Promise<{ success: boolean; pipelines: string[]; error?: string }>;
+  renameField: (field: string, output: string) => { kind: "existing" | "update" | "create"; fileId: string; fileName: string; key: string; scope: string };
+  ejectPipeline: (name: string) => Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }>;
+  getAvailablePipelines: (target: string) => Promise<{ success: boolean; pipelines: string[]; error?: string }>;
   siem_query: Ref<string>;
   siem_conversion_error: Ref<string>;
   selected_siem: Ref<string>;

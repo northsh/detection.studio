@@ -46,10 +46,7 @@ let nextRequestId = 0;
 
 export class RsigmaEvaluator {
   private worker: Worker | null = null;
-  private pending = new Map<
-    number,
-    { resolve: (v: RsigmaEvalResult) => void; reject: (e: Error) => void }
-  >();
+  private pending = new Map<number, { resolve: (v: RsigmaEvalResult) => void; reject: (e: Error) => void }>();
   private ready = false;
   /** Why the engine cannot run (the WASM module or the worker failed to load). */
   private fatalError: string | null = null;
@@ -62,10 +59,7 @@ export class RsigmaEvaluator {
     // worked at runtime — the SSR build still tried to resolve the worker
     // entry point inside `.vite-ssg-temp/` and failed with ModuleNotFound.
     if (import.meta.env.SSR || typeof Worker === "undefined") return;
-    this.worker = new Worker(
-      new URL("../../workers/rsigmaWorker.ts", import.meta.url),
-      { type: "module" },
-    );
+    this.worker = new Worker(new URL("../../workers/rsigmaWorker.ts", import.meta.url), { type: "module" });
     this.worker.onmessage = this.onMessage.bind(this);
     this.worker.onerror = (e) => {
       console.error("[rsigma] Worker error:", e);
@@ -174,12 +168,7 @@ export class RsigmaEvaluator {
    * @param pipelineYamls  Optional array of pipeline YAML strings for field mapping.
    * @param filterYamls    Optional array of Sigma filter rule YAML strings.
    */
-  async evaluate(
-    ruleYaml: string,
-    eventsJson: string,
-    pipelineYamls: string[] = [],
-    filterYamls: string[] = [],
-  ): Promise<RsigmaEvalResult> {
+  async evaluate(ruleYaml: string, eventsJson: string, pipelineYamls: string[] = [], filterYamls: string[] = []): Promise<RsigmaEvalResult> {
     if (!this.worker) {
       return {
         matches: [],

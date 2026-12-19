@@ -30,10 +30,16 @@ const stages = computed(() => ETL_GLYPHS.filter((g) => props.step.etl?.includes(
       <component :is="icon.icon" class="size-5" aria-hidden="true" />
     </span>
     <span class="min-w-0" :class="layout === 'column' ? 'mt-2 block w-full' : 'block pt-0.5'">
-      <span class="flow-text block text-[13px] font-semibold leading-tight text-foreground"><template v-for="(part, i) in label" :key="i"><wbr v-if="i" />{{ part }}</template></span>
-      <span v-if="sub.length" class="flow-text mt-0.5 block text-xs leading-snug text-muted-foreground"><template v-for="(part, i) in sub" :key="i"><wbr v-if="i" />{{ part }}</template></span>
+      <span class="flow-text block text-[13px] font-semibold leading-tight text-foreground"
+        ><template v-for="(part, i) in label" :key="i"><wbr v-if="i" />{{ part }}</template></span
+      >
+      <span v-if="sub.length" class="flow-text mt-0.5 block text-xs leading-snug text-muted-foreground"
+        ><template v-for="(part, i) in sub" :key="i"><wbr v-if="i" />{{ part }}</template></span
+      >
       <span v-if="stages.length" class="mt-1 flex gap-1 text-muted-foreground" :class="layout === 'column' ? 'justify-center' : ''">
-        <span v-for="g in stages" :key="g.stage" :title="g.label" class="inline-flex"><component :is="g.icon" class="size-3.5" aria-hidden="true" /><span class="sr-only">{{ g.label }}</span></span>
+        <span v-for="g in stages" :key="g.stage" :title="g.label" class="inline-flex"
+          ><component :is="g.icon" class="size-3.5" aria-hidden="true" /><span class="sr-only">{{ g.label }}</span></span
+        >
       </span>
     </span>
   </div>

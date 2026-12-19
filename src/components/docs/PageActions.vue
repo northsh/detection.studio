@@ -7,13 +7,7 @@
  */
 import { computed, ref } from "vue";
 import { Check, ChevronDown, Copy } from "lucide-vue-next";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { DocPage } from "@/docs/nav";
 import { markdownUrl, pageMarkdown, SITE_ORIGIN, stripFrontmatter } from "@/lib/docsMarkdownExport";
 
@@ -42,9 +36,7 @@ async function copyPage() {
     if (!load) throw new Error(`No source for ${props.page.file}`);
     const body = stripFrontmatter(await load());
     const fm = props.page.frontmatter;
-    await navigator.clipboard.writeText(
-      pageMarkdown({ path: props.page.path, title: fm.title, description: fm.description, body }),
-    );
+    await navigator.clipboard.writeText(pageMarkdown({ path: props.page.path, title: fm.title, description: fm.description, body }));
     copied.value = true;
     clearTimeout(timer);
     timer = setTimeout(() => (copied.value = false), 2000);

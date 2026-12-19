@@ -36,7 +36,9 @@ const lanes = computed(() =>
     return { ...s, i, best, fires: best.count >= threshold.value };
   }),
 );
-const buckets = computed(() => (windowing.value === "fixed" ? Array.from({ length: Math.ceil(60 / span.value) + 1 }, (_, k) => k * span.value).filter((t) => t <= 60) : []));
+const buckets = computed(() =>
+  windowing.value === "fixed" ? Array.from({ length: Math.ceil(60 / span.value) + 1 }, (_, k) => k * span.value).filter((t) => t <= 60) : [],
+);
 /** One hue per account, spread by the golden angle so neighbours never look alike */
 const USERS = [...new Set(SOURCES.flatMap((s) => s.events.map((e) => e.user)))];
 const userHue = (user: string) => (USERS.indexOf(user) * 137.5 + 20) % 360;
@@ -64,7 +66,9 @@ const burst = computed(() => lanes.value[0]);
       <svg :viewBox="`0 0 ${W} ${H}`" class="h-auto w-full" role="img" aria-label="Failed logons over an hour from three source addresses">
         <!-- Time axis -->
         <g class="fill-muted-foreground" font-size="11" font-family="ui-monospace, monospace">
-          <text v-for="t in [0, 15, 30, 45, 60]" :key="t" :x="x(t)" y="14" :text-anchor="t === 0 ? 'start' : t === 60 ? 'end' : 'middle'">{{ t === 60 ? "11:00" : clock(t) }}</text>
+          <text v-for="t in [0, 15, 30, 45, 60]" :key="t" :x="x(t)" y="14" :text-anchor="t === 0 ? 'start' : t === 60 ? 'end' : 'middle'">
+            {{ t === 60 ? "11:00" : clock(t) }}
+          </text>
         </g>
 
         <!-- Fixed bucket boundaries -->
@@ -83,7 +87,9 @@ const burst = computed(() => lanes.value[0]);
 
         <g v-for="lane in lanes" :key="lane.ip">
           <!-- Lane label -->
-          <text :x="X0" :y="laneY(lane.i) + 10" font-size="12" font-weight="600" class="fill-foreground" font-family="ui-monospace, monospace">{{ lane.ip }}</text>
+          <text :x="X0" :y="laneY(lane.i) + 10" font-size="12" font-weight="600" class="fill-foreground" font-family="ui-monospace, monospace">
+            {{ lane.ip }}
+          </text>
           <text :x="X0" :y="laneY(lane.i) + 70" font-size="11" class="fill-muted-foreground">{{ lane.label }}</text>
 
           <!-- The busiest window -->
@@ -114,7 +120,12 @@ const burst = computed(() => lanes.value[0]);
 
           <!-- Verdict -->
           <g :transform="`translate(${X1}, ${laneY(lane.i) + 10})`">
-            <text text-anchor="end" font-size="11" font-family="ui-monospace, monospace" :class="lane.fires ? 'fill-rose-600 dark:fill-rose-400' : 'fill-muted-foreground'">
+            <text
+              text-anchor="end"
+              font-size="11"
+              font-family="ui-monospace, monospace"
+              :class="lane.fires ? 'fill-rose-600 dark:fill-rose-400' : 'fill-muted-foreground'"
+            >
               {{ lane.best.count }} account{{ lane.best.count === 1 ? "" : "s" }} {{ lane.fires ? `≥ ${threshold}, alert` : `< ${threshold}` }}
             </text>
           </g>
@@ -124,16 +135,16 @@ const burst = computed(() => lanes.value[0]);
 
     <template #caption>
       <template v-if="windowing === 'fixed' && !burst.fires && bestWindow(burst.events, span, 'sliding').count >= threshold">
-        The burst from {{ burst.ip }} tries 12 accounts in 12 minutes, but it straddles a bucket boundary, so each bucket only sees part of
-        it. Switch to a sliding window and the same data alerts.
+        The burst from {{ burst.ip }} tries 12 accounts in 12 minutes, but it straddles a bucket boundary, so each bucket only sees part of it. Switch to a
+        sliding window and the same data alerts.
       </template>
       <template v-else-if="caught.length === 0">Every source stays under {{ threshold }} distinct accounts in each {{ span }}-minute window.</template>
       <template v-else>
         {{ caught.map((c) => c.label).join(" and ") }} {{ caught.length === 1 ? "alerts" : "alert" }}.
         <template v-if="!lanes[1].fires"> The low-and-slow spray stays under the threshold until the timespan covers most of the hour.</template>
       </template>
-      Each colour is one account, so the VPN gateway's repeated typos count as three accounts however many times they fail. The converted
-      Splunk and ES|QL queries on this page count in fixed buckets.
+      Each colour is one account, so the VPN gateway's repeated typos count as three accounts however many times they fail. The converted Splunk and ES|QL
+      queries on this page count in fixed buckets.
     </template>
   </Explorable>
 </template>

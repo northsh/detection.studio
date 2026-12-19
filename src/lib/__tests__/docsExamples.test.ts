@@ -207,7 +207,7 @@ describe("exampleSeed", () => {
   });
 
   it("reads the format attribute from the fence", () => {
-    expect(extractExamples("## A\n\n```sigma live targets=\"splunk\" format=\"savedsearches\"\ntitle: x\n```\n")[0].format).toBe("savedsearches");
+    expect(extractExamples('## A\n\n```sigma live targets="splunk" format="savedsearches"\ntitle: x\n```\n')[0].format).toBe("savedsearches");
   });
 
   it("includes a target's own pipelines when opened for it", () => {

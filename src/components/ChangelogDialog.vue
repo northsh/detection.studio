@@ -1,113 +1,100 @@
 <script lang="ts" setup>
-import { ref, onMounted, computed, watch } from 'vue'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Badge } from '@/components/ui/badge'
-import { Sparkles, CalendarDays } from 'lucide-vue-next'
-import { useChangelog } from '@/composables/useChangelog'
+import { ref, onMounted, computed, watch } from "vue";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Sparkles, CalendarDays } from "lucide-vue-next";
+import { useChangelog } from "@/composables/useChangelog";
 
 const props = defineProps<{
-  open?: boolean
-  autoShow?: boolean
-}>()
+  open?: boolean;
+  autoShow?: boolean;
+}>();
 
 const emit = defineEmits<{
-  'update:open': [value: boolean]
-}>()
+  "update:open": [value: boolean];
+}>();
 
-const {
-  manifest,
-  latestRelease,
-  hasNewRelease,
-  loading,
-  error,
-  loadManifest,
-  loadChangelog,
-  dismissRelease,
-  markdownToHtml,
-} = useChangelog()
+const { manifest, latestRelease, hasNewRelease, loading, error, loadManifest, loadChangelog, dismissRelease, markdownToHtml } = useChangelog();
 
-const isOpen = ref(false)
-const selectedVersion = ref<string | null>(null)
-const changelogContent = ref('')
-const loadingChangelog = ref(false)
+const isOpen = ref(false);
+const selectedVersion = ref<string | null>(null);
+const changelogContent = ref("");
+const loadingChangelog = ref(false);
 
 // Check if a release is the latest
 function isLatestRelease(version: string) {
-  return manifest.value?.releases[0]?.version === version
+  return manifest.value?.releases[0]?.version === version;
 }
 
 // Sync with parent's open prop
-watch(() => props.open, (value) => {
-  if (value !== undefined) {
-    isOpen.value = value
-  }
-})
+watch(
+  () => props.open,
+  (value) => {
+    if (value !== undefined) {
+      isOpen.value = value;
+    }
+  },
+);
 
 watch(isOpen, (value) => {
-  emit('update:open', value)
+  emit("update:open", value);
 
   // Dismiss the latest release when dialog is closed
   if (!value && latestRelease.value) {
-    dismissRelease(latestRelease.value.version)
+    dismissRelease(latestRelease.value.version);
   }
-})
+});
 
 // Load changelogs on mount
 onMounted(async () => {
-  await loadManifest()
+  await loadManifest();
 
   // Auto-show dialog if there's a new release and autoShow is enabled
   if (props.autoShow && hasNewRelease.value) {
-    await selectRelease(latestRelease.value!.version)
-    isOpen.value = true
+    await selectRelease(latestRelease.value!.version);
+    isOpen.value = true;
   }
-})
+});
 
 // Select a release and load its content
 async function selectRelease(version: string) {
-  selectedVersion.value = version
-  loadingChangelog.value = true
-  changelogContent.value = ''
+  selectedVersion.value = version;
+  loadingChangelog.value = true;
+  changelogContent.value = "";
 
   try {
-    const content = await loadChangelog(version)
-    changelogContent.value = content || ''
+    const content = await loadChangelog(version);
+    changelogContent.value = content || "";
   } finally {
-    loadingChangelog.value = false
+    loadingChangelog.value = false;
   }
 }
 
 // Open the dialog and load content
 async function openDialog() {
   if (!selectedVersion.value && latestRelease.value) {
-    await selectRelease(latestRelease.value.version)
+    await selectRelease(latestRelease.value.version);
   }
-  isOpen.value = true
+  isOpen.value = true;
 }
 
 // Close the dialog
 function closeDialog() {
-  isOpen.value = false
+  isOpen.value = false;
 }
 
 // Computed HTML content
 const htmlContent = computed(() => {
-  if (!changelogContent.value) return ''
-  return markdownToHtml(changelogContent.value)
-})
+  if (!changelogContent.value) return "";
+  return markdownToHtml(changelogContent.value);
+});
 
 // Expose openDialog method for parent components
 defineExpose({
   openDialog,
-})
+});
 </script>
 
 <template>
@@ -118,18 +105,14 @@ defineExpose({
           <Sparkles class="h-5 w-5 md:h-6 md:w-6 text-muted-foreground" />
           What's New
         </DialogTitle>
-        <DialogDescription class="text-sm md:text-base">
-          Check out the latest updates and improvements to Detection Studio
-        </DialogDescription>
+        <DialogDescription class="text-sm md:text-base"> Check out the latest updates and improvements to Detection Studio </DialogDescription>
       </DialogHeader>
 
       <div v-if="loading" class="flex items-center justify-center py-12">
         <div class="text-muted-foreground">Loading changelogs...</div>
       </div>
 
-      <div v-else-if="error" class="text-destructive py-4">
-        Error loading changelogs: {{ error }}
-      </div>
+      <div v-else-if="error" class="text-destructive py-4">Error loading changelogs: {{ error }}</div>
 
       <div
         v-else
@@ -152,18 +135,12 @@ defineExpose({
                 <div
                   class="text-sm font-bold whitespace-nowrap"
                   :class="{
-                  'text-primary': selectedVersion === release.version,
-                }"
+                    'text-primary': selectedVersion === release.version,
+                  }"
                 >
                   {{ release.version }}
                 </div>
-                <Badge
-                  v-if="isLatestRelease(release.version)"
-                  variant="secondary"
-                  class="text-xs px-2 py-0"
-                >
-                  NEW
-                </Badge>
+                <Badge v-if="isLatestRelease(release.version)" variant="secondary" class="text-xs px-2 py-0"> NEW </Badge>
               </div>
               <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <CalendarDays class="h-3 w-3" />
@@ -179,11 +156,7 @@ defineExpose({
             <div class="text-muted-foreground">Loading release notes...</div>
           </div>
 
-          <div
-            v-else-if="changelogContent"
-            class="changelog-content space-y-6 pb-4"
-            v-html="htmlContent"
-          />
+          <div v-else-if="changelogContent" class="changelog-content space-y-6 pb-4" v-html="htmlContent" />
 
           <div v-else class="flex flex-col items-center justify-center py-12 text-muted-foreground">
             <Sparkles class="h-12 w-12 mb-3 opacity-50" />

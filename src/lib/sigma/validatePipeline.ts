@@ -18,15 +18,7 @@ export interface PipelineDiagnostic {
 }
 
 /** Keys pySigma reads at the top level of a pipeline. */
-export const PIPELINE_TOP_LEVEL_KEYS = [
-  "name",
-  "priority",
-  "vars",
-  "transformations",
-  "postprocessing",
-  "finalizers",
-  "allowed_backends",
-] as const;
+export const PIPELINE_TOP_LEVEL_KEYS = ["name", "priority", "vars", "transformations", "postprocessing", "finalizers", "allowed_backends"] as const;
 
 /** Keys every transformation item accepts besides its own parameters. */
 export const ITEM_KEYS = [
@@ -207,9 +199,7 @@ function checkParams(
     out.push({
       line: lineOf(key),
       severity: "error",
-      message: `'${key}' is not a parameter of ${label}.${didYouMean(key, params)}${
-        params.length ? ` It accepts: ${params.join(", ")}.` : ""
-      }`,
+      message: `'${key}' is not a parameter of ${label}.${didYouMean(key, params)}${params.length ? ` It accepts: ${params.join(", ")}.` : ""}`,
     });
   }
   for (const param of block.params) {
@@ -240,12 +230,7 @@ function checkParams(
  * expression needs its conditions as a mapping of ids, must not be combined
  * with `<group>_cond_op`, and must reference every id, and only those.
  */
-function checkConditionExpression(
-  item: Mapping,
-  conditionsKey: string,
-  lineOf: (key: string) => number,
-  out: PipelineDiagnostic[],
-) {
+function checkConditionExpression(item: Mapping, conditionsKey: string, lineOf: (key: string) => number, out: PipelineDiagnostic[]) {
   const prefix = conditionsKey.replace(/_conditions$/, "");
   const exprKey = `${prefix}_cond_expr`;
   const opKey = `${prefix}_cond_op`;

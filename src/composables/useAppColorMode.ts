@@ -7,17 +7,14 @@ import { computed } from "vue";
  * the @custom-variant dark defined in index.css.
  */
 export function useAppColorMode() {
-    const colorMode = useColorMode({
-        attribute: "class",
-        modes: { light: "light", dark: "dark" },
-    });
+  const colorMode = useColorMode({
+    attribute: "class",
+    modes: { light: "light", dark: "dark" },
+  });
 
-    const prefersDark = usePreferredDark();
+  const prefersDark = usePreferredDark();
 
-    const isDark = computed(() =>
-        colorMode.value === "dark" ||
-        (colorMode.value === "auto" && prefersDark.value)
-    );
+  const isDark = computed(() => colorMode.value === "dark" || (colorMode.value === "auto" && prefersDark.value));
 
-    return { colorMode, prefersDark, isDark };
+  return { colorMode, prefersDark, isDark };
 }

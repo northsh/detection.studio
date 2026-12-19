@@ -138,7 +138,11 @@ function ruleFields(ctx: RuleContext, n = 3, table: Record<string, string> = {})
   return [...new Set((fields.length ? fields : ctx.fields).map((f) => table[f] ?? f))].slice(0, n);
 }
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
 
 function tableName(ctx: RuleContext): string {
   return slug([ctx.logsource.product, ctx.logsource.service ?? ctx.logsource.category].filter(Boolean).join("_")) || "events";
@@ -203,9 +207,7 @@ function defenderTable(ctx: RuleContext): string {
  * makes up a selection: rsigma rejects the empty selection that would leave.
  */
 function defenderFields(ctx: RuleContext): Record<string, unknown>[] {
-  const steps: Record<string, unknown>[] = [
-    { id: "defender_fields", type: "field_name_mapping", mapping: mapRuleFields(ctx, DEFENDER_FIELDS), ...scope(ctx) },
-  ];
+  const steps: Record<string, unknown>[] = [{ id: "defender_fields", type: "field_name_mapping", mapping: mapRuleFields(ctx, DEFENDER_FIELDS), ...scope(ctx) }];
   if (ctx.fields.includes("EventID") && !ctx.standalone.includes("EventID")) {
     steps.push({
       id: "defender_no_event_id",
@@ -272,10 +274,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     title: "Sysmon log source",
     description: "Turn a generic category into Sysmon events with an EventID filter",
     build: (ctx) => {
-      const category =
-        ctx.logsource.category && SYSMON_EVENT_IDS[ctx.logsource.category] !== undefined
-          ? ctx.logsource.category
-          : "process_creation";
+      const category = ctx.logsource.category && SYSMON_EVENT_IDS[ctx.logsource.category] !== undefined ? ctx.logsource.category : "process_creation";
       return {
         name: "Sysmon log source",
         priority: 10,
@@ -406,9 +405,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
       return {
         name: "Splunk index & sourcetype",
         priority: 100,
-        postprocessing: [
-          { id: "splunk_index", type: "simple_template", template: `${prefix} {query}`, ...scope(ctx) },
-        ],
+        postprocessing: [{ id: "splunk_index", type: "simple_template", template: `${prefix} {query}`, ...scope(ctx) }],
       };
     },
   },
@@ -488,11 +485,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
           {
             id: "splunk_allowlist",
             type: "simple_template",
-            template: [
-              "{query}",
-              `| lookup sigma_allowlist.csv ${field} OUTPUT allowed`,
-              "| where isnull(allowed)",
-            ].join("\n"),
+            template: ["{query}", `| lookup sigma_allowlist.csv ${field} OUTPUT allowed`, "| where isnull(allowed)"].join("\n"),
             ...scope(ctx),
           },
         ],
@@ -559,12 +552,9 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
           {
             id: "splunk_rare",
             type: "simple_template",
-            template: [
-              "{query}",
-              `| stats count dc(host) as hosts values(host) as host_list by ${field}`,
-              "| where hosts <= 3",
-              "| sort 0 hosts count",
-            ].join("\n"),
+            template: ["{query}", `| stats count dc(host) as hosts values(host) as host_list by ${field}`, "| where hosts <= 3", "| sort 0 hosts count"].join(
+              "\n",
+            ),
             ...scope(ctx),
           },
         ],
@@ -603,9 +593,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     build: (ctx) => ({
       name: "ECS field names",
       priority: 100,
-      transformations: [
-        { id: "ecs_fields", type: "field_name_mapping", mapping: mapRuleFields(ctx, ECS_FIELDS), ...scope(ctx) },
-      ],
+      transformations: [{ id: "ecs_fields", type: "field_name_mapping", mapping: mapRuleFields(ctx, ECS_FIELDS), ...scope(ctx) }],
     }),
   },
   {
@@ -620,11 +608,9 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
         {
           id: "esql_stats",
           type: "simple_template",
-          template: [
-            "{query}",
-            "| STATS events = COUNT(*), first_seen = MIN(@timestamp), last_seen = MAX(@timestamp) BY host.name",
-            "| SORT events DESC",
-          ].join("\n"),
+          template: ["{query}", "| STATS events = COUNT(*), first_seen = MIN(@timestamp), last_seen = MAX(@timestamp) BY host.name", "| SORT events DESC"].join(
+            "\n",
+          ),
           ...scope(ctx),
         },
       ],
@@ -642,12 +628,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
         {
           id: "esql_keep",
           type: "simple_template",
-          template: [
-            "{query}",
-            `| KEEP @timestamp, host.name, ${ruleFields(ctx, 4).join(", ")}`,
-            "| SORT @timestamp DESC",
-            "| LIMIT 100",
-          ].join("\n"),
+          template: ["{query}", `| KEEP @timestamp, host.name, ${ruleFields(ctx, 4).join(", ")}`, "| SORT @timestamp DESC", "| LIMIT 100"].join("\n"),
           ...scope(ctx),
         },
       ],
@@ -686,11 +667,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
         {
           id: "esql_bucket",
           type: "simple_template",
-          template: [
-            "{query}",
-            "| STATS events = COUNT(*) BY hour = BUCKET(@timestamp, 1 hour), host.name",
-            "| SORT hour DESC, events DESC",
-          ].join("\n"),
+          template: ["{query}", "| STATS events = COUNT(*) BY hour = BUCKET(@timestamp, 1 hour), host.name", "| SORT hour DESC, events DESC"].join("\n"),
           ...scope(ctx),
         },
       ],
@@ -929,10 +906,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
         {
           id: "defender_hunting",
           type: "simple_template",
-          template: defenderQuery(ctx, "7d", [
-            `| project ${defenderColumns(ctx, ["Timestamp"])}`,
-            "| order by Timestamp desc",
-          ]),
+          template: defenderQuery(ctx, "7d", [`| project ${defenderColumns(ctx, ["Timestamp"])}`, "| order by Timestamp desc"]),
           ...scope(ctx),
         },
       ],
@@ -1064,10 +1038,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
         {
           id: "kql_bin",
           type: "simple_template",
-          template: defenderQuery(ctx, "7d", [
-            "| summarize Events = count() by bin(Timestamp, 1h), DeviceName",
-            "| render timechart",
-          ]),
+          template: defenderQuery(ctx, "7d", ["| summarize Events = count() by bin(Timestamp, 1h), DeviceName", "| render timechart"]),
           ...scope(ctx),
         },
       ],
@@ -1146,9 +1117,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
           id: "logscale_groupby",
           type: "simple_template",
           template: [
-            ...(FALCON_EVENTS[ctx.logsource.category ?? ""]
-              ? [`#event_simpleName=${FALCON_EVENTS[ctx.logsource.category ?? ""]}`, "| {query}"]
-              : ["{query}"]),
+            ...(FALCON_EVENTS[ctx.logsource.category ?? ""] ? [`#event_simpleName=${FALCON_EVENTS[ctx.logsource.category ?? ""]}`, "| {query}"] : ["{query}"]),
             "| groupBy([ComputerName, UserName], function=count())",
           ].join("\n"),
           ...scope(ctx),
@@ -1244,9 +1213,7 @@ export function renderPipelineExample(example: PipelineExample, ruleContent: str
 
   const header = [
     `# ${example.title}: ${example.description}.`,
-    ...(example.siems
-      ? [`# Only applied when the target is ${example.siems.join(", ")} (allowed_backends).`]
-      : []),
+    ...(example.siems ? [`# Only applied when the target is ${example.siems.join(", ")} (allowed_backends).`] : []),
     `# Generated for "${ctx.title}". Pipeline reference: ${DOCS_URL}`,
   ];
 

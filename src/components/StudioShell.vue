@@ -5,32 +5,33 @@
  * the sidebar components.
  */
 import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarGroup, SidebarGroupContent,
-    SidebarHeader,
-    SidebarInset,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
-    SidebarProvider,
-    SidebarRail,
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarRail,
 } from "@/components/ui/sidebar";
-import {BookOpen, GlobeIcon, PaletteIcon, Settings2, FileText} from "lucide-vue-next";
+import { BookOpen, GlobeIcon, PaletteIcon, Settings2, FileText } from "lucide-vue-next";
 import ExamplePicker from "@/components/ExamplePicker.vue";
 
-import {useWorkspaceStore} from "@/stores/WorkspaceStore";
+import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import WorkspaceSelection from "@/components/WorkspaceSelection.vue";
 import ChangelogDialog from "@/components/ChangelogDialog.vue";
-import {ref} from "vue";
-import {Toaster} from "@/components/ui/sonner";
+import { ref } from "vue";
+import { Toaster } from "@/components/ui/sonner";
 
 const workStore = useWorkspaceStore();
 const changelogDialogRef = ref<InstanceType<typeof ChangelogDialog>>();
 
 function openChangelog() {
-    changelogDialogRef.value?.openDialog();
+  changelogDialogRef.value?.openDialog();
 }
 </script>
 
@@ -39,18 +40,23 @@ function openChangelog() {
     <Sidebar collapsible="icon" variant="inset" class="-mr-1">
       <SidebarHeader>
         <SidebarMenu>
-          <SidebarMenuItem :class="{'mx-2': workStore.sidebarOpen}" class="flex items-center gap-2 pb-2">
-            <a v-if="workStore.sidebarOpen" href="https://north.sh/" target="_blank" class="w-full font-semibold whitespace-nowrap flex items-center gap-3 no-underline text-inherit">
-              <img src="/images/logomark_light.png" class="h-5 dark:hidden"  alt="north.sh logo"/>
-              <img src="/images/logomark_dark.png" class="h-5 hidden dark:block"  alt="north.sh logo"/>
+          <SidebarMenuItem :class="{ 'mx-2': workStore.sidebarOpen }" class="flex items-center gap-2 pb-2">
+            <a
+              v-if="workStore.sidebarOpen"
+              href="https://north.sh/"
+              target="_blank"
+              class="w-full font-semibold whitespace-nowrap flex items-center gap-3 no-underline text-inherit"
+            >
+              <img src="/images/logomark_light.png" class="h-5 dark:hidden" alt="north.sh logo" />
+              <img src="/images/logomark_dark.png" class="h-5 hidden dark:block" alt="north.sh logo" />
               <div class="flex flex-col">
                 <div class="">Detection Studio</div>
                 <div class="text-xs text-transparent bg-clip-text bg-linear-to-r from-primary to-primary-foreground">by north.sh</div>
               </div>
             </a>
             <a v-else href="https://north.sh/" target="_blank" class="pl-1 w-full font-semibold pt-2 pb-4">
-              <img src="/images/logomark_light.png" class="translate-x-1 h-5 dark:hidden"  alt="north.sh logo"/>
-              <img src="/images/logomark_dark.png" class="translate-x-1 h-5 hidden dark:block"  alt="north.sh logo"/>
+              <img src="/images/logomark_light.png" class="translate-x-1 h-5 dark:hidden" alt="north.sh logo" />
+              <img src="/images/logomark_dark.png" class="translate-x-1 h-5 hidden dark:block" alt="north.sh logo" />
             </a>
           </SidebarMenuItem>
         </SidebarMenu>
@@ -69,8 +75,8 @@ function openChangelog() {
                   <SidebarMenuButton
                     :active="isActive"
                     :class="{
-                                    'text-primary bg-primary/10': isActive,
-                                }"
+                      'text-primary bg-primary/10': isActive,
+                    }"
                     class="[active=true]/text-white"
                     @click="navigate"
                   >
@@ -85,8 +91,8 @@ function openChangelog() {
                   <SidebarMenuButton
                     :active="isActive"
                     :class="{
-                                    'text-primary bg-primary/10': isActive,
-                                }"
+                      'text-primary bg-primary/10': isActive,
+                    }"
                     @click="navigate"
                   >
                     <GlobeIcon />
@@ -111,9 +117,8 @@ function openChangelog() {
                   <SidebarMenuButton
                     :active="isActive"
                     :class="{
-                                    'text-primary bg-primary/10': isActive,
-                                }"
-
+                      'text-primary bg-primary/10': isActive,
+                    }"
                     @click="navigate"
                   >
                     <Settings2 />
@@ -124,7 +129,6 @@ function openChangelog() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
@@ -133,9 +137,7 @@ function openChangelog() {
               <FileText />
               <span>What's New</span>
               <div class="relative flex size-3">
-                <div
-                  class="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"
-                ></div>
+                <div class="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></div>
                 <div class="relative inline-flex size-3 rounded-full bg-sky-500"></div>
               </div>
             </SidebarMenuButton>
@@ -147,7 +149,7 @@ function openChangelog() {
     <SidebarInset class="dark:bg-muted/30 flex-1 flex flex-col overflow-clip">
       <!-- Clip, not hide: a hidden overflow can still be scrolled sideways (iOS does, following the caret). -->
       <router-view class="flex-1 w-full overflow-clip"></router-view>
-      <Toaster  :position="'top-right'" />
+      <Toaster :position="'top-right'" />
     </SidebarInset>
   </SidebarProvider>
 

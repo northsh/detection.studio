@@ -3,6 +3,6 @@
  * configured in build.ts (bundler) and bunfig.toml (bun test).
  */
 declare module "*.py" {
-    const source: string;
-    export default source;
+  const source: string;
+  export default source;
 }

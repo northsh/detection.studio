@@ -268,9 +268,12 @@ describe("dropFieldPipeline on an existing pipeline", () => {
     expect(steps(twice)[1].field_name_conditions[0].fields).toEqual(["A", "B"]);
   });
 
-  it.each(["name: x\ntransformations: [\n", "transformations:\n  - id: a\n   type: b\n"])("refuses to overwrite a pipeline that doesn't parse: %j", (existing) => {
-    expect(() => dropFieldPipeline(rule, ["A"], existing)).toThrow(/YAML error/);
-  });
+  it.each(["name: x\ntransformations: [\n", "transformations:\n  - id: a\n   type: b\n"])(
+    "refuses to overwrite a pipeline that doesn't parse: %j",
+    (existing) => {
+      expect(() => dropFieldPipeline(rule, ["A"], existing)).toThrow(/YAML error/);
+    },
+  );
 
   it.each([
     [["A"], ["A"], ["A"]],

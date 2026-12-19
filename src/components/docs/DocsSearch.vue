@@ -35,7 +35,11 @@ async function loadHeadings() {
     const raw = await load();
     for (const m of raw.matchAll(/^#{2,3}\s+(.+)$/gm)) {
       const section = m[1].trim();
-      const id = section.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
+      const id = section
+        .toLowerCase()
+        .replace(/[^\w\s-]/g, "")
+        .trim()
+        .replace(/\s+/g, "-");
       entries.push({ url: `${page.url}#${id}`, title: page.frontmatter.title, section, group: page.group, text: section.toLowerCase() });
     }
   }

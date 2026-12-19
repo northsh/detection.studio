@@ -49,9 +49,7 @@ const months = computed<Month[]>(() => {
   // Six calendar months back from the newest change, so the list does not depend on the build date
   const [y, m] = sorted[0].key.split("-").map(Number);
   const first = new Date(Date.UTC(y, m - MONTHS_SHOWN, 1)).toISOString().slice(0, 7);
-  return sorted
-    .filter((mo) => mo.key >= first)
-    .map((mo) => ({ ...mo, added: mo.added.sort(newestFirst), updated: mo.updated.sort(newestFirst) }));
+  return sorted.filter((mo) => mo.key >= first).map((mo) => ({ ...mo, added: mo.added.sort(newestFirst), updated: mo.updated.sort(newestFirst) }));
 });
 
 const base = import.meta.env.BASE_URL;
@@ -72,13 +70,21 @@ const releaseList = computed(() => releases.map((r) => ({ ...r, html: releaseHtm
   <div v-if="props.part === 'pages'" class="not-prose my-6 space-y-8" data-test-id="docs-changelog-pages">
     <section v-for="mo in months" :key="mo.key">
       <h3 class="mb-2 text-base font-semibold text-foreground">{{ mo.label }}</h3>
-      <template v-for="list in [{ name: 'Added', items: mo.added }, { name: 'Updated', items: mo.updated }]" :key="list.name">
+      <template
+        v-for="list in [
+          { name: 'Added', items: mo.added },
+          { name: 'Updated', items: mo.updated },
+        ]"
+        :key="list.name"
+      >
         <template v-if="list.items.length">
           <h4 class="mt-4 mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{{ list.name }}</h4>
           <ul class="divide-y border-y">
             <li v-for="c in list.items" :key="c.page.path" class="grid gap-x-4 py-2 sm:grid-cols-[minmax(0,1fr)_auto]">
               <span class="text-sm">
-                <RouterLink :to="c.page.url" class="font-medium text-foreground hover:text-primary hover:underline underline-offset-2">{{ c.page.frontmatter.title }}</RouterLink>
+                <RouterLink :to="c.page.url" class="font-medium text-foreground hover:text-primary hover:underline underline-offset-2">{{
+                  c.page.frontmatter.title
+                }}</RouterLink>
                 <span v-if="c.page.group && c.page.group !== c.page.frontmatter.title" class="text-muted-foreground"> in {{ c.page.group }}</span>
               </span>
               <time :datetime="isoDay(c.date)" class="text-xs text-muted-foreground tabular-nums sm:text-right">{{ longDate(c.date) }}</time>
@@ -93,7 +99,9 @@ const releaseList = computed(() => releases.map((r) => ({ ...r, html: releaseHtm
   <div v-else class="my-6 space-y-10" data-test-id="docs-changelog-releases">
     <section v-for="r in releaseList" :key="r.version">
       <h3 class="mb-0!">{{ r.version }}</h3>
-      <p class="mt-0! text-sm text-muted-foreground"><time :datetime="r.date">{{ longDate(r.date) }}</time></p>
+      <p class="mt-0! text-sm text-muted-foreground">
+        <time :datetime="r.date">{{ longDate(r.date) }}</time>
+      </p>
       <div v-html="r.html" />
     </section>
   </div>

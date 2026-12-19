@@ -79,12 +79,7 @@ onBeforeUnmount(() => {
   <Dialog :open="!!zoom" @update:open="(open) => !open && (zoom = null)">
     <DialogContent class="w-auto max-w-[calc(100vw-2rem)] p-2 sm:max-w-[calc(100vw-4rem)]">
       <DialogTitle class="sr-only">{{ zoom?.alt || "Image" }}</DialogTitle>
-      <img
-        v-if="zoom"
-        :src="zoom.src"
-        :alt="zoom.alt"
-        class="block max-h-[calc(100vh-4rem)] w-auto max-w-full rounded-md object-contain"
-      />
+      <img v-if="zoom" :src="zoom.src" :alt="zoom.alt" class="block max-h-[calc(100vh-4rem)] w-auto max-w-full rounded-md object-contain" />
     </DialogContent>
   </Dialog>
   <div

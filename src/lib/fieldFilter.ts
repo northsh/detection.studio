@@ -156,11 +156,7 @@ function exclusionKey(condition: string): string | null {
  * the rule's. A condition edited by hand is kept and the exclusions are
  * and-ed to it.
  */
-export function exclusionFilter(
-  rule: { id: string; title?: string; logsource: Mapping },
-  exclusion: Exclusion,
-  existing?: string,
-): string {
+export function exclusionFilter(rule: { id: string; title?: string; logsource: Mapping }, exclusion: Exclusion, existing?: string): string {
   const doc = existingDocument(existing, "filter");
   const filter = doc && isMapping(doc.filter) ? doc.filter : null;
   if (doc && filter && typeof filter.condition === "string" && filter.condition.trim()) {
@@ -243,7 +239,10 @@ export function sampleValues(eventsJson: string | null | undefined, field: strin
       counts.set(text, (counts.get(text) ?? 0) + 1);
     }
   }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([v]) => v);
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([v]) => v);
 }
 
 /** The transformation id of the drop step, so later removals join it. */
@@ -258,11 +257,7 @@ export const DROP_STEP_ID = "remove_fields_from_query";
  * whichever runs first, this pipeline or a field mapping, the step matches.
  * With `existing` (a pipeline made here earlier), the fields are added to it.
  */
-export function dropFieldPipeline(
-  rule: { id: string; title?: string },
-  fields: string[],
-  existing?: string,
-): string {
+export function dropFieldPipeline(rule: { id: string; title?: string }, fields: string[], existing?: string): string {
   const doc = existingDocument(existing, "pipeline");
   const steps = doc && Array.isArray(doc.transformations) ? doc.transformations : null;
   const includeOf = (s: unknown) =>

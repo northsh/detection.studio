@@ -38,7 +38,13 @@ function jumpSection(dir: 1 | -1) {
   const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
   const settled = Math.abs(lastTop - HEADING_LINE) < 8 || (atBottom && lastTop >= 0 && lastTop < window.innerHeight);
   const fromLast = lastIdx >= 0 && (Date.now() - lastJump!.at < 1000 || settled);
-  const target = fromLast ? lastIdx + dir : headingStep(present.map((h) => h.el.getBoundingClientRect().top), dir, HEADING_LINE);
+  const target = fromLast
+    ? lastIdx + dir
+    : headingStep(
+        present.map((h) => h.el.getBoundingClientRect().top),
+        dir,
+        HEADING_LINE,
+      );
   if (target < 0 || target >= present.length) return;
 
   const id = present[target].id;

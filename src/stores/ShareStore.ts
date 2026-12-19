@@ -36,13 +36,7 @@ export const MAX_SHARED_DATA = 64 * 1024;
 // settings (the same keys the Sigma store persists), never session state
 // such as evaluation results (which hold the unshared sample data),
 // readiness flags, errors or a rename in progress.
-const SHARED_SIGMA_KEYS = [
-  "selected_siem",
-  "selected_pipelines",
-  "output_formats",
-  "backend_options",
-  "active_sigma_rule_file_id",
-] as const;
+const SHARED_SIGMA_KEYS = ["selected_siem", "selected_pipelines", "output_formats", "backend_options", "active_sigma_rule_file_id"] as const;
 const SHARED_FILE_KEYS = ["files", "openFiles", "currentlyOpenFileId"] as const;
 const FILE_TYPES: readonly FileType[] = ["sigma", "correlation", "filter", "pipeline"];
 
@@ -60,21 +54,13 @@ function sanitizeFileState(state: Record<string, any>) {
   const files: FileItem[] = (Array.isArray(state.files) ? state.files : [])
     .filter(
       (f: unknown): f is FileItem =>
-        isObject(f) &&
-        typeof f.id === "string" &&
-        typeof f.name === "string" &&
-        typeof f.content === "string" &&
-        FILE_TYPES.includes(f.type),
+        isObject(f) && typeof f.id === "string" && typeof f.name === "string" && typeof f.content === "string" && FILE_TYPES.includes(f.type),
     )
     .map((f: FileItem) => ({ id: f.id, name: f.name, content: f.content, type: f.type }));
   const ids = new Set(files.map((f) => f.id));
-  const openFiles: string[] = (Array.isArray(state.openFiles) ? state.openFiles : []).filter(
-    (id: unknown) => typeof id === "string" && ids.has(id),
-  );
+  const openFiles: string[] = (Array.isArray(state.openFiles) ? state.openFiles : []).filter((id: unknown) => typeof id === "string" && ids.has(id));
   let currentlyOpenFileId: string | null =
-    typeof state.currentlyOpenFileId === "string" && ids.has(state.currentlyOpenFileId)
-      ? state.currentlyOpenFileId
-      : (openFiles[0] ?? null);
+    typeof state.currentlyOpenFileId === "string" && ids.has(state.currentlyOpenFileId) ? state.currentlyOpenFileId : (openFiles[0] ?? null);
   if (currentlyOpenFileId && !openFiles.includes(currentlyOpenFileId)) openFiles.push(currentlyOpenFileId);
   return {
     files: files.map((f) => ({ ...f, active: f.id === currentlyOpenFileId })),
@@ -157,9 +143,7 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
     }
     const sigmaState = pick(serialized.sigmaState, SHARED_SIGMA_KEYS);
     if (sigmaState) {
-      const ruleIds = new Set(
-        (fileState?.files ?? []).filter((f) => f.type === "sigma" || f.type === "correlation").map((f) => f.id),
-      );
+      const ruleIds = new Set((fileState?.files ?? []).filter((f) => f.type === "sigma" || f.type === "correlation").map((f) => f.id));
       if ("active_sigma_rule_file_id" in sigmaState && !ruleIds.has(sigmaState.active_sigma_rule_file_id)) {
         sigmaState.active_sigma_rule_file_id = "";
       }

@@ -126,10 +126,20 @@ export async function evaluateRule(rule: string, events: string, pipelineYamls: 
     evaluatorReady = new Promise<void>((resolve) => created.addReadinessListener(() => resolve()));
   }
   await evaluatorReady;
-  return evaluator.evaluate(rule, events, pipelineYamls.map((p) => resolveRuleAttributes(p, rule)), filterYamls);
+  return evaluator.evaluate(
+    rule,
+    events,
+    pipelineYamls.map((p) => resolveRuleAttributes(p, rule)),
+    filterYamls,
+  );
 }
 
-type Item = { rule_conditions?: { type?: string; attribute?: string; value?: unknown; op?: string }[]; rule_cond_op?: string; rule_cond_expr?: string; rule_cond_not?: boolean };
+type Item = {
+  rule_conditions?: { type?: string; attribute?: string; value?: unknown; op?: string }[];
+  rule_cond_op?: string;
+  rule_cond_expr?: string;
+  rule_cond_not?: boolean;
+};
 
 /**
  * rsigma's `rule_attribute` condition only reads a few built-in fields (level,

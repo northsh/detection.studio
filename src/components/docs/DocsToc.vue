@@ -34,7 +34,13 @@ async function watchHeadings() {
 }
 
 // The highlight needs the page's headings in the DOM, so it starts in the browser
-onMounted(() => watch(() => [route.path, props.container], () => setTimeout(watchHeadings, 50), { immediate: true }));
+onMounted(() =>
+  watch(
+    () => [route.path, props.container],
+    () => setTimeout(watchHeadings, 50),
+    { immediate: true },
+  ),
+);
 onBeforeUnmount(() => observer?.disconnect());
 </script>
 
@@ -53,7 +59,10 @@ onBeforeUnmount(() => observer?.disconnect());
         <a
           :href="`#${h.id}`"
           class="-ml-px block border-l transition-colors"
-          :class="[h.level === 3 ? 'pl-6' : 'pl-3', current === h.id ? 'border-primary text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground']"
+          :class="[
+            h.level === 3 ? 'pl-6' : 'pl-3',
+            current === h.id ? 'border-primary text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground',
+          ]"
           >{{ h.text }}</a
         >
       </li>

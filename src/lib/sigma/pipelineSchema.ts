@@ -2,1137 +2,1054 @@
 import type { PipelineSchema } from "./pipelineSchemaTypes";
 
 export const PIPELINE_SCHEMA: PipelineSchema = {
-  "pysigma": "2.5.0",
-  "transformations": {
-    "add_condition": {
-      "doc": "Add a condition expression to rule conditions.",
-      "params": [
+  pysigma: "2.5.0",
+  transformations: {
+    add_condition: {
+      doc: "Add a condition expression to rule conditions.",
+      params: [
         {
-          "name": "conditions",
-          "required": false,
-          "type": "dict"
+          name: "conditions",
+          required: false,
+          type: "dict",
         },
         {
-          "name": "name",
-          "required": false,
-          "type": "str"
+          name: "name",
+          required: false,
+          type: "str",
         },
         {
-          "name": "template",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
+          name: "template",
+          required: false,
+          type: "bool",
+          values: [true, false],
         },
         {
-          "name": "negated",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
-        }
-      ]
+          name: "negated",
+          required: false,
+          type: "bool",
+          values: [true, false],
+        },
+      ],
     },
-    "add_field": {
-      "doc": "Add one or multiple fields to the Sigma rule. The field is added to the fields list of the rule:",
-      "params": [
+    add_field: {
+      doc: "Add one or multiple fields to the Sigma rule. The field is added to the fields list of the rule:",
+      params: [
         {
-          "name": "field",
-          "required": true,
-          "type": "str | list[str]"
-        }
-      ]
+          name: "field",
+          required: true,
+          type: "str | list[str]",
+        },
+      ],
     },
-    "case": {
-      "doc": "Transform a string value to a lower or upper or snake case.",
-      "params": [
+    case: {
+      doc: "Transform a string value to a lower or upper or snake case.",
+      params: [
         {
-          "name": "method",
-          "required": false,
-          "type": "Literal",
-          "values": [
-            "lower",
-            "upper",
-            "snake_case"
-          ]
-        }
-      ]
+          name: "method",
+          required: false,
+          type: "Literal",
+          values: ["lower", "upper", "snake_case"],
+        },
+      ],
     },
-    "change_logsource": {
-      "doc": "Replace log source as defined in transformation parameters.",
-      "params": [
+    change_logsource: {
+      doc: "Replace log source as defined in transformation parameters.",
+      params: [
         {
-          "name": "category",
-          "required": false,
-          "type": "str | None"
+          name: "category",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "product",
-          "required": false,
-          "type": "str | None"
+          name: "product",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "service",
-          "required": false,
-          "type": "str | None"
-        }
-      ]
+          name: "service",
+          required: false,
+          type: "str | None",
+        },
+      ],
     },
-    "command_placeholders": {
-      "doc": "Replace placeholders with the stdout output of a shell command.",
-      "params": [
+    command_placeholders: {
+      doc: "Replace placeholders with the stdout output of a shell command.",
+      params: [
         {
-          "name": "include",
-          "required": false,
-          "type": "list[str] | None"
+          name: "include",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "exclude",
-          "required": false,
-          "type": "list[str] | None"
+          name: "exclude",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "format",
-          "required": false,
-          "type": "str"
+          name: "format",
+          required: false,
+          type: "str",
         },
         {
-          "name": "filter",
-          "required": false,
-          "type": "str | None"
+          name: "filter",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "csv_column",
-          "required": false,
-          "type": "str | int | None"
+          name: "csv_column",
+          required: false,
+          type: "str | int | None",
         },
         {
-          "name": "csv_has_header",
-          "required": false,
-          "type": "bool"
+          name: "csv_has_header",
+          required: false,
+          type: "bool",
         },
         {
-          "name": "jq_expression",
-          "required": false,
-          "type": "str | None"
+          name: "jq_expression",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "cmd",
-          "required": false,
-          "type": "str | list[str]"
+          name: "cmd",
+          required: false,
+          type: "str | list[str]",
         },
         {
-          "name": "timeout",
-          "required": false,
-          "type": "int"
+          name: "timeout",
+          required: false,
+          type: "int",
         },
         {
-          "name": "max_stdout",
-          "required": false,
-          "type": "int"
-        }
-      ]
+          name: "max_stdout",
+          required: false,
+          type: "int",
+        },
+      ],
     },
-    "convert_type": {
-      "doc": "Convert type of value. The conversion into strings and numbers is currently supported.",
-      "params": [
+    convert_type: {
+      doc: "Convert type of value. The conversion into strings and numbers is currently supported.",
+      params: [
         {
-          "name": "target_type",
-          "required": true,
-          "type": "Literal",
-          "values": [
-            "str",
-            "num"
-          ]
-        }
-      ]
+          name: "target_type",
+          required: true,
+          type: "Literal",
+          values: ["str", "num"],
+        },
+      ],
     },
-    "detection_item_failure": {
-      "doc": "Raise a SigmaTransformationError with the provided message. This enables transformation pipelines to signalize that a certain situation can't be handled, e.g. only a subset of values is allowed because the target data model doesn't offers all possibilities.",
-      "params": [
+    detection_item_failure: {
+      doc: "Raise a SigmaTransformationError with the provided message. This enables transformation pipelines to signalize that a certain situation can't be handled, e.g. only a subset of values is allowed because the target data model doesn't offers all possibilities.",
+      params: [
         {
-          "name": "message",
-          "required": true,
-          "type": "str"
-        }
-      ]
+          name: "message",
+          required: true,
+          type: "str",
+        },
+      ],
     },
-    "drop_detection_item": {
-      "doc": "Deletes detection items. This should only used in combination with a detection item condition.",
-      "params": []
+    drop_detection_item: {
+      doc: "Deletes detection items. This should only used in combination with a detection item condition.",
+      params: [],
     },
-    "extract_fields": {
-      "doc": "Transforms values matching a regex pattern with named groups into separate detection items.",
-      "params": [
+    extract_fields: {
+      doc: "Transforms values matching a regex pattern with named groups into separate detection items.",
+      params: [
         {
-          "name": "regex",
-          "required": true,
-          "type": "str"
+          name: "regex",
+          required: true,
+          type: "str",
         },
         {
-          "name": "field_prefix",
-          "required": false,
-          "type": "str | None"
+          name: "field_prefix",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "preserve_unmatched",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
-        }
-      ]
+          name: "preserve_unmatched",
+          required: false,
+          type: "bool",
+          values: [true, false],
+        },
+      ],
     },
-    "field_name_mapping": {
-      "doc": "Map a field name to one or multiple different.",
-      "params": [
+    field_name_mapping: {
+      doc: "Map a field name to one or multiple different.",
+      params: [
         {
-          "name": "mapping",
-          "required": true,
-          "type": "dict"
+          name: "mapping",
+          required: true,
+          type: "dict",
         },
         {
-          "name": "strict",
-          "required": false,
-          "type": "bool"
-        }
-      ]
+          name: "strict",
+          required: false,
+          type: "bool",
+        },
+      ],
     },
-    "field_name_prefix": {
-      "doc": "Add field name prefix.",
-      "params": [
+    field_name_prefix: {
+      doc: "Add field name prefix.",
+      params: [
         {
-          "name": "prefix",
-          "required": true,
-          "type": "str"
+          name: "prefix",
+          required: true,
+          type: "str",
         },
         {
-          "name": "strict",
-          "required": false,
-          "type": "bool"
-        }
-      ]
+          name: "strict",
+          required: false,
+          type: "bool",
+        },
+      ],
     },
-    "field_name_prefix_mapping": {
-      "doc": "Map a field name prefix to one or multiple different prefixes.",
-      "params": [
+    field_name_prefix_mapping: {
+      doc: "Map a field name prefix to one or multiple different prefixes.",
+      params: [
         {
-          "name": "mapping",
-          "required": true,
-          "type": "dict"
+          name: "mapping",
+          required: true,
+          type: "dict",
         },
         {
-          "name": "strict",
-          "required": false,
-          "type": "bool"
-        }
-      ]
+          name: "strict",
+          required: false,
+          type: "bool",
+        },
+      ],
     },
-    "field_name_suffix": {
-      "doc": "Add field name suffix.",
-      "params": [
+    field_name_suffix: {
+      doc: "Add field name suffix.",
+      params: [
         {
-          "name": "suffix",
-          "required": true,
-          "type": "str"
+          name: "suffix",
+          required: true,
+          type: "str",
         },
         {
-          "name": "strict",
-          "required": false,
-          "type": "bool"
-        }
-      ]
+          name: "strict",
+          required: false,
+          type: "bool",
+        },
+      ],
     },
-    "field_name_transform": {
-      "doc": "Map a field name to another using provided transformation function. An explicit mapping overrides the function, which is only called for unmapped fields.",
-      "params": [
+    field_name_transform: {
+      doc: "Map a field name to another using provided transformation function. An explicit mapping overrides the function, which is only called for unmapped fields.",
+      params: [
         {
-          "name": "mapping",
-          "required": true,
-          "type": "dict"
+          name: "mapping",
+          required: true,
+          type: "dict",
         },
         {
-          "name": "transform_func",
-          "required": true,
-          "type": "Callable"
+          name: "transform_func",
+          required: true,
+          type: "Callable",
         },
         {
-          "name": "apply_keyword",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
+          name: "apply_keyword",
+          required: false,
+          type: "bool",
+          values: [true, false],
         },
         {
-          "name": "strict",
-          "required": false,
-          "type": "bool"
-        }
-      ]
+          name: "strict",
+          required: false,
+          type: "bool",
+        },
+      ],
     },
-    "file_placeholders": {
-      "doc": "Replace placeholders with values read from a local file.",
-      "params": [
+    file_placeholders: {
+      doc: "Replace placeholders with values read from a local file.",
+      params: [
         {
-          "name": "include",
-          "required": false,
-          "type": "list[str] | None"
+          name: "include",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "exclude",
-          "required": false,
-          "type": "list[str] | None"
+          name: "exclude",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "format",
-          "required": false,
-          "type": "str"
+          name: "format",
+          required: false,
+          type: "str",
         },
         {
-          "name": "filter",
-          "required": false,
-          "type": "str | None"
+          name: "filter",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "csv_column",
-          "required": false,
-          "type": "str | int | None"
+          name: "csv_column",
+          required: false,
+          type: "str | int | None",
         },
         {
-          "name": "csv_has_header",
-          "required": false,
-          "type": "bool"
+          name: "csv_has_header",
+          required: false,
+          type: "bool",
         },
         {
-          "name": "jq_expression",
-          "required": false,
-          "type": "str | None"
+          name: "jq_expression",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "path",
-          "required": false,
-          "type": "str"
-        }
-      ]
+          name: "path",
+          required: false,
+          type: "str",
+        },
+      ],
     },
-    "hashes_fields": {
-      "doc": "Transforms the 'Hashes' field in Sigma rules by creating separate detection items for each hash type.",
-      "params": [
+    hashes_fields: {
+      doc: "Transforms the 'Hashes' field in Sigma rules by creating separate detection items for each hash type.",
+      params: [
         {
-          "name": "valid_hash_algos",
-          "required": true,
-          "type": "list"
+          name: "valid_hash_algos",
+          required: true,
+          type: "list",
         },
         {
-          "name": "field_prefix",
-          "required": false,
-          "type": "str"
+          name: "field_prefix",
+          required: false,
+          type: "str",
         },
         {
-          "name": "drop_algo_prefix",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
+          name: "drop_algo_prefix",
+          required: false,
+          type: "bool",
+          values: [true, false],
         },
         {
-          "name": "field_to_parse",
-          "required": false,
-          "type": "list"
-        }
-      ]
+          name: "field_to_parse",
+          required: false,
+          type: "list",
+        },
+      ],
     },
-    "http_placeholders": {
-      "doc": "Replace placeholders with values fetched from an HTTP(S) endpoint.",
-      "params": [
+    http_placeholders: {
+      doc: "Replace placeholders with values fetched from an HTTP(S) endpoint.",
+      params: [
         {
-          "name": "include",
-          "required": false,
-          "type": "list[str] | None"
+          name: "include",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "exclude",
-          "required": false,
-          "type": "list[str] | None"
+          name: "exclude",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "format",
-          "required": false,
-          "type": "str"
+          name: "format",
+          required: false,
+          type: "str",
         },
         {
-          "name": "filter",
-          "required": false,
-          "type": "str | None"
+          name: "filter",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "csv_column",
-          "required": false,
-          "type": "str | int | None"
+          name: "csv_column",
+          required: false,
+          type: "str | int | None",
         },
         {
-          "name": "csv_has_header",
-          "required": false,
-          "type": "bool"
+          name: "csv_has_header",
+          required: false,
+          type: "bool",
         },
         {
-          "name": "jq_expression",
-          "required": false,
-          "type": "str | None"
+          name: "jq_expression",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "url",
-          "required": false,
-          "type": "str"
+          name: "url",
+          required: false,
+          type: "str",
         },
         {
-          "name": "method",
-          "required": false,
-          "type": "str"
+          name: "method",
+          required: false,
+          type: "str",
         },
         {
-          "name": "timeout",
-          "required": false,
-          "type": "int"
+          name: "timeout",
+          required: false,
+          type: "int",
         },
         {
-          "name": "headers",
-          "required": false,
-          "type": "dict[str, str] | None"
+          name: "headers",
+          required: false,
+          type: "dict[str, str] | None",
         },
         {
-          "name": "params",
-          "required": false,
-          "type": "dict[str, str] | None"
+          name: "params",
+          required: false,
+          type: "dict[str, str] | None",
         },
         {
-          "name": "form_data",
-          "required": false,
-          "type": "dict[str, Any] | None"
+          name: "form_data",
+          required: false,
+          type: "dict[str, Any] | None",
         },
         {
-          "name": "json_body",
-          "required": false,
-          "type": "dict[str, Any] | None"
+          name: "json_body",
+          required: false,
+          type: "dict[str, Any] | None",
         },
         {
-          "name": "max_body_size",
-          "required": false,
-          "type": "int"
-        }
-      ]
+          name: "max_body_size",
+          required: false,
+          type: "int",
+        },
+      ],
     },
-    "map_string": {
-      "doc": "Map static string value to one or multiple other strings.",
-      "params": [
+    map_string: {
+      doc: "Map static string value to one or multiple other strings.",
+      params: [
         {
-          "name": "mapping",
-          "required": true,
-          "type": "dict"
-        }
-      ]
+          name: "mapping",
+          required: true,
+          type: "dict",
+        },
+      ],
     },
-    "nest": {
-      "doc": "Executes a nested processing pipeline as transformation. Main purpose is to apply a whole set of transformations that match the given conditions of the enclosng processing item.",
-      "params": [
+    nest: {
+      doc: "Executes a nested processing pipeline as transformation. Main purpose is to apply a whole set of transformations that match the given conditions of the enclosng processing item.",
+      params: [
         {
-          "name": "items",
-          "required": true,
-          "type": "InitVar[list[dict[str, Any] | 'ProcessingItem']]"
-        }
-      ]
+          name: "items",
+          required: true,
+          type: "InitVar[list[dict[str, Any] | 'ProcessingItem']]",
+        },
+      ],
     },
-    "query_expression_placeholders": {
-      "doc": "Replaces a placeholder with a plain query containing the placeholder or an identifier mapped from the placeholder name. The main purpose is the generation of arbitrary list lookup expressions which are passed to the resulting query.",
-      "params": [
+    query_expression_placeholders: {
+      doc: "Replaces a placeholder with a plain query containing the placeholder or an identifier mapped from the placeholder name. The main purpose is the generation of arbitrary list lookup expressions which are passed to the resulting query.",
+      params: [
         {
-          "name": "include",
-          "required": false,
-          "type": "list[str] | None"
+          name: "include",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "exclude",
-          "required": false,
-          "type": "list[str] | None"
+          name: "exclude",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "expression",
-          "required": false,
-          "type": "str"
+          name: "expression",
+          required: false,
+          type: "str",
         },
         {
-          "name": "mapping",
-          "required": false,
-          "type": "dict"
-        }
-      ]
+          name: "mapping",
+          required: false,
+          type: "dict",
+        },
+      ],
     },
-    "regex": {
-      "doc": "Transform a string value to a case insensitive regular expression. The following methods are available and can be selected with the method parameter:",
-      "params": [
+    regex: {
+      doc: "Transform a string value to a case insensitive regular expression. The following methods are available and can be selected with the method parameter:",
+      params: [
         {
-          "name": "method",
-          "required": false,
-          "type": "Literal",
-          "values": [
-            "plain",
-            "ignore_case_flag",
-            "ignore_case_brackets"
-          ]
-        }
-      ]
+          name: "method",
+          required: false,
+          type: "Literal",
+          values: ["plain", "ignore_case_flag", "ignore_case_brackets"],
+        },
+      ],
     },
-    "remove_field": {
-      "doc": "Remove one or multiple fields from the Sigma rules field list. If a given field is not in the rules list, it is ignored.",
-      "params": [
+    remove_field: {
+      doc: "Remove one or multiple fields from the Sigma rules field list. If a given field is not in the rules list, it is ignored.",
+      params: [
         {
-          "name": "field",
-          "required": true,
-          "type": "str | list[str]"
-        }
-      ]
+          name: "field",
+          required: true,
+          type: "str | list[str]",
+        },
+      ],
     },
-    "replace_string": {
-      "doc": "Replace string part matched by regular expresssion with replacement string that can reference capture groups. Normally, the replacement operates on the plain string representation of the SigmaString. This allows also to include special characters and placeholders in the replacement. By enabling the ",
-      "params": [
+    replace_string: {
+      doc: "Replace string part matched by regular expresssion with replacement string that can reference capture groups. Normally, the replacement operates on the plain string representation of the SigmaString. This allows also to include special characters and placeholders in the replacement. By enabling the ",
+      params: [
         {
-          "name": "regex",
-          "required": true,
-          "type": "str"
+          name: "regex",
+          required: true,
+          type: "str",
         },
         {
-          "name": "replacement",
-          "required": true,
-          "type": "str"
+          name: "replacement",
+          required: true,
+          type: "str",
         },
         {
-          "name": "skip_special",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
+          name: "skip_special",
+          required: false,
+          type: "bool",
+          values: [true, false],
         },
         {
-          "name": "interpret_special",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
-        }
-      ]
+          name: "interpret_special",
+          required: false,
+          type: "bool",
+          values: [true, false],
+        },
+      ],
     },
-    "rule_failure": {
-      "doc": "Raise a SigmaTransformationError with the provided message. This enables transformation pipelines to signalize that a certain situation can't be handled, e.g. only a subset of values is allowed because the target data model doesn't offers all possibilities.",
-      "params": [
+    rule_failure: {
+      doc: "Raise a SigmaTransformationError with the provided message. This enables transformation pipelines to signalize that a certain situation can't be handled, e.g. only a subset of values is allowed because the target data model doesn't offers all possibilities.",
+      params: [
         {
-          "name": "message",
-          "required": true,
-          "type": "str"
-        }
-      ]
+          name: "message",
+          required: true,
+          type: "str",
+        },
+      ],
     },
-    "set_custom_attribute": {
-      "doc": "Sets an arbitrary custom attribute on a rule, that can be used by a backend during processing.",
-      "params": [
+    set_custom_attribute: {
+      doc: "Sets an arbitrary custom attribute on a rule, that can be used by a backend during processing.",
+      params: [
         {
-          "name": "attribute",
-          "required": true,
-          "type": "str"
+          name: "attribute",
+          required: true,
+          type: "str",
         },
         {
-          "name": "value",
-          "required": true,
-          "type": "Any"
-        }
-      ]
+          name: "value",
+          required: true,
+          type: "Any",
+        },
+      ],
     },
-    "set_field": {
-      "doc": "Set fields to the Sigma rule. The fields are set to the fields list of the transformation.",
-      "params": [
+    set_field: {
+      doc: "Set fields to the Sigma rule. The fields are set to the fields list of the transformation.",
+      params: [
         {
-          "name": "fields",
-          "required": true,
-          "type": "list"
-        }
-      ]
+          name: "fields",
+          required: true,
+          type: "list",
+        },
+      ],
     },
-    "set_state": {
-      "doc": "Set pipeline state key to value.",
-      "params": [
+    set_state: {
+      doc: "Set pipeline state key to value.",
+      params: [
         {
-          "name": "key",
-          "required": true,
-          "type": "str"
+          name: "key",
+          required: true,
+          type: "str",
         },
         {
-          "name": "val",
-          "required": true,
-          "type": "Any"
-        }
-      ]
+          name: "val",
+          required: true,
+          type: "Any",
+        },
+      ],
     },
-    "set_value": {
-      "doc": "Set value to a fixed value. The type of the value can be enforced to `str` or `num` with the force_type parameter.",
-      "params": [
+    set_value: {
+      doc: "Set value to a fixed value. The type of the value can be enforced to `str` or `num` with the force_type parameter.",
+      params: [
         {
-          "name": "value",
-          "required": true,
-          "type": "dataclasses.InitVar[str | int | float | bool | None]"
+          name: "value",
+          required: true,
+          type: "dataclasses.InitVar[str | int | float | bool | None]",
         },
         {
-          "name": "force_type",
-          "required": false,
-          "type": "Optional",
-          "values": [
-            "str",
-            "num"
-          ]
-        }
-      ]
+          name: "force_type",
+          required: false,
+          type: "Optional",
+          values: ["str", "num"],
+        },
+      ],
     },
-    "strict_field_mapping_failure": {
-      "doc": "",
-      "params": []
+    strict_field_mapping_failure: {
+      doc: "",
+      params: [],
     },
-    "value_placeholders": {
-      "doc": "Replaces placeholders with values contained in variables defined in the configuration.",
-      "params": [
+    value_placeholders: {
+      doc: "Replaces placeholders with values contained in variables defined in the configuration.",
+      params: [
         {
-          "name": "include",
-          "required": false,
-          "type": "list[str] | None"
+          name: "include",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "exclude",
-          "required": false,
-          "type": "list[str] | None"
-        }
-      ]
+          name: "exclude",
+          required: false,
+          type: "list[str] | None",
+        },
+      ],
     },
-    "wildcard_placeholders": {
-      "doc": "Replaces placeholders with wildcards. This transformation is useful if remaining placeholders should be replaced with something meaningful to make conversion of rules possible without defining the placeholders content.",
-      "params": [
+    wildcard_placeholders: {
+      doc: "Replaces placeholders with wildcards. This transformation is useful if remaining placeholders should be replaced with something meaningful to make conversion of rules possible without defining the placeholders content.",
+      params: [
         {
-          "name": "include",
-          "required": false,
-          "type": "list[str] | None"
+          name: "include",
+          required: false,
+          type: "list[str] | None",
         },
         {
-          "name": "exclude",
-          "required": false,
-          "type": "list[str] | None"
-        }
-      ]
-    }
+          name: "exclude",
+          required: false,
+          type: "list[str] | None",
+        },
+      ],
+    },
   },
-  "postprocessing": {
-    "embed": {
-      "doc": "Embeds a query between a given prefix and suffix. Only applicable to string queries.",
-      "params": [
+  postprocessing: {
+    embed: {
+      doc: "Embeds a query between a given prefix and suffix. Only applicable to string queries.",
+      params: [
         {
-          "name": "prefix",
-          "required": false,
-          "type": "str"
+          name: "prefix",
+          required: false,
+          type: "str",
         },
         {
-          "name": "suffix",
-          "required": false,
-          "type": "str"
-        }
-      ]
+          name: "suffix",
+          required: false,
+          type: "str",
+        },
+      ],
     },
-    "json": {
-      "doc": "Embeds a query into a JSON structure defined as string. the placeholder value %QUERY% is replaced with the query.",
-      "params": [
+    json: {
+      doc: "Embeds a query into a JSON structure defined as string. the placeholder value %QUERY% is replaced with the query.",
+      params: [
         {
-          "name": "json_template",
-          "required": true,
-          "type": "str"
-        }
-      ]
+          name: "json_template",
+          required: true,
+          type: "str",
+        },
+      ],
     },
-    "nest": {
-      "doc": "Applies a list of query postprocessing transformations to the query in a nested manner.",
-      "params": [
+    nest: {
+      doc: "Applies a list of query postprocessing transformations to the query in a nested manner.",
+      params: [
         {
-          "name": "items",
-          "required": true,
-          "type": "list['QueryPostprocessingItem']"
-        }
-      ]
+          name: "items",
+          required: true,
+          type: "list['QueryPostprocessingItem']",
+        },
+      ],
     },
-    "replace": {
-      "doc": "Replace query part specified by regular expression with a given string.",
-      "params": [
+    replace: {
+      doc: "Replace query part specified by regular expression with a given string.",
+      params: [
         {
-          "name": "pattern",
-          "required": true,
-          "type": "str"
+          name: "pattern",
+          required: true,
+          type: "str",
         },
         {
-          "name": "replacement",
-          "required": true,
-          "type": "str"
-        }
-      ]
+          name: "replacement",
+          required: true,
+          type: "str",
+        },
+      ],
     },
-    "simple_template": {
-      "doc": "Replace query with template that can refer to the following placeholders:",
-      "params": [
+    simple_template: {
+      doc: "Replace query with template that can refer to the following placeholders:",
+      params: [
         {
-          "name": "template",
-          "required": true,
-          "type": "str"
-        }
-      ]
+          name: "template",
+          required: true,
+          type: "str",
+        },
+      ],
     },
-    "template": {
-      "doc": "Apply Jinja2 template provided as template object variable to a query. The following variables are available in the context:",
-      "params": [
+    template: {
+      doc: "Apply Jinja2 template provided as template object variable to a query. The following variables are available in the context:",
+      params: [
         {
-          "name": "template",
-          "required": true,
-          "type": "str"
+          name: "template",
+          required: true,
+          type: "str",
         },
         {
-          "name": "path",
-          "required": false,
-          "type": "str | None"
+          name: "path",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "autoescape",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
+          name: "autoescape",
+          required: false,
+          type: "bool",
+          values: [true, false],
         },
         {
-          "name": "vars",
-          "required": false,
-          "type": "str | None"
+          name: "vars",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "restrict_template_path",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
-        }
-      ]
-    }
+          name: "restrict_template_path",
+          required: false,
+          type: "bool",
+          values: [true, false],
+        },
+      ],
+    },
   },
-  "ruleConditions": {
-    "contains_detection_item": {
-      "doc": "Returns True if rule contains a detection item that matches the given field name and value.",
-      "params": [
+  ruleConditions: {
+    contains_detection_item: {
+      doc: "Returns True if rule contains a detection item that matches the given field name and value.",
+      params: [
         {
-          "name": "field",
-          "required": true,
-          "type": "str | None"
+          name: "field",
+          required: true,
+          type: "str | None",
         },
         {
-          "name": "value",
-          "required": true,
-          "type": "str | int | float | bool"
-        }
-      ]
+          name: "value",
+          required: true,
+          type: "str | int | float | bool",
+        },
+      ],
     },
-    "contains_field": {
-      "doc": "Returns True if rule contains a field that matches the given field name.",
-      "params": [
+    contains_field: {
+      doc: "Returns True if rule contains a field that matches the given field name.",
+      params: [
         {
-          "name": "field",
-          "required": true,
-          "type": "str | None"
-        }
-      ]
+          name: "field",
+          required: true,
+          type: "str | None",
+        },
+      ],
     },
-    "is_sigma_correlation_rule": {
-      "doc": "Checks if rule is a SigmaCorrelationRule.",
-      "params": []
+    is_sigma_correlation_rule: {
+      doc: "Checks if rule is a SigmaCorrelationRule.",
+      params: [],
     },
-    "is_sigma_rule": {
-      "doc": "Checks if rule is a SigmaRule.",
-      "params": []
+    is_sigma_rule: {
+      doc: "Checks if rule is a SigmaRule.",
+      params: [],
     },
-    "logsource": {
-      "doc": "Matches log source on rule. Not specified log source fields are ignored. For Correlation rules, the condition returns true if any of the associated rules have the required log source fields.",
-      "params": [
+    logsource: {
+      doc: "Matches log source on rule. Not specified log source fields are ignored. For Correlation rules, the condition returns true if any of the associated rules have the required log source fields.",
+      params: [
         {
-          "name": "category",
-          "required": false,
-          "type": "str | None"
+          name: "category",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "product",
-          "required": false,
-          "type": "str | None"
+          name: "product",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "service",
-          "required": false,
-          "type": "str | None"
-        }
-      ]
+          name: "service",
+          required: false,
+          type: "str | None",
+        },
+      ],
     },
-    "processing_item_applied": {
-      "doc": "Checks if processing item was applied to rule.",
-      "params": [
+    processing_item_applied: {
+      doc: "Checks if processing item was applied to rule.",
+      params: [
         {
-          "name": "processing_item_id",
-          "required": true,
-          "type": "str"
-        }
-      ]
+          name: "processing_item_id",
+          required: true,
+          type: "str",
+        },
+      ],
     },
-    "processing_state": {
-      "doc": "Matches on processing pipeline state.",
-      "params": [
+    processing_state: {
+      doc: "Matches on processing pipeline state.",
+      params: [
         {
-          "name": "key",
-          "required": true,
-          "type": "str"
+          name: "key",
+          required: true,
+          type: "str",
         },
         {
-          "name": "val",
-          "required": true,
-          "type": "str | int | float | bool"
+          name: "val",
+          required: true,
+          type: "str | int | float | bool",
         },
         {
-          "name": "op",
-          "required": false,
-          "type": "Literal",
-          "values": [
-            "eq",
-            "ne",
-            "gte",
-            "gt",
-            "lte",
-            "lt"
-          ]
-        }
-      ]
+          name: "op",
+          required: false,
+          type: "Literal",
+          values: ["eq", "ne", "gte", "gt", "lte", "lt"],
+        },
+      ],
     },
-    "rule_attribute": {
-      "doc": "Generic match on rule attributes with supported types:",
-      "params": [
+    rule_attribute: {
+      doc: "Generic match on rule attributes with supported types:",
+      params: [
         {
-          "name": "attribute",
-          "required": true,
-          "type": "str"
+          name: "attribute",
+          required: true,
+          type: "str",
         },
         {
-          "name": "value",
-          "required": true,
-          "type": "str | int | float"
+          name: "value",
+          required: true,
+          type: "str | int | float",
         },
         {
-          "name": "op",
-          "required": false,
-          "type": "Literal",
-          "values": [
-            "eq",
-            "ne",
-            "gte",
-            "gt",
-            "lte",
-            "lt",
-            "in",
-            "not_in"
-          ]
-        }
-      ]
+          name: "op",
+          required: false,
+          type: "Literal",
+          values: ["eq", "ne", "gte", "gt", "lte", "lt", "in", "not_in"],
+        },
+      ],
     },
-    "tag": {
-      "doc": "Matches if rule is tagged with a specific tag.",
-      "params": [
+    tag: {
+      doc: "Matches if rule is tagged with a specific tag.",
+      params: [
         {
-          "name": "tag",
-          "required": true,
-          "type": "str"
-        }
-      ]
-    }
+          name: "tag",
+          required: true,
+          type: "str",
+        },
+      ],
+    },
   },
-  "detectionItemConditions": {
-    "contains_wildcard": {
-      "doc": "Evaluates to True if the value contains a wildcard character.",
-      "params": [
+  detectionItemConditions: {
+    contains_wildcard: {
+      doc: "Evaluates to True if the value contains a wildcard character.",
+      params: [
         {
-          "name": "cond",
-          "required": true,
-          "type": "Literal['any', 'all']"
-        }
-      ]
+          name: "cond",
+          required: true,
+          type: "Literal['any', 'all']",
+        },
+      ],
     },
-    "is_null": {
-      "doc": "Match null values. The parameter 'cond' determines for detection items with multiple values if any or all strings must match. Generally, values which aren't strings are skipped in any mode or result in a false result in all match mode.",
-      "params": [
+    is_null: {
+      doc: "Match null values. The parameter 'cond' determines for detection items with multiple values if any or all strings must match. Generally, values which aren't strings are skipped in any mode or result in a false result in all match mode.",
+      params: [
         {
-          "name": "cond",
-          "required": true,
-          "type": "Literal['any', 'all']"
-        }
-      ]
+          name: "cond",
+          required: true,
+          type: "Literal['any', 'all']",
+        },
+      ],
     },
-    "match_string": {
-      "doc": "Match string values with a regular expression 'pattern'. The parameter 'cond' determines for detection items with multiple values if any or all strings must match. Generally, values which aren't strings are skipped in any mode or result in a false result in all match mode.",
-      "params": [
+    match_string: {
+      doc: "Match string values with a regular expression 'pattern'. The parameter 'cond' determines for detection items with multiple values if any or all strings must match. Generally, values which aren't strings are skipped in any mode or result in a false result in all match mode.",
+      params: [
         {
-          "name": "cond",
-          "required": true,
-          "type": "Literal['any', 'all']"
+          name: "cond",
+          required: true,
+          type: "Literal['any', 'all']",
         },
         {
-          "name": "pattern",
-          "required": true,
-          "type": "str"
+          name: "pattern",
+          required: true,
+          type: "str",
         },
         {
-          "name": "negate",
-          "required": false,
-          "type": "bool"
-        }
-      ]
+          name: "negate",
+          required: false,
+          type: "bool",
+        },
+      ],
     },
-    "match_value": {
-      "doc": "Exact match of a value with an arbitrary Sigma type.",
-      "params": [
+    match_value: {
+      doc: "Exact match of a value with an arbitrary Sigma type.",
+      params: [
         {
-          "name": "cond",
-          "required": true,
-          "type": "Literal['any', 'all']"
+          name: "cond",
+          required: true,
+          type: "Literal['any', 'all']",
         },
         {
-          "name": "value",
-          "required": true,
-          "type": "str | int | float | bool"
-        }
-      ]
+          name: "value",
+          required: true,
+          type: "str | int | float | bool",
+        },
+      ],
     },
-    "processing_item_applied": {
-      "doc": "Checks if processing item was applied to detection item.",
-      "params": [
+    processing_item_applied: {
+      doc: "Checks if processing item was applied to detection item.",
+      params: [
         {
-          "name": "processing_item_id",
-          "required": true,
-          "type": "str"
-        }
-      ]
+          name: "processing_item_id",
+          required: true,
+          type: "str",
+        },
+      ],
     },
-    "processing_state": {
-      "doc": "Matches on processing pipeline state in context of a detection item condition.",
-      "params": [
+    processing_state: {
+      doc: "Matches on processing pipeline state in context of a detection item condition.",
+      params: [
         {
-          "name": "key",
-          "required": true,
-          "type": "str"
+          name: "key",
+          required: true,
+          type: "str",
         },
         {
-          "name": "val",
-          "required": true,
-          "type": "str | int | float | bool"
+          name: "val",
+          required: true,
+          type: "str | int | float | bool",
         },
         {
-          "name": "op",
-          "required": false,
-          "type": "Literal",
-          "values": [
-            "eq",
-            "ne",
-            "gte",
-            "gt",
-            "lte",
-            "lt"
-          ]
-        }
-      ]
-    }
+          name: "op",
+          required: false,
+          type: "Literal",
+          values: ["eq", "ne", "gte", "gt", "lte", "lt"],
+        },
+      ],
+    },
   },
-  "fieldNameConditions": {
-    "exclude_fields": {
-      "doc": "Matches on field name if it is not contained in fields list.",
-      "params": [
+  fieldNameConditions: {
+    exclude_fields: {
+      doc: "Matches on field name if it is not contained in fields list.",
+      params: [
         {
-          "name": "fields",
-          "required": true,
-          "type": "list"
+          name: "fields",
+          required: true,
+          type: "list",
         },
         {
-          "name": "mode",
-          "required": false,
-          "type": "Literal",
-          "values": [
-            "plain",
-            "re"
-          ]
-        }
-      ]
+          name: "mode",
+          required: false,
+          type: "Literal",
+          values: ["plain", "re"],
+        },
+      ],
     },
-    "include_fields": {
-      "doc": "Matches on field name if it is contained in fields list. The parameter 'mode' determines if field names are matched as plain string (\"plain\") or regular expressions (\"re\").",
-      "params": [
+    include_fields: {
+      doc: 'Matches on field name if it is contained in fields list. The parameter \'mode\' determines if field names are matched as plain string ("plain") or regular expressions ("re").',
+      params: [
         {
-          "name": "fields",
-          "required": true,
-          "type": "list"
+          name: "fields",
+          required: true,
+          type: "list",
         },
         {
-          "name": "mode",
-          "required": false,
-          "type": "Literal",
-          "values": [
-            "plain",
-            "re"
-          ]
-        }
-      ]
+          name: "mode",
+          required: false,
+          type: "Literal",
+          values: ["plain", "re"],
+        },
+      ],
     },
-    "processing_item_applied": {
-      "doc": "Checks if processing item was applied to a field name.",
-      "params": [
+    processing_item_applied: {
+      doc: "Checks if processing item was applied to a field name.",
+      params: [
         {
-          "name": "processing_item_id",
-          "required": true,
-          "type": "str"
-        }
-      ]
+          name: "processing_item_id",
+          required: true,
+          type: "str",
+        },
+      ],
     },
-    "processing_state": {
-      "doc": "Matches on processing pipeline state in context of a field name condition.",
-      "params": [
+    processing_state: {
+      doc: "Matches on processing pipeline state in context of a field name condition.",
+      params: [
         {
-          "name": "key",
-          "required": true,
-          "type": "str"
+          name: "key",
+          required: true,
+          type: "str",
         },
         {
-          "name": "val",
-          "required": true,
-          "type": "str | int | float | bool"
+          name: "val",
+          required: true,
+          type: "str | int | float | bool",
         },
         {
-          "name": "op",
-          "required": false,
-          "type": "Literal",
-          "values": [
-            "eq",
-            "ne",
-            "gte",
-            "gt",
-            "lte",
-            "lt"
-          ]
-        }
-      ]
-    }
+          name: "op",
+          required: false,
+          type: "Literal",
+          values: ["eq", "ne", "gte", "gt", "lte", "lt"],
+        },
+      ],
+    },
   },
-  "finalizers": {
-    "concat": {
-      "doc": "Concatenate queries with a given separator and embed result within a prefix or suffix string. A single string (e.g. the output of a previous finalizer) is handled as one query.",
-      "params": [
+  finalizers: {
+    concat: {
+      doc: "Concatenate queries with a given separator and embed result within a prefix or suffix string. A single string (e.g. the output of a previous finalizer) is handled as one query.",
+      params: [
         {
-          "name": "separator",
-          "required": false,
-          "type": "str"
+          name: "separator",
+          required: false,
+          type: "str",
         },
         {
-          "name": "prefix",
-          "required": false,
-          "type": "str"
+          name: "prefix",
+          required: false,
+          type: "str",
         },
         {
-          "name": "suffix",
-          "required": false,
-          "type": "str"
-        }
-      ]
+          name: "suffix",
+          required: false,
+          type: "str",
+        },
+      ],
     },
-    "json": {
-      "doc": "Serialize queries as JSON. *indent* is the number of spaces (at most 16) or the string used for indentation of pretty-printed output.",
-      "params": [
+    json: {
+      doc: "Serialize queries as JSON. *indent* is the number of spaces (at most 16) or the string used for indentation of pretty-printed output.",
+      params: [
         {
-          "name": "indent",
-          "required": false,
-          "type": "int | str | None"
-        }
-      ]
+          name: "indent",
+          required: false,
+          type: "int | str | None",
+        },
+      ],
     },
-    "nested": {
-      "doc": "Apply a list of finalizers to the queries in a nested fashion.",
-      "params": [
+    nested: {
+      doc: "Apply a list of finalizers to the queries in a nested fashion.",
+      params: [
         {
-          "name": "finalizers",
-          "required": true,
-          "type": "list[Finalizer]"
-        }
-      ]
+          name: "finalizers",
+          required: true,
+          type: "list[Finalizer]",
+        },
+      ],
     },
-    "template": {
-      "doc": "Apply Jinja2 template provided as template object variable to the queries. The following variables are available in the context:",
-      "params": [
+    template: {
+      doc: "Apply Jinja2 template provided as template object variable to the queries. The following variables are available in the context:",
+      params: [
         {
-          "name": "template",
-          "required": true,
-          "type": "str"
+          name: "template",
+          required: true,
+          type: "str",
         },
         {
-          "name": "path",
-          "required": false,
-          "type": "str | None"
+          name: "path",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "autoescape",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
+          name: "autoescape",
+          required: false,
+          type: "bool",
+          values: [true, false],
         },
         {
-          "name": "vars",
-          "required": false,
-          "type": "str | None"
+          name: "vars",
+          required: false,
+          type: "str | None",
         },
         {
-          "name": "restrict_template_path",
-          "required": false,
-          "type": "bool",
-          "values": [
-            true,
-            false
-          ]
-        }
-      ]
+          name: "restrict_template_path",
+          required: false,
+          type: "bool",
+          values: [true, false],
+        },
+      ],
     },
-    "yaml": {
-      "doc": "",
-      "params": [
+    yaml: {
+      doc: "",
+      params: [
         {
-          "name": "indent",
-          "required": false,
-          "type": "int | None"
-        }
-      ]
-    }
-  }
+          name: "indent",
+          required: false,
+          type: "int | None",
+        },
+      ],
+    },
+  },
 };

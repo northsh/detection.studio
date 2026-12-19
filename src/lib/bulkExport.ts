@@ -68,7 +68,13 @@ function parseJson(text: string): unknown[] {
 export function combinedFile(results: BulkResult[], kind: QueryKind): string {
   const ok = results.filter((r) => r.query !== undefined && r.error === undefined);
   if (kind.merge === "json") {
-    return JSON.stringify(ok.flatMap((r) => parseJson(r.query!)), null, 2) + "\n";
+    return (
+      JSON.stringify(
+        ok.flatMap((r) => parseJson(r.query!)),
+        null,
+        2,
+      ) + "\n"
+    );
   }
   if (kind.merge === "ndjson") {
     return ok.flatMap((r) => parseJson(r.query!).map((v) => JSON.stringify(v))).join("\n") + "\n";
@@ -79,7 +85,10 @@ export function combinedFile(results: BulkResult[], kind: QueryKind): string {
   const failed = results.filter((r) => r.error !== undefined);
   if (failed.length) {
     parts.push(
-      [comment(`${failed.length} rule${failed.length === 1 ? "" : "s"} could not be converted:`), ...failed.map((r) => comment(`  ${r.name}: ${firstLine(r.error!)}`))].join("\n"),
+      [
+        comment(`${failed.length} rule${failed.length === 1 ? "" : "s"} could not be converted:`),
+        ...failed.map((r) => comment(`  ${r.name}: ${firstLine(r.error!)}`)),
+      ].join("\n"),
     );
   }
   return parts.join("\n\n") + "\n";
@@ -87,7 +96,10 @@ export function combinedFile(results: BulkResult[], kind: QueryKind): string {
 
 /** The last meaningful line of a (Python) error. */
 export function firstLine(error: string): string {
-  const lines = error.trim().split("\n").filter((l) => l.trim());
+  const lines = error
+    .trim()
+    .split("\n")
+    .filter((l) => l.trim());
   return (lines[lines.length - 1] ?? error).replace(/^[\w.]+Error:\s*/, "").slice(0, 300);
 }
 
@@ -102,11 +114,7 @@ export function safeName(name: string): string {
 }
 
 /** One file per rule, plus a summary of what failed. */
-export async function zipQueries(
-  results: BulkResult[],
-  kind: QueryKind,
-  meta: { siemName: string; format: string },
-): Promise<Blob> {
+export async function zipQueries(results: BulkResult[], kind: QueryKind, meta: { siemName: string; format: string }): Promise<Blob> {
   const zip = new JSZip();
   // Lower case: "Rule" and "rule" are one file on Windows and macOS
   const used = new Set<string>();
@@ -144,7 +152,10 @@ export function ruleTitle(content: string): string | undefined {
   try {
     title = (yaml.load(lines.slice(start, end).join("\n")) as { title?: unknown }).title;
   } catch {
-    title = lines[start].slice("title:".length).trim().replace(/^["']|["']$/g, "");
+    title = lines[start]
+      .slice("title:".length)
+      .trim()
+      .replace(/^["']|["']$/g, "");
   }
   if (typeof title !== "string" && typeof title !== "number") return undefined;
   return String(title).replace(/\s+/g, " ").trim() || undefined;

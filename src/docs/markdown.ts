@@ -253,7 +253,10 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
       if (tokens[i].type !== "table_open") continue;
       let end = i + 1;
       while (end < tokens.length && tokens[end].type !== "table_close") end++;
-      const headers = tokens.slice(i, end).filter((t, k, a) => t.type === "inline" && a[k - 1]?.type === "th_open").map((t) => t.content.trim());
+      const headers = tokens
+        .slice(i, end)
+        .filter((t, k, a) => t.type === "inline" && a[k - 1]?.type === "th_open")
+        .map((t) => t.content.trim());
       if (headers.join("|") !== "Rule|Repository|Covers") continue;
       const out: Token[] = [];
       let cell = -1;
@@ -299,7 +302,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
       }
       const items: Reference[] = [];
       for (let k = start; k < end; k++) {
-        const kids = tokens[k].type === "inline" ? tokens[k].children ?? [] : [];
+        const kids = tokens[k].type === "inline" ? (tokens[k].children ?? []) : [];
         const open = kids.findIndex((c) => c.type === "link_open");
         if (open < 0) continue;
         let text = "";

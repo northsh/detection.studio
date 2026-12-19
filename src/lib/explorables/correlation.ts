@@ -37,7 +37,8 @@ export function bestWindow(events: Failure[], span: number, windowing: Windowing
   return best;
 }
 
-const spray = (start: number, step: number, n: number, prefix: string) => Array.from({ length: n }, (_, i) => ({ t: start + i * step, user: `${prefix}${i + 1}` }));
+const spray = (start: number, step: number, n: number, prefix: string) =>
+  Array.from({ length: n }, (_, i) => ({ t: start + i * step, user: `${prefix}${i + 1}` }));
 
 export const SOURCES: Source[] = [
   { ip: "203.0.113.7", label: "burst spray", events: spray(24, 1, 12, "user") },

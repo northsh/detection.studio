@@ -8,58 +8,54 @@ import type { SigmaTransport } from "./transport";
  * (including inside a Web Worker).
  */
 export class DirectTransport implements SigmaTransport {
-    private readonly engine: PyodideSigmaEngine;
-    private readonly listeners = new Set<(status: EngineStatus) => void>();
+  private readonly engine: PyodideSigmaEngine;
+  private readonly listeners = new Set<(status: EngineStatus) => void>();
 
-    constructor(options: PyodideSigmaOptions = {}) {
-        this.engine = new PyodideSigmaEngine({
-            ...options,
-            onStatus: (status) => {
-                options.onStatus?.(status);
-                this.listeners.forEach((l) => l(status));
-            },
-        });
-        // Kick off initialisation eagerly.
-        void this.engine.init().catch(() => {
-            /* status listeners surface the error */
-        });
-    }
+  constructor(options: PyodideSigmaOptions = {}) {
+    this.engine = new PyodideSigmaEngine({
+      ...options,
+      onStatus: (status) => {
+        options.onStatus?.(status);
+        this.listeners.forEach((l) => l(status));
+      },
+    });
+    // Kick off initialisation eagerly.
+    void this.engine.init().catch(() => {
+      /* status listeners surface the error */
+    });
+  }
 
-    addStatusListener(listener: (status: EngineStatus) => void): () => void {
-        this.listeners.add(listener);
-        listener(this.engine.getStatus());
-        return () => this.listeners.delete(listener);
-    }
+  addStatusListener(listener: (status: EngineStatus) => void): () => void {
+    this.listeners.add(listener);
+    listener(this.engine.getStatus());
+    return () => this.listeners.delete(listener);
+  }
 
-    async getStatus(): Promise<EngineStatus> {
-        return this.engine.getStatus();
-    }
+  async getStatus(): Promise<EngineStatus> {
+    return this.engine.getStatus();
+  }
 
-    installBackend(target: string): Promise<{ success: boolean; error?: string }> {
-        return this.engine.installBackend(target);
-    }
+  installBackend(target: string): Promise<{ success: boolean; error?: string }> {
+    return this.engine.installBackend(target);
+  }
 
-    convert(
-        params: ConversionParams,
-    ): Promise<EngineConversionResult> {
-        return this.engine.convert(params);
-    }
+  convert(params: ConversionParams): Promise<EngineConversionResult> {
+    return this.engine.convert(params);
+  }
 
-    getAvailablePipelines(
-        target: string,
-    ): Promise<{ success: boolean; pipelines: string[]; error?: string }> {
-        return this.engine.getAvailablePipelines(target);
-    }
+  getAvailablePipelines(target: string): Promise<{ success: boolean; pipelines: string[]; error?: string }> {
+    return this.engine.getAvailablePipelines(target);
+  }
 
-    describeBackend(target: string): Promise<BackendDescriptionResult> {
-        return this.engine.describeBackend(target);
-    }
+  describeBackend(target: string): Promise<BackendDescriptionResult> {
+    return this.engine.describeBackend(target);
+  }
 
-    exportPipeline(target: string, name: string): Promise<PipelineExportResult> {
-        return this.engine.exportPipeline(target, name);
-    }
+  exportPipeline(target: string, name: string): Promise<PipelineExportResult> {
+    return this.engine.exportPipeline(target, name);
+  }
 
-    dispose(): void {
-        this.listeners.clear();
-    }
+  dispose(): void {
+    this.listeners.clear();
+  }
 }

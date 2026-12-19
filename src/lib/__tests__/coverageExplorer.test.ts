@@ -10,7 +10,14 @@ describe.each(Object.entries(LAYOUTS))("coverage explorer, %s layout", (_, L) =>
     expect(L.rules.some((c) => Math.hypot(c.cx - e.cx, c.cy - e.cy) + e.r <= c.r)).toBe(true);
   });
   it("keeps the rules inside the SIEM and every mark inside the picture", () => {
-    for (const c of L.rules) for (const [dx, dy] of [[c.r, 0], [-c.r, 0], [0, c.r], [0, -c.r]]) expect(inLogs(L, { x: c.cx + dx, y: c.cy + dy })).toBe(true);
+    for (const c of L.rules)
+      for (const [dx, dy] of [
+        [c.r, 0],
+        [-c.r, 0],
+        [0, c.r],
+        [0, -c.r],
+      ])
+        expect(inLogs(L, { x: c.cx + dx, y: c.cy + dy })).toBe(true);
     const points = [...STEPS.map((s) => L.steps[s.id]), ...Object.values(L.devices)];
     for (const p of points) {
       expect(p.x).toBeGreaterThan(L.world.x);

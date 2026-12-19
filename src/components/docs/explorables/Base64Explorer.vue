@@ -157,7 +157,12 @@ const unstableCount = computed(() => l.value.groups.length - stableCount.value);
               v-if="i >= row.from && i < row.to"
               class="flex h-6 items-center justify-center font-mono text-[11px] transition-all duration-200"
               :class="[lit(i, i + 1) ? 'opacity-100' : 'opacity-20', bit.value ? 'font-bold text-foreground' : 'text-muted-foreground']"
-              :style="{ gridRow: 3, gridColumn: i - row.from + 1, background: ownerColour(bit.owner, bit.value ? 0.3 : 0.12), borderRadius: i % 8 === 0 ? '4px 0 0 4px' : i % 8 === 7 ? '0 4px 4px 0' : undefined }"
+              :style="{
+                gridRow: 3,
+                gridColumn: i - row.from + 1,
+                background: ownerColour(bit.owner, bit.value ? 0.3 : 0.12),
+                borderRadius: i % 8 === 0 ? '4px 0 0 4px' : i % 8 === 7 ? '0 4px 4px 0' : undefined,
+              }"
               @mouseenter="hover = { from: i - (i % 6), to: i - (i % 6) + 6 }"
             >
               {{ bit.value }}
@@ -213,14 +218,15 @@ const unstableCount = computed(() => l.value.groups.length - stableCount.value);
         </button>
       </div>
       <span class="pt-1 text-muted-foreground"><code class="font-mono">base64</code> searches for</span>
-      <div><span class="rounded-md bg-background px-2 py-1 font-mono ring-1 ring-border">{{ plain }}</span></div>
+      <div>
+        <span class="rounded-md bg-background px-2 py-1 font-mono ring-1 ring-border">{{ plain }}</span>
+      </div>
     </div>
 
     <template #caption>
-      With {{ offset }} byte{{ offset === 1 ? "" : "s" }} in front, <code class="font-mono text-foreground">{{ value }}</code> starts
-      {{ offset * 8 }} bits into a group of 24. {{ stableCount }} characters are built only from its own bits and look the same in any
-      command line. The {{ unstableCount }} dashed ones share bits with the neighbouring bytes, so they change with the context and a search
-      cannot rely on them. Hover any row to trace the bits through.
+      With {{ offset }} byte{{ offset === 1 ? "" : "s" }} in front, <code class="font-mono text-foreground">{{ value }}</code> starts {{ offset * 8 }} bits into
+      a group of 24. {{ stableCount }} characters are built only from its own bits and look the same in any command line. The {{ unstableCount }} dashed ones
+      share bits with the neighbouring bytes, so they change with the context and a search cannot rely on them. Hover any row to trace the bits through.
     </template>
   </Explorable>
 </template>

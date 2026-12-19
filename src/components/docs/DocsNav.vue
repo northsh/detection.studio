@@ -57,7 +57,11 @@ const accentStyle = (accent?: string) => (accent ? { "--nav-accent": accent } : 
             <router-link
               :to="p.url"
               class="-ml-px block border-l py-[3px] pl-3 leading-snug transition-colors max-lg:py-1.5"
-              :class="p.url === current ? 'nav-active border-current font-medium' : 'border-transparent text-muted-foreground hover:border-foreground/30 hover:text-foreground'"
+              :class="
+                p.url === current
+                  ? 'nav-active border-current font-medium'
+                  : 'border-transparent text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+              "
               >{{ p.frontmatter.title }}</router-link
             >
           </li>

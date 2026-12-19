@@ -1,12 +1,11 @@
 {
   "name": "detection.studio",
-  "private": true,
   "version": "0.0.0",
-  "packageManager": "bun@1.5.0",
-  "type": "module",
+  "private": true,
   "workspaces": [
     "packages/*"
   ],
+  "type": "module",
   "scripts": {
     "dev": "bun run build:wasm && vite",
     "build:lib": "bun run --cwd packages/pysigma-node build",
@@ -93,5 +92,6 @@
     "unplugin-vue-markdown": "^32.1.1",
     "vite": "^8.4.4",
     "vue-tsc": "^3.4.3"
-  }
+  },
+  "packageManager": "bun@1.5.0"
 }

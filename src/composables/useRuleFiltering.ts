@@ -70,9 +70,7 @@ export function useRuleFiltering(allRules: Ref<SigmaRule[]>) {
 
     // Apply status filter
     if (enabledStatusFilters.value.length > 0) {
-      filtered = filtered.filter(
-        (rule) => rule.status && enabledStatusFilters.value.includes(rule.status),
-      );
+      filtered = filtered.filter((rule) => rule.status && enabledStatusFilters.value.includes(rule.status));
     }
 
     // Apply product filter

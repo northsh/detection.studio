@@ -1,9 +1,5 @@
 import { describe, it, expect, vi } from "bun:test";
-import {
-  isChunkLoadError,
-  reloadForStaleChunk,
-  RELOAD_COOLDOWN_MS,
-} from "@/lib/staleChunkReload";
+import { isChunkLoadError, reloadForStaleChunk, RELOAD_COOLDOWN_MS } from "@/lib/staleChunkReload";
 
 function memoryStorage() {
   const data = new Map<string, string>();
@@ -24,12 +20,9 @@ describe("isChunkLoadError", () => {
     expect(isChunkLoadError(new TypeError(message))).toBe(true);
   });
 
-  it.each([new Error("Cannot read properties of undefined"), undefined, null, "nope"])(
-    "ignores unrelated errors (%j)",
-    (error) => {
-      expect(isChunkLoadError(error)).toBe(false);
-    },
-  );
+  it.each([new Error("Cannot read properties of undefined"), undefined, null, "nope"])("ignores unrelated errors (%j)", (error) => {
+    expect(isChunkLoadError(error)).toBe(false);
+  });
 });
 
 describe("reloadForStaleChunk", () => {

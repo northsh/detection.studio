@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import {onMounted, ref} from 'vue';
-import PrismEditor from './PrismEditor.vue';
-import sigmaTemplate from '../templates/SigmaRuleTemplate';
+import { onMounted, ref } from "vue";
+import PrismEditor from "./PrismEditor.vue";
+import sigmaTemplate from "../templates/SigmaRuleTemplate";
 
 // Import needed for registering sigma completions
-import '../lib/sigma/autocomplete';
+import "../lib/sigma/autocomplete";
 
 const props = defineProps<{
   modelValue?: string;
@@ -13,8 +13,8 @@ const props = defineProps<{
 }>();
 
 const emits = defineEmits<{
-  'update:modelValue': [value: string];
-  'validation-result': [result: { valid: boolean; errors: string[] }];
+  "update:modelValue": [value: string];
+  "validation-result": [result: { valid: boolean; errors: string[] }];
 }>();
 
 const editorContent = ref<string>(props.modelValue || sigmaTemplate());
@@ -22,14 +22,14 @@ const editorContent = ref<string>(props.modelValue || sigmaTemplate());
 // Watch for changes and validate
 const onEditorUpdate = (content: string) => {
   editorContent.value = content;
-  emits('update:modelValue', content);
+  emits("update:modelValue", content);
 };
 
 // Default to showing a basic template if no content is provided
 onMounted(() => {
   if (!editorContent.value) {
     editorContent.value = sigmaTemplate();
-    emits('update:modelValue', editorContent.value);
+    emits("update:modelValue", editorContent.value);
   }
 });
 </script>

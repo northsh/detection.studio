@@ -54,7 +54,10 @@ describe("createPrefetcher", () => {
 
   it("retries a loader whose prefetch failed", async () => {
     const page = vi.fn(() => Promise.reject(new Error("offline")));
-    const prefetcher = createPrefetcher(() => ({ matched: [{ components: { default: page } }] }), () => false);
+    const prefetcher = createPrefetcher(
+      () => ({ matched: [{ components: { default: page } }] }),
+      () => false,
+    );
     prefetcher.prefetch("/docs/ci");
     await Promise.resolve();
     await Promise.resolve();

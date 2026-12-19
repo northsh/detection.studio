@@ -13,7 +13,12 @@ describe.each([
 describe("layout", () => {
   it("encodes http with no context to aHR0cA", () => {
     const l = layout("http", 0, false);
-    expect(l.groups.slice(0, 5).map((g) => g.char).join("")).toBe("aHR0c");
+    expect(
+      l.groups
+        .slice(0, 5)
+        .map((g) => g.char)
+        .join(""),
+    ).toBe("aHR0c");
     expect(l.fragment).toBe("aHR0c");
   });
 

@@ -18,7 +18,12 @@ export function docsHeadFor(page: DocPage | undefined): ReactiveHead {
     title,
     link: [{ rel: "canonical" as const, href: url }],
     meta: [
-      ...(description ? [{ name: "description", content: description }, { property: "og:description", content: description }] : []),
+      ...(description
+        ? [
+            { name: "description", content: description },
+            { property: "og:description", content: description },
+          ]
+        : []),
       { property: "og:title", content: title },
       { property: "og:url", content: url },
       { property: "og:type", content: "article" },

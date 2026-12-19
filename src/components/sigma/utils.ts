@@ -22,9 +22,7 @@ export function getLevelBadgeClass(level: string): string {
  * @param rules List of sigma rules
  * @returns Mapping of logsource components
  */
-export function generateLogsourceMapping(
-  rules: SigmaRule[],
-): Record<string, { type: string; items: Set<string> }> {
+export function generateLogsourceMapping(rules: SigmaRule[]): Record<string, { type: string; items: Set<string> }> {
   const mapping: Record<string, { type: string; items: Set<string> }> = {};
 
   rules.forEach((rule) => {

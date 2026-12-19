@@ -32,7 +32,8 @@ const EXPECTED: Record<string, RegExp> = {
   "splunk-stats": /\n\| stats count .* by host\n\| convert ctime\(first_seen\)/,
   "splunk-eval-table": /\| eval sigma_rule="Encoded PowerShell", sigma_level="high"\n\| table _time host Image CommandLine/,
   "splunk-lookup": /\| lookup sigma_allowlist\.csv Image OUTPUT allowed\n\| where isnull\(allowed\)$/,
-  "splunk-index-time": /^earliest=-24h _index_earliest=-15m@m _index_latest=@m Image=.*\n\| eval index_time=strftime\(_indextime, "%F %T"\), index_lag_seconds=_indextime-_time\n\| sort 0 - _indextime$/,
+  "splunk-index-time":
+    /^earliest=-24h _index_earliest=-15m@m _index_latest=@m Image=.*\n\| eval index_time=strftime\(_indextime, "%F %T"\), index_lag_seconds=_indextime-_time\n\| sort 0 - _indextime$/,
   "elastic-index": /^from logs-windows\.sysmon_operational-\* /,
   "elastic-ecs": /process\.executable.*process\.command_line/,
   "esql-stats": /\n\| STATS events = COUNT\(\*\).* BY host\.name\n\| SORT events DESC$/,
@@ -53,15 +54,22 @@ const EXPECTED: Record<string, RegExp> = {
   "loki-topk": /^topk\(10, sum by \(host\) \(count_over_time\(\{.*\[1h\]\)\)\)$/,
   "loki-line-format": / \| line_format "\{\{\.host\}\} Image=\{\{\.Image\}\} CommandLine=\{\{\.CommandLine\}\}"$/,
   "sql-group-by": /^SELECT Image, COUNT\(\*\) AS events FROM .* WHERE .* GROUP BY Image ORDER BY events DESC$/,
-  "kusto-hunting": /^DeviceProcessEvents\n\| where Timestamp > ago\(7d\)\n\| where FolderPath endswith .*ProcessCommandLine contains .*\n\| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, FolderPath, ProcessCommandLine\n\| order by Timestamp desc$/,
-  "kusto-custom-detection": /^DeviceProcessEvents\n\| where Timestamp > ago\(1h\)\n\| where FolderPath .*\n\| project Timestamp, DeviceId, ReportId, DeviceName, /,
-  "kusto-device-info": /^DeviceProcessEvents\n.*\n\| where FolderPath .*\n\| join kind=leftouter \(\n    DeviceInfo\n    \| summarize arg_max\(Timestamp, OSPlatform, .*\) by DeviceId\n/,
-  "kusto-bin": /^DeviceProcessEvents\n\| where Timestamp > ago\(7d\)\n\| where FolderPath .*\n\| summarize Events = count\(\) by bin\(Timestamp, 1h\), DeviceName\n\| render timechart$/,
-  "kusto-stacking": /^DeviceProcessEvents\n\| where Timestamp > ago\(30d\)\n\| where FolderPath .*\n\| summarize .*make_set\(FolderPath, 5\) by InitiatingProcessFileName, FileName\n\| where Devices <= 3/,
-  "kusto-sentinel-security-event": /^SecurityEvent\n\| where TimeGenerated > ago\(1d\)\n\| where EventID == 4688\n\| where NewProcessName endswith .*CommandLine contains .*\n\| project TimeGenerated, /,
+  "kusto-hunting":
+    /^DeviceProcessEvents\n\| where Timestamp > ago\(7d\)\n\| where FolderPath endswith .*ProcessCommandLine contains .*\n\| project Timestamp, DeviceName, AccountName, InitiatingProcessFileName, FolderPath, ProcessCommandLine\n\| order by Timestamp desc$/,
+  "kusto-custom-detection":
+    /^DeviceProcessEvents\n\| where Timestamp > ago\(1h\)\n\| where FolderPath .*\n\| project Timestamp, DeviceId, ReportId, DeviceName, /,
+  "kusto-device-info":
+    /^DeviceProcessEvents\n.*\n\| where FolderPath .*\n\| join kind=leftouter \(\n    DeviceInfo\n    \| summarize arg_max\(Timestamp, OSPlatform, .*\) by DeviceId\n/,
+  "kusto-bin":
+    /^DeviceProcessEvents\n\| where Timestamp > ago\(7d\)\n\| where FolderPath .*\n\| summarize Events = count\(\) by bin\(Timestamp, 1h\), DeviceName\n\| render timechart$/,
+  "kusto-stacking":
+    /^DeviceProcessEvents\n\| where Timestamp > ago\(30d\)\n\| where FolderPath .*\n\| summarize .*make_set\(FolderPath, 5\) by InitiatingProcessFileName, FileName\n\| where Devices <= 3/,
+  "kusto-sentinel-security-event":
+    /^SecurityEvent\n\| where TimeGenerated > ago\(1d\)\n\| where EventID == 4688\n\| where NewProcessName endswith .*CommandLine contains .*\n\| project TimeGenerated, /,
   "logscale-timechart": /\n\| timeChart\(ComputerName, span=1h, function=count\(\), limit=10\)$/,
   "victorialogs-top": /^_time:1h .* \| stats by \(host\) count\(\) hits \| sort by \(hits desc\) \| limit 10$/,
-  "kusto-summarize": /^DeviceProcessEvents\n\| where Timestamp > ago\(7d\)\n\| where FolderPath .*\n\| summarize Events = count\(\).* by DeviceName\n\| order by Events desc$/,
+  "kusto-summarize":
+    /^DeviceProcessEvents\n\| where Timestamp > ago\(7d\)\n\| where FolderPath .*\n\| summarize Events = count\(\).* by DeviceName\n\| order by Events desc$/,
   "logscale-groupby": /^#event_simpleName=ProcessRollup2\n\| .*\n\| groupBy\(\[ComputerName, UserName\], function=count\(\)\)$/,
   "victorialogs-stream": /^_stream:\{job="windows_process_creation"\} .* \| stats by \(host\) count\(\) hits$/,
 };
@@ -84,7 +92,6 @@ integration("pipeline examples convert with real backends", () => {
     engine = new PyodideSigmaEngine();
     await engine.init();
   }, timeout);
-
 
   it("has an expectation for every SIEM-specific example", () => {
     for (const e of PIPELINE_EXAMPLES.filter((x) => x.siems)) expect(EXPECTED[e.id], e.id).toBeDefined();
@@ -137,9 +144,7 @@ integration("pipeline examples convert with real backends", () => {
   it(
     "puts the ES|QL time range straight after FROM, with other examples too",
     async () => {
-      const pipelineYmls = ["elastic-index", "esql-stats", "esql-relative-time"].map((id) =>
-        renderPipelineExample(findExample(id)!, RULE, "esql"),
-      );
+      const pipelineYmls = ["elastic-index", "esql-stats", "esql-relative-time"].map((id) => renderPipelineExample(findExample(id)!, RULE, "esql"));
       const result = await engine.convert({ rule: RULE, target: "esql", pipelineYmls });
       expect(result.error).toBeUndefined();
       expect(String(result.result)).toMatch(

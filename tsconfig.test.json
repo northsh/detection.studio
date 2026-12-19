@@ -2,8 +2,8 @@
   "extends": "./tsconfig.app.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
-    "types": ["bun"],
+    "types": ["bun"]
   },
   "include": ["src/**/*.test.ts", "src/**/__tests__/**/*.ts", "src/**/*.d.ts"],
-  "exclude": ["src/templates/__tests__/zzcases.integration.test.ts"],
+  "exclude": ["src/templates/__tests__/zzcases.integration.test.ts"]
 }

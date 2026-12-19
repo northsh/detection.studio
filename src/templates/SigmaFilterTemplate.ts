@@ -11,8 +11,7 @@ export default function sigmaFilterTemplate(file: FileItem | undefined) {
   // A rule that is mid-edit may not parse; fall back to an empty logsource
   // rather than throwing out of the "New file" menu.
   const rule = parseFirstYamlDocument(file.content);
-  const logsource =
-    rule.logsource && typeof rule.logsource === "object" ? rule.logsource : {};
+  const logsource = rule.logsource && typeof rule.logsource === "object" ? rule.logsource : {};
   let logsourceYaml = yaml.dump(logsource).trim();
   // Filters reference rules by id or by name
   const rule_id = rule.id || rule.name || uuid();

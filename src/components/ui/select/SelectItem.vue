@@ -1,21 +1,16 @@
 <script setup lang="ts">
-import type { SelectItemProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
-import { Check } from "lucide-vue-next"
-import { reactiveOmit } from "@vueuse/core"
-import { cn } from "@/lib/utils"
-import {
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  useForwardProps,
-} from "reka-ui"
+import type { SelectItemProps } from "reka-ui";
+import type { HTMLAttributes } from "vue";
+import { Check } from "lucide-vue-next";
+import { reactiveOmit } from "@vueuse/core";
+import { cn } from "@/lib/utils";
+import { SelectItem, SelectItemIndicator, SelectItemText, useForwardProps } from "reka-ui";
 
-const props = defineProps<SelectItemProps & { class?: HTMLAttributes["class"] }>()
+const props = defineProps<SelectItemProps & { class?: HTMLAttributes["class"] }>();
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class");
 
-const forwardedProps = useForwardProps(delegatedProps)
+const forwardedProps = useForwardProps(delegatedProps);
 </script>
 
 <template>

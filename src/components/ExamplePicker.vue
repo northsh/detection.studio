@@ -37,7 +37,14 @@ watch(examplePickerOpen, async (open) => {
 });
 
 const shown = computed(() => filterPickerPages(pages.value, query.value));
-const fileCount = (e: DocsExample) => [e.pipelines.length && `${e.pipelines.length} pipeline${e.pipelines.length > 1 ? "s" : ""}`, e.filters.length && `${e.filters.length} filter${e.filters.length > 1 ? "s" : ""}`, e.events && "test events"].filter(Boolean).join(", ");
+const fileCount = (e: DocsExample) =>
+  [
+    e.pipelines.length && `${e.pipelines.length} pipeline${e.pipelines.length > 1 ? "s" : ""}`,
+    e.filters.length && `${e.filters.length} filter${e.filters.length > 1 ? "s" : ""}`,
+    e.events && "test events",
+  ]
+    .filter(Boolean)
+    .join(", ");
 
 function choose(page: PickerPage, example: DocsExample) {
   openExample(page.path, example);
@@ -58,7 +65,9 @@ function choose(page: PickerPage, example: DocsExample) {
       </DialogHeader>
       <Input v-model="query" placeholder="Search by technique, ATT&CK ID or field, e.g. T1003 or CommandLine" aria-label="Search the docs examples" />
       <div class="-mx-6 min-h-0 flex-1 overflow-y-auto border-t px-6">
-        <div v-if="loading" class="flex items-center gap-2 py-6 text-sm text-muted-foreground"><LoaderCircle class="size-4 animate-spin" /> Loading the docs examples</div>
+        <div v-if="loading" class="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+          <LoaderCircle class="size-4 animate-spin" /> Loading the docs examples
+        </div>
         <p v-else-if="error" class="py-6 text-sm text-destructive">{{ error }}</p>
         <p v-else-if="!shown.length" class="py-6 text-sm text-muted-foreground">Nothing matches “{{ query }}”.</p>
         <section v-for="page in shown" :key="page.path" class="border-b py-3 last:border-b-0">

@@ -14,7 +14,8 @@ describe("parseRanges", () => {
 
 describe("linesAt", () => {
   const text = "a: 1\n  b: 2\n\nc: 3";
-  it("returns the trimmed text of each line with its repeat index", () => expect(linesAt(text, [1, 2, 4])).toEqual(["a: 1\u00000", "b: 2\u00000", "c: 3\u00000"]));
+  it("returns the trimmed text of each line with its repeat index", () =>
+    expect(linesAt(text, [1, 2, 4])).toEqual(["a: 1\u00000", "b: 2\u00000", "c: 3\u00000"]));
   it("tells repeated lines apart", () => expect(linesAt("x: 1\ny: 2\nx: 1", [3])).toEqual(["x: 1\u00001"]));
   it("skips blank and missing lines", () => expect(linesAt(text, [3, 9])).toEqual([]));
 });
@@ -22,7 +23,11 @@ describe("linesAt", () => {
 describe("ruleFields", () => {
   it.each([
     ["plain and modified fields", "detection:\n  sel:\n    Image|endswith: x\n    CommandLine: y\n  condition: sel\n", ["Image", "CommandLine"]],
-    ["list items and dotted names", "detection:\n  sel:\n    - userIdentity.type: Root\n    - eventName: X\n  condition: sel\n", ["userIdentity.type", "eventName"]],
+    [
+      "list items and dotted names",
+      "detection:\n  sel:\n    - userIdentity.type: Root\n    - eventName: X\n  condition: sel\n",
+      ["userIdentity.type", "eventName"],
+    ],
     ["stops at the next top-level key", "detection:\n  sel:\n    Image: x\n  condition: sel\nfalsepositives:\n  - Admin: scripts\n", ["Image"]],
     ["no detection", "title: x\n", []],
   ])("%s", (_name, rule, expected) => expect(ruleFields(rule)).toEqual(expected));

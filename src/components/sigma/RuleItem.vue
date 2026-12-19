@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import {Badge} from '@/components/ui/badge';
-import type {SigmaRule} from '@/stores/SigmaBrowserStore';
-import {useSigmaRulesStore} from '@/stores/SigmaBrowserStore';
-import {getLevelBadgeClass} from './utils';
-import {ref} from 'vue';
+import { Badge } from "@/components/ui/badge";
+import type { SigmaRule } from "@/stores/SigmaBrowserStore";
+import { useSigmaRulesStore } from "@/stores/SigmaBrowserStore";
+import { getLevelBadgeClass } from "./utils";
+import { ref } from "vue";
 
 const props = defineProps<{
-  rule: SigmaRule
+  rule: SigmaRule;
 }>();
 
 const emit = defineEmits<{
-  'select-rule': [rule: SigmaRule]
+  "select-rule": [rule: SigmaRule];
 }>();
 
 const sigmaRulesStore = useSigmaRulesStore();
@@ -18,13 +18,12 @@ const isHovered = ref(false);
 
 // Check if a rule is currently selected
 function isSelected(rule: SigmaRule) {
-  return sigmaRulesStore.currentRule?.id === rule.id ||
-    sigmaRulesStore.currentRule?.path === rule.path;
+  return sigmaRulesStore.currentRule?.id === rule.id || sigmaRulesStore.currentRule?.path === rule.path;
 }
 
 // Select rule handler
 function selectRule() {
-  emit('select-rule', props.rule);
+  emit("select-rule", props.rule);
 }
 </script>
 
@@ -42,18 +41,10 @@ function selectRule() {
   >
     <h3 class="font-medium truncate">{{ rule.title }}</h3>
     <div class="flex gap-1.5 mt-1">
-      <Badge
-        v-if="rule.level"
-        :class="getLevelBadgeClass(rule.level)"
-        class="uppercase font-semibold text-[10px] tracking-wider"
-      >
+      <Badge v-if="rule.level" :class="getLevelBadgeClass(rule.level)" class="uppercase font-semibold text-[10px] tracking-wider">
         {{ rule.level }}
       </Badge>
-      <Badge
-        v-if="rule.status"
-        variant="outline"
-        class="uppercase font-semibold text-[10px] tracking-wider"
-      >
+      <Badge v-if="rule.status" variant="outline" class="uppercase font-semibold text-[10px] tracking-wider">
         {{ rule.status }}
       </Badge>
     </div>

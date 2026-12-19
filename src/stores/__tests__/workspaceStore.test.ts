@@ -87,7 +87,13 @@ describe("newWorkspace", () => {
 describe("restoring persisted workspaces", () => {
   it("rebuilds stores for each saved workspace", () => {
     const state = deserializeWorkspaceState(
-      JSON.stringify({ currentWorkspaceID: "b", availableWorkspaces: [{ id: "a", name: "A", plan: "free" }, { id: "b", name: "B", plan: "free" }] }),
+      JSON.stringify({
+        currentWorkspaceID: "b",
+        availableWorkspaces: [
+          { id: "a", name: "A", plan: "free" },
+          { id: "b", name: "B", plan: "free" },
+        ],
+      }),
     );
     expect(state.availableWorkspaces.map((w: any) => w.id)).toEqual(["a", "b"]);
     expect(typeof state.availableWorkspaces[0].fileStore).toBe("function");
@@ -140,7 +146,10 @@ describe("workspaceFromExample", () => {
     expect(ws.currentWorkspace.id).toBe(w.id);
     expect(w.origin).toBe("deeper/dcsync#allow-named-accounts");
     const fs = w.fileStore();
-    expect(fs.files.map((f) => [f.name, f.type])).toEqual([["dcsync", "sigma"], ["docs_filter", "filter"]]);
+    expect(fs.files.map((f) => [f.name, f.type])).toEqual([
+      ["dcsync", "sigma"],
+      ["docs_filter", "filter"],
+    ]);
     expect(fs.currentlyOpenFileId).toBe(fs.files[0].id);
     expect(w.sigmaStore().selected_siem).toBe("kusto");
     expect(w.sigmaStore().selected_pipelines).toEqual(["microsoft_xdr"]);

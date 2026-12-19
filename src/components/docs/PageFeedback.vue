@@ -51,7 +51,13 @@ async function vote(answer: "yes" | "no") {
       Thanks for the feedback.
       <template v-if="sent === 'no'">
         To say what was missing, open an issue on
-        <a class="underline underline-offset-2 hover:text-foreground" href="https://github.com/northsh/detection.studio/issues/new" target="_blank" rel="noopener">GitHub</a>.
+        <a
+          class="underline underline-offset-2 hover:text-foreground"
+          href="https://github.com/northsh/detection.studio/issues/new"
+          target="_blank"
+          rel="noopener"
+          >GitHub</a
+        >.
       </template>
     </p>
   </div>

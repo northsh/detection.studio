@@ -41,7 +41,7 @@ const outcome = computed(() => EVENTS.map((e) => ({ ...e, run: seenBy(e) })));
       <span class="text-sm font-medium">Search window, every 15 minutes</span>
       <div class="ml-auto flex items-center gap-0.5 rounded-md bg-muted p-0.5 text-xs font-medium" role="tablist">
         <button
-          v-for="m in (['time', 'index'] as const)"
+          v-for="m in ['time', 'index'] as const"
           :key="m"
           type="button"
           role="tab"
@@ -78,7 +78,9 @@ const outcome = computed(() => EVENTS.map((e) => ({ ...e, run: seenBy(e) })));
           class="fill-primary/10 stroke-primary/30 transition-all duration-500"
         />
         <line x1="52" x2="332" :y1="y(run)" :y2="y(run)" stroke="currentColor" stroke-opacity="0.18" stroke-dasharray="2 4" />
-        <text x="332" :y="y(run) - 6" text-anchor="end" font-size="11" class="fill-muted-foreground" font-family="ui-monospace, monospace">run {{ clock(run) }}</text>
+        <text x="332" :y="y(run) - 6" text-anchor="end" font-size="11" class="fill-muted-foreground" font-family="ui-monospace, monospace">
+          run {{ clock(run) }}
+        </text>
       </g>
 
       <g v-for="e in outcome" :key="e.id">
@@ -116,7 +118,9 @@ const outcome = computed(() => EVENTS.map((e) => ({ ...e, run: seenBy(e) })));
           class="fill-primary/10 stroke-primary/30 transition-all duration-500"
         />
         <line :x1="x(run)" :x2="x(run)" :y1="30" :y2="188" stroke="currentColor" stroke-opacity="0.18" stroke-dasharray="2 4" />
-        <text :x="x(run)" y="206" text-anchor="middle" font-size="11" class="fill-muted-foreground" font-family="ui-monospace, monospace">run {{ clock(run) }}</text>
+        <text :x="x(run)" y="206" text-anchor="middle" font-size="11" class="fill-muted-foreground" font-family="ui-monospace, monospace">
+          run {{ clock(run) }}
+        </text>
       </g>
 
       <!-- Time axis -->

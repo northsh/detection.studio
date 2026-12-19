@@ -7,16 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import type { Plugin } from "vite";
 import { parse as parseYaml } from "yaml";
-import {
-  buildLlmsFull,
-  buildLlmsTxt,
-  docsPathOf,
-  markdownUrl,
-  pageMarkdown,
-  parseNavSource,
-  stripFrontmatter,
-  type ExportPage,
-} from "../docsMarkdownExport";
+import { buildLlmsFull, buildLlmsTxt, docsPathOf, markdownUrl, pageMarkdown, parseNavSource, stripFrontmatter, type ExportPage } from "../docsMarkdownExport";
 
 /** Every page under `pagesDir`, read from disk. */
 export function readExportPages(pagesDir: string): ExportPage[] {
@@ -52,9 +43,7 @@ export function generateDocsMarkdown(pagesDir: string, navFile: string, origin?:
   return files;
 }
 
-export default function docsMarkdownPlugin(
-  options: { pagesDir?: string; navFile?: string; origin?: string } = {},
-): Plugin {
+export default function docsMarkdownPlugin(options: { pagesDir?: string; navFile?: string; origin?: string } = {}): Plugin {
   const pagesDir = resolve(options.pagesDir ?? "src/docs/pages");
   const navFile = resolve(options.navFile ?? "src/docs/nav.ts");
   let ssr = false;

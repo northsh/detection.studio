@@ -43,10 +43,7 @@ export function markdownToHtml(markdown: string): string {
     // Lists
     .replace(/^- (.*$)/gim, "<li>$1</li>")
     // Links
-    .replace(
-      /\[([^\]]+)\]\(([^)]+)\)/g,
-      '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>',
-    )
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
     // Horizontal rules
     .replace(/^---$/gim, "<hr />")
     // Line breaks
@@ -132,9 +129,7 @@ export function useChangelog() {
       return "";
     }
 
-    const contents = await Promise.all(
-      manifest.value.releases.map((release) => loadChangelog(release.version)),
-    );
+    const contents = await Promise.all(manifest.value.releases.map((release) => loadChangelog(release.version)));
 
     return contents.filter(Boolean).join("\n\n---\n\n");
   }

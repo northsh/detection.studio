@@ -38,9 +38,9 @@ describe("docsPathOf", () => {
 
 describe("absolutiseLinks", () => {
   it("rewrites site links outside code fences only", () => {
-    const body = "See [CI](/docs/ci) and <img src=\"/images/a.png\">\n```md\n[x](/docs/y)\n```\n[ext](https://a.example)";
+    const body = 'See [CI](/docs/ci) and <img src="/images/a.png">\n```md\n[x](/docs/y)\n```\n[ext](https://a.example)';
     expect(absolutiseLinks(body, "https://s.example")).toBe(
-      "See [CI](https://s.example/docs/ci) and <img src=\"https://s.example/images/a.png\">\n```md\n[x](/docs/y)\n```\n[ext](https://a.example)",
+      'See [CI](https://s.example/docs/ci) and <img src="https://s.example/images/a.png">\n```md\n[x](/docs/y)\n```\n[ext](https://a.example)',
     );
   });
 });
@@ -57,9 +57,7 @@ const nav = [
 
 describe("pageMarkdown", () => {
   it("adds a title, description and source line", () => {
-    expect(pageMarkdown(pages[0], "https://s.example")).toBe(
-      "# Prologue\n\n> Start here\n\nSource: https://s.example/docs\n\nIntro\n",
-    );
+    expect(pageMarkdown(pages[0], "https://s.example")).toBe("# Prologue\n\n> Start here\n\nSource: https://s.example/docs\n\nIntro\n");
   });
 });
 

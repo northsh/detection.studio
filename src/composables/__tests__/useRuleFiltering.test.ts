@@ -51,7 +51,10 @@ describe("useRuleFiltering status filters", () => {
     [["deprecated"], ["ps", "ssh", "old", "exp"]],
     [["stable"], ["ssh", "exp"]],
     // no status selected: no status filtering at all
-    [["stable", "test", "experimental"], ["ps", "ssh", "old", "exp", "nostatus"]],
+    [
+      ["stable", "test", "experimental"],
+      ["ps", "ssh", "old", "exp", "nostatus"],
+    ],
   ])("toggling %j", (toggles, expected) => {
     const f = useRuleFiltering(ref(rules));
     for (const t of toggles) f.toggleStatusFilter(t);

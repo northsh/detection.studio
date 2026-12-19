@@ -52,7 +52,10 @@ export function fetchRule(raw: string): Promise<string> {
 
 /** A Studio workspace holding one fetched rule */
 export function ruleSeed(yaml: string, raw: string): ExampleSeed {
-  const file = raw.split("/").pop()!.replace(/\.ya?ml$/i, "");
+  const file = raw
+    .split("/")
+    .pop()!
+    .replace(/\.ya?ml$/i, "");
   return {
     name: ruleTitle(yaml) ?? file,
     siem: "splunk",

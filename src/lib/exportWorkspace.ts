@@ -5,16 +5,16 @@ import { download } from "@/lib/bulkExport";
 
 /** A file name safe in a zip on every OS, without path separators. */
 function zipName(name: string): string {
-    // eslint-disable-next-line no-control-regex
-    return name.replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/^[\s.]+|[\s.]+$/g, "") || "file";
+  // eslint-disable-next-line no-control-regex
+  return name.replace(/[\\/:*?"<>|\x00-\x1f]+/g, "_").replace(/^[\s.]+|[\s.]+$/g, "") || "file";
 }
 
 /** Folder of each file type: correlation rules go with the rules they refer to, so `sigma convert ./rules` finds both. */
 const FOLDERS: Record<FileItem["type"], string> = {
-    sigma: "rules",
-    correlation: "rules",
-    pipeline: "pipelines",
-    filter: "filters",
+  sigma: "rules",
+  correlation: "rules",
+  pipeline: "pipelines",
+  filter: "filters",
 };
 
 /**
@@ -22,48 +22,48 @@ const FOLDERS: Record<FileItem["type"], string> = {
  * the selected SIEM.
  */
 export function workspaceZip(files: FileItem[], selectedSiemId?: string): JSZip {
-    const zip = new JSZip();
-    for (const folder of new Set(Object.values(FOLDERS))) zip.folder(folder);
+  const zip = new JSZip();
+  for (const folder of new Set(Object.values(FOLDERS))) zip.folder(folder);
 
-    // Names in use per folder, lower case: one file on case-insensitive file systems
-    const used = new Set<string>();
-    for (const file of files) {
-        const folder = FOLDERS[file.type] ?? "";
-        const base = zipName(file.name);
-        let name = base;
-        for (let n = 1; used.has(`${folder}/${name}`.toLowerCase()); n++) name = `${base}_${n}`;
-        used.add(`${folder}/${name}`.toLowerCase());
-        zip.file(`${folder ? `${folder}/` : ""}${name}.yaml`, file.content);
-    }
+  // Names in use per folder, lower case: one file on case-insensitive file systems
+  const used = new Set<string>();
+  for (const file of files) {
+    const folder = FOLDERS[file.type] ?? "";
+    const base = zipName(file.name);
+    let name = base;
+    for (let n = 1; used.has(`${folder}/${name}`.toLowerCase()); n++) name = `${base}_${n}`;
+    used.add(`${folder}/${name}`.toLowerCase());
+    zip.file(`${folder ? `${folder}/` : ""}${name}.yaml`, file.content);
+  }
 
-    zip.file("README.md", workspaceReadme(selectedSiemId));
-    return zip;
+  zip.file("README.md", workspaceReadme(selectedSiemId));
+  return zip;
 }
 
 /** Download the workspace as a zip (see `workspaceZip`). */
 export function exportWorkspace(files: FileItem[], selectedSiemId?: string): void {
-    if (!files.length) return;
-    workspaceZip(files, selectedSiemId)
-        .generateAsync({ type: "blob" })
-        .then((content) => download(content, "detection_studio_export.zip", "application/zip"));
+  if (!files.length) return;
+  workspaceZip(files, selectedSiemId)
+    .generateAsync({ type: "blob" })
+    .then((content) => download(content, "detection_studio_export.zip", "application/zip"));
 }
 
 /** The README of an export, for the selected SIEM. */
 export function workspaceReadme(selectedSiemId?: string): string {
-    // Create the dynamic README.md content based on the selected SIEM
-    const generateReadme = () => {
-        // Find the selected SIEM details from the imported types
-        const siemDetails = supportedSiems.find(siem => siem.id === selectedSiemId);
+  // Create the dynamic README.md content based on the selected SIEM
+  const generateReadme = () => {
+    // Find the selected SIEM details from the imported types
+    const siemDetails = supportedSiems.find((siem) => siem.id === selectedSiemId);
 
-        const backendPlugin = siemDetails?.backend || '<backend>';
-        // A target missing from the list is still named; with none, the text stays generic
-        const siemLabel = siemDetails?.name || selectedSiemId || 'your SIEM';
-        // sigma-cli's --target takes the pySigma plugin name, which can differ
-        // from the app's id (OpenSearch registers `opensearch_lucene`).
-        const target = selectedSiemId ? SIGMA_TARGETS.get(selectedSiemId) : undefined;
-        const targetId = target?.plugin ?? siemDetails?.id ?? '<target>';
+    const backendPlugin = siemDetails?.backend || "<backend>";
+    // A target missing from the list is still named; with none, the text stays generic
+    const siemLabel = siemDetails?.name || selectedSiemId || "your SIEM";
+    // sigma-cli's --target takes the pySigma plugin name, which can differ
+    // from the app's id (OpenSearch registers `opensearch_lucene`).
+    const target = selectedSiemId ? SIGMA_TARGETS.get(selectedSiemId) : undefined;
+    const targetId = target?.plugin ?? siemDetails?.id ?? "<target>";
 
-        return `# Detection Studio Export
+    return `# Detection Studio Export
 
 This archive contains Sigma rules and configurations exported from Detection Studio.
 
@@ -104,39 +104,39 @@ ${generateSiemSpecificInstructions(selectedSiemId, siemLabel)}
 
 Visit https://sigmahq.io for more information about Sigma and its capabilities.
 `;
-    };
+  };
 
-    // Helper function to generate SIEM-specific instructions
-    const generateSiemSpecificInstructions = (siemId: string | undefined, name: string) => {
-        // Add specific instructions based on the SIEM type
-        switch (siemId) {
-            case 'splunk':
-                return `### For Splunk
+  // Helper function to generate SIEM-specific instructions
+  const generateSiemSpecificInstructions = (siemId: string | undefined, name: string) => {
+    // Add specific instructions based on the SIEM type
+    switch (siemId) {
+      case "splunk":
+        return `### For Splunk
 - The converted queries will be in Splunk Processing Language (SPL) format
 - You can paste these directly into your Splunk search bar
 - For best results, use the Splunk Enterprise Security Content Update (ESCU) field mappings`;
 
-            case 'esql':
-            case 'lucene':
-            case 'eql':
-                return `### For Elasticsearch
+      case "esql":
+      case "lucene":
+      case "eql":
+        return `### For Elasticsearch
 - The converted queries will be in ${siemId.toUpperCase()} format
 - You can use these queries in Kibana or directly with the Elasticsearch API
 - Consider using Elastic Security for additional integration capabilities`;
 
-            case 'loki':
-                return `### For Grafana Loki
+      case "loki":
+        return `### For Grafana Loki
 - The converted queries will be in LogQL format
 - You can use these in Grafana dashboards with Loki datasources
 - For optimal performance, ensure your Loki deployment has appropriate index configurations`;
 
-            default:
-                return `### For ${name}
-- The converted queries will be specific to your ${siemId ? `${name} ` : ''}environment
+      default:
+        return `### For ${name}
+- The converted queries will be specific to your ${siemId ? `${name} ` : ""}environment
 - Refer to your SIEM's documentation for best practices when importing these queries
 - Consider testing in a development environment before deploying to production`;
-        }
-    };
+    }
+  };
 
-    return generateReadme();
+  return generateReadme();
 }

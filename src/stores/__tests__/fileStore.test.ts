@@ -7,8 +7,7 @@ beforeEach(() => setActivePinia(createPinia()));
 
 let n = 0;
 const store = () => createFileStore(`t${n++}`)();
-const add = (fs: ReturnType<typeof store>, name: string, type: FileType = "sigma") =>
-  fs.addFile({ name, content: `title: ${name}`, type });
+const add = (fs: ReturnType<typeof store>, name: string, type: FileType = "sigma") => fs.addFile({ name, content: `title: ${name}`, type });
 
 describe("the current file and the active flags agree", () => {
   it.each([

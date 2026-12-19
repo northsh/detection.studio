@@ -5,7 +5,12 @@
  */
 
 /** The slug markdown-it-anchor gives a heading (vite.config.ts uses the same rule) */
-export const slugify = (s: string) => s.toLowerCase().replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-");
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-");
 
 /** A heading's text as the page shows it: markdown and HTML removed, apostrophes curled */
 export function headingText(md: string): string {

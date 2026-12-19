@@ -2,33 +2,33 @@
   "name": "@northsh/pysigma-node",
   "version": "0.1.1",
   "description": "Run the Python pySigma library in Node.js and the browser via Pyodide (WebAssembly). Convert Sigma detection rules to SIEM queries with zero native dependencies.",
+  "keywords": [
+    "detection",
+    "elasticsearch",
+    "pyodide",
+    "pysigma",
+    "security",
+    "siem",
+    "sigma",
+    "splunk",
+    "wasm",
+    "webassembly"
+  ],
+  "homepage": "https://detection.studio",
   "license": "MIT",
   "author": "north.sh",
-  "homepage": "https://detection.studio",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/northsh/detection.studio.git",
     "directory": "packages/pysigma-node"
   },
-  "keywords": [
-    "sigma",
-    "pysigma",
-    "pyodide",
-    "wasm",
-    "webassembly",
-    "siem",
-    "detection",
-    "security",
-    "splunk",
-    "elasticsearch"
+  "files": [
+    "dist"
   ],
   "type": "module",
   "sideEffects": [
     "./dist/worker.js",
     "./dist/worker.cjs"
-  ],
-  "files": [
-    "dist"
   ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -56,6 +56,9 @@
     },
     "./package.json": "./package.json"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "bun build.ts",
     "typecheck": "bun check",
@@ -63,14 +66,11 @@
     "test:watch": "bun test --watch",
     "prepublishOnly": "bun run build"
   },
-  "peerDependencies": {
-    "pyodide": ">=314.0.8 <315"
-  },
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "pyodide": "314.0.8"
   },
-  "publishConfig": {
-    "access": "public"
+  "peerDependencies": {
+    "pyodide": ">=314.0.8 <315"
   }
 }

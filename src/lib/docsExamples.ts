@@ -97,7 +97,10 @@ export function extractExamples(markdown: string): DocsExample[] {
       rule: list[i].content,
       pipelines: [],
       filters: [],
-      targets: (info.attrs.targets ?? "").split(",").map((s) => s.trim()).filter(Boolean),
+      targets: (info.attrs.targets ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
     };
     if (!example.targets.length) example.targets = [...DEFAULT_TARGETS];
     if (info.attrs.format) example.format = info.attrs.format;
@@ -135,7 +138,10 @@ export function exampleLink(path: string, section?: string): string {
  */
 export function formatFor(attr: string | undefined, target: string): string | undefined {
   let any: string | undefined;
-  for (const entry of (attr ?? "").split(",").map((s) => s.trim()).filter(Boolean)) {
+  for (const entry of (attr ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     const at = entry.indexOf(":");
     if (at < 0) any ??= entry;
     else if (entry.slice(0, at).trim() === target) return entry.slice(at + 1).trim() || undefined;
@@ -205,7 +211,11 @@ export function gradeExpectations(expectations: Expectation[], matched: Iterable
   return { passing, graded, wrong };
 }
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
 
 /** What a new workspace holds for an example, before ids are assigned. */
 export interface ExampleSeed {
@@ -268,13 +278,7 @@ export interface SeedState {
  * nothing in it has changed.
  */
 export function seedFingerprint(state: SeedState): string {
-  const text = JSON.stringify([
-    state.siem,
-    state.pipelines,
-    state.files.map((f) => [f.name, f.content, f.type]),
-    state.events ?? "",
-    state.format ?? "",
-  ]);
+  const text = JSON.stringify([state.siem, state.pipelines, state.files.map((f) => [f.name, f.content, f.type]), state.events ?? "", state.format ?? ""]);
   // FNV-1a, 32-bit, plus the length: enough to notice an edit
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -299,15 +303,15 @@ export interface PickerPage {
  * The picker's pages in nav order: technique pages ("deeper/") first, as
  * they are what most people start from, then the rest of the docs.
  */
-export function pickerPages(
-  catalog: ExampleCatalog,
-  order: { path: string; title: string; group?: string; attack?: string[] }[],
-): PickerPage[] {
+export function pickerPages(catalog: ExampleCatalog, order: { path: string; title: string; group?: string; attack?: string[] }[]): PickerPage[] {
   const pages = order
     .filter((p) => catalog[p.path]?.length)
     .map((p) => ({ path: p.path, title: p.title, group: p.group ?? "Docs", attack: p.attack ?? [], examples: catalog[p.path] }));
   const technique = (p: PickerPage) => (p.path.startsWith("deeper/") ? 0 : 1);
-  return pages.map((p, i) => [p, i] as const).sort(([a, i], [b, j]) => technique(a) - technique(b) || i - j).map(([p]) => p);
+  return pages
+    .map((p, i) => [p, i] as const)
+    .sort(([a, i], [b, j]) => technique(a) - technique(b) || i - j)
+    .map(([p]) => p);
 }
 
 /**

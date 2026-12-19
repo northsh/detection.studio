@@ -14,11 +14,8 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const DIR = fileURLToPath(
-  new URL("../node_modules/.cache/playwright-net/", import.meta.url),
-);
-const HOSTS =
-  /^https:\/\/(cdn\.jsdelivr\.net|files\.pythonhosted\.org)\//;
+const DIR = fileURLToPath(new URL("../node_modules/.cache/playwright-net/", import.meta.url));
+const HOSTS = /^https:\/\/(cdn\.jsdelivr\.net|files\.pythonhosted\.org)\//;
 
 interface Entry {
   status: number;
@@ -44,10 +41,7 @@ async function serve(route: Route) {
   if (request.method() !== "GET") return route.continue();
   const key = createHash("sha256").update(request.url()).digest("hex");
   try {
-    const [meta, body] = await Promise.all([
-      readFile(DIR + key + ".json", "utf8"),
-      readFile(DIR + key),
-    ]);
+    const [meta, body] = await Promise.all([readFile(DIR + key + ".json", "utf8"), readFile(DIR + key)]);
     const { status, headers } = JSON.parse(meta) as Entry;
     return route.fulfill({ status, headers, body });
   } catch {

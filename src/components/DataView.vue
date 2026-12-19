@@ -1,22 +1,15 @@
 <script lang="ts" setup>
-import {computed, onUnmounted, ref, watch} from "vue";
-import {useWorkspaceStore} from "@/stores/WorkspaceStore";
-import {AlertCircleIcon, AlertTriangleIcon, FlaskConicalIcon, LoaderIcon, SearchIcon, UploadIcon, XIcon} from "lucide-vue-next";
-import {useFileDialog} from "@vueuse/core";
-import {handleDataFile} from "@/lib/dataFileHandler";
-import {gradeExpectations} from "@/lib/docsExamples";
-import {Button} from "@/components/ui/button";
+import { computed, onUnmounted, ref, watch } from "vue";
+import { useWorkspaceStore } from "@/stores/WorkspaceStore";
+import { AlertCircleIcon, AlertTriangleIcon, FlaskConicalIcon, LoaderIcon, SearchIcon, UploadIcon, XIcon } from "lucide-vue-next";
+import { useFileDialog } from "@vueuse/core";
+import { handleDataFile } from "@/lib/dataFileHandler";
+import { gradeExpectations } from "@/lib/docsExamples";
+import { Button } from "@/components/ui/button";
 
-import {Input} from "@/components/ui/input";
-import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const workspace = useWorkspaceStore();
 const data = computed(() => workspace.currentWorkspace?.dataStore());
@@ -27,14 +20,14 @@ const currentPage = ref(0);
 const showErrorDetails = ref(false);
 
 const { open: openFileUpload, onChange: onFileChange } = useFileDialog({
-    accept: 'text/csv,.csv,application/x-evtx,.evtx,application/json,.ndjson,.jsonl',
-    directory: false,
+  accept: "text/csv,.csv,application/x-evtx,.evtx,application/json,.ndjson,.jsonl",
+  directory: false,
 });
 
 onFileChange(async (files: FileList | null) => {
-    if (!files?.length) return;
-    const result = await handleDataFile(files[0]);
-    data.value?.setCurrentDataFrame(result.content);
+  if (!files?.length) return;
+  const result = await handleDataFile(files[0]);
+  data.value?.setCurrentDataFrame(result.content);
 });
 
 // Access rsigma evaluation results from the sigma store
@@ -48,36 +41,39 @@ const validationError = computed(() => sigma.value?.validation_error ?? "");
 
 // Compare actual match count vs expected match count from validation metadata
 const validationResult = computed(() => {
-    if (!validationMetadata.value || !searchResults.value) return null;
-    const expected = validationMetadata.value.expectedMatchCount;
-    const actual = searchResults.value.stats?.totalMatches ?? 0;
-    return {
-        expected,
-        actual,
-        passed: actual === expected,
-    };
+  if (!validationMetadata.value || !searchResults.value) return null;
+  const expected = validationMetadata.value.expectedMatchCount;
+  const actual = searchResults.value.stats?.totalMatches ?? 0;
+  return {
+    expected,
+    actual,
+    passed: actual === expected,
+  };
 });
 
 // A docs example's events carry what the page expects of each: "N/M as expected", as on the page
 const expectationGrade = computed(() => {
-    const expected = data.value?.expectations;
-    if (!expected?.length || !searchResults.value || sigma.value?.search_error) return null;
-    const grade = gradeExpectations(expected, searchResults.value.matches.map((m) => m.index));
-    return grade.graded ? grade : null;
+  const expected = data.value?.expectations;
+  if (!expected?.length || !searchResults.value || sigma.value?.search_error) return null;
+  const grade = gradeExpectations(
+    expected,
+    searchResults.value.matches.map((m) => m.index),
+  );
+  return grade.graded ? grade : null;
 });
 
 // Extract the matched event field names so we can highlight them in the table.
 const matchedFieldNames = computed(() => {
-    const fields = new Set<string>();
-    if (!searchResults.value?.matches) return fields;
-    for (const m of searchResults.value.matches) {
-        for (const rule of m.matched_rules) {
-            for (const f of rule.matched_fields) {
-                fields.add(f.field);
-            }
-        }
+  const fields = new Set<string>();
+  if (!searchResults.value?.matches) return fields;
+  for (const m of searchResults.value.matches) {
+    for (const rule of m.matched_rules) {
+      for (const f of rule.matched_fields) {
+        fields.add(f.field);
+      }
     }
-    return fields;
+  }
+  return fields;
 });
 
 // Field analysis from rsigma
@@ -85,21 +81,21 @@ const fieldAnalysis = computed(() => searchResults.value?.fieldAnalysis ?? null)
 
 // Flatten matched events for display: each row is the original event object
 const tableData = computed(() => {
-    if (!searchResults.value?.matches) return [];
-    return searchResults.value.matches.map((m: any) => m.event);
+  if (!searchResults.value?.matches) return [];
+  return searchResults.value.matches.map((m: any) => m.event);
 });
 
 // Column names derived from the first matched event
 const columnKeys = computed(() => {
-    if (tableData.value.length === 0) return [];
-    return Object.keys(tableData.value[0]);
+  if (tableData.value.length === 0) return [];
+  return Object.keys(tableData.value[0]);
 });
 
 // Simple pagination
 const totalPages = computed(() => Math.ceil(tableData.value.length / rowsPerPage.value));
 const paginatedRows = computed(() => {
-    const start = currentPage.value * rowsPerPage.value;
-    return tableData.value.slice(start, start + rowsPerPage.value);
+  const start = currentPage.value * rowsPerPage.value;
+  return tableData.value.slice(start, start + rowsPerPage.value);
 });
 const canPrevious = computed(() => currentPage.value > 0);
 const canNext = computed(() => currentPage.value < totalPages.value - 1);
@@ -107,22 +103,22 @@ const showingFrom = computed(() => currentPage.value * rowsPerPage.value + 1);
 const showingTo = computed(() => Math.min((currentPage.value + 1) * rowsPerPage.value, tableData.value.length));
 
 function formatCellValue(value: any, key: string): string {
-    if (value === undefined || value === null) return '';
-    const str = typeof value === 'object' ? JSON.stringify(value) : String(value);
-    if (matchedFieldNames.value.has(key)) {
-        return `<span class="matched-cell">${str}</span>`;
-    }
-    return str;
+  if (value === undefined || value === null) return "";
+  const str = typeof value === "object" ? JSON.stringify(value) : String(value);
+  if (matchedFieldNames.value.has(key)) {
+    return `<span class="matched-cell">${str}</span>`;
+  }
+  return str;
 }
 
 // Format bytes to human-readable format
 function formatBytes(bytes: number, decimals = 2) {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const dm = decimals < 0 ? 0 : decimals;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  if (bytes === 0) return "0 Bytes";
+  const k = 1024;
+  const dm = decimals < 0 ? 0 : decimals;
+  const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
 }
 
 // ── Raw Data tab: line-based preview with regex search (off main thread) ──
@@ -147,84 +143,85 @@ let searchDebounce: ReturnType<typeof setTimeout> | null = null;
 let lastSentRaw: string | undefined;
 
 function initRawWorker() {
-    if (rawWorker) return;
-    rawWorker = new Worker(
-        new URL("../workers/rawSearchWorker.ts", import.meta.url),
-        { type: "module" },
-    );
-    rawWorker.onmessage = (e) => {
-        const msg = e.data;
-        // Ignore stale responses
-        if (msg.id !== activeSearchId) return;
+  if (rawWorker) return;
+  rawWorker = new Worker(new URL("../workers/rawSearchWorker.ts", import.meta.url), { type: "module" });
+  rawWorker.onmessage = (e) => {
+    const msg = e.data;
+    // Ignore stale responses
+    if (msg.id !== activeSearchId) return;
 
-        rawSearching.value = false;
+    rawSearching.value = false;
 
-        if (msg.type === "error") {
-            rawSearchError.value = msg.error;
-            rawDisplayLines.value = [];
-            rawMatchCount.value = null;
-            return;
-        }
-        if (msg.type === "result") {
-            rawSearchError.value = "";
-            rawDisplayLines.value = msg.lines;
-            rawMatchCount.value = msg.matchCount;
-            totalLineCount.value = msg.totalLines;
-        }
-    };
+    if (msg.type === "error") {
+      rawSearchError.value = msg.error;
+      rawDisplayLines.value = [];
+      rawMatchCount.value = null;
+      return;
+    }
+    if (msg.type === "result") {
+      rawSearchError.value = "";
+      rawDisplayLines.value = msg.lines;
+      rawMatchCount.value = msg.matchCount;
+      totalLineCount.value = msg.totalLines;
+    }
+  };
 }
 
 function dispatchSearch(forceText = false) {
-    if (!rawWorker) initRawWorker();
+  if (!rawWorker) initRawWorker();
 
-    const raw = data.value?.current_data_frame ?? "";
-    const sendText = forceText || raw !== lastSentRaw;
-    if (sendText) lastSentRaw = raw;
+  const raw = data.value?.current_data_frame ?? "";
+  const sendText = forceText || raw !== lastSentRaw;
+  if (sendText) lastSentRaw = raw;
 
-    const id = nextSearchId++;
-    activeSearchId = id;
-    rawSearching.value = true;
+  const id = nextSearchId++;
+  activeSearchId = id;
+  rawSearching.value = true;
 
-    rawWorker!.postMessage({
-        type: "search",
-        id,
-        rawText: sendText ? raw : undefined,
-        pattern: rawSearchQuery.value.trim(),
-        limit: rawVisibleLines.value,
-    });
+  rawWorker!.postMessage({
+    type: "search",
+    id,
+    rawText: sendText ? raw : undefined,
+    pattern: rawSearchQuery.value.trim(),
+    limit: rawVisibleLines.value,
+  });
 }
 
 // Debounced watcher: fires when query, visible-line limit, or underlying data changes.
 function scheduleSearch(forceText = false) {
-    if (searchDebounce) clearTimeout(searchDebounce);
-    searchDebounce = setTimeout(() => dispatchSearch(forceText), 150);
+  if (searchDebounce) clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(() => dispatchSearch(forceText), 150);
 }
 
 watch(rawSearchQuery, () => {
-    rawVisibleLines.value = RAW_LINES_PER_PAGE;
-    scheduleSearch();
+  rawVisibleLines.value = RAW_LINES_PER_PAGE;
+  scheduleSearch();
 });
 
 watch(rawVisibleLines, () => scheduleSearch());
 
 // When the raw data itself changes (or on initial mount), send it to the worker.
-watch(() => data.value?.current_data_frame, () => scheduleSearch(true), { immediate: true });
+watch(
+  () => data.value?.current_data_frame,
+  () => scheduleSearch(true),
+  { immediate: true },
+);
 
 const rawHasMore = computed(() => {
-    if (rawMatchCount.value !== null) {
-        return rawMatchCount.value > rawDisplayLines.value.length;
-    }
-    return totalLineCount.value > rawVisibleLines.value;
+  if (rawMatchCount.value !== null) {
+    return rawMatchCount.value > rawDisplayLines.value.length;
+  }
+  return totalLineCount.value > rawVisibleLines.value;
 });
 
 function loadMoreRawLines() {
-    rawVisibleLines.value += RAW_LINES_PER_PAGE;
+  rawVisibleLines.value += RAW_LINES_PER_PAGE;
 }
 
 onUnmounted(() => {
-    if (searchDebounce) clearTimeout(searchDebounce);
-    rawWorker?.terminate();
-    rawWorker = null;
+  if (searchDebounce) clearTimeout(searchDebounce);
+  rawWorker?.terminate();
+  rawWorker = null;
 });
 </script>
 
@@ -243,19 +240,13 @@ onUnmounted(() => {
           <span class="text-xs font-medium text-foreground">Sample Data</span>
 
           <!-- Status pill: ready -->
-          <span
-            v-if="sigma?.is_data_loaded"
-            class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground"
-          >
+          <span v-if="sigma?.is_data_loaded" class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
             <span class="w-1.5 h-1.5 rounded-full bg-[oklch(0.625_0.170_160)]"></span>
             Ready
           </span>
 
           <!-- Status pill: loading -->
-          <span
-            v-else-if="!sigma?.data_loading_error"
-            class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground"
-          >
+          <span v-else-if="!sigma?.data_loading_error" class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
             <LoaderIcon class="w-2.5 h-2.5 animate-spin" />
             Loading
           </span>
@@ -271,19 +262,13 @@ onUnmounted(() => {
           </button>
 
           <!-- SigmaHQ validation pill -->
-          <span
-            v-if="validationMetadata"
-            class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground"
-          >
+          <span v-if="validationMetadata" class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
             <FlaskConicalIcon class="w-2.5 h-2.5" />
             SigmaHQ
           </span>
 
           <!-- Validation loading pill -->
-          <span
-            v-if="validationLoading"
-            class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground"
-          >
+          <span v-if="validationLoading" class="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
             <LoaderIcon class="w-2.5 h-2.5 animate-spin" />
             Test data
           </span>
@@ -304,21 +289,11 @@ onUnmounted(() => {
         </div>
 
         <div class="flex items-center gap-1">
-          <Button
-            class="h-6 text-[11px] gap-1"
-            size="sm"
-            variant="ghost"
-            @click="openFileUpload()"
-          >
+          <Button class="h-6 text-[11px] gap-1" size="sm" variant="ghost" @click="openFileUpload()">
             <UploadIcon class="h-3 w-3" />
             Upload
           </Button>
-          <Button
-            class="h-6 text-[11px] gap-1"
-            size="sm"
-            variant="ghost"
-            @click="data.clearCurrentDataFrame()"
-          >
+          <Button class="h-6 text-[11px] gap-1" size="sm" variant="ghost" @click="data.clearCurrentDataFrame()">
             <XIcon class="h-3 w-3" />
             Clear
           </Button>
@@ -340,10 +315,9 @@ onUnmounted(() => {
               class="rounded-none border-b-2 border-transparent px-3 py-2 text-xs font-medium text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent transition-colors"
             >
               Matches
-              <span
-                v-if="searchResults?.stats?.totalMatches"
-                class="ml-1.5 tabular-nums text-[10px] text-muted-foreground"
-              >{{ searchResults.stats.totalMatches }}</span>
+              <span v-if="searchResults?.stats?.totalMatches" class="ml-1.5 tabular-nums text-[10px] text-muted-foreground">{{
+                searchResults.stats.totalMatches
+              }}</span>
             </TabsTrigger>
             <TabsTrigger
               value="raw"
@@ -360,7 +334,6 @@ onUnmounted(() => {
           value="summary"
         >
           <div class="flex flex-col gap-px">
-
             <!-- Pipelines the evaluation engine skipped -->
             <div
               v-if="unsupportedPipelines.length"
@@ -386,9 +359,8 @@ onUnmounted(() => {
                   <DialogHeader>
                     <DialogTitle>Pipelines not supported for sample data</DialogTitle>
                     <DialogDescription>
-                      Sample data is evaluated in the browser by rsigma, which supports fewer pipeline features
-                      than pySigma. These pipelines were left out of the evaluation, but still apply to the
-                      converted SIEM query.
+                      Sample data is evaluated in the browser by rsigma, which supports fewer pipeline features than pySigma. These pipelines were left out of
+                      the evaluation, but still apply to the converted SIEM query.
                     </DialogDescription>
                   </DialogHeader>
                   <ul class="flex flex-col gap-3 max-h-[60dvh] overflow-y-auto">
@@ -402,10 +374,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Evaluation error notice -->
-            <div
-              v-if="sigma?.search_error"
-              class="mx-4 mt-4 flex items-start gap-2.5 p-3 rounded-md border border-destructive/25 bg-destructive/5"
-            >
+            <div v-if="sigma?.search_error" class="mx-4 mt-4 flex items-start gap-2.5 p-3 rounded-md border border-destructive/25 bg-destructive/5">
               <AlertCircleIcon class="h-3.5 w-3.5 shrink-0 text-destructive mt-0.5" />
               <div>
                 <p class="text-xs font-medium text-foreground">Evaluation error</p>
@@ -414,10 +383,7 @@ onUnmounted(() => {
             </div>
 
             <!-- Searching indicator -->
-            <div
-              v-else-if="sigma?.is_searching"
-              class="mx-4 mt-4 flex items-center gap-2 text-xs text-muted-foreground"
-            >
+            <div v-else-if="sigma?.is_searching" class="mx-4 mt-4 flex items-center gap-2 text-xs text-muted-foreground">
               <LoaderIcon class="h-3 w-3 animate-spin shrink-0" />
               <span>Evaluating rule against dataset…</span>
             </div>
@@ -433,7 +399,8 @@ onUnmounted(() => {
                 <span
                   class="text-2xl font-semibold tabular-nums leading-none"
                   :class="searchResults.stats.totalMatches > 0 ? 'text-[oklch(0.625_0.170_160)]' : ''"
-                >{{ searchResults.stats.totalMatches.toLocaleString() }}</span>
+                  >{{ searchResults.stats.totalMatches.toLocaleString() }}</span
+                >
               </div>
               <div class="px-4 py-4 flex flex-col gap-1">
                 <span class="text-[10px] uppercase tracking-wider text-muted-foreground/70">Match rate</span>
@@ -462,24 +429,23 @@ onUnmounted(() => {
             <!-- No rule hint -->
             <div v-if="!searchResults" class="px-4 py-3 flex items-start gap-2.5">
               <SearchIcon class="h-3.5 w-3.5 shrink-0 text-muted-foreground/50 mt-0.5" />
-              <p class="text-xs text-muted-foreground">
-                Open or create a Sigma rule to evaluate it against this dataset.
-              </p>
+              <p class="text-xs text-muted-foreground">Open or create a Sigma rule to evaluate it against this dataset.</p>
             </div>
 
             <!-- Docs example: what the page expects of each event -->
             <div v-if="expectationGrade" class="mx-4 mt-4 rounded-md border border-border/60" data-test-id="docs-expectations">
               <div class="flex items-center justify-between gap-3 px-3 py-2.5">
                 <span class="text-xs font-medium text-foreground">Expected results from the docs page</span>
-                <span
-                  class="text-xs tabular-nums"
-                  :class="expectationGrade.wrong.length ? 'font-medium text-destructive' : 'text-muted-foreground'"
-                >{{ expectationGrade.passing }}/{{ expectationGrade.graded }} as expected</span>
+                <span class="text-xs tabular-nums" :class="expectationGrade.wrong.length ? 'font-medium text-destructive' : 'text-muted-foreground'"
+                  >{{ expectationGrade.passing }}/{{ expectationGrade.graded }} as expected</span
+                >
               </div>
               <ul v-if="expectationGrade.wrong.length" class="divide-y divide-border/60 border-t border-border/60">
                 <li v-for="w in expectationGrade.wrong" :key="w.index" class="flex gap-2 px-3 py-2 text-xs">
-                  <span class="shrink-0 font-medium text-destructive">{{ w.verdict === 'missed' ? 'Missed' : 'False positive' }}</span>
-                  <span class="min-w-0 text-muted-foreground">Event {{ w.index + 1 }}<template v-if="w.note">: {{ w.note }}</template></span>
+                  <span class="shrink-0 font-medium text-destructive">{{ w.verdict === "missed" ? "Missed" : "False positive" }}</span>
+                  <span class="min-w-0 text-muted-foreground"
+                    >Event {{ w.index + 1 }}<template v-if="w.note">: {{ w.note }}</template></span
+                  >
                 </li>
               </ul>
             </div>
@@ -501,7 +467,7 @@ onUnmounted(() => {
                   class="text-[10px] font-medium"
                   :class="validationResult.passed ? 'text-[oklch(0.625_0.170_160)]' : 'text-destructive'"
                 >
-                  {{ validationResult.passed ? 'Passed' : 'Failed' }}
+                  {{ validationResult.passed ? "Passed" : "Failed" }}
                 </span>
               </div>
 
@@ -522,7 +488,7 @@ onUnmounted(() => {
                     class="text-xl font-semibold tabular-nums leading-none"
                     :class="validationResult?.passed ? 'text-[oklch(0.625_0.170_160)]' : validationResult ? 'text-destructive' : ''"
                   >
-                    {{ validationResult ? validationResult.actual : '—' }}
+                    {{ validationResult ? validationResult.actual : "—" }}
                   </span>
                 </div>
               </div>
@@ -531,14 +497,11 @@ onUnmounted(() => {
             </div>
 
             <!-- Missing fields warning -->
-            <div
-              v-if="fieldAnalysis?.missingFields?.length"
-              class="mx-4 mb-4 flex items-start gap-2.5 p-3 rounded-md border border-border/60 bg-muted/30"
-            >
+            <div v-if="fieldAnalysis?.missingFields?.length" class="mx-4 mb-4 flex items-start gap-2.5 p-3 rounded-md border border-border/60 bg-muted/30">
               <AlertTriangleIcon class="h-3.5 w-3.5 shrink-0 text-muted-foreground mt-0.5" />
               <div class="min-w-0">
                 <p class="text-xs font-medium text-foreground mb-1">
-                  {{ fieldAnalysis.missingFields.length }} rule {{ fieldAnalysis.missingFields.length > 1 ? 'fields' : 'field' }} not in dataset
+                  {{ fieldAnalysis.missingFields.length }} rule {{ fieldAnalysis.missingFields.length > 1 ? "fields" : "field" }} not in dataset
                 </p>
                 <p class="text-[11px] text-muted-foreground mb-2">
                   These fields exist in the rule's detection section but not in your sample data. A field mapping pipeline may be needed.
@@ -548,16 +511,14 @@ onUnmounted(() => {
                     v-for="field in fieldAnalysis.missingFields"
                     :key="field"
                     class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted border border-border/60 text-muted-foreground"
-                  >{{ field }}</code>
+                    >{{ field }}</code
+                  >
                 </div>
               </div>
             </div>
 
             <!-- Field coverage grids -->
-            <div
-              v-if="fieldAnalysis && fieldAnalysis.ruleFields.length > 0"
-              class="grid grid-cols-1 md:grid-cols-2 gap-px border-t border-border/60"
-            >
+            <div v-if="fieldAnalysis && fieldAnalysis.ruleFields.length > 0" class="grid grid-cols-1 md:grid-cols-2 gap-px border-t border-border/60">
               <!-- Rule fields -->
               <div class="px-4 py-4 border-r border-border/60">
                 <p class="text-[10px] uppercase tracking-wider text-muted-foreground/70 mb-2.5">Rule detection fields</p>
@@ -566,10 +527,13 @@ onUnmounted(() => {
                     v-for="field in fieldAnalysis.ruleFields"
                     :key="field"
                     class="text-[10px] font-mono px-1.5 py-0.5 rounded border"
-                    :class="fieldAnalysis.missingFields.includes(field)
-                      ? 'bg-destructive/5 border-destructive/25 text-destructive'
-                      : 'bg-[oklch(0.625_0.170_160)]/5 border-[oklch(0.625_0.170_160)]/25 text-[oklch(0.625_0.170_160)]'"
-                  >{{ field }}</code>
+                    :class="
+                      fieldAnalysis.missingFields.includes(field)
+                        ? 'bg-destructive/5 border-destructive/25 text-destructive'
+                        : 'bg-[oklch(0.625_0.170_160)]/5 border-[oklch(0.625_0.170_160)]/25 text-[oklch(0.625_0.170_160)]'
+                    "
+                    >{{ field }}</code
+                  >
                 </div>
               </div>
 
@@ -584,11 +548,11 @@ onUnmounted(() => {
                     v-for="field in fieldAnalysis.dataFields.slice(0, 30)"
                     :key="field"
                     class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted border border-border/60 text-muted-foreground"
-                  >{{ field }}</code>
-                  <span
-                    v-if="fieldAnalysis.dataFields.length > 30"
-                    class="text-[10px] text-muted-foreground/50 self-center"
-                  >+{{ fieldAnalysis.dataFields.length - 30 }} more</span>
+                    >{{ field }}</code
+                  >
+                  <span v-if="fieldAnalysis.dataFields.length > 30" class="text-[10px] text-muted-foreground/50 self-center"
+                    >+{{ fieldAnalysis.dataFields.length - 30 }} more</span
+                  >
                 </div>
               </div>
             </div>
@@ -596,10 +560,7 @@ onUnmounted(() => {
         </TabsContent>
 
         <!-- Matches Tab -->
-        <TabsContent
-          class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col mt-0 max-md:flex-none"
-          value="matches"
-        >
+        <TabsContent class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col mt-0 max-md:flex-none" value="matches">
           <!-- Table -->
           <div v-if="tableData.length > 0" class="flex-1 min-h-0 flex flex-col max-md:flex-none">
             <div class="flex-1 min-h-0 overflow-auto max-md:flex-none max-md:overflow-y-hidden">
@@ -616,11 +577,7 @@ onUnmounted(() => {
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-border/40">
-                  <tr
-                    v-for="(row, idx) in paginatedRows"
-                    :key="idx"
-                    class="hover:bg-muted/20 transition-colors"
-                  >
+                  <tr v-for="(row, idx) in paginatedRows" :key="idx" class="hover:bg-muted/20 transition-colors">
                     <td
                       v-for="col in columnKeys"
                       :key="col"
@@ -634,45 +591,23 @@ onUnmounted(() => {
 
             <!-- Pagination -->
             <div class="flex justify-between items-center px-4 py-2 border-t border-border/60 shrink-0">
-              <span class="text-[11px] text-muted-foreground tabular-nums">
-                {{ showingFrom }}–{{ showingTo }} of {{ tableData.length }}
-              </span>
+              <span class="text-[11px] text-muted-foreground tabular-nums"> {{ showingFrom }}–{{ showingTo }} of {{ tableData.length }} </span>
               <div class="flex items-center gap-1.5">
-                <Button
-                  :disabled="!canPrevious"
-                  size="sm"
-                  variant="ghost"
-                  class="h-7 text-xs"
-                  @click="currentPage--"
-                >Previous</Button>
-                <Button
-                  :disabled="!canNext"
-                  size="sm"
-                  variant="ghost"
-                  class="h-7 text-xs"
-                  @click="currentPage++"
-                >Next</Button>
+                <Button :disabled="!canPrevious" size="sm" variant="ghost" class="h-7 text-xs" @click="currentPage--">Previous</Button>
+                <Button :disabled="!canNext" size="sm" variant="ghost" class="h-7 text-xs" @click="currentPage++">Next</Button>
               </div>
             </div>
           </div>
 
           <!-- Empty: no matches -->
-          <div
-            v-else-if="sigma?.is_data_loaded && !sigma?.is_searching"
-            class="flex-1 flex flex-col items-center justify-center gap-2 text-center px-8"
-          >
+          <div v-else-if="sigma?.is_data_loaded && !sigma?.is_searching" class="flex-1 flex flex-col items-center justify-center gap-2 text-center px-8">
             <SearchIcon class="h-8 w-8 text-muted-foreground/25" />
             <p class="text-sm font-medium text-muted-foreground">No matches</p>
-            <p class="text-xs text-muted-foreground/60 max-w-xs">
-              The current Sigma rule doesn't match any events in this dataset.
-            </p>
+            <p class="text-xs text-muted-foreground/60 max-w-xs">The current Sigma rule doesn't match any events in this dataset.</p>
           </div>
 
           <!-- Empty: searching -->
-          <div
-            v-else-if="sigma?.is_searching"
-            class="flex-1 flex flex-col items-center justify-center gap-2"
-          >
+          <div v-else-if="sigma?.is_searching" class="flex-1 flex flex-col items-center justify-center gap-2">
             <LoaderIcon class="h-6 w-6 text-muted-foreground/40 animate-spin" />
             <p class="text-xs text-muted-foreground">Searching…</p>
           </div>
@@ -682,25 +617,18 @@ onUnmounted(() => {
             <AlertCircleIcon class="h-8 w-8 text-muted-foreground/25" />
             <p class="text-sm font-medium text-muted-foreground">No data available</p>
             <p class="text-xs text-muted-foreground/60 max-w-xs">
-              {{ sigma?.data_loading_error || 'Load a Sigma rule and dataset to see matches here.' }}
+              {{ sigma?.data_loading_error || "Load a Sigma rule and dataset to see matches here." }}
             </p>
           </div>
         </TabsContent>
 
         <!-- Raw Data Tab -->
-        <TabsContent
-          class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col mt-0 max-md:flex-none"
-          value="raw"
-        >
+        <TabsContent class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col mt-0 max-md:flex-none" value="raw">
           <!-- Search bar -->
           <div class="px-4 py-2 border-b border-border/60 flex items-center gap-3">
             <div class="relative flex-1">
               <SearchIcon class="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground/50" />
-              <Input
-                v-model="rawSearchQuery"
-                class="h-7 pl-8 pr-7 text-[11px] font-mono bg-transparent border-border/60"
-                placeholder="Filter with regex…"
-              />
+              <Input v-model="rawSearchQuery" class="h-7 pl-8 pr-7 text-[11px] font-mono bg-transparent border-border/60" placeholder="Filter with regex…" />
               <button
                 v-if="rawSearchQuery"
                 class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground/50 hover:text-muted-foreground transition-colors"
@@ -725,16 +653,13 @@ onUnmounted(() => {
           <div class="flex-1 min-h-0 overflow-auto max-md:flex-none max-md:overflow-y-hidden">
             <table class="w-full">
               <tbody>
-                <tr
-                  v-for="line in rawDisplayLines"
-                  :key="line.lineNo"
-                  class="group hover:bg-muted/20 align-top"
-                >
-                  <td class="pl-4 pr-3 py-px text-[10px] font-mono text-muted-foreground/30 select-none text-right whitespace-nowrap w-px sticky left-0 bg-background/90 backdrop-blur-sm group-hover:bg-muted/20 transition-colors">{{ line.lineNo }}</td>
+                <tr v-for="line in rawDisplayLines" :key="line.lineNo" class="group hover:bg-muted/20 align-top">
                   <td
-                    class="pl-1 pr-4 py-px text-[11px] font-mono text-foreground/80 whitespace-pre"
-                    v-html="line.html"
-                  ></td>
+                    class="pl-4 pr-3 py-px text-[10px] font-mono text-muted-foreground/30 select-none text-right whitespace-nowrap w-px sticky left-0 bg-background/90 backdrop-blur-sm group-hover:bg-muted/20 transition-colors"
+                  >
+                    {{ line.lineNo }}
+                  </td>
+                  <td class="pl-1 pr-4 py-px text-[11px] font-mono text-foreground/80 whitespace-pre" v-html="line.html"></td>
                 </tr>
               </tbody>
             </table>
@@ -764,17 +689,17 @@ onUnmounted(() => {
 <style scoped>
 /* Matched cell: primary accent, no background colour */
 :deep(.matched-cell) {
-    color: var(--primary);
-    font-weight: 600;
+  color: var(--primary);
+  font-weight: 600;
 }
 
 /* Raw view: search match highlight — underline only, no fill */
 :deep(mark) {
-    background: transparent;
-    text-decoration: underline;
-    text-decoration-color: var(--primary);
-    text-decoration-thickness: 1px;
-    color: inherit;
-    font-weight: 600;
+  background: transparent;
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-decoration-thickness: 1px;
+  color: inherit;
+  font-weight: 600;
 }
 </style>

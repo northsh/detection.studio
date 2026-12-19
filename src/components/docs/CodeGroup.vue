@@ -79,13 +79,32 @@ onBeforeUnmount(() => observer?.disconnect());
 
 <style scoped>
 /* The bottom rule is an inset shadow, so the active tab's border covers it inside the scroller */
-.tabs { scrollbar-width: none; box-shadow: inset 0 -1px 0 var(--border); }
-.tabs::-webkit-scrollbar { display: none; }
-.tabs.fade-end { mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
-.tabs.fade-start { mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
-.tabs.fade-start.fade-end { mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent); }
+.tabs {
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tabs.fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+.tabs.fade-start {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+.tabs.fade-start.fade-end {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}
 /* Before hydration only the first block shows */
-.panels > :deep(.code-block) { margin: 0; border: 0; border-radius: 0; }
-.panels:not(.ready) > :deep(.code-block:not(:first-child)) { display: none; }
-.panels > :deep(.code-block > div:first-child:not(.overflow-x-auto)) { display: none; }
+.panels > :deep(.code-block) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.panels:not(.ready) > :deep(.code-block:not(:first-child)) {
+  display: none;
+}
+.panels > :deep(.code-block > div:first-child:not(.overflow-x-auto)) {
+  display: none;
+}
 </style>

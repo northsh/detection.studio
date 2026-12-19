@@ -40,11 +40,7 @@ describe("bulk export", () => {
   });
 
   it("zips one file per rule with a README", async () => {
-    const blob = await zipQueries(
-      [...results, { name: "whoami", query: "dup" }],
-      queryKind("splunk", "default"),
-      { siemName: "Splunk", format: "default" },
-    );
+    const blob = await zipQueries([...results, { name: "whoami", query: "dup" }], queryKind("splunk", "default"), { siemName: "Splunk", format: "default" });
     const zip = await JSZip.loadAsync(await blob.arrayBuffer());
     expect(Object.keys(zip.files).sort()).toEqual(["README.md", "net.spl", "whoami.spl", "whoami_1.spl"]);
     const readme = await zip.file("README.md")!.async("string");
@@ -63,7 +59,7 @@ describe("queryKind", () => {
     // [siem, format, sample, extension, merge]
     ["loki", "default", '{job=~".+"} |= "whoami"', "txt", "text"],
     ["loki", "default", '{job=~".+"} | json | Image=~"x"', "txt", "text"],
-    ["loki", "default", "sum(count_over_time({job=~\".+\"}[5m]))", "txt", "text"],
+    ["loki", "default", 'sum(count_over_time({job=~".+"}[5m]))', "txt", "text"],
     ["splunk", "default", "[search index=x] | table a", "spl", "text"],
     ["splunk", "savedsearches", "[x]\nsearch = a", "conf", "text"],
     ["splunk", "default", "[x]\nsearch = a", "spl", "text"],
@@ -90,7 +86,15 @@ describe("queryKind", () => {
     ['{job="x"}', '{job="y"} != "z"'],
   ])("joins LogQL queries %j and %j as text", (a, b) => {
     const kind = queryKind("loki", "default", a);
-    expect(combinedFile([{ name: "a", query: a }, { name: "b", query: b }], kind)).toBe(`# a\n${a}\n\n# b\n${b}\n`);
+    expect(
+      combinedFile(
+        [
+          { name: "a", query: a },
+          { name: "b", query: b },
+        ],
+        kind,
+      ),
+    ).toBe(`# a\n${a}\n\n# b\n${b}\n`);
   });
 });
 
@@ -107,7 +111,13 @@ describe("combinedFile comments", () => {
 
   it.each([
     [[{ name: "a", error: "E" }], "# 1 rule could not be converted:\n#   a: E\n"],
-    [[{ name: "a", error: "E" }, { name: "b", error: "x\nValueError: F" }], "# 2 rules could not be converted:\n#   a: E\n#   b: F\n"],
+    [
+      [
+        { name: "a", error: "E" },
+        { name: "b", error: "x\nValueError: F" },
+      ],
+      "# 2 rules could not be converted:\n#   a: E\n#   b: F\n",
+    ],
     [[], "\n"],
   ])("lists failures %j", (results, expected) => {
     expect(combinedFile(results, queryKind("unknown", "default"))).toBe(expected);
@@ -129,15 +139,33 @@ describe("zipQueries file names", () => {
   };
 
   it.each([
-    [["a", "a"], ["a.spl", "a_1.spl"]],
-    [["a", "a", "a"], ["a.spl", "a_1.spl", "a_2.spl"]],
+    [
+      ["a", "a"],
+      ["a.spl", "a_1.spl"],
+    ],
+    [
+      ["a", "a", "a"],
+      ["a.spl", "a_1.spl", "a_2.spl"],
+    ],
     // A name that is the suffixed form of another
-    [["a", "a", "a_1"], ["a.spl", "a_1.spl", "a_1_1.spl"]],
-    [["a_1", "a", "a"], ["a_1.spl", "a.spl", "a_2.spl"]],
+    [
+      ["a", "a", "a_1"],
+      ["a.spl", "a_1.spl", "a_1_1.spl"],
+    ],
+    [
+      ["a_1", "a", "a"],
+      ["a_1.spl", "a.spl", "a_2.spl"],
+    ],
     // One file on case-insensitive file systems
-    [["Rule", "rule"], ["Rule.spl", "rule_1.spl"]],
+    [
+      ["Rule", "rule"],
+      ["Rule.spl", "rule_1.spl"],
+    ],
     // Different names that are the same once safe
-    [["a b", "a/b", "a_b"], ["a_b.spl", "a_b_1.spl", "a_b_2.spl"]],
+    [
+      ["a b", "a/b", "a_b"],
+      ["a_b.spl", "a_b_1.spl", "a_b_2.spl"],
+    ],
   ])("%j are saved as %j", async (names, expected) => {
     const { files, contents } = await namesOf(names);
     expect(files).toEqual(expected);
@@ -156,7 +184,7 @@ describe("safeName", () => {
     ["trailing.", "trailing"],
     ["Règle d'accès", "Règle_d_accès"],
     ["规则", "规则"],
-    ["a:b*c?d\"e<f>g|h", "a_b_c_d_e_f_g_h"],
+    ['a:b*c?d"e<f>g|h', "a_b_c_d_e_f_g_h"],
     ["con", "con_"],
     ["NUL", "NUL_"],
     ["com1.x", "com1_.x"],

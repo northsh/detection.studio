@@ -39,7 +39,10 @@ const headerIcon = computed(() => (page.value?.navGroup?.brand ? page.value.navG
 
 const searchOpen = ref(false);
 const navOpen = ref(false);
-watch(() => route.path, () => (navOpen.value = false));
+watch(
+  () => route.path,
+  () => (navOpen.value = false),
+);
 
 const { colorMode, isDark } = useAppColorMode();
 const toggleTheme = () => (colorMode.value = isDark.value ? "light" : "dark");
@@ -78,7 +81,12 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
         </button>
 
         <div class="flex items-center gap-1 md:ml-auto">
-          <button type="button" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="Toggle theme" @click="toggleTheme">
+          <button
+            type="button"
+            class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            aria-label="Toggle theme"
+            @click="toggleTheme"
+          >
             <Sun v-if="isDark" class="size-4" />
             <Moon v-else class="size-4" />
           </button>
@@ -141,20 +149,16 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
           <PageFeedback v-if="page" :path="page.url" />
 
           <nav v-if="prev || next" class="mt-16 grid gap-3 border-t pt-8 sm:grid-cols-2" aria-label="Previous and next page">
-            <router-link
-              v-if="prev"
-              :to="prev.url"
-              class="group rounded-xl border p-4 transition-colors hover:border-primary/40"
-            >
-              <span class="flex items-center gap-1 text-xs text-muted-foreground"><ArrowLeft class="size-3" /> {{ prev.group && prev.group !== prev.frontmatter.title ? prev.group : "Previous" }}</span>
+            <router-link v-if="prev" :to="prev.url" class="group rounded-xl border p-4 transition-colors hover:border-primary/40">
+              <span class="flex items-center gap-1 text-xs text-muted-foreground"
+                ><ArrowLeft class="size-3" /> {{ prev.group && prev.group !== prev.frontmatter.title ? prev.group : "Previous" }}</span
+              >
               <span class="mt-1 block font-medium group-hover:text-primary">{{ prev.frontmatter.title }}</span>
             </router-link>
-            <router-link
-              v-if="next"
-              :to="next.url"
-              class="group rounded-xl border p-4 text-right transition-colors hover:border-primary/40 sm:col-start-2"
-            >
-              <span class="flex items-center justify-end gap-1 text-xs text-muted-foreground">{{ next.group && next.group !== next.frontmatter.title ? next.group : "Next" }} <ArrowRight class="size-3" /></span>
+            <router-link v-if="next" :to="next.url" class="group rounded-xl border p-4 text-right transition-colors hover:border-primary/40 sm:col-start-2">
+              <span class="flex items-center justify-end gap-1 text-xs text-muted-foreground"
+                >{{ next.group && next.group !== next.frontmatter.title ? next.group : "Next" }} <ArrowRight class="size-3"
+              /></span>
               <span class="mt-1 block font-medium group-hover:text-primary">{{ next.frontmatter.title }}</span>
             </router-link>
           </nav>

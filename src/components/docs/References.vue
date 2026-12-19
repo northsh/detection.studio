@@ -16,9 +16,7 @@ const kind = ref<ReferenceKind | "all">("all");
 const expanded = ref(false);
 
 const kinds = computed(() =>
-  (Object.keys(KIND_LABELS) as ReferenceKind[])
-    .map((k) => ({ k, n: items.filter((i) => i.kind === k).length }))
-    .filter((x) => x.n > 0),
+  (Object.keys(KIND_LABELS) as ReferenceKind[]).map((k) => ({ k, n: items.filter((i) => i.kind === k).length })).filter((x) => x.n > 0),
 );
 const filtered = computed(() => (kind.value === "all" ? items : items.filter((i) => i.kind === kind.value)));
 const shown = computed(() => (expanded.value ? filtered.value : filtered.value.slice(0, LIMIT)));
@@ -27,22 +25,8 @@ const shown = computed(() => (expanded.value ? filtered.value : filtered.value.s
 <template>
   <div class="docs-references not-prose my-4">
     <div v-if="kinds.length > 1 && items.length > LIMIT" class="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs" role="group" aria-label="Filter references">
-      <button
-        type="button"
-        class="ref-filter"
-        :aria-pressed="kind === 'all'"
-        @click="kind = 'all'"
-      >
-        All {{ items.length }}
-      </button>
-      <button
-        v-for="x in kinds"
-        :key="x.k"
-        type="button"
-        class="ref-filter"
-        :aria-pressed="kind === x.k"
-        @click="kind = x.k"
-      >
+      <button type="button" class="ref-filter" :aria-pressed="kind === 'all'" @click="kind = 'all'">All {{ items.length }}</button>
+      <button v-for="x in kinds" :key="x.k" type="button" class="ref-filter" :aria-pressed="kind === x.k" @click="kind = x.k">
         {{ KIND_LABELS[x.k] }} {{ x.n }}
       </button>
     </div>
@@ -73,7 +57,17 @@ const shown = computed(() => (expanded.value ? filtered.value : filtered.value.s
 </template>
 
 <style scoped>
-.ref-filter { color: var(--muted-foreground); padding: 0.1rem 0; border-bottom: 1px solid transparent; }
-.ref-filter:hover { color: var(--foreground); }
-.ref-filter[aria-pressed="true"] { color: var(--foreground); font-weight: 500; border-bottom-color: var(--foreground); }
+.ref-filter {
+  color: var(--muted-foreground);
+  padding: 0.1rem 0;
+  border-bottom: 1px solid transparent;
+}
+.ref-filter:hover {
+  color: var(--foreground);
+}
+.ref-filter[aria-pressed="true"] {
+  color: var(--foreground);
+  font-weight: 500;
+  border-bottom-color: var(--foreground);
+}
 </style>

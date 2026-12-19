@@ -19,13 +19,7 @@ export function conditionIdentifiers(condition: string): string[] {
   const expression = condition.split("|")[0];
   return expression
     .split(/[\s()]+/)
-    .filter(
-      (token) =>
-        token !== "" &&
-        !CONDITION_KEYWORDS.has(token.toLowerCase()) &&
-        !/^\d+$/.test(token) &&
-        !token.includes("*"),
-    );
+    .filter((token) => token !== "" && !CONDITION_KEYWORDS.has(token.toLowerCase()) && !/^\d+$/.test(token) && !token.includes("*"));
 }
 
 /**
@@ -93,10 +87,7 @@ export function checkCondition(condition: string, identifiers: string[]): string
       }
       i += 3;
       // `_`-prefixed identifiers only match patterns that start with `_` too
-      const re =
-        pattern === "them"
-          ? /^/
-          : new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\-]/g, "\\$&").replace(/\*/g, ".*")}$`);
+      const re = pattern === "them" ? /^/ : new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\-]/g, "\\$&").replace(/\*/g, ".*")}$`);
       const matches = identifiers.filter((id) => re.test(id) && (pattern.startsWith("_") || !id.startsWith("_")));
       if (!matches.length) errors.push(`Selector '${token} of ${pattern}' doesn't match any search identifier`);
       return;
@@ -126,16 +117,7 @@ function mergeDeep(base: Doc, over: Doc): Doc {
   return out;
 }
 
-const CORRELATION_TYPES = [
-  "event_count",
-  "value_count",
-  "temporal",
-  "temporal_ordered",
-  "value_sum",
-  "value_avg",
-  "value_percentile",
-  "value_median",
-];
+const CORRELATION_TYPES = ["event_count", "value_count", "temporal", "temporal_ordered", "value_sum", "value_avg", "value_percentile", "value_median"];
 const TEMPORAL_TYPES = ["temporal", "temporal_ordered"];
 const CORRELATION_OPERATORS = ["lt", "lte", "gt", "gte", "eq", "neq"];
 
@@ -294,14 +276,10 @@ export function validateSigmaRule(ruleContent: string): ValidationResult {
     else checkRule(rule, errors);
 
     if (rule.level && !["informational", "low", "medium", "high", "critical"].includes(rule.level)) {
-      errors.push(
-        `Invalid level value: ${rule.level}. Expected one of: informational, low, medium, high, critical`,
-      );
+      errors.push(`Invalid level value: ${rule.level}. Expected one of: informational, low, medium, high, critical`);
     }
     if (rule.status && !["stable", "test", "experimental", "deprecated", "unsupported"].includes(rule.status)) {
-      errors.push(
-        `Invalid status value: ${rule.status}. Expected one of: stable, test, experimental, deprecated, unsupported`,
-      );
+      errors.push(`Invalid status value: ${rule.status}. Expected one of: stable, test, experimental, deprecated, unsupported`);
     }
     all.push(...errors.map((e) => (docs.length > 1 ? `Document ${n + 1}: ${e}` : e)));
   });

@@ -55,17 +55,14 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     try {
       console.log("SigmaRulesStore: Loading rules via worker...");
 
-      await searchWorker.fetchAndInitialize(
-        `${import.meta.env.BASE_URL}sigma-rules-index.json`,
-        (loadedRules) => {
-          // Called when the worker has parsed the JSON — the structured
-          // clone transfer is unavoidable but much cheaper than
-          // JSON.parse(JSON.stringify(...)) that was here before.
-          rules.value = loadedRules;
-          isRulesLoaded.value = true;
-          console.log(`SigmaRulesStore: Received ${loadedRules.length} rules from worker`);
-        },
-      );
+      await searchWorker.fetchAndInitialize(`${import.meta.env.BASE_URL}sigma-rules-index.json`, (loadedRules) => {
+        // Called when the worker has parsed the JSON — the structured
+        // clone transfer is unavoidable but much cheaper than
+        // JSON.parse(JSON.stringify(...)) that was here before.
+        rules.value = loadedRules;
+        isRulesLoaded.value = true;
+        console.log(`SigmaRulesStore: Received ${loadedRules.length} rules from worker`);
+      });
 
       console.log("SigmaRulesStore: Search worker initialized");
     } catch (err) {

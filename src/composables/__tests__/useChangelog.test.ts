@@ -27,7 +27,7 @@ describe("markdownToHtml", () => {
   const { markdownToHtml } = useChangelog();
 
   it("makes videos embedded in release notes play inline", () => {
-    const html = markdownToHtml("## Demo\n\n<video autoplay muted loop>\n  <source src=\"/x.mp4\" />\n</video>");
+    const html = markdownToHtml('## Demo\n\n<video autoplay muted loop>\n  <source src="/x.mp4" />\n</video>');
     expect(html).toMatch(/<video autoplay muted loop playsinline/);
   });
 

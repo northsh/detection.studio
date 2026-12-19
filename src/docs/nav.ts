@@ -166,13 +166,7 @@ export const NAV: NavGroup[] = [
     collapsible: true,
     icon: "cloud",
     accent: "#d97706",
-    pages: [
-      "deeper/egress",
-      "deeper/dns-tunnelling",
-      "deeper/identity-grouping",
-      "deeper/cloudtrail-stopped",
-      "deeper/kubernetes-exec",
-    ],
+    pages: ["deeper/egress", "deeper/dns-tunnelling", "deeper/identity-grouping", "deeper/cloudtrail-stopped", "deeper/kubernetes-exec"],
   },
   {
     title: "Identity and SaaS",
@@ -194,24 +188,14 @@ export const NAV: NavGroup[] = [
     collapsible: true,
     icon: "stream",
     accent: "#d97706",
-    pages: [
-      "deeper/cron-persistence",
-      "deeper/ssh-keys",
-      "deeper/reverse-shells",
-      "deeper/ld-preload",
-      "deeper/container-escape",
-    ],
+    pages: ["deeper/cron-persistence", "deeper/ssh-keys", "deeper/reverse-shells", "deeper/ld-preload", "deeper/container-escape"],
   },
   {
     title: "Agent-driven intrusions",
     collapsible: true,
     icon: "agent",
     accent: "#d97706",
-    pages: [
-      "deeper/machine-speed",
-      "deeper/agent-banners",
-      "deeper/hallucinations",
-    ],
+    pages: ["deeper/machine-speed", "deeper/agent-banners", "deeper/hallucinations"],
   },
   {
     section: "Advanced",
@@ -321,9 +305,7 @@ const byPath = new Map(PAGES.map((p) => [p.path, p]));
 /** The nav with its pages resolved (pages missing a file are left out). */
 export const NAV_PAGES = NAV.map((group) => ({
   ...group,
-  items: group.pages.flatMap((path) =>
-    byPath.has(path) ? [byPath.get(path)!] : [],
-  ),
+  items: group.pages.flatMap((path) => (byPath.has(path) ? [byPath.get(path)!] : [])),
 }));
 
 /** Pages in reading order, for previous / next links. */

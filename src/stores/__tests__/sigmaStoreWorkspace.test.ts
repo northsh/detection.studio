@@ -70,16 +70,13 @@ describe("a workspace's Sigma store uses that workspace's files", () => {
 });
 
 describe("SigmaHQ validation data lands with the rule it was fetched for", () => {
-  const regressionRule = (id: string) =>
-    `title: R ${id}\nid: ${id}\nregression_tests_path: regression_data/rules/x/${id}/info.yml\n`;
+  const regressionRule = (id: string) => `title: R ${id}\nid: ${id}\nregression_tests_path: regression_data/rules/x/${id}/info.yml\n`;
 
   /** fetch that answers only when released */
   function deferredFetch() {
     const releases: (() => void)[] = [];
     const fetchMock = vi.fn((url: string) => {
-      const body = url.endsWith("info.yml")
-        ? "regression_tests_info:\n  - name: Positive\n    match_count: 1\n    provider: P\n"
-        : '{"CommandLine": "x"}';
+      const body = url.endsWith("info.yml") ? "regression_tests_info:\n  - name: Positive\n    match_count: 1\n    provider: P\n" : '{"CommandLine": "x"}';
       return new Promise((resolve) => {
         releases.push(() => resolve({ ok: true, status: 200, text: async () => body }));
       });

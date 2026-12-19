@@ -129,8 +129,16 @@ const colCentre = (i: number, n: number) => `calc((100% - ${(n - 1) * 8}px) / ${
 
         <div v-else-if="seg.steps[0].branches?.length && splitsSideBySide(seg.steps[0].branches)" class="px-3" data-test-id="flow-branches">
           <div class="relative h-3" aria-hidden="true">
-            <span class="flow-fan absolute top-0 h-px" :style="{ left: '20px', right: `calc(100% - ${colCentre(seg.steps[0].branches.length - 1, seg.steps[0].branches.length)})` }" />
-            <span v-for="(_, bi) in seg.steps[0].branches" :key="bi" class="flow-fan absolute top-0 h-3 w-px" :style="{ left: colCentre(bi, seg.steps[0].branches.length) }" />
+            <span
+              class="flow-fan absolute top-0 h-px"
+              :style="{ left: '20px', right: `calc(100% - ${colCentre(seg.steps[0].branches.length - 1, seg.steps[0].branches.length)})` }"
+            />
+            <span
+              v-for="(_, bi) in seg.steps[0].branches"
+              :key="bi"
+              class="flow-fan absolute top-0 h-3 w-px"
+              :style="{ left: colCentre(bi, seg.steps[0].branches.length) }"
+            />
           </div>
           <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${seg.steps[0].branches.length}, minmax(0, 1fr))` }">
             <div v-for="(b, bi) in seg.steps[0].branches" :key="bi" class="rounded-xl bg-muted/40 px-1.5 py-2.5 ring-1 ring-inset ring-border/60">
@@ -152,7 +160,9 @@ const colCentre = (i: number, n: number) => `calc((100% - ${(n - 1) * 8}px) / ${
     </div>
 
     <div v-if="legend.length || caption" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-[11px] text-muted-foreground">
-      <span v-for="g in legend" :key="g.stage" class="inline-flex items-center gap-1"><component :is="g.icon" class="size-3.5" aria-hidden="true" />{{ g.label.split(":")[0] }}</span>
+      <span v-for="g in legend" :key="g.stage" class="inline-flex items-center gap-1"
+        ><component :is="g.icon" class="size-3.5" aria-hidden="true" />{{ g.label.split(":")[0] }}</span
+      >
       <span v-if="caption" class="basis-full text-xs">{{ caption }}</span>
     </div>
   </figure>

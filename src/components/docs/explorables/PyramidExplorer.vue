@@ -139,7 +139,9 @@ const surviving = computed(() => LEVELS.length - step.value);
         <div>
           <div class="flex items-baseline gap-2">
             <span class="font-semibold">{{ current.name }}</span>
-            <span class="rounded-full px-2 py-px text-[11px] font-medium" :style="{ background: `oklch(0.72 0.13 ${hue(selected)} / 0.18)` }">{{ current.pain }}</span>
+            <span class="rounded-full px-2 py-px text-[11px] font-medium" :style="{ background: `oklch(0.72 0.13 ${hue(selected)} / 0.18)` }">{{
+              current.pain
+            }}</span>
           </div>
           <pre class="mt-2 overflow-x-auto rounded-lg border bg-muted/40 px-3 py-2 font-mono text-xs leading-relaxed">{{ current.match }}</pre>
         </div>
@@ -165,11 +167,13 @@ const surviving = computed(() => LEVELS.length - step.value);
 
     <template #caption>
       <template v-if="step === LEVELS.length - 1">
-        After five changes, only the rule on behaviour still detects the attack, because reading LSASS memory is the goal itself. Changing that means
-        choosing a different technique, which is the pain the pyramid is named for.
+        After five changes, only the rule on behaviour still detects the attack, because reading LSASS memory is the goal itself. Changing that means choosing a
+        different technique, which is the pain the pyramid is named for.
       </template>
       <template v-else>
-        {{ surviving }} of {{ LEVELS.length }} levels still detect the attack. Each move costs the attacker {{ step === 0 ? "little" : LEVELS[step - 1].cost }} and retires every rule below it. </template>
+        {{ surviving }} of {{ LEVELS.length }} levels still detect the attack. Each move costs the attacker
+        {{ step === 0 ? "little" : LEVELS[step - 1].cost }} and retires every rule below it.
+      </template>
     </template>
   </Explorable>
 </template>

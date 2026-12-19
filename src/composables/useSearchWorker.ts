@@ -93,10 +93,7 @@ export function useSearchWorker() {
    * The parsed rules are sent back via a "rules-loaded" message so the
    * main thread never has to fetch or JSON.parse the large file itself.
    */
-  function fetchAndInitialize(
-    url: string,
-    onRulesLoaded: (rules: SigmaRule[]) => void,
-  ): Promise<void> {
+  function fetchAndInitialize(url: string, onRulesLoaded: (rules: SigmaRule[]) => void): Promise<void> {
     return new Promise((resolve, reject) => {
       if (!worker.value) {
         initWorker();

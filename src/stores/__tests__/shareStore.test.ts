@@ -2,13 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createPinia, setActivePinia } from "pinia";
 import { nextTick } from "vue";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
-import {
-  decodeSharePayload,
-  encodeSharePayload,
-  importedWorkspaceName,
-  MAX_SHARED_DATA,
-  useWorkspaceSharingStore,
-} from "@/stores/ShareStore";
+import { decodeSharePayload, encodeSharePayload, importedWorkspaceName, MAX_SHARED_DATA, useWorkspaceSharingStore } from "@/stores/ShareStore";
 
 vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -107,14 +101,11 @@ describe("serializeWorkspace shares settings and files, not session state", () =
     expect(s.fileState).not.toHaveProperty(key);
   });
 
-  it.each(["selected_siem", "selected_pipelines", "output_formats", "backend_options", "active_sigma_rule_file_id"])(
-    "keeps sigma %s",
-    async (key) => {
-      const w = await workspaceWithState();
-      const s = useWorkspaceSharingStore().serializeWorkspace(w);
-      expect(s.sigmaState).toHaveProperty(key);
-    },
-  );
+  it.each(["selected_siem", "selected_pipelines", "output_formats", "backend_options", "active_sigma_rule_file_id"])("keeps sigma %s", async (key) => {
+    const w = await workspaceWithState();
+    const s = useWorkspaceSharingStore().serializeWorkspace(w);
+    expect(s.sigmaState).toHaveProperty(key);
+  });
 });
 
 describe("docs links", () => {

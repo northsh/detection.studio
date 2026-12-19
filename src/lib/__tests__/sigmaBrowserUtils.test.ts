@@ -32,11 +32,7 @@ describe("generateLogsourceMapping", () => {
   });
 
   it("gives every option extractLogsourceOptions offers a type", () => {
-    const rules = [
-      rule({ product: "windows", category: "process_creation" }),
-      rule({ category: "webserver" }),
-      rule({ service: "sshd" }),
-    ];
+    const rules = [rule({ product: "windows", category: "process_creation" }), rule({ category: "webserver" }), rule({ service: "sshd" })];
     const mapping = generateLogsourceMapping(rules);
     for (const option of extractLogsourceOptions(rules)) expect(mapping[option], option).toBeDefined();
   });

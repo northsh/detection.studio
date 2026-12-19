@@ -54,7 +54,9 @@ export function layout(text: string, offset: number, wide: boolean, before = "cu
   const value = encode(text, wide);
   const pre = (offset ? encode(before, wide).slice(-offset) : []).map((b) => ({ ...b, owner: -1 }));
   const fill = (3 - ((offset + value.length) % 3)) % 3 || 3;
-  const post = encode(after, wide).slice(0, fill).map((b) => ({ ...b, owner: -2 }));
+  const post = encode(after, wide)
+    .slice(0, fill)
+    .map((b) => ({ ...b, owner: -2 }));
   const bytes = [...pre, ...value, ...post];
   const bits = bytes.flatMap((b) => Array.from({ length: 8 }, (_, i) => ({ value: ((b.value >> (7 - i)) & 1) as 0 | 1, owner: b.owner })));
   const groups: Group[] = [];
@@ -64,7 +66,15 @@ export function layout(text: string, offset: number, wide: boolean, before = "cu
     const owners = [...new Set(six.map((b) => b.owner))];
     groups.push({ start, value: v, char: B64[v], owners, stable: owners.every((o) => o >= 0) });
   }
-  return { bytes, bits, groups, fragment: groups.filter((g) => g.stable).map((g) => g.char).join("") };
+  return {
+    bytes,
+    bits,
+    groups,
+    fragment: groups
+      .filter((g) => g.stable)
+      .map((g) => g.char)
+      .join(""),
+  };
 }
 
 /** The three fragments base64offset generates, one per alignment. */

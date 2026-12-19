@@ -27,19 +27,79 @@ describe("workspaceZip", () => {
   });
 
   it.each([
-    [[["a", "sigma"], ["a", "sigma"]], ["rules/a.yaml", "rules/a_1.yaml"]],
-    [[["a", "sigma"], ["a", "sigma"], ["a_1", "sigma"]], ["rules/a.yaml", "rules/a_1.yaml", "rules/a_1_1.yaml"]],
-    [[["a_1", "sigma"], ["a", "sigma"], ["a", "sigma"]], ["rules/a_1.yaml", "rules/a.yaml", "rules/a_2.yaml"]],
+    [
+      [
+        ["a", "sigma"],
+        ["a", "sigma"],
+      ],
+      ["rules/a.yaml", "rules/a_1.yaml"],
+    ],
+    [
+      [
+        ["a", "sigma"],
+        ["a", "sigma"],
+        ["a_1", "sigma"],
+      ],
+      ["rules/a.yaml", "rules/a_1.yaml", "rules/a_1_1.yaml"],
+    ],
+    [
+      [
+        ["a_1", "sigma"],
+        ["a", "sigma"],
+        ["a", "sigma"],
+      ],
+      ["rules/a_1.yaml", "rules/a.yaml", "rules/a_2.yaml"],
+    ],
     // Different folders don't clash
-    [[["a", "sigma"], ["a", "pipeline"], ["a", "filter"]], ["rules/a.yaml", "pipelines/a.yaml", "filters/a.yaml"]],
+    [
+      [
+        ["a", "sigma"],
+        ["a", "pipeline"],
+        ["a", "filter"],
+      ],
+      ["rules/a.yaml", "pipelines/a.yaml", "filters/a.yaml"],
+    ],
     // A correlation and a rule of the same name do
-    [[["a", "sigma"], ["a", "correlation"]], ["rules/a.yaml", "rules/a_1.yaml"]],
+    [
+      [
+        ["a", "sigma"],
+        ["a", "correlation"],
+      ],
+      ["rules/a.yaml", "rules/a_1.yaml"],
+    ],
     // One file on case-insensitive file systems
-    [[["Rule", "sigma"], ["rule", "sigma"]], ["rules/Rule.yaml", "rules/rule_1.yaml"]],
+    [
+      [
+        ["Rule", "sigma"],
+        ["rule", "sigma"],
+      ],
+      ["rules/Rule.yaml", "rules/rule_1.yaml"],
+    ],
     // No path separators or characters Windows refuses
-    [[["../evil", "sigma"], ["a/b", "sigma"], ["c\\d", "sigma"], ['e:f*g?"h<i>j|k', "sigma"]], ["rules/_evil.yaml", "rules/a_b.yaml", "rules/c_d.yaml", "rules/e_f_g_h_i_j_k.yaml"]],
-    [[["", "sigma"], ["..", "sigma"], [" spaced ", "sigma"]], ["rules/file.yaml", "rules/file_1.yaml", "rules/spaced.yaml"]],
-    [[["Règle ✓", "sigma"], ["规则", "pipeline"]], ["rules/Règle ✓.yaml", "pipelines/规则.yaml"]],
+    [
+      [
+        ["../evil", "sigma"],
+        ["a/b", "sigma"],
+        ["c\\d", "sigma"],
+        ['e:f*g?"h<i>j|k', "sigma"],
+      ],
+      ["rules/_evil.yaml", "rules/a_b.yaml", "rules/c_d.yaml", "rules/e_f_g_h_i_j_k.yaml"],
+    ],
+    [
+      [
+        ["", "sigma"],
+        ["..", "sigma"],
+        [" spaced ", "sigma"],
+      ],
+      ["rules/file.yaml", "rules/file_1.yaml", "rules/spaced.yaml"],
+    ],
+    [
+      [
+        ["Règle ✓", "sigma"],
+        ["规则", "pipeline"],
+      ],
+      ["rules/Règle ✓.yaml", "pipelines/规则.yaml"],
+    ],
   ] as [[string, FileType][], string[]][])("%j are saved as %j, each with its content", async (named, expected) => {
     const files = named.map(([name, type], i) => file(name, type, `content ${i}`));
     const out = await entries(files);

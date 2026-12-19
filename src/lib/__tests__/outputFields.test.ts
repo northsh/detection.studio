@@ -5,24 +5,12 @@ import { fieldPattern, markFieldTokens, outputNames, ruleFieldFor, FIELD_TOKEN }
 import { exclusionFilter, ruleInfo, sampleValues, withRuleId } from "@/lib/fieldFilter";
 
 const fieldsOf = (tokens: unknown[]): string[] =>
-  tokens.flatMap((t) =>
-    t instanceof Token
-      ? t.type === FIELD_TOKEN
-        ? [t.content as string]
-        : Array.isArray(t.content)
-          ? fieldsOf(t.content)
-          : []
-      : [],
-  );
+  tokens.flatMap((t) => (t instanceof Token ? (t.type === FIELD_TOKEN ? [t.content as string] : Array.isArray(t.content) ? fieldsOf(t.content) : []) : []));
 
 describe("output field tokens", () => {
   it("matches whole names only", () => {
     const re = fieldPattern(["Image", "process.executable", "@Image"])!;
-    expect('Image="*\\\\Image.exe" ParentImage=x process.executable:y @Image:z'.match(re)).toEqual([
-      "Image",
-      "process.executable",
-      "@Image",
-    ]);
+    expect('Image="*\\\\Image.exe" ParentImage=x process.executable:y @Image:z'.match(re)).toEqual(["Image", "process.executable", "@Image"]);
   });
 
   it("wraps field names in plain text and inside other tokens", () => {
@@ -58,10 +46,7 @@ describe("exclusion filters", () => {
     text = exclusionFilter(rule, { field: "EventID", modifier: "equals", value: "4688" }, text);
     text = exclusionFilter(rule, { field: "User", modifier: "equals", value: "SYSTEM" }, text);
     // Not duplicated; moved last, where the editor selects the key's value
-    expect((yaml.load(text) as { filter: { selection: unknown[] } }).filter.selection).toEqual([
-      { EventID: 4688 },
-      { User: "SYSTEM" },
-    ]);
+    expect((yaml.load(text) as { filter: { selection: unknown[] } }).filter.selection).toEqual([{ EventID: 4688 }, { User: "SYSTEM" }]);
   });
 
   it("adds an id to rules without one", () => {
@@ -133,7 +118,8 @@ describe("fieldPattern", () => {
     markFieldTokens(tokens, names);
     expect(fieldsOf(tokens)).toEqual(expected);
     // The text is unchanged
-    const flat = (ts: (string | Token)[]): string => ts.map((t) => (typeof t === "string" ? t : typeof t.content === "string" ? t.content : flat(t.content))).join("");
+    const flat = (ts: (string | Token)[]): string =>
+      ts.map((t) => (typeof t === "string" ? t : typeof t.content === "string" ? t.content : flat(t.content))).join("");
     expect(flat(tokens)).toBe(text);
   });
 

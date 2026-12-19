@@ -72,7 +72,13 @@ export function breakParts(text: string): string[] {
 
 /** Characters in the longest run of a text that can't wrap */
 export function longestRun(text = ""): number {
-  return Math.max(0, ...text.split(/\s+/).flatMap(breakParts).map((p) => p.length));
+  return Math.max(
+    0,
+    ...text
+      .split(/\s+/)
+      .flatMap(breakParts)
+      .map((p) => p.length),
+  );
 }
 
 /* Rough glyph widths, in pixels, of the step label (13px semibold), sub line (12px) and arrow label (11px) */

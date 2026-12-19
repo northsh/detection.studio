@@ -1,11 +1,11 @@
 <script lang="ts" setup>
-import type { ToasterProps } from "vue-sonner"
-import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-vue-next"
-import { cn } from "@/lib/utils"
-import { Toaster as Sonner } from "vue-sonner"
-import "vue-sonner/style.css"
+import type { ToasterProps } from "vue-sonner";
+import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-vue-next";
+import { cn } from "@/lib/utils";
+import { Toaster as Sonner } from "vue-sonner";
+import "vue-sonner/style.css";
 
-const props = defineProps<ToasterProps>()
+const props = defineProps<ToasterProps>();
 </script>
 
 <template>

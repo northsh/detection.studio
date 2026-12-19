@@ -81,10 +81,7 @@ export interface CompletionResult {
   options: Completion[];
 }
 
-export type CompletionSource<T extends object = object> = (
-  context: CompletionContext & T,
-  editor: PrismEditor,
-) => CompletionResult | undefined | null;
+export type CompletionSource<T extends object = object> = (context: CompletionContext & T, editor: PrismEditor) => CompletionResult | undefined | null;
 
 export interface CompletionContext {
   /** The code before the cursor. */

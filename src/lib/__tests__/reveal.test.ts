@@ -60,7 +60,9 @@ describe("valueRange", () => {
     (value) => {
       const text = yaml.dump({ filter: { selection: [{ "Sel.Key": "first" }, { "Sel.Key": value }] } });
       const range = valueRange(text, "Sel.Key")!;
-      expect(yaml.load(`v: ${text.slice(range[0] - (/['"]/.test(text[range[0] - 1]) ? 1 : 0), range[1] + (/['"]/.test(text[range[1]] ?? "") ? 1 : 0))}`)).toEqual({ v: value });
+      expect(
+        yaml.load(`v: ${text.slice(range[0] - (/['"]/.test(text[range[0] - 1]) ? 1 : 0), range[1] + (/['"]/.test(text[range[1]] ?? "") ? 1 : 0))}`),
+      ).toEqual({ v: value });
     },
   );
 });

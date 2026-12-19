@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { describe, expect, it } from "bun:test";
 import { sigmaCompletion, currentPipelineItem } from "@/lib/sigma/autocomplete/index.ts";
 
@@ -96,8 +98,30 @@ describe("rule autocomplete in context", () => {
 describe("modifier autocomplete", () => {
   const modifiers = complete(`${RULE_HEAD}detection:\n  sel:\n    CommandLine|¦`);
   it.each([
-    "contains", "all", "startswith", "endswith", "re", "i", "m", "s", "cidr", "exists", "expand", "fieldref",
-    "windash", "base64offset", "neq", "cased", "gt", "gte", "lt", "lte", "utf16le", "wide", "minute", "year",
+    "contains",
+    "all",
+    "startswith",
+    "endswith",
+    "re",
+    "i",
+    "m",
+    "s",
+    "cidr",
+    "exists",
+    "expand",
+    "fieldref",
+    "windash",
+    "base64offset",
+    "neq",
+    "cased",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+    "utf16le",
+    "wide",
+    "minute",
+    "year",
   ])("offers |%s", (modifier) => {
     expect(modifiers).toContain(modifier);
   });
@@ -176,7 +200,12 @@ describe("pipeline autocomplete picks the registry of the cursor's section", () 
     ["a detection item condition type", `${T}    detection_item_conditions:\n      - type: |`, "match_string", "logsource"],
     ["a named rule condition type", `${T}    rule_conditions:\n      win:\n        type: |`, "logsource", "include_fields"],
     ["a postprocessing rule condition type", "postprocessing:\n  - type: embed\n    rule_conditions:\n      - type: |", "logsource", "embed"],
-    ["the next transformation after conditions", `${T}    rule_conditions:\n      - type: logsource\n        product: windows\n  - type: |`, "field_name_mapping", "logsource"],
+    [
+      "the next transformation after conditions",
+      `${T}    rule_conditions:\n      - type: logsource\n        product: windows\n  - type: |`,
+      "field_name_mapping",
+      "logsource",
+    ],
   ])("%s", (_label, doc, wanted, unwanted) => {
     const labels = complete(doc);
     expect(labels).toContain(wanted);
@@ -184,9 +213,19 @@ describe("pipeline autocomplete picks the registry of the cursor's section", () 
   });
 
   it.each([
-    ["a postprocessing item", "postprocessing:\n  - type: embed\n    |", ["prefix", "suffix", "rule_conditions", "rule_cond_expr"], ["field_name_conditions", "detection_item_conditions", "mapping"]],
+    [
+      "a postprocessing item",
+      "postprocessing:\n  - type: embed\n    |",
+      ["prefix", "suffix", "rule_conditions", "rule_cond_expr"],
+      ["field_name_conditions", "detection_item_conditions", "mapping"],
+    ],
     ["a finalizer", "transformations: []\nfinalizers:\n  - type: concat\n    |", ["separator"], ["rule_conditions", "id"]],
-    ["a rule condition", "transformations:\n  - type: field_name_suffix\n    rule_conditions:\n      - type: tag\n        |", ["tag"], ["rule_conditions", "suffix", "id"]],
+    [
+      "a rule condition",
+      "transformations:\n  - type: field_name_suffix\n    rule_conditions:\n      - type: tag\n        |",
+      ["tag"],
+      ["rule_conditions", "suffix", "id"],
+    ],
     ["a transformation", "transformations:\n  - type: field_name_mapping\n    |", ["mapping", "rule_cond_expr", "field_name_cond_not"], ["prefix"]],
   ])("keys of %s", (_label, doc, wanted, unwanted) => {
     const labels = complete(doc);
@@ -195,8 +234,16 @@ describe("pipeline autocomplete picks the registry of the cursor's section", () 
   });
 
   it.each([
-    ["processing_state op", "transformations:\n  - type: field_name_suffix\n    rule_conditions:\n      - type: processing_state\n        op: |", ["eq", "ne", "gte"]],
-    ["include_fields mode", "transformations:\n  - type: field_name_suffix\n    field_name_conditions:\n      - type: include_fields\n        mode: |", ["plain", "re"]],
+    [
+      "processing_state op",
+      "transformations:\n  - type: field_name_suffix\n    rule_conditions:\n      - type: processing_state\n        op: |",
+      ["eq", "ne", "gte"],
+    ],
+    [
+      "include_fields mode",
+      "transformations:\n  - type: field_name_suffix\n    field_name_conditions:\n      - type: include_fields\n        mode: |",
+      ["plain", "re"],
+    ],
     ["add_condition negated", "transformations:\n  - type: add_condition\n    negated: |", ["true", "false"]],
     ["field_name_cond_not", "transformations:\n  - type: add_condition\n    field_name_cond_not: |", ["true", "false"]],
     ["postprocessing rule_cond_op", "postprocessing:\n  - type: embed\n    rule_cond_op: |", ["and", "or"]],

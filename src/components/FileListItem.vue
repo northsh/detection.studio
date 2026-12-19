@@ -1,48 +1,44 @@
 <script lang="ts" setup>
-import type {FileItem} from "@/types/types";
-import {FileText} from "lucide-vue-next";
-import {Button} from "@/components/ui/button";
-import {Input} from "@/components/ui/input";
-import {
-    ContextMenu,
-    ContextMenuContent,
-    ContextMenuItem,
-    ContextMenuSeparator,
-    ContextMenuTrigger,
-} from "@/components/ui/context-menu";
-import {computed, useTemplateRef, watchEffect} from "vue";
-import {useDebounceFn, useFocus} from "@vueuse/core";
-import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
-import {useWorkspaceStore} from "@/stores/WorkspaceStore";
-
+import type { FileItem } from "@/types/types";
+import { FileText } from "lucide-vue-next";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { computed, useTemplateRef, watchEffect } from "vue";
+import { useDebounceFn, useFocus } from "@vueuse/core";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 
 const workspace = useWorkspaceStore();
 const fs = computed(() => workspace.currentWorkspace?.fileStore());
 const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
 
 const props = defineProps<{
-    file: Pick<FileItem, "id" | "name">;
+  file: Pick<FileItem, "id" | "name">;
 }>();
 
 const inputRef = useTemplateRef("rename-input");
-const {focused} = useFocus(computed(() => inputRef?.value?.$el))
+const { focused } = useFocus(computed(() => inputRef?.value?.$el));
 
-watchEffect(() => {
+watchEffect(
+  () => {
     focused.value = !!inputRef.value;
     if (focused.value) {
-        inputRef.value?.$el.select();
+      inputRef.value?.$el.select();
     }
-}, {
-    flush: 'post'
-});
+  },
+  {
+    flush: "post",
+  },
+);
 
 /**
  * Lose focus on blur
  */
 const debounceFocus = useDebounceFn(() => {
-    if (!focused.value) {
-        fs.value.saveRename();
-    }
+  if (!focused.value) {
+    fs.value.saveRename();
+  }
 }, 100);
 </script>
 
@@ -51,10 +47,7 @@ const debounceFocus = useDebounceFn(() => {
     <ContextMenuTrigger>
       <div class="group relative">
         <Button
-          :class="[
-                    'w-full justify-start h-7 px-2 hover:bg-muted/50 flex gap-2 outline-primary/30',
-                    fs.currentlyOpenFileId == file.id && 'bg-muted outline-1'
-                ]"
+          :class="['w-full justify-start h-7 px-2 hover:bg-muted/50 flex gap-2 outline-primary/30', fs.currentlyOpenFileId == file.id && 'bg-muted outline-1']"
           variant="ghost"
           @click="fs.openFile(file.id)"
         >
@@ -76,10 +69,7 @@ const debounceFocus = useDebounceFn(() => {
 
           <Tooltip>
             <TooltipTrigger>
-              <span
-                v-if="sigma.active_sigma_rule_file_id === file.id"
-                class="block rounded-full bg-sky-500 h-2 w-2"
-              ></span>
+              <span v-if="sigma.active_sigma_rule_file_id === file.id" class="block rounded-full bg-sky-500 h-2 w-2"></span>
             </TooltipTrigger>
             <TooltipContent align="start" side="bottom">
               <p>Active Sigma Rule</p>

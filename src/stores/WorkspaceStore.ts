@@ -43,8 +43,7 @@ export function deserializeWorkspaceState(state: string) {
   const saved: unknown[] = Array.isArray(parsed.availableWorkspaces) ? parsed.availableWorkspaces : [];
   const availableWorkspaces = saved
     .filter(
-      (w): w is SerializedWorkspace =>
-        !!w && typeof w === "object" && typeof (w as SerializedWorkspace).id === "string" && !!(w as SerializedWorkspace).id,
+      (w): w is SerializedWorkspace => !!w && typeof w === "object" && typeof (w as SerializedWorkspace).id === "string" && !!(w as SerializedWorkspace).id,
     )
     .map((w) => ({
       ...w,
@@ -206,9 +205,7 @@ export const useWorkspaceStore = defineStore(
      * before, as long as nothing in that workspace has changed since.
      */
     function workspaceFromExample(seed: ExampleSeed): Workspace {
-      const unedited = availableWorkspaces.value.find(
-        (w) => w.origin === seed.origin && !!w.seed && w.seed === seedFingerprint(seedState(w)),
-      );
+      const unedited = availableWorkspaces.value.find((w) => w.origin === seed.origin && !!w.seed && w.seed === seedFingerprint(seedState(w)));
       if (unedited) {
         // The same content again needs no new files; a changed example replaces the old one
         if (unedited.seed !== seedFingerprint(seed)) applySeed(unedited, seed);
@@ -218,7 +215,10 @@ export const useWorkspaceStore = defineStore(
       const id = Math.random().toString(36).substring(7);
       const workspace: Workspace = {
         id,
-        name: uniqueWorkspaceName(seed.name, availableWorkspaces.value.map((w) => w.name)),
+        name: uniqueWorkspaceName(
+          seed.name,
+          availableWorkspaces.value.map((w) => w.name),
+        ),
         plan: "free",
         fileStore: createFileStore(id),
         sigmaStore: createSigmaStore(id),
@@ -233,10 +233,7 @@ export const useWorkspaceStore = defineStore(
     }
 
     const currentWorkspace: ComputedRef<Workspace> = computed(
-      () =>
-        availableWorkspaces.value.find((w) => w.id === currentWorkspaceID.value) ??
-        availableWorkspaces.value[0] ??
-        newWorkspace("Default", "free"),
+      () => availableWorkspaces.value.find((w) => w.id === currentWorkspaceID.value) ?? availableWorkspaces.value[0] ?? newWorkspace("Default", "free"),
     );
 
     function deleteWorkspace(workspaceId: string) {

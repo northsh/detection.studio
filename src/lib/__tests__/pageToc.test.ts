@@ -25,7 +25,10 @@ describe("pageToc", () => {
       const source = readFileSync(file, "utf8");
       const html = md.render(source.replace(/^---\r?\n[\s\S]*?\r?\n---/, ""));
       const rendered = [...html.matchAll(/<h[23] id="([^"]+)"/g)].map((m) => m[1]);
-      expect(pageToc(source).map((h) => h.id), file).toEqual(rendered);
+      expect(
+        pageToc(source).map((h) => h.id),
+        file,
+      ).toEqual(rendered);
     }
   });
 });

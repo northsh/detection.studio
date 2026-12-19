@@ -134,8 +134,7 @@ describe("parseFirstYamlDocument", () => {
 });
 
 describe("sigmaFilterTemplate rule references", () => {
-  const ruleWith = (meta: string) =>
-    `title: R\n${meta}logsource:\n  product: windows\ndetection:\n  sel:\n    A: 1\n  condition: sel\n`;
+  const ruleWith = (meta: string) => `title: R\n${meta}logsource:\n  product: windows\ndetection:\n  sel:\n    A: 1\n  condition: sel\n`;
 
   it.each([
     ["the id", "id: 11111111-2222-4333-8444-555555555555\nname: my_rule\n", "11111111-2222-4333-8444-555555555555"],

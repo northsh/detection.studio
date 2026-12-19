@@ -73,20 +73,7 @@ export const categoryValues = [
 ];
 
 // Common product values
-export const productValues = [
-  "windows",
-  "linux",
-  "macos",
-  "azure",
-  "aws",
-  "gcp",
-  "android",
-  "ios",
-  "apache",
-  "nginx",
-  "office365",
-  "firewalls",
-];
+export const productValues = ["windows", "linux", "macos", "azure", "aws", "gcp", "android", "ios", "apache", "nginx", "office365", "firewalls"];
 
 // Common service values
 export const serviceValues = [
@@ -172,33 +159,10 @@ export const correlationFields: AttributeConfig = {
 };
 
 // Correlation condition operators (children of `condition:` inside correlation)
-export const correlationConditionOperators = [
-  "gte",
-  "gt",
-  "lte",
-  "lt",
-  "eq",
-  "neq",
-];
+export const correlationConditionOperators = ["gte", "gt", "lte", "lt", "eq", "neq"];
 
 // Common timespan patterns
-export const timespanValues = [
-  "30s",
-  "1m",
-  "5m",
-  "10m",
-  "15m",
-  "30m",
-  "1h",
-  "6h",
-  "12h",
-  "24h",
-  "1d",
-  "7d",
-  "1w",
-  "1M",
-  "1y",
-];
+export const timespanValues = ["30s", "1m", "5m", "10m", "15m", "30m", "1h", "6h", "12h", "24h", "1d", "7d", "1w", "1M", "1y"];
 
 // ── Sigma Filter data ──
 

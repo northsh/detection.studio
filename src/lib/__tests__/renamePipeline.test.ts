@@ -26,8 +26,18 @@ describe("planRename: a new rename is scoped to the rule's logsource", () => {
     [LINUX_PROC, "linux / process_creation rules", "rename_linux_process_creation", { type: "logsource", product: "linux", category: "process_creation" }],
     [WIN_SEC, "windows / security rules", "rename_windows_security", { type: "logsource", product: "windows", service: "security" }],
     [rule({ category: "proxy" }), "proxy rules", "rename_proxy", { type: "logsource", category: "proxy" }],
-    [rule({ product: "aws", service: "cloudtrail" }), "aws / cloudtrail rules", "rename_aws_cloudtrail", { type: "logsource", product: "aws", service: "cloudtrail" }],
-    [rule({ product: "m365", service: "threat-detection" }), "m365 / threat-detection rules", "rename_m365_threat_detection", { type: "logsource", product: "m365", service: "threat-detection" }],
+    [
+      rule({ product: "aws", service: "cloudtrail" }),
+      "aws / cloudtrail rules",
+      "rename_aws_cloudtrail",
+      { type: "logsource", product: "aws", service: "cloudtrail" },
+    ],
+    [
+      rule({ product: "m365", service: "threat-detection" }),
+      "m365 / threat-detection rules",
+      "rename_m365_threat_detection",
+      { type: "logsource", product: "m365", service: "threat-detection" },
+    ],
   ])("%j", (r, scope, id, condition) => {
     const plan = planRename([], "CommandLine", "CommandLine", "command_line", { rule: r });
     expect(plan.kind).toBe("create");
@@ -63,12 +73,24 @@ describe("planRename: an existing rename is only reused where it applies", () =>
   // [description, pipeline, expected kind]
   const CASES: [string, string, RenamePlan["kind"]][] = [
     ["unconditioned mapping", pipeline(mappingStep("CommandLine: cmd")), "existing"],
-    ["same logsource", pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: logsource, product: windows, category: process_creation}]\n")), "existing"],
+    [
+      "same logsource",
+      pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: logsource, product: windows, category: process_creation}]\n")),
+      "existing",
+    ],
     ["broader logsource", pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: logsource, product: windows}]\n")), "existing"],
     ["other product", pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: logsource, product: linux}]\n")), "create"],
     ["other category", pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: logsource, category: network_connection}]\n")), "create"],
-    ["negated logsource", pipeline(mappingStep("CommandLine: cmd", "    rule_cond_not: true\n    rule_conditions: [{type: logsource, product: windows}]\n")), "create"],
-    ["for another rule id", pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: rule_attribute, attribute: id, value: other}]\n")), "create"],
+    [
+      "negated logsource",
+      pipeline(mappingStep("CommandLine: cmd", "    rule_cond_not: true\n    rule_conditions: [{type: logsource, product: windows}]\n")),
+      "create",
+    ],
+    [
+      "for another rule id",
+      pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: rule_attribute, attribute: id, value: other}]\n")),
+      "create",
+    ],
     ["only for a tag the rule lacks", pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: tag, tag: attack.t1003}]\n")), "create"],
     ["only for correlation rules", pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: is_sigma_correlation_rule}]\n")), "create"],
     ["depends on pipeline state", pipeline(mappingStep("CommandLine: cmd", "    rule_conditions: [{type: processing_state, key: k, val: v}]\n")), "create"],
@@ -77,7 +99,14 @@ describe("planRename: an existing rename is only reused where it applies", () =>
     ["another field", pipeline(mappingStep("Image: exe")), "create"],
     ["for other backends", "allowed_backends: [kusto]\n" + pipeline(mappingStep("CommandLine: cmd")), "create"],
     ["for this backend", "allowed_backends: [splunk]\n" + pipeline(mappingStep("CommandLine: cmd")), "existing"],
-    ["one of several steps applies", pipeline(mappingStep("CommandLine: a", "    rule_conditions: [{type: logsource, product: linux}]\n"), mappingStep("CommandLine: b", "    rule_conditions: [{type: logsource, product: windows}]\n")), "existing"],
+    [
+      "one of several steps applies",
+      pipeline(
+        mappingStep("CommandLine: a", "    rule_conditions: [{type: logsource, product: linux}]\n"),
+        mappingStep("CommandLine: b", "    rule_conditions: [{type: logsource, product: windows}]\n"),
+      ),
+      "existing",
+    ],
   ];
 
   it.each(CASES)("%s → %s", (_name, content, kind) => {
@@ -100,7 +129,10 @@ describe("planRename: an existing rename is only reused where it applies", () =>
 
 describe("planRename: joining a step with the same scope", () => {
   const renames = (body: string) => file("r", RENAME_FILE, `name: Field renames\n# keep me\npriority: 100\ntransformations:\n${body}`);
-  const winStep = mappingStep("Image: exe", "    id: rename_windows_process_creation\n    rule_conditions:\n      - type: logsource\n        product: windows\n        category: process_creation\n");
+  const winStep = mappingStep(
+    "Image: exe",
+    "    id: rename_windows_process_creation\n    rule_conditions:\n      - type: logsource\n        product: windows\n        category: process_creation\n",
+  );
 
   it("adds to the step for the same logsource, keeping comments", () => {
     const plan = planRename([renames(winStep)], "User", "User", "user", { rule: WIN_PROC });
@@ -131,7 +163,10 @@ describe("planRename: joining a step with the same scope", () => {
     ["a broader condition", "    rule_conditions: [{type: logsource, product: windows}]\n"],
     ["an extra condition", "    rule_conditions: [{type: logsource, product: windows, category: process_creation}, {type: tag, tag: x}]\n"],
     ["a negated condition", "    rule_cond_not: true\n    rule_conditions: [{type: logsource, product: linux}]\n"],
-    ["field conditions", "    rule_conditions: [{type: logsource, product: windows, category: process_creation}]\n    field_name_conditions: [{type: include_fields, fields: [Image]}]\n"],
+    [
+      "field conditions",
+      "    rule_conditions: [{type: logsource, product: windows, category: process_creation}]\n    field_name_conditions: [{type: include_fields, fields: [Image]}]\n",
+    ],
   ])("doesn't join a step with %s", (_n, extra) => {
     const plan = planRename([renames(mappingStep("Image: exe", extra))], "User", "User", "user", { rule: WIN_PROC });
     if (plan.kind !== "update") throw new Error(plan.kind);

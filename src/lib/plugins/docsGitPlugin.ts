@@ -43,11 +43,7 @@ export const LOG_ARGS = ["log", "--relative", "-M", "--name-status", "--format=@
  * they added every file, so their dates are skipped, and a page gets a
  * `created` date only from the commit that really added it.
  */
-export function parseGitLog(
-  output: string,
-  files: readonly string[],
-  boundary: ReadonlySet<string> = new Set(),
-): Record<string, PageDates> {
+export function parseGitLog(output: string, files: readonly string[], boundary: ReadonlySet<string> = new Set()): Record<string, PageDates> {
   // The name each page had at the point in history being read
   const alias = new Map(files.map((f) => [f, f]));
   const dates: Record<string, PageDates> = {};
@@ -82,7 +78,12 @@ export function parseGitLog(
 
 /** The shallow clone's boundary commits (empty for a full clone). */
 export function parseShallowFile(contents: string): Set<string> {
-  return new Set(contents.split("\n").map((s) => s.trim()).filter(Boolean));
+  return new Set(
+    contents
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
 }
 
 /** "deeper/dcsync.md" → "deeper/dcsync"; "index.md" → "" (as routed under /docs) */

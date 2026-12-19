@@ -94,9 +94,7 @@ function rename() {
   reveal(result.fileId, result.key);
   toast(result.kind === "existing" ? `${field.value} is renamed in ${result.fileName}` : `Type the new name for ${field.value}`, {
     description:
-      result.kind === "existing"
-        ? `In ${result.fileName}.`
-        : `${result.kind === "create" ? "New pipeline" : "In"} ${result.fileName}, for ${result.scope}.`,
+      result.kind === "existing" ? `In ${result.fileName}.` : `${result.kind === "create" ? "New pipeline" : "In"} ${result.fileName}, for ${result.scope}.`,
   });
 }
 

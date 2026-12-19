@@ -11,7 +11,10 @@ import { validatePipeline } from "@/lib/sigma/validatePipeline";
 const props = defineProps<{ content: string }>();
 const emit = defineEmits<{ goToLine: [line: number] }>();
 
-const debounced = refDebounced(computed(() => props.content), 300);
+const debounced = refDebounced(
+  computed(() => props.content),
+  300,
+);
 const problems = computed(() => validatePipeline(debounced.value ?? ""));
 const errorCount = computed(() => problems.value.filter((p) => p.severity === "error").length);
 const warningCount = computed(() => problems.value.length - errorCount.value);
@@ -20,11 +23,7 @@ const open = ref(true);
 
 <template>
   <div class="shrink-0 border-t bg-muted/40 text-xs" data-test-id="pipeline-problems">
-    <button
-      class="flex w-full items-center gap-3 px-3 py-1 text-left hover:bg-muted"
-      :disabled="problems.length === 0"
-      @click="open = !open"
-    >
+    <button class="flex w-full items-center gap-3 px-3 py-1 text-left hover:bg-muted" :disabled="problems.length === 0" @click="open = !open">
       <span v-if="problems.length === 0" class="flex items-center gap-1 text-muted-foreground">
         <CircleCheck class="size-3.5 text-green-600 dark:text-green-500" /> Pipeline looks valid
       </span>

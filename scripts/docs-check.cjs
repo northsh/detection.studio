@@ -31,11 +31,23 @@ const { chromium } = require("playwright");
       )
       .catch(() => {});
     await p.waitForTimeout(1500);
-    const err = await ld.locator("[data-test-id=live-error]").textContent().catch(() => null);
-    const out = await ld.locator("[data-test-id=live-output]").textContent().catch(() => "");
+    const err = await ld
+      .locator("[data-test-id=live-error]")
+      .textContent()
+      .catch(() => null);
+    const out = await ld
+      .locator("[data-test-id=live-output]")
+      .textContent()
+      .catch(() => "");
     console.log(`#${i}`, err ? "ERROR " + err.slice(0, 300) : out.replace(/\s+/g, " ").slice(0, 300));
-    const match = await ld.locator("[data-test-id=live-match-count]").textContent().catch(() => "-");
-    const pass = await ld.locator("[data-test-id=live-pass-count]").textContent().catch(() => "-");
+    const match = await ld
+      .locator("[data-test-id=live-match-count]")
+      .textContent()
+      .catch(() => "-");
+    const pass = await ld
+      .locator("[data-test-id=live-pass-count]")
+      .textContent()
+      .catch(() => "-");
     console.log("   match:", match, "| pass:", pass);
   }
   console.log("blocks", n, "page errors", errs.slice(0, 5));

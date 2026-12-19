@@ -715,9 +715,7 @@ const sources: CompletionSource<SigmaCompletionContext>[] = [
 
     const registry = pipelineRegistry(before, inFinalizers);
     const isCondition =
-      registry === PIPELINE_SCHEMA.ruleConditions ||
-      registry === PIPELINE_SCHEMA.detectionItemConditions ||
-      registry === PIPELINE_SCHEMA.fieldNameConditions;
+      registry === PIPELINE_SCHEMA.ruleConditions || registry === PIPELINE_SCHEMA.detectionItemConditions || registry === PIPELINE_SCHEMA.fieldNameConditions;
     const block = item.type ? registry[item.type] : undefined;
     const present = new Set(item.keys);
     const options: Completion[] = [];

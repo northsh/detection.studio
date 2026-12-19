@@ -59,13 +59,17 @@ const linePoints = computed(() => STEPS.map((s) => `${L.value.steps[s.id].x},${L
         :class="focus === 'logs' ? 'fill-foreground/[0.08] stroke-foreground/70' : 'fill-foreground/[0.05] stroke-foreground/35'"
         stroke-width="1.5"
       />
-      <text :x="L.logsLabel.x" :y="L.logsLabel.y" :font-size="L.text.region" text-anchor="middle" class="fill-foreground/80 font-medium">Events in your SIEM</text>
+      <text :x="L.logsLabel.x" :y="L.logsLabel.y" :font-size="L.text.region" text-anchor="middle" class="fill-foreground/80 font-medium">
+        Events in your SIEM
+      </text>
     </g>
 
     <!-- Sources, grouped by whether the SIEM receives them -->
     <g v-for="k in kinds" :key="k" class="fade" :style="{ opacity: deviceOpacity(k) }">
       <component :is="ICONS[k]" :x="L.devices[k].x - 10" :y="L.devices[k].y - 10" :width="20" :height="20" :stroke-width="1.5" class="text-foreground" />
-      <text :x="L.devices[k].x" :y="L.devices[k].y + 25" :font-size="L.text.small" text-anchor="middle" class="fill-muted-foreground">{{ DEVICE_INFO[k].label }}</text>
+      <text :x="L.devices[k].x" :y="L.devices[k].y + 25" :font-size="L.text.small" text-anchor="middle" class="fill-muted-foreground">
+        {{ DEVICE_INFO[k].label }}
+      </text>
     </g>
 
     <!-- Slices that rules match, with a filter inside one -->
@@ -80,7 +84,9 @@ const linePoints = computed(() => STEPS.map((s) => `${L.value.steps[s.id].x},${L
       />
       <circle v-bind="L.exclusion" :fill="`url(#${hatch})`" class="stroke-foreground/50" stroke-width="1" stroke-dasharray="3 2" />
       <text :x="L.rulesLabel.x" :y="L.rulesLabel.y" :font-size="L.text.region" text-anchor="middle" class="fill-foreground/80 font-medium">Sigma rules</text>
-      <text :x="L.exclusionLabel.x" :y="L.exclusionLabel.y" :font-size="L.text.small" :text-anchor="anchor(L.exclusionLabel)" class="fill-muted-foreground">filter</text>
+      <text :x="L.exclusionLabel.x" :y="L.exclusionLabel.y" :font-size="L.text.small" :text-anchor="anchor(L.exclusionLabel)" class="fill-muted-foreground">
+        filter
+      </text>
     </g>
 
     <!-- The attack path -->

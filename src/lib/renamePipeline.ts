@@ -11,17 +11,18 @@ interface PipelineFile {
   content: string;
 }
 
-export type RenamePlan = (
+export type RenamePlan =
   /** A pipeline already renames the field for this rule: edit that entry. */
-  | { kind: "existing"; fileId: string; key: string }
-  /** Add the rename to a pipeline file. */
-  | { kind: "update"; fileId: string; content: string; key: string }
-  /** Start a rename pipeline. */
-  | { kind: "create"; name: string; content: string; key: string }
-) & {
-  /** Which rules the rename applies to, for messages ("windows / process_creation rules"). */
-  scope: string;
-};
+  (
+    | { kind: "existing"; fileId: string; key: string }
+    /** Add the rename to a pipeline file. */
+    | { kind: "update"; fileId: string; content: string; key: string }
+    /** Start a rename pipeline. */
+    | { kind: "create"; name: string; content: string; key: string }
+  ) & {
+    /** Which rules the rename applies to, for messages ("windows / process_creation rules"). */
+    scope: string;
+  };
 
 /** The rule the field belongs to (its parsed YAML) and the selected SIEM. */
 export interface RenameContext {
@@ -64,9 +65,7 @@ function sameScope(step: YAMLMap, logsource: Logsource): boolean {
   const cond = have[0] as Record<string, unknown>;
   const keys = Object.keys(cond).filter((key) => key !== "type" && cond[key] != null);
   return (
-    cond.type === "logsource" &&
-    keys.length === Object.keys(logsource).length &&
-    LOGSOURCE_KEYS.every((key) => (cond[key] ?? undefined) === logsource[key])
+    cond.type === "logsource" && keys.length === Object.keys(logsource).length && LOGSOURCE_KEYS.every((key) => (cond[key] ?? undefined) === logsource[key])
   );
 }
 
@@ -109,20 +108,12 @@ function newStep(doc: Document, logsource: Logsource): YAMLMap {
  * mapped (sharing one value through a YAML anchor), so the rename applies
  * whichever runs first: this pipeline or the one that mapped it.
  */
-export function planRename(
-  pipelines: PipelineFile[],
-  field: string,
-  output: string,
-  newName: string,
-  context: RenameContext = {},
-): RenamePlan {
+export function planRename(pipelines: PipelineFile[], field: string, output: string, newName: string, context: RenameContext = {}): RenamePlan {
   const rule = context.rule ?? {};
   const logsource = ruleLogsource(rule);
   const scope = scopeLabel(logsource);
   const names = [...new Set([field, output])];
-  const parsed = pipelines
-    .filter((file) => pipelineAppliesTo(file.content, context.siem))
-    .map((file) => ({ file, doc: parseDocument(file.content) }));
+  const parsed = pipelines.filter((file) => pipelineAppliesTo(file.content, context.siem)).map((file) => ({ file, doc: parseDocument(file.content) }));
 
   for (const { file, doc } of parsed) {
     for (const { step, mapping } of mappingSteps(doc)) {
@@ -137,10 +128,7 @@ export function planRename(
   }
 
   const usable = parsed.filter(({ doc }) => !doc.errors.length);
-  const ordered = [
-    ...usable.filter(({ file }) => file.name === RENAME_FILE),
-    ...usable.filter(({ file }) => file.name !== RENAME_FILE),
-  ];
+  const ordered = [...usable.filter(({ file }) => file.name === RENAME_FILE), ...usable.filter(({ file }) => file.name !== RENAME_FILE)];
   for (const { file, doc } of ordered) {
     const target = mappingSteps(doc).find(({ step }) => sameScope(step, logsource));
     if (target) {

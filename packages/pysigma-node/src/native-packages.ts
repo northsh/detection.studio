@@ -8,20 +8,20 @@ import pyyamlWheel from "./wheels/pyyaml-6.0.5-cp314-cp314-pyemscripten_2026_0_w
  * need neither a C toolchain nor a separate wheel host. See `src/wheels/README.md`.
  */
 export interface BundledWheel {
-    filename: string;
-    bytes: Uint8Array;
+  filename: string;
+  bytes: Uint8Array;
 }
 
 /** jq 1.13.0 (libjq + Oniguruma): needed by pySigma for JSON field access. */
 export const JQ_WHEEL: BundledWheel = {
-    filename: "jq-1.13.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
-    bytes: jqWheel,
+  filename: "jq-1.13.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+  bytes: jqWheel,
 };
 
 /** google-re2 1.1.20261208 (RE2 + Abseil): required by pySigma 2.x. */
 export const RE2_WHEEL: BundledWheel = {
-    filename: "google_re2-1.1.20261208-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
-    bytes: re2Wheel,
+  filename: "google_re2-1.1.20261208-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+  bytes: re2Wheel,
 };
 
 /**
@@ -29,8 +29,8 @@ export const RE2_WHEEL: BundledWheel = {
  * Pyodide only ships 6.0.3.
  */
 export const PYYAML_WHEEL: BundledWheel = {
-    filename: "pyyaml-6.0.5-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
-    bytes: pyyamlWheel,
+  filename: "pyyaml-6.0.5-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+  bytes: pyyamlWheel,
 };
 
 /** Every bundled wheel, in install order. */
@@ -42,26 +42,26 @@ export const BUNDLED_WHEELS: readonly BundledWheel[] = [PYYAML_WHEEL, JQ_WHEEL, 
  * and parallel downloads instead of one round per package group.
  */
 export async function installBundledWheels(
-    pyodide: PyodideInterface,
-    wheels: readonly BundledWheel[] = BUNDLED_WHEELS,
-    extra: readonly string[] = [],
+  pyodide: PyodideInterface,
+  wheels: readonly BundledWheel[] = BUNDLED_WHEELS,
+  extra: readonly string[] = [],
 ): Promise<void> {
-    const micropip = pyodide.pyimport("micropip");
-    const written: string[] = [];
-    try {
-        for (const wheel of wheels) {
-            const path = `/tmp/${wheel.filename}`;
-            pyodide.FS.writeFile(path, wheel.bytes);
-            written.push(path);
-        }
-        await micropip.install([...written.map((path) => `emfs:${path}`), ...extra]);
-    } finally {
-        for (const path of written) pyodide.FS.unlink(path);
-        micropip.destroy();
+  const micropip = pyodide.pyimport("micropip");
+  const written: string[] = [];
+  try {
+    for (const wheel of wheels) {
+      const path = `/tmp/${wheel.filename}`;
+      pyodide.FS.writeFile(path, wheel.bytes);
+      written.push(path);
     }
+    await micropip.install([...written.map((path) => `emfs:${path}`), ...extra]);
+  } finally {
+    for (const path of written) pyodide.FS.unlink(path);
+    micropip.destroy();
+  }
 }
 
 /** Install the bundled jq build without requiring a separate asset host. */
 export function installJq(pyodide: PyodideInterface): Promise<void> {
-    return installBundledWheels(pyodide, [JQ_WHEEL]);
+  return installBundledWheels(pyodide, [JQ_WHEEL]);
 }

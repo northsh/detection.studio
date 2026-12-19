@@ -4,13 +4,7 @@ import { beforeAll, describe, expect, it } from "bun:test";
 import * as yaml from "js-yaml";
 import { DEFAULT_SIGMA_TARGETS } from "@northsh/pysigma-node/targets";
 import { initSync, evaluate } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";
-import {
-  PIPELINE_EXAMPLES,
-  examplesFor,
-  renderPipelineExample,
-  ruleContext,
-  type PipelineExample,
-} from "@/templates/pipelines/catalog";
+import { PIPELINE_EXAMPLES, examplesFor, renderPipelineExample, ruleContext, type PipelineExample } from "@/templates/pipelines/catalog";
 import { snakeCase } from "@/templates/pipelines/fieldMaps";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { planRename, parseRule } from "@/lib/renamePipeline";
@@ -159,9 +153,7 @@ describe("pipeline examples catalogue", () => {
 
   it("drops a field the rule uses unless it is a selection on its own", () => {
     const example = PIPELINE_EXAMPLES.find((e) => e.id === "unsupported-fields")!;
-    const dropped = (rule: string) =>
-      (yaml.load(renderPipelineExample(example, rule, "splunk")) as any).transformations[0].field_name_conditions[0]
-        .fields[0];
+    const dropped = (rule: string) => (yaml.load(renderPipelineExample(example, rule, "splunk")) as any).transformations[0].field_name_conditions[0].fields[0];
     const rule = (detection: string) =>
       `title: t\nlogsource:\n  product: windows\n  category: process_creation\ndetection:\n${detection}  condition: selection\n`;
 
@@ -265,7 +257,10 @@ describe("pipeline examples under rsigma evaluation", () => {
 
   it("matches the rule's paths on any drive", () => {
     const anyDrive = PIPELINE_EXAMPLES.find((e) => e.id === "any-drive")!;
-    const rule = PROCESS_RULE.replace("'\\powershell.exe'", "'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'").replace("Image|endswith", "Image");
+    const rule = PROCESS_RULE.replace("'\\powershell.exe'", "'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe'").replace(
+      "Image|endswith",
+      "Image",
+    );
     const onD = { ...PROCESS_EVENT, Image: PROCESS_EVENT.Image.replace("C:", "D:") };
     expect(evaluatePipeline(rule, onD, "").stats.total_matches).toBe(0);
     expect(evaluatePipeline(rule, onD, renderPipelineExample(anyDrive, rule, "splunk")).stats.total_matches).toBe(1);
@@ -307,7 +302,13 @@ describe("examples follow the rule's log source", () => {
   const ruleWith = (logsource: string) =>
     `title: R\nlogsource:\n${logsource.replace(/^/gm, "  ")}\ndetection:\n  selection:\n    CommandLine|contains: x\n  condition: selection\n`;
   const build = (id: string, siem: string, logsource: string) =>
-    yaml.load(renderPipelineExample(PIPELINE_EXAMPLES.find((e) => e.id === id)!, ruleWith(logsource), siem)) as any;
+    yaml.load(
+      renderPipelineExample(
+        PIPELINE_EXAMPLES.find((e) => e.id === id)!,
+        ruleWith(logsource),
+        siem,
+      ),
+    ) as any;
 
   it.each([
     ["product: windows\ncategory: process_creation", 'sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational"'],
@@ -346,26 +347,21 @@ describe("examples follow the rule's log source", () => {
     expect(build("logscale-groupby", "log_scale", logsource).postprocessing[0].template).toMatch(expected);
   });
 
-  it.each(PIPELINE_EXAMPLES.map((e) => [e.id, e] as const))(
-    "%s scopes every step to a Windows Security rule's own log source",
-    (_id, example) => {
-      const siem = example.siems?.[0] ?? "splunk";
-      const doc = yaml.load(
-        renderPipelineExample(example, ruleWith("product: windows\nservice: security"), siem),
-      ) as any;
-      for (const step of [...(doc.transformations ?? []), ...(doc.postprocessing ?? [])]) {
-        for (const cond of step.rule_conditions ?? []) {
-          if (cond.type !== "logsource") continue;
-          // A logsource condition matches when each key it sets equals the rule's
-          for (const key of ["category", "product", "service"]) {
-            if (cond[key] !== undefined && example.id !== "sysmon-logsource") {
-              expect(cond[key], `${step.id}.${key}`).toBe({ product: "windows", service: "security" }[key]);
-            }
+  it.each(PIPELINE_EXAMPLES.map((e) => [e.id, e] as const))("%s scopes every step to a Windows Security rule's own log source", (_id, example) => {
+    const siem = example.siems?.[0] ?? "splunk";
+    const doc = yaml.load(renderPipelineExample(example, ruleWith("product: windows\nservice: security"), siem)) as any;
+    for (const step of [...(doc.transformations ?? []), ...(doc.postprocessing ?? [])]) {
+      for (const cond of step.rule_conditions ?? []) {
+        if (cond.type !== "logsource") continue;
+        // A logsource condition matches when each key it sets equals the rule's
+        for (const key of ["category", "product", "service"]) {
+          if (cond[key] !== undefined && example.id !== "sysmon-logsource") {
+            expect(cond[key], `${step.id}.${key}`).toBe({ product: "windows", service: "security" }[key]);
           }
         }
       }
-    },
-  );
+    }
+  });
 });
 
 describe("ruleContext reads YAML like pySigma", () => {

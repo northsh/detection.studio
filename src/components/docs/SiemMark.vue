@@ -8,7 +8,7 @@ import SqliteLogo from "@/images/sqlite.svg?component";
 
 const props = defineProps<{ spec: string }>();
 const siem = computed(() => supportedSiems.find((s) => s.id === parseTarget(props.spec).target));
-const icon = computed(() => (parseTarget(props.spec).target === "sqlite" ? SqliteLogo : siem.value?.icon ?? Database));
+const icon = computed(() => (parseTarget(props.spec).target === "sqlite" ? SqliteLogo : (siem.value?.icon ?? Database)));
 </script>
 
 <template>

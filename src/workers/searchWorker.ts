@@ -32,16 +32,7 @@ async function buildIndex(rules: SigmaRule[]): Promise<void> {
   index = new FlexSearch.Document({
     document: {
       id: "id",
-      index: [
-        "title",
-        "description",
-        "id",
-        "author",
-        "tags",
-        "logsource:product",
-        "logsource:category",
-        "logsource:service",
-      ],
+      index: ["title", "description", "id", "author", "tags", "logsource:product", "logsource:category", "logsource:service"],
     },
     tokenize: "forward",
     context: {
@@ -71,9 +62,7 @@ async function buildIndex(rules: SigmaRule[]): Promise<void> {
   }
 
   const endTime = performance.now();
-  console.log(
-    `SearchWorker: Index built successfully in ${(endTime - startTime).toFixed(2)}ms`,
-  );
+  console.log(`SearchWorker: Index built successfully in ${(endTime - startTime).toFixed(2)}ms`);
 }
 
 // Listen for messages from the main thread

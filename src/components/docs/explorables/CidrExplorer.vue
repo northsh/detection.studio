@@ -108,7 +108,9 @@ const fmt = (n: number) => n.toLocaleString("en");
 
       <!-- Sample addresses -->
       <div class="overflow-hidden rounded-xl border">
-        <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-b bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground sm:grid-cols-[8.5rem_minmax(0,1fr)_auto_auto]">
+        <div
+          class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-b bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground sm:grid-cols-[8.5rem_minmax(0,1fr)_auto_auto]"
+        >
           <span>address</span>
           <span class="hidden sm:block">bits</span>
           <span class="text-center font-mono">cidr</span>
@@ -146,7 +148,13 @@ const fmt = (n: number) => n.toLocaleString("en");
           >
           <span
             class="w-14 justify-self-center rounded-md py-0.5 text-center text-[11px] font-medium transition-colors duration-300"
-            :class="row.disagree ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400' : row.str ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-muted text-muted-foreground'"
+            :class="
+              row.disagree
+                ? 'bg-rose-500/15 text-rose-700 dark:text-rose-400'
+                : row.str
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-muted text-muted-foreground'
+            "
             >{{ row.str ? "match" : "no" }}</span
           >
         </div>
@@ -156,12 +164,12 @@ const fmt = (n: number) => n.toLocaleString("en");
     <template #caption>
       <template v-if="disagreements">
         The string comparison gets {{ disagreements }} of {{ rows.length }} addresses wrong, shown in red. A prefix like
-        <code class="font-mono text-foreground">'{{ naive }}'</code> compares characters, not bits, so it cannot express a boundary such
-        as /12 that falls in the middle of an octet. In an exclusion, every wrong "match" is traffic your rule stops looking at.
+        <code class="font-mono text-foreground">'{{ naive }}'</code> compares characters, not bits, so it cannot express a boundary such as /12 that falls in
+        the middle of an octet. In an exclusion, every wrong "match" is traffic your rule stops looking at.
       </template>
       <template v-else>
-        For this range the string comparison happens to agree with <code class="font-mono text-foreground">cidr</code>, because the
-        boundary falls on a whole octet. Move the prefix off a multiple of 8 and watch them drift apart.
+        For this range the string comparison happens to agree with <code class="font-mono text-foreground">cidr</code>, because the boundary falls on a whole
+        octet. Move the prefix off a multiple of 8 and watch them drift apart.
       </template>
       The red bit in each row is the first place an address leaves the network.
     </template>

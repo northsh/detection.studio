@@ -38,8 +38,8 @@ async function copy() {
         <div class="text-base font-semibold">{{ title }}</div>
         <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
           <slot>
-            Paste a rule, pick Splunk, Elastic, Sentinel or Loki, and add your own pipelines, filters and test events. The same pySigma
-            converter as these pages runs in your browser through Pyodide.
+            Paste a rule, pick Splunk, Elastic, Sentinel or Loki, and add your own pipelines, filters and test events. The same pySigma converter as these pages
+            runs in your browser through Pyodide.
           </slot>
         </p>
       </div>
@@ -52,12 +52,18 @@ async function copy() {
     </div>
     <div class="border-t bg-muted/40 px-5 py-3">
       <div class="mb-1.5 text-xs text-muted-foreground">
-        Or convert a folder of rules with <a href="https://github.com/SigmaHQ/sigma-cli" target="_blank" rel="noopener" class="underline underline-offset-2">sigma-cli</a>, using
+        Or convert a folder of rules with
+        <a href="https://github.com/SigmaHQ/sigma-cli" target="_blank" rel="noopener" class="underline underline-offset-2">sigma-cli</a>, using
         <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener" class="underline underline-offset-2">uv</a>:
       </div>
       <div class="flex items-center gap-2 rounded-md border bg-background">
         <code class="min-w-0 flex-1 overflow-x-auto whitespace-nowrap px-3 py-2 font-mono text-xs">{{ command }}</code>
-        <button type="button" class="shrink-0 px-2.5 text-muted-foreground hover:text-foreground" :aria-label="copied ? 'Copied' : 'Copy command'" @click="copy">
+        <button
+          type="button"
+          class="shrink-0 px-2.5 text-muted-foreground hover:text-foreground"
+          :aria-label="copied ? 'Copied' : 'Copy command'"
+          @click="copy"
+        >
           <Check v-if="copied" class="size-4" />
           <Copy v-else class="size-4" />
         </button>

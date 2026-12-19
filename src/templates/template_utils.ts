@@ -1,7 +1,6 @@
 import * as yaml from "js-yaml";
 
-export const indentString = (str: string, count: number, indent: string = " ") =>
-  str.replace(/^/gm, indent.repeat(count));
+export const indentString = (str: string, count: number, indent: string = " ") => str.replace(/^/gm, indent.repeat(count));
 export const dedentString = (str: string) => {
   const match = str.match(/^\s+/);
   if (!match) {
@@ -23,9 +22,7 @@ export const parseFirstYamlDocument = (content: string): Record<string, any> => 
   try {
     // Merge keys (`<<: *anchor`) work in pySigma, which reads rules with PyYAML
     const doc = yaml.loadAll(content, { schema: yaml.CORE_SCHEMA.withTags(yaml.mergeTag) })[0];
-    return doc && typeof doc === "object" && !Array.isArray(doc)
-      ? (doc as Record<string, any>)
-      : {};
+    return doc && typeof doc === "object" && !Array.isArray(doc) ? (doc as Record<string, any>) : {};
   } catch {
     return {};
   }
