@@ -8,7 +8,7 @@ attack: ["T1550.002"]
 
 > [!TIP] Do this
 > 1. Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
-> 2. Allow admins who use `runas /netonly` in a [filter file](/docs/pipelines/filters) by `TargetUserName`, `TargetOutboundUserName` and host together, never by `TargetUserName` alone.
+> 2. Allow admins who use `runas /netonly` in a [filter file](/docs/pipelines/filters) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
 > 3. Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
 
 ## The attack

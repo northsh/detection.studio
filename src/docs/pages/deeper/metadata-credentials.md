@@ -9,9 +9,9 @@ attack: ["T1552.005"]
 Every cloud VM can ask a link-local metadata service for the temporary credentials of its attached role. An attacker with a shell on the workload, or an SSRF bug in its web app, asks the same question and walks away with keys that work from anywhere. ATT&CK files this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/). Any attacker that lands on a cloud host, human or automated, has a reason to ask, because the answer is a working identity.
 
 > [!TIP] Do this
-> - On process logs, match the **credential paths**, never the address. SDKs and agents talk to `169.254.169.254` all day. Almost nothing legitimate puts a credential path on a command line.
+> - On process logs, match the **credential paths**, not the address. SDKs and agents talk to `169.254.169.254` all day. Almost nothing legitimate puts a credential path on a command line.
 > - Exclude the few real callers with a **filter file** keyed on process and working directory, which the attacker does not control.
-> - On web server logs, match the **address and its encodings** in the query string, where they never belong.
+> - On web server logs, match the **address and its encodings** in the query string, where they do not belong.
 > - Enforce IMDSv2 on AWS. It stops most SSRF, and it does nothing against a shell.
 
 | Cloud | Credential request | Required header |
@@ -107,7 +107,7 @@ An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on 
 
 ## SSRF in web server logs
 
-With SSRF the server makes the request, so no process starts and no command line exists. The evidence is in the access log: the attacker hands the metadata URL to the application as a parameter. Here the address is the right indicator, because no legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded beyond recognition.
+With SSRF the server makes the request, so the attack starts no process and leaves no command line. The evidence is in the access log: the attacker hands the metadata URL to the application as a parameter. Here the address is the right indicator, because no legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded beyond recognition.
 
 ```sigma live targets="splunk,esql" focus="6-11"
 title: Metadata address in a web request

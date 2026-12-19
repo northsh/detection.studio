@@ -29,7 +29,7 @@ Security log fields without an ECS name are where hand edits go wrong. `LogonTyp
 
 ## Data streams
 
-Each integration writes to its own data stream, but a converted ES|QL rule starts with `from *` and reads every index in the cluster, which is slow and picks up anything that happens to share a field name. The pipeline below names the streams for every `process_creation` rule at once, so nobody has to edit the query after conversion.
+Each integration writes to its own data stream, but a converted ES|QL rule starts with `from *` and reads every index in the cluster, which is slow and picks up anything that happens to share a field name. The pipeline below names the streams for every `process_creation` rule at once, so the query needs no edit after conversion.
 
 ```sigma live targets="esql@ecs_windows"
 title: Certutil download
@@ -113,7 +113,7 @@ Kibana asks for a rule type before it asks for a query, and a query written for 
 | You want to find | Rule type | Sigma source |
 |---|---|---|
 | A known value or pattern | Custom query | Any rule, `lucene` target |
-| Events in order, or an expected event that never comes | EQL | Rules and some correlations, `eql` target |
+| Events in order, or an expected event that does not arrive | EQL | Rules and some correlations, `eql` target |
 | Counts or computed values | ES\|QL | Rules and count correlations, `esql` target |
 | A burst of volume | Threshold | Hand-built from a correlation |
 | A value seen for the first time | New terms | No Sigma equivalent |
@@ -206,7 +206,7 @@ The three targets count in different ways, and the differences decide which one 
 | Target | Output | Catch |
 |---|---|---|
 | `lucene` | Query DSL with a `terms` aggregation and `bucket_selector` | A `_search` body, not a Kibana rule |
-| `esql` | Fixed ten-minute buckets with `date_trunc` | 12 failures at 10:08 and 8 at 10:11 never reach 20 |
+| `esql` | Fixed ten-minute buckets with `date_trunc` | 12 failures at 10:08 and 8 at 10:11 do not reach 20 |
 | `eql` | `sequence by source.ip` with `runs=20` | EQL [limits](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/eql/eql-syntax.md) `runs` to 100 |
 
 ## Converted rule fixes

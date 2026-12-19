@@ -1,7 +1,7 @@
 ---
 icon: clock
 title: Late events
-description: Scheduled rules pick their window by event time, so events that arrive late are never searched. Each SIEM has a fix.
+description: Scheduled rules pick their window by event time, so events that arrive late fall outside every search. Each SIEM has a fix.
 badges: ["scheduling", "ingest lag"]
 ---
 
@@ -35,7 +35,7 @@ Measure before you choose any value, because one slow source sets the window for
 
 ## Timestamps in the future
 
-An arrival-time window has no ceiling on how late an event can be, but it can't help an event stamped in the future. That event sits outside every event-time filter until real time catches up, so it alerts hours late or, with a narrow event-time bound, never. Negative lag in the measurement query is the sign, and the cause is nearly always a timestamp parsed in the wrong time zone. Fix the parsing for that source rather than widening rules around it. An attacker who changes a host's clock produces the same effect on purpose, which [time tampering](/docs/deeper/time-tampering) covers.
+An arrival-time window has no ceiling on how late an event can be, but it can't help an event stamped in the future. That event sits outside every event-time filter until real time catches up, so it alerts hours late or, with a narrow event-time bound, not at all. Negative lag in the measurement query is the sign, and the cause is usually a timestamp parsed in the wrong time zone. Fix the parsing for that source rather than widening rules around it. An attacker who changes a host's clock produces the same effect on purpose, which [time tampering](/docs/deeper/time-tampering) covers.
 
 ## References
 

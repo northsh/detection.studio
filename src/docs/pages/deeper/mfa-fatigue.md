@@ -25,7 +25,7 @@ The Okta System Log records each step under its own `eventType`. Field names bel
 
 ## Counting denials
 
-The first idea most people have is to count rejected pushes, because a user who says no five times is clearly being harassed.
+The first idea most people have is to count rejected pushes, because a user who rejects five pushes is clearly being harassed.
 
 ```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="7-10"
 title: Okta Verify push rejected
@@ -107,7 +107,7 @@ The events bar checks the base rule, because the in-browser evaluator does not a
 
 ## The service desk filter
 
-Okta's own admin tools can send a push on purpose, for example when a help desk agent verifies a caller's identity before a reset. If your service desk does that from a fixed address range, exclude it by `client.ipAddress` in a filter file on the base rule, so those pushes never reach the count.
+Okta's own admin tools can send a push on purpose, for example when a help desk agent verifies a caller's identity before a reset. If your service desk does that from a fixed address range, exclude it by `client.ipAddress` in a filter file on the base rule, so those pushes stay out of the count.
 
 ```yaml filter focus="8-9"
 title: Contoso service desk identity checks

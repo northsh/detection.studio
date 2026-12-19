@@ -6,9 +6,9 @@ badges: ["windows / process_creation", "Terraform"]
 ---
 
 > [!TIP] Do this
-> Always convert with `crowdstrike_falcon`, rewrite path conditions on parent images into file names, and treat any converted query without `#event_simpleName` in it as broken. Deploy with the `crowdstrike_correlation_rule` Terraform resource.
+> Convert with `crowdstrike_falcon`, rewrite path conditions on parent images into file names, and treat any converted query without `#event_simpleName` in it as broken. Deploy with the `crowdstrike_correlation_rule` Terraform resource.
 
-Falcon already ships thousands of behavioural detections, so the reason to bring Sigma to a Falcon tenant is the part of your environment they cannot know about. That means the admin tool only your helpdesk runs, the service account that should never spawn a shell, and the SigmaHQ rule written last month for an intrusion you want to check against. Next-Gen SIEM stores the sensor's raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns a Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
+Falcon already ships thousands of behavioural detections, so the reason to bring Sigma to a Falcon tenant is the part of your environment they cannot know about. That means the admin tool only your helpdesk runs, the service account that should not spawn a shell, and the SigmaHQ rule written last month for an intrusion you want to check against. Next-Gen SIEM stores the sensor's raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns a Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
 
 Falcon telemetry looks nothing like Sysmon, though. A process start is a `ProcessRollup2` event, the image path is in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and the parent is known only by its file name. The `crowdstrike_falcon` [pipeline](/docs/pipelines) handles that translation, and most of this page is about where it stops.
 
@@ -41,7 +41,7 @@ level: medium
 
 With the pipeline, the query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which is what keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename` with a lowercase n, a difference you would otherwise find after a week of missed alerts.
 
-Without the pipeline, the query searches fields called `Image` and `CommandLine`, which no Falcon event has. LogScale does not complain about a filter on a field that does not exist, so the rule deploys, runs every hour and never fires. A missing `#event_simpleName` should count as a conversion failure for that reason.
+Without the pipeline, the query searches fields called `Image` and `CommandLine`, which Falcon events do not have. LogScale does not complain about a filter on a field that does not exist, so the rule deploys, runs every hour and cannot fire. A missing `#event_simpleName` should count as a conversion failure for that reason.
 
 ## Reading OR before AND
 
@@ -108,7 +108,7 @@ Twenty SigmaHQ rules from the Windows, Linux and AWS folders were converted with
 | Conversion error | `net_connection_win_rdp_outbound_over_non_standard_tools`, `registry_set_asep_reg_keys_modification_currentversion` | `Image` path on a network or registry event |
 | Conversion error | `proc_creation_win_rundll32_no_params` | `ParentImage\|contains` on a folder |
 | Conversion error | `aws_iam_backdoor_users_keys` | `fieldref` with `contains`, which the backend does not support |
-| Converts, never matches | `create_remote_thread_win_susp_relevant_source_image`, `proc_access_win_lsass_memdump`, `win_security_susp_rc4_kerberos` | The pipeline has no mapping for the category, so `SourceImage`, `TargetImage` and `EventID` pass through untouched |
+| Converts, matches nothing | `create_remote_thread_win_susp_relevant_source_image`, `proc_access_win_lsass_memdump`, `win_security_susp_rc4_kerberos` | The pipeline has no mapping for the category, so `SourceImage`, `TargetImage` and `EventID` pass through untouched |
 
 The errors are easy to live with because CI catches them. The three silent rules are worse, because a `sigma convert` in CI succeeds and the queries look plausible. Those rules need rewriting by hand against Falcon's own event types, because no mapping turns Sysmon event 10 into something Falcon records. Fail the build on any Falcon query without `#event_simpleName`, using a single `grep -L` over the output folder in [CI](/docs/ci).
 
@@ -169,7 +169,7 @@ The heredoc matters because CQL regexes are full of backslashes, and a heredoc p
 
 That guardrail is worth planning for. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so guardrail notifications should go to the detection engineering channel rather than to the security operations centre (SOC).
 
-The lookback should run 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/late-events) explains the overlap, and the provider's `use_ingest_time` flag is the other way to handle it, at the cost of alert timestamps that no longer match the host.
+The lookback should run 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/late-events) explains the overlap, and the provider's `use_ingest_time` flag is the other way to handle it, at the cost of alert timestamps that differ from the host's.
 
 ## Falcon Data Replicator exports
 

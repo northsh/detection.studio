@@ -183,7 +183,7 @@ if expired:
 
 Run it on a daily schedule as well as on pull requests, so the failure shows up on the day the filter expires.
 
-You might wonder why the filter doesn't expire itself. Sigma has no date type, so a filter can't compare an event's timestamp to a date. In Splunk you can get close with epoch seconds on `_time`, since `_time|lt: 1801440000` converts to `NOT _time<1801440000` and the silence lifts by itself on 1 February 2027. ES|QL and KQL store time as a datetime, though, so the same number doesn't work there, and the CI check is the approach that works everywhere.
+You might wonder why the filter doesn't expire itself. Sigma has no date type, so a filter can't compare an event's timestamp to a date. In Splunk you can get close with epoch seconds on `_time`, since `_time|lt: 1801440000` converts to `NOT _time<1801440000` and the silence lifts by itself on 1 February 2027. ES|QL and KQL store time as a datetime, though, so the same number doesn't work there, and the CI check works on every backend.
 
 > [!WARNING] Filters are visible to anyone who reads your repository
 > A filter tells an attacker exactly what to imitate, so key it on values they can't produce, as [Choosing the key](/docs/method/baselines#choosing-the-key) describes. The [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.

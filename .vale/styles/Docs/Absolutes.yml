@@ -1,0 +1,19 @@
+extends: existence
+message: "Avoid the absolute '%s'. State the real scope: 'rarely', 'in most estates', 'every rule in this pack', or a number."
+level: error
+ignorecase: true
+tokens:
+  - never
+  - always
+  - everything
+  - everyone
+  - everywhere
+  - entirely
+  - completely
+  - whatsoever
+  - without exception
+  - every single
+  - all of (?:it|this|that)
+  - all the time
+  - all your
+  - any and all

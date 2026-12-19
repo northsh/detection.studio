@@ -7,7 +7,7 @@ attack: ["T1027.010"]
 ---
 
 > [!TIP] Do this
-> 1. Match the escaped name with `re|i`, always next to an exact `Image` condition so the regex runs on few events.
+> 1. Match the escaped name with `re|i`, paired with an exact `Image` condition so the regex runs on few events.
 > 2. Turn on script block and process command-line logging, which record the command after the shell has stripped the escapes.
 
 ## Carets and quotes
@@ -85,7 +85,7 @@ Whatever the backend, keep to the regular expression subset the [Sigma specifica
 
 ## Layers behind the command line
 
-Matching obfuscated text is a workaround for a log you may not have. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, and rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. Keep the process creation rule too, because many fleets never enable the logging and an administrator can turn it off.
+Matching obfuscated text is a workaround for a log you may not have. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, and rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. Keep the process creation rule too, because many fleets do not enable the logging and an administrator can turn it off.
 
 > [!FIELD] Mandiant, 2016
 > Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. It is still the cheapest way to see what an encoded command did.

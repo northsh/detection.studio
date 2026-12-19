@@ -120,7 +120,7 @@ The MSI Afterburner event is a true positive even though a user installed it. Th
 | Copy the driver into `C:\Windows\System32\drivers\` first | The writable-path selection misses it | The hash selection, and a file creation by a non-installer process in that folder |
 | Register the service through the registry and call `NtLoadDriver` | No `sc.exe`, no event 7045 | Sysmon event 6, plus a registry write to `HKLM\SYSTEM\CurrentControlSet\Services\<name>\ImagePath` |
 
-A capable team combines the second and third rows: a driver nobody has listed yet, placed where Windows keeps its own. That leaves the kernel service creation, so a process rule on `sc.exe` stays as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`, and a rule that copies either spelling misses the other.
+A capable team combines the second and third rows: a driver missing from LOLDrivers, placed where Windows keeps its own. That leaves the kernel service creation, so a process rule on `sc.exe` stays as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`, and a rule that copies either spelling misses the other.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
 title: Kernel driver service created with sc
@@ -150,7 +150,7 @@ level: medium
 
 ## Severity and prevention
 
-Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load, and Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones. Neither covers a driver nobody has reported yet. The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR, and the `sc.exe` rule at medium as context for it.
+Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load, and Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones. Neither covers an unreported driver. The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR, and the `sc.exe` rule at medium as context for it.
 
 ## References
 

@@ -6,15 +6,15 @@ badges: ["windows / process_creation", "PowerQuery"]
 ---
 
 > [!TIP] Do this
-> Use the `sentinel_one_pq` target, never add the `sentinelone` pipeline on top of it, and rewrite any rule whose meaning depends on `startswith` or `endswith` with an anchored `|re` before you deploy it. Expect to fork about half of the SigmaHQ Windows rules.
+> Use the `sentinel_one_pq` target, do not add the `sentinelone` pipeline on top of it, and rewrite any rule whose meaning depends on `startswith` or `endswith` with an anchored `|re` before you deploy it. Expect to fork about half of the SigmaHQ Windows rules.
 
 SentinelOne has two query languages and pySigma has a backend for each. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL syntax with `containsCIS` and `endswithCIS`, and the [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. Both come from the same author and share one field list.
 
-Both backends also apply their own field mapping before anything else runs, which shapes everything on this page. You do not choose a [pipeline](/docs/pipelines) in the Studio, and adding the `sentinelone` pipeline by hand maps the fields twice and fails on `EndpointOS`. The same ordering means a page pipeline cannot rename a field before the backend checks it, so when a rule uses a field the backend does not know, the only fix is in the rule.
+Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You do not choose a [pipeline](/docs/pipelines) in the Studio, and adding the `sentinelone` pipeline by hand maps the fields twice and fails on `EndpointOS`. The same ordering means a page pipeline cannot rename a field before the backend checks it, so when a rule uses a field the backend does not know, the only fix is in the rule.
 
 ## Anchors that become contains
 
-The rule below is a shortened version of SigmaHQ's [rundll32 without parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml). Rundll32 started with no DLL and no export is a classic sign of process injection, because Cobalt Strike and similar tools use it as a sacrificial host process. The whole rule rests on the command line ending right after the binary name.
+The rule below is a shortened version of SigmaHQ's [rundll32 without parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml). Rundll32 started without a DLL or an export is a classic sign of process injection, because Cobalt Strike and similar tools use it as a sacrificial host process. The whole rule rests on the command line ending right after the binary name.
 
 ```sigma live tutorial targets="sentinel_one_pq,sentinel_one" [Rundll32 without arguments, broken]
 title: Rundll32 without arguments
@@ -80,7 +80,7 @@ The `OriginalFileName` row costs the most. SigmaHQ writes almost every process r
 
 The refusals are honest failures that CI catches. The anchors from the previous section are not. Of the ten rules that converted for PowerQuery, three depend on an anchor for their meaning. The first is `rundll32_no_params`, the rule from the previous section. Another is the netcat reverse shell rule, whose `endswith '/nc'` becomes `contains "/nc"` and so matches `/usr/bin/ncdu`, a disk usage tool. The third is the Word side-loading rule, whose `startswith` filter on the Office folder now excludes any path that contains it.
 
-When you convert a batch, the error message for each refused rule lists the invalid fields of every rule refused before it in the same run, so `whoami_all_execution` can report `ScriptBlockText` even though it never uses it. Read the first field in each message and ignore the rest.
+When you convert a batch, the error message for each refused rule lists the invalid fields of every rule refused before it in the same run, so `whoami_all_execution` can report `ScriptBlockText` even though it does not use it. Read the first field in each message and ignore the rest.
 
 ## Deep Visibility or PowerQuery
 

@@ -8,10 +8,10 @@ attack: ["T1098.001", "T1098.003", "T1136.003"]
 
 > [!TIP] Do this
 > 1. Alert when the user who receives a new access key or console password differs from the user who asked for it. Sigma's `fieldref` modifier compares the two fields.
-> 2. Compare against `responseElements`, which CloudTrail always fills, not `requestParameters`, which the CLI leaves empty for your own key.
+> 2. Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
 > 3. Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](/docs/pipelines/filters).
 
-Stolen AWS credentials expire. Session tokens last hours and a compromised access key gets rotated once someone notices, so an attacker's first job is a second way back in that survives both. The quietest option in IAM is to borrow an existing user: give `alice` a second access key, or a console password she never had, and log in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships them as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, is just as common in commodity intrusions because it works.
+Stolen AWS credentials expire. Session tokens last hours and a compromised access key gets rotated once someone notices, so an attacker's first job is a second way back in that survives both. The quietest option in IAM is to borrow an existing user: give `alice` a second access key, or a console password she did not have before, and log in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships them as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, is just as common in commodity intrusions because it works.
 
 [Getting started](/docs/first-rule) already builds a `CreateAccessKey` rule and excludes a rotation role. This page goes one step further and asks the question the attack hinges on: did the caller create the key for themselves?
 
@@ -52,7 +52,7 @@ The third event is a false positive, and it is the most common way people create
 
 ## The fixed rule
 
-The response always names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works for them. A user changing their own password on the console's security credentials page calls `ChangePassword` instead, which this rule leaves alone, so a self-targeted `UpdateLoginProfile` mostly comes from administrators. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
+The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works for them. A user changing their own password on the console's security credentials page calls `ChangePassword` instead, which this rule leaves alone, so a self-targeted `UpdateLoginProfile` mostly comes from administrators. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
 
 ```sigma live targets="esql,sqlite" focus="7-24"
 title: IAM user backdoored by another identity
@@ -117,7 +117,7 @@ Check the tabs before you rely on this rule in production. ES|QL compares the tw
 
 This rule runs at high severity and should fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them: an account where every human signs in through IAM Identity Center has no access keys to backdoor, and any `CreateAccessKey` becomes an alert worth paging on.
 
-The rule misses persistence that never touches an IAM user. A new role with a trust policy that names the attacker's own AWS account (`CreateRole`, then `UpdateAssumeRolePolicy`) gives them a way back with no keys at all, and so does an inline `PutUserPolicy` with `"Action": "*"`. Both deserve their own rules, and the [identity-grouped correlation](/docs/deeper/identity-grouping) catches the enumeration that usually comes before them.
+The rule misses persistence that does not touch an IAM user. A new role with a trust policy that names the attacker's own AWS account (`CreateRole`, then `UpdateAssumeRolePolicy`) gives them a way back with no keys at all, and so does an inline `PutUserPolicy` with `"Action": "*"`. Both deserve their own rules, and the [identity-grouped correlation](/docs/deeper/identity-grouping) catches the enumeration that usually comes before them.
 
 ## Second key on one user
 

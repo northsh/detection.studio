@@ -135,7 +135,7 @@ const selectedSiem = computed(() => {
 
         <div data-siem-list class="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y md:max-h-[32rem]">
         <div v-if="noResults" class="px-3 py-6 text-center text-sm text-muted-foreground">
-          No SIEM matches “{{ query }}”
+          Nothing matches “{{ query }}”
         </div>
 
         <!-- Main vendor cards in 3 columns -->

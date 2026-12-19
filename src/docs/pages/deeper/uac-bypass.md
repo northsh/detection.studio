@@ -13,7 +13,7 @@ attack: ["T1548.002"]
 
 ## Auto-elevation and the user's classes
 
-User Account Control (UAC) gives a member of the local Administrators group two tokens and runs everything with the filtered one until a consent prompt says otherwise. A few signed Windows binaries carry the `autoElevate` flag in their manifest, which means they get the full token with no prompt. `fodhelper.exe` and `ComputerDefaults.exe` are two of them, and when they start they open the `ms-settings:` protocol through the shell.
+User Account Control (UAC) gives a member of the local Administrators group two tokens and runs programs with the filtered one until a consent prompt says otherwise. A few signed Windows binaries carry the `autoElevate` flag in their manifest, which means they get the full token with no prompt. `fodhelper.exe` and `ComputerDefaults.exe` are two of them, and when they start they open the `ms-settings:` protocol through the shell.
 
 The shell looks up a protocol handler in `HKCU\Software\Classes` before `HKLM`, and a standard user can write to `HKCU`. So the operator writes their payload as the `ms-settings\shell\open\command` default value, adds an empty `DelegateExecute` value so the shell runs the command instead of the COM handler, and starts `fodhelper.exe`. The payload starts as a child of `fodhelper.exe` with a high integrity token, and the operator deletes the key a second later.
 
@@ -23,7 +23,7 @@ reg add HKCU\Software\Classes\ms-settings\shell\open\command /v DelegateExecute 
 fodhelper.exe
 ```
 
-Microsoft does not treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert, because a high integrity process appearing with no consent prompt is one of the clearest signs that an interactive session is being driven by malware.
+Microsoft does not treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert, because a high integrity process appearing without a consent prompt is one of the clearest signs that an interactive session is being driven by malware.
 
 ## The broken rule
 
@@ -54,7 +54,7 @@ The CurVer variant gets through. `CurVer` tells the shell to use another ProgID'
 
 ## The fixed rule
 
-The `CurVer` value always sits under `ms-settings`, so it is the write to match. The ProgID it points to can be any name, which is why the fourth event stays a non-match here and is left to the process rule below. SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`.
+The `CurVer` value sits under `ms-settings`, so it is the write to match. The ProgID it points to can be any name, which is why the fourth event stays a non-match here and is left to the process rule below. SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
 title: ms-settings protocol handler hijack
@@ -123,7 +123,7 @@ filter:
 
 The filter compares the full image path, which only an administrator can write to, so the payload named `WerFault.exe` in `C:\Users\Public` still alerts. An operator can run the payload through `cmd.exe /c start` to put one more process between it and `fodhelper.exe`, but `cmd.exe` is then the child, and the rule fires on that instead.
 
-The better fix sits outside the SIEM. Setting UAC to "Always notify" stops most auto-elevation bypasses, and a user who is not a local administrator has no full token to steal.
+The better fix sits outside the SIEM. Setting UAC to `Always notify` stops most auto-elevation bypasses, and a user who is not a local administrator has no full token to steal.
 
 ## Severity
 

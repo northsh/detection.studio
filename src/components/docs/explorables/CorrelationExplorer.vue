@@ -127,7 +127,7 @@ const burst = computed(() => lanes.value[0]);
         The burst from {{ burst.ip }} tries 12 accounts in 12 minutes, but it straddles a bucket boundary, so each bucket only sees part of
         it. Switch to a sliding window and the same data alerts.
       </template>
-      <template v-else-if="caught.length === 0">No source reaches {{ threshold }} distinct accounts in any {{ span }}-minute window.</template>
+      <template v-else-if="caught.length === 0">Every source stays under {{ threshold }} distinct accounts in each {{ span }}-minute window.</template>
       <template v-else>
         {{ caught.map((c) => c.label).join(" and ") }} {{ caught.length === 1 ? "alerts" : "alert" }}.
         <template v-if="!lanes[1].fires"> The low-and-slow spray stays under the threshold until the timespan covers most of the hour.</template>

@@ -15,7 +15,7 @@ attack: ["T1087.002", "T1482", "T1069.002"]
 
 Within an hour of landing, most intrusions ask the directory who the domain admins are, which hosts they log on to, which accounts can be roasted and which trusts lead elsewhere. AdFind answers each of those with one command line, and SharpHound collects the whole graph into a zip that BloodHound turns into attack paths. Any domain user may run these queries, so the question for a detection is whether the query looks like an administrator's or a collector's.
 
-An operator has three ways to make that question harder. They rename `AdFind.exe`, which defeats a rule on `Image`. They run SharpHound in memory through `execute-assembly`, so its switches never appear in a process creation event. Or they run a Python collector such as `bloodhound.py` from their own Linux box through a SOCKS proxy, and then no Windows endpoint you own records anything at all.
+An operator has three ways to make that question harder. They rename `AdFind.exe`, which defeats a rule on `Image`. They run SharpHound in memory through `execute-assembly`, so its switches do not appear in a process creation event. Or they run a Python collector such as `bloodhound.py` from their own Linux box through a SOCKS proxy, and then no Windows endpoint you own records anything at all.
 
 | Evidence | Where | Survives a rename | Survives in-memory | Survives an off-network collector |
 | --- | --- | --- | --- | --- |

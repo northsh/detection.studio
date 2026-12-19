@@ -12,7 +12,7 @@ The detection idea is to alert on connections from these programs, except to pri
 
 ## Private address space
 
-Private addresses are defined by network ranges written in CIDR notation, such as `172.16.0.0/12`. The number after the slash is how many leading bits are fixed. A `/8` fixes the first octet, so `10.0.0.0/8` is everything that starts with `10.`. A `/12` fixes only half of the second octet, so `172.16.0.0/12` runs from `172.16.0.0` to `172.31.255.255`, and no single text prefix describes it.
+Private addresses are defined by network ranges written in CIDR notation, such as `172.16.0.0/12`. The number after the slash is how many leading bits are fixed. A `/8` fixes the first octet, so `10.0.0.0/8` is every address that starts with `10.`. A `/12` fixes only half of the second octet, so `172.16.0.0/12` runs from `172.16.0.0` to `172.31.255.255`, and no single text prefix describes it.
 
 | Range | Purpose | Text prefix that matches it |
 | --- | --- | --- |
@@ -21,11 +21,11 @@ Private addresses are defined by network ranges written in CIDR notation, such a
 | `192.168.0.0/16` | Private (RFC 1918) | `192.168.` |
 | `127.0.0.0/8` | Loopback | `127.` |
 | `169.254.0.0/16` | Link-local | `169.254.` |
-| `::1/128` | IPv6 loopback | `::1`, if always written in that form |
+| `::1/128` | IPv6 loopback | `::1`, if every source writes it in that form |
 | `fe80::/10` | IPv6 link-local | None: `fe8`, `fe9`, `fea` and `feb` |
 | `fc00::/7` | IPv6 unique local ([RFC 4193](https://datatracker.ietf.org/doc/html/rfc4193)) | `fc` and `fd`, as long as addresses are stored in text form |
 
-The examples on this page use the [documentation ranges](https://datatracker.ietf.org/doc/html/rfc5737) `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`, and `2001:db8::/32` for IPv6. They are reserved for examples and never routed, but a rule treats them as public, which is what the examples need.
+The examples on this page use the [documentation ranges](https://datatracker.ietf.org/doc/html/rfc5737) `192.0.2.0/24`, `198.51.100.0/24` and `203.0.113.0/24`, and `2001:db8::/32` for IPv6. They are reserved for examples and not routed on the internet, but a rule treats them as public, which is what the examples need.
 
 ## The naive rule
 
@@ -64,7 +64,7 @@ Three of the six events behave as expected. The proxy at `172.20.1.15` is privat
 
 ## The `cidr` modifier
 
-A CIDR range is a rule about bits, not characters. The number after the slash says how many leading bits of an address must match the network, and the remaining bits can be anything. A `/8` boundary falls between two octets, so a text prefix can describe it. A `/12` boundary falls inside the second octet, and no text prefix can.
+A CIDR range is a rule about bits, not characters. The number after the slash says how many leading bits of an address must match the network, and the remaining bits can be anything. A `/8` boundary falls between two octets, so a text prefix can describe it. A `/12` boundary falls inside the second octet, and a text prefix cannot.
 
 <CidrExplorer />
 
@@ -126,7 +126,7 @@ The `Initiated: 'true'` condition matters as much as the ranges. Sysmon logs bot
 The Kusto row deserves extra care. In this build the `microsoft_xdr` [pipeline](/docs/pipelines) also drops the `Initiated` condition, so the KQL query does not distinguish inbound from outbound connections. Read the converted query for every target you deploy to, and keep test events for both directions.
 
 > [!TIP] Check the field type first
-> On Elastic, `cidr` only works if the destination address field is mapped as `ip`. The Elastic Common Schema maps `destination.ip` that way, but a custom index that stores addresses as `keyword` turns every range into a string comparison that never matches. A rule whose exclusion silently matches nothing fires on every internal connection, which is noisy but at least visible. The reverse mistake, in an inclusion rule, is silent.
+> On Elastic, `cidr` only works if the destination address field is mapped as `ip`. The Elastic Common Schema maps `destination.ip` that way, but a custom index that stores addresses as `keyword` turns every range into a string comparison that does not match. A rule whose exclusion silently matches nothing fires on every internal connection, which is noisy but at least visible. The reverse mistake, in an inclusion rule, is silent.
 
 ## Excluding your own public servers
 

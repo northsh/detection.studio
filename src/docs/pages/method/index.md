@@ -162,7 +162,7 @@ As the LSASS rules show, two rules for the same technique can differ by years in
 
 | Level | Who controls the value | Examples in Sigma fields |
 | --- | --- | --- |
-| 5 | Nobody, any use of the technique produces it | Registry writes under `Schedule\TaskCache\Tree` |
+| 5 | Fixed, any use of the technique produces it | Registry writes under `Schedule\TaskCache\Tree` |
 | 4 | The technique, with few variations | `GrantedAccess` of `0x1010` or `0x1410` on `lsass.exe` |
 | 3 | The operating system | Logon type, `OriginalFileName` of a built-in binary |
 | 2 | The attacker's tool | Arguments, `OriginalFileName` of Mimikatz |

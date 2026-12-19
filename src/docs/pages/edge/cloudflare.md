@@ -5,9 +5,9 @@ description: Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 badges: ["webserver", "cloudflare", "terraform"]
 ---
 
-ARTEX is an open-source penetration testing framework in which LLM-driven agents run scanners such as nuclei, ffuf and sqlmap against a target. It was written for authorised testing, but threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have both reported campaigns built on it. The agents are noisy in a way that helps defenders. They send distinctive user agents, probe paths that should never exist on your site, and malformed OAuth callbacks to see how an application handles errors, and all of it ends up in your web logs.
+ARTEX is an open-source penetration testing framework in which LLM-driven agents run scanners such as nuclei, ffuf and sqlmap against a target. It was written for authorised testing, but threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have both reported campaigns built on it. The agents are noisy in a way that helps defenders. They send distinctive user agents, probe paths that should not exist on your site, and malformed OAuth callbacks to see how an application handles errors, and those requests are recorded in your web logs.
 
-Those fingerprints are useful in two places. In your SIEM they answer "did these agents visit us before we noticed?", and at the edge they stop the requests before they reach the application. Most teams end up writing a hunting query and a WAF rule separately, and within a few months the two no longer agree. This page writes the logic once in Sigma, hunts with it, and then ships the same rule to Cloudflare.
+Those fingerprints are useful in two places. In your SIEM they answer "did these agents visit us before we noticed?", and at the edge they stop the requests before they reach the application. Most teams end up writing a hunting query and a WAF rule separately, and within a few months the two disagree. This page writes the logic once in Sigma, hunts with it, and then ships the same rule to Cloudflare.
 
 > [!FIELD] Mandiant, 2023
 > The earliest [MOVEit Transfer exploitation](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft) Mandiant found was on 27 May 2023, four days before Progress announced the flaw. A WAF rule written after disclosure protects you from then on, while the same logic run over stored web logs tells you whether you were already a victim.
@@ -92,7 +92,7 @@ Once the hunt has told you whether these agents already visited, the next step i
 lower(http.user_agent) contains "artex-pentest/" or lower(http.user_agent) contains "artex-readonly/" or lower(http.user_agent) contains "artex-worker/" or lower(http.user_agent) contains "spa-api-recon" or lower(http.request.uri.path) contains "zzz-nonexistent" or lower(http.request.uri.path) contains "notexist-xyz" or lower(http.request.uri.query) contains "code=aaaa&state=notvalidb64!!"
 ```
 
-The backend maps the W3C fields to Cloudflare's own, so `cs-user-agent` becomes `http.user_agent` and `c-ip` becomes `ip.src`. A field it does not know, such as `Image` or `ClientRequestPath`, stops the conversion with an error rather than producing a rule that never matches. That is the behaviour you want from a deploy target, and it is why the Logpush pipeline has to stay out of the way.
+The backend maps the W3C fields to Cloudflare's own, so `cs-user-agent` becomes `http.user_agent` and `c-ip` becomes `ip.src`. A field it does not know, such as `Image` or `ClientRequestPath`, stops the conversion with an error rather than producing a rule that cannot match. That is the behaviour you want from a deploy target, and it is why the Logpush pipeline has to stay out of the way.
 
 Before reading on, try to break the case handling. Change the agent selection to `cs-user-agent|cased|contains`, then watch the test events and the WAF expression. One event stops matching, and `lower()` disappears from the user agent clauses.
 
@@ -154,7 +154,7 @@ The backend accepts `block`, `challenge`, `js_challenge`, `managed_challenge` an
 
 ### Your own traffic
 
-Your own uptime monitor will trip some of these rules sooner or later. Cloudflare's usual answer is a `skip` rule, but `skip` needs parameters the backend does not write, so it is handled before conversion with a [filter](/docs/pipelines/filters). The filter adds the exclusion to every rule, and the uptime checks never match any of them.
+Your own uptime monitor will trip some of these rules sooner or later. Cloudflare's usual answer is a `skip` rule, but `skip` needs parameters the backend does not write, so it is handled before conversion with a [filter](/docs/pipelines/filters). The filter adds the exclusion to every rule, and the uptime checks do not match any of them.
 
 ```yaml [filters/uptime-monitor.yml]
 title: Contoso uptime monitor
@@ -278,7 +278,7 @@ sigma convert -t cloudflare -f rule --filter filters/uptime-monitor.yml rules/*.
 > A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) that the expression references.
 
 > [!FIELD] Florian Roth, SigmaHQ, 2021
-> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](/docs/deeper/windash) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this kind of evasion, so treat the probe paths and user agents on this page as one layer next to behavioural rules, never as a replacement for them.
+> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](/docs/deeper/windash) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this kind of evasion, so treat the probe paths and user agents on this page as one layer next to behavioural rules, not as a replacement for them.
 
 ## Other targets
 
@@ -291,7 +291,7 @@ Cloudflare is one example of a target that is not a SIEM. The same approach work
 | Go services | Compiles the rule to an `expr` expression that your own middleware evaluates per request | [pySigma-backend-golangexpr](https://github.com/SigmaHQ/pySigma-backend-golangexpr) |
 | Tenzir | Runs rules as a filter inside a streaming pipeline | [Tenzir sigma operator](https://docs.tenzir.com/reference/operators/sigma) |
 
-Each of these accepts a different subset of Sigma, in the same way the WAF refuses fields it has no equivalent for. When you evaluate one, check that it refuses what it cannot express instead of emitting a rule that never fires, and use a pipeline to make the refusal visible, as the [Pipelines](/docs/pipelines) page shows.
+Each of these accepts a different subset of Sigma, in the same way the WAF refuses fields it has no equivalent for. When you evaluate one, check that it refuses what it cannot express instead of emitting a rule that cannot fire, and use a pipeline to make the refusal visible, as the [Pipelines](/docs/pipelines) page shows.
 
 ## References
 

@@ -10,11 +10,11 @@ badges: ["linux / process_creation", "sshd"]
 
 Loki is the right choice for detection when the logs already live there, which usually means Linux hosts, Kubernetes and application logs that a platform team ships with Grafana Alloy. It is cheap to store, LogQL reads well, and the ruler sends alerts to the same Alertmanager the on-call engineers already watch. Putting Windows event logs into Loki to run SigmaHQ's Windows rules is a mistake, because those rules match on dozens of fields per event and Loki has no field index to make that fast.
 
-The reason is how Loki stores data. [Splunk](/docs/splunk) and Elasticsearch index every term in an event, so a rare string leads straight to the events that hold it. Loki indexes only the labels on each stream, such as `service_name` and `host`, and reads every line inside the streams you select. Everything on this page follows from that one design choice, which is why it starts with labels instead of rules.
+The reason is how Loki stores data. [Splunk](/docs/splunk) and Elasticsearch index every term in an event, so a rare string leads straight to the events that hold it. Loki indexes only the labels on each stream, such as `service_name` and `host`, and reads every line inside the streams you select. The rest of this page follows from that one design choice, which is why it starts with labels instead of rules.
 
 ## Label design comes first
 
-The stream selector in braces is the only part of a LogQL query that uses the index, so it decides how many bytes the rest of the query reads. A rule that selects one stream of `sshd` logs reads megabytes, while the same rule with `{job=~".+"}` reads everything you store. Good labels name where a line came from and never what it says.
+The stream selector in braces is the only part of a LogQL query that uses the index, so it decides how many bytes the rest of the query reads. A rule that selects one stream of `sshd` logs reads megabytes, while the same rule with `{job=~".+"}` reads every stream you store. Good labels name where a line came from, not what it says.
 
 | Put it in | Examples | Reason |
 |---|---|---|
@@ -98,7 +98,7 @@ Turn `add_line_filters` on for every rule. The duplicated regex looks wasteful, 
 
 ## Hunting in Explore
 
-Sigma rules cover the things you already know to look for. For everything else, write LogQL by hand in Grafana Explore, and the same rule about labels applies, so start every query from a narrow selector. The queries in this section are hand-written, not backend output.
+Sigma rules cover the things you already know to look for. For other questions, write LogQL by hand in Grafana Explore, and the same rule about labels applies, so start every query from a narrow selector. The queries in this section are hand-written, not backend output.
 
 Stacking works in LogQL as a metric query. This one counts every distinct binary started on the fleet over a week and shows the rarest, which is the LogQL version of the parent and child stacking on the [SQLite](/docs/sqlite#stacking-parent-and-child) page. Giving `json` a single expression extracts only the binary path, so Loki doesn't build a label for every key in every Tetragon event, and the `by` clause groups on that one extracted label.
 
@@ -118,7 +118,7 @@ sum by (src) (
 ) > 20
 ```
 
-The `|=` filter there is case-sensitive, which is fine for a string that sshd always writes the same way. Hand-edit a converted rule into `|=` only under that condition, because Sigma's `contains` ignores case and the backend's `|~ (?i)` is what keeps that promise.
+The `|=` filter there is case-sensitive, which is fine for a string that sshd writes the same way each time. Hand-edit a converted rule into `|=` only under that condition, because Sigma's `contains` ignores case and the backend's `|~ (?i)` is what keeps that promise.
 
 ## Alerting from the ruler
 
@@ -142,7 +142,7 @@ groups:
       severity: high
 ```
 
-The rule evaluates a one-minute window, so set the ruler's evaluation interval to one minute as well, or lines that arrive between evaluations are never counted. That window is picked by each line's timestamp, so a line that Alloy ships two minutes late lands in a window the ruler has already evaluated, which is the [late events](/docs/late-events) problem every scheduled search has. Loki 2.x had a `ruler_evaluation_delay_duration` limit that shifted every evaluation back in time, but Loki 3.0 [removed it](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml). On Loki 3, the workaround is a wider range in the expression, such as `[10m]`, with the one-minute interval kept. The alert then stays firing for ten minutes after a match, and Alertmanager sends one notification for it rather than ten. Set a `limit:` on each rule group too, so one bad rule can't flood Alertmanager.
+The rule evaluates a one-minute window, so set the ruler's evaluation interval to one minute as well, or lines that arrive between evaluations go uncounted. That window is picked by each line's timestamp, so a line that Alloy ships two minutes late lands in a window the ruler has already evaluated, which is the [late events](/docs/late-events) problem every scheduled search has. Loki 2.x had a `ruler_evaluation_delay_duration` limit that shifted every evaluation back in time, but Loki 3.0 [removed it](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml). On Loki 3, the workaround is a wider range in the expression, such as `[10m]`, with the one-minute interval kept. The alert then stays firing for ten minutes after a match, and Alertmanager sends one notification for it rather than ten. Set a `limit:` on each rule group too, so one bad rule can't flood Alertmanager.
 
 ### Correlation rules
 
@@ -152,7 +152,7 @@ Correlation rules convert to a metric query in the default format, and the `grou
 sum by (src) (count_over_time({service_name=`sshd`} |~ `(?i)Failed\ password` [5m])) >= 20
 ```
 
-There is no parser in the query, because the base rule only searches for a keyword, so `src` is never extracted. Loki groups every line under one empty `src` value and the threshold counts failures from all sources together. A correlation's `group-by` field has to be either a stream label or a field the query parses, and only a stream label such as `host` works with the converted output unchanged.
+There is no parser in the query, because the base rule only searches for a keyword, so `src` is not extracted. Loki groups every line under one empty `src` value and the threshold counts failures from all sources together. A correlation's `group-by` field has to be either a stream label or a field the query parses, and only a stream label such as `host` works with the converted output unchanged.
 
 Correlations also break the deployable formats. In backend 0.17.0, both `-f ruler` and `-f grafana_alerting` write the base rule's whole definition into the correlation's `expr` as a Python dictionary, which neither Loki nor Grafana can parse. Until that is fixed, write correlation alerts by hand from the hand-written sshd query above and keep the Sigma correlation in the repository as the documented intent.
 

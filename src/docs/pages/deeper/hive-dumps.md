@@ -13,7 +13,7 @@ attack: ["T1003.002", "T1003.004"]
 
 ## Three hives, two routes
 
-The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cached domain logons, and SYSTEM holds the boot key that decrypts both. With all three, an attacker runs Impacket's `secretsdump.py -sam sam.save -system system.save -security security.save LOCAL` on their own machine and never touches LSASS, which matters to them because LSASS access is where most endpoint products watch hardest.
+The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cached domain logons, and SYSTEM holds the boot key that decrypts both. With all three, an attacker runs Impacket's `secretsdump.py -sam sam.save -system system.save -security security.save LOCAL` on their own machine without touching LSASS, which matters to them because LSASS access is where most endpoint products watch hardest.
 
 | Route | Command line |
 | --- | --- |
@@ -57,7 +57,7 @@ One of five dumps alerts. Before reading on, try to catch the SYSTEM and SECURIT
 
 The fix follows SigmaHQ's [Dumping of Sensitive Hives Via Reg.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reg_dumping_sensitive_hives.yml) and [Sensitive File Access Via Volume Shadow Copy Backup](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml). It splits the binary, the verb and the hive into separate selections, so the order of words and the root's spelling stop mattering. Matching `OriginalFileName` catches the renamed copy, because Windows reads that name from the file's version resource and renaming the file does not change it.
 
-The hive values end without a trailing backslash on purpose, so `HKLM\SAM` matches whether it is followed by a space, a quote or the end of the line. The cost is that saving a subkey such as `HKLM\SYSTEM\CurrentControlSet` also alerts. SigmaHQ avoids that with a regular expression, and the extra alert is acceptable, because nobody saves a SYSTEM subkey to disk in a normal week.
+The hive values end without a trailing backslash on purpose, so `HKLM\SAM` matches whether it is followed by a space, a quote or the end of the line. The cost is that saving a subkey such as `HKLM\SYSTEM\CurrentControlSet` also alerts. SigmaHQ avoids that with a regular expression, and the extra alert is acceptable, because saving a SYSTEM subkey to disk is rare in a normal week.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-34"
 title: Sensitive registry hive dumped
@@ -126,13 +126,13 @@ filter:
   condition: not selection
 ```
 
-The filter pins both the parent and the destination the agent always writes to. A parent path alone would hide the last event, where an attacker drives the backup agent's remote command feature to save SAM to their own share. Backup products with a "run a command on this host" feature are common enough to plan for.
+The filter pins both the parent and the destination the agent writes to. A parent path alone would hide the last event, where an attacker drives the backup agent's remote command feature to save SAM to their own share. Backup products with a "run a command on this host" feature are common enough to plan for.
 
 ## Routes the rule misses
 
 SigmaHQ's version also lists `ˢave` and `eˣport`, written with Unicode modifier letters. Windows maps some of those characters to plain ASCII before `reg.exe` parses its arguments, so the command still runs while a rule that looks for `save` misses it. If you take the hive selections from this page, add the lookalike verbs from the SigmaHQ rule too.
 
-Impacket's `secretsdump.py` run against a remote host never starts `reg.exe` there. It starts the Remote Registry service if it is stopped and asks it to save each hive to `..\Temp\` with a name of eight random letters and a `.tmp` extension, then reads the files back over the `ADMIN$` share. The Remote Registry service runs inside `svchost.exe`, so Sysmon event 11 records a file such as `C:\Windows\Temp\hYqXeLwB.tmp` created by `svchost.exe`, and that shape is specific enough to alert on.
+Impacket's `secretsdump.py` run against a remote host does not start `reg.exe` there. It starts the Remote Registry service if it is stopped and asks it to save each hive to `..\Temp\` with a name of eight random letters and a `.tmp` extension, then reads the files back over the `ADMIN$` share. The Remote Registry service runs inside `svchost.exe`, so Sysmon event 11 records a file such as `C:\Windows\Temp\hYqXeLwB.tmp` created by `svchost.exe`, and that shape is specific enough to alert on.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
 title: Registry hive saved to Windows Temp over Remote Registry

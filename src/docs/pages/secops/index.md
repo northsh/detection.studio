@@ -6,7 +6,7 @@ badges: ["windows / process_creation", "YARA-L"]
 ---
 
 > [!TIP] Do this
-> Always convert with `secops@secops_udm`, export the `yara_l` format for deployment, give every rule an `id`, and test each converted rule once in UDM search with an event it must not match. Push the rules with Content Manager from CI.
+> Convert with `secops@secops_udm`, export the `yara_l` format for deployment, give every rule an `id`, and test each converted rule once in UDM search with an event it must not match. Push the rules with Content Manager from CI.
 
 Google Security Operations, which most of us still call Chronicle, normalises every log it ingests into the Unified Data Model (UDM), so a process start from Sysmon, Defender or CrowdStrike all end up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. That makes it one of the easier platforms to write portable detections for, because you map Sigma to one schema instead of one per log source.
 
@@ -40,7 +40,7 @@ level: medium
 
 With the pipeline, `Image` becomes `target.process.file.full_path`, `OriginalFileName` becomes `target.process.file.names`, and the query starts with `metadata.event_type = "PROCESS_LAUNCH"`. Every string comparison turns into a regex with `nocase`, including `endswith`, which the backend anchors with `$`.
 
-Without the pipeline, the query searches for `Image` and `CommandLine`, which are not UDM fields. The backend marks itself as needing a pipeline, so sigma-cli refuses to convert without one, but the Studio and any script that calls pySigma directly will produce the query anyway. Never deploy a SecOps rule that has no `metadata.event_type` in it.
+Without the pipeline, the query searches for `Image` and `CommandLine`, which are not UDM fields. The backend marks itself as needing a pipeline, so sigma-cli refuses to convert without one, but the Studio and any script that calls pySigma directly will produce the query anyway. Don't deploy a SecOps rule that has no `metadata.event_type` in it.
 
 ## Grouping in the windash values
 
@@ -76,7 +76,7 @@ Rewriting every SigmaHQ rule this way is a poor use of time. The chain only appe
 
 ## Twenty SigmaHQ rules
 
-Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fourteen converted and six were refused, because the pipeline checks every field against the UDM schema and stops on any field it cannot place. That is the right behaviour, since a refused rule fails CI where an unmapped one would deploy and never fire.
+Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fourteen converted and six were refused, because the pipeline checks every field against the UDM schema and stops on any field it cannot place. That is the right behaviour, since a refused rule fails CI where an unmapped one would deploy and stay silent.
 
 | Field the pipeline refused | Rule |
 |---|---|

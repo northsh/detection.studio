@@ -8,12 +8,12 @@ attack: ["T1204.002", "T1566.001", "T1218"]
 
 > [!TIP] Do this
 > 1. Alert when Word, Excel, PowerPoint, OneNote or Outlook starts a shell, script host or LOLBin, and match the child on `OriginalFileName` as well as its path.
-> 2. Exclude the few macros your business depends on with an exact command line in a [filter file](/docs/pipelines/filters), never with `contains`.
+> 2. Exclude the few macros your business depends on with an exact command line in a [filter file](/docs/pipelines/filters) instead of `contains`.
 > 3. Turn on the Defender attack surface reduction rule that blocks Office child processes, and keep this rule for the hosts where it only audits.
 
 ## Office as a parent process
 
-A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is one of the few process trees that almost never happens on a normal working day. That rarity earns this rule a high severity on most estates, and red teams put a lot of effort into breaking the parent link.
+A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is one of the few process trees that rarely happens on a normal working day. That rarity earns this rule a high severity on most estates, and red teams put a lot of effort into breaking the parent link.
 
 | Operator's launch method | Parent of the payload | What still catches it |
 | --- | --- | --- |
@@ -171,7 +171,7 @@ Image loads are expensive to collect, and many Sysmon configurations only log th
 
 The fixed rule stays at high and goes to a person. On a typical estate it fires a few times a month, and each hit is either a phishing document or a business macro the security team should know about. Microsoft's attack surface reduction rule "Block all Office applications from creating child processes" stops the same tree before it runs, so where it is in block mode this rule becomes a check that the block is still on. Where it only audits, which is common on finance and legal machines with old workbooks, this rule is the control.
 
-Since Microsoft blocked macros in files from the internet, many phishing campaigns moved to disk images and shortcut files, which never start Office. [ISO and LNK delivery](/docs/deeper/iso-lnk-delivery) covers that route.
+Since Microsoft blocked macros in files from the internet, many phishing campaigns moved to disk images and shortcut files, which do not start Office. [ISO and LNK delivery](/docs/deeper/iso-lnk-delivery) covers that route.
 
 ## References
 

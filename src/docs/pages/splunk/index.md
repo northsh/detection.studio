@@ -21,7 +21,7 @@ Before converting anything, find out what your forwarders send. The [Splunk Add-
 |---|---|---|
 | Classic (`renderXml = false`) | `WinEventLog:Security` | What the `splunk_windows` pipeline expects. |
 | XML (`renderXml = true`) | `XmlWinEventLog:Security` | Pipelines that hard-code `WinEventLog:` miss it. |
-| Sysmon | `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational` | Always XML. Field names match Sigma's. |
+| Sysmon | `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational` | Rendered as XML. Field names match Sigma's. |
 
 Switch the targets on the rule below and you will see that only `splunk_windows` rewrites `EventID` and adds a source. Put the `source` names you found with `tstats` into your own pipeline, the same way ESCU's [`wineventlog_security` macro](https://github.com/splunk/security_content/blob/develop/macros/wineventlog_security.yml) matches both the classic and the XML name.
 
@@ -64,7 +64,7 @@ detection:
 |---|---|---|
 | none | nothing | You alias fields yourself in `props.conf`. |
 | `sysmon` | `EventID=1` | Sysmon via the [Splunk Add-on for Sysmon](https://splunkbase.splunk.com/app/5709). |
-| `windows-audit` | `EventID=4688`, `Image` becomes `NewProcessName` | Security 4688 only. No `OriginalFileName` exists there, so that branch never matches. |
+| `windows-audit` | `EventID=4688`, `Image` becomes `NewProcessName` | Security 4688 only. No `OriginalFileName` exists there, so that branch cannot match. |
 | `splunk_cim` | `Processes.*` data model fields | You search accelerated [CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) (Common Information Model) data with `tstats`. |
 
 The better default is `sysmon` for raw searches and `splunk_cim` for anything that runs often, because the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/pipelines) explains how to stack your own pipeline on top of these.
@@ -114,7 +114,7 @@ The rule itself only knows `-urlcache`. The [LOLBAS entry for certutil](https://
 
 ## Search by index time
 
-Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it, and a scheduled search over `_time` never sees an event that arrives after its window was searched. [Late events](/docs/late-events) shows the gap. The `_index_earliest` and `_index_latest` modifiers pick the window by arrival instead, so each run sees everything that arrived since the previous run, however old its timestamp. The [pipeline](/docs/pipelines) below adds them to every converted search, along with an `index_lag_seconds` field that tells the analyst how late the event was.
+Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it, and a scheduled search over `_time` misses an event that arrives after its window was searched. [Late events](/docs/late-events) shows the gap. The `_index_earliest` and `_index_latest` modifiers pick the window by arrival instead, so each run sees each event that arrived since the previous run, however old its timestamp. The [pipeline](/docs/pipelines) below adds them to every converted search, along with an `index_lag_seconds` field that tells the analyst how late the event was.
 
 ```sigma live targets="splunk"
 title: Certutil download
@@ -258,7 +258,7 @@ alert.suppress.period = 4h
 alert.suppress.fields = dest,user
 ```
 
-The script runs in the same job as the [CI](/docs/ci) conversion check, and the job fails if `merge.py` raises, so a rule that stops converting never reaches the app. Splunk merges stanzas that share a name, so the job should also fail when two rules share a title.
+The script runs in the same job as the [CI](/docs/ci) conversion check, and the job fails if `merge.py` raises, so a rule that stops converting does not reach the app. Splunk merges stanzas that share a name, so the job should also fail when two rules share a title.
 
 ## Throttle per host
 

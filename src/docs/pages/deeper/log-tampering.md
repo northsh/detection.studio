@@ -13,7 +13,7 @@ attack: ["T1070.001", "T1562.002"]
 
 ## Clearing commands and their events
 
-Attackers clear logs late in an intrusion, when they have what they came for and want to make the response harder, and they turn off auditing early so that the rest of the intrusion is never recorded. Both leave evidence twice, once when the command runs and again in the event log itself, and the table lists both for the common commands.
+Attackers clear logs late in an intrusion, when they have what they came for and want to make the response harder, and they turn off auditing early so that the rest of the intrusion is not recorded. Both leave evidence twice, once when the command runs and again in the event log itself, and the table lists both for the common commands.
 
 | Action | Command | Evidence |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Windows is good about recording its own clearing. Wiping the Security log writes
 
 ## The cleared-log events
 
-These two rules come first. They do not depend on a command line, so they also catch an attacker who calls the clearing API from their own binary, which no process rule will ever see.
+These two rules come first. They do not depend on a command line, so they also catch an attacker who calls the clearing API from their own binary, which a process rule cannot see.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
 title: Security event log cleared
@@ -71,7 +71,7 @@ SigmaHQ's 104 rule excludes the Security, System, PowerShell and Sysmon channels
 
 ## The broken process rule
 
-The cleared-log events only help where the log is forwarded, so add a process rule for hosts that never ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
+The cleared-log events only help where the log is forwarded, so add a process rule for hosts that do not ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-8"
 title: Event log cleared or audit policy disabled

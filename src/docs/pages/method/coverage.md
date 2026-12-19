@@ -17,13 +17,13 @@ Someone will ask what percentage of ATT&CK you cover, and the honest answer depe
 
 A Sigma rule names its log source with up to three values. `product` is the system that writes the log, such as `windows` or `aws`. `service` narrows it to one log of that product, such as `security` or `cloudtrail`, and `category` groups events of one kind across products, such as `process_creation`, which Sysmon event 1 and Security event 4688 both provide. The [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) lists the values SigmaHQ uses, and the [log sources](/docs/sources) page covers how the Windows and cloud logs get to your SIEM.
 
-None of these values point at an index or a table. The backend learns that from a pipeline, which is why the same rule can run against `index=sysmon` in Splunk and `logs-windows.sysmon_operational-*` in Elasticsearch. That indirection also means you can invent your own values for logs SigmaHQ has never heard of, and nothing in the converter will object.
+None of these values point at an index or a table. The backend learns that from a pipeline, which is why the same rule can run against `index=sysmon` in Splunk and `logs-windows.sysmon_operational-*` in Elasticsearch. That indirection also means you can invent your own values for logs SigmaHQ does not know about, and nothing in the converter will object.
 
 ## Defining an in-house log source
 
-Most organisations have at least one application an attacker wants more than any Windows host, the admin portal that creates customer accounts, issues API tokens and changes billing. Contoso calls theirs Backstage, and it writes one JSON record per admin action. SigmaHQ will never ship rules for it, so the detection team owns the log source, the field names and the rules.
+Most organisations have at least one application an attacker wants more than any Windows host, the admin portal that creates customer accounts, issues API tokens and changes billing. Contoso calls theirs Backstage, and it writes one JSON record per admin action. SigmaHQ will not ship rules for it, so the detection team owns the log source, the field names and the rules.
 
-The better split is `product` for the organisation and `service` for the application, so every in-house log shares `product: contoso` and a pipeline can match all of them at once. Use the log's own field names in the rule, flattened, because no Sigma taxonomy exists to translate from, and write a `definition` that tells the next engineer which log this is. The spec says values are lower case with underscores, so `backstage_audit` rather than `Backstage-Audit`.
+The better split is `product` for the organisation and `service` for the application, so every in-house log shares `product: contoso` and a pipeline can match them together. Use the log's own field names in the rule, flattened, because Sigma has no taxonomy to translate from, and write a `definition` that tells the next engineer which log this is. The spec says values are lower case with underscores, so `backstage_audit` rather than `Backstage-Audit`.
 
 The rule below catches an administrator creating an admin-scoped API token for somebody else, which is a quiet way to keep access after a password reset ([T1098](https://attack.mitre.org/techniques/T1098/)). The `fieldref` modifier compares two fields of the same event, so a token an administrator creates for themselves doesn't match. Each pipeline maps the flat rule fields to where the SIEM stores them and names the index or the table.
 
@@ -117,7 +117,7 @@ Splunk gets the index and sourcetype as search terms and the field comparison as
 
 ### Hunting the table first
 
-Before a rule like this goes live, load a week of the audit log into SQLite and look at it, because a new log source always holds surprises. Hunting a table you just built is cheap, and it tells you whether the field values in your rule exist at all. This hand-written query stacks tokens created for other people by actor and source address, run against the five test events above:
+Before a rule like this goes live, load a week of the audit log into SQLite and look at it, because a new log source usually holds surprises. Hunting a table you just built is cheap, and it tells you whether the field values in your rule exist at all. This hand-written query stacks tokens created for other people by actor and source address, run against the five test events above:
 
 ```sql
 SELECT actor_email, client_ip, COUNT(*) AS tokens,
@@ -178,7 +178,7 @@ Be stingy with [DC0038 Application Log Content](https://attack.mitre.org/datacom
 
 ## Techniques your logs can observe
 
-The script [`examples/coverage/reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) reads ATT&CK's STIX bundle from [mitre/cti](https://github.com/mitre/cti), the source map and a folder of Sigma rules. It counts a technique as seen when an analytic for one of your platforms reads any of your data components, and again when it reads all of them. The rules here are a slice of SigmaHQ (Windows process access, the Windows Security log, CloudTrail and Linux auditd) plus the Backstage rule.
+The script [`examples/coverage/reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) reads ATT&CK's STIX bundle from [mitre/cti](https://github.com/mitre/cti), the source map and a folder of Sigma rules. It counts a technique as seen when an analytic for one of your platforms reads any of your data components, and again when it reads every one of them. The rules here are a slice of SigmaHQ (Windows process access, the Windows Security log, CloudTrail and Linux auditd) plus the Backstage rule.
 
 ```bash
 curl -sO https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
@@ -215,7 +215,7 @@ Without backstage_audit, 9 techniques go dark: T1213.004 T1213.005 T1534 T1621 T
 
 The two "seen" columns bracket the truth, and the gap between 486 and 196 is wide because most ATT&CK analytics correlate several components. [T1003.001](https://attack.mitre.org/techniques/T1003/001/) is the clearest case. Its only Windows analytic wants Sysmon events 1, 10, 11 and 13 plus Security event 4673. This estate doesn't map 4673 (DC0013), so the strict count calls LSASS dumping unobservable even though 17 rules in the slice match Sysmon event 10. The strict number is the one to quote to leadership, and the optimistic one is for finding to find techniques where one extra event ID would close a gap.
 
-The "go dark" lines are the most useful part. They say what you lose when a source stops arriving, which is a better argument for a log pipeline's budget than a heat map, and a reason to alert on [silent hosts](/docs/deeper/silent-hosts). The 53 auditd rules are the opposite problem: they are tagged, they show up on every coverage chart, and they will never fire because nobody ships auditd.
+The "go dark" lines are the most useful part. They say what you lose when a source stops arriving, which is a better argument for a log pipeline's budget than a heat map, and a reason to alert on [silent hosts](/docs/deeper/silent-hosts). The 53 auditd rules are the opposite problem: they are tagged, they show up on every coverage chart, and they cannot fire, because this estate does not ship auditd.
 
 ## Counting rules with sigma analyze
 

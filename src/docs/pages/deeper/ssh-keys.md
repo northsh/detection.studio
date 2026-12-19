@@ -15,7 +15,7 @@ attack: ["T1098.004"]
 
 An attacker who has root for a few minutes appends one line to `/root/.ssh/authorized_keys` and can come back through the front door whenever they like, with no implant to find and no beacon to block. The login looks like any other key-based login, and if they also stamp the file's old timestamp back with `touch -r`, a responder who runs `ls -la` sees nothing new. Cloud fleets make this worse, because an attacker holding cloud credentials, such as ones [stolen from the metadata service](/docs/deeper/metadata-credentials), can push a key without touching the file. On AWS, EC2 Instance Connect's `SendSSHPublicKey` call gives a key 60 seconds of access and appears in CloudTrail with `eventSource` `ec2-instance-connect.amazonaws.com`. On GCP, a `setMetadata` or `setCommonInstanceMetadata` call that changes the `ssh-keys` metadata key makes the guest agent write the key into `authorized_keys` for you, and it appears in the Cloud Audit Logs as `v1.compute.instances.setMetadata` or `v1.compute.projects.setCommonInstanceMetadata`. Both are worth a cloud-side rule next to the host rules below, keyed on callers other than your bastion or provisioning roles.
 
-The attacker's options are wider than the one file most rules watch. OpenSSH reads `authorized_keys2` as well unless `AuthorizedKeysFile` says otherwise, and anyone with root can point `AuthorizedKeysFile` or `AuthorizedKeysCommand` in `sshd_config` at a path nobody monitors. A good rule covers all three.
+The attacker's options are wider than the one file most rules watch. OpenSSH reads `authorized_keys2` as well unless `AuthorizedKeysFile` says otherwise, and anyone with root can point `AuthorizedKeysFile` or `AuthorizedKeysCommand` in `sshd_config` at an unmonitored path. A good rule covers all three.
 
 ## The auditd rule
 
@@ -97,7 +97,7 @@ level: high
 
 ## The fixed file rule
 
-Dropping the trailing `s` from the suffix catches both key files, and a second selection takes the server configuration and its drop-in directory. `ssh_config`, the client configuration, stays out of this rule, because users edit it all the time and an attacker gains nothing on the server by changing it.
+Dropping the trailing `s` from the suffix catches both key files, and a second selection takes the server configuration and its drop-in directory. `ssh_config`, the client configuration, stays out of this rule, because users edit it often and an attacker gains nothing on the server by changing it.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-13"
 title: SSH authorized_keys or sshd configuration written
@@ -127,7 +127,7 @@ Test your sensor before you trust this version. A file-creation event fires when
 
 ## Hunting new fingerprints
 
-Every key login writes a line such as `Accepted publickey for root from 203.0.113.24 port 52144 ssh2: ED25519 SHA256:...` to `/var/log/auth.log` or `/var/log/secure`. The fingerprint identifies the key, so a key that logs in to an account for the first time is worth a look even when the file write was never logged. The search below is hand-written for the Splunk Add-on for Unix and Linux's `linux_secure` sourcetype and was not produced by a converter.
+Every key login writes a line such as `Accepted publickey for root from 203.0.113.24 port 52144 ssh2: ED25519 SHA256:...` to `/var/log/auth.log` or `/var/log/secure`. The fingerprint identifies the key, so a key that logs in to an account for the first time is worth a look even when the file write was not logged. The search below is hand-written for the Splunk Add-on for Unix and Linux's `linux_secure` sourcetype and was not produced by a converter.
 
 ```spl
 index=linux sourcetype=linux_secure "Accepted publickey"
@@ -140,7 +140,7 @@ Run it over 30 days so the baseline has every key your engineers rotate monthly.
 
 ## Severity
 
-The auditd rule and the file rule run at high on servers, where nobody should be editing `authorized_keys` by hand outside configuration management, so put the configuration management agent's full path in a filter file and page on the rest. On developer workstations the same write is routine and belongs at low severity, if it runs there at all. A change to `sshd_config` that touches `AuthorizedKeysFile` or `AuthorizedKeysCommand` deserves a page anywhere, since it moves the key store out of every other rule's sight.
+The auditd rule and the file rule run at high on servers, where `authorized_keys` should not be edited by hand outside configuration management, so put the configuration management agent's full path in a filter file and page on the rest. On developer workstations the same write is routine and belongs at low severity, if it runs there at all. A change to `sshd_config` that touches `AuthorizedKeysFile` or `AuthorizedKeysCommand` deserves a page anywhere, since it moves the key store out of every other rule's sight.
 
 ## References
 

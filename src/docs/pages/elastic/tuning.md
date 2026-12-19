@@ -59,7 +59,7 @@ Both events pass here, because the test engine follows Sigma's rules, and Sigma 
 The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/pipelines), which moves `process.executable` and the parent fields to their `.caseless` subfields. In Elastic Defend data these are `keyword` fields with a `lowercase` normalizer. Elasticsearch [applies the normalizer](https://github.com/elastic/elasticsearch/blob/main/docs/reference/elasticsearch/mapping-reference/normalizer.md) to the search term in query parsers and term-level queries, so Lucene and KQL searches on `.caseless` ignore case. Use it for Lucene and KQL rules. The documentation makes no such promise for ES|QL, which is why the backend lowers both sides there instead.
 
 > [!WARNING] `.caseless` stops at 1,024 characters
-> In the [Elastic Defend mapping](https://github.com/elastic/endpoint-package/blob/main/package/endpoint/data_stream/process/fields/fields.yml), `process.command_line.caseless` has `ignore_above: 1024`. A longer command line is stored in the main field but not in `.caseless`, so a query on `.caseless` never sees it. Encoded PowerShell often runs past that length, so test long command lines against the main field before you rely on the subfield.
+> In the [Elastic Defend mapping](https://github.com/elastic/endpoint-package/blob/main/package/endpoint/data_stream/process/fields/fields.yml), `process.command_line.caseless` has `ignore_above: 1024`. A longer command line is stored in the main field but not in `.caseless`, so a query on `.caseless` does not see it. Encoded PowerShell often runs past that length, so test long command lines against the main field before you rely on the subfield.
 
 > [!FIELD] SigmaHQ, 2026
 > [pySigma-backend-elasticsearch 2.3.0](https://pypi.org/project/pysigma-backend-elasticsearch/2.3.0/), released on 17 December 2026, made ES|QL output case-insensitive. Rules converted with 2.2.1 or earlier still compare raw fields, so reconvert and redeploy them. Regular expressions (`re`) stay case-sensitive, as Sigma specifies, unless the rule adds `|i`.
@@ -68,7 +68,7 @@ The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/pipelin
 
 Every Elastic rule has two schedule settings. **Runs every** sets how often the rule runs, and **Additional look-back time** extends each search backwards past the previous run. A rule that runs every 5 minutes with 1 minute of look-back searches the last 6 minutes on each run. Elastic's [rule settings page](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/common-rule-settings.md) recommends at least 1 minute so that a run that starts late does not skip events, and it explains that the overlap does not produce duplicate alerts.
 
-Look-back covers two different problems, and it handles only one of them well. A rule that starts late, for example while Kibana restarts, needs look-back equal to the delay. An event that reaches Elasticsearch late is harder. If an agent was offline for 20 minutes, its events arrive with a `@timestamp` that every run has already searched past, and no reasonable look-back reaches them. The fix for [late events](/docs/late-events) is a **timestamp override** on `event.ingested`, which makes the rule search by arrival time instead.
+Look-back covers two different problems, and it handles only one of them well. A rule that starts late, for example while Kibana restarts, needs look-back equal to the delay. An event that reaches Elasticsearch late is harder. If an agent was offline for 20 minutes, its events arrive with a `@timestamp` that every run has already searched past, and a reasonable look-back cannot reach them. The fix for [late events](/docs/late-events) is a **timestamp override** on `event.ingested`, which makes the rule search by arrival time instead.
 
 | Situation | What goes wrong | Fix |
 |---|---|---|
@@ -93,7 +93,7 @@ The aggregating case in the table needs care. Elastic's [ES|QL rule guide](https
 
 Each rule has a **Max alerts per run** setting, called `max_signals` in the API, which defaults to 100. The Kibana setting `xpack.alerting.rules.run.alerts.max` caps it for every rule, and the lower of the two wins. For ES|QL rules, the query's `LIMIT` also applies, and the rule uses the lowest of the three.
 
-The cap bites hardest during the incidents you most need to see. A rule that fires on thousands of hosts during a worm outbreak stops at 100 alerts in that run, and the rest of the matches never become alerts. Raise the limit for the few high-fidelity rules that should fire on many hosts at once, such as ransomware precursors, and treat any urge to raise it everywhere as a sign that a noisy rule needs suppression or a better filter.
+The cap bites hardest during the incidents you most need to see. A rule that fires on thousands of hosts during a worm outbreak stops at 100 alerts in that run, and the rest of the matches do not become alerts. Raise the limit for the few high-fidelity rules that should fire on many hosts at once, such as ransomware precursors, and treat any urge to raise it on every rule as a sign that a noisy rule needs suppression or a better filter.
 
 ## Exceptions or Sigma filters
 
@@ -194,7 +194,7 @@ All three events now behave as expected. Compare the `NOT` clause across the thr
 
 Some rules are correct and still noisy, because the same activity repeats all day. A misconfigured script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) groups matches by up to five fields (three before 9.2) and creates one alert per group. You choose whether a group creates a new alert on each run or once per time window, such as an hour.
 
-Suppression is the better tool when the activity should stay visible, because an exception or filter removes it from the queue entirely while suppression keeps one alert with a count of the events it folded in. Suppressing on `host.name` and `user.name` is a sensible default for process rules. Elastic's guide notes that suppression needs a paid subscription, and that non-aggregating ES|QL rules should sort by `@timestamp` ascending so suppression still works when a run hits **Max alerts per run**.
+Suppression is the better tool when the activity should stay visible, because an exception or filter removes it from the queue while suppression keeps one alert with a count of the events it folded in. Suppressing on `host.name` and `user.name` is a sensible default for process rules. Elastic's guide notes that suppression needs a paid subscription, and that non-aggregating ES|QL rules should sort by `@timestamp` ascending so suppression still works when a run hits **Max alerts per run**.
 
 ## Building block rules
 

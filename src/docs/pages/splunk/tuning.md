@@ -5,7 +5,7 @@ description: Search data models, score risk, and tune Splunk detections without 
 badges: ["tstats", "RBA", "filters", "savedsearches"]
 ---
 
-Most Splunk teams reach the same point a few months after they start converting Sigma rules. The searches work, but they are slow, the alert queue is full of repeats, and the exclusions are scattered: some in the search, some in a lookup an analyst edited last year, and some in a throttle setting nobody remembers adding.
+Most Splunk teams reach the same point a few months after they start converting Sigma rules. The searches work, but they are slow, the alert queue is full of repeats, and the exclusions are scattered: some in the search, some in a lookup an analyst edited last year, and some in a throttle setting added for reasons the team has forgotten.
 
 This page picks up where the [Splunk guide](/docs/splunk) leaves off, once your rules are converted, scheduled and shipped. It works through the changes in the order they are best made. Data models and `tstats` make the searches fast enough to run often and hunt over long windows. Risk-based alerting changes what an alert is, so noisy behaviour rules can stay. Lookups and Sigma filters then hold the exclusions, each for a different kind of fact, and Splunk's own detection content shows what a finished rule looks like.
 
@@ -36,11 +36,11 @@ The [Splunk backend](https://github.com/SigmaHQ/pySigma-backend-splunk) handles 
 The `by` clause lists every field the pipeline knows for process creation, so each distinct command line becomes one row. `summariesonly=false` tells `tstats` to read raw events for any time range that acceleration has not summarised yet, which is slower but complete. Pass `-O summariesonly=true` only when speed matters more and the scheduled window ends a few minutes in the past, so the summaries have caught up.
 
 > [!FIELD] Splunk Threat Research, 2024
-> Splunk's own content routes this choice through a [`summariesonly_config` macro](https://github.com/splunk/security_content/blob/develop/macros/summariesonly_config.yml), added in June 2024, whose shipped value is `false`. The vendor that wrote `tstats` chose completeness by default. A detection that misses the newest ten minutes of data is the kind of gap nobody notices until an incident review.
+> Splunk's own content routes this choice through a [`summariesonly_config` macro](https://github.com/splunk/security_content/blob/develop/macros/summariesonly_config.yml), added in June 2024, whose shipped value is `false`. The vendor that wrote `tstats` chose completeness by default. A detection that misses the newest ten minutes of data is the kind of gap that goes unnoticed until an incident review.
 
 ## Fields outside the data model
 
-The data model is a fixed schema, and the `Endpoint.Processes` dataset has no field for a file's description, its company name or its hashes as Sysmon writes them. The `splunk_cim` pipeline refuses any Sigma field it cannot map, so the conversion fails loudly instead of producing a search that never matches.
+The data model is a fixed schema, and the `Endpoint.Processes` dataset has no field for a file's description, its company name or its hashes as Sysmon writes them. The `splunk_cim` pipeline refuses any Sigma field it cannot map, so the conversion fails loudly instead of producing a search that cannot match.
 
 The rule below hunts for a renamed copy of certutil by checking both the PE header's original file name and its description. Switch the target menu between `splunk` and `splunk@splunk_cim` and compare the results.
 
@@ -78,7 +78,7 @@ That error is the outcome you want, because it forces a decision per rule. Rules
 
 ## Hunting in Splunk
 
-SigmaHQ keeps broad rules that were never meant to alert in [`rules-threat-hunting/`](https://github.com/SigmaHQ/sigma/tree/master/rules-threat-hunting). Convert them, run them over 30 days, and read the results as a list of leads rather than a queue, which the data model makes affordable.
+SigmaHQ keeps broad rules that were not meant to alert in [`rules-threat-hunting/`](https://github.com/SigmaHQ/sigma/tree/master/rules-threat-hunting). Convert them, run them over 30 days, and read the results as a list of leads rather than a queue, which the data model makes affordable.
 
 Where Splunk shines in a hunt is stacking. A converted Sigma rule tells you which events match, but a hunt needs to know which matches are rare, so add the aggregation yourself after the converted search. The hand-written query below counts how many hosts ran each parent and child pair over the hunt window.
 
@@ -97,7 +97,7 @@ Pairs seen on one or two hosts are the place to start reading. A pair that runs 
 
 The traditional SOC (security operations centre) model raises an alert every time a rule matches. That works when rules are precise, but behaviour rules such as "certutil downloaded a file" or "net.exe listed domain admins" match benign activity every day, so teams either tune them until they miss real attacks or leave them noisy until analysts stop reading them.
 
-[Risk-based alerting](https://github.com/splunk/rba) (RBA) in Enterprise Security gets you out of that trade-off. Each rule writes a scored risk event, tied to a risk object such as a host or user, into a risk index, and nobody is paged for a single one. A separate risk incident rule fires when one object collects enough risk, or enough different rules, in a time window, so five weak signals on one laptop in an hour become one alert with the whole story attached. Enterprise Security 8 renamed the pieces: risk events are now [intermediate findings](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.0/findings) and notables are findings.
+[Risk-based alerting](https://github.com/splunk/rba) (RBA) in Enterprise Security gets you out of that trade-off. Each rule writes a scored risk event, tied to a risk object such as a host or user, into a risk index, and a single one does not page anyone. A separate risk incident rule fires when one object collects enough risk, or enough different rules, in a time window, so five weak signals on one laptop in an hour become one alert with the whole story attached. Enterprise Security 8 renamed the pieces: risk events are now [intermediate findings](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.0/findings) and notables are findings.
 
 RBA changes how you tune, too. You stop asking whether a rule is precise enough to page someone and start asking whether the behaviour deserves points, which lets you keep rules that are too noisy to alert on and still use their signal. [Weak signals](/docs/method/weak-signals) covers the method in general. Sigma has no field for a risk score, so the mapping is yours to define, and a workable start is the bands that Splunk's [contentctl](https://github.com/splunk/contentctl) uses to derive severity from a score, read in reverse.
 
@@ -173,7 +173,7 @@ filter:
   condition: not selection
 ```
 
-The deployment agent no longer alerts, but neither does the second attack, because the attacker put `pkg.contoso.com` in the path of their own URL and the filter accepted it. Anything an attacker controls, such as a URL, a file name or a command-line argument, can be made to contain the string you exclude.
+The deployment agent stops alerting, but neither does the second attack, because the attacker put `pkg.contoso.com` in the path of their own URL and the filter accepted it. Anything an attacker controls, such as a URL, a file name or a command-line argument, can be made to contain the string you exclude.
 
 Before reading on, try to fix the filter so that the deployment agent stays quiet and both attacks fire. Look for a field in the agent's event that the attacker's command line cannot change, and anchor the URL so it must start with the package server.
 
@@ -220,7 +220,7 @@ filter:
   condition: not selection
 ```
 
-All four events now behave as expected. The leading space in `' https://pkg.contoso.com/'` is deliberate, because it requires the URL to begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` no longer satisfies it. Switch to `splunk@splunk_cim` and the same filter becomes `Processes.parent_process_path` and `Processes.process` terms inside the data model search.
+All four events now behave as expected. The leading space in `' https://pkg.contoso.com/'` is deliberate, because it requires the URL to begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` does not satisfy it. Switch to `splunk@splunk_cim` and the same filter becomes `Processes.parent_process_path` and `Processes.process` terms inside the data model search.
 
 ## Learning from ESCU
 

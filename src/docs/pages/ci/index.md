@@ -40,7 +40,7 @@ scripts/check_filters.py    from the filters page
 .github/workflows/sigma.yml
 ```
 
-Name each attack file after its rule, so the check needs no mapping file. Benign events go in one place per log source instead, because every rule must survive all of them, including rules someone writes next year.
+Name each attack file after its rule, so the check needs no mapping file. Benign events go in one place per log source instead, because every rule must survive each one, including rules someone writes next year.
 
 ## Workflow
 
@@ -171,7 +171,7 @@ The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so the build stays red
 
 ## Run it in the SIEM
 
-Passing `sigma match` proves the rule is right, but your SIEM never runs the rule. It runs the query the backend wrote, with its own case rules, escaping and field types, so the `engines` job loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events, so everything else is the backend's own output.
+Passing `sigma match` proves the rule is right, but your SIEM does not run the rule. It runs the query the backend wrote, with its own case rules, escaping and field types, so the `engines` job loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events, so the rest of the query is the backend's own output.
 
 Before reading on, try to predict which engines catch this event. Windows records the image path as `C:\WINDOWS\...` on many hosts, and attackers type switches in any case.
 
@@ -210,7 +210,7 @@ Every check before this job passed, so only the real engine found the miss. That
 
 ## True positives
 
-All of this depends on having events to test with, and recorded attacks are the expensive half. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) tests run in a lab give you events per technique, and Splunk's [attack_data](https://github.com/splunk/attack_data) publishes recordings you can convert to JSON Lines. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
+These tests depend on having events to test with, and recorded attacks are the expensive half. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) tests run in a lab give you events per technique, and Splunk's [attack_data](https://github.com/splunk/attack_data) publishes recordings you can convert to JSON Lines. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
 
 > [!FIELD] SigmaHQ, 2025
 > SigmaHQ stores regression data next to its rules. The [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) carries a `regression_tests_path` pointing at an EVTX sample and the match count it must produce, and every pull request also runs against the evtx-baseline false positive set.

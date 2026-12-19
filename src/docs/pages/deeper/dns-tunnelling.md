@@ -13,7 +13,7 @@ attack: ["T1071.004"]
 
 ## DNS tunnel traffic
 
-DNS tunnels work in networks that block everything else, because almost every network lets its resolvers talk to the internet. The malware encodes data into the labels of names under a domain the attacker controls, and the attacker's name server decodes each query as it arrives. Every name is new, so no cache answers it and the resolver forwards all of them. Sigma has no entropy function to measure randomness directly, so detection relies on the two patterns in the table.
+DNS tunnels work in networks that block other outbound traffic, because almost every network lets its resolvers talk to the internet. The malware encodes data into the labels of names under a domain the attacker controls, and the attacker's name server decodes each query as it arrives. Every name is new, so no cache answers it and the resolver forwards each one. Sigma has no entropy function to measure randomness directly, so detection relies on the two patterns in the table.
 
 | Shape | Example | Sigma tool |
 | --- | --- | --- |

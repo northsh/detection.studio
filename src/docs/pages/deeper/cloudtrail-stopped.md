@@ -8,7 +8,7 @@ attack: ["T1562.008", "T1562.001"]
 
 > [!TIP] Do this
 > 1. Alert at high severity on `StopLogging`, `DeleteTrail`, `UpdateTrail` and `PutEventSelectors`, on `PutBucketLifecycle` against the trail's bucket, and on GuardDuty `DeleteDetector`, `UpdateDetector` with `enable: false`, `CreateIPSet`, archive filters and leaving the administrator account.
-> 2. Exclude your infrastructure-as-code role by its role ARN in a [filter file](/docs/pipelines/filters), never by session name or user agent.
+> 2. Exclude your infrastructure-as-code role by its role ARN in a [filter file](/docs/pipelines/filters), not by session name or user agent.
 > 3. Run the rule from a second account that owns an organization trail, because a member account cannot stop that trail.
 
 An attacker who lands with administrator keys in an AWS account usually wants two things before they start mining or copying S3 buckets: no CloudTrail record of what comes next, and no GuardDuty findings about it. Both are a single API call away. Stratus Red Team ships each one as a ready-made technique (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`), so assume any red team or commodity tooling tries them in its first minutes.
@@ -146,7 +146,7 @@ This rule deserves a page. It fires a few times a year in a well-run estate, and
 - A member account in AWS Organizations cannot stop or change an organization trail, so the strongest control is an organization trail owned by a separate logging account, with this rule running there.
 - Removing VPC flow logs (`DeleteFlowLogs`) and leaving the organization (`LeaveOrganization`) both blind you without touching CloudTrail or GuardDuty. They belong in the same rule once it is stable.
 
-Regions are less of a worry than people expect. An attacker working in a region you never use still shows up, because a multi-region trail records management events from every region and from global services. If your trail is single-region, fix that before tuning anything here.
+Regions are less of a worry than people expect. An attacker working in a region you do not use still shows up, because a multi-region trail records management events from every region and from global services. If your trail is single-region, fix that before tuning anything here.
 
 ## References
 

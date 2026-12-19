@@ -64,7 +64,7 @@ Two of the four attacks get through. Before reading on, try to find the one char
 
 ## Matching every Run variant
 
-The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a separator straight after `Run`, so a path like `RunOnce\Setup` never matches. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule points out that the shorter value covers `RunOnce` and `RunOnceEx` too.
+The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a separator straight after `Run`, so a path like `RunOnce\Setup` does not match. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule points out that the shorter value covers `RunOnce` and `RunOnceEx` too.
 
 The backslash causes a worse problem on the `kusto@microsoft_xdr` tab, where the broken rule matches nothing at all. Defender keeps the value name in a separate `RegistryValueName` column, so the pipeline rewrites the value to `RegistryKey endswith "\CurrentVersion\Run*"`, and Kusto's `endswith` treats that `*` as a literal character. If you run Defender, check every registry rule you have for this pattern.
 

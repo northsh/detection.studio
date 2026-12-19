@@ -10,7 +10,7 @@ badges: ["value_count", "group-by", "aws / cloudtrail", "filter"]
 > 2. Group by `userIdentity.arn`, the credential that signed the request.
 > 3. Alert on 10 or more distinct `eventName` values in 5 minutes, with `value_count`.
 > 4. Exclude known automation roles by role ARN and source range together, in a [filter file](/docs/pipelines/filters).
-> 5. Keep IP grouping for pre-authentication attacks such as [password spraying](/docs/deeper/spraying), where no identity exists yet.
+> 5. Keep IP grouping for pre-authentication attacks such as [password spraying](/docs/deeper/spraying), where the attempt has no identity yet.
 
 An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers, Lambda URLs and residential proxies all give one per request at no cost. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation, and on the [Pyramid of Pain](/docs/method) it sits at the level of tools and behaviour instead of IP addresses.
 

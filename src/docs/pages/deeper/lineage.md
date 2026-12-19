@@ -48,7 +48,7 @@ Three of seven behave as expected. The rule pages on every administrator who typ
 
 ## Parent and child together
 
-The fix has two halves. The parent selections name the processes that serve requests: web servers by image, and Python or Node runtimes by what their command line says they are running. The child selections accept either a recon tool, or a shell whose command line contains one. `1 of selection_parent_*` and `1 of selection_child_*` keep the halves independent, so adding a parent never weakens the child check.
+The fix has two halves. The parent selections name the processes that serve requests: web servers by image, and Python or Node runtimes by what their command line says they are running. The child selections accept either a recon tool, or a shell whose command line contains one. `1 of selection_parent_*` and `1 of selection_child_*` keep the halves independent, so adding a parent does not weaken the child check.
 
 The health check is the one routine pair left. It moves to a filter file, and the filter matches the exact command line with no wildcards. An attacker who wants that exclusion can only run that one harmless `curl`.
 
@@ -144,7 +144,7 @@ PHP's `mail()` runs `sendmail` through `sh -c`, and the rule ignores it without 
 
 Elastic's [Potential Prompt Injection Coercing Shell Execution](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/execution_prompt_injection_coercing_shell_execution.toml) takes the other approach. It alerts when a shell or interpreter starts under a parent whose command line contains jailbreak phrases such as `ignore previous instructions` or `do anything now`, across 56 patterns. It catches injected agents on developer laptops, where lineage alone is noise.
 
-It also depends on wording the attacker writes and can rephrase, and on the prompt reaching a command line at all. Injection through a fetched web page or an MCP tool result never appears there. The better setup runs both: lineage on servers as the high-confidence alert, and Elastic's phrase list on workstations as a lower-severity signal. Follow either with the [egress](/docs/deeper/egress) rule, because the `curl` to a public address is usually the next event.
+It also depends on wording the attacker writes and can rephrase, and on the prompt reaching a command line at all. Injection through a fetched web page or an MCP tool result does not appear there. The better setup runs both: lineage on servers as the high-confidence alert, and Elastic's phrase list on workstations as a lower-severity signal. Follow either with the [egress](/docs/deeper/egress) rule, because the `curl` to a public address is usually the next event.
 
 ## References
 

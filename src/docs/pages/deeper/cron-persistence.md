@@ -128,7 +128,7 @@ Hosts without a file sensor still have one signal. When `crontab` installs a new
 
 On a fleet run by Puppet or Ansible, a new crontab owned by root is routine, so this rule stays at medium. A second rule at high adds `User` values for web and database service accounts. A crontab for `www-data` or `apache` has no innocent explanation on a server built by configuration management.
 
-For a one-off hunt across hosts that never had a file sensor, list what already exists. `systemctl list-timers --all` and `ls -la /var/spool/cron/ /var/spool/cron/crontabs/ 2>/dev/null` show the system side, and `find / -path '*/systemd/user/*.timer' 2>/dev/null` finds user timers that `list-timers` only shows when you run it as their owner. Anything that runs `curl`, `wget` or a file in `/tmp` or `/dev/shm` deserves a closer look.
+For a one-off hunt across hosts without a file sensor, list what already exists. `systemctl list-timers --all` and `ls -la /var/spool/cron/ /var/spool/cron/crontabs/ 2>/dev/null` show the system side, and `find / -path '*/systemd/user/*.timer' 2>/dev/null` finds user timers that `list-timers` only shows when you run it as their owner. Anything that runs `curl`, `wget` or a file in `/tmp` or `/dev/shm` deserves a closer look.
 
 ## References
 

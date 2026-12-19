@@ -49,7 +49,7 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 
 ## The fixed rule
 
-`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Dropping it catches the AES request, and RC4 clients that do pre-authenticate still never match.
+`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Dropping it catches the AES request, and RC4 clients that do pre-authenticate still do not match.
 
 The one account Contoso cannot fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. The filter file allows it from the scanner's own address. A roast of the same account from a workstation still alerts, and that is the request an attacker would make, because the account shows up in any query for roastable users.
 
@@ -117,7 +117,7 @@ level: high
 ]
 ```
 
-This one belongs at `high` with no filter at all. Nobody in a modern domain should be turning pre-authentication off, so each hit is either an attacker or a change request that ought to be challenged.
+This one belongs at `high` with no filter at all. A modern domain should not need pre-authentication turned off, so each hit is either an attacker or a change request that ought to be challenged.
 
 ## Severity and blind spots
 

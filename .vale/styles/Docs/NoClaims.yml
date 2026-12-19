@@ -1,0 +1,10 @@
+extends: existence
+message: "Avoid the sweeping 'no' in '%s'. Say what happens instead: 'the two disagree', 'a rule cannot', 'nothing in Sigma'."
+level: error
+ignorecase: true
+nonword: true
+tokens:
+  - '\bno longer\b'
+  - '\bno one\b'
+  - '\bnobody\b'
+  - '\bno (?:[a-z-]+ ){1,2}(?:can|could|will|would|should|may|might|must|exists?|is|are|was|were|has|have|does|do|gets|needs|knows|sees|reaches|matches|fires|survives|catches|works|stays)\b'

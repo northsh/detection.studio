@@ -5,7 +5,7 @@ description: Generate field mappings from your SIEM, fail on fields it does not 
 badges: ["processing pipelines", "custom attributes", "CI"]
 ---
 
-A Sigma rule describes the attack in generic field names, but your SIEM stores events under its own names, and each rule also needs a schedule, an index and triage columns before it can run. A processing pipeline carries all of that as YAML. Because it sits outside the rules, the same few pipeline files convert every rule in the repository, and they can fail the build when a rule doesn't fit your data.
+A Sigma rule describes the attack in generic field names, but your SIEM stores events under its own names, and each rule also needs a schedule, an index and triage columns before it can run. A processing pipeline carries the field names, schedule, index and columns as YAML. Because it sits outside the rules, the same few pipeline files convert every rule in the repository, and they can fail the build when a rule doesn't fit your data.
 
 > [!TIP] Do this
 > 1. Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
@@ -14,7 +14,7 @@ A Sigma rule describes the attack in generic field names, but your SIEM stores e
 
 ## Mapping fields
 
-The same field goes by a different name in every schema. [Splunk's CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule never needs to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs on pipelines](https://sigmahq.io/docs/digging-deeper/pipelines.html) cover priorities and every step type, so this page sticks to the ones you will use daily.
+The same field goes by a different name in every schema. [Splunk's CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule does not need to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs on pipelines](https://sigmahq.io/docs/digging-deeper/pipelines.html) cover priorities and every step type, so this page sticks to the ones you will use daily.
 
 > [!TASK] Map one more field
 > Add `User: user` to the Splunk mapping and `User: user.name` to the Elasticsearch one, then add `User|contains: svc_` to the rule. Both queries should pick up the new field under their own name.
@@ -98,7 +98,7 @@ Tell it to leave out any Sigma field with no match, so a gap fails conversion in
 
 ## Failing on unknown fields
 
-A mapping only renames the fields it knows, and pySigma passes every other name through unchanged. Since field names are case-sensitive in most SIEMs, a typo becomes a query that runs and never matches. The rule below says `CmdLine` instead of `CommandLine`, and without a guard the conversion succeeds. The `strict_field_mapping_failure` step stops the conversion when a field is neither mapped nor already a target name.
+A mapping only renames the fields it knows, and pySigma passes every other name through unchanged. Since field names are case-sensitive in most SIEMs, a typo becomes a query that runs and matches nothing. The rule below says `CmdLine` instead of `CommandLine`, and without a guard the conversion succeeds. The `strict_field_mapping_failure` step stops the conversion when a field is neither mapped nor already a target name.
 
 Before reading on, try to make this rule convert.
 
@@ -283,7 +283,7 @@ Each layer catches a mistake the others let through.
 | A query that converts and still misses | Test events, in [Testing in CI](/docs/ci) |
 
 > [!DANGER] Convert every rule without `-s` first
-> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and nobody reads the warning. Run one conversion of every rule without `-s` so a broken rule fails the build, and keep `-s` for a status-gated build such as the [production gate](/docs/packs#build-your-own-gate), where the only rules it skips are the ones the gate refused.
+> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and the warning goes unread. Run one conversion of every rule without `-s` so a broken rule fails the build, and keep `-s` for a status-gated build such as the [production gate](/docs/packs#build-your-own-gate), where the only rules it skips are the ones the gate refused.
 
 ## References
 

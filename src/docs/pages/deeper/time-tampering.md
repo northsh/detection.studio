@@ -22,7 +22,7 @@ Winding the clock back is a cheap way to hide from scheduled searches. An attack
 | 10:06 | 10:06 yesterday | `Set-Date -Adjust 24:00:00` | 10:06 yesterday or today |
 | 10:15 | 10:15 | Scheduled search over the last 15 minutes of event time | None of the dump events |
 
-No scheduled run ever searches yesterday morning again, so the dump never alerts, and a responder building a timeline sorted by event time finds it filed among last night's quiet hours. Splunk's [late events](/docs/late-events) problem has the same shape, and the [index-time window](/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
+No scheduled run ever searches yesterday morning again, so the dump does not alert, and a responder building a timeline sorted by event time finds it filed among last night's quiet hours. Splunk's [late events](/docs/late-events) problem has the same shape, and the [index-time window](/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
 
 ## Security event 4616
 
@@ -71,7 +71,7 @@ filter:
 
 The filter carries SigmaHQ's optional exclusions as full paths, so the copy in `C:\Users\Public` still alerts. `msoobe.exe` sets the clock during Windows setup. SigmaHQ lists Hyper-V as a false positive without naming its binary, so read the 4616 events from a Hyper-V guest for the process name before adding it.
 
-Make sure the rule alerts on the forward reset as well as the rollback. If the rollback's 4616 is stamped with the false time, a window over event time misses it like everything else, while the reset carries the real time and a `PreviousTime` hours or days behind.
+Make sure the rule alerts on the forward reset as well as the rollback. If the rollback's 4616 is stamped with the false time, a window over event time misses it like the other events, while the reset carries the real time and a `PreviousTime` hours or days behind.
 
 ## Clock commands in process creation
 
@@ -141,7 +141,7 @@ level: medium
 ]
 ```
 
-Two routes remain that no process rule can see. Typing `date` at an open cmd prompt starts no new process, and a tool that calls `SetSystemTime` directly has no command line at all. The 4616 rule and the SIEM check below cover both.
+Two routes remain that a process rule cannot see. Typing `date` at an open cmd prompt starts no new process, and a tool that calls `SetSystemTime` directly has no command line at all. The 4616 rule and the SIEM check below cover both.
 
 ## Index time against event time
 
@@ -177,7 +177,7 @@ SecurityEvent
 
 Ordinary lag looks the same as tampering in these queries, and you have to plan for it. A laptop that spent the weekend off the VPN sends two days of events on Monday morning, and a forwarder restart replays its queue. [Measure lag per source](/docs/splunk#measure-lag) first, then set the threshold above the worst lag from healthy hosts.
 
-One hour is a sensible start, on servers and domain controllers only. They are always connected, so an hour of lag there is either a broken forwarder or a wound-back clock, and both deserve a ticket. Leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
+One hour is a sensible start, on servers and domain controllers only. They stay connected, so an hour of lag there is either a broken forwarder or a wound-back clock, and both deserve a ticket. Leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
 
 ## References
 

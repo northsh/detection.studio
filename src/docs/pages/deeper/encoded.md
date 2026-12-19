@@ -6,11 +6,11 @@ badges: ["base64offset", "wide", "filters"]
 attack: ["T1027", "T1059.001"]
 ---
 
-Base64-encoding a command is the cheapest obfuscation there is. The command still runs, but the URL or tool name you wrote your rule around never appears in the log, so a rule that looks for the literal string sees nothing. The usual next step is Sigma's `base64` modifier, and that only catches one of the three ways the string can line up inside the encoding. This page walks through why, and what to use instead.
+Base64-encoding a command is the cheapest obfuscation there is. The command still runs, but the URL or tool name you wrote your rule around does not appear in the log, so a rule that looks for the literal string sees nothing. The usual next step is Sigma's `base64` modifier, and that only catches one of the three ways the string can line up inside the encoding. This page walks through why, and what to use instead.
 
 > [!TIP] Do this
 > 1. Search encoded text with `CommandLine|base64offset|contains`, and add `wide` for PowerShell: `CommandLine|wide|base64offset|contains`.
-> 2. Exclude by parent process or path in a [filter file](/docs/pipelines/filters), never by text the attacker writes inside the encoded blob.
+> 2. Exclude by parent process or path in a [filter file](/docs/pipelines/filters), not by text the attacker writes inside the encoded blob.
 
 ## Base64 bit groups
 
@@ -18,7 +18,7 @@ Base64 reads its input three bytes at a time, splits those 24 bits into four gro
 
 <Base64Explorer text="http" :offsets="false" />
 
-Two things fall out of this that matter for detection. The encoded text shares no characters with the original, so `contains: 'http'` will never match it. And because each output character mixes bits from neighbouring bytes, the encoding of a word changes depending on the bytes in front of it, which is the part that trips up most rules.
+Two things fall out of this that matter for detection. The encoded text shares no characters with the original, so `contains: 'http'` cannot match it. And because each output character mixes bits from neighbouring bytes, the encoding of a word changes depending on the bytes in front of it, which is the part that trips up most rules.
 
 ## The naive rule
 
@@ -86,11 +86,11 @@ level: medium
 ]
 ```
 
-Look at the converted query and you will see two values turned into six wildcard patterns. You could write those by hand, but a missing offset never raises an error, it misses a third of the attacks with no warning, so always let the modifier generate them. Keep plain `base64` for values that always open the encoded text, such as a fixed file header.
+Look at the converted query and you will see two values turned into six wildcard patterns. You could write those by hand, but a missing offset does not raise an error, it misses a third of the attacks with no warning, so let the modifier generate them. Keep plain `base64` for values at the start of the encoded text, such as a fixed file header.
 
 ## PowerShell and UTF-16
 
-PowerShell adds a twist. Its [`-EncodedCommand`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh) switch expects Base64 of UTF-16LE text, so every ASCII letter is followed by a zero byte and the encoding looks nothing like the Linux examples above. The `wide` modifier handles that by converting the value to UTF-16LE before `base64offset` encodes it. As a bonus, matching the encoded content means you no longer care whether the attacker spelled the switch `-e`, `-ec` or `-enc`.
+PowerShell adds a twist. Its [`-EncodedCommand`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh) switch expects Base64 of UTF-16LE text, so every ASCII letter is followed by a zero byte and the encoding looks nothing like the Linux examples above. The `wide` modifier handles that by converting the value to UTF-16LE before `base64offset` encodes it. As a bonus, matching the encoded content means it does not matter whether the attacker spelled the switch `-e`, `-ec` or `-enc`.
 
 False positives come next. In this example a monitoring agent runs an encoded command against `http://127.0.0.1` every few minutes, and the obvious first attempt excludes it by that local URL.
 
@@ -126,7 +126,7 @@ level: high
 ]
 ```
 
-The last event shows the problem. It requests `http://127.0.0.1/` first and then downloads a script from outside, and because `filter_local` matches anywhere in the command, it hides the real download too. Any attacker who guesses the exclusion can add a local request and walk straight past the rule. Before reading on, try to fix it in the editor. The health check always comes from one specific parent process, and the decoy does not.
+The last event shows the problem. It requests `http://127.0.0.1/` first and then downloads a script from outside, and because `filter_local` matches anywhere in the command, it hides the real download too. Any attacker who guesses the exclusion can add a local request and walk straight past the rule. Before reading on, try to fix it in the editor. The health check comes from one specific parent process, and the decoy does not.
 
 ## Excluding by parent
 
@@ -176,7 +176,7 @@ filter:
 
 The filter becomes a `NOT (...)` clause on the converted query, and the decoy still alerts because it runs under `cmd.exe` rather than the monitoring agent. The next time the agent trips a different rule, you add one ID to `rules:` and you are done.
 
-It is worth looking at the converted Splunk query for this rule and filter, which runs to 542 characters with nine encoded fragments. Nobody reviewing that could tell `http://127.0.0.1` from `http://127.0.0.2`, whereas in the filter file the same change is a one-line diff that anyone can read. That reviewability is the main reason to keep exclusions for encoded rules in Sigma rather than in the SIEM.
+It is worth looking at the converted Splunk query for this rule and filter, which runs to 542 characters with nine encoded fragments. A reviewer could not tell `http://127.0.0.1` from `http://127.0.0.2`, whereas in the filter file the same change is a one-line diff that anyone can read. That reviewability is the main reason to keep exclusions for encoded rules in Sigma rather than in the SIEM.
 
 ## References
 

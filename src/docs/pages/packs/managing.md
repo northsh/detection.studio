@@ -5,7 +5,7 @@ description: Keep rules in git, promote them by status, and fork upstream rules 
 badges: ["detection-as-code", "status", "related"]
 ---
 
-Importing a rule pack takes an afternoon, and running it for two years takes everything else. Upstream rules change and get deprecated, your own rules pile up next to them, and the analyst who wrote half of them moves to another team. Keeping every rule in git, with every change in a pull request that CI tests before anything reaches the SIEM, is how [Splunk](/docs/splunk)'s [security_content](https://github.com/splunk/security_content), Elastic's [detection-rules](https://github.com/elastic/detection-rules) and SigmaHQ itself work, and this page sets up the same for Sigma.
+Importing a rule pack takes an afternoon, and running it for two years takes far more. Upstream rules change and get deprecated, your own rules pile up next to them, and the analyst who wrote half of them moves to another team. Keeping every rule in git, with every change in a pull request that CI tests before anything reaches the SIEM, is how [Splunk](/docs/splunk)'s [security_content](https://github.com/splunk/security_content), Elastic's [detection-rules](https://github.com/elastic/detection-rules) and SigmaHQ itself work, and this page sets up the same for Sigma.
 
 ## Repository layout
 
@@ -26,7 +26,7 @@ detections/
     └── CODEOWNERS         # who reviews which folder
 ```
 
-The rule for `rules/upstream/` is absolute: nobody edits it. If an upstream rule needs an exclusion, it goes in `filters/`. If it needs different logic, it is forked into `rules/local/` with a new `id`, as shown later on this page. That one rule is what makes upgrades a matter of replacing a folder.
+Files in `rules/upstream/` are not edited by hand. If an upstream rule needs an exclusion, it goes in `filters/`. If it needs different logic, it is forked into `rules/local/` with a new `id`, as shown later on this page. That one rule is what makes upgrades a matter of replacing a folder.
 
 ## Checks in CI
 
@@ -50,7 +50,7 @@ Each definition below names a check you can run.
 
 | Status | Meaning in your repository | Where it runs |
 | --- | --- | --- |
-| `experimental` | Written and tested against stored events, not yet measured on live data | Shadow mode: matches are recorded, nobody is paged |
+| `experimental` | Written and tested against stored events, not yet measured on live data | Shadow mode: matches are recorded without paging anyone |
 | `test` | At least two weeks in shadow mode, alert volume known, every match reviewed | Production, at its stated level |
 | `stable` | Three months in production with no logic changes and no open tuning requests | Production |
 | `deprecated` | Replaced by another rule, named in `related` | Nowhere |
@@ -90,7 +90,7 @@ The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/spe
 | `related` type | Meaning |
 | --- | --- |
 | `derived` | This rule was derived from the referenced rule, which may stay active |
-| `obsolete` | This rule replaces the referenced rule, which is no longer used |
+| `obsolete` | This rule replaces the referenced rule, which is now retired |
 | `merged` | This rule was merged from the referenced rules |
 | `renamed` | This rule previously had the referenced `id` |
 | `similar` | Related rule, for example the same logic on a different log source |
@@ -156,7 +156,7 @@ Before reading on, find out why. Look at which selections the condition uses, an
 
 ## The fixed fork
 
-The two new selections were added to `detection`, but the condition was never updated, so they are defined and never evaluated. This is an easy mistake to make while editing someone else's rule, and the converted query gives no hint of it because unused selections do not appear in it. `sigma check` does catch it: it reports a `DanglingDetectionIssue`, "Rule defines detection that is not referenced from condition", which is one more reason to run it with `--fail-on-issues`.
+The two new selections were added to `detection`, but the condition was not updated, so they are defined and left unevaluated. This is an easy mistake to make while editing someone else's rule, and the converted query gives no hint of it because unused selections do not appear in it. `sigma check` does catch it: it reports a `DanglingDetectionIssue`, "Rule defines detection that is not referenced from condition", which is one more reason to run it with `--fail-on-issues`.
 
 Adding `or all of selection_renamed_*` to the condition fixes it. Requiring both a copy verb and one of rclone's tuning flags keeps the new branch narrow, so a generic `copy` in a command line does not trigger it.
 
@@ -213,7 +213,7 @@ level: high
 ]
 ```
 
-Once the fork is deployed, decide what happens to the upstream rule. If the fork covers everything upstream does, disable the upstream rule in your conversion so the same event does not raise two alerts. If you also want to contribute the improvement back, open a pull request to SigmaHQ with the new selection, and once it is merged and released you can delete the fork and go back to the upstream rule.
+Once the fork is deployed, decide what happens to the upstream rule. If the fork matches what the upstream rule matches, disable the upstream rule in your conversion so the same event does not raise two alerts. If you also want to contribute the improvement back, open a pull request to SigmaHQ with the new selection, and once it is merged and released you can delete the fork and go back to the upstream rule.
 
 Keep the upstream `author` line and the `related` link in every fork, which covers most of what SigmaHQ's [licence](/docs/packs#licences) asks of a shared rule.
 
@@ -221,7 +221,7 @@ Keep the upstream `author` line and the `related` link in every fork, which cove
 
 SigmaHQ deprecates rules regularly, usually because a newer rule covers the same behaviour better. A deprecated rule gets `status: deprecated`, moves from `rules/` to `deprecated/`, and keeps its `id`. The `deprecated/deprecated.csv` file lists each one with its title, creation date, last modification date and level.
 
-The replacement is not always easy to find. The `related` entries on deprecated rules are not used consistently: some point at their replacement with `type: derived`, some with `similar`, and many have no `related` entry at all. The more reliable direction is the reverse. A replacement rule usually lists the rule it replaces with `type: obsolete`, as in this excerpt from SigmaHQ's nltest rule:
+The replacement can be hard to find. The `related` entries on deprecated rules are not used consistently: some point at their replacement with `type: derived`, some with `similar`, and many have no `related` entry at all. The more reliable direction is the reverse. A replacement rule usually lists the rule it replaces with `type: obsolete`, as in this excerpt from SigmaHQ's nltest rule:
 
 ```yaml [rules/upstream/windows/process_creation/proc_creation_win_nltest_recon.yml]
 title: Potential Recon Activity Via Nltest.EXE
@@ -245,7 +245,7 @@ The `modified` field records the last change to a rule, and the specification li
 
 ## Staged rollout
 
-A new rule, or a newly enabled upstream rule, should never go straight to the paging queue. Run it in shadow mode first and count its matches per day, the hosts and parent processes or users behind them, and how many an analyst would have acted on.
+A new rule, or a newly enabled upstream rule, should not go straight to the paging queue. Run it in shadow mode first and count its matches per day, the hosts and parent processes or users behind them, and how many an analyst would have acted on.
 
 Set a budget before you look at the numbers, because it is too easy to accept whatever the rule produces once you have invested in it. A reasonable starting point is that a `high` rule should average less than one alert a day across the estate after tuning, and a `medium` rule should produce matches an analyst can review in a few minutes a day. A rule that misses its budget stays in shadow mode while you add filters, or it moves to a scheduled hunt instead of an alert.
 

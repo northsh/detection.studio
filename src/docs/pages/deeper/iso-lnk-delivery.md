@@ -9,7 +9,7 @@ attack: ["T1553.005", "T1204.002", "T1566.001"]
 > [!TIP] Do this
 > 1. Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](/docs/pipelines/filters).
 > 2. Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
-> 3. Block automatic mounting of ISO and VHD files by file association on machines whose users never need it.
+> 3. Block automatic mounting of ISO and VHD files by file association on machines whose users do not need it.
 
 ## Images, shortcuts and Mark of the Web
 
@@ -23,7 +23,7 @@ The chain on the endpoint looks the same whatever the loader:
 | Explorer mounts it as the next free drive letter, often `E:` | Event 4663 on `\Device\CdRom0\...` if removable storage auditing is on | Security log |
 | The user clicks `invoice.lnk` inside the image | `rundll32.exe E:\data\x.dll,Start` or `cmd.exe /c start x.bat`, parent `explorer.exe`, working directory `E:\` | Sysmon event 1, `process_creation` |
 
-The last row is where the alert belongs. The operator does not know which drive letter the image will get, so the shortcut almost always calls its payload with a relative path and relies on Windows starting it in the image's root, which puts the mounted drive in `CurrentDirectory`.
+The last row is where the alert belongs. The operator does not know which drive letter the image will get, so the shortcut usually calls its payload with a relative path and relies on Windows starting it in the image's root, which puts the mounted drive in `CurrentDirectory`.
 
 ## The broken rule
 
@@ -66,7 +66,7 @@ Two of the three images are missed because they mounted at a later letter. Befor
 
 The fixed rule follows SigmaHQ's [LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml): it names the system drive and excludes it, so any other letter matches. It also excludes an empty or missing `CurrentDirectory`, because some endpoint detection and response (EDR) products do not record the field and a null value would otherwise fire on every LOLBin.
 
-Contoso's application servers keep scheduled batch jobs on a `D:` data drive, which is the false positive SigmaHQ warns about. The filter excludes that one folder, and only on servers, so a workstation with an image mounted at `D:` still alerts. Mapped network drives are the other common source on workstations, because a user who runs a script or a departmental tool from a home drive such as `H:` starts it with `H:\` as the working directory. Exclude those by the folder that holds the tool, never by the drive letter, since an image can mount at `H:` too when the letter is free.
+Contoso's application servers keep scheduled batch jobs on a `D:` data drive, which is the false positive SigmaHQ warns about. The filter excludes that one folder, and only on servers, so a workstation with an image mounted at `D:` still alerts. Mapped network drives are the other common source on workstations, because a user who runs a script or a departmental tool from a home drive such as `H:` starts it with `H:\` as the working directory. Exclude those by the folder that holds the tool instead of the drive letter, since an image can mount at `H:` too when the letter is free.
 
 ```sigma live targets="splunk,esql@ecs_windows,sqlite" focus="16-22"
 title: LOLBin started from a mounted image
@@ -123,7 +123,7 @@ The rule has no Defender XDR target because `DeviceProcessEvents` does not recor
 
 ## Red team variations
 
-Once a team knows this rule exists, they change the shortcut so the payload no longer starts in the image. The common moves and what still sees them:
+Once a team knows this rule exists, they change the shortcut so the payload starts outside the image. The common moves and what still sees them:
 
 | Variation | Effect on the rule | What still catches it |
 | --- | --- | --- |
@@ -160,7 +160,7 @@ level: medium
 
 ## Severity and prevention
 
-The mounted-drive rule belongs at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations, and the image-open rule at medium as context for it. The two together tell an analyst which file the user opened and what it ran. Where the business never needs to mount images, remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
+The mounted-drive rule belongs at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations, and the image-open rule at medium as context for it. The two together tell an analyst which file the user opened and what it ran. Where the business does not need to mount images, remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
 
 Images often carry a document as a decoy next to the shortcut, and some still carry a macro document, because a file inside a mounted image was the classic way around the Mark of the Web. [Office child processes](/docs/deeper/office-child-processes) covers what a macro launches.
 

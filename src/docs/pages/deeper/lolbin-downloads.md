@@ -130,7 +130,7 @@ The renamed copy is the row to fix first, because it is the cheapest move for th
 
 ## Severity
 
-Run the connection rule at high, since on a workstation `mshta.exe` or `rundll32.exe` reaching an external address is almost always hostile, and `certutil.exe` outside revocation checks is close behind. `curl.exe` is noisier because developers use it, so on developer machines split it into its own rule at medium and leave the others at high.
+Run the connection rule at high, since on a workstation `mshta.exe` or `rundll32.exe` reaching an external address is usually hostile, and `certutil.exe` outside revocation checks is close behind. `curl.exe` is noisier because developers use it, so on developer machines split it into its own rule at medium and leave the others at high.
 
 ## References
 

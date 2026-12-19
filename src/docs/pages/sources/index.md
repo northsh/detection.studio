@@ -82,7 +82,7 @@ Few teams write that configuration from scratch. Most start from one of three pu
 
 Treat any of them as a starting point rather than a finished product. Both sysmon-config READMEs say to test on a few hosts first and to exclude your own noise, such as your antivirus. The best start is Florian Roth's fork, run on a pilot group for a week, and then add exclusions for your backup agent, endpoint detection and response (EDR) sensor and deployment tooling based on what that week shows.
 
-An AI assistant speeds up that tuning a lot. Give it the configuration and a sample of your noisiest events, ask for exclusions that are as narrow as possible (full path plus signer or parent, never a bare process name), and review each one as you would a [filter](/docs/pipelines/filters#filters-for-exclusions). Keep the configuration in Git too, so every exclusion has a reviewer and a reason.
+An AI assistant speeds up that tuning a lot. Give it the configuration and a sample of your noisiest events, ask for exclusions that are as narrow as possible (full path plus signer or parent, not a bare process name), and review each one as you would a [filter](/docs/pipelines/filters#filters-for-exclusions). Keep the configuration in Git too, so every exclusion has a reviewer and a reason.
 
 ## SIEM agents
 
@@ -211,7 +211,7 @@ Set `maxMessageSize` on the receiver as well, because rsyslog's default is 8K an
 Even with a good relay, syslog fails in a few recurring ways, and each one leaves a trace you can look for.
 
 - **Dropped UDP.** Gaps show up as missing sequence numbers or a drop in volume during busy hours. Move the appliance to TCP, or put a relay next to it.
-- **Truncated messages.** Long proxy URLs and JSON payloads get cut at the size limit, so a rule on the end of the line never matches. Look for events that all end at the same length.
+- **Truncated messages.** Long proxy URLs and JSON payloads get cut at the size limit, so a rule on the end of the line does not match. Look for events that all end at the same length.
 - **Time zones.** The traditional RFC 3164 timestamp has no year and no time zone, so the relay guesses both. Set appliances to UTC, or send RFC 5424, whose timestamp carries the offset. Check with an event you trigger yourself.
 - **Wrong format.** A parser built for RFC 5424 mangles RFC 3164 headers and the other way round. Pick one format per input and set it on both ends.
 - **Parser drift.** A firmware upgrade changes the message layout and the parser stops extracting fields without any error. Alert when a parsed field goes empty for a source that still sends events.
@@ -226,13 +226,13 @@ SaaS apps such as Okta, GitHub and Google Workspace expose audit logs through an
 | Collector down | Catches up from its checkpoint | Events are lost unless the vendor retries |
 | Setup | Outbound only | A public HTTPS endpoint that checks signatures |
 
-Polling is the safer default for audit logs, because the API keeps the history and the collector can catch up after an outage. Webhooks are for fast alerting on top, never the only copy.
+Polling is the safer default for audit logs, because the API keeps the history and the collector can catch up after an outage. Webhooks are for fast alerting on top, not the only copy.
 
 Polling is not trouble-free, though, and these are the most common failures.
 
 - **Rate limits.** A busy tenant hits the API limit and the collector falls behind. Watch for HTTP 429 in the collector logs, honour `Retry-After`, and give the collector its own API token so other integrations don't eat its quota.
 - **Pagination gaps.** Follow the cursor or `next` link the API returns until it runs out. Building pages from timestamps yourself skips or repeats events that share a timestamp.
-- **Checkpointing.** Store the last cursor or timestamp after each successful write, never before. On restart, poll with a small overlap and drop duplicates by event ID, such as Okta's `uuid`.
+- **Checkpointing.** Store the last cursor or timestamp after each successful write, not before. On restart, poll with a small overlap and drop duplicates by event ID, such as Okta's `uuid`.
 - **Late events.** Some APIs make events visible a little after their timestamp. A five-minute search by event time misses them, so widen the window as [Late events](/docs/late-events) shows.
 
 Polling intervals vary a lot, so check yours before you set a rule's look-back. Elastic's Okta integration polls every 60 seconds by default and its GitHub audit integration every hour, and Google publishes some Workspace reports hours late.
@@ -269,7 +269,7 @@ Every cloud audit log belongs in a bucket, even when it is also streamed. The bu
 
 ### Keep the original
 
-That only works if the bucket keeps its files, so set the retention on the bucket and never only in the SIEM. A lifecycle rule moves old files to cheaper storage and deletes them after your retention period, and Object Lock in compliance mode stops anyone, including an attacker with admin rights, deleting files before that date.
+That only works if the bucket keeps its files, so set the retention on the bucket and not only in the SIEM. A lifecycle rule moves old files to cheaper storage and deletes them after your retention period, and Object Lock in compliance mode stops anyone, including an attacker with admin rights, deleting files before that date.
 
 ```bash [Archive bucket retention]
 aws s3api put-bucket-lifecycle-configuration --bucket security-log-archive \

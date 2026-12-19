@@ -21,9 +21,9 @@ The examples use `siem.example.com` at 192.0.2.10 as the collector, listening on
 | Name or route | A hosts-file line `127.0.0.1 siem.example.com`, or `route add 192.0.2.10 mask 255.255.255.255 127.0.0.1` | Process creation for `route` and `cmd /c echo`. A file edit needs file integrity monitoring |
 | Agent | Stop or uninstall the Splunk forwarder, Winlogbeat or the Azure Monitor Agent | Service events, then silence. [Defender tampering](/docs/deeper/defender-tampering) covers the service-stop pattern |
 | Windows Filtering Platform | [EDRSilencer](https://github.com/netero1010/EDRSilencer) adds filters that block the agent binaries | Security events 5441 and 5447, and 5157 if connection auditing is on |
-| Network | An access control list (ACL) on a router, or a layer 7 (L7) policy on a proxy or firewall that drops the collector's port, address or URL path | Nothing on the host. The SIEM goes quiet while the host keeps talking to everything else |
+| Network | An access control list (ACL) on a router, or a layer 7 (L7) policy on a proxy or firewall that drops the collector's port, address or URL path | Nothing on the host. The SIEM goes quiet while the host keeps talking to other systems |
 
-The network row is the hardest. A layer 4 (L4) or L7 rule upstream of the host never touches the host, so no host rule can fire. Only the silence itself, and other sources that still see the host, show it.
+The network row is the hardest. A layer 4 (L4) or L7 rule upstream of the host does not touch the host, so a host rule cannot fire. Only the silence itself, and other sources that still see the host, show it.
 
 ## Firewall rule event 2004
 
@@ -53,7 +53,7 @@ level: high
 ]
 ```
 
-The event is written on the host and forwarded over the path the rule has closed. It arrives only if the forwarder read it before the block, or after the attacker removes the rule. Use it alongside the silence check, never instead of it.
+The event is written on the host and forwarded over the path the rule has closed. It arrives only if the forwarder read it before the block, or after the attacker removes the rule. Use it in addition to the silence check.
 
 ## Matching the collector address
 
@@ -87,7 +87,7 @@ level: high
 ]
 ```
 
-Two attacks get through. The port block never names the address, and the hosts-file edit runs in `cmd.exe` with the collector's name. Before reading on, try to change the rule so both fire and the administrator's `show rule` stays quiet.
+Two attacks get through. The port block does not name the address, and the hosts-file edit runs in `cmd.exe` with the collector's name. Before reading on, try to change the rule so both fire and the administrator's `show rule` stays quiet.
 
 ## Matching block actions and names
 
@@ -221,9 +221,9 @@ A router ACL or L7 policy drops only the log traffic. The host keeps leasing add
 | where isnotnull(last_net) AND (isnull(last_log) OR last_log < relative_time(now(), "-1h"))
 ```
 
-DNS query logs, firewall or NetFlow records and the EDR cloud console work the same way. A host that is silent everywhere is offline. A host that is silent only in the SIEM has been filtered, and that one deserves a page at night.
+DNS query logs, firewall or NetFlow records and the EDR cloud console work the same way. A host that is silent in every source is offline. A host that is silent only in the SIEM has been filtered, and that one deserves a page at night.
 
-The silence check should come first. It catches every row of the table, including the network rows that no host rule can see, and the DHCP cross-check turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user, but only for changes made on the host.
+The silence check should come first. It catches every row of the table, including the network rows that a host rule cannot see, and the DHCP cross-check turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user, but only for changes made on the host.
 
 ## References
 

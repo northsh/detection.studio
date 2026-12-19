@@ -60,7 +60,7 @@ logsource:
 The rule only names the log. Where that log lives is a fact about your SIEM, so your [pipeline](/docs/pipelines) supplies it, whether that is an index in Splunk, a data stream in Elastic or the `AWSCloudTrail` table in Sentinel. [Log sources](/docs/sources#cloud-audit-logs) shows the pipeline for each.
 
 > [!WARNING] Use a standard log source
-> A custom name such as `service: aws_logs` converts without an error, but no pipeline knows where to find it, so the query searches everything or nothing.
+> A custom name such as `service: aws_logs` converts without an error, but the pipelines do not know where to find it, so the query searches every log or none.
 
 ### Selections
 
@@ -94,13 +94,13 @@ The [full list](https://sigmahq.io/docs/basics/modifiers.html) has a dozen more.
 condition: selection
 ```
 
-The condition combines selections with `and`, `or` and `not`. Once a rule grows several selections, `1 of selection_*` refers to all of them by prefix, so you don't have to list each one.
+The condition combines selections with `and`, `or` and `not`. Once a rule grows several selections, `1 of selection_*` refers to them by prefix, so you don't have to list each one.
 
 ### Metadata
 
 | Field | Used for |
 |---|---|
-| `id` | A UUID that filters, tuning and tickets refer to. Never reuse one. |
+| `id` | A UUID that filters, tuning and tickets refer to. Don't reuse one. |
 | `level` | Routes the alert. Reserve `high` and `critical` for alerts that should wake someone up. |
 | `falsepositives` | Known benign causes, so the analyst checks those first. |
 
@@ -186,7 +186,7 @@ filter:
   condition: not selection
 ```
 
-Adding the onboarding role as a second value is enough. Every rule in the filter's `rules:` list picks up the change, and no rule file has to be touched.
+Adding the onboarding role as a second value is enough. Every rule in the filter's `rules:` list picks up the change, and the rule files stay untouched.
 
 ```diff [filters/our-automation.yml]
    selection:
@@ -201,9 +201,9 @@ Adding the onboarding role as a second value is enough. Every rule in the filter
 
 Filters belong in a folder next to the rules, converted with `sigma convert -t splunk --filter filters/ rules/`. [Filters](/docs/pipelines/filters) goes further into how they match rules and when a pipeline is the better place for an exception.
 
-## Rules that never fire
+## Rules that stay silent
 
-A silent rule looks the same as a quiet network, which is why nobody notices it for months. When a rule passes its test events and still finds nothing in production, the rule and the data disagree about something, and the table below lists the usual suspects.
+A silent rule looks the same as a quiet network, which is why it can go unnoticed for months. When a rule passes its test events and still finds nothing in production, the rule and the data disagree about something, and the table below lists the usual suspects.
 
 | Symptom | Usual cause | Mostly in |
 |---|---|---|

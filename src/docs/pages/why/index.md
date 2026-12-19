@@ -4,11 +4,11 @@ title: Sigma versus native queries
 description: Sigma keeps a detection readable as pipelines, filters and thresholds pile up, including when a model writes the native query.
 ---
 
-Most detections start out readable. Then production adds index names, exclusions and a threshold to the same query string, and after a few months nobody can tell which part is the detection. Some of it is plumbing, and some is an exclusion someone added at 3 a.m. during an incident. This page builds one detection in three steps, showing the real converted output at each, and then looks at what that means once a model is writing the rules.
+Most detections start out readable. Then production adds index names, exclusions and a threshold to the same query string, and after a few months a reviewer cannot tell which part is the detection. Some of it is plumbing, and some is an exclusion someone added at 3 a.m. during an incident. This page builds one detection in three steps, showing the real converted output at each, and then looks at what that means once a model is writing the rules.
 
 > [!TIP] Do this
 > 1. Keep the rule, the site pipeline, the filters and the correlation in separate files.
-> 2. Have models draft Sigma plus graded test events, never raw SIEM queries for detections you keep.
+> 2. Have models draft Sigma plus graded test events instead of raw SIEM queries for detections you keep.
 > 3. Gate every pull request with `sigma check` and a conversion through a pipeline that fails on unknown fields. [Testing in CI](/docs/ci) shows the workflow.
 
 ## One rule
@@ -44,7 +44,7 @@ level: informational
 ]
 ```
 
-At this point every target is still easy to read. The Splunk query is one `IN` list of 128 characters, ES|QL spells out seven `ends_with(to_lower(...))` calls, and Defender's KQL names its table. `Image` becomes `process.executable` in Elastic and `FolderPath` in Defender, but those names belong to the pipeline, so they never appear in the rule.
+At this point every target is still easy to read. The Splunk query is one `IN` list of 128 characters, ES|QL spells out seven `ends_with(to_lower(...))` calls, and Defender's KQL names its table. `Image` becomes `process.executable` in Elastic and `FolderPath` in Defender, but those names belong to the pipeline, so they stay out of the rule.
 
 ## Exclusions
 
@@ -237,12 +237,12 @@ Here are the character counts of the real converted queries at each step. The Sp
 | Exclusions | + 13 lines, 1 new file | 333 characters | 700 characters |
 | A threshold | + 13 lines, 1 new file | 438 characters | 891 characters |
 
-At 891 characters the ES|QL query is still short, so length was never the trouble. The trouble is that it mixes one author's intent with three other people's decisions, and none of them is labelled, so the next reviewer has to work out who wanted what.
+At 891 characters the ES|QL query is still short, so length is not the trouble. The trouble is that it mixes one author's intent with three other people's decisions, and none of them is labelled, so the next reviewer has to work out who wanted what.
 
 | Task | Sigma | Native query |
 | --- | --- | --- |
 | Review an exclusion | A two-line diff in a titled filter file | A changed character range in a long string |
-| Ownership | Engineers own rules, the platform team owns pipelines, the SOC (security operations centre) owns filters | Everyone edits the same line |
+| Ownership | Engineers own rules, the platform team owns pipelines, the SOC (security operations centre) owns filters | Three teams edit the same line |
 | Add a new agent exclusion | One line in one filter that names every rule | Find and edit every search that mentions it |
 | Move SIEMs | Change the pipeline once | Rewrite every detection |
 
@@ -277,7 +277,7 @@ level: high
 ]
 ```
 
-Defender XDR refuses to convert, because the `microsoft_xdr` pipeline checks every field against `DeviceProcessEvents`. Splunk and ES|QL convert without complaint, though, into queries that would run on schedule and never return a result. Before reading on, try to fix the field name in the editor.
+Defender XDR refuses to convert, because the `microsoft_xdr` pipeline checks every field against `DeviceProcessEvents`. Splunk and ES|QL convert without complaint, though, into queries that would run on schedule and return nothing. Before reading on, try to fix the field name in the editor.
 
 ## Catching it before deployment
 
@@ -330,7 +330,7 @@ Conversion is the other half of the argument. A backend gives the same query for
 
 ## Native queries for hunting
 
-All of this argues for Sigma in the detections you keep, and against it for everything else. A 2 a.m. hunting question needs a query that runs once, so let the assistant write it natively and move on. Joins across tables, lookups against asset data and baselines also belong in the native language, kept in version control with test data.
+These points argue for Sigma in the detections you keep, and against it for one-off queries. A 2 a.m. hunting question needs a query that runs once, so let the assistant write it natively and move on. Joins across tables, lookups against asset data and baselines also belong in the native language, kept in version control with test data.
 
 ## References
 

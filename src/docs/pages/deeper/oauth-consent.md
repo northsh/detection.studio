@@ -11,7 +11,7 @@ attack: ["T1528", "T1566.002"]
 > 2. Match the scopes inside `TargetResources`, where Entra ID keeps them. SigmaHQ's top-level `ConsentContext.IsAdminConsent` field does not exist in Sentinel's `AuditLogs` table.
 > 3. Turn off user consent for apps from unverified publishers. It removes most of this attack and most of this rule's alerts.
 
-Consent phishing skips the password entirely. The attacker registers a multi-tenant app called something like "Document Viewer", sends a link to Microsoft's real sign-in page, and asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. The victim signs in with their own MFA and clicks Accept, and the app now holds a refresh token that keeps reading their mailbox after a password reset. Microsoft and Proofpoint have both documented campaigns that work this way, and ATT&CK files the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
+Consent phishing skips the password. The attacker registers a multi-tenant app called something like "Document Viewer", sends a link to Microsoft's real sign-in page, and asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. The victim signs in with their own MFA and clicks Accept, and the app now holds a refresh token that keeps reading their mailbox after a password reset. Microsoft and Proofpoint have both documented campaigns that work this way, and ATT&CK files the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
 Entra ID writes one audit event per grant, with `OperationName` set to `Consent to application`. The interesting details sit inside `TargetResources[0].modifiedProperties`, as name and value pairs.
 
@@ -59,7 +59,7 @@ level: low
 ]
 ```
 
-Nothing matches, the phishing consent included, because no event has a field called `ConsentContext.IsAdminConsent`. SigmaHQ's Entra ID rules were written against a flattened export where each modified property became its own field, and Sentinel's table keeps them as an array. Even with the field fixed, this rule would alert on Bob's harmless calendar app along with Alice's grant. Before reading on, try to rewrite the selection so it matches the consent operation with mail or file scopes, and nothing else.
+Nothing matches, the phishing consent included, because the events have no field called `ConsentContext.IsAdminConsent`. SigmaHQ's Entra ID rules were written against a flattened export where each modified property became its own field, and Sentinel's table keeps them as an array. Even with the field fixed, this rule would alert on Bob's harmless calendar app along with Alice's grant. Before reading on, try to rewrite the selection so it matches the consent operation with mail or file scopes, and nothing else.
 
 ## The fixed rule
 
@@ -100,7 +100,7 @@ level: medium
 
 ## Approved apps
 
-A tenant that allows user consent will see real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. Exclude those in a filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant, and never by display name, because whoever registers an app chooses its name and a phishing app can copy it. Find the ID in the consent event itself or under Enterprise applications, and review the list every quarter.
+A tenant that allows user consent will see real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. Exclude those in a filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant, and not by display name, because whoever registers an app chooses its name and a phishing app can copy it. Find the ID in the consent event itself or under Enterprise applications, and review the list every quarter.
 
 ```yaml filter focus="8-9"
 title: Contoso approved mail apps
@@ -117,7 +117,7 @@ filter:
 
 ## Severity and response
 
-This rule runs at medium, and each hit counts as a phishing report that has already succeeded. The response is to revoke the grant (remove the app's delegated permission grant, then revoke the user's sessions), because resetting the password alone leaves the refresh token working. The better fix is in the tenant: set user consent to "verified publishers, low-impact permissions" and route everything else through the admin consent workflow. Admin consent then shows up as `Consent to application` with `IsAdminConsent` true, which is SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) territory and deserves a high-severity rule of its own.
+This rule runs at medium, and each hit counts as a phishing report that has already succeeded. The response is to revoke the grant (remove the app's delegated permission grant, then revoke the user's sessions), because resetting the password alone leaves the refresh token working. The better fix is in the tenant: set user consent to "verified publishers, low-impact permissions" and route other requests through the admin consent workflow. Admin consent then shows up as `Consent to application` with `IsAdminConsent` true, which is SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) territory and deserves a high-severity rule of its own.
 
 ## References
 

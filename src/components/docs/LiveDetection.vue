@@ -336,7 +336,7 @@ const VERDICT: Record<Verdict, { label: string; wrong?: boolean; graded: boolean
   missed: { label: "Missed", wrong: true, graded: true, explain: "Should match, but the rule misses it." },
   "false-positive": { label: "False positive", wrong: true, graded: true, explain: "Should be ignored, but the rule matches it." },
   matches: { label: "Matches", graded: false, explain: "Matches the rule." },
-  "no-match": { label: "No match", graded: false, explain: "Does not match the rule." },
+  "no-match": { label: "No match", graded: false, explain: "The rule does not match it." },
   pending: { label: "", graded: false, explain: "" },
 };
 

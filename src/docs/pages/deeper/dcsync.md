@@ -8,11 +8,11 @@ attack: ["T1003.006"]
 
 > [!TIP] Do this
 > 1. Audit the replication rights on the domain root, then alert on event 4662 with any of the replication GUIDs in `Properties`.
-> 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](/docs/pipelines/filters). Never exclude every account that ends in `$`.
+> 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](/docs/pipelines/filters). Don't exclude every account that ends in `$`.
 
 ## Event 4662 during DCSync
 
-DCSync pretends to be a second domain controller and asks a real one to replicate password data, which gets the attacker every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only if the domain root carries an auditing ACE for them, so check that before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, which is an ACE for Everyone on the domain root for both rights plus `auditpol /set /subcategory:"Directory Service Access" /success:enable`.
+DCSync pretends to be a second domain controller and asks a real one to replicate password data, which gets the attacker every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only if the domain root carries an auditing ACE for them, so check that before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, which is an ACE for `Everyone` on the domain root for both rights plus `auditpol /set /subcategory:"Directory Service Access" /success:enable`.
 
 | GUID in `Properties` | Right |
 | --- | --- |
@@ -98,7 +98,7 @@ filter:
   condition: not (domain_controllers or entra_connect)
 ```
 
-The list will go stale the day someone promotes a new domain controller, so generate it from `Get-ADDomainController -Filter *` in the [CI job](/docs/ci) that deploys the rule, and a new domain controller will never page anyone.
+The list will go stale the day someone promotes a new domain controller, so generate it from `Get-ADDomainController -Filter *` in the [CI job](/docs/ci) that deploys the rule, and a new domain controller will not page anyone.
 
 > [!WARNING] The rights are the finding
 > An alert from this rule on an account you did not expect means that account holds replication rights. Remove them after you respond, and audit the ACL on the domain root for other holders.

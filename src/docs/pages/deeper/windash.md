@@ -12,7 +12,7 @@ attack: ["T1027.010"]
 
 ## Switches with many spellings
 
-Windows hands each program its command line as one string and leaves the parsing to the program, so every tool decides for itself what a switch looks like. Many built-in tools accept `-`, `/` and several Unicode dashes interchangeably, and [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that do. For a rule writer that means one switch can be spelled five ways, and the `windash` modifier expands a value into all of them.
+Windows hands each program its command line as one string and leaves the parsing to the program, so every tool decides for itself what a switch looks like. Many built-in tools accept `-`, `/` and several Unicode dashes interchangeably, and [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that do. For a rule writer that means one switch can be spelled five ways, and the `windash` modifier expands a value into all five.
 
 | Character | Code point | Example |
 | --- | --- | --- |

@@ -21,7 +21,7 @@ Remote WMI execution comes down to one call. `Win32_Process.Create`, called over
 | Target | `powershell.exe`, parent `WmiPrvSE.exe` | whatever the operator passed to `process call create` |
 | Source | `wmic.exe` | `wmic /node:192.0.2.25 process call create "cmd.exe /c ..."` |
 
-The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml), with `/Q`, `/c`, a loopback `ADMIN$` path and a file name made of two underscores and a Unix timestamp. Any of that can change in a fork of the tool. The parent cannot, because an operator who avoids `WmiPrvSE.exe` is no longer using WMI, so the rule starts there.
+The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml), with `/Q`, `/c`, a loopback `ADMIN$` path and a file name made of two underscores and a Unix timestamp. Any of that can change in a fork of the tool. The parent cannot, because an operator who avoids `WmiPrvSE.exe` has stopped using WMI, so the rule starts there.
 
 ## The broken rule
 
@@ -121,7 +121,7 @@ The management agent's exclusion goes in a filter that pins both the service acc
 
 ## Severity and deployment
 
-Deploy the target-side half everywhere and the `wmic` half wherever you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell's `Invoke-CimMethod`, which this rule does not see. The target side catches both, which is one more reason to treat it as the main rule.
+Deploy the target-side half on every Windows host and the `wmic` half wherever you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so expect the source side to move to PowerShell's `Invoke-CimMethod`, which this rule does not see. The target side catches both, which is one more reason to treat it as the main rule.
 
 SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. Run that one as a hunting query and keep the shell-only rule above as the alert. The service-based route to the same result is on [Remote service creation](/docs/deeper/remote-services).
 

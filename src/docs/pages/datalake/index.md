@@ -6,11 +6,11 @@ badges: ["Athena", "Databricks", "ClickHouse"]
 ---
 
 > [!TIP] Do this
-> Alert from the SIEM and retro-hunt in the lake. Set the table with a page pipeline, write case-insensitive regexes with an inline `(?i)` instead of `|i`, and never trust a plain equality on ClickHouse to ignore case.
+> Alert from the SIEM and retro-hunt in the lake. Set the table with a page pipeline, write case-insensitive regexes with an inline `(?i)` instead of `|i`, and don't trust a plain equality on ClickHouse to ignore case.
 
-Most teams end up with two places to search. The SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of everything, often including high-volume sources the SIEM never saw, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports. It stores them as Parquet in S3 or as Delta tables, and bills by the byte scanned.
+Most teams end up with two places to search. The SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs, often including high-volume sources the SIEM did not ingest, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports. It stores them as Parquet in S3 or as Delta tables, and bills by the byte scanned.
 
-Keep alerting in the SIEM, because it has the scheduler, the case queue and the suppression logic, and bring Sigma to the lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you never covered, the lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and their output differs in ways that matter more than the syntax suggests.
+Keep alerting in the SIEM, because it has the scheduler, the case queue and the suppression logic, and bring Sigma to the lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you had not covered, the lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and their output differs in ways that matter more than the syntax suggests.
 
 ## One rule in three dialects
 
@@ -68,7 +68,7 @@ Each backend chose a different way to honour Sigma's case-insensitive matching, 
 | Databricks | `endswith(lower(field), ...)`, `contains(lower(field), ...)`, or `rlike '(?iu)...'` for lists | `lower(field) = 'value'` | `rlike` with `(?iu)` |
 | ClickHouse | `ILIKE` | `field = 'Value'`, case-sensitive | `match()` with `(?i)` |
 
-Athena and Databricks lower every column they compare, so the engine has to read and transform every row it filters. On a partitioned Parquet table that is fine, because the cost is in the bytes scanned and the `WHERE` clause does not change them. Partition pruning does, which is why every hunt in Athena should also carry a date range on the partition column, and the converted query never adds one.
+Athena and Databricks lower every column they compare, so the engine has to read and transform every row it filters. On a partitioned Parquet table that is fine, because the cost is in the bytes scanned and the `WHERE` clause does not change them. Partition pruning does, which is why every hunt in Athena should also carry a date range on the partition column, and the converted query does not add one.
 
 Databricks writes the condition alone, with no `SELECT` or `FROM`, which is the most useful of the three for hunting because you can drop it into a query of your own. The `dbsql` format adds the rule title as a comment above it.
 

@@ -8,7 +8,7 @@ badges: ["value_count", "event_type", "generate", "filters"]
 Many behaviours are too common to page on alone, yet three of them on one host in half an hour deserve an analyst. [Risk-based alerting](/docs/splunk/tuning#risk-based-alerting), which Splunk ships in Enterprise Security, handles them by keeping each one as a quiet rule and alerting when enough different rules fire on the same host or user within a window. In Sigma that is a `value_count` correlation over rule names, and this page builds one with the habits of an LLM-driven operator as the worked example.
 
 > [!TIP] Do this
-> Write each habit of an automated operator as its own `level: informational` rule with a `name`. Never page on one of them. Add a `value_count` correlation over `event_type` grouped by host, and alert when 3 different habits appear on one host within 30 minutes.
+> Write each habit of an automated operator as its own `level: informational` rule with a `name`. Do not page on any one of them. Add a `value_count` correlation over `event_type` grouped by host, and alert when 3 different habits appear on one host within 30 minutes.
 
 An LLM agent that runs shell commands has to read their output back into its context window, so it shapes every command to keep that output short, to finish without a prompt and to be easy to parse. Those habits leave a trail. Sysdig's write-up of a May 2026 intrusion, where an agent went from a marimo notebook CVE to a dumped PostgreSQL database in about an hour, shows them throughout the command stream.
 
@@ -48,7 +48,7 @@ Two of three events page someone for routine work. Before reading on, try to dec
 
 ## Counting distinct habits
 
-Since no single rule can tell them apart, the fix keeps every habit rule and stops each of them from paging. The block below holds four base rules and one correlation, separated by `---`. Each base rule has a `name` and `level: informational`, and the correlation counts how many different base rules matched on one `Computer` in 30 minutes, raising a high alert at 3.
+Since a single rule cannot tell them apart, the fix keeps every habit rule and stops each of them from paging. The block below holds four base rules and one correlation, separated by `---`. Each base rule has a `name` and `level: informational`, and the correlation counts how many different base rules matched on one `Computer` in 30 minutes, raising a high alert at 3.
 
 ```sigma live targets="splunk,esql" focus="8-12,61-73"
 title: Quoted heredoc in a command line
@@ -152,17 +152,17 @@ filter:
   condition: not selection
 ```
 
-The test events check what each base rule passes to the count. The administrator's `head` still matches and is counted, and that is intended, because it is one habit and stays one habit, so `app-02` never reaches 3. The build job's heredoc is excluded by the [filter file](/docs/pipelines/filters), which needs both the service account and a build host, so a stolen `svc_ansible` password used on `app-01` still counts. As on [Password spraying](/docs/deeper/spraying), the threshold runs only in the converted query.
+The test events check what each base rule passes to the count. The administrator's `head` still matches and is counted, and that is intended, because it is one habit and stays one habit, so `app-02` does not reach 3. The build job's heredoc is excluded by the [filter file](/docs/pipelines/filters), which needs both the service account and a build host, so a stolen `svc_ansible` password used on `app-01` still counts. As on [Password spraying](/docs/deeper/spraying), the threshold runs only in the converted query.
 
 ## The rule-name field
 
 The correlation needs a field that says which rule matched, and the Sigma correlation specification has no standard one. The Splunk output shows what the backend does instead. Each base search ends with `eval event_type="<rule name>"`, so `dc(event_type)` counts distinct rules, and that makes `event_type` the field to name in `condition`.
 
-ES|QL is different. Its output combines the base rules with `or` and never sets `event_type`, so `count_distinct(event_type)` has nothing to count. On Elastic, run the base rules as their own detection rules and count distinct `kibana.alert.rule.name` per host over the alerts index. Splunk Enterprise Security does the same with the risk index, as [Splunk tuning](/docs/splunk/tuning#risk-based-alerting) covers. Set `generate: true` in the correlation when you want the converter to emit each base rule as a standalone query for that purpose.
+ES|QL is different. Its output combines the base rules with `or` and does not set `event_type`, so `count_distinct(event_type)` has nothing to count. On Elastic, run the base rules as their own detection rules and count distinct `kibana.alert.rule.name` per host over the alerts index. Splunk Enterprise Security does the same with the risk index, as [Splunk tuning](/docs/splunk/tuning#risk-based-alerting) covers. Set `generate: true` in the correlation when you want the converter to emit each base rule as a standalone query for that purpose.
 
 ## Distinct rules beat event count
 
-You might try an `event_count` correlation over the same four `rules`, which adds up matches instead. The trouble is that the administrator who pipes into `head` 40 times in a morning crosses any useful threshold on one habit, and you end up tuning the threshold upward until the agent no longer crosses it either. A distinct count ignores repetition and measures breadth of behaviour, so the agent's advantage, a uniform framework, becomes the signal.
+You might try an `event_count` correlation over the same four `rules`, which adds up matches instead. The trouble is that the administrator who pipes into `head` 40 times in a morning crosses any useful threshold on one habit, and you end up tuning the threshold upward until the agent stops crossing it too. A distinct count ignores repetition and measures breadth of behaviour, so the agent's advantage, a uniform framework, becomes the signal.
 
 > [!FIELD] Splunk Threat Research, 2023
 > ESCU's risk incident rule [Windows Common Abused Cmd Shell Risk Behavior](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_common_abused_cmd_shell_risk_behavior.yml) fires on four or more distinct rules per host, and its notes say the count may need raising in production. The same reasoning applies here, so count rules and then measure the threshold against your own data.
@@ -175,7 +175,7 @@ The threshold should sit just above the number of distinct habits a human on tha
 
 ## Pyramid level and evasion
 
-These rules describe tool behaviour, the Tools level of the [Pyramid of Pain](/docs/method). A framework author can change how output is bounded, and a careful operator can wrap every command in a script. Changing one habit only drops one rule from the count, though, and changing all of them means rebuilding the agent's execution layer, which costs the attacker real time. Add habits as you find them in your own incidents, since each new rule widens the margin above the threshold.
+These rules describe tool behaviour, the Tools level of the [Pyramid of Pain](/docs/method). A framework author can change how output is bounded, and a careful operator can wrap every command in a script. Changing one habit only drops one rule from the count, though, and changing every habit means rebuilding the agent's execution layer, which costs the attacker real time. Add habits as you find them in your own incidents, since each new rule widens the margin above the threshold.
 
 ## References
 

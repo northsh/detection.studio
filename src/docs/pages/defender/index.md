@@ -56,7 +56,7 @@ detection:
 ]
 ```
 
-Both conditions land on the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line never holds the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. The fix is to describe the process that carries the payload and leave the parent out, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
+Both conditions land on the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line does not hold the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. The fix is to describe the process that carries the payload and leave the parent out, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="6-11" [Solution]
 title: Follina msdt launch
@@ -180,10 +180,10 @@ Tested with pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
 
 | Rule uses | Result | What to do |
 | --- | --- | --- |
-| `category: process_access` | Error. No table is mapped. | Write KQL against `DeviceEvents` after checking your `ActionType` values. |
+| `category: process_access` | Error. The backend has no table for it. | Write KQL against `DeviceEvents` after checking your `ActionType` values. |
 | A correlation rule | Error. Not supported. | Convert the base rule, then add `summarize` and a threshold. |
 | A filter on `Computer` | Error. No Defender column. | Map `Computer` to `DeviceName` in your own pipeline. |
-| `cidr` with an IPv6 range | Wraps it in `ipv4_is_in_range`, which never matches IPv6. | Use `ipv6_is_in_range` by hand. [Egress](/docs/deeper/egress) covers CIDR logic. |
+| `cidr` with an IPv6 range | Wraps it in `ipv4_is_in_range`, which does not match IPv6. | Use `ipv6_is_in_range` by hand. [Egress](/docs/deeper/egress) covers CIDR logic. |
 
 ## Case and operators
 

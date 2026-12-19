@@ -163,7 +163,7 @@ export const STORY: { focus: Focus; title: string; text: string }[] = [
   {
     focus: "world",
     title: "Activity in the organisation",
-    text: "Every process, sign-in and request on every device. Most of it is never logged.",
+    text: "Every process, sign-in and request on every device. Most of it goes unlogged.",
   },
   {
     focus: "logs",
@@ -182,8 +182,8 @@ export const STORY: { focus: Focus; title: string; text: string }[] = [
   },
   {
     focus: "hide",
-    title: "Steps no rule catches",
-    text: "A step goes unseen when it isn't logged, when no rule matches it, or when a filter drops it.",
+    title: "Steps that go unseen",
+    text: "A step goes unseen when it isn't logged, when it matches no rule, or when a filter drops it.",
   },
   {
     focus: "caught",

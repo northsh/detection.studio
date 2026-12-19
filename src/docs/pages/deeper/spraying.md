@@ -23,7 +23,7 @@ When a network logon fails, the Windows host that refused it writes event 4625 t
 
 The ratio of the two `SubStatus` values is useful during triage. Mostly `0xC0000064` means the attacker is guessing account names as well as passwords. Mostly `0xC000006A` means they already have a valid list of accounts, which tells you something about what they have already collected.
 
-> [!WARNING] Cloud sprays never reach event 4625
+> [!WARNING] Cloud sprays do not reach event 4625
 > The sprays in the field notes below targeted Microsoft cloud accounts, and their failures appear in the Entra ID sign-in logs, not in any Windows Security log. The same correlation works there with a different base rule, so write one for each identity provider that faces the internet.
 
 ## The base rule
@@ -156,7 +156,7 @@ It fires when a single account reaches 10 failures within 5 minutes. Run it next
 The `group-by` field decides what "one attacker" means, and each choice misses something. Grouping by `IpAddress` catches a spray from one machine, but not a spray distributed across many addresses, which is common when attackers use cloud hosts or residential proxies. Grouping by the host that logged the event, or not grouping at all, catches distributed sprays but also mixes unrelated users together. A practical setup runs two correlations on the same base rule: one per source with a low threshold, and one across the whole domain with a higher one.
 
 > [!FIELD] Microsoft, 2020
-> Microsoft's analysis of [STRONTIUM credential harvesting](https://www.microsoft.com/en-us/security/blog/2020/09/10/strontium-detecting-new-patters-credential-harvesting/) described a spray tool that made about four attempts per hour per account for days or weeks. It rotated through a pool of about 1,100 IP addresses, mostly Tor, so nearly every attempt came from a new source. Grouping by `IpAddress` sees one failure per address and never fires.
+> Microsoft's analysis of [STRONTIUM credential harvesting](https://www.microsoft.com/en-us/security/blog/2020/09/10/strontium-detecting-new-patters-credential-harvesting/) described a spray tool that made about four attempts per hour per account for days or weeks. It rotated through a pool of about 1,100 IP addresses, mostly Tor, so nearly every attempt came from a new source. Grouping by `IpAddress` sees one failure per address and does not fire.
 
 The `timespan` decides how slow an attacker can be. Many spraying tools wait between rounds so that each account's failure counter resets before the next attempt, and that wait is long enough to defeat a short window. A 30-minute window catches a fast spray, and a second rule with a window of several hours and a higher threshold catches a patient one. Longer windows cost more to run, so schedule them less often.
 
@@ -171,7 +171,7 @@ The timeline below shows an hour of failed logons from three addresses. Start wi
 
 ## Spray followed by a success
 
-A spray that fails everywhere is an attempted intrusion, and most teams will review it the next morning. A spray followed by a successful logon from the same source is a likely compromise, and it should page someone.
+A spray where every attempt fails is an attempted intrusion, and most teams will review it the next morning. A spray followed by a successful logon from the same source is a likely compromise, and it should page someone.
 
 > [!FIELD] Microsoft, 2024
 > The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor used a low number of attempts from residential proxies. One success on a forgotten account was enough, which is why the success deserves more attention than the failures.

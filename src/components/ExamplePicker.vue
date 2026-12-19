@@ -60,7 +60,7 @@ function choose(page: PickerPage, example: DocsExample) {
       <div class="-mx-6 min-h-0 flex-1 overflow-y-auto border-t px-6">
         <div v-if="loading" class="flex items-center gap-2 py-6 text-sm text-muted-foreground"><LoaderCircle class="size-4 animate-spin" /> Loading the docs examples</div>
         <p v-else-if="error" class="py-6 text-sm text-destructive">{{ error }}</p>
-        <p v-else-if="!shown.length" class="py-6 text-sm text-muted-foreground">No docs example matches “{{ query }}”.</p>
+        <p v-else-if="!shown.length" class="py-6 text-sm text-muted-foreground">Nothing matches “{{ query }}”.</p>
         <section v-for="page in shown" :key="page.path" class="border-b py-3 last:border-b-0">
           <div class="flex items-baseline gap-2">
             <h3 class="text-sm font-semibold">{{ page.title }}</h3>

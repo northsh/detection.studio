@@ -10,11 +10,11 @@ Copying `rundll32.exe` to `notepad.exe` is enough to get past every rule keyed o
 
 > [!TIP] Do this
 > 1. Identify built-in tools with `- Image|endswith: '\rundll32.exe'` or `- OriginalFileName: 'RUNDLL32.EXE'` as a list of alternatives.
-> 2. Exclude a vendor's renamed copy in a [filter file](/docs/pipelines/filters) keyed on its full path. Never exclude a renamed Microsoft binary by hash.
+> 2. Exclude a vendor's renamed copy in a [filter file](/docs/pipelines/filters) keyed on its full path. Don't exclude a renamed Microsoft binary by hash.
 
 ## Fields a rename keeps
 
-Every Windows executable carries a version resource holding the `OriginalFileName` its developer gave it, and renaming the file on disk leaves that resource untouched. [Sysmon](/docs/sources) event 1 records it in `OriginalFileName`, and the [pipeline](/docs/pipelines) maps it to each backend's column. Windows Security event 4688 does not record it at all, so everything on this page needs Sysmon or an EDR (endpoint detection and response) underneath it.
+Every Windows executable carries a version resource holding the `OriginalFileName` its developer gave it, and renaming the file on disk leaves that resource untouched. [Sysmon](/docs/sources) event 1 records it in `OriginalFileName`, and the [pipeline](/docs/pipelines) maps it to each backend's column. Windows Security event 4688 does not record it at all, so each rule on this page needs Sysmon or an EDR (endpoint detection and response) underneath it.
 
 | Field | Value for `rundll32.exe` | Changes when renamed? |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ Every Windows executable carries a version resource holding the `OriginalFileNam
 An attacker who edits the resource to hide the original name breaks the Microsoft signature in the process, so they end up choosing between a mismatched name and an invalid signature, and both are easy to detect. That logic only holds for Microsoft's binaries. For the attacker's own tools the resource tells you nothing, because they wrote it.
 
 > [!FIELD] Microsoft, 2021
-> In the [Solorigate second-stage analysis](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/), the attackers' tools were always renamed and placed in folders that mimicked existing software. AdFind ran as `SearchIndex.exe`, `sqlceip.exe` and `csrss.exe`, and the custom loaders carried version information copied from legitimate Windows files. Trust the version resource only for a file whose signature you also trust.
+> In the [Solorigate second-stage analysis](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/), the attackers renamed each of their tools and placed them in folders that mimicked existing software. AdFind ran as `SearchIndex.exe`, `sqlceip.exe` and `csrss.exe`, and the custom loaders carried version information copied from legitimate Windows files. Trust the version resource only for a file whose signature you also trust.
 
 ## Dumping LSASS with comsvcs
 
@@ -155,7 +155,7 @@ filter:
   condition: not selection
 ```
 
-The same file name dropped in a temp folder still alerts. The upper-case system path does not count as a rename because Sigma ignores case. Copy `OriginalFileName` values with the developer's casing anyway, because [Lucene](/docs/elastic/tuning#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. The blind spot to know about is an empty `OriginalFileName`, which never alerts here, so this rule should be paired with one for unsigned executables in user-writable folders.
+The same file name dropped in a temp folder still alerts. The upper-case system path does not count as a rename because Sigma ignores case. Copy `OriginalFileName` values with the developer's casing anyway, because [Lucene](/docs/elastic/tuning#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. The blind spot to know about is an empty `OriginalFileName`, which does not alert here, so this rule should be paired with one for unsigned executables in user-writable folders.
 
 ## References
 

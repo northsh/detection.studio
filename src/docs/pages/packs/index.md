@@ -5,13 +5,13 @@ description: Start from a pinned SigmaHQ package, tune it with filters, and vet 
 badges: ["SigmaHQ", "releases", "filters", "vetting"]
 ---
 
-The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 rules, and importing all of them is the fastest way to bury an alert queue. A rule that is quiet in one network can fire hundreds of times a day in the next over a single management tool. The better start is small, with SigmaHQ's release packages tuned without editing them, and every rule from anywhere else put through the same tests before it can page anyone.
+The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 rules, and importing the whole repository is the fastest way to bury an alert queue. A rule that is quiet in one network can fire hundreds of times a day in the next over a single management tool. The better start is small, with SigmaHQ's release packages tuned without editing them, and every rule from anywhere else put through the same tests before it can page anyone.
 
 > [!TIP] Do this
 > 1. Download `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest), or pin the repository at a release tag.
 > 2. Drop the rules whose log source you do not collect.
 > 3. In CI, convert every rule without `-s` so a broken rule fails the build, then build the deployable set with the [status gate](#build-your-own-gate) and `-s`.
-> 4. Tune with [filter files](/docs/pipelines/filters) that name upstream rules by `id`. Never edit an upstream rule.
+> 4. Tune with [filter files](/docs/pipelines/filters) that name upstream rules by `id`. Don't edit an upstream rule.
 > 5. Before adopting any other rule, search SigmaHQ for the same behaviour.
 
 ## SigmaHQ folders and fields
@@ -109,7 +109,7 @@ The gated run needs `-s` (`--skip-unsupported`) so refused rules are listed as i
 | Git submodule | `git submodule add https://github.com/SigmaHQ/sigma.git vendor/sigma` | `git diff` between releases and a pinned commit |
 | Sparse checkout | `git clone --filter=blob:none --sparse`, then `git sparse-checkout set rules/windows rules-emerging-threats` | Large repositories that need a few folders |
 
-Whichever package you choose, pin a release tag and never track `master`, so every upgrade goes through review.
+Whichever package you choose, pin a release tag rather than tracking `master`, so every upgrade goes through review.
 
 ```bash
 git -C vendor/sigma fetch --tags
@@ -130,7 +130,7 @@ Three kinds of change move your alert volume. Rules moved to `deprecated/` vanis
 
 ## Tune without editing
 
-Upgrades stay cheap only if you never edit an upstream rule. Once you do, every future release has to be merged into your copy by hand, and most teams stop upgrading soon after. Keep upstream rules byte-for-byte identical and put exceptions in [Sigma filters](/docs/pipelines/filters) that name rules by `id`.
+Upgrades stay cheap only while upstream rules stay unedited. Once you do, every future release has to be merged into your copy by hand, and most teams stop upgrading soon after. Keep upstream rules byte-for-byte identical and put exceptions in [Sigma filters](/docs/pipelines/filters) that name rules by `id`.
 
 Below is SigmaHQ's `medium` PsExec rule, trimmed for space. A patch tool runs PsExec nightly as `svc_patch` from two servers, but the filter was written when only `PATCH01` existed, and `PATCH02` arrived last month.
 
@@ -246,7 +246,7 @@ The upstream rule is untouched, so the next release replaces it without a merge,
 
 ## Other rule sources
 
-Outside SigmaHQ, rule quality varies widely. A SigmaHQ rule has passed schema checks, review and tests against baseline Windows logs, while a rule from a blog post may never have run against a single event.
+Outside SigmaHQ, rule quality varies widely. A SigmaHQ rule has passed schema checks, review and tests against baseline Windows logs, while a rule from a blog post may not have run against a single event.
 
 | Source | Format and quality notes |
 | --- | --- |
@@ -408,7 +408,7 @@ level: high
 ]
 ```
 
-Typing `cmd` or `powershell` fires it, and so does opening an intranet page. The installer event never touches `RunMRU`, yet it matches because its value contains `cmd`. In production a rule like this gets disabled within a week, and its real detections go with it.
+Typing `cmd` or `powershell` fires it, and so does opening an intranet page. The installer event does not touch `RunMRU`, yet it matches because its value contains `cmd`. In production a rule like this gets disabled within a week, and its real detections go with it.
 
 Before reading on, try to fix the rule so both ClickFix events match and the four benign events do not. Read the condition, then decide which combination of selections describes a pasted payload.
 

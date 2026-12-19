@@ -9,7 +9,7 @@ attack: ["T1059.004"]
 An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before a human analyst opens the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/method).
 
 > [!TIP] Do this
-> Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, never by host alone. Exclude automation with a [filter file](/docs/pipelines/filters) that matches account and parent together.
+> Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](/docs/pipelines/filters) that matches account and parent together.
 
 ## The broken rule
 
@@ -67,7 +67,7 @@ level: high
 
 The bar shows the automation passing into the count. That alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, so the team mutes the alert.
 
-Before reading on, try to fix the correlation. Decide what one actor is on a Linux host, how long an agent burst lasts, and which three events should never reach the count.
+Before reading on, try to fix the correlation. Decide what one actor is on a Linux host, how long an agent burst lasts, and which three events should stay out of the count.
 
 ## Count per session
 
@@ -146,7 +146,7 @@ filter:
 
 The events test which commands reach the count, and the filter shows up as a `NOT` clause before any counting. The threshold is applied by the converted query, because the evaluator does not run correlation thresholds, as on [Password spraying](/docs/deeper/spraying). In the Splunk output, `bin _time span=30s` makes the buckets and `stats count ... by _time Computer User LogonId` counts each session inside them.
 
-Each exclusion pairs an account with the parent process that automation always uses. The `ansible` account typing `id` at a shell still counts, because its parent is `bash`. An agent that steals the account has to run through the real automation binary to hide, which costs it far more than the burst gains.
+Each exclusion pairs an account with the parent process that automation uses. The `ansible` account typing `id` at a shell still counts, because its parent is `bash`. An agent that steals the account has to run through the real automation binary to hide, which costs it far more than the burst gains.
 
 > [!FIELD] Sysdig, 2026
 > In the first agent-driven intrusion Sysdig captured, an LLM agent went from a vulnerable marimo notebook to an internal PostgreSQL database in under an hour. On the bastion it ran eight parallel SSH sessions that enumerated containers, read shell history and SSH keys, pulled credentials from `.pgpass`, and exfiltrated the database in under two minutes. Grouped by host over an hour, eight sessions blend into a busy bastion. Grouped by session over 30 seconds, each one stands out.
