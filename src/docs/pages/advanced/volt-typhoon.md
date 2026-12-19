@@ -63,7 +63,7 @@ level: high
 ]
 ```
 
-It pages on the firewall check and the Configuration Manager schedule, and it misses the PowerShell logon search. Raise the bar by command line and each single rule still fires on your own administrators every week, so the SOC (security operations centre) learns to close them. Before reading on, try to keep all three habits visible without paging on any one of them.
+It pages on the firewall check and the Configuration Manager schedule, and it misses the PowerShell logon search. Tighten each rule by command line and it still fires on your own administrators every week, so the SOC (security operations centre) learns to close them. Before reading on, try to keep all three habits visible without paging on any one of them.
 
 ## How to fix it
 
@@ -213,7 +213,7 @@ You should group by `User` as well as `Computer`, as several admins work on the 
 - Search domain controllers for `ntds.dit` copies staged under `C:\Windows\Temp`, a `systeminfo.dat` under `C:\Users\Public\Documents`, and an outdated `comsvcs.dll` in a non-standard folder. All three appear in the advisories.
 - Read the ESENT events 216, 325, 326 and 327 in the Application log of each domain controller. `ntdsutil` IFM writes them even when the command line was not logged.
 - Join RDP logons (4624 `LogonType` 10) to domain controllers against your VPN appliance logs. An admin account that comes in from the VPN pool at 03:00 and opens a session on `DC01` deserves a look before any rule fires.
-- Treat indicators of compromise (IOCs) from the advisory as a one-off sweep. The KV botnet routers rotate, and the tradecraft in this page outlasts them.
+- Treat indicators of compromise (IOCs) from the advisory as a one-off sweep. The KV botnet routers rotate, and the tradecraft described here outlasts them.
 
 ## Lab plan
 

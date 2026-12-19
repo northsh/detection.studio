@@ -23,3 +23,7 @@ tokens:
   - in short
   - surfaces?
   - surfaced
+  # Trailing restatements (sloplint trailing-restatement)
+  - ', which means'
+  - ', meaning (it|that|the|you)'
+  - and nothing else

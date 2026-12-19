@@ -69,7 +69,7 @@
       <div class="bg-muted/30 rounded-lg p-6 max-w-md">
         <h3 class="text-lg font-medium mb-2">No Sigma Rules Found</h3>
         <p class="text-muted-foreground mb-4">
-          The rules index file may be missing or empty. Please ensure the "sigma-rules-index.json" file exists in the public directory.
+          The rules index file may be missing or empty. Check that the "sigma-rules-index.json" file exists in the public directory.
         </p>
         <Button variant="default" @click="retryLoadRules"> Retry Loading Rules </Button>
       </div>

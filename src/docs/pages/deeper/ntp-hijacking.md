@@ -25,7 +25,7 @@ The second is the clock itself. Repointing a host or a domain at a time server y
 | TOTP codes | Codes drift out of the accepted window, or an old captured code falls back inside it |
 | SIEM scheduled searches | Events carry the false time and fall outside the search window |
 
-The last row is the same problem [time tampering](/docs/deeper/time-tampering) covers for direct clock changes, including the index-time check that catches it from any cause. This page covers the configuration side, which is quieter. A source change produces no 4616 at the moment of the change, and the clock moves later, through the Windows Time service, which that page's 4616 rule excludes as noise.
+The last row is the same problem [time tampering](/docs/deeper/time-tampering) covers for direct clock changes, including the index-time check that catches it from any cause. The rules below catch the configuration side, which is quieter. A source change produces no 4616 at the moment of the change, and the clock moves later, through the Windows Time service, which that page's 4616 rule excludes as noise.
 
 ## Common rule failures
 

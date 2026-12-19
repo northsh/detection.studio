@@ -36,7 +36,7 @@ level: high
 ]
 ```
 
-The test events pass because they check the Sigma rule, which is correct. Now take a look at the PowerQuery tab. Backend 0.1.6 writes `startswith`, `endswith` and `contains` all as `contains`, so the query matches the Control Panel event too, along with every other rundll32 on every endpoint. The Deep Visibility tab keeps `endswithCIS` and has no such problem.
+The test events pass because they check the Sigma rule, which is correct. Now open the PowerQuery tab. Backend 0.1.6 writes `startswith`, `endswith` and `contains` all as `contains`, so the query matches the Control Panel event too, along with every other rundll32 on every endpoint. The Deep Visibility tab keeps `endswithCIS` and has no such problem.
 
 Before reading on, try to change the rule so that the PowerQuery output only matches a command line that ends with rundll32.
 

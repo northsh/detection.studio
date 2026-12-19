@@ -14,7 +14,7 @@ attack: ["T1110.003", "T1078.004", "T1098.001", "T1098.003", "T1114.002"]
 
 ## The campaign
 
-Midnight Blizzard (APT29, NOBELIUM) broke into Microsoft's corporate email in late 2023, and Microsoft reported it in January 2024. The actor didn't need an exploit. It found a test tenant with no MFA, then used OAuth apps that already had more rights than anyone remembered. Your EDR (endpoint detection and response) agents see none of it, so this page works from Entra ID audit and Exchange audit logs.
+Midnight Blizzard (APT29, NOBELIUM) broke into Microsoft's corporate email in late 2023, and Microsoft reported it in January 2024. The actor got in through a test tenant with no MFA, then used OAuth apps that already had more rights than anyone remembered. Your EDR (endpoint detection and response) agents see none of it, so this page works from Entra ID audit and Exchange audit logs.
 
 > [!FIELD] Microsoft Threat Intelligence, 2024
 > A password spray from residential proxies, with few attempts per account, succeeded against "a legacy, non-production test tenant account that did not have multifactor authentication (MFA) enabled". The actor compromised "a legacy test OAuth application that had elevated access to the Microsoft corporate environment", created more OAuth apps and "a new user account to grant consent", then used the test app to grant them "the Office 365 Exchange Online full_access_as_app role, which allows access to mailboxes". Microsoft says the proxy rotation "makes traditional indicators of compromise (IOC)-based detection infeasible".
@@ -43,7 +43,7 @@ CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turne
   { label: 'Mailbox reads', sub: 'EWS from many IPs', icon: 'cloud', accent: true },
 ]" />
 
-The spray itself is covered on [password spraying](/docs/deeper/spraying), including the distributed case where every attempt comes from a new address. User consent phishing is on [illicit OAuth consent](/docs/deeper/oauth-consent). This page covers the app role grant, the credentials and the mail reads.
+The spray itself is covered on [password spraying](/docs/deeper/spraying), including the distributed case where every attempt comes from a new address. User consent phishing is on [illicit OAuth consent](/docs/deeper/oauth-consent). The rules here cover the app role grant, the credentials and the mail reads.
 
 ## Common rule failures
 

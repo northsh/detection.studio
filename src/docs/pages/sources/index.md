@@ -30,7 +30,7 @@ Identity and cloud control planes get their own pages, each pairing collection w
 
 ## Reading the diagrams
 
-Each diagram on this page shows one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. The chips on each hop show which ETL (extract, transform, load) stage happens there, because that tells you where field names change and where events can be lost.
+Each diagram below traces one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. The chips on each hop show which ETL (extract, transform, load) stage happens there, because that tells you where field names change and where events can be lost.
 
 | Stage | What it does | Why a rule cares |
 | --- | --- | --- |

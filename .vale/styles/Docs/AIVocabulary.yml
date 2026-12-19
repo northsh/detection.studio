@@ -2,7 +2,8 @@
 # concrete thing instead. Sources: ossa-ma's "AI Writing Tropes to Avoid" gist, the
 # Wikipedia "Signs of AI writing" guide (via press coverage), the banned list in AGENTS.md,
 # and these MIT or Apache-2.0 projects: eric-tramel/slop-guard, berelevant-ai/slopless,
-# tbhb/vale-ai-tells, hardikpandya/stop-slop, blader/humanizer and sam-paech/antislop-sampler.
+# tbhb/vale-ai-tells, hardikpandya/stop-slop, blader/humanizer, sam-paech/antislop-sampler,
+# benjaminjackson/sloplint, slopvac/slopvac and sam-paech/slop-forensics (essay phrase lists).
 # Left out on purpose: words with a security or UI meaning (pivot, orchestrate, granular,
 # highlight, align, scalable, actionable, proactive, navigate, notable events, beacon, dynamic).
 # Technical senses that collide with these words are left out (registry "key",
@@ -109,7 +110,7 @@ tokens:
   - journey
   - (serves|stands) as
   - a testament to
-  - plays? an? (key|vital|crucial|pivotal|central) role
+  - pla(y|ys|yed|ying) an? (key|vital|crucial|pivotal|central|critical|significant|important) role
   - underscor(es|ed|ing) (the|how|that|why)
   # Stock transitions and summaries
   - here's (the thing|the kicker|the deal|the catch|what|where|why|how)
@@ -326,6 +327,59 @@ tokens:
   - i'd be happy to
   - happy to help
   - hope this helps
+  # From sam-paech/slop-forensics, the most over-represented phrases in model-written essays
+  - (role|instrumental) in shaping
+  - exten(d|ds|ded) far beyond
+  - (extends?|goes|go|far) beyond (mere|the immediate|individual)
+  - one must first
+  - compelling case
+  - (provides?|offers?|gain|gains) (valuable|deeper|key) (insights?|understanding)
+  - valuable insights?
+  - a deeper understanding
+  - (requires|calls for) a (multifaceted|holistic) approach
+  - (rapidly|ever) evolving
+  - landscape continues to
+  - complex landscape
+  - a culture of (continuous|innovation|accountability)
+  - a sense of (community|belonging|ownership|shared|purpose|urgency)
+  - testament to the
+  - significant strides
+  - another (critical|crucial|significant|important) (aspect|component|area|factor|challenge|consideration)
+  - marked a (pivotal|significant|turning)
+  - a pivotal moment
+  - serves as a (cautionary tale|stark reminder|powerful reminder|reminder)
+  - complex interplay
+  - move beyond (simply|simplistic|mere)
+  - harness(es|ing)? the (full )?potential
+  - gain(s|ed)? (significant )?traction
+  - undergone a (profound|significant) transformation
+  - encompass(es)? a wide range
+  - pose(s)? significant challenges
+  # From benjaminjackson/sloplint's high-confidence rules
+  - that's the whole (point|game|thing|deal|story)
+  - is the (entire|whole) (point|game|story)
+  - sit with (that|this)
+  - hold onto (that|this)
+  - the cleanest
+  - you already know
+  - the punchline is
+  - worth saying plainly
+  - (is|it's) not nothing
+  - does a lot of (work|heavy lifting)
+  - the failure mode here
+  - that's the tension
+  - right up until
+  - two things (are|can be) true
+  - none of this is to say
+  - (the )?most honest
+  - honest (answer|take|version|truth)
+  - nothing else does
+  # From slopvac/slopvac (document preamble, nominalised verbs, jargon)
+  - this (page|section|guide|article) (covers|shows|explains|walks|describes|looks at)
+  - in this (page|section|guide|article)
+  - take a (look|closer look)
+  - deserves? more attention
+  - rais(e|es|ed|ing) the bar
   # Clichés
   - deep[- ]dive
   - game[- ]changer

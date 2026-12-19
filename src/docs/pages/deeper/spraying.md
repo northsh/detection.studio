@@ -174,7 +174,7 @@ The timeline below shows an hour of failed logons from three addresses. Start wi
 A spray where every attempt fails is an attempted intrusion, and you can review it the next morning. A spray followed by a successful logon from the same source is a likely compromise, and it should page someone.
 
 > [!FIELD] Microsoft, 2024
-> The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor used a low number of attempts from residential proxies. One success on a forgotten account was enough, which is why the success deserves more attention than the failures.
+> The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor used a low number of attempts from residential proxies. One success on a forgotten account was enough, which is why the success should weigh more than the failures in triage.
 
 Sigma's `temporal_ordered` correlation type expresses this sequence. The listed rules must match in order, within the timespan, for the same `group-by` values.
 

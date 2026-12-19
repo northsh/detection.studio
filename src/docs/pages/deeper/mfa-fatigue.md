@@ -28,7 +28,7 @@ The Okta System Log records each step under its own `eventType`. The field names
 
 ## Counting denials
 
-Your first idea is probably to count rejected pushes, because a user who rejects five pushes is clearly being harassed.
+Counting rejected pushes looks like the right rule, because a user who rejects five pushes is clearly being harassed.
 
 ```sigma live exercise targets="splunk,esql,loki@loki_okta_system_log" focus="7-10"
 title: Okta Verify push rejected
