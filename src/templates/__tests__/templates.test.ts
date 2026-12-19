@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "bun:test";
 import * as yaml from "js-yaml";
 import type { FileItem } from "@/types/types";
 

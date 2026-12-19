@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { parseGitLog, parseShallowFile } from "@/lib/plugins/docsGitPlugin";
 
 const A = "a".repeat(40);

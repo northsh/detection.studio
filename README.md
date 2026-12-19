@@ -75,10 +75,11 @@ Contributions are welcome! For feature requests, bug reports or questions, pleas
 
 ### Dependency compatibility
 
-- TypeScript stays on 6.0.3: TypeScript 7 no longer provides the compiler API
-  required by tsup's declaration build. tsup 9 also fails with the suggested
-  `@typescript/typescript6` fallback, so upgrade this pin only after declaration
-  builds work with the newer compiler.
+- The toolchain is Bun 1.5: `bun test`, `bun lint`, `bun fmt` and `bun build`
+  (pysigma-node). `bun run check` runs lint, format check, types, unit tests and
+  docs prose together.
+- TypeScript stays on 6: `vue-tsc` needs the compiler API that TypeScript 7
+  dropped, and `bun check` cannot read `.vue` files yet.
 - The Rust lockfile retains pest 2.8.6 and its derive/generator packages. pest
   2.9.4 pulls in a stack-management dependency that fails to link on
   `wasm32-unknown-unknown` (`rust_psm_stack_pointer`).

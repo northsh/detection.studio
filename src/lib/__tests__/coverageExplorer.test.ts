@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { DEVICE_INFO, LAYOUTS, STEPS, STORY, inAnyRule, inLogs, zoneAt, type DeviceKind } from "@/lib/explorables/coverage";
 
 describe.each(Object.entries(LAYOUTS))("coverage explorer, %s layout", (_, L) => {

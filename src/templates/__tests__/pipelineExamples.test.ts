@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "bun:test";
 import * as yaml from "js-yaml";
 import { DEFAULT_SIGMA_TARGETS } from "@northsh/pysigma-node/targets";
 import { initSync, evaluate } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";

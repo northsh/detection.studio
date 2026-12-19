@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { createMarkdownExit, type PluginWithOptions } from "markdown-exit";
 import anchor from "markdown-it-anchor";
 import { createDocsHighlighter, docsMarkdown, slugify } from "@/docs/markdown";

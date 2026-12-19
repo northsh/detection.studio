@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import * as yaml from "js-yaml";
 import { DROP_STEP_ID, dropFieldPipeline, exclusionFilter, ruleInfo, sampleValues, sigmaLiteral, withRuleId, type Exclusion } from "@/lib/fieldFilter";
 import { valueRange } from "@/lib/reveal";
@@ -19,7 +19,7 @@ describe("dropFieldPipeline", () => {
     expect(step.id).toBe(DROP_STEP_ID);
     expect(step.type).toBe("drop_detection_item");
     expect(step.rule_conditions).toEqual([{ type: "rule_attribute", attribute: "id", value: rule.id }]);
-    expect(step.field_name_conditions).toEqual([{ type: "include_fields", fields: ["CommandLine", "process.command_line"] }]);
+    expect<unknown>(step.field_name_conditions).toEqual([{ type: "include_fields", fields: ["CommandLine", "process.command_line"] }]);
   });
 
   it("adds later removals to the same step", () => {

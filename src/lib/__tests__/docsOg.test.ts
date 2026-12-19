@@ -1,5 +1,5 @@
 import { readFileSync } from "fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { ogImageFile, ogImageUrl } from "../ogImage";
 import { collectCards, readableAccent, readNav, renderOgImage } from "../plugins/docsOgPlugin";
 

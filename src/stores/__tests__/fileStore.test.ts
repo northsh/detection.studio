@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "bun:test";
 import { createPinia, setActivePinia } from "pinia";
 import { createFileStore } from "@/stores/CreateFileStore";
 import type { FileType } from "@/types/types";
@@ -38,7 +38,7 @@ describe("the current file and the active flags agree", () => {
     expect(fs.getFile(target)?.content).toBe("title: changed");
     expect(fs.currentlyOpenFileId).toBe(before);
     expect(fs.getActiveFile()?.name).toBe(current);
-    expect(fs.openFiles).toContain(fs.currentlyOpenFileId);
+    expect(fs.openFiles).toContain(fs.currentlyOpenFileId!);
   });
 });
 

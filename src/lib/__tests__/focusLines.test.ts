@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { linesAt, linesNamingFields, parseRanges, ruleFields } from "@/components/docs/focusLines";
 
 describe("parseRanges", () => {

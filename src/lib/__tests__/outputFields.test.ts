@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import * as yaml from "js-yaml";
 import { Token } from "prism-code-editor/prism";
 import { fieldPattern, markFieldTokens, outputNames, ruleFieldFor, FIELD_TOKEN } from "@/lib/outputFields";
@@ -107,7 +107,7 @@ describe("fieldPattern", () => {
     [["имя"], "имя=1 фимя=2", ["имя"]],
     [["名前"], "名前=1 新名前=2", ["名前"]],
   ])("%j in %j", (names, text, expected) => {
-    expect(matches(names, text)).toEqual(expected);
+    expect<string[]>(matches(names, text)).toEqual(expected);
   });
 
   it.each([[[]], [[""]], [["", ""]]])("no pattern for %j", (names) => {

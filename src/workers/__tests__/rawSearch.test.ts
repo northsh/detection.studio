@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { escapeHtml, highlightMatches, searchLines } from "../rawSearch";
 
 /** The text a browser shows for an HTML snippet (marks removed, entities decoded). */

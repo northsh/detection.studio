@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { checkCondition, conditionIdentifiers, validateSigmaRule } from "@/lib/sigma/autocomplete/validateRule";
 import sigmaCorrelationTemplate from "@/templates/CorrelationRules/EventCountTemplate";
 import valueCountTemplate from "@/templates/CorrelationRules/ValueCountTemplate";

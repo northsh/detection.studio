@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import * as yaml from "js-yaml";
 import { ruleLogsource, stepAppliesToField, stepAppliesToRule, type Maybe } from "@/lib/ruleConditions";
 
@@ -90,7 +90,7 @@ describe("stepAppliesToRule", () => {
     expect(stepAppliesToRule(step(text), rule)).toBe(expected);
   });
 
-  it.each([null, "x", 1, []])("can't tell for a step that isn't a mapping (%j)", (value) => {
+  it.each([[null], ["x"], [1], [[]]])("can't tell for a step that isn't a mapping (%j)", (value) => {
     expect(stepAppliesToRule(value, winProc)).toBeUndefined();
   });
 });

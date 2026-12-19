@@ -1,0 +1,9 @@
+# bun fmt formats code only. Docs markdown has custom fences and callouts, and
+# the YAML includes the CI example, which must match the docs page byte for byte.
+*.md
+*.yml
+*.yaml
+public/
+pyodide-packages/
+examples/
+src/lib/rsigma-wasm/pkg/

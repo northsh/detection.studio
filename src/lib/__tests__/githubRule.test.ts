@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { looksLikeRule, rawRuleUrl, ruleSeed, ruleTitle, studioRuleLink } from "@/lib/githubRule";
 
 const BLOB = "https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml";

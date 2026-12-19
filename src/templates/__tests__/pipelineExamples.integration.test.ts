@@ -7,7 +7,7 @@
  * is slow and needs network access: it only runs with `bun run test:pipelines`
  * (PIPELINE_INTEGRATION=1), not with the unit tests.
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { PyodideSigmaEngine } from "@northsh/pysigma-node/core";
 import { DEFAULT_TARGETS } from "@northsh/pysigma-node/targets";
 import { PIPELINE_EXAMPLES, examplesFor, findExample, renderPipelineExample } from "@/templates/pipelines/catalog";

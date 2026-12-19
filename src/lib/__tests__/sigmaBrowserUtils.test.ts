@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { SigmaRule } from "@/stores/SigmaBrowserStore";
 import { extractLogsourceOptions, generateLogsourceMapping, getLevelBadgeClass } from "@/components/sigma/utils";
 

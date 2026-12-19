@@ -11,7 +11,7 @@ no C toolchain.
 | `google_re2-1.1.20261208-…whl` | required by pySigma 2.x | RE2 2026-12-08 + Abseil 20250814.1, pybind11 3.1.0 |
 | `pyyaml-6.0.5-…whl` | pySigma 2.2+ needs PyYAML ≥ 6.0.4; Pyodide ships 6.0.3 | libyaml 0.2.5 (C loader) |
 
-The wheels are inlined by tsup's binary loader. At boot the engine writes them
+The wheels are inlined by Bun's binary loader (build.ts and bunfig.toml). At boot the engine writes them
 to Pyodide's virtual filesystem and installs them **in the same micropip call**
 as pySigma and its pipelines, then removes the temporary copies. This works the
 same in Node, browsers and workers, without a wheel CDN.

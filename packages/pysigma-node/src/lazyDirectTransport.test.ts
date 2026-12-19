@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { EngineStatus } from "./types";
 
 // Stand-in for the real DirectTransport so the test never boots Pyodide. The

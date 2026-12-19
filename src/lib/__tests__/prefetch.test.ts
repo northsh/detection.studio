@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createPrefetcher, docsRoutePath, prefersLessData } from "@/lib/prefetch";
 
 const ORIGIN = "https://detection.studio";

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { WorkerTransport } from "./transports/workerTransport";
 import type { WorkerOutbound, WorkerRequest } from "./transports/protocol";
 import type { EngineStatus } from "./types";
@@ -149,8 +149,8 @@ describe("WorkerTransport", () => {
         worker.emit({ id: 2, result: { success: true, who: "b" } });
         worker.emit({ id: 1, result: { success: true, who: "a" } });
 
-        await expect(first).resolves.toEqual({ success: true, who: "a" });
-        await expect(second).resolves.toEqual({ success: true, who: "b" });
+        await expect(first as Promise<unknown>).resolves.toEqual({ success: true, who: "a" });
+        await expect(second as Promise<unknown>).resolves.toEqual({ success: true, who: "b" });
     });
 
     it("ignores responses for unknown ids", async () => {

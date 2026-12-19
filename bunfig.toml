@@ -1,0 +1,15 @@
+# One config for Bun's test runner, linter and formatter.
+
+[test]
+# Unit tests live next to the code. The *.integration.test.ts suites boot
+# Pyodide and install backends from PyPI: run them with `bun run test:pipelines`.
+root = "src"
+pathIgnorePatterns = ["**/*.integration.test.ts"]
+
+[lint]
+# oxlint's default rules, run natively by `bun lint`
+
+[fmt]
+tabWidth = 2
+printWidth = 160
+

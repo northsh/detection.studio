@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "bun:test";
 
 // These tests load the real WASM binary that ships to users (via wasm-pack's
 // `--target web` output) and exercise the parser through the public

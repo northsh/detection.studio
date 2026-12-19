@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import * as yaml from "js-yaml";
 import { planRename, parseRule, suggestName, RENAME_FILE, type RenamePlan } from "@/lib/renamePipeline";
 import { stepAppliesToRule } from "@/lib/ruleConditions";

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { SigmaConverter } from "./SigmaConverter";
 import type { SigmaTransport } from "./transports/transport";
 import type { BackendDescriptionResult, PipelineExportResult, ConversionParams, EngineStatus } from "./types";

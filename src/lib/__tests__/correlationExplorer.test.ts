@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { bestWindow, SOURCES } from "../explorables/correlation";
 
 const [burst, slow, vpn] = SOURCES;

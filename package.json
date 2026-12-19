@@ -2,6 +2,7 @@
   "name": "detection.studio",
   "private": true,
   "version": "0.0.0",
+  "packageManager": "bun@1.5.0",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -15,15 +16,17 @@
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:headed": "playwright test --headed",
-    "test:unit": "vitest run",
-    "test:pipelines": "PIPELINE_INTEGRATION=1 vitest run src/templates/__tests__/pipelineExamples.integration.test.ts",
+    "test:unit": "bun test",
+    "test:pipelines": "PIPELINE_INTEGRATION=1 bun test --path-ignore-patterns='node_modules/**' pipelineExamples.integration",
     "test:wasm": "cd rsigma-wasm && cargo test",
     "build:wasm": "cd rsigma-wasm && wasm-pack build --target web --release --out-dir ../src/lib/rsigma-wasm/pkg",
-    "lint": "oxlint",
+    "lint": "bun lint",
     "lint:prose": "vale src/docs/pages && bun scripts/lint-ui-prose.ts",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
-    "lint:fix": "oxlint --fix",
-    "format": "oxfmt ."
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && vue-tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.node.json",
+    "lint:fix": "bun lint --fix",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "check": "bun run --parallel lint format:check typecheck test:unit lint:prose"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
@@ -74,7 +77,7 @@
     "@fontsource/dm-sans": "^5.3.1",
     "@playwright/test": "^1.66.0",
     "@resvg/resvg-js": "^2.6.2",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "1.5.0",
     "@types/flexsearch": "^0.7.42",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^26.6.12",
@@ -82,18 +85,13 @@
     "@vue/tsconfig": "^0.9.1",
     "markdown-exit": "^1.3.0",
     "markdown-it-anchor": "^10.1.0",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
-    "oxlint-tsgolint": "^7.0.2009",
     "playwright": "^1.66.0",
     "satori": "^0.67.1",
     "shiki": "^4.6.1",
     "tw-animate-css": "^1.5.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript7": "npm:typescript@^7.1.2",
     "unplugin-vue-markdown": "^32.1.1",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.3"
   }
 }

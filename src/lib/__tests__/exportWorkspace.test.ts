@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import JSZip from "jszip";
 import { exportWorkspace, workspaceReadme, workspaceZip } from "@/lib/exportWorkspace";
 import type { FileItem, FileType } from "@/types/types";

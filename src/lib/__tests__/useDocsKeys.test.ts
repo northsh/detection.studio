@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { CHORD_MS, DOCS_SHORTCUTS, headingStep, isTypingTarget, resolveDocsKey, type ChordState } from "@/lib/useDocsKeys";
 
 const idle: ChordState = { gAt: null };

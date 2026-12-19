@@ -1,5 +1,5 @@
 import type { PyodideInterface } from "pyodide";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import {
     BUNDLED_WHEELS,
     installBundledWheels,

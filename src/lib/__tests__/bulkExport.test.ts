@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import JSZip from "jszip";
 import { combinedFile, queryKind, zipQueries, ruleTitle, safeName, type BulkResult } from "@/lib/bulkExport";
 

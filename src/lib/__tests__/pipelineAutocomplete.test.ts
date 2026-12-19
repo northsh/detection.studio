@@ -1,5 +1,4 @@
-// @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { sigmaCompletion, currentPipelineItem } from "@/lib/sigma/autocomplete/index.ts";
 
 /** Run every completion source at the `|` (or `¦`, when the text has pipes) in `doc` and collect the labels. */

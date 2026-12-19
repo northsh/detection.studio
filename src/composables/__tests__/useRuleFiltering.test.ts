@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { ref } from "vue";
 import { useRuleFiltering } from "../useRuleFiltering";
 import type { SigmaRule } from "@/stores/SigmaBrowserStore";

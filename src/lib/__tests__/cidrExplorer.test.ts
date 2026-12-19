@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { firstMismatch, formatIp, inCidr, parseIp, range } from "../explorables/cidr";
 
 const ip = (s: string) => parseIp(s)!;

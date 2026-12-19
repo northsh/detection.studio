@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 
 class FakeWorker {
@@ -33,7 +33,7 @@ const settled = async <T>(p: Promise<T>) => {
 
 beforeEach(() => {
   vi.stubGlobal("Worker", FakeWorker);
-  // vitest's node environment counts as SSR, where the evaluator has no worker
+  // Tests run outside a browser, which the evaluator treats as SSR (no worker)
   vi.stubEnv("SSR", false);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });

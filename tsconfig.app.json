@@ -14,5 +14,5 @@
     },
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"],
-  "exclude": ["src/components/ui", "tests/**/*"],
+  "exclude": ["src/components/ui", "tests/**/*", "src/**/*.test.ts", "src/**/__tests__/**"],
 }

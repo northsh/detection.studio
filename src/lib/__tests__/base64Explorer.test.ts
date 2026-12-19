@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { fragments, layout, plainBase64 } from "../explorables/base64";
 
 // Fragments pySigma's base64offset produced for these values (see the docs' encoded page)

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { createPinia, setActivePinia } from "pinia";
 import { useSearchWorker } from "../useSearchWorker";
 import { useSigmaRulesStore, type SigmaRule } from "@/stores/SigmaBrowserStore";
@@ -41,7 +41,7 @@ class FakeWorker {
 
 const rule = (title: string) => ({ id: title, title }) as SigmaRule;
 const settled = async <T>(p: Promise<T>) => {
-  let state: "pending" | "resolved" | "rejected" = "pending";
+  let state = "pending" as "pending" | "resolved" | "rejected";
   let value: unknown;
   p.then(
     (v) => ((state = "resolved"), (value = v)),

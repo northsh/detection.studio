@@ -10,7 +10,7 @@
  * comes from the Pyodide CDN, jq / google-re2 / PyYAML from the wheels bundled
  * in this package, and pySigma plus the backends from PyPI.
  */
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { PyodideSigmaEngine } from "./core";
 import { SigmaConverter } from "./SigmaConverter";
 import type { EngineStatus } from "./types";

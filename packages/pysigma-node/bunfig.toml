@@ -1,0 +1,7 @@
+[loader]
+".py" = "text"
+".whl" = "binary"
+
+[test]
+# Pyodide bootstrap + wheel installs in the integration suite need long timeouts.
+timeout = 180000

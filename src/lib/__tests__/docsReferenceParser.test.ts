@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "bun:test";
 import { createMarkdownExit } from "markdown-exit";
 import { createDocsHighlighter, docsMarkdown } from "@/docs/markdown";
 import { parseReferenceLine, referenceKind } from "@/components/docs/references";
@@ -40,7 +40,7 @@ describe("referenceKind", () => {
     ["attack.mitre.org", "docs"],
     ["github.com", "rules"],
     ["specterops.io", "research"],
-  ])("%s is %s", (domain, kind) => expect(referenceKind(domain)).toBe(kind));
+  ])("%s is %s", (domain, kind) => expect<string>(referenceKind(domain)).toBe(kind));
 });
 
 describe("docs markdown rendering", () => {
