@@ -101,7 +101,7 @@ filter:
   condition: not selection
 ```
 
-The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while dropping a `deploy-agent.exe` in a download folder costs nothing. Use `windash` on every Windows switch you write, even for tools you believe accept only one form, because the extra patterns are cheap and you rarely know every parser. SigmaHQ does the same across its `certutil` rules.
+The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while any user can drop a `deploy-agent.exe` in a download folder. Use `windash` on every Windows switch you write, even for tools you believe accept only one form, because the extra patterns are cheap and you rarely know every parser. SigmaHQ does the same across its `certutil` rules.
 
 ## References
 

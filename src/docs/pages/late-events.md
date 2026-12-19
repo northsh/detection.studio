@@ -16,7 +16,7 @@ The diagram uses Splunk's names, `_time` for the event and `_indextime` for its 
 
 <IngestLagDiagram />
 
-Switch the diagram to the arrival-time window and B is caught by the 10:45 run. That switch is the whole fix, and it costs nothing on most platforms. The alternative, a look-back much longer than the schedule, catches late events only up to the extra length and makes on-time events alert on several runs.
+Switch the diagram to the arrival-time window and B is caught by the 10:45 run. That switch is the whole fix, and on most platforms it is one setting. The alternative, a look-back much longer than the schedule, catches late events only up to the extra length and makes on-time events alert on several runs.
 
 > [!FIELD] Elastic detection-rules, 2026
 > Of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) in December 2026, 2,082 set `timestamp_override = "event.ingested"`. Elastic's own content picks its window by arrival time.

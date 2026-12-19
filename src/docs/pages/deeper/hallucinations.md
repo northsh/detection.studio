@@ -155,7 +155,7 @@ The same idea applies wherever a mistaken assumption leaves an error. Rank them 
 > [!FIELD] Sysdig, 2026
 > Sysdig's write-up of an LLM-driven intrusion that went [from a CVE to an internal database in four pivots](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) describes a dump that assumed a langflow-style schema and a credential table that matches no langflow release. Where a guess like that is wrong, the database answers with `42P01`, and the rule above fires on the first query.
 
-Deploy the 4776 rule with the filter first, because it costs nothing and its false positives point at real account hygiene work. Add the database rule wherever a database is reachable from a host that runs internet-facing code.
+Deploy the 4776 rule with the filter first, because it is cheap to run and its false positives point at real account hygiene work. Add the database rule wherever a database is reachable from a host that runs internet-facing code.
 
 ## References
 
