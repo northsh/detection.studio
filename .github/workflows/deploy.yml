@@ -107,8 +107,11 @@ jobs:
             - name: Type-check the app
               run: bun run typecheck
 
+            # On a format failure, print what bun fmt would change.
             - name: Lint and check formatting
-              run: bun lint && bun fmt --check
+              run: |
+                  bun lint
+                  bun fmt --check || { bun fmt > /dev/null; git --no-pager diff; exit 1; }
 
             - name: Run unit tests against the real WASM
               run: bun run test:unit
