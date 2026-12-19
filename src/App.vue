@@ -12,8 +12,8 @@ import {
     SidebarProvider,
     SidebarRail,
 } from "@/components/ui/sidebar";
-import {GlobeIcon, PaletteIcon, Settings2, FileText} from "lucide-vue-next";
-import SidebarDocs from "@/components/SidebarDocs.vue";
+import {BookOpen, GlobeIcon, PaletteIcon, Settings2, FileText} from "lucide-vue-next";
+import ExamplePicker from "@/components/ExamplePicker.vue";
 
 import {useWorkspaceStore} from "@/stores/WorkspaceStore";
 import {useSettingsStore} from "@/stores/SettingsStore";
@@ -106,6 +106,17 @@ function openChangelog() {
               </SidebarMenuItem>
 
               <SidebarMenuItem>
+                <router-link v-slot="{ href, navigate }" custom to="/docs">
+                  <SidebarMenuButton as-child tooltip="Docs">
+                    <a :href="href" data-test-id="sidebar-docs" @click="navigate">
+                      <BookOpen />
+                      <span>Docs</span>
+                    </a>
+                  </SidebarMenuButton>
+                </router-link>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
                 <router-link v-slot="{ isActive, navigate }" custom to="/settings">
                   <SidebarMenuButton
                     :active="isActive"
@@ -124,7 +135,6 @@ function openChangelog() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarDocs />
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
@@ -167,4 +177,5 @@ function openChangelog() {
 
   <!-- Changelog Dialog with auto-show for new releases -->
   <ChangelogDialog v-if="!route.meta.docs" ref="changelogDialogRef" :auto-show="true" />
+  <ExamplePicker />
 </template>

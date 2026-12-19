@@ -36,9 +36,9 @@ function share() {
 <template>
   <Dialog>
     <DialogTrigger as-child>
-      <Button class="hidden h-8 md:flex gap-2" size="sm" variant="secondary">
+      <Button class="flex h-8 gap-2" size="sm" variant="secondary">
         <Share class="h-3.5 w-3.5" />
-        Share
+        <span class="max-md:sr-only">Share</span>
       </Button>
     </DialogTrigger>
     <DialogContent class="sm:max-w-[425px]">

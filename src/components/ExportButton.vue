@@ -31,7 +31,7 @@ defineExpose({ exportFiles });
     <DropdownMenuTrigger as-child>
       <Button
         :disabled="!fs?.files.length"
-        class="hidden h-8 md:flex gap-1 md:gap-2"
+        class="flex h-8 gap-2"
         size="sm"
         variant="secondary"
         data-test-id="export-menu"

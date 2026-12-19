@@ -3,7 +3,7 @@ import {Separator} from "@/components/ui/separator";
 import {SidebarTrigger} from "@/components/ui/sidebar";
 import {Button} from "@/components/ui/button";
 import Editor from "@/components/Editor.vue";
-import {Github, MoreVertical, Share, Download, PlusIcon, ListChecks} from "lucide-vue-next";
+import {BookOpen, Github, MoreVertical, Share, Download, PlusIcon, ListChecks} from "lucide-vue-next";
 import {useWorkspaceStore} from "@/stores/WorkspaceStore.ts";
 import {computed} from "vue";
 import ShareButton from "@/components/ShareWorkspaceButton.vue";
@@ -199,6 +199,7 @@ type HeaderItem = { id: string; priority: number };
 // shrinks to fit instead (see the template).
 const headerItems: HeaderItem[] = [
     { id: 'pipeline', priority: 20 },
+    { id: 'docs',     priority: 25 },
     { id: 'github',   priority: 10 },
     { id: 'share',    priority: 40 },
     { id: 'export',   priority: 30 },
@@ -221,7 +222,7 @@ const bindHeaderRow = (el: unknown) => (headerRowRef.value = el as HTMLElement |
 const bindHeaderMeasure = (el: unknown) => (headerMeasureRef.value = el as HTMLElement | null);
 
 const leftIds  = new Set(['pipeline']);
-const rightIds = new Set(['github', 'share', 'export']);
+const rightIds = new Set(['docs', 'github', 'share', 'export']);
 const visibleLeft  = computed(() => visibleHeaderItems.value.filter(i => leftIds.has(i.id)));
 const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightIds.has(i.id)));
 </script>
@@ -253,6 +254,9 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
           <!-- Hidden measurement layer -->
           <div :ref="bindHeaderMeasure" class="absolute invisible flex items-center gap-2 pointer-events-none" aria-hidden="true">
             <div :ref="el => setHeaderItemRef('pipeline', el as HTMLElement | null)"><PipelineSelector /></div>
+            <div :ref="el => setHeaderItemRef('docs', el as HTMLElement | null)">
+              <Button size="sm" variant="ghost"><BookOpen class="h-4 w-4 text-primary" />Docs</Button>
+            </div>
             <div :ref="el => setHeaderItemRef('github', el as HTMLElement | null)">
               <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
             </div>
@@ -270,7 +274,10 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
 
           <!-- Right group: actions, end-aligned -->
           <template v-for="item in visibleRight" :key="item.id">
-            <a v-if="item.id === 'github'" href="https://github.com/northsh/detection.studio/" target="_blank">
+            <router-link v-if="item.id === 'docs'" to="/docs" data-test-id="header-docs">
+              <Button size="sm" variant="ghost"><BookOpen class="h-4 w-4 text-primary" />Docs</Button>
+            </router-link>
+            <a v-else-if="item.id === 'github'" href="https://github.com/northsh/detection.studio/" target="_blank">
               <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
             </a>
             <ShareButton v-else-if="item.id === 'share'" />
@@ -296,6 +303,15 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter(i => rightId
               <p class="text-xs text-muted-foreground mb-1.5 px-1">Pipeline</p>
               <PipelineSelector :fluid="true" />
             </div>
+            <DropdownMenuItem
+              v-if="overflowHeaderItems.some(i => i.id === 'docs')"
+              as-child
+            >
+              <router-link to="/docs" class="flex items-center gap-2 cursor-pointer" data-test-id="menu-docs">
+                <BookOpen class="h-4 w-4" />
+                Docs
+              </router-link>
+            </DropdownMenuItem>
             <DropdownMenuItem
               v-if="overflowHeaderItems.some(i => i.id === 'github')"
               as-child
