@@ -10,7 +10,7 @@ badges: ["0xC0000064", "42P01", "filters", "ai attackers"]
 
 LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which langflow releases don't have. A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
 
-Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](/docs/method): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](/docs/principles/behaviour): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
 ## Logons for made-up accounts
 
@@ -18,7 +18,7 @@ On a domain controller, event 4776 records NTLM credential validation, and `Stat
 
 The rule below alerts on every logon for a missing account.
 
-```sigma live targets="splunk,esql,esql@ecs_windows" focus="6-9"
+```sigma live exercise targets="splunk,esql,esql@ecs_windows" focus="6-9"
 title: Logon for a non-existent account
 logsource:
   product: windows

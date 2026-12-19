@@ -27,7 +27,7 @@ The test events use the [documentation ranges](https://datatracker.ietf.org/doc/
 
 This is a cut-down SigmaHQ [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads [Sysmon](/docs/sources) event 3 (`network_connection`) and excludes private destinations with `startswith`.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-15"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-15"
 title: Rundll32 connects to a public address
 logsource:
   product: windows

@@ -37,7 +37,7 @@ The service step is [remote service creation](/docs/deeper/remote-services). Rea
 
 SigmaHQ's rule for remote service activity watches event 5145 (detailed file share auditing) for writes to the `svcctl` pipe on `IPC$`. Before reading on, check which of the two attacker events below it misses, and why.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor"
 title: Remote Service Activity via SVCCTL Named Pipe
 id: 586a8d6b-6bfe-4ad9-9d78-888cd2fe50c3
 status: test
@@ -201,7 +201,7 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 
 - Check how your collector stores `AccessList`. Raw event XML holds access codes such as `%%4417` in place of `WriteData`, and a `contains 'WriteData'` then matches nothing. Look at one of your own 5145 events before you trust either rule above.
 - Join each 7045 on a server to the 5145 for `svcctl` or `ntsvcs` from the same account within 15 minutes. The source `IpAddress` in 5145 names the operator's host, which 7045 doesn't record.
-- Two-minute gaps defeat sequence rules with five-minute windows. Score each step instead and add the scores per host over a few hours, as in [chaining weak signals](/docs/method/scoring#chaining-weak-signals).
+- Two-minute gaps defeat sequence rules with five-minute windows. Score each step instead and add the scores per host over a few hours, as in [chaining weak signals](/docs/operating-model/scoring#chaining-weak-signals).
 - Stack `RelativeTargetName` values in 5145 across your servers for a week. A pipe that only one source address opens is worth a look whatever its name.
 
 ## Lab plan

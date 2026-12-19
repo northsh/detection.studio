@@ -29,7 +29,7 @@ The operator writes the command line, so every rule you write on it is a rule th
 
 This rule follows SigmaHQ's command-line rules for [bitsadmin](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_download.yml) and [mshta](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_mshta_http.yml), folded into one and extended to `curl`.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="11-14"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="11-14"
 title: LOLBin downloads from a URL
 logsource:
   product: windows

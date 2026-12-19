@@ -13,7 +13,7 @@ attack: ["T1552.001"]
 
 An intruder on a developer laptop or a build worker reads every secret within reach before doing anything else. Humans do it with a script, and autonomous agents list the home directory, `cat` whatever looks like a key and try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
 
-The signal sits high on the [Pyramid of Pain](/docs/method). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
+The signal sits high on the [Pyramid of Pain](/docs/principles/behaviour). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
 
 ## Watch the stores
 
@@ -35,7 +35,7 @@ Watches take fixed paths, so you'll want to generate these lines per user from y
 
 The first rule you'd write alerts on any read of the AWS credentials file. Three reads arrive in a morning: the AWS CLI, the Terraform AWS provider, and `cat` run by an agent.
 
-```sigma live targets="splunk,esql" focus="6-9"
+```sigma live exercise targets="splunk,esql" focus="6-9"
 title: AWS credentials file read
 logsource:
   product: linux

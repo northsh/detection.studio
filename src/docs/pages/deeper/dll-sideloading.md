@@ -15,7 +15,7 @@ attack: ["T1574.001"]
 
 Windows looks for a DLL in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a DLL with a name the program imports next to it, and runs the program. Your endpoint detection and response (EDR) tool sees a signed vendor binary start up, and the attacker's code runs inside it.
 
-ATT&CK revoked DLL Side-Loading (T1574.002) and folded it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL", which covers sideloading, search order hijacking and phantom DLLs together. Older rules still carry the `t1574.002` tag, so search your rule repository for both IDs when you measure [coverage](/docs/method/coverage).
+ATT&CK revoked DLL Side-Loading (T1574.002) and folded it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL", which covers sideloading, search order hijacking and phantom DLLs together. Older rules still carry the `t1574.002` tag, so search your rule repository for both IDs when you measure [coverage](/docs/principles/collection).
 
 > [!FIELD] Google Threat Intelligence Group, 2025
 > UNC6384 delivered an MSI that held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the Canon tool sideloaded the loader, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.
@@ -28,7 +28,7 @@ The DFIR Report described the same pattern in a 2025 Bumblebee intrusion that en
 
 Most sideloading rules start from a list of DLL names that attackers have abused, and alert when one loads from outside `System32`. The rule below follows that pattern with four well-known names.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-16"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-16"
 title: Sideloaded system DLL by name
 logsource:
   product: windows

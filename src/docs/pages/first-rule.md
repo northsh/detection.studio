@@ -200,7 +200,7 @@ You only need to add the onboarding role as a second value. Every rule in the fi
 ```
 
 > [!WARNING] Pin the whole role
-> `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Choosing the key](/docs/method#choosing-the-key) for other fields.
+> `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Choosing the key](/docs/principles/behaviour#choosing-the-key) for other fields.
 
 Keep your filters in a `filters/` folder next to `rules/` and pass it with `--filter filters/`. The [Filters](/docs/pipelines/filters) page goes further into how they match rules and when you're better off putting an exception in a pipeline.
 

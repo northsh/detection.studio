@@ -22,7 +22,7 @@ DCSync pretends to be a second domain controller and asks a real one to replicat
 
 The field to build on is `SubjectUserName`, the account that asked. In a healthy domain only the domain controllers and a short list of sync tools ever appear there, which makes this one of the quietest high-value rules you can run. The rule below for [T1003.006](https://attack.mitre.org/techniques/T1003/006/) follows the common pattern of excluding machine accounts to get rid of the domain controllers.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-14"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-14"
 title: DCSync by a non-machine account
 logsource:
   product: windows

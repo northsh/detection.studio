@@ -75,7 +75,7 @@ The filter needs both the Puppet binary and an `auid` of `4294967295`, which aud
 
 Hosts with Sysmon for Linux or Elastic Defend but no auditd rules need a `file_event` version. The rule below is the one you'd probably write first. Before reading on, try to find the two events it misses, then fix it.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-8"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-8"
 title: SSH authorized_keys written
 logsource:
   product: linux

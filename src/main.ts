@@ -39,6 +39,8 @@ const CidrExplorer = defineAsyncComponent(() => import("@/components/docs/explor
 const CorrelationExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CorrelationExplorer.vue"));
 const PyramidExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/PyramidExplorer.vue"));
 const TechniqueIndex = defineAsyncComponent(() => import("@/components/docs/TechniqueIndex.vue"));
+const DocsMap = defineAsyncComponent(() => import("@/components/docs/DocsMap.vue"));
+const ThreeCirclesExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/ThreeCirclesExplorer.vue"));
 const CoverageExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CoverageExplorer.vue"));
 
 const routes = [
@@ -140,6 +142,8 @@ export const createApp = ViteSSG(
     app.component("StudioCta", StudioCta);
     app.component("CoverageExplorer", CoverageExplorer);
     app.component("TechniqueIndex", TechniqueIndex);
+    app.component("DocsMap", DocsMap);
+    app.component("ThreeCirclesExplorer", ThreeCirclesExplorer);
     app.component("SiemIcons", SiemIcons);
     app.component("Base64Explorer", Base64Explorer);
     app.component("CidrExplorer", CidrExplorer);

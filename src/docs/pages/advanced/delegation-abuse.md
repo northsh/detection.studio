@@ -50,7 +50,7 @@ Microsoft's own alert name tells you the writer is a machine account. That's the
 
 A common first RBCD rule drops machine account writers, as computers update their own objects all day. Try it against a KrbRelayUp run, an `rbcd.py` run from a Linux box, an admin's planned RBCD link, and the cleanup that removes the attacker's entry.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-12"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="7-12"
 title: RBCD attribute written by a user
 logsource:
   product: windows

@@ -24,7 +24,7 @@ Windows hands each program its command line as one string and leaves the parsing
 
 The rule below is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) for [T1105](https://attack.mitre.org/techniques/T1105/), written with a hyphen the way you'd probably type it. Four of the test events are the same download with a different switch character each time.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Certutil downloads a file
 logsource:
   product: windows

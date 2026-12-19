@@ -28,7 +28,7 @@ The code expires after 15 minutes, which is why these lures arrive minutes befor
 
 SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) is the first rule most teams copy. It matches `properties.message: Device Code`, and [Sentinel's](/docs/sentinel) `SigninLogs` table has no column by that name. The table stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.
 
-```sigma live targets="kusto,splunk,esql" focus="6-7"
+```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
 title: Device code sign-in
 logsource:
   product: azure

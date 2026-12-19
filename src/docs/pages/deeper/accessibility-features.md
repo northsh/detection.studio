@@ -23,7 +23,7 @@ Network Level Authentication (NLA) blunts the RDP half, because the client has t
 
 This registry rule covers the two binaries every write-up mentions.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10"
 title: Accessibility binary debugger set
 logsource:
   product: windows

@@ -102,7 +102,7 @@ The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/spe
 
 The example below forks SigmaHQ's rclone rule (`e37db05d-d1f9-49c8-b464-cee1a4b11638`). Ransomware operators frequently use rclone to copy data out to cloud storage, and they often rename the binary: NCC Group's incident responders found it renamed to `svchost.exe` in one case. The upstream rule catches a renamed copy through the `Description` field, but this team's EDR doesn't record PE metadata, so a renamed rclone without `--no-check-certificate` slips through. The fork adds a selection for rclone's command-line structure on any binary.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="3-5,32-41"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="3-5,32-41"
 title: Rclone execution, including renamed binaries
 id: 4c1e8a52-7d3b-4f60-9a2e-5b8c0d1f6e73
 related:
@@ -272,11 +272,11 @@ Every rule needs an owner who answers when it misfires, and every change needs a
 > [!WARNING] Filters need a second reviewer
 > Changes to `filters/` should need a second detection engineer. A careless exclusion is the cheapest way to blind a rule, and it raises no error, so the rule goes quiet and looks well tuned.
 
-For rules that page someone, a short written strategy helps you at 3 a.m. more than a perfect query does. [Scoring rules](/docs/method#scoring-rules) shows where the blind spots and the response go in the rule itself.
+For rules that page someone, a short written strategy helps you at 3 a.m. more than a perfect query does. [Scoring rules](/docs/principles/behaviour#scoring-rules) shows where the blind spots and the response go in the rule itself.
 
 ## Coverage mapping
 
-Before you share an ATT&CK heat map, filter it by status and level so shadow rules don't count as coverage. [Logging and technique coverage](/docs/method/coverage#counting-rules-with-sigma-analyze) has the commands and the numbers worth reporting instead.
+Before you share an ATT&CK heat map, filter it by status and level so shadow rules don't count as coverage. [Measure proven coverage](/docs/principles/measure#counting-rules-with-sigma-analyze) has the commands and the numbers worth reporting instead.
 
 ## References
 

@@ -2,8 +2,8 @@
 icon: cloud
 title: CloudTrail and GuardDuty tampering
 description: Catch an attacker who stops, deletes or narrows a CloudTrail trail, or switches off GuardDuty, before they do anything else in AWS.
-badges: ["T1562.008", "aws / cloudtrail", "Stratus Red Team", "filters"]
-attack: ["T1562.008", "T1562.001"]
+badges: ["T1685.002", "aws / cloudtrail", "Stratus Red Team", "filters"]
+attack: ["T1685.002", "T1685"]
 ---
 
 > [!TIP] Do this
@@ -28,7 +28,7 @@ Every one of these calls is itself a management event, and CloudTrail records th
 
 SigmaHQ's [AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) is where most people start, and it's a sound rule as far as it goes. You can run it against a morning in which an attacker tries the three trail techniques one after another.
 
-```sigma live targets="splunk,esql,athena" focus="6-11"
+```sigma live exercise targets="splunk,esql,athena" focus="6-11"
 title: CloudTrail trail stopped or deleted
 logsource:
   product: aws
@@ -172,7 +172,7 @@ Treat CloudTrail as a record of the APIs AWS chose to log. Datadog found that th
 - [Stratus Red Team: Disable CloudTrail Logging Through Event Selectors](https://stratus-red-team.cloud/attack-techniques/AWS/aws.defense-evasion.cloudtrail-event-selectors/)
 - [AWS: S3 bucket-level actions in CloudTrail](https://github.com/awsdocs/amazon-s3-developer-guide/blob/master/doc_source/cloudtrail-logging.md)
 - [AWS: Logging management events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-management-events-with-cloudtrail.html)
-- [ATT&CK T1562.008: Disable or Modify Cloud Logs](https://attack.mitre.org/techniques/T1562/008/)
+- [ATT&CK T1685.002: Disable or Modify Cloud Log](https://attack.mitre.org/techniques/T1685/002/)
 - [Datadog Security Labs: Stopping a CloudTrail trail](https://securitylabs.datadoghq.com/cloud-security-atlas/attacks/stopping-cloudtrail-trail)
 - [Datadog Security Labs: Undocumented API allows CloudTrail bypass](https://securitylabs.datadoghq.com/articles/iamadmin-cloudtrail-bypass/)
 - [Datadog Security Labs: Non-production endpoints as an attack surface in AWS](https://securitylabs.datadoghq.com/articles/non-production-endpoints-as-an-attack-surface-in-aws/)

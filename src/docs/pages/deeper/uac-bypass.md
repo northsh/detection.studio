@@ -29,7 +29,7 @@ Microsoft doesn't treat UAC as a security boundary, so many of these bypasses st
 
 Sysmon records the user's classes as `HKU\<SID>_Classes`, and the default value as `(Default)`.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-8"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-8"
 title: ms-settings protocol handler hijack
 logsource:
   product: windows

@@ -141,7 +141,7 @@ Upgrades stay cheap only while upstream rules stay unedited. Once you do, every 
 
 Below is SigmaHQ's `medium` PsExec rule, trimmed for space. Say your patch tool runs PsExec nightly as `svc_patch` from two servers, but you wrote the filter when only `PATCH01` existed, and `PATCH02` arrived last month.
 
-```sigma live targets="splunk,esql,esql@ecs_windows" focus="16-20"
+```sigma live exercise targets="splunk,esql,esql@ecs_windows" focus="16-20"
 title: Psexec Execution
 id: 730fc21b-eaff-474b-ad23-90fd265d4988
 status: test
@@ -304,7 +304,7 @@ Step 5 catches more problems than you'd expect. The Azure-Sentinel rule [CertUti
 
 You'll see the steps more clearly on real mistakes. This rule circulates after phishing campaigns and looks for Office starting a script host or LOLBin, rated `high`. It converts without error, and the query looks plausible to you.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-15"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-15"
 title: Office application spawns script host
 id: 9b2f6c41-3e8d-4a57-b0c9-1d7e5f3a8b20
 status: experimental
@@ -378,7 +378,7 @@ Sigma values are case-insensitive, so `\winword.exe` matches `WINWORD.EXE`, and 
 
 ClickFix pages trick a user into pasting a command into the Run dialog, and Windows records it under the `RunMRU` key. Microsoft's [ClickFix analysis](https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/) describes those entries, and its [hunting query](https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/Microsoft%20365%20Defender/Execution/ClickFixRunDialogAndFileFixExecution.yaml) notes that entries such as `mshta\1` are benign. The community rule below fires on far more than ClickFix, which makes it the opposite problem from the Office rule.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-21"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="9-21"
 title: ClickFix command pasted into Run dialog
 id: 3e7b9c2d-1a4f-4d6e-8b5c-7f0a2e9d4c18
 status: experimental

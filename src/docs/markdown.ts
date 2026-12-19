@@ -443,6 +443,32 @@ export function pageToc(source: string): { id: string; text: string; level: numb
   return toc;
 }
 
+/**
+ * Minutes to read a page: prose at 220 words a minute, plus code, tables of
+ * events and rules at 60 lines a minute, as readers scan those. At least 1.
+ */
+export function readingMinutes(source: string): number {
+  const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---/, "");
+  let words = 0;
+  let codeLines = 0;
+  let fence = "";
+  for (const line of body.split("\n")) {
+    const f = /^\s*(```+|~~~+)/.exec(line);
+    if (f) {
+      if (!fence) fence = f[1][0];
+      else if (f[1][0] === fence) fence = "";
+      continue;
+    }
+    if (fence) {
+      if (line.trim()) codeLines++;
+      continue;
+    }
+    const text = line.replace(/<[^>]+>/g, " ").replace(/\]\([^)]*\)/g, "]");
+    words += text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  }
+  return Math.max(1, Math.round(words / 220 + codeLines / 60));
+}
+
 const FRONTMATTER_ID = "virtual:docs-frontmatter";
 const EXAMPLES_ID = "virtual:docs-examples";
 
@@ -490,7 +516,11 @@ export function docsFrontmatterPlugin(pagesDir: string): Plugin {
             this.addWatchFile(full);
             const source = readFileSync(full, "utf8");
             const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-            data["./pages/" + relative(pagesDir, full).split(sep).join("/")] = { ...(match ? parseYaml(match[1]) : {}), toc: pageToc(source) };
+            data["./pages/" + relative(pagesDir, full).split(sep).join("/")] = {
+              ...(match ? parseYaml(match[1]) : {}),
+              toc: pageToc(source),
+              minutes: readingMinutes(source),
+            };
           }
         }
       };

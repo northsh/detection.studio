@@ -21,7 +21,7 @@ So the detection has to come from below userland. auditd records the write in th
 
 SigmaHQ's [Modification of ld.so.preload](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/path/lnx_auditd_ld_so_preload_mod.yml) matches the `PATH` record that auditd writes for the file. The test events are three ways an attacker with root writes the file.
 
-```sigma live targets="splunk,esql" focus="6-9"
+```sigma live exercise targets="splunk,esql" focus="6-9"
 title: Modification of ld.so.preload
 logsource:
   product: linux

@@ -28,7 +28,7 @@ Before encrypting, most ransomware deletes local snapshots, the backup catalog a
 
 If you're writing this rule for the first time, you'll probably copy the famous `vssadmin` line from a ransomware report and stop there.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
 title: Shadow copies deleted
 logsource:
   product: windows

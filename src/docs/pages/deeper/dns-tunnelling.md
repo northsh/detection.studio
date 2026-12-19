@@ -26,7 +26,7 @@ SigmaHQ has no generic length rule, so you'll build one on this page. Its closes
 
 The rule below uses Sysmon event 22 (`dns_query`) and looks for a long lowercase label at the start of the name, which is where most people expect the encoded data to be.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-8"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-8"
 title: DNS query with a long encoded label
 logsource:
   product: windows

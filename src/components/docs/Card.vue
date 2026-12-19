@@ -1,11 +1,19 @@
 <script setup lang="ts">
 /** A link card: a track, a next step. `icon` names an icon in src/docs/icons.ts. */
 import { ArrowRight, ArrowUpRight } from "lucide-vue-next";
+import { computed } from "vue";
+import { pageFor } from "@/docs/nav";
 import IconTile from "./IconTile.vue";
 
 const props = defineProps<{ title: string; href: string; icon?: string; tag?: string }>();
 /** Off-site cards open in a new tab */
 const external = /^https?:\/\//.test(props.href);
+/** A docs card shows its page's reading time unless it sets its own tag */
+const label = computed(() => {
+  if (props.tag || external) return props.tag;
+  const minutes = pageFor(props.href.split("#")[0])?.frontmatter.minutes;
+  return minutes ? `${minutes} min` : undefined;
+});
 </script>
 
 <template>
@@ -18,7 +26,7 @@ const external = /^https?:\/\//.test(props.href);
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2">
         <span class="text-sm font-semibold text-foreground">{{ title }}</span>
-        <span v-if="tag" class="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{{ tag }}</span>
+        <span v-if="label" class="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{{ label }}</span>
         <ArrowUpRight v-if="external" class="ml-auto size-4 shrink-0 text-muted-foreground/60 transition-colors group-hover:text-primary" />
         <ArrowRight v-else class="ml-auto size-4 shrink-0 text-muted-foreground/60 transition-all group-hover:translate-x-0.5 group-hover:text-primary" />
       </div>

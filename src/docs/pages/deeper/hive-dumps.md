@@ -27,7 +27,7 @@ The hive files are locked while Windows runs, so a plain `copy C:\Windows\System
 
 If you're writing this rule for the first time, you'll probably copy one command from a report and key on the SAM hive, since that is the one everybody has heard of.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
 title: SAM hive saved with reg.exe
 logsource:
   product: windows

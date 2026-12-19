@@ -29,7 +29,7 @@ SigmaHQ splits these into several rules, such as [New BITS Job Created Via Bitsa
 
 This rule follows SigmaHQ's `bitsadmin` rule, and the events are one of each way to create a job.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-8"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-8"
 title: BITS job created by an unexpected process
 logsource:
   product: windows

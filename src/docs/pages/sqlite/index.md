@@ -262,7 +262,7 @@ A shell started `svchost.exe`, which the Service Control Manager should own ([ma
 
 ## Finding first-seen activity
 
-A first-seen query lists what appeared after a cut-off, with the events before 6 November as the [baseline](/docs/method#baselining-a-behaviour-rule).
+A first-seen query lists what appeared after a cut-off, with the events before 6 November as the [baseline](/docs/principles/behaviour#baselining-a-behaviour-rule).
 
 ```bash
 sqlite3 -header -column hunt.db "SELECT Image, min(timestamp) AS first_seen, count(*) AS events, count(DISTINCT Computer) AS hosts FROM process_creation GROUP BY Image HAVING first_seen >= '2026-11-06' ORDER BY first_seen"

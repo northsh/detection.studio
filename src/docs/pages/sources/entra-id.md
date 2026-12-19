@@ -106,7 +106,7 @@ Settings the table above doesn't cover:
 
 SigmaHQ's three Conditional Access rules match `properties.message`. The rule below is the update rule as it ships, run against events shaped like Sentinel's `AuditLogs` table.
 
-```sigma live targets="kusto,splunk,esql" focus="6-7"
+```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
 title: CA policy updated
 logsource:
   product: azure

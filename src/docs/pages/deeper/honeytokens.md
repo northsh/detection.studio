@@ -42,7 +42,7 @@ The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to
 
 ## Decoys on the Pyramid of Pain
 
-Most detections sit in the middle of the [Pyramid of Pain](/docs/method), because they describe how a tool behaves and a new tool changes the behaviour. A decoy sits at the top, because it describes what the attacker is after rather than how they get it. An attacker who wants service account hashes must request service tickets, and an attacker who enumerates every SPN in the domain cannot tell the decoy from a real one without asking for it.
+Most detections sit in the middle of the [Pyramid of Pain](/docs/principles/behaviour), because they describe how a tool behaves and a new tool changes the behaviour. A decoy sits at the top, because it describes what the attacker is after rather than how they get it. An attacker who wants service account hashes must request service tickets, and an attacker who enumerates every SPN in the domain cannot tell the decoy from a real one without asking for it.
 
 That makes decoys a good fit for you against automated and AI-driven intrusions, which enumerate whatever they can reach. A human operator might pick two promising targets by hand, but an agent told to "find credentials" runs the query, gets every SPN account and roasts each one, because from its point of view skipping one gains nothing. The same holds for an agent that [sweeps credential stores](/docs/deeper/secrets-sweeps) and tests each key it finds, or opens every file called `passwords.xlsx`. The more thorough the attacker, the more certain the alert.
 
@@ -52,7 +52,7 @@ The rule also needs no tuning, since there is no ticket encryption to reason abo
 
 To see why the decoy is worth your effort, compare it with the usual [Kerberoasting](/docs/deeper/kerberoasting) rule, which keys on RC4 tickets because cracking tools prefer them. The [SigmaHQ rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml) and [Splunk's version](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberoasting_spn_request_with_rc4_encryption.yml) both match event 4769 with `TicketEncryptionType` `0x17` and exclude machine accounts ending in `$`. The version below adds a [filter file](/docs/pipelines/filters) for two legacy services that still use RC4.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-12"
 title: Kerberoasting with RC4 tickets
 id: 2b7c4e1a-8d3f-4a6b-9e2c-5f1a7d3b8c40
 logsource:

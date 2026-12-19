@@ -24,7 +24,7 @@ Every cloud VM can ask a link-local metadata service for the temporary credentia
 
 The obvious rule you'd write looks for the metadata address. Run it against a morning on a web server fleet.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-7"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-7"
 title: Metadata service request
 logsource:
   product: linux

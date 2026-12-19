@@ -28,7 +28,7 @@ The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter
 
 This is the rule most teams write first, which looks for PsExec by name plus a shell in the image path.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-14"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-14"
 title: Remote service runs a shell
 logsource:
   product: windows

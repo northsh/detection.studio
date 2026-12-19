@@ -50,7 +50,7 @@ The relay step is a [coercion](/docs/deeper/coercion) attack that Configuration 
 
 SpecterOps' DETECT-1 and DETECT-3 tell you to watch the site server's computer account and the push account for logons from other hosts. The obvious rule compares the workstation name with the site server's name. Try it against these events, where `CM01` at 192.0.2.20 is the site server and 203.0.113.50 is the attacker's relay.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor"
 title: Site server accounts log on from another workstation
 logsource:
   product: windows

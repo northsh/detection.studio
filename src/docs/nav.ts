@@ -13,8 +13,10 @@ export interface Frontmatter {
   icon?: string;
   /** Shown above the title, e.g. the log source the page is about */
   badges?: string[];
-  /** ATT&CK technique IDs the page detects ("T1003.006"), listed on the Introduction */
+  /** ATT&CK technique IDs the page detects ("T1003.006"), listed in the docs map on the home page */
   attack?: string[];
+  /** Minutes to read the page, worked out from the markdown at build time */
+  minutes?: number;
   /** The page's h2 and h3, read from the markdown at build time */
   toc?: { id: string; text: string; level: number }[];
 }
@@ -42,13 +44,38 @@ export const NAV: NavGroup[] = [
     title: "Basics",
     icon: "pipeline",
     accent: "#a78bfa",
-    pages: ["pipelines", "pipelines/filters"],
+    pages: ["pipelines", "pipelines/filters", "quirks"],
   },
   {
-    title: "Methodology",
+    section: "First principles",
+    title: "First principles",
     icon: "target",
     accent: "#e11d48",
-    pages: ["method/start", "method", "method/coverage", "method/scoring"],
+    pages: [
+      "principles",
+      "principles/attackers",
+      "principles/collection",
+      "principles/fields",
+      "principles/behaviour",
+      "principles/testing",
+      "principles/source-health",
+      "principles/measure",
+      "principles/tuning",
+      "principles/prevention",
+      "principles/ownership",
+    ],
+  },
+  {
+    title: "Team setups",
+    icon: "community",
+    accent: "#e11d48",
+    pages: ["setup", "setup/managed", "setup/hybrid", "setup/self-built"],
+  },
+  {
+    title: "Operating model",
+    icon: "book",
+    accent: "#e11d48",
+    pages: ["operating-model", "operating-model/scoring"],
   },
   {
     title: "Running detections",
@@ -217,7 +244,7 @@ export const NAV: NavGroup[] = [
     pages: ["advanced/sccm-abuse", "advanced/esxi-ransomware"],
   },
   {
-    title: "Red team research",
+    title: "Lateral movement research",
     icon: "target",
     accent: "#4f46e5",
     pages: ["advanced/ntsvcs-lateral-movement"],
@@ -318,11 +345,15 @@ export function pageFor(url: string): DocPage | undefined {
 
 /** Pages merged into others: old path → new path and anchor, kept so old links still land. */
 export const REDIRECTS: Record<string, string> = {
-  "method/baselines": "method#baselining-a-behaviour-rule",
-  "method/weak-signals": "method/scoring#chaining-weak-signals",
-  "method/anomaly-scoring": "method/scoring#scoring-anomalies-in-python",
+  "method/baselines": "principles/behaviour#baselining-a-behaviour-rule",
+  "method/weak-signals": "operating-model/scoring#chaining-weak-signals",
+  "method/anomaly-scoring": "operating-model/scoring#scoring-anomalies-in-python",
   testing: "first-rule#prove-it-with-events",
-  "method/robustness": "method#scoring-rules",
+  "method/robustness": "principles/behaviour#scoring-rules",
+  method: "principles/behaviour",
+  "method/start": "operating-model",
+  "method/scoring": "operating-model/scoring",
+  "method/coverage": "principles/collection",
   "why/ai": "why#model-written-rules",
   "pipelines/scope": "pipelines#settings-per-rule",
   "packs/sources": "packs#other-rule-sources",

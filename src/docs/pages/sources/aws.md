@@ -115,7 +115,7 @@ These settings go beyond the table above, and each one adds CloudTrail events wo
 
 SigmaHQ's rule for S3 Block Public Access watches one event name, `PutBucketPublicAccessBlock`, and checks whether any of its four settings is set to `false`. The rule below is a trimmed copy of it.
 
-```sigma live targets="splunk,esql" focus="6-13"
+```sigma live exercise targets="splunk,esql" focus="6-13"
 title: AWS bucket Block Public Access weakened
 logsource:
   product: aws

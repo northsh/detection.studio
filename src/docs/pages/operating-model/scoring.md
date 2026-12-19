@@ -23,7 +23,7 @@ Use three inputs, each owned by someone different, so a change to one doesn't me
 | Confidence | `precision`, true positives over closed alerts in 90 days | Detection engineering | New rule 0.1, tuned behaviour rule 0.4, IOC (indicator of compromise) match 0.9 |
 | Criticality | `asset_criticality` lookup on host or user | Asset or identity team | Workstation 1, server or admin account 2, domain controller or tier-0 identity 3 |
 
-The score is `severity × precision × criticality`. A tuned medium rule on a domain controller scores 50 × 0.4 × 3 = 60. The same rule on a laptop scores 20. You should measure precision from closed tickets instead of guessing it, as a guessed number drifts toward what the author hopes. Severity follows the bands that [Splunk tuning](/docs/splunk/tuning#risk-based-alerting) maps to risk scores, and robustness, the other property of a rule, is on the [Pyramid of Pain](/docs/method#scoring-rules) page.
+The score is `severity × precision × criticality`. A tuned medium rule on a domain controller scores 50 × 0.4 × 3 = 60. The same rule on a laptop scores 20. You should measure precision from closed tickets instead of guessing it, as a guessed number drifts toward what the author hopes. Severity follows the bands that [Splunk tuning](/docs/splunk/tuning#risk-based-alerting) maps to risk scores, and robustness, the other property of a rule, is on the [Pyramid of Pain](/docs/principles/behaviour#scoring-rules) page.
 
 Before reading on, try to decide where the precision belongs. A tag such as `precision.0_4` can't hold a number a template can multiply, and a lookup keyed on rule title breaks when someone renames the rule. A custom top-level key travels with the rule through review, and pySigma keeps it as a custom attribute that a [pipeline template](/docs/pipelines#settings-per-rule) can read.
 
@@ -90,7 +90,7 @@ The thresholds below are a starting point for a team that pages a few times a we
 | Hunt queue | Broad rule from SigmaHQ's `rules-threat-hunting` folder | `detection.threat-hunting` tag | Weekly review by a hunter |
 | Drop | `high`, precision 0.02 after 90 days, on a workstation (1.5) | `precision` | Rewrite or delete the rule |
 
-A rule that keeps landing in drop isn't a routing problem. Rewrite it against a higher [Pyramid of Pain](/docs/method) level or delete it, as a rule that only costs triage time has a negative value.
+A rule that keeps landing in drop isn't a routing problem. Rewrite it against a higher [Pyramid of Pain](/docs/principles/behaviour) level or delete it, as a rule that only costs triage time has a negative value.
 
 ## Chaining weak signals
 
@@ -237,7 +237,7 @@ A Sigma rule can't compute a rate across rows, and tempo is a rate. An agent iss
 | --- | --- |
 | A field value in one event | Sigma rule |
 | Several behaviours on one entity in a window | `value_count` correlation, above |
-| A first-seen value against a list | [Baselines](/docs/method#baselining-a-behaviour-rule) |
+| A first-seen value against a list | [Baselines](/docs/principles/behaviour#baselining-a-behaviour-rule) |
 | Rate, gap or spread across many rows | This script, then a Sigma rule on its output |
 | Periodic beacons across hours | [RITA](https://github.com/activecm/rita) on Zeek logs |
 

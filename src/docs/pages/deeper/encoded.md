@@ -24,7 +24,7 @@ Two things fall out of this that matter for detection. The encoded text shares n
 
 You can start with the rule most people write first. It looks for URLs on Linux command lines, and each test event decodes a script and pipes it straight into a shell, the way a dropper or a copy-pasted install one-liner would.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-10"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-10"
 title: URL hidden in Base64
 logsource:
   product: linux
@@ -94,7 +94,7 @@ PowerShell adds a twist. Its [`-EncodedCommand`](https://learn.microsoft.com/en-
 
 False positives come next. In this example a monitoring agent runs an encoded command against `http://127.0.0.1` every few minutes, and the obvious first attempt excludes it by that local URL.
 
-```sigma live targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="15-19"
+```sigma live exercise targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="15-19"
 title: Encoded PowerShell fetches a URL
 id: 0f6e7d33-6b0e-4c5e-9a57-3f1d2c8b9a10
 logsource:

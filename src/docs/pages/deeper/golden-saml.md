@@ -32,7 +32,7 @@ The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object u
 
 The rule below tries to catch any read of that container and is a common first draft. It runs, it converts, and it misses the theft.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-9"
 title: AD FS DKM container read
 logsource:
   product: windows

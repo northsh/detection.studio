@@ -37,7 +37,7 @@ rundll32.exe C:\Windows\System32\comsvcs.dll, MiniDump 624 C:\Windows\Temp\out.d
 
 The rule below matches the textbook form of that command. The test events add the two variations an attacker would try next, the ordinal form and a renamed `rundll32.exe`, along with two harmless calls.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-12"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-12"
 title: LSASS dump via comsvcs.dll
 logsource:
   product: windows

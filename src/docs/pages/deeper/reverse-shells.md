@@ -21,7 +21,7 @@ The process rule only sees the payload when something wraps it, which most explo
 
 The rule below combines the logic of three SigmaHQ rules: [Suspicious Reverse Shell Command Line](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/builtin/lnx_shell_susp_rev_shells.yml), [Potential Netcat Reverse Shell Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_netcat_reverse_shell.yml) and [Python Reverse Shell Execution Via PTY And Socket Modules](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_python_reverse_shell.yml). Each was written against a known payload, and the test events come from an attacker who varies theirs.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-25"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-25"
 title: Reverse shell command line
 logsource:
   product: linux

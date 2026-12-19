@@ -27,7 +27,7 @@ You'll want to look at the first row closely. `ntdsutil` accepts abbreviated com
 
 Your first attempt will probably key on the most famous one-liner, as this rule does. Four of the events below are real extractions and the rest are routine administration.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
 title: NTDS.dit dumped with ntdsutil
 logsource:
   product: windows

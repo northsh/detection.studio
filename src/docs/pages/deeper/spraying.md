@@ -30,7 +30,7 @@ The ratio of the two `SubStatus` values is useful during triage. Mostly `0xC0000
 
 The first rule describes a single failed logon. It is tempting to match event 4625 and nothing else, and let the correlation do the work. The test events show why that is a mistake. Two of them are real spray attempts from a remote address. The other three are local failures: a user mistyping their password at the console, a service starting with an expired password, and a local tool that authenticates over the loopback address.
 
-```sigma live targets="splunk,esql,esql@ecs_windows" focus="7-9"
+```sigma live exercise targets="splunk,esql,esql@ecs_windows" focus="7-9"
 title: Failed logon
 logsource:
   product: windows

@@ -10,7 +10,7 @@ badges: ["re", "filters", "event_count", "linux"]
 > 2. Match numbered task identifiers such as `i39350_secrets` with a second `re` selection.
 > 3. Exclude your CI runner with a [filter file](/docs/pipelines/filters) on user and parent image together, then count matches per host with an `event_count` correlation.
 >
-> Treat a hit as a session marker. Pair it with the [machine-speed](/docs/deeper/machine-speed) and [weak-signals](/docs/method/scoring#chaining-weak-signals) rules, which survive a change of prompt.
+> Treat a hit as a session marker. Pair it with the [machine-speed](/docs/deeper/machine-speed) and [weak-signals](/docs/operating-model/scoring#chaining-weak-signals) rules, which survive a change of prompt.
 
 An LLM agent that drives a shell has to parse what comes back. Agent frameworks solve this by wrapping each step in labels: `echo '===SQL_CTX==='`, the command, then `echo '===END==='`. Some also stamp working files with a numbered task identifier such as `i39350_secrets`. Humans rarely type either, and admin scripts rarely chain them in one command line.
 
@@ -20,7 +20,7 @@ Elastic Security Labs used exactly these artifacts in [36 hours, no isolation](h
 
 The first attempt looks for the separator itself. The test events hold three agent commands and five ordinary ones, including a CI job that prints a section header, a `grep` for merge-conflict markers and a script whose name starts with `i18n`.
 
-```sigma live targets="splunk,esql" focus="7-9"
+```sigma live exercise targets="splunk,esql" focus="7-9"
 title: Agent output banners (broken)
 logsource:
   product: linux
@@ -117,11 +117,11 @@ The regexes use literal spaces and explicit character classes so that they keep 
 
 ## Place on the Pyramid of Pain
 
-On the [Summiting the Pyramid](/docs/method#scoring-rules) scale, a banner is a level 2 observable: an implementation detail of the attacker's own tooling. Changing it costs one line in a system prompt or framework template. Elastic saw this happen within a single intrusion: one command loop had dropped its label six hours after the peak hour.
+On the [Summiting the Pyramid](/docs/principles/behaviour#scoring-rules) scale, a banner is a level 2 observable: an implementation detail of the attacker's own tooling. Changing it costs one line in a system prompt or framework template. Elastic saw this happen within a single intrusion: one command loop had dropped its label six hours after the peak hour.
 
 It still belongs in the rule set, for two reasons. Operators who run an off-the-shelf agent framework rarely edit its output format, so the same banners recur across unrelated intrusions. And when a banner does match, it ties scattered alerts on many hosts into one session, which turns a pile of medium findings into one incident.
 
-It's best to ship it at `medium` rather than as an automatic containment trigger on its own, and to feed it into a [weak-signals](/docs/method/scoring#chaining-weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Tempo is expensive for an agent to give up, and the banner is cheap. Together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
+It's best to ship it at `medium` rather than as an automatic containment trigger on its own, and to feed it into a [weak-signals](/docs/operating-model/scoring#chaining-weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Tempo is expensive for an agent to give up, and the banner is cheap. Together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
 
 ## Hunting tips
 
@@ -131,7 +131,7 @@ Google's [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-in
 
 ## Sigma rules on GitHub
 
-The public Sigma repositories searched for this table hold rules for the commands an agent sends inside its banners, and none for the banners themselves. They make good companions in a [weak-signals](/docs/method/scoring#chaining-weak-signals) correlation.
+The public Sigma repositories searched for this table hold rules for the commands an agent sends inside its banners, and none for the banners themselves. They make good companions in a [weak-signals](/docs/operating-model/scoring#chaining-weak-signals) correlation.
 
 | Rule | Repository | Covers |
 | --- | --- | --- |

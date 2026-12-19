@@ -86,12 +86,27 @@ function fences(markdown: string): Fence[] {
  * are left out: they are broken on purpose and have no Open in Studio button.
  */
 export function extractExamples(markdown: string): DocsExample[] {
+  return extractLiveBlocks(markdown).filter((e) => !e.tutorial);
+}
+
+/** A live block as written, with its fence flags. */
+export type LiveBlock = DocsExample & {
+  /** A walkthrough block with no Open in Studio button */
+  tutorial: boolean;
+  /** Broken on purpose: some of its events must behave wrongly until the reader fixes the rule */
+  exercise: boolean;
+};
+
+/** Every live block on the page, tutorials included. */
+export function extractLiveBlocks(markdown: string): LiveBlock[] {
   const list = fences(markdown);
-  const examples: DocsExample[] = [];
+  const examples: LiveBlock[] = [];
   for (let i = 0; i < list.length; i++) {
     const info = parseInfo(list[i].info);
     if (!info.flags.has("live")) continue;
-    const example: DocsExample = {
+    const example: LiveBlock = {
+      tutorial: info.flags.has("tutorial"),
+      exercise: info.flags.has("exercise"),
       section: list[i].section,
       title: info.attrs.title || /^title:\s*(.+)$/m.exec(list[i].content)?.[1]?.trim() || "Detection",
       rule: list[i].content,
@@ -114,7 +129,7 @@ export function extractExamples(markdown: string): DocsExample[] {
       else break;
       i++;
     }
-    if (!info.flags.has("tutorial")) examples.push(example);
+    examples.push(example);
   }
   return examples;
 }

@@ -95,7 +95,7 @@ Start at the pairs seen on one or two hosts. When the hunt finds something real,
 
 ## Risk-based alerting
 
-Behaviour rules such as "certutil downloaded a file" match benign activity every day. In [risk-based alerting](https://github.com/splunk/rba) (RBA), each rule writes a scored risk event against a host or user into the risk index, and a separate risk incident rule fires when one object collects enough risk or enough distinct rules in a window. Enterprise Security 8 calls risk events [intermediate findings](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.0/findings) and notables findings. [Weak signals](/docs/method/scoring#chaining-weak-signals) covers the method.
+Behaviour rules such as "certutil downloaded a file" match benign activity every day. In [risk-based alerting](https://github.com/splunk/rba) (RBA), each rule writes a scored risk event against a host or user into the risk index, and a separate risk incident rule fires when one object collects enough risk or enough distinct rules in a window. Enterprise Security 8 calls risk events [intermediate findings](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.0/findings) and notables findings. [Weak signals](/docs/operating-model/scoring#chaining-weak-signals) covers the method.
 
 Sigma has no risk score field, so map `level` to a score yourself. A workable start is the bands Splunk's [contentctl](https://github.com/splunk/contentctl) uses to derive severity from a score, read in reverse.
 

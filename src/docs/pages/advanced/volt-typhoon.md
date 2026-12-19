@@ -3,7 +3,7 @@ icon: target
 title: Volt Typhoon living off the land
 description: Catch hands-on-keyboard use of ntdsutil, netsh, wmic and event log tools on domain controllers by counting rare combinations per host and account.
 badges: ["AA24-038A", "value_count", "domain controllers", "filters"]
-attack: ["T1003.003", "T1090", "T1047", "T1654", "T1070.001", "T1021.001"]
+attack: ["T1003.003", "T1090", "T1047", "T1654", "T1685.005", "T1021.001"]
 ---
 
 > [!TIP] Do this
@@ -39,7 +39,7 @@ Every step after the appliance runs a signed Microsoft binary with an administra
 
 The first rule most teams write after reading the advisory alerts on the tools themselves when they run on a domain controller. Try the events below against it.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr"
 title: Built-in admin tool on a domain controller
 logsource:
   product: windows
@@ -67,7 +67,7 @@ It pages on the firewall check and the Configuration Manager schedule, and it mi
 
 ## How to fix it
 
-Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](/docs/method/scoring#chaining-weak-signals), and the [scoring rules](/docs/method#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out. A 24-hour window suits an operator who types a few commands an hour.
+Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](/docs/operating-model/scoring#chaining-weak-signals), and the [scoring rules](/docs/principles/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out. A 24-hour window suits an operator who types a few commands an hour.
 
 ```sigma live targets="splunk,esql" focus="90-107"
 title: ntdsutil install-from-media snapshot

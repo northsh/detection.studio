@@ -36,7 +36,7 @@ Check your Sysmon config before you trust a rule on these keys. SwiftOnSecurity'
 
 The rule below looks for a COM server registered under a `Classes\CLSID` key. It was written from the `HKCU\Software\Classes` path you see in documentation and in `reg add` commands.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-11"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-11"
 title: Per-user COM server registered
 logsource:
   product: windows

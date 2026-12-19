@@ -1,11 +1,11 @@
 ---
 icon: target
-title: Detection engineering in 2027
-description: Start a detection programme with log health and automation, tier a large rule set, and turn threat reports into rules, hunts or filter changes.
-badges: ["SOC", "log health", "CTI intake", "rule tiers", "CI"]
+title: Operating model
+description: Run a detection programme with log health and automation first, tier a large rule set, route threat reports, and decide where AI triage fits and who owns efficacy.
+badges: ["SOC", "log health", "CTI intake", "rule tiers", "AI triage"]
 ---
 
-A new security operations centre (SOC) team in 2027 inherits a SIEM with more data than anyone has looked at and a rule pack of 3,000 rules. It also gets a feed of cyber threat intelligence (CTI) reports that arrive faster than anyone can read them. Get the order right. Logs you can trust come first, automation second and rules third, so each week adds a log, a rule or a test you can point to.
+A new security operations centre (SOC) team inherits a SIEM with more data than anyone has looked at and a rule pack of 3,000 rules. It also gets a feed of cyber threat intelligence (CTI) reports that arrive faster than anyone can read them. Get the order right. Logs you can trust come first, automation second and rules third, so each week adds a log, a rule or a test you can point to.
 
 > [!TIP] Do this
 > 1. Put log coverage, parsing and ingest lag on a dashboard, and write a recovery playbook for each way they fail.
@@ -13,7 +13,8 @@ A new security operations centre (SOC) team in 2027 inherits a SIEM with more da
 > 3. Collect identity, endpoint detection and response (EDR) and cloud control plane logs, deploy 25 tested rules, then grow from SigmaHQ [rule packs](/docs/packs) with filters.
 > 4. Give every rule an owner, a status and a level, and retire rules whose alerts close as false positives.
 > 5. Route every CTI report to a rule, a hunt, a filter change or nothing, and write the decision down.
-> 6. Report log coverage, efficacy, false positive rate and response times. Skip the ATT&CK coverage percentage.
+> 6. Let models triage alerts, and name a person who owns whether each rule still fires.
+> 7. Report log coverage, efficacy, false positive rate and response times. Skip the ATT&CK coverage percentage.
 
 ## Log health before rules
 
@@ -60,7 +61,7 @@ Pick rules a responder can act on in minutes, with few known benign sources in y
 | Log | Behaviours to alert on | Pages |
 | --- | --- | --- |
 | Identity | [MFA fatigue](/docs/deeper/mfa-fatigue), [device code phishing](/docs/deeper/device-code-phishing), [OAuth consent grants](/docs/deeper/oauth-consent), new admin role assignment, [Kerberoasting](/docs/deeper/kerberoasting) | 5 to 6 rules |
-| Endpoint | [LSASS access](/docs/method), [encoded PowerShell](/docs/deeper/encoded), [Office child processes](/docs/deeper/office-child-processes), [LOLBin downloads](/docs/deeper/lolbin-downloads), [Defender tampering](/docs/deeper/defender-tampering), [log clearing](/docs/deeper/log-tampering) | 10 to 12 rules |
+| Endpoint | [LSASS access](/docs/principles/behaviour), [encoded PowerShell](/docs/deeper/encoded), [Office child processes](/docs/deeper/office-child-processes), [LOLBin downloads](/docs/deeper/lolbin-downloads), [Defender tampering](/docs/deeper/defender-tampering), [log clearing](/docs/deeper/log-tampering) | 10 to 12 rules |
 | Cloud | [CloudTrail stopped](/docs/deeper/cloudtrail-stopped), [IAM persistence](/docs/deeper/iam-persistence), [metadata credential theft](/docs/deeper/metadata-credentials) | 5 to 8 rules |
 
 Add one [honeytoken](/docs/deeper/honeytokens) per log family as well. Each one is a rule with close to zero false positives, and it tells you on day one whether the alert reaches a human.
@@ -112,10 +113,10 @@ Score each technique on three questions, from 0 to 2.
 | Question | 0 | 1 | 2 |
 | --- | --- | --- | --- |
 | Relevance: does it target your estate? | Platform you don't run | Platform you run, other sector | Your platform, your sector or a supplier |
-| Observability: can your logs see it? See [coverage](/docs/method/coverage#techniques-your-logs-can-observe) | No log source | Log exists, field missing or unparsed | Field parsed and searchable |
-| Durability: what level is it on the [Pyramid of Pain](/docs/method#the-pyramid)? | Hash, IP or domain | Tool or artifact | Technique |
+| Observability: can your logs see it? See [coverage](/docs/principles/collection#techniques-your-logs-can-observe) | No log source | Log exists, field missing or unparsed | Field parsed and searchable |
+| Durability: what level is it on the [Pyramid of Pain](/docs/principles/behaviour#the-pyramid)? | Hash, IP or domain | Tool or artifact | Technique |
 
-Then route the report with the decision table. Indicators of compromise (IOCs) go to a lookup with an expiry date, which the [Pyramid of Pain](/docs/method) page argues for.
+Then route the report with the decision table. Indicators of compromise (IOCs) go to a lookup with an expiry date, which the [Pyramid of Pain](/docs/principles/behaviour) page argues for.
 
 | Relevance | Observability | Durability | Outcome |
 | --- | --- | --- | --- |
@@ -186,9 +187,11 @@ Report numbers a responder or a platform owner can act on. Each one below comes 
 | Mean time to respond | Alert created to first analyst action |
 | Mean time to resolve | Alert created to alert closed |
 
-Don't report an ATT&CK coverage percentage. It counts tags, rewards whoever writes the most rules, and says nothing about whether one of them fires. [Coverage](/docs/method/coverage) shows what to count instead.
+Don't report an ATT&CK coverage percentage. It counts tags, rewards whoever writes the most rules, and says nothing about whether one of them fires. [Measure proven coverage](/docs/principles/measure) shows what to count instead.
 
-## Models and agents in 2027
+For leadership, add one list to the table, the techniques you can prove you catch against the ones you only hope you catch, rerun weekly with the trend. [Measuring efficacy](/docs/principles/measure) shows how to build it.
+
+## Models and agents
 
 Models now draft rules, summarise alerts and read reports faster than you can. They also invent field names and write confident triage notes about events they haven't seen. The [Sigma case](/docs/why#model-written-rules) shows a model-written rule that converts without an error and matches nothing.
 
@@ -202,9 +205,17 @@ Models now draft rules, summarise alerts and read reports faster than you can. T
 
 Give the model the same CI gate as a person. A model-written rule that passes `sigma check` and its recorded attack is as good as a human one, and one that fails is a draft.
 
+### Owning efficacy
+
+A model triaging alerts reads only the alerts that fire. It can't see a rule that stopped matching after a parser change, so a quiet queue looks like a quiet week to it. Name one person per rule, in the rule's `owner` attribute, who decides whether the rule counts as coverage. Their evidence is the [atomic loop](#atomics-in-production) and [source health](/docs/principles/source-health), and [ownership](/docs/principles/ownership) covers the hand-over when they leave.
+
+### Exclusion governance
+
+A filter merged to stop a noisy rule can blind it for good. Give every filter in `filters/` a reason, an owner and a review date, and fail CI when the date passes, as [filter files](/docs/pipelines/filters#silence-a-rule-until-a-date) shows. [Tuning with a paper trail](/docs/principles/tuning) covers the review.
+
 ## Routing and scoring
 
-Tier 3 rules feed risk scores instead of alerts. [Scoring and routing](/docs/method/scoring) covers how per-entity scores and thresholds turn those matches into one alert per user or host.
+Tier 3 rules feed risk scores instead of alerts. [Scoring and routing](/docs/operating-model/scoring) covers how per-entity scores and thresholds turn those matches into one alert per user or host.
 
 ## References
 

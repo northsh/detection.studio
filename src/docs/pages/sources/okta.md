@@ -91,7 +91,7 @@ Settings the table above doesn't cover:
 
 SigmaHQ splits policy changes into two rules, one for policies and one for policy rules. Both list `update` and `delete`. The rule below combines them as they ship.
 
-```sigma live targets="splunk,esql" focus="6-11"
+```sigma live exercise targets="splunk,esql" focus="6-11"
 title: Okta policy or policy rule modified or deleted
 logsource:
   product: okta

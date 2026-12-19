@@ -21,7 +21,7 @@ Event 4624 names two accounts in this case, and the difference decides whether a
 
 The rule follows SigmaHQ's [Successful Overpass the Hash Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml). Contoso's admins use `runas /netonly /user:adm_<name>` from their own workstations every day, so someone added a filter to allow the admin accounts.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="6-12"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="6-12"
 title: NewCredentials logon with seclogo
 logsource:
   product: windows

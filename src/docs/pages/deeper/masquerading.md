@@ -25,7 +25,7 @@ Naming malware `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.or
 
 The rule below flags `svchost.exe` running outside the system folders. You'd probably exclude any path containing `System32`, as its author did, which looks reasonable until you notice that anyone can create a folder called `System32`. One of the test events is an attacker who did that in a writable directory.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-11"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="9-11"
 title: Svchost outside the system folders
 logsource:
   product: windows
@@ -86,7 +86,7 @@ The lower-case path matches too, and the ES|QL output lowers the field before `s
 
 Your path check stops being useful once the attacker has administrator rights, because they can drop a real `svchost.exe` copy into `System32`. What they cannot easily fake is the parent, since the real service host is only ever started by `services.exe`. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents that show up in real fleets, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`, which repeats the mistake from the first rule.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Svchost with an unexpected parent
 logsource:
   product: windows

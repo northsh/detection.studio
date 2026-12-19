@@ -30,7 +30,7 @@ The TaskScheduler operational log is off by default, as SigmaHQ's [execution fro
 
 This is a trimmed version of SigmaHQ's 4698 rule. SigmaHQ requires a suspicious folder and a script host together, which misses a plain EXE dropped in `AppData`, so this version alerts on either and leaves the noise to filters.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-21"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-21"
 title: Scheduled task runs from a user folder or script host
 logsource:
   product: windows

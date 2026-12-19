@@ -95,7 +95,7 @@ Start with GitHub's own supply chain guides. They use the same setting names as 
 
 SigmaHQ's push protection rule lists the enterprise and organisation switches and the custom pattern events. The rule below is its detection as it ships.
 
-```sigma live targets="splunk,esql" focus="6-14"
+```sigma live exercise targets="splunk,esql" focus="6-14"
 title: GitHub push protection disabled
 logsource:
   product: github

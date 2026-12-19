@@ -21,7 +21,7 @@ The domain controller records each request as event 4768. A normal logon carries
 
 This rule follows SigmaHQ's [Potential AS-REP Roasting via Kerberos TGT Requests](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberos_asrep_roasting.yml), which requires RC4.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-11"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-11"
 title: AS-REP roasting
 logsource:
   product: windows

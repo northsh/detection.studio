@@ -41,7 +41,7 @@ Many estates forward domain controller logs and forget the CA, as it's "only" a 
 
 The obvious place to look is the CA's own log. Event 4887 records each issued certificate with the `Requester` and the request `Attributes`, and the rule below follows [Splunk's ESC1 analytic](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_steal_authentication_certificates___esc1_abuse.yml) by searching `Attributes` for a SAN.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-9"
 title: Certificate issued with a requested SAN
 logsource:
   product: windows

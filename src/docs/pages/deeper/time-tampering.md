@@ -77,7 +77,7 @@ You'll want the rule to alert on the forward reset as well as the rollback. If t
 
 The 4616 rule tells you which process changed the clock. A process rule adds the command that did it, and it still works on hosts whose Security log isn't forwarded. SigmaHQ has no rule for these commands, so the rule below was written for this page.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-12"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-12"
 title: System clock set from the command line
 logsource:
   product: windows

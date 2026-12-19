@@ -92,7 +92,7 @@ These settings aren't in the table above, and each one changes what your Workspa
 
 SigmaHQ's "Google Workspace User Granted Admin Privileges" rule looks for the two older privilege events. The rule below is that rule as it ships.
 
-```sigma live targets="splunk,esql" focus="6-10"
+```sigma live exercise targets="splunk,esql" focus="6-10"
 title: Google Workspace user granted admin privileges
 logsource:
   product: gcp

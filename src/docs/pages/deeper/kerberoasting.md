@@ -25,7 +25,7 @@ Kerberoasting works because Kerberos lets any domain user request a service tick
 
 Most RC4 tickets in a real domain are for computer accounts and `krbtgt`, whose passwords are long and random, so attackers don't bother cracking them and the tickets are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-13"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-13"
 title: Kerberoasting with RC4 tickets
 logsource:
   product: windows
@@ -116,7 +116,7 @@ Leave `TicketOptions` out of the rule. TrustedSec's write-up on Orpheus describe
 
 Rubeus chooses its targets around this rule. Its README says `/rc4opsec` filters out AES-enabled accounts, and `/usetgtdeleg` "requests RC4 for AES accounts". Every RC4-only account in your filter file is the account an operator using `/rc4opsec` roasts, so setting AES on it beats any exclusion. `/nopreauth` roasts through an account without Kerberos preauthentication by sending AS-REQs, so you shouldn't count on a 4769 for it. Removing that flag from every account, as the [AS-REP roasting](/docs/deeper/asrep-roasting) page says, closes the path.
 
-Updated domain controllers on Windows Server 2019, 2022 and 2025 add three fields to events 4768 and 4769: the account's `msds-SupportedEncryptionTypes`, its available keys and the session encryption type. An RC4 ticket for a service whose available keys include AES is a client asking for a downgrade, the `/usetgtdeleg` case, and it alerts with less noise than the plain RC4 rule. Microsoft also plans to change the domain controller's default encryption types by mid-2026, for accounts with no `msds-SupportedEncryptionTypes` value, and recommends AES for that default. Expect your RC4 baseline to shrink after that update.
+Updated domain controllers on Windows Server 2019, 2022 and 2025 add three fields to events 4768 and 4769: the account's `msds-SupportedEncryptionTypes`, its available keys and the session encryption type. An RC4 ticket for a service whose available keys include AES is a client asking for a downgrade, the `/usetgtdeleg` case, and it alerts with less noise than the plain RC4 rule. In [December 2025](https://www.microsoft.com/en-us/windows-server/blog/2025/12/03/beyond-rc4-for-windows-authentication/) Microsoft announced a change to the domain controller's default encryption types for accounts with no `msds-SupportedEncryptionTypes` value, and it recommends AES for that default. Check which of your domain controllers have the update, as your RC4 baseline shrinks on each one that does.
 
 ## Sigma rules on GitHub
 

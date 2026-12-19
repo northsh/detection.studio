@@ -69,81 +69,10 @@ Before you write a rule, write down why it exists. Palantir's [Alerting and Dete
 
 1. [Getting started with Sigma](/docs/first-rule): a rule for AWS root sign-ins, its test events and a filter.
 2. [Pipelines](/docs/pipelines) and [Filter files](/docs/pipelines/filters): map fields to your schema, and keep exclusions out of rules.
-3. Your SIEM's guide, listed at the end of this page.
-4. [Detection engineering in 2027](/docs/method/start), before you plan the first 90 days of a programme.
+3. Your SIEM's guide, and the [language quirks](/docs/quirks) of its query language.
+4. [Operating model](/docs/operating-model), before you plan the first 90 days of a programme.
 5. [Rule packs](/docs/packs) and [Testing in CI](/docs/ci), before you import anything from SigmaHQ.
-6. A technique from Digging deeper whenever an incident or a threat report asks for one.
-
-## Basics
-
-<Cards>
-<Card title="Sigma versus native queries" icon="why" href="/docs/why" tag="12 min">One rule's native query grows with every filter and threshold, and models write those queries now.</Card>
-<Card title="Pipelines" icon="pipeline" href="/docs/pipelines" tag="8 min">Map fields to your schema, fail on unknown ones and set per-rule search options.</Card>
-<Card title="Filter files" icon="filter" href="/docs/pipelines/filters" tag="6 min">Keep exclusions for your own tools out of the rule, and check their rule IDs.</Card>
-</Cards>
-
-## Methodology
-
-<Cards>
-<Card title="Detection engineering in 2027" icon="target" href="/docs/method/start">Get logs, lag and coverage right first, then automate, tier thousands of rules and triage threat intel.</Card>
-<Card title="The Pyramid of Pain" icon="target" href="/docs/method" tag="10 min">One LSASS dump detected by hash, by tool and by behaviour, then baselined until it's quiet.</Card>
-<Card title="Logging and technique coverage" icon="target" href="/docs/method/coverage">Map the logs you ingest to ATT&CK data components, then count the techniques your rules cover.</Card>
-<Card title="Risk scoring and routing" icon="target" href="/docs/method/scoring">Score each alert, route it to a page, ticket or risk bucket, and chain weak signals.</Card>
-</Cards>
-
-## Running detections
-
-<Cards>
-<Card title="Rule packs" icon="book" href="/docs/packs" tag="15 min">Start from a pinned SigmaHQ package and vet every rule from anywhere else.</Card>
-<Card title="Managing detections" icon="database" href="/docs/packs/managing" tag="12 min">Status, forks, deprecations and staged rollout.</Card>
-<Card title="Testing in CI" icon="ci" href="/docs/ci" tag="8 min">Lint, test against events, then run the queries in Elasticsearch, Loki and SQLite.</Card>
-</Cards>
-
-## Log sources
-
-<Cards>
-<Card title="Collecting logs" icon="onboard" href="/docs/sources" tag="10 min">Which path your events take, and what each hop does to them.</Card>
-<Card title="Identity providers" icon="shield" href="/docs/sources/okta">Okta, Entra ID and Google Workspace logs, and the hardening changes to alert on.</Card>
-<Card title="Cloud and code" icon="cloud" href="/docs/sources/aws">AWS and GitHub audit logs, and the guardrails attackers remove first.</Card>
-</Cards>
-
-## Digging deeper
-
-One technique per page, each with a broken rule to fix and the filter that keeps it quiet.
-
-<TechniqueIndex />
-
-## Advanced
-
-<Cards>
-<Card title="Advanced techniques" icon="test" href="/docs/advanced">Nation-state and infrastructure tradecraft, each with a lab plan for recording real telemetry.</Card>
-</Cards>
-
-## Language quirks
-
-The same Sigma condition can mean different things on different platforms, and the converter gives no warning when it does. These are the differences that most often turn a correct rule into a silent one, so read them before you trust a query you didn't test.
-
-| Language | Quirk |
-| --- | --- |
-| [Splunk SPL](/docs/late-events) | Field names are case-sensitive, but values are not. A scheduled search filters on `_time`, so events that arrive late fall outside its window. |
-| [Kusto KQL](/docs/defender) | Used by Sentinel and Defender, and unrelated to Kibana's KQL. `==` is case-sensitive and `=~` is not. `has` uses the term index, while `contains` scans every value. The Sigma backend writes `=~` and `contains`, so converted rules ignore case. |
-| [Elastic ES\|QL, EQL, Lucene](/docs/elastic) | Lucene matches `keyword` fields case-sensitively. EQL's `:` ignores case, and backend 2.3.0 wraps ES\|QL fields in `to_lower`. |
-| [Grafana LogQL](/docs/loki) | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. |
-| [SQLite](/docs/sqlite) | `LIKE` ignores case for ASCII letters only, so `É` and `é` differ. |
-
-## SIEM guides
-
-<Cards>
-<Card title="Splunk" icon="splunk" href="/docs/splunk">Pipelines, Windows field names and late events.</Card>
-<Card title="Splunk hunting and tuning" icon="tune" href="/docs/splunk/tuning">tstats over data models, risk-based alerting and where exclusions belong.</Card>
-<Card title="Elastic" icon="elastic" href="/docs/elastic">ES|QL, EQL or Lucene, ECS, and ElastAlert or Elastic Security.</Card>
-<Card title="Elastic hunting and tuning" icon="tune" href="/docs/elastic/tuning">Hunt with ES|QL, then fix look-back gaps and broad exceptions.</Card>
-<Card title="Microsoft Defender" icon="defender" href="/docs/defender">Advanced hunting columns, then custom detections.</Card>
-<Card title="Microsoft Sentinel" icon="shield" href="/docs/sentinel">The right Kusto pipeline, then schedule, tune and suppress.</Card>
-<Card title="Grafana Loki" icon="loki" href="/docs/loki">Stream labels decide what every query costs.</Card>
-<Card title="SQLite" icon="sqlite" href="/docs/sqlite">Run rules over exported logs locally.</Card>
-<Card title="Cloudflare WAF" icon="edge" href="/docs/edge/cloudflare">Hunt in Cloudflare logs, then deploy block, challenge and log rules with Terraform.</Card>
-</Cards>
+6. A technique from Digging deeper whenever an incident or a threat report asks for one. The [home page](/docs) lists every page.
 
 ## References
 

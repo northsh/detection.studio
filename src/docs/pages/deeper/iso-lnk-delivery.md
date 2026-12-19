@@ -31,7 +31,7 @@ The last row is where the alert belongs. The operator does not know which drive 
 
 This version assumes images mount at `D:` or `E:`, which is true on most desktops in a lab.
 
-```sigma live targets="splunk,esql@ecs_windows,sqlite" focus="15-18"
+```sigma live exercise targets="splunk,esql@ecs_windows,sqlite" focus="15-18"
 title: LOLBin started from a mounted image
 logsource:
   product: windows

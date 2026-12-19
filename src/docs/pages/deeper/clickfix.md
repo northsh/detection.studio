@@ -41,7 +41,7 @@ Microsoft notes that Windows only writes the `RunMRU` value when the command sta
 
 The first rule most teams write keys on the word `powershell` in `RunMRU`. Try the events below against it.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr"
 title: PowerShell pasted into the Run dialog
 logsource:
   product: windows

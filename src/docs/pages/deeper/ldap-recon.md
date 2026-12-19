@@ -27,7 +27,7 @@ An operator has three ways to make that question harder. They rename `AdFind.exe
 
 This rule keys on the binary's name and one filter that AdFind examples often show.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
 title: AdFind enumeration
 logsource:
   product: windows

@@ -21,7 +21,7 @@ All of these run as ordinary processes on the host kernel, so Sysmon for Linux, 
 
 The rule below follows Elastic's [Privileged Docker Container Creation](https://github.com/elastic/detection-rules/blob/main/rules/linux/execution_potentially_overly_permissive_container_creation.toml), which matches `docker run` with `--privileged`. SigmaHQ has no Linux rule for container escapes, only discovery rules such as [Docker Container Discovery Via Dockerenv Listing](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_dockerenv_recon.yml).
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-11"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-11"
 title: Privileged container started
 logsource:
   product: linux

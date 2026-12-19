@@ -31,7 +31,7 @@ The last row is the same problem [time tampering](/docs/deeper/time-tampering) c
 
 Most hand-rolled time provider rules exclude the three built-in provider keys (`NtpClient`, `NtpServer` and `VMICTimeProvider`) by path, on the idea that the attack is a new subkey. The rule below does that, against Sysmon event 13.
 
-```sigma live targets="splunk,esql" focus="6-14"
+```sigma live exercise targets="splunk,esql" focus="6-14"
 title: New time provider registered
 logsource:
   product: windows

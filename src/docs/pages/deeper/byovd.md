@@ -3,7 +3,7 @@ icon: shield
 title: Vulnerable driver loads
 description: Catch an attacker who installs a signed but vulnerable kernel driver to kill EDR or read protected memory.
 badges: ["Sysmon 6", "7045", "T1068", "filters"]
-attack: ["T1068", "T1543.003", "T1562.001"]
+attack: ["T1068", "T1543.003", "T1685"]
 ---
 
 > [!TIP] Do this
@@ -29,7 +29,7 @@ You should build on Sysmon event 6, as it fires however the driver was registere
 
 The first rule you'll probably write matches the driver's file name, as SigmaHQ's [Vulnerable Driver Load By Name](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers_names.yml) does.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-12"
 title: Vulnerable driver loaded
 logsource:
   product: windows

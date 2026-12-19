@@ -29,7 +29,7 @@ Desktop apps register Run values all day, so the rule has to look at where the v
 
 The rule below combines those two ideas, one selection for the key and two for the value's data, and it has one character wrong.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-7"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-7"
 title: Run key points at a user folder or script host
 logsource:
   product: windows

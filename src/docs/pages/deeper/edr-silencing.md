@@ -35,7 +35,7 @@ Trend Micro reported in October 2024 that its telemetry showed threat actors try
 
 SigmaHQ's [EDRSilencer filter rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_hktl_edr_silencer.yml) matches the hardcoded filter name. It's the first rule most teams deploy, and the version below adds a second selection that looks for agent binaries in the filter's condition. The events come from the 5447 that Splunk's attack range recorded for EDRSilencer, with the host renamed, plus two forks that renamed the filter.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-15"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-15"
 title: EDRSilencer filter added
 logsource:
   product: windows

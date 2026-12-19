@@ -1,13 +1,13 @@
 ---
 icon: target
-title: The Pyramid of Pain
-description: How indicator, tool and behaviour rules differ in lifetime on one LSASS attack, and how baselining makes a behaviour rule quiet enough to alert on.
+title: Write against behaviour
+description: Match what the attacker has to do on the host, so a renamed tool or an obfuscated command still fires the rule, and baseline it until it is quiet enough to page.
 badges: ["IOCs", "behaviour", "baselines", "T1003.001"]
 ---
 
-Every rule you write picks something to look for, and that choice decides how long the rule stays useful. Your hash rule is exact, and it stops working the moment the attacker recompiles. A behaviour rule can survive new tools for years, but it also fires on administrators and security products until you baseline it, so you pay for its lifetime in triage.
+Principle 4 is to write rules against what the attacker has to do, such as opening the Local Security Authority Subsystem Service (LSASS) with read access, so a renamed tool or an obfuscated command still matches. A hash rule stops working the moment the attacker recompiles, and a tool-name rule stops when they rename the binary. A behaviour rule can survive new tools for years, but it also fires on administrators and security products until you baseline it, so you pay for its lifetime in triage.
 
-This page detects LSASS (Local Security Authority Subsystem Service) credential dumping three ways, by hash, by tool and by behaviour, scores the rules, and then baselines a behaviour rule until it's quiet enough to page someone.
+This page detects LSASS credential dumping three ways, by hash, by tool and by behaviour, scores the rules, and then baselines a behaviour rule until it's quiet enough to page someone.
 
 > [!TIP] Do this
 > 1. Build core coverage from behaviour rules. Add tool rules for the common tools.
@@ -81,7 +81,7 @@ To cover the technique, you look at the one thing every dumper has to do. Every 
 
 Your rule doesn't care about the tool's name, hash or arguments, so the renamed Mimikatz matches. Two dumpers that ask for different rights still slip past it, though. Before reading on, try to make the rule catch every access that can read LSASS memory without listing more masks. The memory-read right is `PROCESS_VM_READ`, which is `0x0010`.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="8-12"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="8-12"
 title: LSASS memory read access
 logsource:
   product: windows
@@ -226,7 +226,7 @@ The top row is the updater doing its job, and the long tail is where the inciden
 
 Your first attempt approves the updater by name. The rule keys on `OriginalFileName` as well as `Image`, so a renamed copy of rundll32 still matches ([renamed binaries](/docs/deeper/renamed) covers why).
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
 title: Rundll32 without arguments
 id: 9c2f4e1a-5b7d-4c3e-8a6f-2d1b0e9c7a53
 logsource:
@@ -350,7 +350,7 @@ A stack count approves whatever is already running. If an intruder has been on t
 
 Run the hunt over at least 35 days. Patch Tuesday, month-end finance jobs and monthly agent updates show up once in a 30-day window, and a 7-day hunt misses them. Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) write-up also suggests baselining groups of similar systems separately. A parent that's normal on 40 build servers is worth an alert on a finance laptop, so add the host group to the filter entry next to the path.
 
-A new golden image, an upgraded agent in a versioned folder or a new EDR changes the paths, and the old entries then exclude nothing while the new ones alert. Rerun the hunt when the image changes or the review date passes, and diff the result against the filter in a pull request. For signals a list of approved values cannot express, such as command tempo, score sessions statistically and alert on the score, as [anomaly scoring](/docs/method/scoring#scoring-anomalies-in-python) does.
+A new golden image, an upgraded agent in a versioned folder or a new EDR changes the paths, and the old entries then exclude nothing while the new ones alert. Rerun the hunt when the image changes or the review date passes, and diff the result against the filter in a pull request. For signals a list of approved values cannot express, such as command tempo, score sessions statistically and alert on the score, as [anomaly scoring](/docs/operating-model/scoring#scoring-anomalies-in-python) does.
 
 ## References
 

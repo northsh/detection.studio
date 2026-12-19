@@ -29,7 +29,7 @@ Every subscription produces all three, so you can alert on event 20 alone. You g
 
 This rule is close to SigmaHQ's [Suspicious Scripting in a WMI Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_susp_scripting.yml), which looks for download cradles and encoded commands in the consumer.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="8-14"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="8-14"
 title: WMI consumer runs a script host
 logsource:
   product: windows

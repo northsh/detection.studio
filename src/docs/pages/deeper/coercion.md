@@ -31,7 +31,7 @@ Symantec reported in August 2021 that LockFile ransomware operators got in throu
 
 The first public rules for [T1187](https://attack.mitre.org/techniques/T1187/) came out within weeks of PetitPotam, and they matched what the original proof of concept did, which was an anonymous bind to `lsarpc`. SigmaHQ and Splunk both still ship that logic. It reads event 5145, which Windows writes when a client opens a named pipe on the `IPC$` share.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
+```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-12"
 title: PetitPotam anonymous pipe access
 logsource:
   product: windows

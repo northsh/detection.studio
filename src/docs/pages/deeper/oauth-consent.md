@@ -43,7 +43,7 @@ postprocessing:
     replacement: "AuditLogs\n| where "
 ```
 
-```sigma live targets="kusto,splunk,esql" focus="6-7"
+```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
 title: End user consent to an application
 logsource:
   product: azure

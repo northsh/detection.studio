@@ -2,8 +2,8 @@
 icon: hunt
 title: Log tampering
 description: Catch cleared event logs and disabled audit policy from the command line and from the logs themselves.
-badges: ["1102", "104", "T1070.001", "filters"]
-attack: ["T1070.001", "T1562.002"]
+badges: ["1102", "104", "T1685.005", "filters"]
+attack: ["T1685.005", "T1685.001"]
 ---
 
 > [!TIP] Do this
@@ -75,7 +75,7 @@ SigmaHQ's 104 rule excludes the Security, System, PowerShell and Sysmon channels
 
 The cleared-log events only help where you forward the log, so add a process rule for hosts that don't ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-8"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-8"
 title: Event log cleared or audit policy disabled
 logsource:
   product: windows
@@ -192,6 +192,6 @@ Clearing is loud, and an operator who knows it has quieter options. `wevtutil sl
 - [SigmaHQ: Security Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_audit_log_cleared.yml)
 - [SigmaHQ: Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
-- [ATT&CK T1070.001: Clear Windows Event Logs](https://attack.mitre.org/techniques/T1070/001/)
+- [ATT&CK T1685.005: Clear Windows Event Logs](https://attack.mitre.org/techniques/T1685/005/)
 - [Phant0m: Windows Event Log Killer](https://github.com/hlldz/Phant0m)
 - [ired.team: Disabling Windows Event Logs by suspending EventLog service threads](https://ired.team/offensive-security/defense-evasion/disabling-windows-event-logs-by-suspending-eventlog-service-threads)

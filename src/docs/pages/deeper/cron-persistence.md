@@ -28,7 +28,7 @@ Both leave the same trace on disk, a new file in a directory the scheduler reads
 
 The rule below is SigmaHQ's [New Cron File Created](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/file_event/file_event_lnx_susp_cron_file_created.yml), trimmed to its selections. It was written on Debian, and the test events come from a mixed fleet of Ubuntu web servers and Red Hat database hosts.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-18"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-18"
 title: New cron file created
 logsource:
   product: linux

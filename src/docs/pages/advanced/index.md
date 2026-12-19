@@ -1,7 +1,7 @@
 ---
 icon: test
 title: Advanced techniques
-description: Nation-state and infrastructure tradecraft broken into rules you can test, each with a lab plan for recording the telemetry.
+description: Break nation-state and infrastructure tradecraft into rules you can test, each with a lab plan for recording the telemetry.
 badges: ["labs"]
 ---
 
@@ -33,4 +33,4 @@ The [Digging deeper](/docs/deeper/clickfix) pages take one technique each. The p
 
 ## Using a lab plan
 
-Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](/docs/ci#true-positives) shows. [Detection engineering in 2027](/docs/method/start#testing-on-recorded-attacks) explains why recorded attacks beat hand-written events as test data.
+Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](/docs/ci#true-positives) shows. [Detection engineering in 2027](/docs/operating-model#testing-on-recorded-attacks) explains why recorded attacks beat hand-written events as test data.

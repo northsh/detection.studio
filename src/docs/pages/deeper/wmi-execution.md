@@ -27,7 +27,7 @@ The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral mo
 
 The first version below matches the parent by its full 64-bit path and writes the `wmic` switch with a slash only.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="5-17"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="5-17"
 title: Remote WMI process creation
 logsource:
   product: windows

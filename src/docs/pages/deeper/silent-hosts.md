@@ -3,7 +3,7 @@ icon: hunt
 title: Silent hosts
 description: Catch a host that stops sending logs, whether it went offline or someone blocked the path to your collector.
 badges: ["2004", "netsh", "heartbeat", "filters"]
-attack: ["T1562.004", "T1562.006"]
+attack: ["T1686", "T1685"]
 ---
 
 > [!TIP] Do this
@@ -59,7 +59,7 @@ The event is written on the host and forwarded over the path the rule has closed
 
 The process rule catches the command, which runs before the block takes effect. This first version looks for the collector's address on the command lines of `netsh`, `route` and PowerShell.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-13"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-13"
 title: Log collector blocked from the command line
 logsource:
   product: windows
@@ -203,7 +203,7 @@ Heartbeat
 | where last_seen < ago(30m)
 ```
 
-A host that went quiet more than a week ago drops out of these results. You should compare against an inventory as well, such as a Splunk lookup of expected hosts or an export from your endpoint detection and response (EDR) console. Laptops sleep every night, so it's best to start with servers or give each group its own threshold, as in [Baselines](/docs/method#baselining-a-behaviour-rule).
+A host that went quiet more than a week ago drops out of these results. You should compare against an inventory as well, such as a Splunk lookup of expected hosts or an export from your endpoint detection and response (EDR) console. Laptops sleep every night, so it's best to start with servers or give each group its own threshold, as in [Baselines](/docs/principles/behaviour#baselining-a-behaviour-rule).
 
 The agent's health data and the security logs can also disagree. In Sentinel, a host with fresh `Heartbeat` rows and no new `SecurityEvent` rows is still connected, but its security events stopped. In Splunk the same split shows between `index=_internal` and your Windows index. When you see that split, look for a changed audit policy, a changed data collection rule or an L7 filter on one data stream.
 
@@ -246,7 +246,7 @@ EDRSilencer blocks the agent binaries with persistent WFP filters. [EDR silencin
 - [SigmaHQ: Modify System Firewall](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/execve/lnx_auditd_modify_system_firewall.yml)
 - [SigmaHQ: Windows Filtering Platform Blocked Connection From EDR Agent Binary](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/object_access/win_security_wfp_endpoint_agent_blocked.yml)
 - [SigmaHQ: HackTool EDRSilencer Execution, Filter Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_hktl_edr_silencer.yml)
-- [ATT&CK T1562.006: Indicator Blocking](https://attack.mitre.org/techniques/T1562/006/)
+- [ATT&CK T1685: Disable or Modify Tools](https://attack.mitre.org/techniques/T1685/)
 - [Trend Micro: EDRSilencer disrupting endpoint security solutions](https://www.trendmicro.com/en_gb/research/24/j/edrsilencer-disrupting-endpoint-security-solutions.html)
 - [MDSec: Nighthawk 0.2.6, Three Wise Monkeys](https://www.mdsec.co.uk/2023/09/nighthawk-0-2-6-three-wise-monkeys/)
 - [Elastic: Potential Evasion via Windows Filtering Platform](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_windows_filtering_platform.toml)

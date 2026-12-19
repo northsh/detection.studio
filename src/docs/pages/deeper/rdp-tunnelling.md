@@ -21,7 +21,7 @@ Event 4624 on the workstation records that logon with `LogonType` `10` (RemoteIn
 
 This rule keys on the address most write-ups show.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="6-9"
+```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="6-9"
 title: RDP logon from loopback
 logsource:
   product: windows

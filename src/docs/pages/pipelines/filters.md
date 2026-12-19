@@ -16,7 +16,7 @@ Your fleet runs software that looks like an attack to somebody's rule, and the e
 
 Say your inventory agent runs `net group "domain admins"` every night as the `svc_inventory` account, so the domain admin enumeration rule fires every night too. You could add an exception to the rule, but the rule comes from SigmaHQ and every upstream update would overwrite it. You're better off putting the exception in a filter file, which [Getting started](/docs/first-rule#exclude-false-positives) introduced.
 
-Open the filter tab first. It matches both the agent's path and its account, for the reasons in [Choosing the key](/docs/method#choosing-the-key).
+Open the filter tab first. It matches both the agent's path and its account, for the reasons in [Choosing the key](/docs/principles/behaviour#choosing-the-key).
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr"
 title: Domain admin group enumeration
@@ -70,7 +70,7 @@ Your scanner hosts change more often than the filters that name them. Write the 
 
 The same agent also runs `nltest /domain_trusts`, which trips a second rule. The filter below is the same file as above, yet the agent's event still alerts. Before reading on, try to make both events pass.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2"
+```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="2"
 title: Domain trust discovery with nltest
 id: 8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d
 logsource:
@@ -190,7 +190,7 @@ Run it on a daily schedule as well as on pull requests, so the failure shows up 
 You might wonder why the filter doesn't expire itself. Sigma has no date type, so a filter can't compare an event's timestamp to a date. In Splunk you can get close with epoch seconds on `_time`, since `_time|lt: 1801440000` converts to `NOT _time<1801440000` and the silence lifts by itself on 1 February 2027. ES|QL and KQL store time as a datetime, though, so the same number doesn't work there, and the CI check works on every backend.
 
 > [!WARNING] Filters are visible to anyone who reads your repository
-> A filter tells an attacker exactly what to imitate, so key it on values they can't produce, as [Choosing the key](/docs/method#choosing-the-key) describes. The [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
+> A filter tells an attacker exactly what to imitate, so key it on values they can't produce, as [Choosing the key](/docs/principles/behaviour#choosing-the-key) describes. The [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
 
 ## References
 

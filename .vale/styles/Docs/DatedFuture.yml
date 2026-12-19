@@ -1,0 +1,8 @@
+extends: existence
+message: "'%s' promises a dated future change, which goes stale once the date passes. State what is true now and when it changed, and set the page's last_verified date."
+level: error
+ignorecase: true
+nonword: true
+tokens:
+  - '\b(?:will|plans? to|planned to|intends? to|is expected to|are expected to|is set to|are set to|is due to|are due to|scheduled to)\b[^.]{0,80}?\b(?:by|in|from|before|after|until)\s+(?:early\s+|mid-|late\s+|the end of\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December|Q[1-4]\s+)?\s*20\d\d\b'
+  - '\b(?:coming|later|from)\s+in\s+20\d\d\b'
