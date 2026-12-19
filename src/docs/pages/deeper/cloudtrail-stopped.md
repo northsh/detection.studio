@@ -54,7 +54,7 @@ level: high
 
 The third event gets through, and it is the one to worry about most. `PutEventSelectors` leaves `GetTrailStatus` reporting `IsLogging: true`, so a health check that only watches the trail's status stays green while the trail records nothing useful. Before reading on, try to extend the rule so the selector change matches and the status read still does not.
 
-## The fixed rule
+## How to fix it
 
 Adding `PutEventSelectors` and `PutInsightSelectors` to the list closes the gap. Inspecting the selectors themselves is a losing game, because advanced event selectors can express the same "record nothing" in many shapes, and a legitimate selector change is rare enough that a human should look at every one. The GuardDuty calls come from SigmaHQ's [GuardDuty Detector Deleted Or Updated](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_guardduty_detector_deleted_or_updated.yml) and [GuardDuty Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_guardduty_disruption.yml), folded into one rule so that one filter file covers both services. Two more GuardDuty calls blind the detector without switching it off: a `CreateFilter` with the `ARCHIVE` action, which auto-archives findings before anyone sees them, and leaving the administrator account, which takes a member out of your central view.
 

@@ -61,7 +61,7 @@ level: low
 
 Nothing matches, the phishing consent included, because the events have no field called `ConsentContext.IsAdminConsent`. SigmaHQ's Entra ID rules were written against a flattened export where each modified property became its own field, and Sentinel's table keeps them as an array. Even with the field fixed, this rule would alert on Bob's harmless calendar app along with Alice's grant. Before reading on, try to rewrite the selection so it matches the consent operation with mail or file scopes, and nothing else.
 
-## The fixed rule
+## How to fix it
 
 The fixed rule keys on `OperationName`, which is a real column, and looks for risky scopes inside the modified property values. The path `TargetResources.modifiedProperties.newValue` crosses two arrays, which the in-browser evaluator follows by checking every element. Kusto cannot index into a dynamic array by path, so the page pipeline maps that path to the whole `TargetResources` column, and KQL's `contains` searches its text.
 

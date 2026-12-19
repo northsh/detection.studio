@@ -46,7 +46,7 @@ level: medium
 
 The rule fires on every build log and conflict search, and it misses the task identifier and the dash banner. Before reading on, try to fix it in the editor. Describe the banner's shape with `re` instead of its characters, add a selection for the task identifier, and decide how to handle the CI runner that echoes `===BUILD===` for its own log parser.
 
-## The fixed rule
+## How to fix it
 
 Three properties separate an agent banner from a build header. The label sits flush against the fences, so `=== Running tests ===` with its spaces fails. The label is an upper-case token, the way a framework names a slot. The banner is chained to another command with `;`, `&&` or `||`, because the agent sends the whole step in one shell call. Bare `---` lines appear in too many scripts to be worth matching alone.
 

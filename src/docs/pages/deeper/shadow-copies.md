@@ -24,7 +24,7 @@ Before encrypting, most ransomware deletes local snapshots, the backup catalog a
 | bcdedit | `bcdedit.exe /set {default} recoveryenabled no` |
 | vssadmin | `vssadmin resize shadowstorage /For=C: /On=C: /MaxSize=20%`, which shrinks storage until Windows drops old snapshots |
 
-## The broken rule
+## Common rule failures
 
 Most first attempts copy the famous `vssadmin` line from a ransomware report and stop there.
 
@@ -52,7 +52,7 @@ level: high
 
 Three of the four wipes pass unseen, because ransomware families use whichever tool their authors prefer. Before reading on, try to cover `wmic`, PowerShell and `bcdedit` while keeping `vssadmin list shadows` quiet.
 
-## The fixed rule
+## How to fix it
 
 The fix follows SigmaHQ's [Shadow Copies Deletion Using Operating Systems Utilities](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_deletion.yml) and adds the `bcdedit` half of [Boot Configuration Tampering](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_boot_conf_tamper.yml). Rather than listing each tool's syntax, it matches two words, `shadow` and `delete`, in any order, because `delete shadows`, `shadowcopy delete` and `Win32_Shadowcopy ... Delete()` all contain both. The values carry no switch character, so `/all`, `-all` and the dash variants on the [windash page](/docs/deeper/windash) all match without the modifier.
 

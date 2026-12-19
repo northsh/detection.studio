@@ -1,8 +1,9 @@
 # Headless "What X does", "Why it matters", "How it works" headings read as slogans.
 # Name the thing the section covers: "Events on the target", "Rules to deploy".
+# "How to fix it" is the one exception, the user's heading for a rule's fixed version.
 extends: existence
 message: "Heading starts with '%s'. Name the section's subject as a noun phrase instead."
 level: error
 scope: heading
 raw:
-  - '^(What|Why|How|When|Where|Who)\b'
+  - '^(What|Why|How(?! to fix it$)|When|Where|Who)\b'

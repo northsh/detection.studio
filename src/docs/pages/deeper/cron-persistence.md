@@ -24,7 +24,7 @@ Both leave the same trace on disk, a new file in a directory the scheduler reads
 | systemd system timer | `/etc/systemd/system/*.timer` and a matching `.service` | root |
 | systemd user timer | `~/.config/systemd/user/*.timer` and a matching `.service` | Any user |
 
-## The broken rule
+## Common rule failures
 
 The rule below is SigmaHQ's [New Cron File Created](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/file_event/file_event_lnx_susp_cron_file_created.yml), trimmed to its selections. It was written on Debian, and the test events come from a mixed fleet of Ubuntu web servers and Red Hat database hosts.
 
@@ -60,7 +60,7 @@ level: low
 
 The Red Hat crontab and the user timer both get through, and the `dpkg` upgrade alerts. Before reading on, try to fix the selections so the two missed events match, then decide where the `dpkg` exclusion belongs.
 
-## The fixed rule
+## How to fix it
 
 Red Hat keeps user crontabs one level higher than Debian, directly in `/var/spool/cron/`, so matching that prefix covers both layouts and every user, root included. The systemd selection pairs a directory with a unit suffix, because `/etc/systemd/system/` also holds drop-in directories and symlinks that `systemctl enable` creates all day. Matching on `/systemd/user/` rather than a home directory matters because service accounts such as `postgres` have homes outside `/home`.
 

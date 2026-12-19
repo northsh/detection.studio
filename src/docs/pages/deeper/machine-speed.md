@@ -11,7 +11,7 @@ An LLM agent that holds a shell does not pause to read output. It runs recon com
 > [!TIP] Do this
 > Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](/docs/pipelines/filters) that matches account and parent together.
 
-## The broken rule
+## Common rule failures
 
 The rule below is the version most teams write first. It counts recon commands per host over an hour and fires at 20. The test events are a mix: three commands from an agent on a bastion, one from a human admin, one from the `ansible` account at a shell, and three from automation.
 

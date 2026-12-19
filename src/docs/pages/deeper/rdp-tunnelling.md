@@ -17,7 +17,7 @@ A compromised workstation behind NAT cannot accept an inbound RDP connection fro
 
 Event 4624 on the workstation records that logon with `LogonType` `10` (RemoteInteractive) and `IpAddress` `127.0.0.1`, or `::1` when the tunnel resolved `localhost` to IPv6. An RDP session from another host does not carry a loopback address, so this event catches plink, OpenSSH, chisel and other tunnels that forward to loopback. An operator who forwards to the workstation's own LAN address instead, as in `-R 13389:10.20.30.40:3389`, gets a logon from `10.20.30.40`, which the hunt at the end of this page looks for.
 
-## The broken rule
+## Common rule failures
 
 This rule keys on the address most write-ups show.
 
@@ -44,7 +44,7 @@ level: high
 
 The rule misses the IPv6 tunnel and alerts on a console logon. Before reading on, try to stop console logons from alerting and catch the IPv6 tunnel.
 
-## The fixed rule
+## How to fix it
 
 Interactive console logons also report `127.0.0.1`, so the rule needs `LogonType` `10` to mean RDP. The `cidr` modifier covers the whole `127.0.0.0/8` range, because a tunnel can target `127.0.0.2` as easily as `127.0.0.1`, and a second value covers `::1`. The `kusto@azure_monitor` tab shows the range becoming `ipv4_is_in_range`, which is worth checking in your own backend because some convert it to a `127.*` wildcard instead.
 

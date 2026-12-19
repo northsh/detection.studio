@@ -23,7 +23,7 @@ attack: ["T1003.003"]
 
 Note the first row. `ntdsutil` accepts abbreviated commands, so `ac i ntds` and `activate instance ntds` are the same request, and a rule that matches the long form misses the short one. SigmaHQ splits the three routes across [NTDS.DIT exfil patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_ntds.yml), [copy from a shadow copy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_shadowcopy_access.yml) and [esentutl sensitive file copy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_esentutl_sensitive_file_copy.yml).
 
-## The broken rule
+## Common rule failures
 
 Most first attempts key on the most famous one-liner, as this rule does. Four of the events below are real extractions and the rest are routine administration.
 
@@ -51,7 +51,7 @@ level: high
 
 Three of the four extractions slip through. Before reading on, try to cover the renamed binary, the shadow copy path and esentutl without matching the metadata cleanup.
 
-## The fixed rule
+## How to fix it
 
 The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](/docs/deeper/renamed), and keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, rather than chasing each copy tool, a second selection matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike, because every one of them has to name the source file.
 

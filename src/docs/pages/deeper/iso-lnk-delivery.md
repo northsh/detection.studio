@@ -25,7 +25,7 @@ The chain on the endpoint looks the same whatever the loader:
 
 The last row is where the alert belongs. The operator does not know which drive letter the image will get, so the shortcut usually calls its payload with a relative path and relies on Windows starting it in the image's root, which puts the mounted drive in `CurrentDirectory`.
 
-## The broken rule
+## Common rule failures
 
 This version assumes images mount at `D:` or `E:`, which is true on most desktops in a lab.
 
@@ -62,7 +62,7 @@ level: high
 
 Two of the three images are missed because they mounted at a later letter. Before reading on, try to rewrite `selection_dir` so the rule matches any drive except `C:`, then think about which of your servers will start firing.
 
-## The fixed rule
+## How to fix it
 
 The fixed rule follows SigmaHQ's [LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml): it names the system drive and excludes it, so any other letter matches. It also excludes an empty or missing `CurrentDirectory`, because some endpoint detection and response (EDR) products do not record the field and a null value would otherwise fire on every LOLBin.
 

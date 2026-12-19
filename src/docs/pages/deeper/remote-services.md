@@ -24,7 +24,7 @@ PsExec, Impacket and Cobalt Strike look different from the operator's chair, but
 
 The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter or Cobalt Strike getsystem rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml) and the [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml). Most of these tools randomise the service name, so `ServiceName` is useless as an indicator, and the rule has to look at the image path instead, which keeps the same shape from run to run.
 
-## The broken rule
+## Common rule failures
 
 This is the rule most teams write first, which looks for PsExec by name plus a shell in the image path.
 

@@ -26,7 +26,7 @@ The Security log sees all of these, because the Task Scheduler service writes th
 
 The TaskScheduler operational log is off by default, as SigmaHQ's [execution from suspicious locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/taskscheduler/win_taskscheduler_execution_from_susp_locations.yml) rule notes. It should still be turned on, because event 129 tells you the task ran, which 4698 cannot.
 
-## The broken rule
+## Common rule failures
 
 This is a trimmed version of SigmaHQ's 4698 rule. SigmaHQ requires a suspicious folder and a script host together, which misses a plain EXE dropped in `AppData`, so this version alerts on either and leaves the noise to filters.
 
@@ -69,7 +69,7 @@ level: medium
 
 Two of the four attacks get through. Before reading on, look at the `<Command>` values in those two events and work out which strings the rule needs.
 
-## The fixed rule
+## How to fix it
 
 `schtasks /tr` runs inside `cmd.exe`, which expands `%LocalAppData%` before the task is saved, so most rules only ever see the expanded path. PowerShell's `New-ScheduledTaskAction` and the COM API store the string as the operator typed it, and Task Scheduler expands it at run time, so the XML holds `%LocalAppData%` and `%ComSpec%` instead of the folder and binary names. The fix adds those forms, the same way SigmaHQ's [schtasks environment folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_schtasks_env_folder.yml) rule lists `%AppData%` and `%Public%`.
 

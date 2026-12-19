@@ -17,7 +17,7 @@ An account with "Do not require Kerberos preauthentication" set (`DONT_REQ_PREAU
 
 The domain controller records each request as event 4768. A normal logon carries `PreAuthType` `2` (an encrypted timestamp) or `15` to `17` for smart cards, while a roast carries `0`. The tools ask for RC4 (`0x17`) by default because RC4 cracks fastest, and that default is what most published rules key on. An operator who has read those rules asks for AES instead. Cracking gets slower but stays possible against a weak password, and the RC4 rule stays silent.
 
-## The broken rule
+## Common rule failures
 
 This rule follows SigmaHQ's [Potential AS-REP Roasting via Kerberos TGT Requests](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberos_asrep_roasting.yml), which requires RC4.
 
@@ -47,7 +47,7 @@ level: medium
 
 The AES roast gets through. Before reading on, try to change the rule so that both roasts alert and the two normal logons stay quiet.
 
-## The fixed rule
+## How to fix it
 
 `PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Dropping it catches the AES request, and RC4 clients that do pre-authenticate still do not match.
 

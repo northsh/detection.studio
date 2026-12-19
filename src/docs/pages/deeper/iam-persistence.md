@@ -50,7 +50,7 @@ level: high
 
 The third event is a false positive, and it is the most common way people create their own keys. `aws iam create-access-key` without `--user-name` creates a key for the caller, so CloudTrail records `requestParameters` as `null` and the comparison has nothing to compare. Before reading on, try to change `filter_self` so that Alice's key is excluded whichever way she asked for it.
 
-## The fixed rule
+## How to fix it
 
 The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works for them. A user changing their own password on the console's security credentials page calls `ChangePassword` instead, which this rule leaves alone, so a self-targeted `UpdateLoginProfile` mostly comes from administrators. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
 

@@ -48,7 +48,7 @@ It alerts on a boot script reading its instance ID and misses two credential the
 
 The address is the wrong indicator. Every SDK, the SSM agent and the guest agents connect to it, so on [network connection](/docs/deeper/egress) logs this rule alerts on every host, every few minutes. The request the attacker needs is fixed by the cloud provider: the credential path. It stays the same whatever hostname, encoding or IPv6 form (`fd00:ec2::254`) carries it.
 
-## The fixed rule
+## How to fix it
 
 ```sigma live targets="splunk,esql,eql" focus="8-11"
 title: Instance role credentials requested from a command line

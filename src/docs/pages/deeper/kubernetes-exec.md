@@ -51,7 +51,7 @@ level: medium
 
 The WebSocket exec gets through. SPDY sent exec as an HTTP `POST`, which maps to the `create` verb, but the WebSocket handshake is a `GET`, and kubectl now prefers WebSockets. Kubernetes 1.35 added the `AuthorizePodWebsocketUpgradeCreatePermission` feature gate so that RBAC still demands `create` for these upgrades, yet the audit event keeps the request's own verb. Before reading on, try to change the rule so both execs match and the pod listing does not.
 
-## The fixed rule
+## How to fix it
 
 Matching the subresource with either verb fixes it, and adding `attach` and `portforward` covers the two other ways into a running pod. `kubectl debug` adds an ephemeral container to a running pod by sending `update` or `patch` to `pods/ephemeralcontainers`, and with `--profile=sysadmin` that container runs privileged, so it gets the same treatment as exec.
 

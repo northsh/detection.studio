@@ -23,7 +23,7 @@ Run keys are the oldest persistence trick on Windows and still one of the most c
 
 So many desktop apps register a Run value that matching the key alone is useless, so the rule has to look at where the value points. Properly installed software goes in `C:\Program Files`, which needs administrator rights to write. A Run value that starts something from `AppData`, `Temp`, `C:\Users\Public` or `ProgramData`, or that hands a script to `powershell`, `mshta`, `wscript` or `rundll32`, is what SigmaHQ's [Run key image folder rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_susp_run_key_img_folder.yml) and [PowerShell in Run keys rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_powershell_in_run_keys.yml) look for.
 
-## The broken rule
+## Common rule failures
 
 The rule below combines those two ideas, one selection for the key and two for the value's data, and it has one character wrong.
 

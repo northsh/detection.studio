@@ -23,7 +23,7 @@ The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cach
 
 The hive files are locked while Windows runs, so a plain `copy C:\Windows\System32\config\SAM` fails, and the operator either asks the registry to write a copy or reads the file from a snapshot. The snapshot route is the same one used against `ntds.dit`, covered on the [NTDS.dit extraction](/docs/deeper/ntds) page.
 
-## The broken rule
+## Common rule failures
 
 Most first attempts copy one command from a report and key on the SAM hive, since that is the one everybody has heard of.
 
@@ -53,7 +53,7 @@ level: high
 
 One of five dumps alerts. Before reading on, try to catch the SYSTEM and SECURITY saves, the long root name, the renamed binary and the shadow copy, while the query and the application key stay quiet.
 
-## The fixed rule
+## How to fix it
 
 The fix follows SigmaHQ's [Dumping of Sensitive Hives Via Reg.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reg_dumping_sensitive_hives.yml) and [Sensitive File Access Via Volume Shadow Copy Backup](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml). It splits the binary, the verb and the hive into separate selections, so the order of words and the root's spelling stop mattering. Matching `OriginalFileName` catches the renamed copy, because Windows reads that name from the file's version resource and renaming the file does not change it.
 

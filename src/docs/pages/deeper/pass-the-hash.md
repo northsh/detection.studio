@@ -17,7 +17,7 @@ With an NT hash from a [hive dump](/docs/deeper/hive-dumps) or LSASS, an attacke
 
 Event 4624 names two accounts in this case, and the difference decides whether a filter works. `TargetUserName` is the account that ran the tool on the local host, and `TargetOutboundUserName` is the account named in `/user:`, the one whose hash is being passed.
 
-## The broken rule
+## Common rule failures
 
 The rule follows SigmaHQ's [Successful Overpass the Hash Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml). Contoso's admins use `runas /netonly /user:adm_<name>` from their own workstations every day, so someone added a filter to allow the admin accounts.
 
@@ -46,7 +46,7 @@ level: high
 
 Jane's `runas` still alerts, because `TargetUserName` holds `jdoe`, not the admin account. Before reading on, try to rewrite the filter so that Jane's console stays quiet and the attacker on WS05, borrowing the same admin account, still alerts.
 
-## The fixed rule
+## How to fix it
 
 The filter moves to the borrowed account and pins it to the one workstation where its owner sits. An attacker who passes `adm_jdoe`'s hash anywhere else still alerts, and that includes the most likely case, where the hash came from a server Jane logged on to.
 

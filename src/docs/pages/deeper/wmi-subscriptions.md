@@ -25,7 +25,7 @@ Two consumer classes can run code. `CommandLineEventConsumer` starts a process a
 
 Every subscription produces all three, so alerting on event 20 alone is enough. That gives one alert per subscription, and event 20 holds the part that runs.
 
-## The broken rule
+## Common rule failures
 
 This rule is close to SigmaHQ's [Suspicious Scripting in a WMI Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_susp_scripting.yml), which looks for download cradles and encoded commands in the consumer.
 
@@ -58,7 +58,7 @@ level: high
 
 Two of the three attacks get through, because neither names a script host. Before reading on, decide whether you would add `WScript.Shell` and `ProgramData` to the list or drop the list altogether.
 
-## The fixed rule
+## How to fix it
 
 The list will trail the fleet by one command. New consumers are rare on a managed fleet, since they come from a few agents and vendor drivers that install once, so the fixed rule alerts on every new consumer and the filter names the ones you trust. That is the same trade SigmaHQ makes in [WMI Event Subscription](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_event_subscription.yml), whose only false positive is vetted local use.
 

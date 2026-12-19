@@ -88,6 +88,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Get the reader to fix things.** Write broken exercises with a "Before reading on, try to..." prompt, then the fixed version.
 - **Use filter files a lot.** They are one of Sigma's main selling points.
 - **Be opinionated.** Present real disagreements fairly, with links, then state the recommended choice.
+- **Technique page headings** (the user's wording, 2026-12-19): the broken example sits under "Common rule failures" and the fix under "How to fix it". `Docs.SloganHeadings` allows that one How heading.
 - **No absolutes and no sweeping "no"** (the user's rule, 2026-12-19). Avoid never, always, everything, "all of it", "every single" and similar, and "no X can Y", "no longer", "no one". They read as unnatural. State the real scope or say what happens: "Don't track `master`", "the two disagree", "a rule cannot see it". `Docs.Absolutes` and `Docs.NoClaims` enforce it in pages and component text.
 - **No first person** (the user's rule, 2026-12-18). No "I", "I'd", "I'm", "me" or "my" in pages, labels or captions. Write in a passive but opinionated tone: "The better choice is a filter file", "This rule is worth paging on". The `Docs.FirstPerson` Vale rule enforces it.
 - **Verify every fact and link.** Never hand-write a query and claim a backend produced it.

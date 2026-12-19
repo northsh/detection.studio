@@ -23,7 +23,7 @@ An operator has three ways to make that question harder. They rename `AdFind.exe
 | LDAP client ETW, event 30 | Endpoint | Yes | Yes | No |
 | Directory Service event 1644 | Domain controller | Yes | Yes | Yes |
 
-## The broken rule
+## Common rule failures
 
 This rule keys on the binary's name and one filter that AdFind examples often show.
 
@@ -51,7 +51,7 @@ level: high
 
 Only the first event alerts. Before reading on, try to catch the renamed binary, the trust dump, the `adminCount` dump and SharpHound while the helpdesk lookup stays quiet.
 
-## The fixed rule
+## How to fix it
 
 AdFind's shortcuts such as `-sc trustdmp` and `-sc admincountdmp` are its own vocabulary, so matching them catches the tool under any name. A bare `objectcategory=` is plain LDAP filter syntax that `dsquery`, PowerShell and every admin script use too, so the rule only takes it after AdFind's `-f` switch. The list below is a short slice of SigmaHQ's [PUA - AdFind Suspicious Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_adfind_susp_usage.yml) and [HackTool - Bloodhound/Sharphound Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_bloodhound_sharphound.yml). SharpHound accepts `-c All` as well as `--CollectionMethods All`, so the rule lists both spellings.
 

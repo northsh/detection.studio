@@ -25,7 +25,7 @@ A phishing document still needs to run something, and the cheapest way to do tha
 
 The first two rows are the ones a commodity loader uses, and they are what this page's rule covers. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. The WMI row comes before anything else, because it is a one-line change to the macro and the parent it produces is easy to alert on.
 
-## The broken rule
+## Common rule failures
 
 This is a cut-down [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), with the parent list trimmed to the three apps most teams think of first.
 
@@ -64,7 +64,7 @@ level: high
 
 Two of the attacks get through. Before reading on, try to change the rule so that the Outlook launch and the renamed `rundll32.exe` both match, without matching the print helper.
 
-## The fixed rule
+## How to fix it
 
 Outlook belongs in the parent list, along with OneNote, which became the favourite carrier in early 2023 when macros from the internet were blocked by default. The renamed binary is caught by `OriginalFileName`, which comes from the file's version resource and survives a rename. The [renamed binaries](/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
 

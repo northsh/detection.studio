@@ -25,7 +25,7 @@ Loading a driver needs administrator rights, so this technique sits late in an i
 
 Sysmon event 6 is the one to build on, because it fires however the driver was registered. An operator who calls `NtLoadDriver` from their own tool after writing the service key into the registry skips `sc.exe` and event 7045, but the kernel still reports the load.
 
-## The broken rule
+## Common rule failures
 
 The first rule most teams write matches the driver's file name, as SigmaHQ's [Vulnerable Driver Load By Name](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers_names.yml) does.
 
@@ -56,7 +56,7 @@ level: high
 
 Renaming the file costs the operator nothing, and the second and third events get through. Before reading on, try to rewrite the rule so it matches the renamed driver by its content and any driver loaded from a folder a normal user can write to.
 
-## The fixed rule
+## How to fix it
 
 The fixed rule has two selections. The first matches hashes from LOLDrivers, as SigmaHQ's [Vulnerable Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers.yml) does with several thousand of them, and a rename cannot change a hash. The second needs no list at all: a legitimate installer puts drivers in `System32\drivers` or the driver store, so a driver loaded from `Temp`, `ProgramData` or a user profile is worth a look whatever it is.
 

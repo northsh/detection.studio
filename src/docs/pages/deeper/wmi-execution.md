@@ -23,7 +23,7 @@ Remote WMI execution comes down to one call. `Win32_Process.Create`, called over
 
 The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml), with `/Q`, `/c`, a loopback `ADMIN$` path and a file name made of two underscores and a Unix timestamp. Any of that can change in a fork of the tool. The parent cannot, because an operator who avoids `WmiPrvSE.exe` has stopped using WMI, so the rule starts there.
 
-## The broken rule
+## Common rule failures
 
 The first version below matches the parent by its full 64-bit path and writes the `wmic` switch with a slash only.
 

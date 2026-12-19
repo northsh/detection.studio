@@ -17,7 +17,7 @@ A container shares the host's kernel, so the boundary is a set of namespaces, ca
 
 All of these run as ordinary processes on the host kernel, so Sysmon for Linux, auditd and Elastic Defend on the host record them, including the `nsenter` that runs inside the new container. That makes host process creation the right source, and it is the same source for every runtime, while Docker's own daemon log changes format between versions and is often not collected.
 
-## The broken rule
+## Common rule failures
 
 The rule below follows Elastic's [Privileged Docker Container Creation](https://github.com/elastic/detection-rules/blob/main/rules/linux/execution_potentially_overly_permissive_container_creation.toml), which matches `docker run` with `--privileged`. SigmaHQ has no Linux rule for container escapes, only discovery rules such as [Docker Container Discovery Via Dockerenv Listing](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_dockerenv_recon.yml).
 
@@ -48,7 +48,7 @@ level: high
 
 Four of the five escapes get through, because the rule names one flag and one binary. Before reading on, try to list every flag that gives a container the host, then add the two paths that skip the Docker CLI.
 
-## The fixed rule
+## How to fix it
 
 The fixed rule takes any of the three container CLIs with any flag that hands over the host: privilege, the host PID namespace, the `SYS_ADMIN` capability or a bind mount of `/`. Matching `run` is unnecessary, because these flags mean the same thing on `docker create`. Two more selections catch `nsenter` targeting PID 1, which is the host's init when the container shares the host PID namespace, and `curl` speaking to the Docker API over its socket.
 

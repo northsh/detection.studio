@@ -19,7 +19,7 @@ There are two ways to swap the program. The quiet one sets a `Debugger` value un
 
 Network Level Authentication (NLA) blunts the RDP half, because the client has to authenticate before the server draws a logon screen. Hosts with NLA turned off, and every console session, are still exposed.
 
-## The broken rule
+## Common rule failures
 
 This registry rule covers the two binaries every write-up mentions.
 
@@ -48,7 +48,7 @@ level: critical
 
 The on-screen keyboard and the display switcher get through. Before reading on, try to list every binary the logon screen can start and add them to the rule.
 
-## The fixed rule
+## How to fix it
 
 SigmaHQ's [Sticky Key Like Backdoor Usage](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_stickykey_like_backdoor.yml) lists eight names, adding `Magnify.exe`, `Narrator.exe`, `AtBroker.exe` and `HelpPane.exe`. Matching from `\Image File Execution Options\` onwards, without the `SOFTWARE\Microsoft` prefix, also catches the same value under `WOW6432Node`.
 

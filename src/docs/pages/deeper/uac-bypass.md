@@ -25,7 +25,7 @@ fodhelper.exe
 
 Microsoft does not treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert, because a high integrity process appearing without a consent prompt is one of the clearest signs that an interactive session is being driven by malware.
 
-## The broken rule
+## Common rule failures
 
 Sysmon records the user's classes as `HKU\<SID>_Classes`, and the default value as `(Default)`.
 
@@ -52,7 +52,7 @@ level: high
 
 The CurVer variant gets through. `CurVer` tells the shell to use another ProgID's handler, so the command now lives under `.contoso`, a key name the operator chose. Before reading on, decide which of the two writes you can match without knowing that name.
 
-## The fixed rule
+## How to fix it
 
 The `CurVer` value sits under `ms-settings`, so it is the write to match. The ProgID it points to can be any name, which is why the fourth event stays a non-match here and is left to the process rule below. SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`.
 

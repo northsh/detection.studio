@@ -24,7 +24,7 @@ Most command and control (C2) frameworks talk over named pipes in two places. An
 
 Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Neither is in the default Windows audit policy, and the SwiftOnSecurity configuration only logs a list of known-bad names, so check your Sysmon config before you trust any rule on this page. Log every pipe event and filter at the SIEM, because the renamed pipes below only show up if you collect the ones you did not expect.
 
-## The broken rule
+## Common rule failures
 
 This rule matches the defaults, which is what most deployments stop at.
 
@@ -59,7 +59,7 @@ level: critical
 
 The two renamed pipes get through. Every name in this rule comes from a profile setting, `pipename` for the SMB listener and `post-ex.pipename` for jobs, so a red team changes them before their first engagement against you. Before reading on, try to catch the `mojo` pipe without matching Chrome, and the `wkssvc_5d` pipe without matching the real service.
 
-## The fixed rule
+## How to fix it
 
 A renamed pipe still has to be created by some process, and the operator cannot hide that as easily. Chromium names its IPC pipes `\mojo.<pid>.<tid>.<random>`, so a mojo pipe from `dllhost.exe` or `rundll32.exe` is a beacon wearing a browser's clothes. The real Windows service pipes such as `\wkssvc`, `\ntsvcs` and `\spoolss` have no suffix at all, so the same names with two hex digits on the end are lookalikes, which is the idea behind SigmaHQ's [CobaltStrike Named Pipe Pattern Regex](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_re.yml).
 

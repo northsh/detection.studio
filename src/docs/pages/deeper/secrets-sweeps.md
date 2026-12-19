@@ -31,7 +31,7 @@ Sigma has no `file_access` category for Linux. SigmaHQ's Linux rules split into 
 
 Watches take fixed paths, so generate these lines per user from your configuration management. Project `.env` files and browser profiles have no fixed path, so cover them with EDR (endpoint detection and response) file-open telemetry instead. The key appears on the `SYSCALL` record, which also carries `exe`, `auid` (the login identity, which survives `sudo` and new shells) and `node` (the host, when `name_format` is set).
 
-## The broken rule
+## Common rule failures
 
 The obvious rule alerts on any read of the AWS credentials file. Three reads arrive in a morning: the AWS CLI, the Terraform AWS provider, and `cat` run by an agent.
 

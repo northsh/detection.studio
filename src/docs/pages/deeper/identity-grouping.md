@@ -17,7 +17,7 @@ An attacker holding a stolen access key can send every API call from a different
 > [!FIELD] Sysdig, 2026
 > Sysdig's [AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) report describes an intrusion in May 2026 where an LLM agent ran the post-exploitation steps. It used Cloudflare Workers as a rotating egress pool and spread 12 cloud API calls across 11 IP addresses in 22 seconds. A rule that counts per source address sees one or two calls each and stays quiet.
 
-## The broken rule
+## Common rule failures
 
 The rule below is the shape most teams start with, because it mirrors the brute-force rules they already run. The base rule matches discovery calls and denied calls, and the correlation counts distinct API names per `sourceIPAddress`. The test events replay a short enumeration by one leaked key from rotating egress addresses.
 
@@ -73,7 +73,7 @@ The test events check the base rule, and it matches the four enumeration calls a
 
 Before reading on, try to change one line so that the four calls land in one group. Then decide which field in the events the attacker cannot change between requests.
 
-## The fixed rule
+## How to fix it
 
 The fix groups by `userIdentity.arn`. Every call signed by the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the 12 calls from the Sysdig case form one group with up to 12 distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
 

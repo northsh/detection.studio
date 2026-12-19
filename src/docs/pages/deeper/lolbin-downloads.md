@@ -25,7 +25,7 @@ Once an operator has a shell, the next step is usually to fetch a second-stage t
 
 The command line is written by the operator, so every rule that reads it is a rule they can study and step around. The connection is made by the operating system on their behalf, and the process name on it is much harder to change.
 
-## The broken rule
+## Common rule failures
 
 This rule follows SigmaHQ's command-line rules for [bitsadmin](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_download.yml) and [mshta](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_mshta_http.yml), folded into one and extended to `curl`.
 
@@ -59,7 +59,7 @@ level: medium
 
 The config file and the split string both get through, and an operator can produce endless variations of either. Before reading on, try to think of one field, outside the command line, that both of the missed downloads must produce.
 
-## The fixed rule
+## How to fix it
 
 Both missed downloads still connect to `203.0.113.9`, and Sysmon event 3 records that connection with the `Image` that made it. The fixed rule watches the connections instead of the arguments, which is the idea behind SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml), widened to the other download-capable LOLBins and limited to addresses outside the private ranges.
 
