@@ -8,9 +8,9 @@ badges: ["Athena", "Databricks", "ClickHouse"]
 > [!TIP] Do this
 > Alert from the SIEM and retro-hunt in the lake. Set the table with a page pipeline, write case-insensitive regexes with an inline `(?i)` instead of `|i`, and don't trust a plain equality on ClickHouse to ignore case.
 
-Most teams end up with two places to search. The SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs, often including high-volume sources the SIEM did not ingest, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports. It stores them as Parquet in S3 or as Delta tables, and bills by the byte scanned.
+You'll probably end up with two places to search. Your SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs, often including high-volume sources the SIEM did not ingest, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports, that you didn't send to the SIEM. It stores them as Parquet in S3 or as Delta tables, and bills by the byte scanned.
 
-Keep alerting in the SIEM, because it has the scheduler, the case queue and the suppression logic, and bring Sigma to the lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you had not covered, the lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and their output differs in ways that matter more than the syntax suggests.
+You should keep alerting in the SIEM, as it has the scheduler, the case queue and the suppression logic, and bring Sigma to your lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you hadn't covered, your lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and their output differs in ways that matter more than the syntax suggests.
 
 ## One rule in three dialects
 
@@ -74,7 +74,7 @@ Databricks writes the condition alone, with no `SELECT` or `FROM`, which is the 
 
 ## Case on ClickHouse
 
-Password sprayers often try the built-in administrator account, and Windows logs event 4625 with `TargetUserName` spelled the way the client sent it. The rule below looks for those failures. Switch to the ClickHouse tab and compare its `TargetUserName` condition with the other two.
+Password sprayers often try the built-in administrator account, and Windows logs event 4625 with `TargetUserName` spelled the way the client sent it. The rule below looks for those failures. Switch to the ClickHouse tab and you can compare its `TargetUserName` condition with the other two.
 
 ```sigma live tutorial targets="clickhouse,athena,databricks" [Built-in administrator failures, broken]
 title: Failed logons to the built-in administrator
@@ -120,7 +120,7 @@ level: low
 ]
 ```
 
-Rewriting every rule for ClickHouse is a poor use of time. Most plain equalities in SigmaHQ compare values that a program writes in one fixed form, such as event IDs, `OriginalFileName` and CloudTrail `eventName`. Rewrite the ones on names that people or attackers type, which means user names, host names and domains.
+You'd waste your time rewriting every rule for ClickHouse. Most plain equalities in SigmaHQ compare values that a program writes in one fixed form, such as event IDs, `OriginalFileName` and CloudTrail `eventName`. You only need to rewrite the ones on names that people or attackers type, which means user names, host names and domains.
 
 ## Security Lake tables
 
@@ -162,17 +162,17 @@ transformations:
 ]
 ```
 
-The test events keep CloudTrail's own names, because target pipelines do not apply to them. Map only the fields the rules use and extend the list when a new rule fails, which the [strict mapping](/docs/pipelines#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
+The test events keep CloudTrail's own names, because target pipelines don't apply to them. You can map only the fields the rules use and extend the list when a new rule fails, which the [strict mapping](/docs/pipelines#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
 
 ## Twenty SigmaHQ rules
 
 Twenty SigmaHQ rules from the Windows, Linux and AWS folders were converted with each backend. ClickHouse 1.1.1 and Databricks 0.2.1 converted all twenty, and Athena 0.2.0 converted nineteen, refusing `aws_iam_backdoor_users_keys` because it does not support `fieldref` with `contains`. All three keep the Sysmon field names, though, so the conversion rate says only that the SQL is valid.
 
-The work is in the columns. Each backend assumes one wide table with a column per Sigma field, and real lakes hold FDR exports with `event_simpleName`, OCSF with nested structs, or Sysmon XML flattened by whoever wrote the ingest job. The ClickHouse backend's `clickhouse_clicksiem` pipeline maps six Windows fields to one specific product's schema, so outside that product, write a field mapping per table, one page pipeline each, and keep them in Git next to the table definitions.
+Most of your work goes into the columns. Each backend assumes one wide table with a column per Sigma field, and real lakes hold FDR exports with `event_simpleName`, OCSF with nested structs, or Sysmon XML flattened by whoever wrote the ingest job. The ClickHouse backend's `clickhouse_clicksiem` pipeline maps six Windows fields to one specific product's schema, so outside that product, you write a field mapping per table, one page pipeline each, and keep them in Git next to the table definitions.
 
 ## Retro-hunting with the converted predicate
 
-The most useful pattern is a converted predicate inside a hand-written query that adds the date range and the grouping. The query below is hand-written around the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6, and it answers the question a hunt starts with, which hosts did this and when did they start.
+You'll get the most out of a converted predicate inside a hand-written query that adds the date range and the grouping. The query below is hand-written around the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6, and it answers the question a hunt starts with, which hosts did this and when did they start.
 
 ```sql [retro-hunt.sql]
 SELECT host, min(event_time) AS first_seen, max(event_time) AS last_seen, count(*) AS hits
@@ -189,9 +189,9 @@ A short list with one early `first_seen` is an intrusion timeline. A long list w
 
 ## Scheduling in the lake
 
-None of the three engines raises alerts the way a SIEM does, so a lake detection needs a scheduler around it. The Databricks backend has a `lakewatch` output format and ClickHouse has `clickdetect`, which writes each rule as YAML with its query, level, group and an `active` flag.
+None of the three engines raises alerts the way a SIEM does, so you'll need a scheduler around each lake detection. The Databricks backend has a `lakewatch` output format and ClickHouse has `clickdetect`, which writes each rule as YAML with its query, level, group and an `active` flag.
 
-For Athena, use EventBridge Scheduler to run the query on a timer and send non-empty results to the SIEM as a single event, so the case queue stays in one place. Whatever runs the query, give it a look-back longer than its interval, because objects reach S3 in batches and a query that only reads the last hour misses files that arrive late.
+For Athena, you can use EventBridge Scheduler to run the query on a timer and send non-empty results to the SIEM as a single event, so your case queue stays in one place. Whatever runs the query, you should give it a look-back longer than its interval, because objects reach S3 in batches and a query that only reads the last hour misses files that arrive late.
 
 ## References
 

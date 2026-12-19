@@ -13,7 +13,7 @@ attack: ["T1621", "T1098.005"]
 
 Push bombing needs a valid password and patience. The attacker signs in as the victim over and over, each attempt sends an Okta Verify push to the victim's phone, and sooner or later someone taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used it against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
 
-The Okta System Log records each step under its own `eventType`. Field names below are Okta's own, and the [SaaS hunting section](/docs/sources#hunting-in-saas-logs) shows how Splunk and Elastic rename them.
+The Okta System Log records each step under its own `eventType`. The field names below are Okta's own, and the [SaaS hunting section](/docs/sources#hunting-in-saas-logs) shows how Splunk and Elastic rename them.
 
 | Event type | Meaning |
 | --- | --- |
@@ -25,7 +25,7 @@ The Okta System Log records each step under its own `eventType`. Field names bel
 
 ## Counting denials
 
-The first idea most people have is to count rejected pushes, because a user who rejects five pushes is clearly being harassed.
+Your first idea is probably to count rejected pushes, because a user who rejects five pushes is clearly being harassed.
 
 ```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="7-10"
 title: Okta Verify push rejected
@@ -66,7 +66,7 @@ The two pushes get through, and they are most of the attack. A push that the use
 
 ## Counting pushes sent
 
-Okta writes `system.push.send_factor_verify_push` for every push it sends, so counting those per user measures the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it, and adding them would let five pushes with three refusals score eight.
+Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it, and adding them would let five pushes with three refusals score eight.
 
 ```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="7-9"
 title: Okta Verify push sent
@@ -130,7 +130,7 @@ An attacker who gets one approval rarely stops there. The next move is to enrol 
 
 ## Severity and blind spots
 
-The push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it, or against adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks, and that is the change to push for before tuning this rule further.
+Your push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it, or against adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks, and that is the change to push for before tuning this rule further.
 
 ## References
 

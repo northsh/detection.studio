@@ -1,0 +1,8 @@
+# "Measure before you choose any value, because..." reads as an order with a lecture attached.
+# Talk to the reader instead: "You should measure before you choose a value, as...".
+extends: existence
+message: "A bare command followed by 'because'. Address the reader instead: 'You should measure first, as ...'."
+level: error
+scope: sentence
+raw:
+  - '^(?:Add|Alert|Avoid|Block|Build|Check|Choose|Convert|Copy|Count|Delete|Deploy|Do|Drop|Edit|Exclude|Filter|Follow|Give|Group|Hunt|Keep|Leave|Let|Look|Make|Map|Match|Measure|Open|Page|Pick|Pin|Prefer|Put|Read|Run|Search|Send|Set|Ship|Split|Start|Store|Throttle|Treat|Tune|Turn|Use|Watch|Write)\b[^.]*\bbecause\b'

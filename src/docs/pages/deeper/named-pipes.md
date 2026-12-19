@@ -22,11 +22,11 @@ Most command and control (C2) frameworks talk over named pipes in two places. An
 | Fork-and-run job output | `\postex_a1b2` | The sacrificial process, often `rundll32.exe` |
 | Older versions' job status | `\status_4f` | The beacon process |
 
-Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Neither is in the default Windows audit policy, and the SwiftOnSecurity configuration only logs a list of known-bad names, so check your Sysmon config before you trust any rule on this page. Log every pipe event and filter at the SIEM, because the renamed pipes below only show up if you collect the ones you did not expect.
+Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Neither is in the default Windows audit policy, and the SwiftOnSecurity configuration only logs a list of known-bad names, so you should check your Sysmon config before you trust any rule on this page. It's best to log every pipe event and filter at the SIEM, as the renamed pipes below only show up if you collect the ones you didn't expect.
 
 ## Common rule failures
 
-This rule matches the defaults, which is what most deployments stop at.
+This rule matches the defaults, which is where you'd probably stop.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-14"
 title: Cobalt Strike named pipe
@@ -135,7 +135,7 @@ The browser list in the rule matches on `endswith` because browsers install to s
 | Use a TCP beacon for peer-to-peer | No SMB listener pipe | Network connections between workstations on an unusual port |
 | Run post-exploitation as a beacon object file (BOF) | No fork and run, so no job pipe | The behaviour of the job itself, such as [Kerberoasting](/docs/deeper/kerberoasting) or [DCSync](/docs/deeper/dcsync) |
 
-The second row is where most mature red teams end up, and it is why the name rules count as the cheap layer. The durable signal is a process that does not normally create pipes creating one, so after the first week of collecting events 17 and 18, list the pipe-creating images per host group and alert on new ones.
+The second row is where most mature red teams end up, and it is why the name rules count as the cheap layer. The durable signal is a process that does not normally create pipes creating one, so after your first week of collecting events 17 and 18, you'll want to list the pipe-creating images per host group and alert on new ones.
 
 ## Severity
 

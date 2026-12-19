@@ -21,11 +21,11 @@ Attackers clear logs late in an intrusion, when they have what they came for and
 | Clear or delete with PowerShell | `Clear-EventLog -LogName Security`, `Remove-EventLog` | Process creation or script block, then 1102 or 104 |
 | Stop auditing | `auditpol /set /subcategory:"Logon" /success:disable`, `auditpol /clear /y` | Process creation, Security event 4719 |
 
-Windows is good about recording its own clearing. Wiping the Security log writes event 1102 into the fresh, empty Security log, and wiping any other log writes event 104 into the System log, with the cleared log's name in `Channel`. Both come from the `Microsoft-Windows-Eventlog` provider, and SigmaHQ covers them in [Security Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_audit_log_cleared.yml) and [Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml) rules.
+You can count on Windows to record its own clearing. Wiping the Security log writes event 1102 into the fresh, empty Security log, and wiping any other log writes event 104 into the System log, with the cleared log's name in `Channel`. Both come from the `Microsoft-Windows-Eventlog` provider, and SigmaHQ covers them in [Security Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_audit_log_cleared.yml) and [Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml) rules.
 
 ## The cleared-log events
 
-These two rules come first. They do not depend on a command line, so they also catch an attacker who calls the clearing API from their own binary, which a process rule cannot see.
+You should deploy these two rules first. They don't depend on a command line, so they also catch an attacker who calls the clearing API from their own binary, which a process rule cannot see.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
 title: Security event log cleared
@@ -71,7 +71,7 @@ SigmaHQ's 104 rule excludes the Security, System, PowerShell and Sysmon channels
 
 ## The broken process rule
 
-The cleared-log events only help where the log is forwarded, so add a process rule for hosts that do not ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
+The cleared-log events only help where you forward the log, so add a process rule for hosts that don't ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-8"
 title: Event log cleared or audit policy disabled
@@ -110,7 +110,7 @@ The long verb alerts, but the short one gets through, and the short one is what 
 
 `wevtutil` accepts every verb in both a long and a short form, so the fixed rule lists `' cl '` as well, with a space on each side the way SigmaHQ writes it. The spaces keep it from matching inside a log name or a path that happens to contain `cl`. While fixing that, the rule also picks up `OriginalFileName`, so a [renamed copy](/docs/deeper/renamed) of `wevtutil.exe` still counts.
 
-The one legitimate source of clearing in this environment is the Contoso image build, which wipes every log before it seals a golden image, and SigmaHQ lists that as a known false positive. The filter keys on the build tool's parent path rather than on anything in the command line, and the last test event shows why. It is an attacker who pastes the build tool's path into their own command line, hoping a text exclusion will let them through.
+Say the one legitimate source of clearing in your environment is the Contoso image build, which wipes every log before it seals a golden image, and SigmaHQ lists that as a known false positive. The filter keys on the build tool's parent path rather than on anything in the command line, and the last test event shows why. It is an attacker who pastes the build tool's path into their own command line, hoping a text exclusion will let them through.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-13"
 title: Event log cleared or audit policy disabled
@@ -162,7 +162,7 @@ filter:
   condition: not selection
 ```
 
-The filter compares the full parent path, and writing to that path needs administrator rights. This filter should not apply to the 1102 and 104 rules, though. A cleared log on a production host has no innocent explanation worth trusting, so those two should page someone every time.
+The filter compares the full parent path, and writing to that path needs administrator rights. You shouldn't apply this filter to the 1102 and 104 rules, though. A cleared log on a production host has no innocent explanation worth trusting, so those two should page you every time.
 
 ## References
 

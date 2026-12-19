@@ -10,7 +10,7 @@ badges: ["windows / process_creation", "PowerQuery"]
 
 SentinelOne has two query languages and pySigma has a backend for each. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL syntax with `containsCIS` and `endswithCIS`, and the [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. Both come from the same author and share one field list.
 
-Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You do not choose a [pipeline](/docs/pipelines) in the Studio, and adding the `sentinelone` pipeline by hand maps the fields twice and fails on `EndpointOS`. The same ordering means a page pipeline cannot rename a field before the backend checks it, so when a rule uses a field the backend does not know, the only fix is in the rule.
+Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You don't choose a [pipeline](/docs/pipelines) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. The same ordering means your page pipeline can't rename a field before the backend checks it, so when your rule uses a field the backend doesn't know, you'll have to fix the rule itself.
 
 ## Anchors that become contains
 
@@ -36,11 +36,11 @@ level: high
 ]
 ```
 
-The test events pass because they check the Sigma rule, which is correct. Now look at the PowerQuery tab. Backend 0.1.6 writes `startswith`, `endswith` and `contains` all as `contains`, so the query matches the Control Panel event too, along with every other rundll32 on every endpoint. The Deep Visibility tab keeps `endswithCIS` and has no such problem.
+The test events pass because they check the Sigma rule, which is correct. Now take a look at the PowerQuery tab. Backend 0.1.6 writes `startswith`, `endswith` and `contains` all as `contains`, so the query matches the Control Panel event too, along with every other rundll32 on every endpoint. The Deep Visibility tab keeps `endswithCIS` and has no such problem.
 
 Before reading on, try to change the rule so that the PowerQuery output only matches a command line that ends with rundll32.
 
-The backend writes the `re` modifier as PowerQuery's `matches`, and a regex can carry its own anchor. `(?i)` keeps the match case-insensitive the way Sigma's `endswith` is, and `\x22?` allows the closing quote that appears when the path was quoted, which saves writing a literal `"` that backend 0.1.6 does not escape inside a regex.
+The backend writes the `re` modifier as PowerQuery's `matches`, and a regex can carry its own anchor. `(?i)` keeps the match case-insensitive the way Sigma's `endswith` is, and `\x22?` allows the closing quote that appears when the path was quoted, which saves you writing a literal `"` that backend 0.1.6 does not escape inside a regex.
 
 ```sigma live targets="sentinel_one_pq,sentinel_one" focus="7" [Rundll32 without arguments, fixed]
 title: Rundll32 without arguments
@@ -84,7 +84,7 @@ When you convert a batch, the error message for each refused rule lists the inva
 
 ## Deep Visibility or PowerQuery
 
-SentinelOne has been moving its query experience onto the Singularity Data Lake, which speaks PowerQuery. Convert for PowerQuery and accept the anchor problem, because it is visible in the query text and a `grep` over the converted output for `contains` in a rule that uses `endswith` finds every case.
+SentinelOne has been moving its query experience onto the Singularity Data Lake, which speaks PowerQuery. You're better off converting for PowerQuery and accepting the anchor problem, as it's visible in the query text and a `grep` over the converted output for `contains` in a rule that uses `endswith` finds every case.
 
 The Deep Visibility backend keeps the anchors, but it writes Windows paths with single backslashes, such as `"\bash.exe"`, where PowerQuery writes `"\\bash.exe"`. Test one rule with a backslash in your own console before you convert a whole pack for S1QL, because the escaping your tenant expects could not be confirmed.
 

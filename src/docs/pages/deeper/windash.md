@@ -12,7 +12,7 @@ attack: ["T1027.010"]
 
 ## Switches with many spellings
 
-Windows hands each program its command line as one string and leaves the parsing to the program, so every tool decides for itself what a switch looks like. Many built-in tools accept `-`, `/` and several Unicode dashes interchangeably, and [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that do. For a rule writer that means one switch can be spelled five ways, and the `windash` modifier expands a value into all five.
+Windows hands each program its command line as one string and leaves the parsing to the program, so every tool decides for itself what a switch looks like. Many built-in tools accept `-`, `/` and several Unicode dashes interchangeably, and [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that do. When you write a rule, that means one switch can be spelled five ways, and the `windash` modifier expands a value into all five.
 
 | Character | Code point | Example |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Windows hands each program its command line as one string and leaves the parsing
 | Em dash | U+2014 | `certutil —urlcache` |
 | Horizontal bar | U+2015 | `certutil ―urlcache` |
 
-The rule below is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) for [T1105](https://attack.mitre.org/techniques/T1105/), written with a hyphen the way most people would type it. Four of the test events are the same download with a different switch character each time.
+The rule below is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) for [T1105](https://attack.mitre.org/techniques/T1105/), written with a hyphen the way you'd probably type it. Four of the test events are the same download with a different switch character each time.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Certutil downloads a file
@@ -56,7 +56,7 @@ Only the hyphen version and the harmless dump come out right. Before reading on,
 
 ## The `windash` fix
 
-`CommandLine|windash|contains` writes each value once per switch character, so the two values in the rule become ten patterns in the converted query. That catches the attacks, and it also flags a deployment agent that runs `certutil -urlcache` against an internal server. It would be tempting to exclude the internal host name, but the last test event is an attacker who appends that name to their own command, so the exclusion keys on the parent process in a filter file instead.
+`CommandLine|windash|contains` writes each value once per switch character, so the two values in the rule become ten patterns in the converted query. That catches the attacks, and it also flags a deployment agent that runs `certutil -urlcache` against an internal server. You might be tempted to exclude the internal host name, but the last test event is an attacker who appends that name to their own command, so you should key the exclusion on the parent process in a filter file instead.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Certutil downloads a file
@@ -101,7 +101,7 @@ filter:
   condition: not selection
 ```
 
-The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while any user can drop a `deploy-agent.exe` in a download folder. Use `windash` on every Windows switch you write, even for tools you believe accept only one form, because the extra patterns are cheap and you rarely know every parser. SigmaHQ does the same across its `certutil` rules.
+The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while any user can drop a `deploy-agent.exe` in a download folder. It's best to use `windash` on every Windows switch you write, even for tools you believe accept only one form, as the extra patterns are cheap and you rarely know every parser. SigmaHQ does the same across its `certutil` rules.
 
 ## References
 

@@ -13,7 +13,7 @@ attack: ["T1558.003"]
 
 ## Event 4769 during a roast
 
-Kerberoasting works because Kerberos lets any domain user request a service ticket for any account with an SPN, and part of that ticket is encrypted with the service account's password hash. The attacker takes the ticket home and cracks it offline, where a lockout policy cannot stop them. Cracking tools ask for RC4 (`0x17`) when they can, because an RC4 key is an unsalted NT hash and cracks far faster than AES. The one place this shows up is event 4769 on the domain controller, and these are the fields that matter.
+Kerberoasting works because Kerberos lets any domain user request a service ticket for any account with an SPN, and part of that ticket is encrypted with the service account's password hash. The attacker takes the ticket home and cracks it offline, where a lockout policy cannot stop them. Cracking tools ask for RC4 (`0x17`) when they can, because an RC4 key is an unsalted NT hash and cracks far faster than AES. You'll see it only in event 4769 on the domain controller, and these are the fields you'll read.
 
 | Field | In a roast | Meaning |
 | --- | --- | --- |
@@ -50,13 +50,13 @@ level: medium
 ]
 ```
 
-Three events come out wrong. Two noise tickets alert, and the roast run as SYSTEM is missed. Before reading on, try to fix all three by changing which field the filter reads.
+You'll see three events come out wrong. Two noise tickets alert, and you miss the roast run as SYSTEM. Before reading on, try to fix all three by changing which field the filter reads.
 
 ## Filter on the service
 
-The noise comes from tickets for machine accounts, and the account whose password is at risk is the service, so the exclusion belongs on `ServiceName`. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account, so a filter on `TargetUserName` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well, and that part of it is better dropped.
+The noise comes from tickets for machine accounts, and the account whose password is at risk is the service, so the exclusion belongs on `ServiceName`. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account, so a filter on `TargetUserName` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well, and you're better off dropping that part.
 
-Most domains have at least one legacy client that still needs RC4, and here it is an old ERP middleware host talking to `svc_erplegacy`. The filter file allows that service from that one host only, so a roast of the same account from any other machine still alerts.
+Your domain probably has at least one legacy client that still needs RC4, and here it's an old ERP middleware host talking to `svc_erplegacy`. The filter file allows that service from that one host only, so a roast of the same account from any other machine still alerts.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="11-15"
 title: Kerberoasting with RC4 tickets
@@ -104,7 +104,7 @@ Look at the `esql@ecs_windows` tab before you deploy, because `ServiceName` beco
 
 ## Severity and the AES gap
 
-This rule runs at `medium`, and every filter entry is a ticket to fix the account. Set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line. Handled that way, the filter file stops being a list of permanent exceptions and becomes a short, shrinking list of accounts that still need a long password.
+You should run this rule at `medium`, and treat every filter entry as a ticket to fix the account. Set `msDS-SupportedEncryptionTypes` to AES only, rotate the password, and delete the filter line. Handled that way, your filter file stops being a list of permanent exceptions and becomes a short, shrinking list of accounts that still need a long password.
 
 The rule has one gap you cannot tune away. A roast that asks for AES tickets looks like normal traffic, and dropping the encryption condition would alert on every service ticket in the domain. A [honey SPN](/docs/deeper/honeytokens) covers that case with no threshold at all, because legitimate users have no reason to request its ticket, so deploy both.
 

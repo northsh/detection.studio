@@ -196,7 +196,7 @@ SecurityEvent
 
 Before you schedule, run the converted query over 14 days and group by host, parent and command line, and each benign pattern you find becomes an exclusion. Detection-as-code teams keep exclusions in [Sigma filters](/docs/pipelines/filters), reviewed and tested with the rule, while SOC (security operations centre) teams tend to prefer [watchlists](https://learn.microsoft.com/en-us/azure/sentinel/watchlists-queries), which analysts edit in the portal.
 
-Keep structural exclusions, such as a build agent that fetches its CRL daily, in Sigma filters, and use watchlists for lists that change weekly and that other teams own, such as approved scanners. A pipeline adds the watchlist check to every converted query.
+You should keep structural exclusions, such as a build agent that fetches its CRL daily, in Sigma filters, and use watchlists for lists that change weekly and that other teams own, such as approved scanners. A pipeline adds the watchlist check to every converted query.
 
 ```sigma live targets="kusto@azure_monitor" [Watchlist exclusion]
 title: Certutil download from cmd

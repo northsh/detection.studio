@@ -6,14 +6,14 @@ badges: ["event_count", "group-by", "timespan", "filters"]
 attack: ["T1059.004"]
 ---
 
-An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before a human analyst opens the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/method).
+An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before you open the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/method).
 
 > [!TIP] Do this
 > Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](/docs/pipelines/filters) that matches account and parent together.
 
 ## Common rule failures
 
-The rule below is the version most teams write first. It counts recon commands per host over an hour and fires at 20. The test events are a mix: three commands from an agent on a bastion, one from a human admin, one from the `ansible` account at a shell, and three from automation.
+The rule below is the version you'd probably write first. It counts recon commands per host over an hour and fires at 20. The test events are a mix: three commands from an agent on a bastion, one from a human admin, one from the `ansible` account at a shell, and three from automation.
 
 ```sigma live targets="splunk,esql" focus="9-22,30-34"
 title: Interactive recon command
@@ -65,7 +65,7 @@ level: high
 ]
 ```
 
-The bar shows the automation passing into the count. That alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, so the team mutes the alert.
+The bar shows the automation passing into the count. That alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, so you'd end up muting the alert.
 
 Before reading on, try to fix the correlation. Decide what one actor is on a Linux host, how long an agent burst lasts, and which three events should stay out of the count.
 
@@ -155,7 +155,7 @@ Each exclusion pairs an account with the parent process that automation uses. Th
 
 A host-level count adds every person, cron job and agent on the machine together. A bastion or a CI host is busy by design, so its total says nothing about any one actor. A session key separates them: one human typing, one SSH channel, one agent loop. It also keeps the threshold meaningful, because it compares one session with the fastest human session.
 
-Use the session identifier your sensor records, and map it to `LogonId` in your [pipeline](/docs/pipelines).
+You should use the session identifier your sensor records, and map it to `LogonId` in your [pipeline](/docs/pipelines).
 
 | Sensor | Session field |
 | --- | --- |
@@ -164,11 +164,11 @@ Use the session identifier your sensor records, and map it to `LogonId` in your 
 | auditd | `ses` |
 | Elastic Defend | `process.entry_leader.entity_id` |
 
-Agents that open a new SSH connection per command defeat the session key. In that case group by `Computer` and `User` with the same short window, and keep the session rule alongside it.
+Agents that open a new SSH connection per command defeat the session key. If you see that, group by `Computer` and `User` with the same short window, and keep the session rule alongside it.
 
 ## Pick the window and threshold
 
-Take both numbers from your own humans. Run the base rule with the filter applied over 30 days, count commands per session in 30-second buckets, and look at the highest counts that real admins produced. Set the threshold just above that value, and replay a red team agent run to check that it clears it.
+It's best to take both numbers from your own admins. Run the base rule with the filter applied over 30 days, count commands per session in 30-second buckets, and look at the highest counts that real admins produced. Set the threshold just above that value, and replay a red team agent run to check that it clears it.
 
 Three effects push the counts around:
 
@@ -178,14 +178,14 @@ Three effects push the counts around:
 | Scripts a human runs produce bursts at machine speed | Exclude known admin scripts by parent in the filter file |
 | Fixed buckets split a burst that crosses a boundary | Use a window about twice the burst length, as on [Password spraying](/docs/deeper/spraying) |
 
-A fixed threshold is a coarse tempo model. For a per-user baseline that scores how far each session sits from normal, see [Anomaly scoring](/docs/method/anomaly-scoring).
+A fixed threshold is a coarse tempo model. If you want a per-user baseline that scores each session against its own history, see [Anomaly scoring](/docs/method/anomaly-scoring).
 
 > [!FIELD] Elastic, 2026
 > Elastic Security Labs traced an AI-assisted AWS intrusion to a CyberStrikeAI server and described agentic frameworks as keeping the usual tools while replacing the operator's thinking time with a planning loop. Within a burst, the loop issues steps seconds apart. The tools look like any red team's, so the tempo is the stable signal.
 
 ## Rules to ship
 
-Ship the session rule at `high` on bastions, jump hosts and anything that exposes a notebook or a web shell, where an interactive burst is rare and costly. Run the host and user variant at `medium`. Keep every exclusion in one filter file, and review it when a new automation account appears, because an exclusion by account alone is the easiest place for an agent to hide.
+You should ship the session rule at `high` on bastions, jump hosts and anything that exposes a notebook or a web shell, where an interactive burst is rare and costly. Run the host and user variant at `medium`. It's best to keep every exclusion in one filter file and review it when a new automation account appears, as an exclusion by account alone is the easiest place for an agent to hide.
 
 ## References
 

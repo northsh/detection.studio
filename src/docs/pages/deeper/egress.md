@@ -8,7 +8,7 @@ attack: ["T1071"]
 
 Some Windows programs have no business talking to the internet. `rundll32.exe` loads a DLL and runs one of its functions, and on most hosts it only ever connects to internal addresses, if it connects at all. When it opens a connection to a public address, the usual explanation is a malicious DLL calling home, which ATT&CK tracks under [T1218.011 Rundll32](https://attack.mitre.org/techniques/T1218/011/) and [T1071 Application Layer Protocol](https://attack.mitre.org/techniques/T1071/). The same reasoning applies to `regsvr32.exe`, `mshta.exe`, `certutil.exe` and outbound SMB, RDP or WinRM.
 
-The detection idea is to alert on connections from these programs, except to private address space. Most of this page is about the "except". IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. This page fixes a text-based exclusion with Sigma's `cidr` modifier, then excludes the organisation's own public servers with a filter the attacker cannot satisfy.
+You'll want to alert on connections from these programs, except to private address space. Most of this page is about the "except". IP ranges do not line up with text prefixes, IPv6 has its own private ranges, and each SIEM compares addresses differently. On this page you'll fix a text-based exclusion with Sigma's `cidr` modifier, then exclude your organisation's own public servers with a filter the attacker cannot satisfy.
 
 ## Private address space
 
@@ -68,7 +68,7 @@ A CIDR range is a rule about bits, not characters. The number after the slash sa
 
 <CidrExplorer />
 
-Switch between the ranges and move the prefix. The `10` prefix also matches `100.64.1.1`, and `172.` matches public addresses in `172.64.0.0`, so both string exclusions hide traffic the rule should see.
+Switch between the ranges and move the prefix. The `10` prefix also matches `100.64.1.1`, and `172.` matches public addresses in `172.64.0.0`, so both string exclusions hide traffic you want the rule to see.
 
 With `cidr`, the converter treats each value as a network range and asks the backend to compare addresses numerically. A `/12` is no harder than a `/8`, and IPv6 ranges use the same syntax. The list below is the one SigmaHQ uses across its network rules, so a rule you write this way excludes the same space as the rules you import.
 
@@ -112,7 +112,7 @@ The `Initiated: 'true'` condition matters as much as the ranges. Sysmon logs bot
 
 ## Range matching per backend
 
-`cidr` is one of the modifiers where the converted query depends most on the backend, because some query languages have native IP types and others only have text. Switch the target in the example above and compare.
+`cidr` is one of the modifiers where the converted query depends most on the backend, because some query languages have native IP types and others only have text. Switch the target in the example above and you can compare them.
 
 | Backend | Converted form | Notes |
 | --- | --- | --- |

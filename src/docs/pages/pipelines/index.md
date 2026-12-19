@@ -78,7 +78,7 @@ Splunk gets the index as a search term, while ES|QL takes it from pipeline state
 
 ## Mappings from your field list
 
-Writing mappings by hand from the vendor's schema is how most teams start, and it goes wrong because your data can differ from that schema. A rule only matches if its fields exist in your SIEM under those exact names, so build the mapping from the fields the data holds. Export them for one log source and turn the list into a pipeline you fill in.
+You'll probably start by writing mappings by hand from the vendor's schema, and that goes wrong because your data can differ from that schema. A rule only matches if its fields exist in your SIEM under those exact names, so you should build the mapping from the fields your data holds. Export them for one log source and turn the list into a pipeline you fill in.
 
 ```spl [Splunk]
 index=sysmon EventCode=1 earliest=-24h
@@ -94,7 +94,7 @@ curl -s "$ES/logs-windows.sysmon_operational-*/_field_caps?fields=*&filters=-met
 
 The Elasticsearch one-liner writes one commented line per field, such as `# ?: process.parent.executable`. Replace `# ?` with the Sigma name on the lines you need and delete the rest. Matching `ParentImage` to `process.parent.executable` is tedious work a model does well, so give it the file, the [Sigma taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) for the category and one finished pipeline.
 
-Tell it to leave out any Sigma field with no match, so a gap fails conversion instead of becoming a guess. Keep the export in the repository next to the pipeline too. The same list becomes the [allow-list](#allow-listing-fields) further down, and rerunning the export later shows you when the collector configuration changed.
+You'll want to tell it to leave out any Sigma field with no match, so a gap fails conversion instead of becoming a guess. It's best to keep the export in your repository next to the pipeline too. The same list becomes the [allow-list](#allow-listing-fields) further down, and rerunning the export later shows you when the collector configuration changed.
 
 ## Failing on unknown fields
 
@@ -141,7 +141,7 @@ You can run sigma-cli without installing it with `uvx --from sigma-cli --with py
 
 ## Allow-listing fields
 
-Strict mapping still trusts the mapping itself, and a mapping can be right in general and wrong for your data. Elastic's `ecs_windows` maps `OriginalFileName` to `process.pe.original_file_name`, but an index filled by your own parser may not have that field at all. An allow-list built from the [exported field list](#mappings-from-your-field-list) catches this at conversion time.
+Strict mapping still trusts the mapping you gave it, and your mapping can be right in general and wrong for your data. Elastic's `ecs_windows` maps `OriginalFileName` to `process.pe.original_file_name`, but an index filled by your own parser may not have that field at all. An allow-list built from the [exported field list](#mappings-from-your-field-list) catches this at conversion time.
 
 ```sigma live targets="esql@ecs_windows" focus="8"
 title: Certutil download
@@ -263,7 +263,7 @@ postprocessing:
 
 ## A folder of rules
 
-With the mapping, the checks and the per-rule settings all in YAML, converting the whole repository is one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](/), export the workspace, which gives you a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing in CI](/docs/ci#repository) expects.
+With the mapping, the checks and the per-rule settings all in YAML, you can convert the whole repository with one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](/), export the workspace, which gives you a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing in CI](/docs/ci#repository) expects.
 
 ```bash
 sigma check --fail-on-error --fail-on-issues rules/
@@ -283,7 +283,7 @@ Each layer catches a mistake the others let through.
 | A query that converts and still misses | Test events, in [Testing in CI](/docs/ci) |
 
 > [!DANGER] Convert every rule without `-s` first
-> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and the warning goes unread. Run one conversion of every rule without `-s` so a broken rule fails the build, and keep `-s` for a status-gated build such as the [production gate](/docs/packs#build-your-own-gate), where the only rules it skips are the ones the gate refused.
+> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and the warning goes unread. You should run one conversion of every rule without `-s` so a broken rule fails your build, and keep `-s` for a status-gated build such as the [production gate](/docs/packs#build-your-own-gate), where the only rules it skips are the ones the gate refused.
 
 ## References
 

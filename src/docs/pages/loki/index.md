@@ -8,7 +8,7 @@ badges: ["linux / process_creation", "sshd"]
 > [!TIP] Do this
 > Decide the stream labels before you convert a single rule. Map each Sigma log source to one stream selector in a pipeline, turn on `add_line_filters`, and deploy single-event rules with `-f ruler`. Write correlation alerts by hand until the backend's ruler output handles them.
 
-Loki is the right choice for detection when the logs already live there, which usually means Linux hosts, Kubernetes and application logs that a platform team ships with Grafana Alloy. It is cheap to store, LogQL reads well, and the ruler sends alerts to the same Alertmanager the on-call engineers already watch. Putting Windows event logs into Loki to run SigmaHQ's Windows rules is a mistake, because those rules match on dozens of fields per event and Loki has no field index to make that fast.
+Loki is the right choice for detection when the logs already live there, which usually means Linux hosts, Kubernetes and application logs that a platform team ships with Grafana Alloy. It's cheap to store, LogQL reads well, and the ruler sends alerts to the same Alertmanager the on-call engineers already watch. Putting Windows event logs into Loki to run SigmaHQ's Windows rules is a mistake, because those rules match on dozens of fields per event and Loki has no field index to make that fast.
 
 The reason is how Loki stores data. [Splunk](/docs/splunk) and Elasticsearch index every term in an event, so a rare string leads straight to the events that hold it. Loki indexes only the labels on each stream, such as `service_name` and `host`, and reads every line inside the streams you select. The rest of this page follows from that one design choice, which is why it starts with labels instead of rules.
 
@@ -79,11 +79,11 @@ transformations:
         service: sshd
 ```
 
-Delete the pipeline and the query falls back to `{job=~".+"} | logfmt`, which is the shape every unmapped rule ends up with. Keep this pipeline in the same repository as the Alloy configuration, so a renamed label shows up in review instead of breaking every rule without an error.
+Delete the pipeline and the query falls back to `{job=~".+"} | logfmt`, which is the shape every unmapped rule ends up with. It's best to keep this pipeline in the same repository as the Alloy configuration, so a renamed label shows up in review instead of breaking every rule without an error.
 
 ## Query shapes from the backend
 
-Backend 0.17.0 writes a small number of LogQL shapes, and it helps to recognise each one in a code review. All of the queries below come from `sigma convert -t loki` with the pipeline above saved as `labels.yml`.
+Backend 0.17.0 writes a small number of LogQL shapes, and you'll review Loki rules faster if you recognise each one. All of the queries below come from `sigma convert -t loki` with the pipeline above saved as `labels.yml`.
 
 | Rule | Converted query |
 |---|---|
@@ -92,9 +92,9 @@ Backend 0.17.0 writes a small number of LogQL shapes, and it helps to recognise 
 | Adding `-O add_line_filters=true` | ``{service_name=`tetragon`} \|~ `(?i).*/dev/tcp/.*` \| json \| process_exec_process_arguments=~`(?i).*/dev/tcp/.*` `` |
 | A keyword rule on `sshd` | ``{service_name=`sshd`} \|~ `(?i)Failed\ password` `` |
 
-Two things stand out. Every string comparison becomes a case-insensitive regex, because Sigma ignores case and LogQL's `|=` does not. And without `add_line_filters` the parser runs on every line before anything is discarded, which is the most expensive way to evaluate a rule. With the option, Loki throws away most lines with a cheap line filter before it parses the rest. The backend only adds that filter when the rule's condition is a plain AND, so check the output of rules with `or` and `not`.
+Two things stand out. Every string comparison becomes a case-insensitive regex, because Sigma ignores case and LogQL's `|=` doesn't. And without `add_line_filters` the parser runs on every line before anything is discarded, which is the most expensive way to evaluate a rule. With the option, Loki throws away most lines with a cheap line filter before it parses the rest. The backend only adds that filter when the rule's condition is a plain AND, so check the output of rules with `or` and `not`.
 
-Turn `add_line_filters` on for every rule. The duplicated regex looks wasteful, but the line filter runs on raw bytes and removes almost every line, while the field comparison after the parser keeps the match exact.
+You'll want `add_line_filters` on for every rule. The duplicated regex looks wasteful, but the line filter runs on raw bytes and removes almost every line, while the field comparison after the parser keeps the match exact.
 
 ## Hunting in Explore
 
@@ -142,7 +142,7 @@ groups:
       severity: high
 ```
 
-The rule evaluates a one-minute window, so set the ruler's evaluation interval to one minute as well, or lines that arrive between evaluations go uncounted. That window is picked by each line's timestamp, so a line that Alloy ships two minutes late lands in a window the ruler has already evaluated, which is the [late events](/docs/late-events) problem every scheduled search has. Loki 2.x had a `ruler_evaluation_delay_duration` limit that shifted every evaluation back in time, but Loki 3.0 [removed it](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml). On Loki 3, the workaround is a wider range in the expression, such as `[10m]`, with the one-minute interval kept. The alert then stays firing for ten minutes after a match, and Alertmanager sends one notification for it rather than ten. Set a `limit:` on each rule group too, so one bad rule can't flood Alertmanager.
+The rule evaluates a one-minute window, so set the ruler's evaluation interval to one minute as well, or lines that arrive between evaluations go uncounted. That window is picked by each line's timestamp, so a line that Alloy ships two minutes late lands in a window the ruler has already evaluated, which is the [late events](/docs/late-events) problem every scheduled search has. Loki 2.x had a `ruler_evaluation_delay_duration` limit that shifted every evaluation back in time, but Loki 3.0 [removed it](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml). On Loki 3, the workaround is a wider range in the expression, such as `[10m]`, with the one-minute interval kept. The alert then stays firing for ten minutes after a match, and Alertmanager sends one notification for it rather than ten. You should set a `limit:` on each rule group too, so one bad rule can't flood Alertmanager.
 
 ### Correlation rules
 
@@ -152,13 +152,13 @@ Correlation rules convert to a metric query in the default format, and the `grou
 sum by (src) (count_over_time({service_name=`sshd`} |~ `(?i)Failed\ password` [5m])) >= 20
 ```
 
-There is no parser in the query, because the base rule only searches for a keyword, so `src` is not extracted. Loki groups every line under one empty `src` value and the threshold counts failures from all sources together. A correlation's `group-by` field has to be either a stream label or a field the query parses, and only a stream label such as `host` works with the converted output unchanged.
+There is no parser in the query, because the base rule only searches for a keyword, so `src` isn't extracted. Loki groups every line under one empty `src` value and the threshold counts failures from all sources together. A correlation's `group-by` field has to be either a stream label or a field the query parses, and only a stream label such as `host` works with the converted output unchanged.
 
 Correlations also break the deployable formats. In backend 0.17.0, both `-f ruler` and `-f grafana_alerting` write the base rule's whole definition into the correlation's `expr` as a Python dictionary, which neither Loki nor Grafana can parse. Until that is fixed, write correlation alerts by hand from the hand-written sshd query above and keep the Sigma correlation in the repository as the documented intent.
 
 ## Attacker-controlled text
 
-Application logs are where Loki is strongest, and they are also where the attacker writes the text you are matching. A line filter for one literal string is easy to step around when the application rewrites the string before it acts on it.
+Application logs are where Loki is strongest, and they are also where the attacker writes the text you're matching. A line filter for one literal string is easy to step around when the application rewrites the string before it acts on it.
 
 > [!FIELD] Florian Roth, 2021
 > During Log4Shell, Florian Roth's [log4shell-detector](https://github.com/Neo23x0/log4shell-detector) checked log files for the characters of `${jndi:ldap:` in order, with anything in between. His reasoning was that the string can be obfuscated in so many ways that no reasonable regular expression covers them all. A Loki rule for `|= "${jndi:"` misses `${${lower:j}ndi:` for the same reason.

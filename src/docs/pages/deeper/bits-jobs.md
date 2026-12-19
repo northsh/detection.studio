@@ -55,7 +55,7 @@ Only the `bitsadmin` job alerts. You could keep adding `powershell.exe` and `pws
 
 ## How to fix it
 
-The set of programs that create BITS jobs on a managed workstation is small and changes slowly, so an allowlist holds up far better than a list of bad tools. The rule now matches every event 3, and the filter below names the known clients by their full path, which a standard user cannot write to. The last event is the same implant renamed to `GoogleUpdate.exe`, which still alerts because it runs from `AppData`.
+The set of programs that create BITS jobs on a managed workstation is small and changes slowly, so an allowlist holds up far better than a list of bad tools. The rule now matches every event 3, and the filter below names the known clients by their full path, which a standard user can't write to. The last event is the same implant renamed to `GoogleUpdate.exe`, which still alerts because it runs from `AppData`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-8"
 title: BITS job created by an unexpected process
@@ -96,7 +96,7 @@ filter:
   condition: not selection
 ```
 
-To build the list for your own fleet, count event 3 by `processPath` over a week and read every path outside `C:\Windows` and `C:\Program Files` before you trust it. Per-user installs of Chrome, Teams and OneDrive put their updaters in `AppData`, so on some fleets you will need a tighter per-product filter, the way [Run keys](/docs/deeper/run-keys) handles Spotify.
+To build the list for your own fleet, count event 3 by `processPath` over a week and read every path outside `C:\Windows` and `C:\Program Files` before you trust it. Per-user installs of Chrome, Teams and OneDrive put their updaters in `AppData`, so on some fleets you'll need a tighter per-product filter, the way [Run keys](/docs/deeper/run-keys) handles Spotify.
 
 ## Jobs that run a program
 
@@ -109,7 +109,7 @@ bitsadmin /SetNotifyCmdLine upd C:\Users\Public\p.exe NULL
 bitsadmin /resume upd
 ```
 
-SigmaHQ's [Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_potential_persistence.yml) only fires when the notify command names `cmd.exe`, `%COMSPEC%` or `regsvr32.exe`, so the `/SetNotifyCmdLine` line above passes it and only the `/addfile` line, with its URL, alerts. Drop that second condition and alert on `/SetNotifyCmdLine` alone at high severity, because a software deployment has no reason to run it through `bitsadmin`, and each false positive costs one look at a job list. The COM route sets the same property with no command line at all, so during a response, also run `bitsadmin /list /allusers /verbose` on the host and read the notification command line of every job it lists.
+SigmaHQ's [Monitoring For Persistence Via BITS](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_potential_persistence.yml) only fires when the notify command names `cmd.exe`, `%COMSPEC%` or `regsvr32.exe`, so the `/SetNotifyCmdLine` line above passes it and only the `/addfile` line, with its URL, alerts. You're better off dropping that second condition and alerting on `/SetNotifyCmdLine` alone at high severity, as a software deployment has no reason to run it through `bitsadmin`, and each false positive costs one look at a job list. The COM route sets the same property with no command line at all, so during a response, also run `bitsadmin /list /allusers /verbose` on the host and read the notification command line of every job it lists.
 
 ## Catching the notify payload
 

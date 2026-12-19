@@ -13,7 +13,7 @@ attack: ["T1562.001"]
 
 ## Events tampering leaves behind
 
-An intruder who wants to run a payload on a host with Microsoft Defender has two easy options, turning off real-time protection or excluding the folder the payload is in. Most do it through PowerShell, because it takes one line and administrator rights, but registry edits, Group Policy and WMI reach the same settings without a command line. That split is why this page ends with two rules, one for the command and one for the setting change itself.
+An intruder who wants to run a payload on a host with Microsoft Defender has two easy options, turning off real-time protection or excluding the folder the payload is in. Most do it through PowerShell, because it takes one line and administrator rights, but registry edits, Group Policy and WMI reach the same settings without a command line. That split is why you'll end this page with two rules, one for the command and one for the setting change itself.
 
 | Source | What you see | Who did it |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ level: high
 ]
 ```
 
-Three of the four events come out wrong. Before reading on, try to make the rule catch the alias and the exclusion without alerting on the administrator who turns protection back on.
+You'll see three of the four events come out wrong. Before reading on, try to make the rule catch the alias and the exclusion without alerting on the administrator who turns protection back on.
 
 ## Aliases, prefixes and exclusions
 
@@ -61,7 +61,7 @@ The rule fails because PowerShell gives an attacker four spellings for one switc
 | Unique prefix | `-DisableRealtime 1` |
 | Colon form | `-DisableRealtimeMonitoring:$true` |
 
-The aliases come from SigmaHQ's [script block rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_tamper_windows_defender_set_mp.yml), which lists each alias with `$true` and `1`. Prefixes are harder to list, because PowerShell accepts any prefix that names one parameter, so the fixed rule uses a regex with `[a-z]*` after a short stem, which covers every prefix and the full name at once. The value has to be in the regex as well, because `$false` is the administrator turning protection back on.
+The aliases come from SigmaHQ's [script block rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_tamper_windows_defender_set_mp.yml), which lists each alias with `$true` and `1`. Prefixes are harder to list, because PowerShell accepts any prefix that names one parameter, so you're better off with a regex with `[a-z]*` after a short stem, which covers every prefix and the full name at once. You need the value in the regex as well, as `$false` is the administrator turning protection back on.
 
 Exclusions are simpler, because they need no value check. Every `-Exclusion` parameter (`Path`, `Process`, `Extension`, `IpAddress`) opens a hole in the scanner whatever its value, and attackers abbreviate those names too.
 
@@ -108,7 +108,7 @@ filter:
   condition: not selection
 ```
 
-The filter for the deployment tool checks both the parent and the whole command line, because anyone who controls Configuration Manager can push a script through it, and the last event is that script. A filter on the parent alone would hide it.
+The filter for the deployment tool checks both the parent and the whole command line, because anyone who controls Configuration Manager can push a script through it, and the last event is that script. If you filtered on the parent alone, you'd hide it.
 
 ## Backstop with Defender's own log
 
@@ -140,7 +140,7 @@ level: high
 
 The Microsoft Defender XDR pipeline has no table for the Defender operational log, so this block has no Kusto tab.
 
-Deploy the process rule at `high` with the filter, and the 5001 and 5007 rule at `high` on servers and `medium` on workstations, where users with local administrator rights toggle settings for their own reasons. An exclusion added through any route deserves a look within the hour.
+Deploy the process rule at `high` with the filter, and the 5001 and 5007 rule at `high` on servers and `medium` on workstations, where users with local administrator rights toggle settings for their own reasons. You should look at an exclusion added through any route within the hour.
 
 ## References
 

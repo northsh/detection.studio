@@ -37,7 +37,7 @@ The attack is credential dumping from LSASS, [T1003.001](https://attack.mitre.or
 
 ## Matching the hash
 
-The easiest rule to write comes straight from an incident report that lists the SHA256 of the Mimikatz build. [Sysmon](/docs/sources) writes all hashes into one `Hashes` field, so the rule uses `contains`. The hash values here are invented.
+The easiest rule you can write comes straight from an incident report that lists the SHA256 of the Mimikatz build. [Sysmon](/docs/sources) writes all hashes into one `Hashes` field, so the rule uses `contains`. The hash values here are invented.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-8"
 title: Known Mimikatz build by hash
@@ -72,7 +72,7 @@ One level up, a tool rule looks for Mimikatz itself, through its `module::comman
 > [!FIELD] Microsoft Threat Intelligence, 2022
 > Between March and August 2022, Microsoft saw tracked actors dump LSASS with the `comsvcs.dll` MiniDump export, ProcDump's `-ma` switch, Task Manager and modified Mimikatz builds, as its [LSASS credential dumping post](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) describes. Only one of those four would trip a Mimikatz tool rule.
 
-Tool rules still belong in the alert queue as high-precision alerts, because the analyst knows which tool ran when one fires. They don't count as coverage of the technique, though.
+Tool rules still belong in the alert queue as high-precision alerts, as you know which tool ran when one fires. Don't count them as coverage of the technique, though.
 
 ## Matching the behaviour
 

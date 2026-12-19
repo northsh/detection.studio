@@ -5,7 +5,7 @@ description: Map your sourcetypes, convert with the right pipeline, schedule by 
 badges: ["windows / security", "windows / process_creation", "savedsearches"]
 ---
 
-Splunk will run almost any search you hand it. A converted rule with no index, a field name in the wrong case or a window that skips late events still runs, still returns zero rows, and looks exactly like a rule that is working. That is the main risk when you bring Sigma into Splunk, so this page follows one rule through the order you meet the problems in production: how your Windows data is named, which pipeline converts it, how the search is scheduled, and how it ships as an alert.
+Splunk will run almost any search you hand it. A converted rule with no index, a field name in the wrong case or a window that skips late events still runs, still returns zero rows, and looks exactly like a rule that is working. That's the main risk when you bring Sigma into Splunk, so this page follows one rule through the order you meet the problems in production: how your Windows data is named, which pipeline converts it, how the search is scheduled, and how it ships as an alert.
 
 > [!TIP] Do this
 > 1. Run `| tstats count where index=* by index, source, sourcetype` and write down how your Windows and Sysmon data arrive.
@@ -23,7 +23,7 @@ Before converting anything, find out what your forwarders send. The [Splunk Add-
 | XML (`renderXml = true`) | `XmlWinEventLog:Security` | Pipelines that hard-code `WinEventLog:` miss it. |
 | Sysmon | `XmlWinEventLog:Microsoft-Windows-Sysmon/Operational` | Rendered as XML. Field names match Sigma's. |
 
-Switch the targets on the rule below and you will see that only `splunk_windows` rewrites `EventID` and adds a source. Put the `source` names you found with `tstats` into your own pipeline, the same way ESCU's [`wineventlog_security` macro](https://github.com/splunk/security_content/blob/develop/macros/wineventlog_security.yml) matches both the classic and the XML name.
+Switch the targets on the rule below and you'll see that only `splunk_windows` rewrites `EventID` and adds a source. You can put the `source` names you found with `tstats` into your own pipeline, the same way ESCU's [`wineventlog_security` macro](https://github.com/splunk/security_content/blob/develop/macros/wineventlog_security.yml) matches both the classic and the XML name.
 
 ```sigma live targets="splunk@splunk_windows,splunk@windows-audit,splunk"
 title: Failed network logons
@@ -37,7 +37,7 @@ detection:
   condition: selection
 ```
 
-Two search-time habits explain most empty results after that. Field names are case-sensitive and values are not, so `CommandLine="*urlcache*"` matches `URLCACHE` while `commandline=...` matches nothing, and the case of the field name is the first thing to check when a rule goes silent. Leading wildcards such as `Image="*\\certutil.exe"`, which is exactly what Sigma's `endswith` produces, cannot use the index lexicon, so Splunk reads every event in the window. [Hunting and tuning](/docs/splunk/tuning) shows how `tstats` on an accelerated data model avoids that scan.
+Two search-time habits explain most empty results after that. Field names are case-sensitive and values aren't, so `CommandLine="*urlcache*"` matches `URLCACHE` while `commandline=...` matches nothing, and the case of the field name is the first thing to check when a rule goes silent. Leading wildcards such as `Image="*\\certutil.exe"`, which is exactly what Sigma's `endswith` produces, can't use the index lexicon, so Splunk reads every event in the window. [Hunting and tuning](/docs/splunk/tuning) shows how `tstats` on an accelerated data model avoids that scan.
 
 > [!WARNING] NLA turns RDP failures into type 3
 > With Network Level Authentication, credentials are checked before the RDP session exists. Sophos X-Ops [notes](https://www.sophos.com/en-us/blog/remote-desktop-protocol-queries-for-investigation) that a failed RDP logon then appears as 4625 with `LogonType: 3` rather than 10, so a rule that counts only type 10 failures misses RDP brute force on most modern servers. [Password spraying](/docs/deeper/spraying) covers the counting.
@@ -64,10 +64,10 @@ detection:
 |---|---|---|
 | none | nothing | You alias fields yourself in `props.conf`. |
 | `sysmon` | `EventID=1` | Sysmon via the [Splunk Add-on for Sysmon](https://splunkbase.splunk.com/app/5709). |
-| `windows-audit` | `EventID=4688`, `Image` becomes `NewProcessName` | Security 4688 only. No `OriginalFileName` exists there, so that branch cannot match. |
+| `windows-audit` | `EventID=4688`, `Image` becomes `NewProcessName` | Security 4688 only. No `OriginalFileName` exists there, so that branch can't match. |
 | `splunk_cim` | `Processes.*` data model fields | You search accelerated [CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) (Common Information Model) data with `tstats`. |
 
-The better default is `sysmon` for raw searches and `splunk_cim` for anything that runs often, because the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/pipelines) explains how to stack your own pipeline on top of these.
+You're better off with `sysmon` for raw searches and `splunk_cim` for anything that runs often, as the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/pipelines) explains how to stack your own pipeline on top of these.
 
 ## One macro per log source
 
@@ -114,7 +114,7 @@ The rule itself only knows `-urlcache`. The [LOLBAS entry for certutil](https://
 
 ## Search by index time
 
-Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it, and a scheduled search over `_time` misses an event that arrives after its window was searched. [Late events](/docs/late-events) shows the gap. The `_index_earliest` and `_index_latest` modifiers pick the window by arrival instead, so each run sees each event that arrived since the previous run, however old its timestamp. The [pipeline](/docs/pipelines) below adds them to every converted search, along with an `index_lag_seconds` field that tells the analyst how late the event was.
+Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it, and a scheduled search over `_time` misses an event that arrives after its window was searched. [Late events](/docs/late-events) shows the gap. The `_index_earliest` and `_index_latest` modifiers pick the window by arrival instead, so each run sees each event that arrived since the previous run, however old its timestamp. The [pipeline](/docs/pipelines) below adds them to every converted search, along with an `index_lag_seconds` field that tells you how late the event was.
 
 ```sigma live targets="splunk"
 title: Certutil download
@@ -153,11 +153,11 @@ postprocessing:
 | `_index_latest` | `@m` | It snaps to the minute, so runs neither overlap nor leave a gap. |
 | `earliest` | `-24h` | Splunk still prunes buckets by `_time`, so this sets how late an event can be and still be found. Keep it wide. |
 
-ESCU (Enterprise Security Content Update) takes the other route. Its [default TTP (tactics, techniques and procedures) schedule](https://github.com/splunk/contentctl/blob/main/contentctl/templates/deployments/escu_default_configuration_ttp.yml) runs hourly over `-70m@m` to `-10m@m`, which absorbs ten minutes of lag and no more, so an event that arrives later still falls between runs. The index-time window is the better choice because it has no such ceiling. Neither approach helps an event stamped in the future, so fix timestamp parsing for any source that shows negative lag.
+ESCU (Enterprise Security Content Update) takes the other route. Its [default TTP (tactics, techniques and procedures) schedule](https://github.com/splunk/contentctl/blob/main/contentctl/templates/deployments/escu_default_configuration_ttp.yml) runs hourly over `-70m@m` to `-10m@m`, which absorbs ten minutes of lag and no more, so an event that arrives later still falls between runs. You should prefer the index-time window, as it has no such ceiling. Neither approach helps an event stamped in the future, so you'll need to fix timestamp parsing for any source that shows negative lag.
 
 ## Measure lag
 
-Measure lag per source before you choose `earliest`, because the right value depends on your worst forwarder rather than your average one. `tstats` reads `_indextime` from the index files, so this search covers a day of every index in seconds.
+You should measure lag per source before you choose `earliest`, as the right value depends on your worst forwarder rather than your average one. `tstats` reads `_indextime` from the index files, so this search covers a day of every index in seconds.
 
 ```spl [Lag by sourcetype]
 | tstats max(_indextime) as indextime where index=* earliest=-24h
@@ -167,11 +167,11 @@ Measure lag per source before you choose `earliest`, because the right value dep
 | sort - p95
 ```
 
-The `span` goes on `_time` because `tstats` cannot bin `_indextime`. If `p95` for a source is longer than your schedule interval, searches by `_time` are already missing its events. This works best as a daily report, since a `worst` value that jumps from minutes to hours is usually the first sign that a forwarder stopped and then caught up.
+The `span` goes on `_time` because `tstats` can't bin `_indextime`. If `p95` for a source is longer than your schedule interval, searches by `_time` are already missing its events. This works best as a daily report, since a `worst` value that jumps from minutes to hours is usually the first sign that a forwarder stopped and then caught up.
 
 ## Ship as savedsearches.conf
 
-Once the search is right, ship it inside an app rather than pasting it into the UI. The backend's `savedsearches` format writes one stanza per rule, named after the rule's title, and appends a counter when two rules share a title so Splunk does not merge their stanzas. This is the output of `sigma convert -t splunk -f savedsearches --without-pipeline` for a short certutil rule.
+Once the search is right, ship it inside an app rather than pasting it into the UI. The backend's `savedsearches` format writes one stanza per rule, named after the rule's title, and appends a counter when two rules share a title so Splunk doesn't merge their stanzas. This is the output of `sigma convert -t splunk -f savedsearches --without-pipeline` for a short certutil rule.
 
 ```ini [sigma-cli output, savedsearches format]
 [default]
@@ -183,11 +183,11 @@ description = Certutil fetching a file from a URL.
 search = Image="*\\certutil.exe" CommandLine="*urlcache*"
 ```
 
-The `[default]` window of 30 days suits a one-off backfill and nothing else. You can change it with `-O min_time=-20m -O max_time=-5m`, but the command line cannot set a cron schedule, throttling or a risk action. Pipelines don't help either, because a postprocessing template in this format receives the whole stanza rather than the search, so the macro pipeline above writes its macro on a line of its own above the stanza, and the index-time template does the same.
+The `[default]` window of 30 days suits a one-off backfill and nothing else. You can change it with `-O min_time=-20m -O max_time=-5m`, but the command line can't set a cron schedule, throttling or a risk action. Pipelines don't help either, because a postprocessing template in this format receives the whole stanza rather than the search, so the macro pipeline above writes its macro on a line of its own above the stanza, and the index-time template does the same.
 
 ## Merge settings in CI
 
-The better route skips the `savedsearches` format and builds the file in a short Python step that calls pySigma directly. It converts each rule with the default format, where the macro pipeline above (saved as `macro.yml`) works, and merges the search with Splunk settings from a `splunk.yml` file kept next to the rules. Defaults apply to every rule, and a rule's ID overrides any of them. The index-time window moves out of the search and into `dispatch.index_earliest` and `dispatch.index_latest`, which [`savedsearches.conf`](https://github.com/splunk/vscode-extension-splunk/blob/master/spec_files/8.2/savedsearches.conf.spec) accepts for exactly this.
+You're better off skipping the `savedsearches` format and building the file in a short Python step that calls pySigma directly. It converts each rule with the default format, where the macro pipeline above (saved as `macro.yml`) works, and merges the search with Splunk settings from a `splunk.yml` file kept next to the rules. Defaults apply to every rule, and a rule's ID overrides any of them. The index-time window moves out of the search and into `dispatch.index_earliest` and `dispatch.index_latest`, which [`savedsearches.conf`](https://github.com/splunk/vscode-extension-splunk/blob/master/spec_files/8.2/savedsearches.conf.spec) accepts for exactly this.
 
 ```yaml [splunk.yml]
 default:
@@ -258,11 +258,11 @@ alert.suppress.period = 4h
 alert.suppress.fields = dest,user
 ```
 
-The script runs in the same job as the [CI](/docs/ci) conversion check, and the job fails if `merge.py` raises, so a rule that stops converting does not reach the app. Splunk merges stanzas that share a name, so the job should also fail when two rules share a title.
+The script runs in the same job as the [CI](/docs/ci) conversion check, and the job fails if `merge.py` raises, so a rule that stops converting doesn't reach the app. Splunk merges stanzas that share a name, so the job should also fail when two rules share a title.
 
 ## Throttle per host
 
-A rule that keeps matching the same host every 15 minutes trains analysts to ignore it, which is why the `splunk.yml` defaults above throttle per entity.
+A rule that keeps matching the same host every 15 minutes trains your analysts to ignore it, which is why the `splunk.yml` defaults above throttle per entity.
 
 ```ini [savedsearches.conf]
 alert.digest_mode = 0

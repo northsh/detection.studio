@@ -139,7 +139,7 @@ level: medium
 ]
 ```
 
-The first value is the AS-REP roasting search, the same flag the [AS-REP roasting](/docs/deeper/asrep-roasting) page detects being turned on. Keep this list short and specific, because SigmaHQ's full list also matches `(objectClass=user)` and fires on every mail client in the building.
+The first value is the AS-REP roasting search, the same flag the [AS-REP roasting](/docs/deeper/asrep-roasting) page detects being turned on. It's best to keep this list short and specific, as SigmaHQ's full list also matches `(objectClass=user)` and fires on every mail client in the building.
 
 ## Expensive searches on domain controllers
 

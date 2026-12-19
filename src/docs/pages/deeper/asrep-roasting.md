@@ -15,7 +15,7 @@ attack: ["T1558.004"]
 
 An account with "Do not require Kerberos preauthentication" set (`DONT_REQ_PREAUTH`, bit `4194304` in `userAccountControl`) will get a ticket-granting ticket from any domain controller without proving it knows the password. Part of that reply is encrypted with the account's key, so anyone on the network can request it and crack it offline. Rubeus does this with `asreproast`, and Impacket's `GetNPUsers.py` does it from a Linux box with no domain credentials at all if the attacker already has a list of usernames.
 
-The domain controller records each request as event 4768. A normal logon carries `PreAuthType` `2` (an encrypted timestamp) or `15` to `17` for smart cards, while a roast carries `0`. The tools ask for RC4 (`0x17`) by default because RC4 cracks fastest, and that default is what most published rules key on. An operator who has read those rules asks for AES instead. Cracking gets slower but stays possible against a weak password, and the RC4 rule stays silent.
+The domain controller records each request as event 4768. A normal logon carries `PreAuthType` `2` (an encrypted timestamp) or `15` to `17` for smart cards, while a roast carries `0`. The tools ask for RC4 (`0x17`) by default because RC4 cracks fastest, and that default is what most published rules key on. If the operator has read those rules, they'll ask for AES instead. Cracking gets slower but stays possible against a weak password, and the RC4 rule stays silent.
 
 ## Common rule failures
 
@@ -49,9 +49,9 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 
 ## How to fix it
 
-`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Dropping it catches the AES request, and RC4 clients that do pre-authenticate still do not match.
+`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. If you drop it, you catch the AES request, and RC4 clients that do pre-authenticate still do not match.
 
-The one account Contoso cannot fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. The filter file allows it from the scanner's own address. A roast of the same account from a workstation still alerts, and that is the request an attacker would make, because the account shows up in any query for roastable users.
+Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address. A roast of the same account from a workstation still alerts, and that is the request an attacker would make, because the account shows up in any query for roastable users.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-11"
 title: AS-REP roasting

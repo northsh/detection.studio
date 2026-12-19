@@ -72,7 +72,7 @@ level: medium
 ]
 ```
 
-Rewriting every SigmaHQ rule this way is a poor use of time. The chain only appears where a selection mixes an `AND` with a list of values, so it is worth a `grep` over the converted output for `nocase OR` after a closing bracket, and a rewrite only for the rules it finds.
+Rewriting every SigmaHQ rule this way is a poor use of your time. The chain only appears where a selection mixes an `AND` with a list of values, so you can `grep` the converted output for `nocase OR` after a closing bracket and rewrite only the rules it finds.
 
 ## Twenty SigmaHQ rules
 

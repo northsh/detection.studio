@@ -71,7 +71,7 @@ level: medium
 ]
 ```
 
-Keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events, and switch targets to see how differently each backend applies the pattern. The differences decide how much the rule costs to run.
+You'll want to keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events. Switch targets and you'll see how differently each backend applies the pattern. The differences decide how much the rule costs to run.
 
 | Backend | How the pattern is applied | What to watch |
 | --- | --- | --- |
@@ -81,16 +81,16 @@ Keep the `Image` selection beside the regular expression, so the expensive match
 | EQL | `regex~` | Same leading-wildcard cost as Lucene |
 | KQL | `matches regex` with `(?i)` | RE2 has no lookarounds or backreferences |
 
-Whatever the backend, keep to the regular expression subset the [Sigma specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md) allows: classes, alternation, groups, anchors and quantifiers.
+Whatever your backend, it's best to keep to the regular expression subset the [Sigma specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md) allows: classes, alternation, groups, anchors and quantifiers.
 
 ## Layers behind the command line
 
-Matching obfuscated text is a workaround for a log you may not have. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, and rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. Keep the process creation rule too, because many fleets do not enable the logging and an administrator can turn it off.
+Matching obfuscated text is a workaround for a log you may not have. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, and rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. You should keep the process creation rule too, as many fleets don't enable the logging and an administrator can turn it off.
 
 > [!FIELD] Mandiant, 2016
 > Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. It is still the cheapest way to see what an encoded command did.
 
-Beukema's [ArgFuscator](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so each risky tool needs a behaviour rule as well, one that does not care how the command was spelled. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself. The [renamed binaries](/docs/deeper/renamed) and [network egress](/docs/deeper/egress) pages cover the other layers.
+Beukema's [ArgFuscator](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so you'll need a behaviour rule for each risky tool as well, one that doesn't care how the command was spelled. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself. The [renamed binaries](/docs/deeper/renamed) and [network egress](/docs/deeper/egress) pages cover the other layers.
 
 ## References
 

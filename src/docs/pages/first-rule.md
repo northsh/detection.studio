@@ -102,7 +102,7 @@ The condition combines selections with `and`, `or` and `not`. Once a rule grows 
 |---|---|
 | `id` | A UUID that filters, tuning and tickets refer to. Don't reuse one. |
 | `level` | Routes the alert. Reserve `high` and `critical` for alerts that should wake someone up. |
-| `falsepositives` | Known benign causes, so the analyst checks those first. |
+| `falsepositives` | Known benign causes, so you check those first when it fires. |
 
 > [!NOTE] Why root sign-ins rate high
 > AWS [recommends against](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html) using the root user for everyday tasks, even administrative ones. Root is needed for only a [few account tasks](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html), so every sign-in deserves a look.
@@ -111,7 +111,7 @@ The condition combines selections with `and`, `or` and `not`. Once a rule grows 
 
 ## Prove it with events
 
-A rule that converts can still match the wrong events, and you want to find that out while you are writing it, before an analyst does. Test events do that job. The rule below should catch a new access key being created, which is a common way to keep access to an account after the first break-in.
+A rule that converts can still match the wrong events, and you'll want to find that out while you're writing it, before your on-call analyst does. Test events do that job. The rule below should catch a new access key being created, which is a common way to keep access to an account after the first break-in.
 
 > [!TASK] Fix the rule
 > Two events are false positives. Before reading on, change one line of the rule until every event behaves as expected.
@@ -148,7 +148,7 @@ eventName: CreateAccessKey
 
 ## Exclude false positives
 
-Your own automation creates access keys too, and every one of those shows as a **False positive**. You could add a `not` to the rule, but the exception is a fact about your accounts rather than about the attack, and the rule may be shared with other teams or come from SigmaHQ in the first place. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) keeps the exception in its own file instead. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
+Your own automation creates access keys too, and every one of those shows as a **False positive**. You could add a `not` to the rule, but the exception is a fact about your accounts rather than about the attack, and you may share the rule with other teams or have taken it from SigmaHQ in the first place. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) keeps the exception in its own file instead. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
 
 > [!TASK] Finish the filter
 > The filter covers the key rotation role, but an onboarding role also creates keys. Before reading on, add it in the filter tab.

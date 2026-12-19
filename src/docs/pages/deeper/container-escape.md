@@ -13,9 +13,9 @@ attack: ["T1611", "T1610"]
 
 ## From container root to host root
 
-A container shares the host's kernel, so the boundary is a set of namespaces, capabilities and seccomp filters that one flag can switch off. An attacker who reaches a container with the Docker socket mounted, or a user in the `docker` group, does not need a kernel exploit. `docker run --privileged -v /:/host -it alpine chroot /host` gives a root shell on the host's filesystem, and `docker run --privileged --pid=host -it alpine nsenter -t 1 -m -u -i -n sh` puts them in every namespace of the host's init process.
+A container shares the host's kernel, so the boundary is a set of namespaces, capabilities and seccomp filters that one flag can switch off. An attacker who reaches a container with the Docker socket mounted, or a user in the `docker` group, doesn't need a kernel exploit. `docker run --privileged -v /:/host -it alpine chroot /host` gives a root shell on the host's filesystem, and `docker run --privileged --pid=host -it alpine nsenter -t 1 -m -u -i -n sh` puts them in every namespace of the host's init process.
 
-All of these run as ordinary processes on the host kernel, so Sysmon for Linux, auditd and Elastic Defend on the host record them, including the `nsenter` that runs inside the new container. That makes host process creation the right source, and it is the same source for every runtime, while Docker's own daemon log changes format between versions and is often not collected.
+All of these run as ordinary processes on the host kernel, so Sysmon for Linux, auditd and Elastic Defend on the host record them, including the `nsenter` that runs inside the new container. That makes host process creation the right source, and it's the same source for every runtime, while Docker's own daemon log changes format between versions and is often not collected.
 
 ## Common rule failures
 
@@ -126,15 +126,15 @@ filter:
   condition: not selection
 ```
 
-The filter needs both the image name and systemd as the parent. Writing a systemd unit takes root on the host, and an attacker with root on the host has nothing left to escape from, so the parent check is what makes the image name safe to trust. The last event shows why the image name alone would not do.
+The filter needs both the image name and systemd as the parent. Writing a systemd unit takes root on the host, and an attacker with root on the host has nothing left to escape from, so the parent check is what makes the image name safe to trust. The last event shows why the image name alone wouldn't do.
 
 The new flags each hand the container a piece of the host. `--cap-add=ALL` grants every capability that `--privileged` would, `apparmor=unconfined` and `seccomp=unconfined` remove the two profiles that block most escapes, `--device` exposes a host disk the container can mount, and a bind mount of `docker.sock` lets the container ask the daemon for a privileged sibling. Docker Compose files set the same options as keys, such as `privileged: true` or `cap_add: [ALL]`, and `docker compose up` passes them to the daemon over the API, so none of them appear on a command line. On hosts that run Compose, collect the daemon's events or scan the Compose files in the repository instead.
 
 ## Severity and the gaps
 
-This rule belongs at high, raised to critical when the parent is an interactive shell under a non-root user, because that is a `docker` group member turning group membership into root, which Docker's documentation warns grants root-level privileges. CI runners that start `docker:dind` with `--privileged` belong in the filter file by their runner binary as the parent. Filtering them by user would also hide a compromised job, which runs as that same user.
+This rule belongs at high, raised to critical when the parent is an interactive shell under a non-root user, because that's a `docker` group member turning group membership into root, which Docker's documentation warns grants root-level privileges. CI runners that start `docker:dind` with `--privileged` belong in the filter file by their runner binary as the parent. Filtering them by user would also hide a compromised job, which runs as that same user.
 
-The rule cannot see a container created through the API by a program other than `curl`, such as a Python script using the Docker SDK. For that, watch `/var/run/docker.sock` connections from processes other than the Docker CLI and your orchestrator, or collect the Docker daemon's events. On Kubernetes, privileged pods and `hostPath` mounts of `/` show up in the API server's audit log, the source [Kubernetes exec](/docs/deeper/kubernetes-exec) builds on, which is a better place to catch them than the node.
+The rule can't see a container created through the API by a program other than `curl`, such as a Python script using the Docker SDK. For that, watch `/var/run/docker.sock` connections from processes other than the Docker CLI and your orchestrator, or collect the Docker daemon's events. On Kubernetes, privileged pods and `hostPath` mounts of `/` show up in the API server's audit log, the source [Kubernetes exec](/docs/deeper/kubernetes-exec) builds on, which is a better place to catch them than the node.
 
 ## References
 

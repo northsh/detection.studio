@@ -5,7 +5,7 @@ description: Start from a pinned SigmaHQ package, tune it with filters, and vet 
 badges: ["SigmaHQ", "releases", "filters", "vetting"]
 ---
 
-The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 rules, and importing the whole repository is the fastest way to bury an alert queue. A rule that is quiet in one network can fire hundreds of times a day in the next over a single management tool. The better start is small, with SigmaHQ's release packages tuned without editing them, and every rule from anywhere else put through the same tests before it can page anyone.
+The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 rules, and if you import the whole repository, you'll bury your alert queue fast. A rule that's quiet in one network can fire hundreds of times a day in the next over a single management tool. You're better off starting small, with SigmaHQ's release packages tuned without editing them, and putting every rule from anywhere else through the same tests before it can page anyone.
 
 > [!TIP] Do this
 > 1. Download `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest), or pin the repository at a release tag.
@@ -16,7 +16,7 @@ The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000
 
 ## SigmaHQ folders and fields
 
-Before you pick a package, it helps to know how SigmaHQ labels its rules. The folder a rule sits in tells you how it is meant to be used.
+Before you pick a package, it's best to know how SigmaHQ labels its rules. The folder a rule sits in tells you how it's meant to be used.
 
 | Folder | What it holds | Alert on it? |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ SigmaHQ cuts a release every one to three months, tagged `rYYYY-MM-DD`, and each
 | Emerging threats add-on | `sigma_emerging_threats_addon.zip` | `experimental` and up | `medium` and up | `rules-emerging-threats/` |
 | All rules | `sigma_all_rules.zip` | `experimental` and up | `medium` and up | `rules/` and `rules-emerging-threats/` |
 
-No package holds `low` or `informational` rules, or the hunting and placeholder folders. The [package notes](https://github.com/SigmaHQ/sigma/blob/master/Releases.md) advise against alerting on anything outside them. They also call Core's status "testing", but the value in rules and scripts is `test`.
+No package holds `low` or `informational` rules, or the hunting and placeholder folders. The [package notes](https://github.com/SigmaHQ/sigma/blob/master/Releases.md) advise you not to alert on anything outside them. They also call Core's status "testing", but the value in rules and scripts is `test`.
 
 ## Choose a starting pack
 
@@ -99,7 +99,7 @@ sigma convert -t splunk -p splunk_windows rules/ -o /dev/null
 sigma convert -t splunk -p splunk_windows -p pipelines/production-gate.yml -s rules/
 ```
 
-The gated run needs `-s` (`--skip-unsupported`) so refused rules are listed as ignored instead of stopping the run. That flag also hides rules that fail for any other reason, which is why the first command converts every rule without it and fails the build on a real error, as the [pipelines page](/docs/pipelines#a-folder-of-rules) warns.
+Your gated run needs `-s` (`--skip-unsupported`) so refused rules are listed as ignored instead of stopping the run. That flag also hides rules that fail for any other reason, which is why you convert every rule without it in the first command and fails the build on a real error, as the [pipelines page](/docs/pipelines#a-folder-of-rules) warns.
 
 ## Pin and upgrade
 
@@ -132,7 +132,7 @@ Three kinds of change move your alert volume. Rules moved to `deprecated/` vanis
 
 Upgrades stay cheap only while upstream rules stay unedited. Once you do, every future release has to be merged into your copy by hand, and most teams stop upgrading soon after. Keep upstream rules byte-for-byte identical and put exceptions in [Sigma filters](/docs/pipelines/filters) that name rules by `id`.
 
-Below is SigmaHQ's `medium` PsExec rule, trimmed for space. A patch tool runs PsExec nightly as `svc_patch` from two servers, but the filter was written when only `PATCH01` existed, and `PATCH02` arrived last month.
+Below is SigmaHQ's `medium` PsExec rule, trimmed for space. Say your patch tool runs PsExec nightly as `svc_patch` from two servers, but you wrote the filter when only `PATCH01` existed, and `PATCH02` arrived last month.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="16-20"
 title: Psexec Execution
@@ -185,11 +185,11 @@ filter:
 
 The first two events are what the rule is for, and the renamed `svc.exe` is still caught by `OriginalFileName`. The `PATCH02` job is a **False positive** because the filter only names `PATCH01`.
 
-Before reading on, try to fix the filter so the `PATCH02` job is excluded and every other event behaves as expected. Keep an eye on the last event, where `svc_patch` on `PATCH01` launches PsExec from `cmd.exe` instead of the orchestrator, which is what an attacker with the stolen password would do.
+Before reading on, try to fix the filter so the `PATCH02` job is excluded and every other event behaves as expected. You'll want to keep an eye on the last event, where `svc_patch` on `PATCH01` launches PsExec from `cmd.exe` instead of the orchestrator, which is what an attacker with the stolen password would do.
 
 ## The tuned filter
 
-The fix is to turn `Computer` into a list. A list means "any of these", while separate fields must all match, so the filter now reads "either patching server, and the patch account, and the orchestrator as parent".
+You fix it by turning `Computer` into a list. A list means "any of these", while separate fields must all match, so the filter now reads "either patching server, and the patch account, and the orchestrator as parent".
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="16-20"
 title: Psexec Execution
@@ -242,11 +242,11 @@ filter:
   condition: not selection
 ```
 
-The upstream rule is untouched, so the next release replaces it without a merge, and a third patching server becomes a one-line pull request. After a week in production, sort rules by alert count and write one filter each for the top five.
+The upstream rule is untouched, so the next release replaces it without a merge, and your third patching server becomes a one-line pull request. After a week in production, you should sort your rules by alert count and write one filter each for the top five.
 
 ## Other rule sources
 
-Outside SigmaHQ, rule quality varies widely. A SigmaHQ rule has passed schema checks, review and tests against baseline Windows logs, while a rule from a blog post may not have run against a single event.
+Once you go outside SigmaHQ, rule quality varies widely. A SigmaHQ rule has passed schema checks, review and tests against baseline Windows logs, while a rule from a blog post may not have run against a single event.
 
 | Source | Format and quality notes |
 | --- | --- |
@@ -264,7 +264,7 @@ Rules published with a threat report are emerging threats by nature. Run them ov
 
 ## Vendor repositories
 
-The vendors' own repositories are a different kind of source. None of them is Sigma, but each is tested across many customers, so they are good sources of logic, exclusions and investigation notes, with anything kept rewritten as Sigma.
+The vendors' own repositories are a different kind of source. None of them is Sigma, but each is tested across many customers, so they're good sources of logic, exclusions and investigation notes, and you rewrite anything you keep as Sigma.
 
 | Repository | Format | Licence | Read it for |
 | --- | --- | --- | --- |
@@ -272,7 +272,7 @@ The vendors' own repositories are a different kind of source. None of them is Si
 | [splunk/security_content](https://github.com/splunk/security_content) | YAML with SPL | Apache 2.0 | Risk scoring, filter macros, tests on recorded attack data |
 | [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel) | YAML with KQL | MIT | Analytic rules, and Defender hunting queries under `Hunting Queries/Microsoft 365 Defender/` |
 
-The old [Defender hunting queries repository](https://github.com/microsoft/Microsoft-365-Defender-Hunting-Queries) is deprecated in favour of Azure-Sentinel. Defender queries use `DeviceProcessEvents`, while Sentinel rules often query `SecurityEvent` or ASIM, so check which one a query targets.
+The old [Defender hunting queries repository](https://github.com/microsoft/Microsoft-365-Defender-Hunting-Queries) is deprecated in favour of Azure-Sentinel. Defender queries use `DeviceProcessEvents`, while Sentinel rules often query `SecurityEvent` or ASIM, so check which one a query targets before you borrow it.
 
 ## Licences
 
@@ -295,7 +295,7 @@ Step 5 catches more problems than you'd expect. The Azure-Sentinel rule [CertUti
 
 ## A rule that matches nothing
 
-The steps are easier to see on real mistakes. This rule circulates after phishing campaigns and looks for Office starting a script host or LOLBin, rated `high`. It converts without error, and the query looks plausible.
+You'll see the steps more clearly on real mistakes. This rule circulates after phishing campaigns and looks for Office starting a script host or LOLBin, rated `high`. It converts without error, and the query looks plausible to you.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-15"
 title: Office application spawns script host
@@ -333,7 +333,7 @@ Before reading on, try to find the bug and fix it in the editor. Compare the `Pa
 
 ## Fixing the modifier
 
-`ParentImage: 'winword.exe'` asks for a whole value equal to `winword.exe`, but events record the full path. Use `|endswith` with a leading backslash, as the `Image` list already does, since the backslash stops `excel.exe` from matching `notexcel.exe`.
+`ParentImage: 'winword.exe'` asks for a whole value equal to `winword.exe`, but events record the full path. You'll need `|endswith` with a leading backslash, as the `Image` list already does, since the backslash stops `excel.exe` from matching `notexcel.exe`.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-11"
 title: Office application spawns script host
@@ -365,7 +365,7 @@ level: high
 ]
 ```
 
-Sigma values are case-insensitive, so `\winword.exe` matches `WINWORD.EXE`, and the ES|QL output keeps that by wrapping the field in `to_lower`. The rule is still a narrow copy of SigmaHQ's [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), which also lists `msdt.exe`, the child Follina used, so the maintained rule is the better one to adopt.
+Sigma values are case-insensitive, so `\winword.exe` matches `WINWORD.EXE`, and the ES|QL output keeps that by wrapping the field in `to_lower`. The rule is still a narrow copy of SigmaHQ's [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), which also lists `msdt.exe`, the child Follina used, so you're better off adopting the maintained rule.
 
 ## A rule that matches too much
 
@@ -408,13 +408,13 @@ level: high
 ]
 ```
 
-Typing `cmd` or `powershell` fires it, and so does opening an intranet page. The installer event does not touch `RunMRU`, yet it matches because its value contains `cmd`. In production a rule like this gets disabled within a week, and its real detections go with it.
+Typing `cmd` or `powershell` fires it, and so does opening an intranet page. The installer event does not touch `RunMRU`, yet it matches because its value contains `cmd`. In production you'd disable a rule like this within a week, and its real detections would go with it.
 
-Before reading on, try to fix the rule so both ClickFix events match and the four benign events do not. Read the condition, then decide which combination of selections describes a pasted payload.
+Before reading on, try to fix the rule so both ClickFix events match and the four benign events do not. Read the condition, then decide which combination of selections describes a pasted payload in your events.
 
 ## Fixing the condition
 
-`1 of selection_*` lets any selection match alone, when the author meant all three, a `RunMRU` entry that starts an interpreter and fetches from the web.
+`1 of selection_*` lets any selection match alone, when you want all three, a `RunMRU` entry that starts an interpreter and fetches from the web.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10,21"
 title: ClickFix command pasted into Run dialog

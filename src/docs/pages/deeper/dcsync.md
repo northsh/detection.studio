@@ -52,7 +52,7 @@ The attack from a user account alerts and the harmless read stays quiet, but the
 
 ## Allow named accounts
 
-A trailing `$` tells you the account is a computer, and nothing stops a computer account from holding replication rights. Attackers end up with one either by compromising a server that was granted the rights years ago, or by adding the rights to a machine account they created themselves. SigmaHQ handles this with a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml). One rule that allows exact names is the better choice, because the list of accounts that may replicate is short and only changes when you add a domain controller.
+A trailing `$` tells you the account is a computer, and nothing stops a computer account from holding replication rights. Attackers end up with one either by compromising a server that was granted the rights years ago, or by adding the rights to a machine account they created themselves. SigmaHQ handles this with a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml). You're better off with one rule that allows exact names, as the list of accounts that may replicate is short and only changes when you add a domain controller.
 
 So the fixed rule drops the `$` filter, and a filter file allows the two domain controllers and the Entra Connect sync account by name. SigmaHQ excludes every name that starts with `MSOL_` for the sync account, and the safer choice is to pin the single name your sync server uses instead. An attacker who can grant an account replication rights can also name it `MSOL_something`.
 
@@ -98,10 +98,10 @@ filter:
   condition: not (domain_controllers or entra_connect)
 ```
 
-The list will go stale the day someone promotes a new domain controller, so generate it from `Get-ADDomainController -Filter *` in the [CI job](/docs/ci) that deploys the rule, and a new domain controller will not page anyone.
+The list will go stale the day someone promotes a new domain controller, so generate it from `Get-ADDomainController -Filter *` in the [CI job](/docs/ci) that deploys the rule, and a new domain controller won't page anyone.
 
 > [!WARNING] The rights are the finding
-> An alert from this rule on an account you did not expect means that account holds replication rights. Remove them after you respond, and audit the ACL on the domain root for other holders.
+> An alert from this rule on an account you didn't expect means that account holds replication rights. Remove them after you respond, and audit the ACL on the domain root for other holders.
 
 ## References
 

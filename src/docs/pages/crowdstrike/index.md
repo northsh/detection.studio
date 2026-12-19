@@ -167,13 +167,13 @@ postprocessing:
 
 The heredoc matters because CQL regexes are full of backslashes, and a heredoc passes them through without the double escaping a quoted HCL string would need. The provider's [resource documentation](https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/correlation_rule.md) sets the other constraints. `start_on` must be at least 15 minutes in the future when the rule is created, the interval cannot be shorter than five minutes, the lookback can reach 168 hours, and every rule needs at least one notification marked `is_guardrail`.
 
-That guardrail is worth planning for. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so guardrail notifications should go to the detection engineering channel rather than to the security operations centre (SOC).
+You'll want to plan for that guardrail. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so it's best to send guardrail notifications to your detection engineering channel rather than to the security operations centre (SOC).
 
 The lookback should run 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/late-events) explains the overlap, and the provider's `use_ingest_time` flag is the other way to handle it, at the cost of alert timestamps that differ from the host's.
 
 ## Falcon Data Replicator exports
 
-Some teams do not hunt in Next-Gen SIEM at all, and instead replicate Falcon telemetry to S3 with Falcon Data Replicator (FDR) and query it in their own lake. The backend ships a `crowdstrike_fdr` pipeline for that case, which differs from the Falcon one mainly in writing `event_simpleName` as a plain field instead of a `#` tag. Use it when the destination is LogScale fed from FDR. For SQL over the same files, the [data lake guide](/docs/datalake) maps the fields in a page pipeline instead.
+You might not hunt in Next-Gen SIEM at all, and instead replicate Falcon telemetry to S3 with Falcon Data Replicator (FDR) and query it in your own lake. The backend ships a `crowdstrike_fdr` pipeline for that case, which differs from the Falcon one mainly in writing `event_simpleName` as a plain field instead of a `#` tag. You'll want it when your destination is LogScale fed from FDR. For SQL over the same files, the [data lake guide](/docs/datalake) maps the fields in a page pipeline instead.
 
 ## References
 

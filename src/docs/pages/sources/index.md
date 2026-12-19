@@ -72,7 +72,7 @@ sysmon.exe -accepteula -i sysmonconfig-export.xml   # first install
 sysmon.exe -c sysmonconfig-export.xml               # push a new configuration
 ```
 
-Few teams write that configuration from scratch. Most start from one of three public ones.
+You don't need to write that configuration from scratch. You can start from one of three public ones.
 
 | Configuration | What it is |
 | --- | --- |
@@ -124,7 +124,7 @@ The agents also differ in what happens when the SIEM is unreachable. Elastic Age
 
 ## Filebeat and Logstash
 
-Filebeat allows only one output, so teams that want both detection in Elasticsearch and cheap retention in a bucket put Logstash in the middle to fan the events out.
+Filebeat allows only one output, so if you want both detection in Elasticsearch and cheap retention in a bucket, you'll need Logstash in the middle to fan the events out.
 
 <details>
 <summary>Diagram: Filebeat to two destinations</summary>
@@ -192,7 +192,7 @@ Firewalls, proxies, hypervisors and Linux VMs usually send syslog to a central r
 | TCP | 514 | Back-pressure, so the sender blocks or drops | Trusted internal links |
 | TLS over TCP | 6514 | As TCP, plus encryption and authentication | Anything crossing networks or sites |
 
-Anything that leaves the rack should go over TLS. This rsyslog configuration forwards from a host or relay to the central server over TLS, with a disk-assisted queue that holds events while the server is down and octet-counted framing that keeps multi-line messages in one piece.
+You should send anything that leaves the rack over TLS. This rsyslog configuration forwards from a host or relay to the central server over TLS, with a disk-assisted queue that holds events while the server is down and octet-counted framing that keeps multi-line messages in one piece.
 
 ```text [/etc/rsyslog.d/60-forward.conf]
 global(workDirectory="/var/spool/rsyslog" maxMessageSize="64k")
@@ -284,7 +284,7 @@ aws s3api put-object-lock-configuration --bucket security-log-archive \
     "Rule":{"DefaultRetention":{"Mode":"COMPLIANCE","Days":400}}}'
 ```
 
-Keep the bucket in a separate logging account that the workload accounts can write to but not delete from.
+It's best to keep the bucket in a separate logging account that your workload accounts can write to but not delete from.
 
 ### Re-ingesting a gap
 

@@ -23,11 +23,11 @@ The examples use `siem.example.com` at 192.0.2.10 as the collector, listening on
 | Windows Filtering Platform | [EDRSilencer](https://github.com/netero1010/EDRSilencer) adds filters that block the agent binaries | Security events 5441 and 5447, and 5157 if connection auditing is on |
 | Network | An access control list (ACL) on a router, or a layer 7 (L7) policy on a proxy or firewall that drops the collector's port, address or URL path | Nothing on the host. The SIEM goes quiet while the host keeps talking to other systems |
 
-The network row is the hardest. A layer 4 (L4) or L7 rule upstream of the host does not touch the host, so a host rule cannot fire. Only the silence itself, and other sources that still see the host, show it.
+The network row is the hardest for you. A layer 4 (L4) or L7 rule upstream of the host doesn't touch the host, so your host rules can't fire. You'll only see it in the silence itself and in other sources that still see the host.
 
 ## Firewall rule event 2004
 
-Windows writes event 2004 (2071 or 2097 on Windows 11) to the Windows Firewall With Advanced Security log whenever a rule is added. SigmaHQ's [Uncommon New Firewall Rule Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/firewall_as/win_firewall_as_add_rule.yml) excludes `Action: 2`, which is block, because it hunts for allow rules that open a port. Blocking your collector is the opposite case, so this rule keeps only outbound blocks. Outbound block rules are rare on workstations and servers, so it can alert on every one.
+Windows writes event 2004 (2071 or 2097 on Windows 11) to the Windows Firewall With Advanced Security log whenever a rule is added. SigmaHQ's [Uncommon New Firewall Rule Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/firewall_as/win_firewall_as_add_rule.yml) excludes `Action: 2`, which is block, because it hunts for allow rules that open a port. Blocking your collector is the opposite case, so this rule keeps only outbound blocks. You'll rarely see outbound block rules on workstations and servers, so you can alert on every one.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
 title: Outbound block rule added to Windows Firewall
@@ -53,7 +53,7 @@ level: high
 ]
 ```
 
-The event is written on the host and forwarded over the path the rule has closed. It arrives only if the forwarder read it before the block, or after the attacker removes the rule. Use it in addition to the silence check.
+The event is written on the host and forwarded over the path the rule has closed. It arrives only if the forwarder read it before the block, or after the attacker removes the rule. You'll want it in addition to the silence check.
 
 ## Matching the collector address
 
@@ -87,11 +87,11 @@ level: high
 ]
 ```
 
-Two attacks get through. The port block does not name the address, and the hosts-file edit runs in `cmd.exe` with the collector's name. Before reading on, try to change the rule so both fire and the administrator's `show rule` stays quiet.
+You'll see two attacks get through. The port block doesn't name the address, and the hosts-file edit runs in `cmd.exe` with the collector's name. Before reading on, try to change the rule so both fire and the administrator's `show rule` stays quiet.
 
 ## Matching block actions and names
 
-The fixed rule has two branches. Any outbound block rule created with `netsh` or `New-NetFirewallRule` fires, whatever it blocks, because that action is rare enough to review. Any command line that names the collector by address or hostname also fires, whatever the process, which covers `route`, the hosts file and tools not listed here. Matching on the port alone would be noisy, and it fails outright if your collector listens on 443.
+The fixed rule has two branches. Any outbound block rule created with `netsh` or `New-NetFirewallRule` fires, whatever it blocks, because that action is rare enough to review. Any command line that names the collector by address or hostname also fires, whatever the process, which covers `route`, the hosts file and tools not listed here. If you matched on the port alone, you'd get noise, and the rule fails outright if your collector listens on 443.
 
 System Center Configuration Manager (SCCM) opens the forwarder port on every build, so its commands name the collector too. The last event is an attacker who puts the SCCM client's path in the command line.
 
@@ -148,7 +148,7 @@ filter:
 
 The filter compares the parent's full path, which the attacker's command line can't change.
 
-Linux needs its own rule because the tools differ. This one narrows SigmaHQ's [Modify System Firewall](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/execve/lnx_auditd_modify_system_firewall.yml) to drops on the output chain.
+On Linux you'll need a separate rule, as the tools differ. This one narrows SigmaHQ's [Modify System Firewall](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/execve/lnx_auditd_modify_system_firewall.yml) to drops on the output chain.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-16"
 title: Outbound log traffic dropped with iptables or nft
@@ -181,7 +181,7 @@ level: high
 
 ## Hosts that stopped sending
 
-Sigma matches events that exist, so a Sigma rule can't express "this host sent nothing". Every SIEM can, with a scheduled query that keeps each host's newest event. The three queries below are hand-written and did not come from the converter. Each lists hosts seen in the last week that have been quiet for 30 minutes.
+Sigma matches events that exist, so you can't write "this host sent nothing" as a Sigma rule. You can write it in every SIEM, with a scheduled query that keeps each host's newest event. The three queries below are hand-written and did not come from the converter. Each lists hosts seen in the last week that have been quiet for 30 minutes.
 
 ```spl [Hand-written: Splunk]
 | tstats latest(_time) as last_seen where index=* earliest=-7d by host
@@ -203,13 +203,13 @@ Heartbeat
 | where last_seen < ago(30m)
 ```
 
-A host that went quiet more than a week ago drops out of these results. Compare against an inventory as well, such as a Splunk lookup of expected hosts or an export from your endpoint detection and response (EDR) console. Laptops sleep every night, so start with servers or give each group its own threshold, as in [Baselines](/docs/method/baselines).
+A host that went quiet more than a week ago drops out of these results. You should compare against an inventory as well, such as a Splunk lookup of expected hosts or an export from your endpoint detection and response (EDR) console. Laptops sleep every night, so it's best to start with servers or give each group its own threshold, as in [Baselines](/docs/method/baselines).
 
-The agent's health data and the security logs can also disagree. In Sentinel, a host with fresh `Heartbeat` rows and no new `SecurityEvent` rows is still connected, but its security events stopped. In Splunk the same split shows between `index=_internal` and your Windows index. That points at a changed audit policy, a changed data collection rule or an L7 filter on one data stream.
+The agent's health data and the security logs can also disagree. In Sentinel, a host with fresh `Heartbeat` rows and no new `SecurityEvent` rows is still connected, but its security events stopped. In Splunk the same split shows between `index=_internal` and your Windows index. When you see that split, look for a changed audit policy, a changed data collection rule or an L7 filter on one data stream.
 
 ## Telling offline from filtered
 
-A router ACL or L7 policy drops only the log traffic. The host keeps leasing addresses, resolving names and browsing. So join the silent list with a source that bypasses the device carrying your log traffic. This hand-written Splunk search lists hosts whose logs stopped while the DHCP server still sees them.
+A router ACL or L7 policy drops only the log traffic. The host keeps leasing addresses, resolving names and browsing. You'll want to join the silent list with a source that bypasses the device carrying your log traffic. This hand-written Splunk search lists hosts whose logs stopped while the DHCP server still sees them.
 
 ```spl
 | tstats latest(_time) as last_log where index=* earliest=-7d by host
@@ -221,9 +221,9 @@ A router ACL or L7 policy drops only the log traffic. The host keeps leasing add
 | where isnotnull(last_net) AND (isnull(last_log) OR last_log < relative_time(now(), "-1h"))
 ```
 
-DNS query logs, firewall or NetFlow records and the EDR cloud console work the same way. A host that is silent in every source is offline. A host that is silent only in the SIEM has been filtered, and that one deserves a page at night.
+DNS query logs, firewall or NetFlow records and the EDR cloud console work the same way. A host that is silent in every source is offline. A host that's silent only in your SIEM has been filtered, and that one deserves to wake you at night.
 
-The silence check should come first. It catches every row of the table, including the network rows that a host rule cannot see, and the DHCP cross-check turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user, but only for changes made on the host.
+You should build the silence check first. It catches every row of the table, including the network rows that a host rule cannot see, and the DHCP cross-check turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user, but only for changes made on the host.
 
 ## References
 

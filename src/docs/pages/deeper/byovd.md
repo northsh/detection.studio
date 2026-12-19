@@ -15,7 +15,7 @@ attack: ["T1068", "T1543.003", "T1562.001"]
 
 Windows only loads kernel drivers that carry a valid signature, so an attacker who wants to run code in the kernel brings a legitimate driver with a known flaw instead of writing their own. `RTCore64.sys` from MSI Afterburner, Dell's `dbutil_2_3.sys` and Gigabyte's `gdrv.sys` all expose read and write access to kernel memory to any process that can open them. Ransomware crews use them to remove EDR (endpoint detection and response) callbacks and terminate the agent before they encrypt, which means this is often the last alert you get from the host.
 
-Loading a driver needs administrator rights, so this technique sits late in an intrusion. The operator copies the driver to disk, registers it as a kernel service and starts it, and each step leaves something behind:
+Loading a driver needs administrator rights, so you'll see this technique late in an intrusion. The operator copies the driver to disk, registers it as a kernel service and starts it, and each step leaves something behind:
 
 | Step | Command | Evidence |
 | --- | --- | --- |
@@ -23,11 +23,11 @@ Loading a driver needs administrator rights, so this technique sits late in an i
 | Start it | `sc.exe start RTCore64` | Process creation |
 | The kernel loads it | none | Sysmon event 6 with `ImageLoaded`, `Hashes`, `Signed` and `Signature` |
 
-Sysmon event 6 is the one to build on, because it fires however the driver was registered. An operator who calls `NtLoadDriver` from their own tool after writing the service key into the registry skips `sc.exe` and event 7045, but the kernel still reports the load.
+You should build on Sysmon event 6, as it fires however the driver was registered. An operator who calls `NtLoadDriver` from their own tool after writing the service key into the registry skips `sc.exe` and event 7045, but the kernel still reports the load.
 
 ## Common rule failures
 
-The first rule most teams write matches the driver's file name, as SigmaHQ's [Vulnerable Driver Load By Name](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers_names.yml) does.
+The first rule you'll probably write matches the driver's file name, as SigmaHQ's [Vulnerable Driver Load By Name](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers_names.yml) does.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
 title: Vulnerable driver loaded
@@ -60,7 +60,7 @@ Renaming the file costs the operator nothing, and the second and third events ge
 
 The fixed rule has two selections. The first matches hashes from LOLDrivers, as SigmaHQ's [Vulnerable Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers.yml) does with several thousand of them, and a rename cannot change a hash. The second needs no list at all: a legitimate installer puts drivers in `System32\drivers` or the driver store, so a driver loaded from `Temp`, `ProgramData` or a user profile is worth a look whatever it is.
 
-Contoso's hardware team uses a vendor flashing tool that loads its own driver from `C:\ProgramData\ExampleHW\`. The filter excludes that path only when the signer matches as well, because an attacker can write to `ProgramData` but cannot sign a driver as the vendor.
+Say your hardware team uses a vendor flashing tool that loads its own driver from `C:\ProgramData\ExampleHW\`. The filter excludes that path only when the signer matches as well, because an attacker can write to `ProgramData` but cannot sign a driver as the vendor.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-16"
 title: Vulnerable or out-of-place driver loaded
@@ -107,9 +107,9 @@ filter:
   condition: not selection
 ```
 
-The rule above carries one hash so it stays readable, and a real deployment should generate `selection_known_vulnerable` from the LOLDrivers data in CI, the way the [CI page](/docs/ci) builds and tests rules, so new entries arrive without anyone editing YAML by hand.
+The rule above carries one hash so it stays readable, and in a real deployment you should generate `selection_known_vulnerable` from the LOLDrivers data in CI, the way the [CI page](/docs/ci) builds and tests rules, so new entries arrive without anyone editing YAML by hand.
 
-The MSI Afterburner event is a true positive even though a user installed it. That driver gives any local process kernel read and write, whoever installed it, so hash matches from `Program Files` should go to the vulnerability management queue instead of being excluded, and the page should stay for drivers loaded from writable folders.
+The MSI Afterburner event is a true positive even though a user installed it. That driver gives any local process kernel read and write, whoever installed it, so you should send hash matches from `Program Files` to the vulnerability management queue instead of excluding them, and keep the page for drivers loaded from writable folders.
 
 ## Red team variations
 
@@ -120,7 +120,7 @@ The MSI Afterburner event is a true positive even though a user installed it. Th
 | Copy the driver into `C:\Windows\System32\drivers\` first | The writable-path selection misses it | The hash selection, and a file creation by a non-installer process in that folder |
 | Register the service through the registry and call `NtLoadDriver` | No `sc.exe`, no event 7045 | Sysmon event 6, plus a registry write to `HKLM\SYSTEM\CurrentControlSet\Services\<name>\ImagePath` |
 
-A capable team combines the second and third rows: a driver missing from LOLDrivers, placed where Windows keeps its own. That leaves the kernel service creation, so a process rule on `sc.exe` stays as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`, and a rule that copies either spelling misses the other.
+A capable team combines the second and third rows: a driver missing from LOLDrivers, placed where Windows keeps its own. That leaves you the kernel service creation, so keep a process rule on `sc.exe` as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`, and a rule that copies either spelling misses the other.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
 title: Kernel driver service created with sc

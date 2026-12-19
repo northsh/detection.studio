@@ -5,7 +5,7 @@ description: Search data models, score risk, and tune Splunk detections without 
 badges: ["tstats", "RBA", "filters", "savedsearches"]
 ---
 
-Most Splunk teams reach the same point a few months after they start converting Sigma rules. The searches work, but they are slow, the alert queue is full of repeats, and the exclusions are scattered: some in the search, some in a lookup an analyst edited last year, and some in a throttle setting added for reasons the team has forgotten.
+You'll likely reach the same point a few months after you start converting Sigma rules into Splunk. The searches work, but they're slow, your alert queue is full of repeats, and the exclusions are scattered: some in the search, some in a lookup someone edited last year, and some in a throttle setting added for reasons your team has forgotten.
 
 This page picks up where the [Splunk guide](/docs/splunk) leaves off, once your rules are converted, scheduled and shipped. It works through the changes in the order they are best made. Data models and `tstats` make the searches fast enough to run often and hunt over long windows. Risk-based alerting changes what an alert is, so noisy behaviour rules can stay. Lookups and Sigma filters then hold the exclusions, each for a different kind of fact, and Splunk's own detection content shows what a finished rule looks like.
 
@@ -95,7 +95,7 @@ Pairs seen on one or two hosts are the place to start reading. A pair that runs 
 
 ## Risk-based alerting
 
-The traditional SOC (security operations centre) model raises an alert every time a rule matches. That works when rules are precise, but behaviour rules such as "certutil downloaded a file" or "net.exe listed domain admins" match benign activity every day, so teams either tune them until they miss real attacks or leave them noisy until analysts stop reading them.
+The traditional SOC (security operations centre) model raises an alert every time a rule matches. That works when rules are precise, but behaviour rules such as "certutil downloaded a file" or "net.exe listed domain admins" match benign activity every day, so you either tune them until they miss real attacks or leave them noisy until your analysts stop reading them.
 
 [Risk-based alerting](https://github.com/splunk/rba) (RBA) in Enterprise Security gets you out of that trade-off. Each rule writes a scored risk event, tied to a risk object such as a host or user, into a risk index, and a single one does not page anyone. A separate risk incident rule fires when one object collects enough risk, or enough different rules, in a time window, so five weak signals on one laptop in an hour become one alert with the whole story attached. Enterprise Security 8 renamed the pieces: risk events are now [intermediate findings](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.0/findings) and notables are findings.
 
@@ -121,19 +121,19 @@ action.risk.param._risk = [{"risk_object_field": "dest", "risk_object_type": "sy
 > [!FIELD] Splunk Threat Research, 2023
 > ESCU's risk incident rule [Windows Common Abused Cmd Shell Risk Behavior](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_common_abused_cmd_shell_risk_behavior.yml) fires when four or more distinct rules hit one host. Its notes say a count of four or five was "decent in a lab" and may need raising in production. Even the authors treat the threshold as a starting point, so measure yours against a month of your own risk index.
 
-One noisy rule can still push an object over the threshold on its own by firing a hundred times. The [RBA community repository](https://github.com/splunk/rba) collects searches that cap how much score one source can contribute, and it is worth adopting one of them, or counting distinct rules rather than summing scores, before trusting the incident rule.
+One noisy rule can still push an object over the threshold on its own by firing a hundred times. The [RBA community repository](https://github.com/splunk/rba) collects searches that cap how much score one source can contribute, and you should adopt one of them, or count distinct rules rather than sum scores, before you trust the incident rule.
 
-The same reasoning decides where [throttling](/docs/splunk#throttle-per-host) goes. Throttle the risk incident rule per entity, and leave the risk rules unthrottled, because repetition is exactly what the incident rule is there to judge and a throttled risk rule hides it.
+The same reasoning decides where [throttling](/docs/splunk#throttle-per-host) goes. You should throttle the risk incident rule per entity and leave the risk rules unthrottled, as repetition is exactly what the incident rule is there to judge and a throttled risk rule hides it from you.
 
 ## Lookups or Sigma filters
 
-Every exclusion needs a home, and Splunk offers two. A lookup is a CSV or KV store table that a search consults at run time, while a [Sigma filter](/docs/pipelines/filters) is a YAML file that the converter merges into the query. Teams argue about which to use, and both sides are right, because they suit different kinds of facts.
+Every exclusion needs a home, and Splunk offers two. A lookup is a CSV or KV store table that a search consults at run time, while a [Sigma filter](/docs/pipelines/filters) is a YAML file that the converter merges into the query. You'll hear teams argue about which to use, and both sides are right, as they suit different kinds of facts.
 
 Lookups suit facts about your environment that change often and that someone else owns, such as the list of vulnerability scanners, the jump hosts or the VIP users. The asset team updates them without touching detection code, and every rule that consults the lookup picks up the change at once. ESCU builds this in, since every detection ends in a filter macro whose shipped definition is `search *`, and that macro is where your lookup goes.
 
 Sigma filters suit exceptions that belong to one rule. "The software deployment agent runs certutil against our package server" is a fact about that rule's [false positives](/docs/first-rule#prove-it-with-events), so keep it next to the rule in Git, review it in the same pull request and convert it to every backend you run. A lookup edited in the Splunk UI has no review and no history, which makes it the easiest place for an exclusion to widen without anyone noticing.
 
-The rule below catches certutil downloads, and the team has added a filter for the deployment agent, which fetches packages from `pkg.contoso.com`. Look at the filter tab and the events.
+The rule below catches certutil downloads, and you've added a filter for the deployment agent, which fetches packages from `pkg.contoso.com`. Look at the filter tab and the events.
 
 ```sigma live tutorial targets="splunk,splunk@splunk_cim" focus="7-13"
 title: Certutil download
@@ -235,7 +235,7 @@ Splunk's [security_content](https://github.com/splunk/security_content) reposito
 | `certutil_download_filter`
 ```
 
-Four habits in that repository are worth copying into your own Sigma workflow. Every detection has a `type`, where `TTP` rules create findings, `Anomaly` rules only add risk, `Hunting` rules are run by hand and `Correlation` rules read the risk index. Every search ends in its own `_filter` macro, so local allow-lists survive a content update. Every detection lists `drilldown_searches` for the analyst, and every one has a `tests` section that replays recorded attack data from [splunk/attack_data](https://github.com/splunk/attack_data).
+You'll want to copy four habits from that repository into your own Sigma workflow. Every detection has a `type`, where `TTP` rules create findings, `Anomaly` rules only add risk, `Hunting` rules are run by hand and `Correlation` rules read the risk index. Every search ends in its own `_filter` macro, so local allow-lists survive a content update. Every detection lists `drilldown_searches` for whoever triages it, and every one has a `tests` section that replays recorded attack data from [splunk/attack_data](https://github.com/splunk/attack_data).
 
 When you convert a Sigma rule for Splunk, look up the ESCU detection for the same technique, compare its `where` clause with yours, and borrow its risk objects and drilldowns. The ESCU certutil rule also matches `-verifyctl` and requires `-f` with `-urlcache`, which is a reasonable tuning choice to test against your own data.
 

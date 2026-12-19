@@ -16,7 +16,7 @@ Some behaviour only stands out as a rate, such as how quickly a session issues c
 
 An autonomous attacker types at machine speed. A human operator runs a command, reads the output and thinks before the next one, while an agent issues thirty distinct commands with half a second between them. Tempo is expensive to change, because slowing an agent to human pace costs the attacker the speed that made the agent attractive in the first place. That puts it high on the [Pyramid of Pain](/docs/method), next to tool and behaviour indicators.
 
-Measuring tempo needs some statistics, and Elastic's built-in anomaly detection jobs need a Platinum subscription or a trial. A scheduled Python script that reads the data, scores it with scikit-learn and writes the scores back gets you most of the way there on a Basic cluster. Once the scores are ordinary documents, ordinary Sigma rules can alert on them.
+Measuring tempo needs some statistics, and Elastic's built-in anomaly detection jobs need a Platinum subscription or a trial. A scheduled Python script that reads the data, scores it with scikit-learn and writes the scores back gets you most of the way there on a Basic cluster. Once the scores are ordinary documents, you can alert on them with ordinary Sigma rules.
 
 ## The script
 
@@ -142,11 +142,11 @@ level: low
 
 Before reading on, try to write the rule with `anomaly_score|lt: -0.6` and no gap condition, and see which test events it flags. The one-command session at -0.625 matches, and in production most false positives look like that one, rare without being hostile.
 
-Point the converted query at `anomaly-scores-*` with a [pipeline](/docs/pipelines) that sets the index, and keep the rule at `level: low`, because a fast session alone shouldn't page anyone. Give it a `name` instead and count it as one input in the [weak-signals correlation](/docs/method/weak-signals), next to discovery commands and new outbound destinations from the same host.
+You should point the converted query at `anomaly-scores-*` with a [pipeline](/docs/pipelines) that sets the index, and keep the rule at `level: low`, because a fast session alone shouldn't page anyone. Give it a `name` instead and count it as one input in the [weak-signals correlation](/docs/method/weak-signals), next to discovery commands and new outbound destinations from the same host.
 
 ## Limits
 
-IsolationForest finds rows that are easy to isolate, and it knows nothing about intent, so a fast CI job, an Ansible run or an administrator pasting a script all score like an agent. Exclude known automation accounts with a [filter](/docs/pipelines/filters) on the alert rule, but keep them in the training data so the model learns what normal fast activity looks like.
+IsolationForest finds rows that are easy to isolate, and it knows nothing about intent, so a fast CI job, an Ansible run or an administrator pasting a script all score like an agent. It's best to exclude known automation accounts with a [filter](/docs/pipelines/filters) on the alert rule and keep them in the training data so the model learns what normal fast activity looks like.
 
 It also misses anything that looks normal row by row. Beaconing that opens one ordinary connection every 60 seconds produces sessions that are each unremarkable, and catching it needs a periodicity test across sessions, which this feature set doesn't measure. An agent told to sleep two to ten seconds between commands passes too.
 
@@ -155,7 +155,7 @@ Finally, the model needs a few hundred sessions to be stable. With fewer rows, `
 > [!NOTE] In-cluster inference
 > [eland](https://github.com/elastic/eland) can import scikit-learn models into Elasticsearch for use in an ingest pipeline. Check your licence tier before you plan on that, because the script above runs on Basic by scoring outside the cluster.
 
-Given those limits, this should run as a hunting feed for two weeks before any rule fires on it. Look at the top ten sessions each day, add filters for the automation you find, and only then wire the rule into the correlation.
+Given those limits, you'll want to run this as a hunting feed for two weeks before any rule fires on it. Look at the top ten sessions each day, add filters for the automation you find, and only then wire the rule into the correlation.
 
 ## References
 

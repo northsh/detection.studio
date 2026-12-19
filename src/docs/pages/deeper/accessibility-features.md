@@ -15,9 +15,9 @@ attack: ["T1546.008", "T1546.012"]
 
 The Windows logon screen can start seven accessibility tools before anyone signs in, and SigmaHQ adds an eighth, `HelpPane.exe`, to its list. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe` starts them as SYSTEM, so if the operator can make one of them start `cmd.exe` instead, they have a SYSTEM shell at the lock screen of any host they can reach over Remote Desktop, with no password and no logon event.
 
-There are two ways to swap the program. The quiet one sets a `Debugger` value under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe`, which tells Windows to start the debugger with the original command line as its argument. The older one takes ownership of `C:\Windows\System32\sethc.exe` and copies `cmd.exe` over it. Both need administrator rights, so operators use it to get back into a host they already own. It suits servers exposed to Remote Desktop, where it outlives every password reset.
+An attacker has two ways to swap the program. The quiet one sets a `Debugger` value under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe`, which tells Windows to start the debugger with the original command line as its argument. The older one takes ownership of `C:\Windows\System32\sethc.exe` and copies `cmd.exe` over it. Both need administrator rights, so operators use it to get back into a host they already own. It suits servers exposed to Remote Desktop, where it outlives every password reset.
 
-Network Level Authentication (NLA) blunts the RDP half, because the client has to authenticate before the server draws a logon screen. Hosts with NLA turned off, and every console session, are still exposed.
+Network Level Authentication (NLA) blunts the RDP half, because the client has to authenticate before the server draws a logon screen. If you have hosts with NLA turned off, they're still exposed, and so is every console session.
 
 ## Common rule failures
 
@@ -93,7 +93,7 @@ DeviceRegistryEvents
 | where RegistryKey has_any ("sethc.exe", "utilman.exe", "osk.exe", "Magnify.exe", "Narrator.exe", "DisplaySwitch.exe", "AtBroker.exe", "HelpPane.exe")
 ```
 
-This rule needs no filter file. Any exclusion would name a binary or a writer the operator can copy, and SigmaHQ lists the false positives for the same names as unlikely.
+You don't need a filter file for this rule. Any exclusion you add would name a binary or a writer the operator can copy, and SigmaHQ lists the false positives for the same names as unlikely.
 
 ## Replacing the binary
 
@@ -138,11 +138,11 @@ level: critical
 ]
 ```
 
-The copy itself is also visible, because `takeown` and `icacls` on a System32 binary are rare. This rule is still the better investment, since it fires however the file got there, including from an offline disk edit. The same IFEO key holds a second trick, `GlobalFlag` with a `SilentProcessExit` monitor, which runs a program when another one exits. SigmaHQ covers it in [Potential Persistence Via GlobalFlags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_persistence_globalflags.yml), and it belongs alongside these two.
+The copy itself is also visible, because `takeown` and `icacls` on a System32 binary are rare. You'll still get more from this rule, since it fires however the file got there, including from an offline disk edit. The same IFEO key holds a second trick, `GlobalFlag` with a `SilentProcessExit` monitor, which runs a program when another one exits. SigmaHQ covers it in [Potential Persistence Via GlobalFlags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_persistence_globalflags.yml), and it belongs alongside these two.
 
 ## Severity
 
-Both rules run at critical with no filter file. Setting the registry value or replacing the binary needs administrator rights, and using the backdoor hands an unauthenticated user a SYSTEM shell, so every hit is either an intrusion or a red team that should have told the security operations centre first. If either fires, isolate the host first and read the logon events afterwards, because the backdoor works for anyone who can reach the logon screen.
+You should run both rules at critical with no filter file. Setting the registry value or replacing the binary needs administrator rights, and using the backdoor hands an unauthenticated user a SYSTEM shell, so every hit is either an intrusion or a red team that should have told the security operations centre first. If either fires, isolate the host first and read the logon events afterwards, because the backdoor works for anyone who can reach the logon screen.
 
 The backdoor needs a logon screen to reach, and on a host behind NAT the operator often gets one through a reverse SSH tunnel to port 3389, which [RDP tunnelling](/docs/deeper/rdp-tunnelling) detects.
 

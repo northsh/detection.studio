@@ -108,7 +108,7 @@ filter:
   condition: not selection
 ```
 
-The test events check the base rule and the filter. The correlation's threshold of five banners per host in ten minutes runs only in the converted query, as on the [password spraying](/docs/deeper/spraying) page. One banner can be a curious admin. Five in ten minutes is a loop. Keep the base rule at `medium` so single hits still reach triage.
+The test events check the base rule and the filter. The correlation's threshold of five banners per host in ten minutes runs only in the converted query, as on the [password spraying](/docs/deeper/spraying) page. One banner can be a curious admin. Five in ten minutes is a loop. You should keep the base rule at `medium` so single hits still reach triage.
 
 The regexes use literal spaces and explicit character classes so that they keep one meaning in every backend's regex engine. Compare the outputs: Splunk extracts each pattern with `rex`, and ES|QL wraps each in `.*` for `rlike`, which matches the whole value.
 
@@ -121,7 +121,7 @@ On the [Summiting the Pyramid](/docs/method#scoring-rules) scale, a banner is a 
 
 It still belongs in the rule set, for two reasons. Operators who run an off-the-shelf agent framework rarely edit its output format, so the same banners recur across unrelated intrusions. And when a banner does match, it ties scattered alerts on many hosts into one session, which turns a pile of medium findings into one incident.
 
-Ship it at `medium`, not as an automatic containment trigger on its own, and feed it into a [weak-signals](/docs/method/weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Tempo is expensive for an agent to give up, and the banner is cheap. Together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
+It's best to ship it at `medium` rather than as an automatic containment trigger on its own, and to feed it into a [weak-signals](/docs/method/weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Tempo is expensive for an agent to give up, and the banner is cheap. Together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
 
 ## References
 

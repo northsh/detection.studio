@@ -74,7 +74,7 @@ Add one postprocessing step per [log source](/docs/sources) category, using the 
 
 ## Three query languages
 
-With the fields and streams settled, the next choice is the language. The certutil rule below converts to ES|QL, EQL and Lucene, and the interesting difference is how each one writes the `contains` match.
+With the fields and streams settled, you'll need to choose a language. The certutil rule below converts to ES|QL, EQL and Lucene, and the interesting difference is how each one writes the `contains` match.
 
 ```sigma live targets="esql@ecs_windows,eql@ecs_windows,lucene@ecs_windows"
 title: Certutil download
@@ -101,7 +101,7 @@ Sigma promises that `contains` ignores case, and only some of the Elastic langua
 > [!WARNING] ES|QL itself is case-sensitive
 > The [ES|QL docs](https://www.elastic.co/docs/reference/query-languages/esql/functions-operators/operators#esql-like) say `LIKE` and `RLIKE` match the exact string indexed. Backend 2.3.0 hides this by emitting `` ends_with(to_lower(`process.executable`), "\\certutil.exe") ``. Version 2.2.1 and earlier compared the raw field and missed `CERTUTIL -URLCACHE`, which the [CI engines job](/docs/ci#run-it-in-the-siem) catches in a real Elasticsearch.
 
-Pin the backend version in CI and keep an uppercase event in your tests, so a regression fails the build instead of a detection. When you edit converted ES|QL by hand, keep the `to_lower` calls and write the value in lowercase. [Case sensitivity](/docs/elastic/tuning#case-sensitivity) covers Lucene and the `.caseless` fields.
+You should pin the backend version in CI and keep an uppercase event in your tests, so a regression fails the build instead of a detection. If you edit converted ES|QL by hand, keep the `to_lower` calls and write the value in lowercase. [Case sensitivity](/docs/elastic/tuning#case-sensitivity) covers Lucene and the `.caseless` fields.
 
 > [!FIELD] Elastic detection-rules, 2026
 > In December 2026, 87 rule files in [elastic/detection-rules](https://github.com/elastic/detection-rules) call `TO_LOWER` before they compare strings, for example `EVAL cmdline_lower = TO_LOWER(process.command_line)`. Hand-written ES|QL needs the step that 2.3.0 now adds for you.
@@ -222,7 +222,7 @@ Before you import a converted rule, compare it with Elastic's [prebuilt rules](h
 | Use triple-quoted strings for paths in ES\|QL `LIKE` | Backslash escapes both the pattern and the string literal |
 | Prefer [alert suppression](https://www.elastic.co/docs/solutions/security/detect-and-alert/alert-suppression) to exceptions | Suppression keeps the first alert, while an exception hides the activity. It needs a paid subscription, so on Basic the fallback is a narrow Sigma filter |
 
-Once the file holds the fixes, the detection engine's import endpoint loads it. The command below follows Kibana's own [import script](https://github.com/elastic/kibana/blob/main/x-pack/solutions/security/plugins/security_solution/server/lib/detection_engine/scripts/import_rules.sh), and `overwrite=true` replaces rules that share a `rule_id`, so a CI job can run it on every merge.
+Once the file holds the fixes, the detection engine's import endpoint loads it. The command below follows Kibana's own [import script](https://github.com/elastic/kibana/blob/main/x-pack/solutions/security/plugins/security_solution/server/lib/detection_engine/scripts/import_rules.sh), and `overwrite=true` replaces rules that share a `rule_id`, so your CI job can run it on every merge.
 
 ```bash
 curl -u "$KIBANA_USER:$KIBANA_PASSWORD" -H 'kbn-xsrf: true' -H 'elastic-api-version: 2023-10-31' \

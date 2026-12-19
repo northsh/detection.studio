@@ -26,7 +26,7 @@ detections/
     └── CODEOWNERS         # who reviews which folder
 ```
 
-Files in `rules/upstream/` are not edited by hand. If an upstream rule needs an exclusion, it goes in `filters/`. If it needs different logic, it is forked into `rules/local/` with a new `id`, as shown later on this page. That one rule is what makes upgrades a matter of replacing a folder.
+Files in `rules/upstream/` aren't edited by hand. If an upstream rule needs an exclusion, it goes in `filters/`. If it needs different logic, it is forked into `rules/local/` with a new `id`, as shown later on this page. That one rule is what makes upgrades a matter of replacing a folder.
 
 ## Checks in CI
 
@@ -37,11 +37,11 @@ Every pull request should lint, prove each rule still fires on its recorded atta
 
 ## Status lifecycle
 
-The `status` field is the most useful field in a Sigma rule for operations, because it tells every tool and every person how far to trust the rule. The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#status) defines `experimental` (could be noisy), `test` (mostly stable, may need slight adjustments for an environment) and `stable` (fit for production), plus `deprecated` for rules replaced by another rule and `unsupported` for rules that cannot be used as written.
+The `status` field is the most useful field in a Sigma rule for operations, because it tells every tool and every person how far to trust the rule. The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#status) defines `experimental` (could be noisy), `test` (mostly stable, may need slight adjustments for an environment) and `stable` (fit for production), plus `deprecated` for rules replaced by another rule and `unsupported` for rules that can't be used as written.
 
 SigmaHQ requires every new rule to start as `experimental`, and it has a [script](https://github.com/SigmaHQ/sigma/blob/master/tests/promote_rules_status.py) that promotes `experimental` rules to `test` once they have gone 300 days without a change.
 
-Use the same values in your own repository, with meanings your team can check.
+You can use the same values in your own repository, with meanings your team can check.
 
 > [!FIELD] FireEye, 2020
 > When FireEye disclosed in December 2020 that its red team tools had been stolen, it [published hundreds of countermeasures](https://cloud.google.com/blog/topics/threat-intelligence/unauthorized-access-of-fireeye-red-team-tools) in the same post. The [repository](https://github.com/mandiant/red_team_tool_countermeasures) labels each rule Production, meaning it should work with minimal tuning, or Supplemental, meaning it needs environment-specific tuning and suits hunting. Even a rushed release benefits from saying how far to trust each rule.
@@ -83,7 +83,7 @@ The first command converts every rule without `-s`, so a rule that fails for any
 
 ## Forking an upstream rule
 
-Sometimes a filter is not enough. You might need the rule to match a variant that upstream does not cover, or to run at a different level, or to use a field that only your EDR (endpoint detection and response) records. In that case the rule must be forked, and forking has a convention that keeps the history clear.
+Sometimes a filter isn't enough. You might need the rule to match a variant that upstream doesn't cover, or to run at a different level, or to use a field that only your EDR (endpoint detection and response) records. In that case you have to fork the rule, and forking has a convention that keeps the history clear.
 
 The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#identification) says a rule should get a new `id` when its logic changes substantially or when a rule is derived from another and both may remain active. The fork records where it came from in `related`, with type `derived`. Keeping the upstream `id` on a changed rule is the common mistake: two different rules then share an identifier, filters written for one apply to the other, and your next upgrade overwrites the fork or collides with it.
 
@@ -95,7 +95,7 @@ The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/spe
 | `renamed` | This rule previously had the referenced `id` |
 | `similar` | Related rule, for example the same logic on a different log source |
 
-The example below forks SigmaHQ's rclone rule (`e37db05d-d1f9-49c8-b464-cee1a4b11638`). Ransomware operators frequently use rclone to copy data out to cloud storage, and they often rename the binary: NCC Group's incident responders found it renamed to `svchost.exe` in one case. The upstream rule catches a renamed copy through the `Description` field, but this team's EDR does not record PE metadata, so a renamed rclone without `--no-check-certificate` slips through. The fork adds a selection for rclone's command-line structure on any binary.
+The example below forks SigmaHQ's rclone rule (`e37db05d-d1f9-49c8-b464-cee1a4b11638`). Ransomware operators frequently use rclone to copy data out to cloud storage, and they often rename the binary: NCC Group's incident responders found it renamed to `svchost.exe` in one case. The upstream rule catches a renamed copy through the `Description` field, but this team's EDR doesn't record PE metadata, so a renamed rclone without `--no-check-certificate` slips through. The fork adds a selection for rclone's command-line structure on any binary.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="3-5,32-41"
 title: Rclone execution, including renamed binaries
@@ -150,15 +150,15 @@ level: high
 ]
 ```
 
-The fork has a new `id`, points at the upstream rule with `type: derived`, and starts as `experimental` because it has not yet run on live data. The `selection_rclone_cli` list is trimmed for space. The renamed rclone event is still **Missed**, even though the new selections clearly describe it.
+The fork has a new `id`, points at the upstream rule with `type: derived`, and starts as `experimental` because it hasn't yet run on live data. The `selection_rclone_cli` list is trimmed for space. The renamed rclone event is still **Missed**, even though the new selections clearly describe it.
 
 Before reading on, find out why. Look at which selections the condition uses, and fix the rule so the [renamed binary](/docs/deeper/renamed) is caught while `robocopy` and `git` stay quiet.
 
 ## The fixed fork
 
-The two new selections were added to `detection`, but the condition was not updated, so they are defined and left unevaluated. This is an easy mistake to make while editing someone else's rule, and the converted query gives no hint of it because unused selections do not appear in it. `sigma check` does catch it: it reports a `DanglingDetectionIssue`, "Rule defines detection that is not referenced from condition", which is one more reason to run it with `--fail-on-issues`.
+The two new selections were added to `detection`, but the condition was not updated, so they are defined and left unevaluated. This is an easy mistake to make while editing someone else's rule, and the converted query gives no hint of it because unused selections don't appear in it. `sigma check` does catch it: it reports a `DanglingDetectionIssue`, "Rule defines detection that isn't referenced from condition", which is one more reason to run it with `--fail-on-issues`.
 
-Adding `or all of selection_renamed_*` to the condition fixes it. Requiring both a copy verb and one of rclone's tuning flags keeps the new branch narrow, so a generic `copy` in a command line does not trigger it.
+Adding `or all of selection_renamed_*` to the condition fixes it. Requiring both a copy verb and one of rclone's tuning flags keeps the new branch narrow, so a generic `copy` in a command line doesn't trigger it.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="41"
 title: Rclone execution, including renamed binaries
@@ -213,15 +213,15 @@ level: high
 ]
 ```
 
-Once the fork is deployed, decide what happens to the upstream rule. If the fork matches what the upstream rule matches, disable the upstream rule in your conversion so the same event does not raise two alerts. If you also want to contribute the improvement back, open a pull request to SigmaHQ with the new selection, and once it is merged and released you can delete the fork and go back to the upstream rule.
+Once the fork is deployed, decide what happens to the upstream rule. If the fork matches what the upstream rule matches, disable the upstream rule in your conversion so the same event doesn't raise two alerts. If you also want to contribute the improvement back, open a pull request to SigmaHQ with the new selection, and once it is merged and released you can delete the fork and go back to the upstream rule.
 
-Keep the upstream `author` line and the `related` link in every fork, which covers most of what SigmaHQ's [licence](/docs/packs#licences) asks of a shared rule.
+You'll want to keep the upstream `author` line and the `related` link in every fork, which covers most of what SigmaHQ's [licence](/docs/packs#licences) asks of a shared rule.
 
 ## Upstream deprecations
 
 SigmaHQ deprecates rules regularly, usually because a newer rule covers the same behaviour better. A deprecated rule gets `status: deprecated`, moves from `rules/` to `deprecated/`, and keeps its `id`. The `deprecated/deprecated.csv` file lists each one with its title, creation date, last modification date and level.
 
-The replacement can be hard to find. The `related` entries on deprecated rules are not used consistently: some point at their replacement with `type: derived`, some with `similar`, and many have no `related` entry at all. The more reliable direction is the reverse. A replacement rule usually lists the rule it replaces with `type: obsolete`, as in this excerpt from SigmaHQ's nltest rule:
+The replacement can be hard to find. The `related` entries on deprecated rules aren't used consistently: some point at their replacement with `type: derived`, some with `similar`, and many have no `related` entry at all. The more reliable direction is the reverse. A replacement rule usually lists the rule it replaces with `type: obsolete`, as in this excerpt from SigmaHQ's nltest rule:
 
 ```yaml [rules/upstream/windows/process_creation/proc_creation_win_nltest_recon.yml]
 title: Potential Recon Activity Via Nltest.EXE
@@ -241,24 +241,24 @@ The same applies when you deprecate your own rules. Set `status: deprecated`, up
 
 ## Modified dates
 
-The `modified` field records the last change to a rule, and the specification lists when to update it: a changed title, detection, level or [log source](/docs/sources), or a change of status to `deprecated`. Treat it as part of every pull request that touches those fields. It is the field your deprecation and promotion checks rely on, and it is how SigmaHQ's promotion script decides that a rule has been stable for long enough.
+The `modified` field records the last change to a rule, and the specification lists when to update it: a changed title, detection, level or [log source](/docs/sources), or a change of status to `deprecated`. It's best to treat it as part of every pull request that touches those fields. It's the field your deprecation and promotion checks rely on, and it is how SigmaHQ's promotion script decides that a rule has been stable for long enough.
 
 ## Staged rollout
 
-A new rule, or a newly enabled upstream rule, should not go straight to the paging queue. Run it in shadow mode first and count its matches per day, the hosts and parent processes or users behind them, and how many an analyst would have acted on.
+You shouldn't send a new rule, or a newly enabled upstream rule, straight to the paging queue. You should run it in shadow mode first and count its matches per day, the hosts and parent processes or users behind them, and how many you'd have acted on.
 
-Set a budget before you look at the numbers, because it is too easy to accept whatever the rule produces once you have invested in it. A reasonable starting point is that a `high` rule should average less than one alert a day across the estate after tuning, and a `medium` rule should produce matches an analyst can review in a few minutes a day. A rule that misses its budget stays in shadow mode while you add filters, or it moves to a scheduled hunt instead of an alert.
+You should set a budget before you look at the numbers, as it's too easy to accept whatever the rule produces once you've invested in it. A reasonable starting point is that your `high` rule should average less than one alert a day across the estate after tuning, and a `medium` rule should produce matches you can review in a few minutes a day. A rule that misses its budget stays in shadow mode while you add filters, or it moves to a scheduled hunt instead of an alert.
 
 Lowering a rule's `level` in your fork is also a legitimate outcome. Many upstream `medium` rules are better used as context for an investigation than as alerts in their own right, and the specification describes `low` as "notable event but rarely an incident". Record that decision in the rule rather than in a SIEM setting, so the next person can see it.
 
 ## Ownership and review
 
-Every rule needs an owner who answers when it misfires, and every change needs a reviewer who did not write it. GitHub and GitLab both support a `CODEOWNERS` file that assigns reviewers by path, which maps neatly onto the layout above. The detection team owns `rules/local/`, and the platform team owns `pipelines/`.
+Every rule needs an owner who answers when it misfires, and every change needs a reviewer who didn't write it. GitHub and GitLab both support a `CODEOWNERS` file that assigns reviewers by path, which maps neatly onto the layout above. The detection team owns `rules/local/`, and the platform team owns `pipelines/`.
 
 > [!WARNING] Filters need a second reviewer
 > Changes to `filters/` should need a second detection engineer. A careless exclusion is the cheapest way to blind a rule, and it raises no error, so the rule goes quiet and looks well tuned.
 
-For rules that page someone, a short written strategy helps the analyst at 3 a.m. more than a perfect query does. [Scoring rules](/docs/method#scoring-rules) shows where the blind spots and the response go in the rule itself.
+For rules that page someone, a short written strategy helps you at 3 a.m. more than a perfect query does. [Scoring rules](/docs/method#scoring-rules) shows where the blind spots and the response go in the rule itself.
 
 ## Coverage mapping
 

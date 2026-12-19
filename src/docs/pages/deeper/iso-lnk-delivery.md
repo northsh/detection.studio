@@ -123,7 +123,7 @@ The rule has no Defender XDR target because `DeviceProcessEvents` does not recor
 
 ## Red team variations
 
-Once a team knows this rule exists, they change the shortcut so the payload starts outside the image. The common moves and what still sees them:
+Once an attacker knows this rule exists, they change the shortcut so the payload starts outside the image. The common moves and what still sees them:
 
 | Variation | Effect on the rule | What still catches it |
 | --- | --- | --- |
@@ -160,7 +160,7 @@ level: medium
 
 ## Severity and prevention
 
-The mounted-drive rule belongs at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations, and the image-open rule at medium as context for it. The two together tell an analyst which file the user opened and what it ran. Where the business does not need to mount images, remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
+The mounted-drive rule belongs at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations, and the image-open rule at medium as context for it. The two together tell you which file the user opened and what it ran. If your business doesn't need to mount images, you can remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
 
 Images often carry a document as a decoy next to the shortcut, and some still carry a macro document, because a file inside a mounted image was the classic way around the Mark of the Web. [Office child processes](/docs/deeper/office-child-processes) covers what a macro launches.
 

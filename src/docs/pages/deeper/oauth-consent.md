@@ -100,7 +100,7 @@ level: medium
 
 ## Approved apps
 
-A tenant that allows user consent will see real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. Exclude those in a filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant, and not by display name, because whoever registers an app chooses its name and a phishing app can copy it. Find the ID in the consent event itself or under Enterprise applications, and review the list every quarter.
+If your tenant allows user consent, you'll see real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. You should exclude those in a filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant, and not by display name, because whoever registers an app chooses its name and a phishing app can copy it. You'll find the ID in the consent event itself or under Enterprise applications, and review the list every quarter.
 
 ```yaml filter focus="8-9"
 title: Contoso approved mail apps
@@ -117,7 +117,7 @@ filter:
 
 ## Severity and response
 
-This rule runs at medium, and each hit counts as a phishing report that has already succeeded. The response is to revoke the grant (remove the app's delegated permission grant, then revoke the user's sessions), because resetting the password alone leaves the refresh token working. The better fix is in the tenant: set user consent to "verified publishers, low-impact permissions" and route other requests through the admin consent workflow. Admin consent then shows up as `Consent to application` with `IsAdminConsent` true, which is SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) territory and deserves a high-severity rule of its own.
+This rule runs at medium, and each hit counts as a phishing report that has already succeeded. Your response should be to revoke the grant (remove the app's delegated permission grant, then revoke the user's sessions), because resetting the password alone leaves the refresh token working. You're better off fixing it in the tenant, so set user consent to "verified publishers, low-impact permissions" and route other requests through the admin consent workflow. Admin consent then shows up as `Consent to application` with `IsAdminConsent` true, which is SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) territory and deserves a high-severity rule of its own.
 
 ## References
 

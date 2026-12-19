@@ -13,7 +13,7 @@ attack: ["T1053.005"]
 
 ## Tasks without schtasks
 
-Most scheduled task rules start from `schtasks.exe /create`, which is fine for commodity loaders and useless against an operator who has read the same rules. `Register-ScheduledTask` in PowerShell, the `Schedule.Service` COM object in a VBScript, and every C2 framework's built-in task module all talk to the Task Scheduler service directly, so no `schtasks.exe` process is ever created. The quieter operators go one step further and edit the action of a task that already exists, such as a Microsoft maintenance task, so there is no new task name to spot in a listing either.
+You'll probably start your scheduled task rule from `schtasks.exe /create`, which is fine for commodity loaders and useless against an operator who has read the same rules. `Register-ScheduledTask` in PowerShell, the `Schedule.Service` COM object in a VBScript, and every C2 framework's built-in task module all talk to the Task Scheduler service directly, so no `schtasks.exe` process is ever created. The quieter operators go one step further and edit the action of a task that already exists, such as a Microsoft maintenance task, so there is no new task name to spot in a listing either.
 
 The Security log sees all of these, because the Task Scheduler service writes the events itself whichever API made the change. Event 4698 records a new task and 4702 an updated one, and both carry the full task XML, in `TaskContent` and `TaskContentNew` respectively. They need the advanced audit setting "Audit Other Object Access Events", which SigmaHQ's [Suspicious Scheduled Task Creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_creation.yml) rule calls out in its `definition`.
 
@@ -24,7 +24,7 @@ The Security log sees all of these, because the Task Scheduler service writes th
 | TaskScheduler operational | 106, 140, 141 | Registered, updated and deleted, by name only |
 | TaskScheduler operational | 129 | The task started a process, with its `Path` |
 
-The TaskScheduler operational log is off by default, as SigmaHQ's [execution from suspicious locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/taskscheduler/win_taskscheduler_execution_from_susp_locations.yml) rule notes. It should still be turned on, because event 129 tells you the task ran, which 4698 cannot.
+The TaskScheduler operational log is off by default, as SigmaHQ's [execution from suspicious locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/taskscheduler/win_taskscheduler_execution_from_susp_locations.yml) rule notes. You should still turn it on, as event 129 tells you the task ran, which 4698 can't.
 
 ## Common rule failures
 
@@ -138,11 +138,11 @@ The filter needs the task name and the exact command to agree, which is why the 
 
 ## Hijacked and hidden tasks
 
-An operator who knows about 4698 will edit an existing task instead, and that writes 4702 with the new XML in `TaskContentNew`. Deploy a second copy of the fixed rule with `EventID: 4702` and the field renamed, which is what SigmaHQ's [Suspicious Scheduled Task Update](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_update.yml) does, and give it high severity, because administrators rarely repoint a Microsoft task at `AppData`.
+An operator who knows about 4698 will edit an existing task instead, and that writes 4702 with the new XML in `TaskContentNew`. You can deploy a second copy of the fixed rule with `EventID: 4702` and the field renamed, which is what SigmaHQ's [Suspicious Scheduled Task Update](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_update.yml) does, and give it high severity, because administrators rarely repoint a Microsoft task at `AppData`.
 
 Tarrask, the HAFNIUM tool Microsoft described in 2022, hid its tasks from `schtasks /query` and the Task Scheduler console by deleting the task's security descriptor from the registry, and a related trick zeroes the task's `Index` value under `TaskCache\Tree`. Both need SYSTEM and both happen after creation, so the 4698 event is already in your SIEM by then. SigmaHQ's [index tamper rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_hide_scheduled_task_via_index_tamper.yml) catches the second with Sysmon registry events.
 
-The 4698 rule runs at medium and goes to triage rather than paging anyone, because enterprise software registers tasks all day. The two that page are the 4702 copy and the index tamper rule. If 4698 stops arriving from a host altogether, that is an audit policy change, which [Log tampering](/docs/deeper/log-tampering) covers with event 4719.
+The 4698 rule runs at medium and goes to triage rather than paging anyone, because enterprise software registers tasks all day. The two that page are the 4702 copy and the index tamper rule. If 4698 stops arriving from a host altogether, you're looking at an audit policy change, which [Log tampering](/docs/deeper/log-tampering) covers with event 4719.
 
 ## References
 

@@ -8,13 +8,13 @@ badges: ["incident response", "offline hunting"]
 > [!TIP] Do this
 > Load each log source into its own table named after its Sigma category, point the backend at it with a ten-line pipeline, and declare every text column `COLLATE NOCASE`. Then sweep SigmaHQ over the case before you write a single query by hand.
 
-SQLite is the tool for the first day of an incident, when someone hands over a zip of exported logs and there is no SIEM in reach. It is also the better choice when the SIEM belongs to the client and you cannot vouch for what it ingested. SQLite runs from one file, `sqlite3` ships with macOS and most Linux distributions, and the [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns any Sigma rule into one `SELECT` statement. Once the logs are in a table, you can run all of SigmaHQ against them in under a second and then switch to stacking queries that a Sigma rule cannot express.
+SQLite is the tool you'll want on the first day of an incident, when someone hands you a zip of exported logs and there's no SIEM in reach. You're also better off with it when the SIEM belongs to the client and you can't vouch for what it ingested. SQLite runs from one file, `sqlite3` ships with macOS and most Linux distributions, and the [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns any Sigma rule into one `SELECT` statement. Once the logs are in a table, you can run all of SigmaHQ against them in under a second and then switch to stacking queries that a Sigma rule can't express.
 
-It is the wrong tool for anything that has to run continuously. There is no scheduler, no alerting and no concurrent writers, so once the case turns into "watch for this from now on", move the rule into your SIEM.
+It's the wrong tool for anything that has to run continuously. There is no scheduler, no alerting and no concurrent writers, so once the case turns into "watch for this from now on", move the rule into your SIEM.
 
 ## The table comes first
 
-Every query the backend writes starts with `SELECT * FROM logs`. That table name is the backend's default, and it assumes Zircolite's layout of one wide table with a column for every field of every event. You can change it per conversion with `-O table=process_creation`, or per rule with a pipeline that sets the `table` state from the rule's log source, which is the better option. The pipeline below sends `process_creation` rules to a `process_creation` table and Security log rules to a `security` table.
+Every query the backend writes starts with `SELECT * FROM logs`. That table name is the backend's default, and it assumes Zircolite's layout of one wide table with a column for every field of every event. You can change it per conversion with `-O table=process_creation`, or per rule with a pipeline that sets the `table` state from the rule's log source. You'll want the pipeline. The pipeline below sends `process_creation` rules to a `process_creation` table and Security log rules to a `security` table.
 
 ```sigma live targets="sqlite" [Whoami with /all]
 title: Enumerate All Information With Whoami.EXE
@@ -57,13 +57,13 @@ transformations:
 ]
 ```
 
-One table per log source is worth the extra pipeline because Sysmon and the Security log share almost no fields. A combined table is mostly empty cells, every index covers rows that cannot match, and a stacking query has to remember to filter by channel. With separate tables, `GROUP BY ParentImage` over `process_creation` means what it says.
+You'll want one table per log source despite the extra pipeline, as Sysmon and the Security log share almost no fields. A combined table is mostly empty cells, every index covers rows that can't match, and a stacking query has to remember to filter by channel. With separate tables, `GROUP BY ParentImage` over `process_creation` means what it says.
 
 The backend has one hard requirement of the table, which is that every column a rule names must exist. A query that mentions a missing column fails to prepare, so build the schema from the full field list of the event type instead of from the fields your sample happens to contain. The example below does this for Sysmon event 1 and for events 4624 and 4625.
 
 ## Building the case database
 
-The [`examples/sqlite-hunt`](https://github.com/northsh/detection.studio/tree/main/examples/sqlite-hunt) folder holds a week of made-up telemetry from the contoso.local domain, 428 events from six workstations, a jump host and a file server. Somewhere in it is an intrusion. `build.py` reads `events.jsonl` and writes `hunt.db` with the two tables, `COLLATE NOCASE` on every text column and an index on the columns the hunts below group by.
+The [`examples/sqlite-hunt`](https://github.com/northsh/detection.studio/tree/main/examples/sqlite-hunt) folder holds a week of made-up telemetry from the contoso.local domain, 428 events from six workstations, a jump host and a file server. Somewhere in it's an intrusion. `build.py` reads `events.jsonl` and writes `hunt.db` with the two tables, `COLLATE NOCASE` on every text column and an index on the columns the hunts below group by.
 
 ```bash
 cd examples/sqlite-hunt
@@ -76,7 +76,7 @@ process_creation: 335 rows
 security: 93 rows
 ```
 
-`COLLATE NOCASE` matters because Sigma compares strings without case, and SQLite's `=` does not. The backend writes `contains`, `startswith` and `endswith` as `LIKE`, which already ignores ASCII case, but a plain value such as `OriginalFileName: 'whoami.exe'` becomes `OriginalFileName='whoami.exe'`, and that misses `WHOAMI.EXE` on an ordinary column. If you can't control the schema, convert with `-O collate_nocase=true` and the backend adds the collation to each comparison instead.
+`COLLATE NOCASE` matters because Sigma compares strings without case, and SQLite's `=` doesn't. The backend writes `contains`, `startswith` and `endswith` as `LIKE`, which already ignores ASCII case, but a plain value such as `OriginalFileName: 'whoami.exe'` becomes `OriginalFileName='whoami.exe'`, and that misses `WHOAMI.EXE` on an ordinary column. If you can't control the schema, convert with `-O collate_nocase=true` and the backend adds the collation to each comparison instead.
 
 Before running anything, check what time range you hold. A busy domain controller's Security log can roll over in hours, and a rule that finds nothing in a two-hour export proves far less than one that finds nothing in a month.
 
@@ -127,7 +127,7 @@ low             57  Non Interactive PowerShell Process Spawned
   failed: Uncommon Child Process Of Conhost.EXE: no such column: Provider_Name
 ```
 
-Read the counts before the titles. Eighteen rules matched, and two of them account for 113 of the hits, which is the signature of a management agent and rarely of an attacker. Every other rule matched once or twice, and they cluster around certutil, an encoded PowerShell command and something that calls itself `svchost.exe` but lives outside `System32`. That cluster is the place to start reading. The one failure is a rule that needs a field from a different event type, which is the missing-column rule from earlier doing its job.
+You should read the counts before the titles. Eighteen rules matched, and two of them account for 113 of the hits, which is the signature of a management agent and rarely of an attacker. Every other rule matched once or twice, and they cluster around certutil, an encoded PowerShell command and something that calls itself `svchost.exe` but lives outside `System32`. That cluster is the place to start reading. The one failure is a rule that needs a field from a different event type, which is the missing-column rule from earlier doing its job.
 
 ### Removing the agent noise
 
@@ -193,7 +193,7 @@ medium          23  Failed Logon From Public IP
   ...
 ```
 
-The 116 failures look alarming, but they come from rules about event IDs this export doesn't hold, such as object access (4662 and 4663) or explicit credentials (4648), whose columns `build.py` did not create. A failure is more useful than a silent empty result, because it shows which parts of the Security log the case is missing. The three hits all point at `203.0.113.45`, which sprayed 23 names and then logged on to the jump host twice, and the [spray section](#spray-then-success) below follows that address.
+The 116 failures look alarming, but they come from rules about event IDs this export doesn't hold, such as object access (4662 and 4663) or explicit credentials (4648), whose columns `build.py` didn't create. A failure is more useful than a silent empty result, because it shows which parts of the Security log the case is missing. The three hits all point at `203.0.113.45`, which sprayed 23 names and then logged on to the jump host twice, and the [spray section](#spray-then-success) below follows that address.
 
 ## Reading one rule's hits
 
@@ -211,7 +211,7 @@ timestamp                 Computer              User                 CommandLine
 2026-11-06T01:57:09.114Z  JUMP01.contoso.local  CONTOSO\m.okafor     whoami /all
 ```
 
-Both rows come from the jump host. One is an administrator during working hours, the other is `m.okafor` at two in the morning, and that is the account to follow. Filtering the administrator out would be a mistake, because one match a week is cheap to triage and a filter on the jump host would also hide the next intruder there. Pass `-o` to sigma-cli instead of redirecting standard output, so nothing but SQL reaches the file.
+Both rows come from the jump host. One is an administrator during working hours, the other is `m.okafor` at two in the morning, and that's the account to follow. Filtering the administrator out would be a mistake, because one match a week is cheap to triage and a filter on the jump host would also hide the next intruder there. Pass `-o` to sigma-cli instead of redirecting standard output, so nothing but SQL reaches the file.
 
 ## Stacking parent and child
 
@@ -249,7 +249,7 @@ Twelve rows out of 21 pairs, and the story is already there. A shell started `sv
 
 ## Finding first-seen activity
 
-Stacking ranks by rarity over the whole export. A first-seen query asks a sharper question, namely which things appeared for the first time after a cut-off, and it works best when you have a quiet baseline before the suspected start of the intrusion. Here every event before 6 November is the baseline, which is the same idea as the [baselines](/docs/method/baselines) page, run over a laptop-sized dataset.
+Stacking ranks by rarity over the whole export. A first-seen query asks a sharper question, namely which things appeared for the first time after a cut-off, and it works best when you've a quiet baseline before the suspected start of the intrusion. Here every event before 6 November is the baseline, which is the same idea as the [baselines](/docs/method/baselines) page, run over a laptop-sized dataset.
 
 ```bash
 sqlite3 -header -column hunt.db "SELECT Image, min(timestamp) AS first_seen, count(*) AS events, count(DISTINCT Computer) AS hosts FROM process_creation GROUP BY Image HAVING first_seen >= '2026-11-06' ORDER BY first_seen"
@@ -264,7 +264,7 @@ C:\Windows\System32\certutil.exe  2026-11-06T02:03:43.114Z  1       1
 C:\ProgramData\svchost.exe        2026-11-06T02:09:11.114Z  1       1
 ```
 
-The same query over the Security table finds accounts signing in to hosts they have not used before. Grouping by logon type separates an RDP session (type 10) from a network logon to a file share (type 3), and both matter here.
+The same query over the Security table finds accounts signing in to hosts they haven't used before. Grouping by logon type separates an RDP session (type 10) from a network logon to a file share (type 3), and both matter here.
 
 ```bash
 sqlite3 -header -column hunt.db "SELECT TargetUserName AS user, Computer, LogonType, min(timestamp) AS first_seen, count(*) AS logons FROM security WHERE EventID = 4624 GROUP BY user, Computer, LogonType HAVING first_seen >= '2026-11-06' ORDER BY first_seen"
@@ -386,11 +386,11 @@ IpAddress     failed  users  unknown_users  first_failure             later_succ
 203.0.113.45  23      23     12             2026-11-06T01:52:11.066Z  m.okafor
 ```
 
-Twenty-three failures against 23 different names, 12 of which don't exist (`0xc0000064`), then a success for an account that wasn't in the failure list. That is a [password spray](/docs/deeper/spraying) that guessed a name from a list the attacker had and a password that worked.
+Twenty-three failures against 23 different names, 12 of which don't exist (`0xc0000064`), then a success for an account that wasn't in the failure list. That's a [password spray](/docs/deeper/spraying) that guessed a name from a list the attacker had and a password that worked.
 
 ### Spray as a correlation rule
 
-SQLite is the cheapest place to test a Sigma correlation rule, because backend 2.3.0 converts every correlation type into one SQL statement with window functions, and the Studio's evaluator does not check correlation thresholds. The rule below counts distinct user names per source address over ten minutes.
+SQLite is the cheapest place to test a Sigma correlation rule, because backend 2.3.0 converts every correlation type into one SQL statement with window functions, and the Studio's evaluator doesn't check correlation thresholds. The rule below counts distinct user names per source address over ten minutes.
 
 ```sigma live targets="sqlite" [spray-correlation.yml]
 title: Failed logon
@@ -442,7 +442,7 @@ group_keys                    windows  first_alert          max_users
 {"IpAddress":"203.0.113.45"}  14       2026-11-06 01:53:22  23
 ```
 
-The rule would have fired 94 seconds before the successful logon, which is the number to take to the team that owns the jump host.
+The rule would have fired 94 seconds before the successful logon, which is the number you take to the team that owns the jump host.
 
 ## Other offline tools
 

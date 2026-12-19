@@ -6,15 +6,15 @@ badges: ["0xC0000064", "42P01", "filters", "ai attackers"]
 ---
 
 > [!TIP] Do this
-> Alert on failures that someone with real knowledge of your environment would not produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`), and put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
+> Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`), and put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
-LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which langflow releases do not have. A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
+LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which langflow releases don't have. A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
 
 This page is the site's own synthesis from those two reports. Neither report publishes these detections, and we know of no vendor rule that frames them this way. The traces are high on the [Pyramid of Pain](/docs/method): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
 ## Logons for made-up accounts
 
-On a domain controller, event 4776 records NTLM credential validation, and `Status` `0xC0000064` means the user name does not exist. Splunk's [ESCU rule](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_multiple_invalid_users_failed_to_authenticate_using_ntlm.yml) uses the same code and calls it "non-existent usernames". The [password spraying](/docs/deeper/spraying) page counts these per source. This page asks a different question: does the name itself look like a guess?
+On a domain controller, event 4776 records NTLM credential validation, and `Status` `0xC0000064` means the user name doesn't exist. Splunk's [ESCU rule](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_multiple_invalid_users_failed_to_authenticate_using_ntlm.yml) uses the same code and calls it "non-existent usernames". The [password spraying](/docs/deeper/spraying) page counts these per source. This page asks a different question: does the name itself look like a guess?
 
 The rule below alerts on every logon for a missing account.
 
@@ -99,16 +99,16 @@ filter:
   condition: not selection
 ```
 
-The filter holds your naming convention, which the attacker does not know, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, swap the guessed prefix for `svc-`, so the two lists stay separate.
+The filter holds your naming convention, which the attacker doesn't know, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, swap the guessed prefix for `svc-`, so the two lists stay separate.
 
 > [!NOTE] Machine accounts
-> Splunk's version adds `TargetUserName!=*$` to drop computer accounts. A guessed name does not end in `$`, so the `guessed` selection already excludes them here.
+> Splunk's version adds `TargetUserName!=*$` to drop computer accounts. A guessed name doesn't end in `$`, so the `guessed` selection already excludes them here.
 
 One guessed name is enough for `level: high`. A burst of them from one `Workstation` is the spray shape, and the [value_count correlation](/docs/deeper/spraying#counting-distinct-accounts) from the spraying page works unchanged on this rule as its base.
 
 ## Queries for missing tables
 
-PostgreSQL raises SQLSTATE `42P01` (`undefined_table`) with the message `relation "..." does not exist`. With `log_destination = 'jsonlog'`, each error is one JSON line with `error_severity`, `state_code`, `statement`, `user` and `remote_host`. A deployed application does not query tables its own migrations did not create, so a `42P01` against a credential-shaped name is someone working from a guessed schema.
+PostgreSQL raises SQLSTATE `42P01` (`undefined_table`) with the message `relation "..." does not exist`. With `log_destination = 'jsonlog'`, each error is one JSON line with `error_severity`, `state_code`, `statement`, `user` and `remote_host`. A deployed application doesn't query tables its own migrations didn't create, so a `42P01` against a credential-shaped name is someone working from a guessed schema.
 
 ```sigma live targets="splunk,esql" focus="6-15"
 title: Query for a non-existent credential table
@@ -137,10 +137,10 @@ level: high
 ]
 ```
 
-Real applications do hit `42P01` during a deployment, before migrations finish, and that is why the rule needs the credential-shaped names. A second, broader rule on any `42P01` from a `remote_host` outside your application subnet is worth running too: an analyst with a real schema diagram does not produce it.
+Real applications do hit `42P01` during a deployment, before migrations finish, and that is why the rule needs the credential-shaped names. A second, broader rule on any `42P01` from a `remote_host` outside your application subnet is worth running too, as an analyst with a real schema diagram doesn't produce it.
 
 > [!WARNING] The app's own account
-> An agent that has taken over an application host connects with the application's own database role, so `user` looks legitimate. Do not filter on `user`. The guess is in the statement.
+> An agent that has taken over an application host connects with the application's own database role, so `user` looks legitimate. Don't filter on `user`. The guess is in the statement.
 
 ## Other tells
 
@@ -150,12 +150,12 @@ The same idea applies wherever a mistaken assumption leaves an error. Rank them 
 | --- | --- | --- |
 | Logon for a guessed name | 4776 or 4625 with `0xC0000064` | Highest value. Every domain controller logs it. |
 | Query for a missing table | PostgreSQL `42P01`, MySQL error 1146 | Needs error logging shipped to the SIEM. |
-| Tool that is not installed | Ubuntu's `command_not_found_handle` runs `/usr/lib/command-not-found` with the missing name | Interactive shells only. Agents often run `bash -c`, which skips it, so treat this as a bonus. |
+| Tool that isn't installed | Ubuntu's `command_not_found_handle` runs `/usr/lib/command-not-found` with the missing name | Interactive shells only. Agents often run `bash -c`, which skips it, so treat this as a bonus. |
 
 > [!FIELD] Sysdig, 2026
 > Sysdig's write-up of an LLM-driven intrusion that went [from a CVE to an internal database in four pivots](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) describes a dump that assumed a langflow-style schema and a credential table that matches no langflow release. Where a guess like that is wrong, the database answers with `42P01`, and the rule above fires on the first query.
 
-Deploy the 4776 rule with the filter first, because it is cheap to run and its false positives point at real account hygiene work. Add the database rule wherever a database is reachable from a host that runs internet-facing code.
+It's best to deploy the 4776 rule with the filter first, as it's cheap to run and its false positives point at real account hygiene work. You can add the database rule wherever a database is reachable from a host that runs internet-facing code.
 
 ## References
 

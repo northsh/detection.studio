@@ -5,15 +5,15 @@ description: Hunting with ES|QL and tuning converted rules in Elastic Security.
 badges: ["esql", "exceptions", "look-back", "case"]
 ---
 
-A Sigma rule that converts cleanly to Elastic is only half finished. The query still has to match events regardless of case, run on a schedule that leaves no gaps, and stay quiet enough that analysts keep reading its alerts. None of that is visible in the converted query, which is why these problems tend to surface weeks later as a missed incident or a flooded queue.
+When your Sigma rule converts cleanly to Elastic, you're only half finished. The query still has to match events regardless of case, run on a schedule that leaves no gaps, and stay quiet enough that your analysts keep reading its alerts. You can't see any of that in the converted query, which is why these problems tend to surface weeks later as a missed incident or a flooded queue.
 
-This page picks up after the [Elastic guide](/docs/elastic), once you have chosen your streams and language. It starts with hunting, because a good hunt is where most new rules come from, then follows a rule through the settings that decide whether it works in production: case, schedule, alert limits, exclusions, suppression and building blocks.
+This page picks up after the [Elastic guide](/docs/elastic), once you have chosen your streams and language. You'll start with hunting, because a good hunt is where most of your new rules come from, then follows a rule through the settings that decide whether it works in production: case, schedule, alert limits, exclusions, suppression and building blocks.
 
 ## Hunting with ES|QL
 
-Hunting in Elastic usually happens in one of two places. Discover in ES|QL mode is the fastest way to explore a question across large volumes, because ES|QL can count, group and filter in one query, and Timeline takes over once you have a lead, since its [Correlation tab](https://github.com/elastic/docs-content/blob/main/solutions/security/investigate/timeline.md) runs EQL sequences and its ES|QL tab sits next to the alerts and notes of an investigation.
+You'll usually hunt in Elastic from one of two places. You'll find Discover in ES|QL mode is the fastest way to explore a question across large volumes, as ES|QL can count, group and filter in one query, and you'll move to Timeline once you have a lead, since its [Correlation tab](https://github.com/elastic/docs-content/blob/main/solutions/security/investigate/timeline.md) runs EQL sequences and its ES|QL tab sits next to the alerts and notes of an investigation.
 
-The most productive hunting technique in ES|QL is stacking, also called long-tail analysis, where you group a behaviour by the field that should be boring and read the values that appear least often. The hand-written query below looks for unusual parents of `certutil.exe` over two weeks. Parents that run it on one or two hosts deserve a look, and the common ones become candidates for exclusions.
+The most productive hunting technique in ES|QL is stacking, also called long-tail analysis, where you group a behaviour by the field that should be boring and read the values that appear least often. The hand-written query below looks for unusual parents of `certutil.exe` over two weeks. You should look at parents that run it on one or two hosts, and the common ones become candidates for your exclusions.
 
 ```text [ES|QL: rare certutil parents (hand-written)]
 from logs-endpoint.events.process-*, logs-windows.sysmon_operational-*
@@ -32,7 +32,7 @@ A hunt answers a question once, and a rule answers it on every run. When a hunt 
 
 ## Case sensitivity
 
-Sigma's string matching ignores case by default. Elasticsearch's usually does not, and how it behaves depends on the field's mapping, which is why the same rule can match in one language and miss in another. A `keyword` field compares exact bytes. A `text` field is analysed into lowercase tokens, which suits full-text search but not exact patterns. A `wildcard` field, which Elastic Defend uses for `process.command_line`, is case-sensitive unless a query asks otherwise.
+Sigma's string matching ignores case by default. Elasticsearch's usually doesn't, and how it behaves depends on the field's mapping, which is why your rule can match in one language and miss in another. A `keyword` field compares exact bytes. A `text` field is analysed into lowercase tokens, which suits full-text search but not exact patterns. A `wildcard` field, which Elastic Defend uses for `process.command_line`, is case-sensitive unless a query asks otherwise.
 
 ES|QL adds its own rule. The documentation for [`LIKE` and `RLIKE`](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/esql/functions-operators/operators.md) says that both treat even a `text` field as `keyword`, so pattern matching is case-sensitive. The rule below converts to four Elastic outputs, and the uppercase event in its tests is the one each output has to catch.
 
@@ -54,7 +54,7 @@ detection:
 ]
 ```
 
-Both events pass here, because the test engine follows Sigma's rules, and Sigma says both should match. Now look at the converted queries. The ES|QL output wraps each field in `to_lower()` and lowers the value, so it matches the uppercase event. The EQL output keeps the promise with its `:` operator and `like~`. The Lucene output compares `keyword` fields byte for byte, so in Elasticsearch it would miss the uppercase event.
+Both events pass here, because the test engine follows Sigma's rules, and Sigma says both should match. Now take a look at the converted queries. The ES|QL output wraps each field in `to_lower()` and lowers the value, so it matches the uppercase event. The EQL output keeps the promise with its `:` operator and `like~`. The Lucene output compares `keyword` fields byte for byte, so in Elasticsearch it would miss the uppercase event.
 
 The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/pipelines), which moves `process.executable` and the parent fields to their `.caseless` subfields. In Elastic Defend data these are `keyword` fields with a `lowercase` normalizer. Elasticsearch [applies the normalizer](https://github.com/elastic/elasticsearch/blob/main/docs/reference/elasticsearch/mapping-reference/normalizer.md) to the search term in query parsers and term-level queries, so Lucene and KQL searches on `.caseless` ignore case. Use it for Lucene and KQL rules. The documentation makes no such promise for ES|QL, which is why the backend lowers both sides there instead.
 
@@ -68,7 +68,7 @@ The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/pipelin
 
 Every Elastic rule has two schedule settings. **Runs every** sets how often the rule runs, and **Additional look-back time** extends each search backwards past the previous run. A rule that runs every 5 minutes with 1 minute of look-back searches the last 6 minutes on each run. Elastic's [rule settings page](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/common-rule-settings.md) recommends at least 1 minute so that a run that starts late does not skip events, and it explains that the overlap does not produce duplicate alerts.
 
-Look-back covers two different problems, and it handles only one of them well. A rule that starts late, for example while Kibana restarts, needs look-back equal to the delay. An event that reaches Elasticsearch late is harder. If an agent was offline for 20 minutes, its events arrive with a `@timestamp` that every run has already searched past, and a reasonable look-back cannot reach them. The fix for [late events](/docs/late-events) is a **timestamp override** on `event.ingested`, which makes the rule search by arrival time instead.
+Look-back covers two different problems, and it handles only one of them well. If your rule starts late, for example while Kibana restarts, you'll need look-back equal to the delay. An event that reaches Elasticsearch late is harder. If an agent was offline for 20 minutes, its events arrive with a `@timestamp` that every run has already searched past, and a reasonable look-back cannot reach them. The fix for [late events](/docs/late-events) is a **timestamp override** on `event.ingested`, which makes the rule search by arrival time instead.
 
 | Situation | What goes wrong | Fix |
 |---|---|---|
@@ -87,7 +87,7 @@ sigma convert -t esql -p ecs_windows -f siem_rule_ndjson \
   -O schedule_interval=5 -O loopback_time=4 rules/ > rules.ndjson
 ```
 
-The aggregating case in the table needs care. Elastic's [ES|QL rule guide](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/esql.md) warns that a query with `STATS ... BY` can create duplicate alerts when events in the look-back window are counted in two runs. Deduplication by `_id` only works for non-aggregating queries, which keep `METADATA _id, _index, _version` and do not drop those fields later in the query.
+You'll need to take care with the aggregating case in the table. Elastic's [ES|QL rule guide](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/esql.md) warns that a query with `STATS ... BY` can create duplicate alerts when events in the look-back window are counted in two runs. Deduplication by `_id` only works for non-aggregating queries, which keep `METADATA _id, _index, _version` and do not drop those fields later in the query.
 
 ## Max alerts per run
 
@@ -107,13 +107,13 @@ Elastic and Sigma each have their own way to exclude known-good activity, and mo
 | Large lists | Value lists, without wildcards | Inline lists in the filter |
 | Visible in the query | No | Yes, as a `NOT (...)` clause |
 
-Exceptions have some behaviour that surprises people who come from Sigma. In EQL rules, an exception is checked against every event in a sequence, so excluding one step silently disables the whole sequence for that value. In ES|QL rules, exceptions cannot refer to fields created with `EVAL`. Elastic's documentation also notes that exceptions are case-sensitive and suggests the `.caseless` fields as a workaround.
+If you come from Sigma, some exception behaviour will surprise you. In EQL rules, an exception is checked against every event in a sequence, so excluding one step silently disables the whole sequence for that value. In ES|QL rules, exceptions cannot refer to fields created with `EVAL`. Elastic's documentation also notes that exceptions are case-sensitive and suggests the `.caseless` fields as a workaround.
 
-Let analysts add exceptions when they triage, because that is fast and keeps the queue usable, and then review the exceptions weekly and move the ones that should stay into Sigma filters, where they are reviewed, tested and versioned. Exceptions make a good inbox and a poor long-term home.
+You should let your analysts add exceptions when they triage, as that's fast and keeps the queue usable. Then review the exceptions weekly and move the ones that should stay into Sigma filters, where they're reviewed, tested and versioned. Exceptions make a good inbox and a poor long-term home.
 
 ### A filter that is too broad
 
-The rule below is the certutil rule from the overview page, with a filter for a software deployment agent that legitimately downloads files with certutil. The filter checks only the end of the parent path. Look at the third event before reading on, and try to tighten the filter so that it excludes the real agent and nothing else.
+The rule below is the certutil rule from the overview page, with a filter for a software deployment agent that legitimately downloads files with certutil. The filter checks only the end of the parent path. You should look at the third event before reading on, and try to tighten the filter so that it excludes the real agent and nothing else.
 
 ```sigma live tutorial targets="esql@ecs_windows,lucene@ecs_windows,eql@ecs_windows" focus="2"
 title: Certutil download
@@ -150,7 +150,7 @@ filter:
   condition: not selection
 ```
 
-The third event is excluded even though it is an attacker. Anyone who can write a file can name it `deploy-agent.exe`, and `endswith` cannot tell `C:\Users\Public` from `C:\Program Files`. This is the most common tuning mistake in any SIEM, and in Elastic it often appears as an exception on `process.parent.name`. The fix is to match the full path, which needs administrator rights to write to, and the account the agent runs as.
+The third event is excluded even though it is an attacker. Anyone who can write a file can name it `deploy-agent.exe`, and `endswith` cannot tell `C:\Users\Public` from `C:\Program Files`. It's the most common tuning mistake in any SIEM, and in Elastic you'll often see it as an exception on `process.parent.name`. You fix it by matching the full path, which needs administrator rights to write to, and the account the agent runs as.
 
 ```sigma live targets="esql@ecs_windows,lucene@ecs_windows,eql@ecs_windows" focus="2"
 title: Certutil download
@@ -188,26 +188,26 @@ filter:
   condition: not selection
 ```
 
-All three events now behave as expected. Compare the `NOT` clause across the three outputs, too. In the Lucene version the parent path is compared with case, so a deployment tool that reports `C:\PROGRAM FILES\...` would slip out of the exclusion and alert. In Elastic Defend data, the `ecs_windows_elastic_defend` pipeline moves that comparison to `process.parent.executable.caseless`.
+All three events now behave as expected. You can compare the `NOT` clause across the three outputs, too. In the Lucene version the parent path is compared with case, so a deployment tool that reports `C:\PROGRAM FILES\...` would slip out of the exclusion and alert. In Elastic Defend data, the `ecs_windows_elastic_defend` pipeline moves that comparison to `process.parent.executable.caseless`.
 
 ## Alert suppression
 
 Some rules are correct and still noisy, because the same activity repeats all day. A misconfigured script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) groups matches by up to five fields (three before 9.2) and creates one alert per group. You choose whether a group creates a new alert on each run or once per time window, such as an hour.
 
-Suppression is the better tool when the activity should stay visible, because an exception or filter removes it from the queue while suppression keeps one alert with a count of the events it folded in. Suppressing on `host.name` and `user.name` is a sensible default for process rules. Elastic's guide notes that suppression needs a paid subscription, and that non-aggregating ES|QL rules should sort by `@timestamp` ascending so suppression still works when a run hits **Max alerts per run**.
+You're better off with suppression when the activity should stay visible, because an exception or filter removes it from the queue while suppression keeps one alert with a count of the events it folded in. Suppressing on `host.name` and `user.name` is a sensible default for your process rules. Elastic's guide notes that suppression needs a paid subscription, and that non-aggregating ES|QL rules should sort by `@timestamp` ascending so suppression still works when a run hits **Max alerts per run**.
 
 ## Building block rules
 
 A [building block rule](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/about-building-block-rules.md) creates alerts that the Alerts table hides by default. These alerts still count towards entity risk scores, and another rule can search them in `.alerts-security.alerts-*`. This is how Elastic handles weak signals: several low-confidence rules feed a rule that fires when enough of them happen on one host.
 
-Sigma rules at `low` or `informational` level are natural building blocks, because SigmaHQ uses those levels for activity that needs context. The converter does not set the building block flag, so add it to the NDJSON before import. The command below is written by hand and marks every converted rule with `low` severity.
+Sigma rules at `low` or `informational` level are natural building blocks, because SigmaHQ uses those levels for activity that needs context. The converter doesn't set the building block flag, so you'll have to add it to the NDJSON before import. The command below is written by hand and marks every converted rule with `low` severity.
 
 ```bash
 jq -c 'if .severity == "low" then . + {building_block_type: "default"} else . end' \
   rules.ndjson > rules.bb.ndjson
 ```
 
-Elastic's own [building block rules](https://github.com/elastic/detection-rules/tree/main/rules_building_block) use the same field, `building_block_type = "default"`, in their TOML source. Keep the downstream rule in Sigma as well, as a [correlation](/docs/deeper/spraying) over the base rules, so that the logic that combines the signals is reviewed alongside the signals themselves.
+Elastic's own [building block rules](https://github.com/elastic/detection-rules/tree/main/rules_building_block) use the same field, `building_block_type = "default"`, in their TOML source. It's best to keep the downstream rule in Sigma as well, as a [correlation](/docs/deeper/spraying) over the base rules, so that the logic that combines the signals is reviewed alongside the signals themselves.
 
 ## References
 

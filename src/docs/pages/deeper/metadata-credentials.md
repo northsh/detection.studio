@@ -22,7 +22,7 @@ Every cloud VM can ask a link-local metadata service for the temporary credentia
 
 ## The naive rule
 
-The obvious rule looks for the metadata address. Run it against a morning on a web server fleet.
+The obvious rule you'd write looks for the metadata address. Run it against a morning on a web server fleet.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-7"
 title: Metadata service request
@@ -46,7 +46,7 @@ level: high
 
 It alerts on a boot script reading its instance ID and misses two credential thefts. GCP's metadata server is usually reached by name, and `2852039166` is `169.254.169.254` written as one decimal number, which curl and wget accept. Before reading on, try to change the rule so that all four events behave as expected.
 
-The address is the wrong indicator. Every SDK, the SSM agent and the guest agents connect to it, so on [network connection](/docs/deeper/egress) logs this rule alerts on every host, every few minutes. The request the attacker needs is fixed by the cloud provider: the credential path. It stays the same whatever hostname, encoding or IPv6 form (`fd00:ec2::254`) carries it.
+The address is the wrong indicator. Every SDK, the SSM agent and the guest agents connect to it, so on [network connection](/docs/deeper/egress) logs you'd get an alert from every host, every few minutes. The request the attacker needs is fixed by the cloud provider: the credential path. It stays the same whatever hostname, encoding or IPv6 form (`fd00:ec2::254`) carries it.
 
 ## How to fix it
 
@@ -93,21 +93,21 @@ filter:
   condition: not selection
 ```
 
-The one real caller on these hosts is AWS Systems Manager patching, which shells out to curl from a fixed working directory with an IMDSv2 token. Elastic's [IMDS command line rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_suspicious_instance_metadata_service_api_cli.toml) carries the same exception. Every field in the filter must match, so an attacker who copies the token header still has to run from that directory as curl. Defender's process table has no working directory, and the Kusto backend rejects this filter. There, key the exclusion on the parent command line.
+The one real caller on these hosts is AWS Systems Manager patching, which shells out to curl from a fixed working directory with an IMDSv2 token. Elastic's [IMDS command line rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_suspicious_instance_metadata_service_api_cli.toml) carries the same exception. Every field in the filter must match, so an attacker who copies the token header still has to run from that directory as curl. Defender's process table has no working directory, and the Kusto backend rejects this filter. In Defender, you'll have to key the exclusion on the parent command line.
 
-Process logs record arguments after the shell expands them, so `p=iam; curl .../$p/...` still logs the full path. A compiled implant that makes the request in-process leaves no command line. Cover that with the cloud side: the role's keys used from outside the instance, as in SigmaHQ's [IMDS credentials outside AWS](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_imds_malicious_usage.yml) rule over [CloudTrail](/docs/sources#cloud-audit-logs).
+Process logs record arguments after the shell expands them, so `p=iam; curl .../$p/...` still logs the full path. A compiled implant that makes the request in-process leaves no command line, so you'll need the cloud side to cover it: the role's keys used from outside the instance, as in SigmaHQ's [IMDS credentials outside AWS](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_imds_malicious_usage.yml) rule over [CloudTrail](/docs/sources#cloud-audit-logs).
 
 > [!NOTE] Do not restrict the image
 > Elastic limits its rule to shells, interpreters and binaries in writable paths. That list misses `busybox wget` renamed into `/usr/local/bin`, and the path is rare enough without it. Match the path from any process and let the filter carry the exceptions.
 
-An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on a command line means someone is setting up an IMDSv2 session by hand. Boot scripts do it too, so use it to hunt or to [raise a risk score](/docs/splunk/tuning#risk-based-alerting), and keep the credential path as the alert.
+An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on a command line means someone is setting up an IMDSv2 session by hand. Boot scripts do it too, so you're better off using it to hunt or to [raise a risk score](/docs/splunk/tuning#risk-based-alerting), and keeping the credential path as the alert.
 
 > [!FIELD] Elastic detection rules, 2026
 > Elastic ships a rule for [Bedrock AgentCore code interpreters](https://github.com/elastic/detection-rules/blob/main/rules/integrations/aws_bedrock_agentcore/credential_access_bedrock_agentcore_code_interpreter_instance_metadata_credentials.toml) that flags submitted code containing `/latest/meta-data/iam` or `X-aws-ec2-metadata-token`, or output containing `AccessKeyId`. An AI agent with a code sandbox is one prompt away from this technique, and the same paths catch it.
 
 ## SSRF in web server logs
 
-With SSRF the server makes the request, so the attack starts no process and leaves no command line. The evidence is in the access log: the attacker hands the metadata URL to the application as a parameter. Here the address is the right indicator, because no legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded beyond recognition.
+With SSRF the server makes the request, so the attack starts no process and leaves no command line. You'll find the evidence in the access log: the attacker hands the metadata URL to the application as a parameter. Here you can use the address as the indicator, as no legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded beyond recognition.
 
 ```sigma live targets="splunk,esql" focus="6-11"
 title: Metadata address in a web request
@@ -133,11 +133,11 @@ level: high
 ]
 ```
 
-The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6. A hit tells you someone tried. Whether it worked shows on the process side only if the app shelled out, and on the cloud side if the keys are used elsewhere.
+The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6. A hit tells you someone tried. You'll see whether it worked on the process side only if the app shelled out, and on the cloud side if the keys are used elsewhere.
 
-IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service. It does nothing against an attacker who already runs code on the instance, which is why the process rule above stays.
+IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service. It does nothing against an attacker who already runs code on the instance, which is why you keep the process rule above.
 
-Stolen instance credentials are usually spent quickly on something that lasts longer than the session token. [IAM persistence](/docs/deeper/iam-persistence) covers new access keys and users created with them, and [SSH keys](/docs/deeper/ssh-keys) covers keys pushed to instances through the metadata service and EC2 Instance Connect.
+If someone steals your instance credentials, they'll usually spend them quickly on something that lasts longer than the session token. [IAM persistence](/docs/deeper/iam-persistence) covers new access keys and users created with them, and [SSH keys](/docs/deeper/ssh-keys) covers keys pushed to instances through the metadata service and EC2 Instance Connect.
 
 ## References
 

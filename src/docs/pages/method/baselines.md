@@ -5,7 +5,7 @@ description: Stack-count a rare behaviour across your fleet, approve what is nor
 badges: ["filters", "baselines", "hunting", "OriginalFileName"]
 ---
 
-A rule that is quiet in one organisation can page someone every hour in another, because each fleet runs different software. Rather than guess at exclusions, this page measures what normal looks like in your fleet, approves it in a filter file, and alerts on the rest.
+A rule that's quiet in one organisation can page you every hour in another, because each fleet runs different software. Rather than guess at exclusions, you'll measure what normal looks like in your fleet, approve it in a filter file, and alert on the rest.
 
 > [!TIP] Do this
 > 1. Pick a behaviour that is rare and attacker-shaped, such as `rundll32.exe` started with no arguments.
@@ -13,7 +13,7 @@ A rule that is quiet in one organisation can page someone every hour in another,
 > 3. Put each approved entry in a [filter file](/docs/pipelines/filters) with an `author`, a `date` and a review date.
 > 4. Alert on events outside the filter at `high`. Review the filter when the date passes or the golden image changes.
 
-A baseline rule makes no claim about which tool the attacker uses. It says "this behaviour, from anything other than the approved set", so it fires on a new loader, a renamed beacon or an autonomous agent that improvises its own tooling. That puts it near the top of the [Pyramid of Pain](/docs/method). Most of the effort goes into deciding what belongs in the approved set, and the rest of this page is about that decision.
+A baseline rule makes no claim about which tool the attacker uses. It says "this behaviour, from anything other than the approved set", so it fires on a new loader, a renamed beacon or an autonomous agent that improvises its own tooling. That puts it near the top of the [Pyramid of Pain](/docs/method). You'll spend most of your effort deciding what belongs in the approved set, and the rest of this page is about that decision.
 
 ## Breadth of a rule
 
@@ -32,16 +32,16 @@ Before you baseline anything, decide how broad the rule should be. Every rule si
   </div>
 </div>
 
-A rule that targets only clearly malicious behaviour misses attacks, because it is too precise to catch the next variant. A rule on suspicious behaviour catches more of them, at the cost of starting out noisy, so every technique forces a choice about how wide to cast the net.
+If your rule targets only clearly malicious behaviour, it misses attacks, because it's too precise to catch the next variant. A rule on suspicious behaviour catches more of them, at the cost of starting out noisy, so every technique forces you to choose how wide to cast the net.
 
-Starting wide is the better choice. With a baseline and some tuning, a suspicious-behaviour rule can still end up with few false positives and high confidence, and the rest of this page walks through that tuning on one rule.
+You're better off starting wide. With a baseline and some tuning, your suspicious-behaviour rule can still end up with few false positives and high confidence, and the rest of this page walks you through that tuning on one rule.
 
 ## Finding the behaviour
 
 > [!NOTE] What rundll32.exe does
 > `rundll32.exe` is a Windows binary that loads a DLL and calls the export named on its command line, as in `rundll32.exe shell32.dll,Control_RunDLL desk.cpl`. Windows and many legitimate applications use it now and then. Attackers abuse it too, because it is signed by Microsoft and present on every host ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)).
 
-The behaviour we'll baseline is `rundll32.exe` started with no arguments. It does nothing useful that way, which is why process injection frameworks spawn it as a sacrificial process. SigmaHQ's [Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike, and Splunk ships the same idea as [Suspicious Rundll32 no Command Line Arguments](https://github.com/splunk/security_content/blob/develop/detections/endpoint/suspicious_rundll32_no_command_line_arguments.yml).
+The behaviour you'll baseline is `rundll32.exe` started with no arguments. It does nothing useful that way, which is why process injection frameworks spawn it as a sacrificial process. SigmaHQ's [Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike, and Splunk ships the same idea as [Suspicious Rundll32 no Command Line Arguments](https://github.com/splunk/security_content/blob/develop/detections/endpoint/suspicious_rundll32_no_command_line_arguments.yml).
 
 Some legitimate software does start it this way, so the rule needs a baseline before it can page anyone, and the baseline comes from a hunt you run before writing the alert. Each SIEM's tuning page shows how to run one in [Splunk](/docs/splunk/tuning#hunting-in-splunk), [Sentinel](/docs/sentinel#filters-or-watchlists) and [Elastic](/docs/elastic/tuning#hunting-with-esql). The hand-written SPL below stacks by parent and counts hosts.
 
@@ -60,11 +60,11 @@ On a 4,000-host fleet the result might look like this (the numbers are illustrat
 | `C:\ProgramData\Contoso\Updater\updater.exe` | 2 | `NT AUTHORITY\SYSTEM` | Investigate |
 | `C:\Users\Public\updater.exe` | 1 | `CONTOSO\alice` | Investigate |
 
-The top row is the updater doing its job, and the long tail is where the incidents are. Any entry seen on one or two hosts deserves triage before approval, however benign its name sounds.
+The top row is the updater doing its job, and the long tail is where the incidents are. You should triage any entry seen on one or two hosts before you approve it, however benign its name sounds.
 
 ## Approving by process name
 
-The obvious first attempt approves the updater by name. The rule keys on `OriginalFileName` as well as `Image`, so a renamed copy of rundll32 still matches ([renamed binaries](/docs/deeper/renamed) covers why).
+Your obvious first attempt approves the updater by name. The rule keys on `OriginalFileName` as well as `Image`, so a renamed copy of rundll32 still matches ([renamed binaries](/docs/deeper/renamed) covers why).
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
 title: Rundll32 without arguments
@@ -111,7 +111,7 @@ Only two of four events behave as expected. Both long-tail entries from the hunt
 
 ## Approving by path and account
 
-The fix is to pin the full path and the account. `C:\Program Files` needs administrator rights to write, and `NT AUTHORITY\SYSTEM` needs elevation, so the attacker has to win both before the exclusion helps them. `C:\ProgramData` is writable by standard users by default, which is why the second row in the hunt stays an alert.
+You fix it by pinning the full path and the account. `C:\Program Files` needs administrator rights to write, and `NT AUTHORITY\SYSTEM` needs elevation, so the attacker has to win both before the exclusion helps them. `C:\ProgramData` is writable by standard users by default, which is why the second row in the hunt stays an alert.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="2"
 title: Rundll32 without arguments
@@ -174,7 +174,7 @@ The updater example generalises. Whether a filter holds depends on the key it us
 | Account (`SYSTEM`, a service account) | Yes | Needs elevation or the credential |
 | Code signer | Yes | Needs a stolen certificate |
 
-Combine one stable key with one the attacker can't produce. Avoid unstable keys, such as a command line with a GUID in it, because they tempt the next engineer to widen the entry with `contains` or a wildcard, and that widened entry becomes the gap.
+Combine one stable key with one the attacker can't produce. You'll want to avoid unstable keys, such as a command line with a GUID in it, as they tempt the next engineer to widen the entry with `contains` or a wildcard, and that widened entry becomes the gap.
 
 > [!FIELD] SigmaHQ, 2023
 > The [SigmaHQ rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) for this behaviour excludes any parent whose path contains `\AppData\Local\`. That matched someone's fleet, and it also excludes every dropper a standard user can write. Replace shared exclusions like this with your own baseline.
@@ -193,9 +193,9 @@ These three patterns turn up in shared rules and in our own history, and each on
 
 A stack count approves whatever is already running. If an intruder has been on two hosts for a month, their parent process is in the hunt, and approving the whole list approves them too. So triage every row below a host threshold you choose, such as 1% of the fleet, before it enters the filter, and don't generate the filter from a query without a person reading it.
 
-A baseline also goes stale. A new golden image, an upgraded agent in a versioned folder or a new EDR changes the paths, and the old entries then exclude nothing while the new ones alert. Rerun the hunt when the image changes or the review date passes, and diff the result against the filter in a pull request. The `author` and `date` fields say who to ask.
+Your baseline also goes stale over time. A new golden image, an upgraded agent in a versioned folder or a new EDR changes the paths, and the old entries then exclude nothing while the new ones alert. Rerun the hunt when the image changes or the review date passes, and diff the result against the filter in a pull request. The `author` and `date` fields tell you who to ask.
 
-For behaviours too common to list by hand, score first-seen values statistically instead, as [anomaly scoring](/docs/method/anomaly-scoring) does. For rare behaviours like this one, the explicit list is better, because it is short enough to review and anything missing from it alerts.
+For behaviours too common to list by hand, you'll want to score first-seen values statistically instead, as [anomaly scoring](/docs/method/anomaly-scoring) does. For rare behaviours like this one, you're better off with the explicit list, since it's short enough to review and anything missing from it alerts.
 
 ## References
 

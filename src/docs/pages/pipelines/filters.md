@@ -4,7 +4,7 @@ title: Filter files
 description: Keep exclusions for your own tools in filter files, check their rule IDs, and silence a rule until a set date.
 ---
 
-Every fleet runs software that looks like an attack to somebody's rule, and the exceptions for it belong to your environment rather than to the rule. This page keeps those exceptions in filter files, checks that each one still names a real rule, and gives each a date to expire.
+Your fleet runs software that looks like an attack to somebody's rule, and the exceptions for it belong to your environment rather than to the rule. On this page you'll keep those exceptions in filter files, checks that each one still names a real rule, and gives each a date to expire.
 
 > [!TIP] Do this
 > 1. Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
@@ -14,7 +14,7 @@ Every fleet runs software that looks like an attack to somebody's rule, and the 
 
 ## Filters for exclusions
 
-In our environment, the inventory agent runs `net group "domain admins"` every night as the `svc_inventory` account, so the domain admin enumeration rule fires every night too. We could add an exception to the rule, but the rule comes from SigmaHQ and every upstream update would overwrite it. So the exception goes in a filter file, which [Getting started](/docs/first-rule#exclude-false-positives) introduced.
+Say your inventory agent runs `net group "domain admins"` every night as the `svc_inventory` account, so the domain admin enumeration rule fires every night too. You could add an exception to the rule, but the rule comes from SigmaHQ and every upstream update would overwrite it. You're better off putting the exception in a filter file, which [Getting started](/docs/first-rule#exclude-false-positives) introduced.
 
 Open the filter tab first. It matches both the agent's path and its account, for the reasons in [Choosing the key](/docs/method/baselines#choosing-the-key).
 
@@ -150,7 +150,7 @@ The SigmaHQ [rule conventions](https://github.com/SigmaHQ/sigma-specification/bl
 
 ## Silence a rule until a date
 
-Some exceptions should only last a while. A pentest runs for two weeks and trips the same rule all day, and you want the alerts back the morning it ends without anyone having to remember to remove the filter. Give the filter an `expires` date, which pySigma ignores, and fail CI once that date has passed.
+Some exceptions should only last a while. A pentest runs for two weeks and trips the same rule all day, and you want the alerts back the morning it ends without anyone having to remember to remove the filter. You can give the filter an `expires` date, which pySigma ignores, and fail CI once that date has passed.
 
 ```yaml [filters/pentest-2027-01.yml]
 title: January pentest from the red team jump host

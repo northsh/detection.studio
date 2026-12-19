@@ -23,7 +23,7 @@ reg add HKCU\Software\Classes\ms-settings\shell\open\command /v DelegateExecute 
 fodhelper.exe
 ```
 
-Microsoft does not treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert, because a high integrity process appearing without a consent prompt is one of the clearest signs that an interactive session is being driven by malware.
+Microsoft doesn't treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert, because a high integrity process appearing without a consent prompt is one of the clearest signs that an interactive session is being driven by malware.
 
 ## Common rule failures
 
@@ -54,7 +54,7 @@ The CurVer variant gets through. `CurVer` tells the shell to use another ProgID'
 
 ## How to fix it
 
-The `CurVer` value sits under `ms-settings`, so it is the write to match. The ProgID it points to can be any name, which is why the fourth event stays a non-match here and is left to the process rule below. SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`.
+The `CurVer` value sits under `ms-settings`, so it's the write to match. The ProgID it points to can be any name, which is why the fourth event stays a non-match here and is left to the process rule below. SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
 title: ms-settings protocol handler hijack
@@ -123,7 +123,7 @@ filter:
 
 The filter compares the full image path, which only an administrator can write to, so the payload named `WerFault.exe` in `C:\Users\Public` still alerts. An operator can run the payload through `cmd.exe /c start` to put one more process between it and `fodhelper.exe`, but `cmd.exe` is then the child, and the rule fires on that instead.
 
-The better fix sits outside the SIEM. Setting UAC to `Always notify` stops most auto-elevation bypasses, and a user who is not a local administrator has no full token to steal.
+You'll find the better fix outside the SIEM. If you set UAC to `Always notify`, you stop most auto-elevation bypasses, and a user who isn't a local administrator has no full token to steal.
 
 ## Severity
 

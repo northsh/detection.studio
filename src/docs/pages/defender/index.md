@@ -31,9 +31,9 @@ For process rules, Defender and Sentinel's `SecurityEvent` table name the same f
 | `OriginalFileName` | `ProcessVersionInfoOriginalFileName` | Not available. The pipeline refuses the rule. |
 | `ParentImage` | `InitiatingProcessFolderPath` | `ParentProcessName` |
 
-In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents) holds the account that started the activity remotely, so a file rule on a local user compares against the wrong column. [Sentinel](/docs/sentinel) uses the same KQL with other tables and pipelines.
+In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents) holds the account that started the activity remotely, so if you write a file rule on a local user, it compares against the wrong column. [Sentinel](/docs/sentinel) uses the same KQL with other tables and pipelines.
 
-The trap bites hardest when you write a rule while looking at a process tree in the portal, because the tree shows parent and child together and the row does not. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters", so read which column each condition lands in.
+The trap bites hardest when you write a rule while looking at a process tree in the portal, because the tree shows parent and child together and the row does not. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters", so you'll want to read which column each condition lands in.
 
 ```sigma live tutorial targets="kusto@microsoft_xdr" focus="6-10" [Exercise]
 title: Follina from Word
@@ -56,7 +56,7 @@ detection:
 ]
 ```
 
-Both conditions land on the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line does not hold the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. The fix is to describe the process that carries the payload and leave the parent out, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
+Both conditions land on the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line does not hold the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. You fix it by describing the process that carries the payload and leaving the parent out, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="6-11" [Solution]
 title: Follina msdt launch
@@ -82,7 +82,7 @@ detection:
 
 ## Accounts and logon IDs
 
-Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number, while Sigma rules written for Sysmon assume neither. Read the converted query below, a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml), for the two conditions that cannot match.
+Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number, while Sigma rules written for Sysmon assume neither. You can read the converted query below, a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml), for the two conditions that cannot match.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="11-15" [System shells]
 title: Elevated system shell
@@ -112,7 +112,7 @@ detection:
 ]
 ```
 
-"NT AUTHORITY" sits in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so Sigma tests alone cannot catch this, and rules like it need the hunt written in Defender's terms by hand.
+"NT AUTHORITY" sits in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so your Sigma tests alone can't catch this, and for rules like it you'll need to write the hunt in Defender's terms by hand.
 
 ```kusto [Hand-written: the same hunt in Defender's terms]
 DeviceProcessEvents
@@ -123,7 +123,7 @@ DeviceProcessEvents
 
 ## No EventID
 
-Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning. On a rule where the event ID carries the meaning, that changes what the rule detects.
+Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning. If your rule's event ID carries the meaning, that changes what your rule detects.
 
 ```sigma live targets="kusto@microsoft_xdr,kusto@azure_monitor" [Failed network logons]
 title: Failed network logons
@@ -221,7 +221,7 @@ The second event matches in KQL, where Microsoft's `InitiatingProcessFileName ==
 
 ## Hunt to detection
 
-A hunt only runs when someone remembers to run it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs the same query on a schedule, and Defender requires it to return `Timestamp`, `DeviceId` and `ReportId` from the same event so the alert can point at the row. These are the three steps to follow for every converted rule.
+A hunt only runs when you remember to run it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs the same query on a schedule, and Defender requires it to return `Timestamp`, `DeviceId` and `ReportId` from the same event so the alert can point at the row. You'll follow these three steps for every converted rule.
 
 <Steps>
 
@@ -293,7 +293,7 @@ A new rule first checks the past 30 days, so a rule you have not swept floods th
 
 ## Limits and missing events
 
-Advanced Hunting holds 30 days of data. A query runs for up to 10 minutes and returns at most 100,000 rows and 64 MB, and a query that hits a cap returns partial results. Aggregate early, filter on `Timestamp` first in hunts, and stream the tables to [Sentinel](/docs/sentinel) or another SIEM for long-term rules.
+Advanced Hunting holds 30 days of data. A query runs for up to 10 minutes and returns at most 100,000 rows and 64 MB, and if your query hits a cap, you get partial results. You should aggregate early, filter on `Timestamp` first in hunts, and stream the tables to [Sentinel](/docs/sentinel) or another SIEM for long-term rules.
 
 > [!FIELD] FalconForce, 2022
 > Olaf Hartong tested what Defender for Endpoint uploads and found [caps and sampling](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f) on several event types, with DLL loads sampled heavily. Treat an empty result on `DeviceImageLoadEvents` or `DeviceNetworkEvents` as "not seen", and anchor important rules on `DeviceProcessEvents`.

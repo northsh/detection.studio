@@ -13,7 +13,7 @@ attack: ["T1547.001"]
 
 ## Registry events for Run keys
 
-Run keys are the oldest persistence trick on Windows and still one of the most common, because a user can write their own without administrator rights. A Run value starts its program at every logon, and a RunOnce value starts it once and is then deleted. Both live under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records each write, with the full key and value name in `TargetObject`, the stored command line in `Details`, and the process that wrote it in `Image`.
+Windows Run keys are the oldest persistence trick on the platform and still one of the most common, as a user can write their own without administrator rights. A Run value starts its program at every logon, and a RunOnce value starts it once and is then deleted. Both live under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records each write, with the full key and value name in `TargetObject`, the stored command line in `Details`, and the process that wrote it in `Image`.
 
 | Field | Example |
 | --- | --- |
@@ -64,7 +64,7 @@ Two of the four attacks get through. Before reading on, try to find the one char
 
 ## Matching every Run variant
 
-The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a separator straight after `Run`, so a path like `RunOnce\Setup` does not match. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule points out that the shorter value covers `RunOnce` and `RunOnceEx` too.
+The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a separator straight after `Run`, so a path like `RunOnce\Setup` doesn't match. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule points out that the shorter value covers `RunOnce` and `RunOnceEx` too.
 
 The backslash causes a worse problem on the `kusto@microsoft_xdr` tab, where the broken rule matches nothing at all. Defender keeps the value name in a separate `RegistryValueName` column, so the pipeline rewrites the value to `RegistryKey endswith "\CurrentVersion\Run*"`, and Kusto's `endswith` treats that `*` as a literal character. If you run Defender, check every registry rule you have for this pattern.
 
@@ -124,7 +124,7 @@ filter:
   condition: not selection
 ```
 
-The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, which is why the dropper that borrows the Spotify value name still alerts. It is not airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. That trade is acceptable for a rule at high severity, as long as every per-user filter stays as tight as this one and each is reviewed when the vendor ships a machine-wide installer.
+The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, which is why the dropper that borrows the Spotify value name still alerts. It isn't airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. That trade is acceptable for a rule at high severity, as long as every per-user filter stays as tight as this one and each is reviewed when the vendor ships a machine-wide installer.
 
 Run keys are one of several autostart locations an operator can pick from, and the ones that survive a cleanup of `HKCU` are usually [scheduled tasks](/docs/deeper/scheduled-tasks), [BITS jobs](/docs/deeper/bits-jobs) with a notify command and [WMI event subscriptions](/docs/deeper/wmi-subscriptions). A response that finds a malicious Run value should check all three on the same host.
 

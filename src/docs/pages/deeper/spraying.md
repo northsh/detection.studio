@@ -64,7 +64,7 @@ With the local failures excluded, the base rule matches only attempts that came 
 
 The correlation type is `value_count`: it counts distinct values of a field, here `TargetUserName`, within each group. `group-by: IpAddress` makes one group per source address, and `timespan: 30m` limits each count to half an hour. The rule fires when one source has failed against 10 or more different accounts in that window. That is a different question from `event_count`, which counts failures regardless of account and suits classic guessing against one account, as in [Guessing one account](#guessing-one-account).
 
-This environment also runs a vulnerability scanner at `192.0.2.10`, which logs on to hosts with its own account and fails on the ones where it is not permitted. Its failures all use the `svc_vulnscan` account, so they cannot make up a spray on their own, but they add noise and the team wants them out. The filter excludes the scanner only when both the address and the account match. If someone takes over the scanner and sprays from it, the failures name other accounts and still count.
+This environment also runs a vulnerability scanner at `192.0.2.10`, which logs on to hosts with its own account and fails on the ones where it is not permitted. Its failures all use the `svc_vulnscan` account, so they cannot make up a spray on their own, but they add noise and you want them out. The filter excludes the scanner only when both the address and the account match. If someone takes over the scanner and sprays from it, the failures name other accounts and still count.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="8-15,18-29"
 title: Failed network logon
@@ -146,7 +146,7 @@ correlation:
 level: medium
 ```
 
-It fires when a single account reaches 10 failures within 5 minutes. Run it next to the spray rule, because a patient attacker stays under a per-account threshold.
+It fires when a single account reaches 10 failures within 5 minutes. You'll want to run it next to the spray rule, as a patient attacker stays under a per-account threshold.
 
 > [!WARNING] Spell it group-by
 > The key is `group-by`, with a hyphen. A rule that says `group_by` still loads without an error, but it counts every account together, so ten failures spread across ten different users raise the same alert as ten failures for one.
@@ -171,7 +171,7 @@ The timeline below shows an hour of failed logons from three addresses. Start wi
 
 ## Spray followed by a success
 
-A spray where every attempt fails is an attempted intrusion, and most teams will review it the next morning. A spray followed by a successful logon from the same source is a likely compromise, and it should page someone.
+A spray where every attempt fails is an attempted intrusion, and you can review it the next morning. A spray followed by a successful logon from the same source is a likely compromise, and it should page someone.
 
 > [!FIELD] Microsoft, 2024
 > The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor used a low number of attempts from residential proxies. One success on a forgotten account was enough, which is why the success deserves more attention than the failures.

@@ -17,13 +17,13 @@ Someone will ask what percentage of ATT&CK you cover, and the honest answer depe
 
 A Sigma rule names its log source with up to three values. `product` is the system that writes the log, such as `windows` or `aws`. `service` narrows it to one log of that product, such as `security` or `cloudtrail`, and `category` groups events of one kind across products, such as `process_creation`, which Sysmon event 1 and Security event 4688 both provide. The [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) lists the values SigmaHQ uses, and the [log sources](/docs/sources) page covers how the Windows and cloud logs get to your SIEM.
 
-None of these values point at an index or a table. The backend learns that from a pipeline, which is why the same rule can run against `index=sysmon` in Splunk and `logs-windows.sysmon_operational-*` in Elasticsearch. That indirection also means you can invent your own values for logs SigmaHQ does not know about, and nothing in the converter will object.
+None of these values point at an index or a table. The backend learns that from a pipeline, which is why the same rule can run against `index=sysmon` in Splunk and `logs-windows.sysmon_operational-*` in Elasticsearch. That indirection also means you can invent your own values for logs SigmaHQ doesn't know about, and nothing in the converter will object.
 
 ## Defining an in-house log source
 
-Most organisations have at least one application an attacker wants more than any Windows host, the admin portal that creates customer accounts, issues API tokens and changes billing. Contoso calls theirs Backstage, and it writes one JSON record per admin action. SigmaHQ will not ship rules for it, so the detection team owns the log source, the field names and the rules.
+Most organisations have at least one application an attacker wants more than any Windows host, the admin portal that creates customer accounts, issues API tokens and changes billing. Contoso calls theirs Backstage, and it writes one JSON record per admin action. SigmaHQ won't ship rules for it, so the detection team owns the log source, the field names and the rules.
 
-The better split is `product` for the organisation and `service` for the application, so every in-house log shares `product: contoso` and a pipeline can match them together. Use the log's own field names in the rule, flattened, because Sigma has no taxonomy to translate from, and write a `definition` that tells the next engineer which log this is. The spec says values are lower case with underscores, so `backstage_audit` rather than `Backstage-Audit`.
+You're better off with `product` for the organisation and `service` for the application, so every in-house log shares `product: contoso` and your pipeline can match them together. You'll want the log's own field names in the rule, flattened, as Sigma has no taxonomy to translate from, and a `definition` that tells the next engineer which log this is. The spec says values are lower case with underscores, so `backstage_audit` rather than `Backstage-Audit`.
 
 The rule below catches an administrator creating an admin-scoped API token for somebody else, which is a quiet way to keep access after a password reset ([T1098](https://attack.mitre.org/techniques/T1098/)). The `fieldref` modifier compares two fields of the same event, so a token an administrator creates for themselves doesn't match. Each pipeline maps the flat rule fields to where the SIEM stores them and names the index or the table.
 
@@ -110,7 +110,7 @@ transformations:
         service: backstage_audit
 ```
 
-Splunk gets the index and sourcetype as search terms and the field comparison as a `where` clause. The [SQLite backend](/docs/sqlite) reads its table name from pipeline state, so `set_state` replaces the default `logs` table with `backstage_audit`. Both comparisons are case-sensitive, which is fine here because Backstage writes email addresses in lower case. Check that assumption against your own log before you copy the rule, for example by pasting a few exported Backstage events into the [Studio](/) next to the rule.
+Splunk gets the index and sourcetype as search terms and the field comparison as a `where` clause. The [SQLite backend](/docs/sqlite) reads its table name from pipeline state, so `set_state` replaces the default `logs` table with `backstage_audit`. Both comparisons are case-sensitive, which is fine here because Backstage writes email addresses in lower case. You should check that assumption against your own log before you copy the rule, for example by pasting a few exported Backstage events into the [Studio](/) next to the rule.
 
 > [!TASK] Before reading on
 > Change `scopes|contains` to plain `scopes` in the rule above and watch the events bar. Try to say which events stop matching before you look, and why a scope list stored as one string needs `contains`.
@@ -135,7 +135,7 @@ ORDER BY tokens DESC;
 | dave@contoso.com | 203.0.113.24 | 1 | 1 | 2026-12-16T23:58:40Z |
 | helpdesk-07@contoso.com | 198.51.100.12 | 1 | 1 | 2026-12-15T09:41:55Z |
 
-Two different accounts used `203.0.113.24`, one of them at two in the morning and the other with a denied attempt. The rule skips denied attempts on purpose, so this pairing only shows up when you hunt, and it is a good argument for a second, lower-severity rule on `result: denied` grouped by address. The [SQLite guide](/docs/sqlite#building-the-case-database) shows how to load a JSON export into a table like this one.
+Two different accounts used `203.0.113.24`, one of them at two in the morning and the other with a denied attempt. The rule skips denied attempts on purpose, so this pairing only shows up when you hunt, and it's a good argument for a second, lower-severity rule on `result: denied` grouped by address. The [SQLite guide](/docs/sqlite#building-the-case-database) shows how to load a JSON export into a table like this one.
 
 ## Mapping log sources to data components
 
@@ -174,7 +174,7 @@ sources:
     components: [DC0067, DC0010, DC0006, DC0038]
 ```
 
-Be stingy with [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/). It is the catch-all component, and listing it for Backstage is what makes T1621 look observable, through an analytic written for Okta's `MFAChallengeIssued` event. That claim only holds if Backstage logs MFA prompts, so check each technique a custom source adds against the event names it writes.
+Be stingy with [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/). It's the catch-all component, and listing it for Backstage is what makes T1621 look observable, through an analytic written for Okta's `MFAChallengeIssued` event. That claim only holds if Backstage logs MFA prompts, so check each technique a custom source adds against the event names it writes.
 
 ## Techniques your logs can observe
 
@@ -215,7 +215,7 @@ Without backstage_audit, 9 techniques go dark: T1213.004 T1213.005 T1534 T1621 T
 
 The two "seen" columns bracket the truth, and the gap between 486 and 196 is wide because most ATT&CK analytics correlate several components. [T1003.001](https://attack.mitre.org/techniques/T1003/001/) is the clearest case. Its only Windows analytic wants Sysmon events 1, 10, 11 and 13 plus Security event 4673. This estate doesn't map 4673 (DC0013), so the strict count calls LSASS dumping unobservable even though 17 rules in the slice match Sysmon event 10. The strict number is the one to quote to leadership, and the optimistic one is for finding to find techniques where one extra event ID would close a gap.
 
-The "go dark" lines are the most useful part. They say what you lose when a source stops arriving, which is a better argument for a log pipeline's budget than a heat map, and a reason to alert on [silent hosts](/docs/deeper/silent-hosts). The 53 auditd rules are the opposite problem: they are tagged, they show up on every coverage chart, and they cannot fire, because this estate does not ship auditd.
+The "go dark" lines are the most useful part. They say what you lose when a source stops arriving, which is a better argument for a log pipeline's budget than a heat map, and a reason to alert on [silent hosts](/docs/deeper/silent-hosts). The 53 auditd rules are the opposite problem: they are tagged, they show up on every coverage chart, and they can't fire, because this estate doesn't ship auditd.
 
 ## Counting rules with sigma analyze
 
@@ -234,11 +234,11 @@ sigma analyze attack count --min-status test --min-level high layer_high.json ru
 
 The layer declares ATT&CK 20.1 and opens in the Navigator as a heat map, which is what most people mean by a coverage chart. It knows nothing about your logs, so the 53 auditd rules count the same as the rest. `sigma analyze logsource` prints rule counts by level per log source, but it groups by `category` alone, so every CloudTrail, Security and Backstage rule goes into one row labelled `None`. For anything past a first look, parse the rules directly, as `reach.py` does. `sigma analyze fields -t splunk -p <pipeline>` is the other useful one, because it lists the fields a set of rules needs after your pipeline, which you can diff against the SIEM's field list.
 
-Tags only count if they are current. SigmaHQ has moved firewall and tool tampering to newer IDs such as T1685, and a rule tagged with a revoked technique drops out of a fresh layer without a warning. Run [`sigma check`](/docs/ci) in CI so that a bad tag fails the build.
+Tags only count if they are current. SigmaHQ has moved firewall and tool tampering to newer IDs such as T1685, and a rule tagged with a revoked technique drops out of a fresh layer without a warning. If you run [`sigma check`](/docs/ci) in CI, a bad tag fails the build.
 
 ## Reading the numbers
 
-A technique with one rule is covered in the heat map and nearly uncovered against an attacker who knows the rule. In the slice above, 67 of the 118 covered techniques rest on a single rule, and many of those rules match a tool name or a command line, which score at the bottom of the [robustness scale](/docs/method#scoring-rules). Five rules on one technique are not five times the coverage either, because they usually read the same field from the same log and fail together when that log stops.
+A technique with one rule is covered in the heat map and nearly uncovered against an attacker who knows the rule. In the slice above, 67 of the 118 covered techniques rest on a single rule, and many of those rules match a tool name or a command line, which score at the bottom of the [robustness scale](/docs/method#scoring-rules). Five rules on one technique aren't five times the coverage either, because they usually read the same field from the same log and fail together when that log stops.
 
 The numbers worth reporting are three per tactic: techniques your logs can observe, techniques with a rule that has been [tested against events](/docs/first-rule#prove-it-with-events), and techniques whose best rule scores 3 or higher. Colour the Navigator layer by the third number, and the chart stops rewarding whoever writes the most hash rules.
 

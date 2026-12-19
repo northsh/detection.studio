@@ -25,7 +25,7 @@ The hive files are locked while Windows runs, so a plain `copy C:\Windows\System
 
 ## Common rule failures
 
-Most first attempts copy one command from a report and key on the SAM hive, since that is the one everybody has heard of.
+If you're writing this rule for the first time, you'll probably copy one command from a report and key on the SAM hive, since that is the one everybody has heard of.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
 title: SAM hive saved with reg.exe
@@ -126,7 +126,7 @@ filter:
   condition: not selection
 ```
 
-The filter pins both the parent and the destination the agent writes to. A parent path alone would hide the last event, where an attacker drives the backup agent's remote command feature to save SAM to their own share. Backup products with a "run a command on this host" feature are common enough to plan for.
+The filter pins both the parent and the destination the agent writes to. A parent path alone would hide the last event, where an attacker drives the backup agent's remote command feature to save SAM to their own share. You should plan for backup products with a "run a command on this host" feature, as they're common.
 
 ## Routes the rule misses
 
@@ -154,11 +154,11 @@ level: high
 ]
 ```
 
-The file event carries no service name, so other services hosted in `svchost.exe` that happen to write eight-letter `.tmp` names will match too. Run it for a week before paging on it, and pair it with the Remote Registry service start in the System log, which turns an odd file into a clear sign of a remote dump.
+The file event carries no service name, so other services hosted in `svchost.exe` that happen to write eight-letter `.tmp` names will match too. It's best to run it for a week before paging on it, and pair it with the Remote Registry service start in the System log, which turns an odd file into a clear sign of a remote dump.
 
 ## Severity
 
-The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation, and the filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. Both deserve the same response as a confirmed credential dump: reset the local administrator password on the host, and on every host that shares it if LAPS is not deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs.
+The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation, and the filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. You should treat a hit on either as a confirmed credential dump. Reset the local administrator password on the host, and on every host that shares it if LAPS is not deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs.
 
 ## References
 

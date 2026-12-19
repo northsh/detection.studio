@@ -12,9 +12,9 @@ attack: ["T1609", "T1611"]
 > 3. Log pod and workload creation at the `Request` level in your audit policy, or `requestObject` is empty and a privileged-pod rule cannot see `securityContext`.
 > 4. Exclude your CI service account and the built-in controllers' pods in a [filter file](/docs/pipelines/filters), by `user.username`.
 
-An attacker with a stolen kubeconfig, or a service account token lifted from a compromised pod, has two quick routes to more access. `kubectl exec` drops them into an existing container with whatever secrets and network reach it has. Creating a pod with `privileged: true`, `hostPID` or a `hostPath` mount of `/` gets them root on the node, and from there every pod on it. Both are in Microsoft's [Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/), and ATT&CK files them as [T1609 Container Administration Command](https://attack.mitre.org/techniques/T1609/) and [T1611 Escape to Host](https://attack.mitre.org/techniques/T1611/).
+An attacker with a stolen kubeconfig, or a service account token lifted from a compromised pod, has two quick routes to more access in your cluster. `kubectl exec` drops them into an existing container with whatever secrets and network reach it has. Creating a pod with `privileged: true`, `hostPID` or a `hostPath` mount of `/` gets them root on the node, and from there every pod on it. Both are in Microsoft's [Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/), and ATT&CK files them as [T1609 Container Administration Command](https://attack.mitre.org/techniques/T1609/) and [T1611 Escape to Host](https://attack.mitre.org/techniques/T1611/).
 
-The API server's audit log records both, with the fields below. Managed clusters ship it to CloudWatch Logs (EKS), Cloud Logging (GKE) or a diagnostic setting (AKS), and you have to turn it on for EKS and AKS.
+The API server's audit log records both, with the fields below. If you run a managed cluster, it ships to CloudWatch Logs (EKS), Cloud Logging (GKE) or a diagnostic setting (AKS), and you'll have to turn it on for EKS and AKS.
 
 | Field | Exec | Privileged pod |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ The API server's audit log records both, with the fields below. Managed clusters
 
 ## SigmaHQ's exec rule
 
-SigmaHQ's [Potential Remote Command Execution In Pod Container](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_exec_into_container.yml) matches `create` on `pods/exec`. Run it against an incident responder and an attacker who both use a current kubectl.
+SigmaHQ's [Potential Remote Command Execution In Pod Container](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_exec_into_container.yml) matches `create` on `pods/exec`. You can run it against an incident responder and an attacker who both use a current kubectl.
 
 ```sigma live targets="splunk,esql@ecs_kubernetes" focus="7-10"
 title: Exec into a pod
@@ -53,9 +53,9 @@ The WebSocket exec gets through. SPDY sent exec as an HTTP `POST`, which maps to
 
 ## How to fix it
 
-Matching the subresource with either verb fixes it, and adding `attach` and `portforward` covers the two other ways into a running pod. `kubectl debug` adds an ephemeral container to a running pod by sending `update` or `patch` to `pods/ephemeralcontainers`, and with `--profile=sysadmin` that container runs privileged, so it gets the same treatment as exec.
+You fix it by matching the subresource with either verb, and adding `attach` and `portforward` covers the two other ways into a running pod. `kubectl debug` adds an ephemeral container to a running pod by sending `update` or `patch` to `pods/ephemeralcontainers`, and with `--profile=sysadmin` that container runs privileged, so it gets the same treatment as exec.
 
-Privileged workloads go in the same rule, because the response and the filter are the same. SigmaHQ's [Privileged Container Deployed](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_privileged_pod_creation.yml) matches a `capabilities` field that real audit events do not have, so this rule reads the spec in `requestObject` instead. It checks pods and the workloads that create them, because a pod made by the DaemonSet controller carries the controller's identity, while the `create` on the DaemonSet carries the user who asked for it. The paths cross the `containers` and `volumes` arrays, which the evaluator searches element by element.
+You should put privileged workloads in the same rule, since the response and the filter are the same. SigmaHQ's [Privileged Container Deployed](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_privileged_pod_creation.yml) matches a `capabilities` field that real audit events do not have, so this rule reads the spec in `requestObject` instead. It checks pods and the workloads that create them, because a pod made by the DaemonSet controller carries the controller's identity, while the `create` on the DaemonSet carries the user who asked for it. The paths cross the `containers` and `volumes` arrays, which the evaluator searches element by element.
 
 ```yaml pipeline target="esql"
 name: Elastic Kubernetes audit request objects

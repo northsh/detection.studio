@@ -5,7 +5,7 @@ description: A pull request check that lints rules, proves each one fires, prove
 badges: ["github actions", "sigma-cli 4.2", "elasticsearch", "loki", "sqlite"]
 ---
 
-Every pull request to a rule repository should answer five questions. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, does the query your SIEM runs behave like the rule, and what will be deployed? sigma-cli answers the first three on the runner with `sigma match`. The fourth needs the real query engine, so a second job starts one in a container and runs the converted queries against the same events, and the fifth is the build output a reviewer reads.
+Every pull request to a rule repository should answer five questions. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, does the query your SIEM runs behave like the rule, and what will be deployed? sigma-cli answers the first three on the runner with `sigma match`. The fourth needs the real query engine, so a second job starts one in a container and runs the converted queries against the same events, and the fifth is the build output you read in review.
 
 > [!TIP] Do this
 > Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
@@ -40,7 +40,7 @@ scripts/check_filters.py    from the filters page
 .github/workflows/sigma.yml
 ```
 
-Name each attack file after its rule, so the check needs no mapping file. Benign events go in one place per log source instead, because every rule must survive each one, including rules someone writes next year.
+You should name each attack file after its rule, so the check needs no mapping file. Benign events go in one place per log source instead, as every rule must survive each one, including rules someone writes next year.
 
 ## Workflow
 
@@ -167,7 +167,7 @@ ok   rules/encoded-powershell.yml matched 2 of 2
 FAIL rules/whoami-web-server.yml matched 1 of 2 attack events
 ```
 
-The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so the build stays red until someone adds `'\nginx.exe'` to `ParentImage`. From then on the attack file records why that line exists, and the next person who trims the list finds out in CI rather than in an incident.
+The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so your build stays red until you add `'\nginx.exe'` to `ParentImage`. From then on the attack file records why that line exists, and whoever trims the list next finds out in CI rather than in an incident.
 
 ## Run it in the SIEM
 

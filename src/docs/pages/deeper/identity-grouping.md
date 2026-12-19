@@ -1,7 +1,7 @@
 ---
 icon: hunt
 title: Group by identity
-description: Count cloud API enumeration per credential, because the attacker can rotate source addresses on every call.
+description: You should count cloud API enumeration per credential, as attackers can rotate source addresses on every call.
 badges: ["value_count", "group-by", "aws / cloudtrail", "filter"]
 ---
 
@@ -19,7 +19,7 @@ An attacker holding a stolen access key can send every API call from a different
 
 ## Common rule failures
 
-The rule below is the shape most teams start with, because it mirrors the brute-force rules they already run. The base rule matches discovery calls and denied calls, and the correlation counts distinct API names per `sourceIPAddress`. The test events replay a short enumeration by one leaked key from rotating egress addresses.
+The rule below is the shape you'd probably start with, because it mirrors the brute-force rules you already run. The base rule matches discovery calls and denied calls, and the correlation counts distinct API names per `sourceIPAddress`. The test events replay a short enumeration by one leaked key from rotating egress addresses.
 
 ```sigma live targets="splunk,esql" focus="29-30"
 title: AWS discovery or denied call
@@ -138,7 +138,7 @@ filter:
   condition: not selection
 ```
 
-Your posture scanner, CSPM and inventory tools enumerate every account on a schedule, and they would fire this rule every run. The filter drops them, but only when the role and the source range match together. The fifth event uses the same audit session from an address outside your NAT range, which is what a stolen session token looks like, and it still counts. Excluding on the role alone would hand the attacker a silent identity.
+Your posture scanner, CSPM and inventory tools enumerate every account on a schedule, and they would fire this rule every run. The filter drops them, but only when the role and the source range match together. The fifth event uses the same audit session from an address outside your NAT range, which is what a stolen session token looks like, and it still counts. If you exclude on the role alone, you hand the attacker an identity that your rule ignores.
 
 > [!TIP] Assumed roles
 > For an assumed role, `userIdentity.arn` ends in the session name, which the caller chooses on every `AssumeRole`. An attacker who re-assumes the role per request splits the count again. Add a second correlation grouped by `userIdentity.sessionContext.sessionIssuer.arn`, the role itself, with a higher threshold. `userIdentity.accessKeyId` also changes with each temporary session, so keep it for triage and out of `group-by`.
@@ -147,7 +147,7 @@ The [AWS root login](/docs/sources#cloud-audit-logs) page maps these CloudTrail 
 
 ## IP grouping that still works
 
-Group by the field the attacker pays to change. Before authentication there is no trusted identity, only a claimed user name, so the source is the only stable key and per-IP counting is right. After authentication the credential is the stable key and the address is free.
+You should group by the field the attacker pays to change. Before authentication there is no trusted identity, only a claimed user name, so the source is the only stable key and per-IP counting is right. After authentication the credential is the stable key and the address is free.
 
 | Stage | Stable key | Example |
 | --- | --- | --- |
@@ -155,14 +155,14 @@ Group by the field the attacker pays to change. Before authentication there is n
 | After sign-in, cloud API | `userIdentity.arn`, role ARN | This page |
 | After sign-in, console session | User and session | Impossible travel, new ASN for a user |
 
-Per-IP grouping after sign-in still has one use: as a second signal. A known identity calling from 11 addresses in a minute is itself unusual. A `value_count` of distinct `sourceIPAddress` per `userIdentity.arn` catches the rotation directly. Run it next to the enumeration rule, because a careful operator can enumerate from one address, and a noisy one can enumerate from many.
+Per-IP grouping after sign-in still has one use: as a second signal. A known identity calling from 11 addresses in a minute is itself unusual. A `value_count` of distinct `sourceIPAddress` per `userIdentity.arn` catches the rotation directly. You'll want to run it next to the enumeration rule, as a careful operator can enumerate from one address, and a noisy one can enumerate from many.
 
 > [!FIELD] Elastic Security Labs, 2026
 > Elastic's [CyberStrikeAI write-up](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion) reconstructs a 16-day intrusion across four AWS accounts and eight identities from CloudTrail. Six detection rules each caught only part of it. Count per identity, and when one fires, pull every other call that identity made before you triage the alert.
 
 ## Which threshold
 
-Ten distinct API names in five minutes is a starting point. Engineers clicking through the console produce bursts of `Describe*` calls, so run the correlation for a week as a hunt and set the threshold above the busiest human identity. Agents move faster than people. Sysdig's case took 22 seconds for 12 calls. A shorter window with a lower threshold suits them, and fixed time buckets split a burst in two, as the [spraying page](/docs/deeper/spraying#choosing-group-by-and-timespan) explains.
+Ten distinct API names in five minutes is a starting point. Engineers clicking through the console produce bursts of `Describe*` calls, so it's best to run the correlation for a week as a hunt and set your threshold above the busiest human identity. Agents move faster than people. Sysdig's case took 22 seconds for 12 calls. A shorter window with a lower threshold suits them, and fixed time buckets split a burst in two, as the [spraying page](/docs/deeper/spraying#choosing-group-by-and-timespan) explains.
 
 ## References
 
