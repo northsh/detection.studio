@@ -326,7 +326,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Tabs -->
-      <Tabs v-model="activeTab" class="flex-1 min-h-64 flex flex-col">
+      <Tabs v-model="activeTab" class="flex-1 min-h-64 flex flex-col max-md:flex-none max-md:min-h-0">
         <div class="px-4 border-b border-border/60">
           <TabsList class="bg-transparent p-0 h-auto gap-0 rounded-none">
             <TabsTrigger
@@ -356,7 +356,7 @@ onUnmounted(() => {
 
         <!-- Summary Tab -->
         <TabsContent
-          class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col overflow-y-auto mt-0"
+          class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col overflow-y-auto mt-0 max-md:flex-none max-md:overflow-visible"
           value="summary"
         >
           <div class="flex flex-col gap-px">
@@ -597,12 +597,12 @@ onUnmounted(() => {
 
         <!-- Matches Tab -->
         <TabsContent
-          class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col mt-0"
+          class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col mt-0 max-md:flex-none"
           value="matches"
         >
           <!-- Table -->
-          <div v-if="tableData.length > 0" class="flex-1 min-h-0 flex flex-col">
-            <div class="flex-1 min-h-0 overflow-auto">
+          <div v-if="tableData.length > 0" class="flex-1 min-h-0 flex flex-col max-md:flex-none">
+            <div class="flex-1 min-h-0 overflow-auto max-md:flex-none max-md:overflow-y-hidden">
               <table class="w-full text-xs border-collapse">
                 <thead class="sticky top-0 z-10 bg-muted/60 backdrop-blur-sm">
                   <tr>
@@ -689,7 +689,7 @@ onUnmounted(() => {
 
         <!-- Raw Data Tab -->
         <TabsContent
-          class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col mt-0"
+          class="flex-1 min-h-0 data-[state=active]:flex data-[state=active]:flex-col mt-0 max-md:flex-none"
           value="raw"
         >
           <!-- Search bar -->
@@ -722,7 +722,7 @@ onUnmounted(() => {
           </div>
 
           <!-- Lines -->
-          <div class="flex-1 min-h-0 overflow-auto">
+          <div class="flex-1 min-h-0 overflow-auto max-md:flex-none max-md:overflow-y-hidden">
             <table class="w-full">
               <tbody>
                 <tr
