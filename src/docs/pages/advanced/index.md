@@ -25,6 +25,12 @@ The [Digging deeper](/docs/deeper/clickfix) pages take one technique each. The p
 <Card title="ESXi ransomware" icon="windows" href="/docs/advanced/esxi-ransomware">From a help desk call to vCenter, SSH on the hosts and every VM powered off.</Card>
 </Cards>
 
+## Red team research
+
+<Cards>
+<Card title="Service creation over ntsvcs" icon="target" href="/docs/advanced/ntsvcs-lateral-movement">PsExec-style lateral movement through the pipe alias that SigmaHQ's svcctl rule misses, with a staged binary renamed over WMI.</Card>
+</Cards>
+
 ## Using a lab plan
 
 Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](/docs/ci#true-positives) shows. [Detection engineering in 2027](/docs/method/start#testing-on-recorded-attacks) explains why recorded attacks beat hand-written events as test data.

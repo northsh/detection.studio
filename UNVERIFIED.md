@@ -471,3 +471,4 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - advanced/delegation-abuse: LDAPS channel binding stopping the relay. advanced/sccm-abuse: status message IDs 30152, 30226 and 40800.
 - why: the ES|QL counts 469, 700 and 891 were checked against backend 2.2.1, not 2.3.0. A recount of the correlation gave 433 against the page's 438.
 - References kinds (vendor docs, research, rule repositories) are guessed from the domain.
+- advanced/ntsvcs-lateral-movement: the technique itself rests on one author's report (no public code). From memory: Zeek's `dce_rpc.log` `endpoint` comes from the bound interface UUID, so it reads `svcctl` over `ntsvcs`; raw 5145 XML holds `%%4417` for WriteData; `CIM_DataFile.Rename` runs in `WmiPrvSE.exe`; Defender `PreviousFileName` is set only on `FileRenamed` rows.

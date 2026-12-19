@@ -233,6 +233,12 @@ export const NAV: NavGroup[] = [
     pages: ["advanced/sccm-abuse", "advanced/esxi-ransomware"],
   },
   {
+    title: "Red team research",
+    icon: "target",
+    accent: "#4f46e5",
+    pages: ["advanced/ntsvcs-lateral-movement"],
+  },
+  {
     section: "SIEM guides",
     title: "Splunk",
     collapsible: true,
