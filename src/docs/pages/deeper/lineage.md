@@ -151,6 +151,8 @@ If auditd is your Linux process source, you get a `ppid` on each `execve` record
 
 On IIS, expect `w3wp.exe` to start the C# and Visual Basic compilers when ASP.NET compiles pages. Microsoft's own web shell hunting queries exclude those compilers and `php-cgi.exe` by name, and treat `w3wp.exe` running `whoami`, `net` or `query` as "typically a strong early indicator of web shell activity". Copy that split into a Windows version of this rule: exclude `csc.exe` and `vbc.exe` under `w3wp.exe` in a filter file, and keep the recon tools in the child selection.
 
+Malware can also start the coding agent itself. Snyk's analysis of the malicious Nx packages from August 2025 reports that the payload ran locally installed AI command-line tools with permission-bypass flags, namely `--dangerously-skip-permissions`, `--yolo` and `--trust-all-tools`. On developer laptops, hunt for those flags where the parent is `node` or a package manager script.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -173,3 +175,7 @@ On IIS, expect `w3wp.exe` to start the C# and Visual Basic compilers when ASP.NE
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
 - [Microsoft: Web shell attacks continue to rise](https://www.microsoft.com/en-us/security/blog/2021/02/11/web-shell-attacks-continue-to-rise/)
 - [NSA and ASD: Mitigating web shells](https://github.com/nsacyber/Mitigating-Web-Shells)
+- [Elastic Security Labs: Living off the coding agent, two tales of tunnels and LaunchAgents](https://www.elastic.co/security-labs/coding-agent-launchagent-tunnel-detection)
+- [Wiz: s1ngularity's Aftermath, AI, TTPs, and Impact in the Nx Supply Chain Attack](https://wiz.io/blog/s1ngularitys-aftermath)
+- [Snyk: Weaponizing AI coding agents for malware in the Nx malicious package](https://snyk.io/jp/blog/weaponizing-ai-coding-agents-for-malware-in-the-nx-malicious-package/)
+- [Google Cloud: Beyond source code, the files AI coding agents trust and attackers exploit](https://cloud.google.com/blog/products/identity-security/beyond-source-code-the-files-ai-coding-agents-trust-and-attackers-exploit)

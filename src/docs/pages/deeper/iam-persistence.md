@@ -155,3 +155,5 @@ Revoking the key didn't end it. The attacker had deployed a Lambda function behi
 - [Pacu: iam__backdoor_users_keys](https://github.com/RhinoSecurityLabs/pacu/blob/master/pacu/modules/iam__backdoor_users_keys/main.py)
 - [Stratus Red Team: Create a Login Profile on an IAM User](https://stratus-red-team.cloud/attack-techniques/AWS/aws.persistence.iam-create-user-login-profile/)
 - [ATT&CK T1098.001: Additional Cloud Credentials](https://attack.mitre.org/techniques/T1098/001/)
+- [Datadog Security Labs: Tales from the cloud trenches, Amazon ECS is the new EC2 for crypto mining](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-ecs-crypto-mining/)
+- [AWS Security Blog: Incident response guide for AWS CloudTrail investigations, Part 1](https://aws.amazon.com/blogs/security/incident-response-guide-for-aws-cloudtrail-investigations-part-1/)

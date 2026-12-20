@@ -182,3 +182,4 @@ The COM route is harder. ATT&CK lists Diavol deleting snapshots through the `IVs
 - [Fortinet: Stomping Shadow Copies, a second look into deletion methods](https://www.fortinet.com/blog/threat-research/stomping-shadow-copies-a-second-look-into-deletion-methods)
 - [Fortinet: Diavol, a new ransomware used by Wizard Spider?](https://www.fortinet.com/blog/threat-research/diavol-new-ransomware-used-by-wizard-spider)
 - [VMware: New method of volume shadow backup deletion seen in recent ransomware](https://blogs.vmware.com/security/2022/09/threat-research-new-method-of-volume-shadow-backup-deletion-seen-in-recent-ransomware.html)
+- [Intel 471: Ransomware, Hunting for Inhibiting System Backup or Recovery](https://intel471.com/blog/hunting-ransomware-inhibiting-system-backup-or-recovery)

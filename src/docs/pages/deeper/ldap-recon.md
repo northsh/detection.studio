@@ -157,6 +157,8 @@ A decoy user with an audit entry turns any bulk read into event 4662 on the doma
 
 SharpHound's session collection touches each computer it targets as well as the directory. SigmaHQ's SharpHound Recon Sessions rule catches the RPC call to the server service interface `4b324fc8-1670-01d3-1278-5a47bf6ee188`, opnum 12, where RPC Firewall is deployed. Without it, mdecrevoisier's Kerberos rule looks for one client asking for service tickets (event 4769) to many computer accounts within minutes, which needs only the domain controller logs you already collect.
 
+SOAPHound and other collectors that query through Active Directory Web Services hide their address from event 1644. Huntress's [SOAPHound post](https://www.huntress.com/blog/ldap-active-directory-detection-part-four) reports that 1644 shows the client as `[::1]` for these queries, as ADWS proxies the LDAP search on the domain controller. If your 1644 rule excludes loopback clients, it also excludes this collection path.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -179,3 +181,8 @@ SharpHound's session collection touches each computer it targets as well as the 
 - [Huntress: Event 5156 correlation, proving source IP attribution is possible](https://www.huntress.com/blog/ldap-active-directory-detection-part-5b)
 - [Huntress: netlogon.log coverage that event 1644 misses](https://www.huntress.com/blog/ldap-active-directory-detection-part-six)
 - [Unit 42: Lightweight Directory Access Protocol based attacks](https://unit42.paloaltonetworks.com/lightweight-directory-access-protocol-based-attacks)
+- [Huntress: From Code to Coverage (Part 1), The OID Transformation That Hinders LDAP Detection](https://www.huntress.com/blog/ldap-active-directory-detection-part-one)
+- [Huntress: From Code to Coverage (Part 2), The Whitespace Nightmare](https://www.huntress.com/blog/ldap-active-directory-detection-part-two)
+- [Huntress: From Code to Coverage (Part 3), SDFlags](https://www.huntress.com/blog/ldap-active-directory-detection-part-three)
+- [Huntress: From Code to Coverage (Part 4), Hunting SOAPHound, The (!FALSE) Pattern](https://www.huntress.com/blog/ldap-active-directory-detection-part-four)
+- [Huntress: From Code to Coverage (Part 5A), The ADWS Blind Spot](https://www.huntress.com/blog/ldap-active-directory-detection-part-5a)

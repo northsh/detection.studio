@@ -195,3 +195,4 @@ Clearing is loud, and an operator who knows it has quieter options. `wevtutil sl
 - [ATT&CK T1685.005: Clear Windows Event Logs](https://attack.mitre.org/techniques/T1685/005/)
 - [Phant0m: Windows Event Log Killer](https://github.com/hlldz/Phant0m)
 - [ired.team: Disabling Windows Event Logs by suspending EventLog service threads](https://ired.team/offensive-security/defense-evasion/disabling-windows-event-logs-by-suspending-eventlog-service-threads)
+- [GIAC: Triaging Windows event logs for ransomware investigations](https://www.giac.org//research-papers/triaging-windows-event-logs-for-ransomware-investigations)

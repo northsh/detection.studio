@@ -155,6 +155,8 @@ The COM route leaves a trace in the client process too. A program that drives BI
 
 Jobs disappear from `bitsadmin /list` once they complete or are cancelled, but their records often survive in the queue manager database, `%ALLUSERSPROFILE%\Microsoft\Network\Downloader\qmgr.db` on Windows 10 and later. Mandiant's BitsParser reads that file and carves deleted jobs with `--carvedb` or `--carveall`. Stop the BITS service before you copy the file, as the service opens it without sharing.
 
+A pending job outlasts the malware that created it. In the incident Secureworks wrote up as [Malware lingers with BITS](https://www.sophos.com/en-us/blog/malware-lingers-with-bits), antivirus had already removed the files and the network alerts continued, because the jobs were still queued. A BITS job lives for 90 days by default and that lifetime can be extended, so you should list the jobs on a host after cleanup before you close the case.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -178,3 +180,4 @@ Jobs disappear from `bitsadmin /list` once they complete or are cancelled, but t
 - [Mandiant: Back in a Bit, attacker use of the Windows Background Intelligent Transfer Service](https://cloud.google.com/blog/topics/threat-intelligence/attacker-use-of-windows-background-intelligent-transfer-service/)
 - [Mandiant: BitsParser](https://github.com/fireeye/BitsParser)
 - [ATT&CK T1197: BITS Jobs](https://attack.mitre.org/techniques/T1197/)
+- [Sophos: Malware lingers with BITS](https://www.sophos.com/en-us/blog/malware-lingers-with-bits)

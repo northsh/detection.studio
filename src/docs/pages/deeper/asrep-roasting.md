@@ -151,3 +151,6 @@ SigmaHQ's rule pins `ServiceName` to `krbtgt`, so it can skip these requests. Th
 - [Will Schroeder: Roasting AS-REPs](https://www.harmj0y.net/blog/activedirectory/roasting-as-reps/)
 - [Semperis: New Attack Paths? AS Requested Service Tickets](https://www.semperis.com/blog/new-attack-paths-as-requested-sts/)
 - [Compass Security: Kerberos, part 3, AS-REP roasting](https://www.compass-security.com/fileadmin/Research/Presentations/2025_03_Kerberos_Deep_Dive_P3_AS-REP_Roasting.pdf)
+- [Microsoft: Helping protect against AS-REP Roasting with Microsoft Defender for Identity](https://techcommunity.microsoft.com/t5/security-compliance-identity/new-blog-post-helping-protect-against-as-rep-roasting-with/m-p/2249127)
+- [Blumira: How to Detect AS-REP Roasting](https://www.blumira.com/how-to-detect-as-rep-roasting/)
+- [0xdf: HTB Sherlock, Campfire-2](https://0xdf.gitlab.io/2024/07/26/htb-sherlock-campfire-2.html)

@@ -150,6 +150,8 @@ Tamper protection turns some of these attempts into event 5013 in the same Defen
 
 Exclusion paths tell you a lot about intent. Storm-1175 used encoded PowerShell to [exclude the whole `C:\` drive](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/), and Storm-2570 [excluded `C:\PerfLogs`](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/) before deploying ransomware. A drive root, `C:\PerfLogs`, `C:\Users\Public` or `C:\Windows\Temp` in a 5007 `NewValue` deserves a page on any host. Microsoft's hardening advice in both reports is tenant-wide tamper protection, and the Storm-1175 report pairs it with the `DisableLocalAdminMerge` setting.
 
+Huntress describes a ransomware playbook script that used `Set-MpPreference` to [set Defender's default threat actions to Allow](https://www.huntress.com/blog/why-old-ransomware-playbooks-never-die?setlocale=en). You should match the threat action settings of `Set-MpPreference` as well as its disable switches.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -175,3 +177,5 @@ Exclusion paths tell you a lot about intent. Storm-1175 used encoded PowerShell 
 - [Microsoft: Storm-1175 in high-tempo Medusa ransomware operations](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/)
 - [Microsoft: Beyond the ransomware, tracking Storm-2570's tradecraft](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/)
 - [Microsoft: DEV-0832 (Vice Society) opportunistic ransomware campaigns](https://www.microsoft.com/en-us/security/blog/2022/10/25/dev-0832-vice-society-opportunistic-ransomware-campaigns-impacting-us-education-sector/)
+- [Red Canary: Disable or Modify Tools](https://redcanary.com/threat-detection-report/techniques/disable-or-modify-tools/)
+- [Huntress: The Commented Kill Chain](https://www.huntress.com/blog/why-old-ransomware-playbooks-never-die?setlocale=en)

@@ -131,6 +131,8 @@ Remote execution through `Win32_Process` runs once. An operator who wants WMI to
 
 Don't build on the output file name. Mandiant saw UNC3524 run a modified wmiexec that wrote its output to `\\127.0.0.1\ADMIN$\debug\DEBUG.LOG`, which slips past every rule keyed on Impacket's double-underscore files. The redirect itself survived. Microsoft's hunting query from the Prestige ransomware case keys on it, matching `cmd.exe` under `WmiPrvSE.exe` with ` 1> \\127.0.0.1\`, `/Q `, `/c ` and ` 2>&1` all on one line. You can add those tokens to the shell rule as a second, high-confidence selection.
 
+CrowdStrike's wmiexec write-up adds a disk artefact. A `__<epoch>` file that remains in `C:\Windows` usually means the operator interrupted a command or the cleanup failed. A sweep of that folder for double-underscore files finds past wmiexec use on hosts that had no process logging.
+
 Microsoft advised turning on the attack surface reduction (ASR) rule "Block process creations originating from PSExec and WMI commands" after Prestige. Each launch it blocks writes Defender event 1121, and SigmaHQ's rule in the table below alerts when its process is `WmiPrvSE.exe`. Hosts without process telemetry still show the call on the wire, as Zeek's DCE-RPC log records `IWbemServices` and `ExecMethod`, which SigmaHQ's network rule matches.
 
 ## Sigma rules on GitHub
@@ -154,3 +156,5 @@ Microsoft advised turning on the attack surface reduction (ASR) rule "Block proc
 - [ATT&CK T1047: Windows Management Instrumentation](https://attack.mitre.org/techniques/T1047/)
 - [Microsoft: New Prestige ransomware impacts organizations in Ukraine and Poland](https://www.microsoft.com/en-us/security/blog/2022/10/14/new-prestige-ransomware-impacts-organizations-in-ukraine-and-poland/)
 - [Mandiant: UNC3524, Eye Spy on Your Email](https://cloud.google.com/blog/topics/threat-intelligence/unc3524-eye-spy-email)
+- [CrowdStrike: Defense Against the Lateral Arts, Detecting and Preventing Impacket's Wmiexec](https://www.crowdstrike.com/en-us/blog/how-to-detect-and-prevent-impackets-wmiexec/)
+- [Red Canary Threat Detection Report: Windows Management Instrumentation](https://redcanary.com/threat-detection-report/techniques/windows-management-instrumentation/)

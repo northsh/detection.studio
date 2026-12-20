@@ -148,3 +148,4 @@ Some phishing skips the consent screen. Push Security's ConsentFix research, as 
 - [NVISO: Detecting ConsentFix OAuth2 authorization code phishing](https://blog.nviso.eu/2026/01/29/consentfix-a-k-a-authcodefix-detecting-oauth2-authorization-code-phishing/)
 - [Push Security: ConsentFix debrief](https://pushsecurity.com/blog/consentfix-debrief)
 - [ATT&CK T1528: Steal Application Access Token](https://attack.mitre.org/techniques/T1528/)
+- [Microsoft: Protect against consent phishing](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/protect-against-consent-phishing)

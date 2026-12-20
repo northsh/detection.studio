@@ -152,3 +152,6 @@ Refresh-token redemptions are non-interactive, and Sentinel writes those to `AAD
 - [Elastic: Entra ID OAuth Device Code Grant by Microsoft Authentication Broker](https://github.com/elastic/detection-rules/blob/main/rules/integrations/azure/initial_access_entra_id_device_code_auth_with_broker_client.toml)
 - [Microsoft Sentinel: Device code authentication from unseen autonomous system](https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/MultipleDataSources/DeviceCodeSignInFromUnseenASN.yaml)
 - [ATT&CK T1528: Steal Application Access Token](https://attack.mitre.org/techniques/T1528/)
+- [Huntress: M365 Device Code Phishing Campaign Leads to Hundreds of Rogue Entra ID Registrations](https://www.huntress.com/blog/device-code-phishing-m365-registrations)
+- [Huntress: We Need to Talk About Device Code Phishing](https://www.huntress.com/blog/tradecraft-tuesday-device-code-phishing-explained)
+- [Silverfort: Device code attacks in Azure, from exploitation to detection](https://www.silverfort.com/?p=17555)

@@ -235,3 +235,6 @@ Relay tools take the attacker's address out of the picture. Microsoft's November
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
 - [Microsoft: How threat actors are weaponizing GSocket for stealthy C2](https://www.microsoft.com/en-us/security/blog/2026/11/11/global-socket-how-threat-actors-weaponizing-gsocket-stealthy-c2/)
 - [InternalAllTheThings: Reverse shell cheat sheet](https://github.com/swisskyrepo/InternalAllTheThings/blob/main/docs/cheatsheets/shell-reverse-cheatsheet.md)
+- [Sysdig: Hunting reverse shells, how the Sysdig Threat Research Team builds smarter detection rules](https://www.sysdig.com/blog/hunting-reverse-shells-how-the-sysdig-threat-research-team-builds-smarter-detection-rules)
+- [Elastic Security Labs: Linux detection engineering with Auditd](https://www.elastic.co/security-labs/linux-detection-engineering-with-auditd)
+- [Elastic Security Labs: A primer on persistence mechanisms](https://www.elastic.co/security-labs/primer-on-persistence-mechanisms)

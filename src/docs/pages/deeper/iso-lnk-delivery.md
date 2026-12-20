@@ -172,6 +172,9 @@ Images rarely arrive as plain attachments. Mandiant's write-up of APT29's 2022 p
 
 The shortcut itself is good threat intelligence. Mandiant found that APT29's LNK files reused the same icon location, machine ID and MAC address across campaigns a year apart. If your mail gateway or sandbox parses shortcut metadata, keep those fields and pivot on them. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, which is why a shortcut with a PDF icon fools users who check extensions.
 
+> [!FIELD] The DFIR Report, 2022
+> In a Quantum ransomware case that began with IcedID in an ISO, responders confirmed that the user mounted the image from event ID 12 in the `Microsoft-Windows-VHDMP-Operational` log. The ISO held `document.lnk` and a hidden DLL, and the shortcut's command line ran the DLL with `rundll32.exe`. You should collect that channel from workstations, as it timestamps the mount when your process creation rule only shows the `rundll32.exe` child.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -194,3 +197,8 @@ The shortcut itself is good threat intelligence. Mandiant found that APT29's LNK
 - [Mandiant: Tracking APT29 phishing campaigns](https://cloud.google.com/blog/topics/threat-intelligence/tracking-apt29-phishing-campaigns/)
 - [Microsoft: Breaking down NOBELIUM's latest early-stage toolset](https://www.microsoft.com/en-us/security/blog/2021/05/28/breaking-down-nobeliums-latest-early-stage-toolset/)
 - [Microsoft: Raspberry Robin worm and pre-ransomware activity](https://www.microsoft.com/en-us/security/blog/2022/10/27/raspberry-robin-worm-part-of-larger-ecosystem-facilitating-pre-ransomware-activity/)
+- [The DFIR Report: Quantum Ransomware](https://thedfirreport.com/2022/04/25/quantum-ransomware/)
+- [ConnectWise: Reviewing Qakbot loader sequences, part 4](https://connectwise.com/blog/cybersecurity/reviewing-qakbot-loader-sequences-part-4)
+- [Red Canary: Mark-of-the-Web Bypass](https://redcanary.com/threat-detection-report/techniques/mark-of-the-web-bypass/)
+- [AhnLab ASEC: IcedID Being Distributed Through ISO Files](https://asec.ahnlab.com/en/37005)
+- [MITRE ATT&CK: DET0257 Mark-of-the-Web Bypass via Container and Disk Image Files](https://attack.mitre.org/detectionstrategies/DET0257)

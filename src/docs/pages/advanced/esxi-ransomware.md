@@ -258,3 +258,7 @@ All the SigmaHQ ESXi rules below use `product: linux`. Copy their detection logi
 - [Broadcom: Auditing ESXi Shell logins and commands](https://knowledge.broadcom.com/external/article/321910/auditing-esxi-shell-logins-and-commands.html)
 - [Broadcom: Location and contents of ESXi log files](https://knowledge.broadcom.com/external/article/306962)
 - [ATT&CK T1486: Data Encrypted for Impact](https://attack.mitre.org/techniques/T1486/)
+- [Splunk: Detecting Suspicious ESXi Activity Before Ransomware Happens](https://www.splunk.com/en_us/blog/security/detecting-esxi-ransomware-activity-splunk.html)
+- [CrowdStrike: Falcon Next-Gen SIEM Unveils Advanced Detection of Ransomware Targeting VMware ESXi Environments](https://www.crowdstrike.com/en-us/blog/esxi-ransomware-detection-falcon-next-gen-siem/)
+- [TrustedSec: ESXiArgs, the code behind the ransomware](https://trustedsec.com/blog/esxiargs-the-code-behind-the-ransomware)
+- [Varonis: VMware ESXi in the Line of Ransomware Fire](https://varonis.com/blog/vmware-esxi-in-the-line-of-ransomware-fire?hsLang=en)

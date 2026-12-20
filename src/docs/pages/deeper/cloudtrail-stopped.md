@@ -176,3 +176,5 @@ Treat CloudTrail as a record of the APIs AWS chose to log. Datadog found that th
 - [Datadog Security Labs: Stopping a CloudTrail trail](https://securitylabs.datadoghq.com/cloud-security-atlas/attacks/stopping-cloudtrail-trail)
 - [Datadog Security Labs: Undocumented API allows CloudTrail bypass](https://securitylabs.datadoghq.com/articles/iamadmin-cloudtrail-bypass/)
 - [Datadog Security Labs: Non-production endpoints as an attack surface in AWS](https://securitylabs.datadoghq.com/articles/non-production-endpoints-as-an-attack-surface-in-aws/)
+- [Cloud Security Alliance: Blinding the Watchmen, Cloud Logging as an Attack Surface](https://labs.cloudsecurityalliance.org/research/csa-research-note-cloud-logging-defense-evasion-20260610-csa/)
+- [magoo on Medium: Investigating CloudTrail Logs](https://medium.com/@magoo/investigating-cloudtrail-logs-c2ecdf578911)

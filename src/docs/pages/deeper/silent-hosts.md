@@ -250,3 +250,5 @@ EDRSilencer blocks the agent binaries with persistent WFP filters. [EDR silencin
 - [Trend Micro: EDRSilencer disrupting endpoint security solutions](https://www.trendmicro.com/en_gb/research/24/j/edrsilencer-disrupting-endpoint-security-solutions.html)
 - [MDSec: Nighthawk 0.2.6, Three Wise Monkeys](https://www.mdsec.co.uk/2023/09/nighthawk-0-2-6-three-wise-monkeys/)
 - [Elastic: Potential Evasion via Windows Filtering Platform](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_windows_filtering_platform.toml)
+- [Splunk: How To Determine When a Host Stops Sending Logs to Splunk...Expeditiously](https://www.splunk.com/en_us/blog/tips-and-tricks/how-to-determine-when-a-host-stops-sending-logs-to-splunk-expeditiously.html)
+- [Elastic: A quiet SIEM isn't a healthy SIEM, see what's missing with Elastic](https://www.elastic.co/blog/observability-for-SIEM)

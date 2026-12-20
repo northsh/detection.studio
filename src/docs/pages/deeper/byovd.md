@@ -150,6 +150,8 @@ level: medium
 ]
 ```
 
+Sophos reports that attackers still use the Terminator tool and its open-source variants, which [load the Zemana drivers `zam64.sys` or `zamguard64.sys`](https://www.sophos.com/en-us/blog/itll-be-back-attackers-still-abusing-terminator-tool-and-variants). Cisco Talos adds `viragt64.sys` from the VirIT antivirus, which Kasseika ransomware operators abused in January 2024 to stop a list of 991 processes.
+
 ## Severity and prevention
 
 Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load, and Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones. Neither covers an unreported driver. Microsoft updates the built-in blocklist with each major Windows release, typically once or twice a year, so it trails LOLDrivers by months. You can deploy the current blocklist XML as an App Control for Business policy in audit mode, and every driver it would have stopped then appears in the `Microsoft-Windows-CodeIntegrity/Operational` log. Treat a blocked load as an alert too: event 3077 (policy block) or 3023 (revoked driver) means someone with administrator rights tried to load a kernel driver and failed, and the next attempt will use a different one. SigmaHQ's CodeIntegrity rules in the table below cover both.
@@ -178,3 +180,8 @@ The hash and writable-path rule belongs at high with a page, because the next th
 - [ATT&CK T1068: Exploitation for Privilege Escalation](https://attack.mitre.org/techniques/T1068/)
 - [Check Point Research: Large-scale exploitation of a legacy driver](https://research.checkpoint.com/2025/large-scale-exploitation-of-legacy-driver/)
 - [Microsoft Defender Experts: Strategies to monitor and prevent vulnerable driver attacks](https://techcommunity.microsoft.com/blog/microsoft-defender-experts/strategies-to-monitor-and-prevent-vulnerable-driver-attacks/4103985)
+- [Sophos: AuKill EDR killer malware abuses Process Explorer driver](https://www.sophos.com/en-us/blog/aukill-edr-killer-malware-abuses-process-explorer-driver)
+- [Sophos: It'll be back, attackers still abusing Terminator tool and variants](https://www.sophos.com/en-us/blog/itll-be-back-attackers-still-abusing-terminator-tool-and-variants)
+- [Sophos: EDR kill shifter](https://www.sophos.com/en-us/blog/edr-kill-shifter)
+- [SentinelOne: Bring your own vulnerable driver, how EDR killing became an industry](https://www.sentinelone.com/blog/bring-your-own-vulnerable-driver-how-edr-killing-became-an-industry/)
+- [Cisco Talos: Exploring vulnerable Windows drivers](https://blog.talosintelligence.com/exploring-vulnerable-windows-drivers/)

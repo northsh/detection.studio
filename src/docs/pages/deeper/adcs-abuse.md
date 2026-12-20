@@ -146,3 +146,7 @@ These go past the two rules above, with the cheapest first.
 - [Microsoft: KB5005413, mitigating NTLM relay attacks on AD CS](https://support.microsoft.com/help/5005413)
 - [Microsoft: KB5014754, certificate-based authentication changes on domain controllers](https://support.microsoft.com/help/5014754)
 - [ATT&CK T1649: Steal or Forge Authentication Certificates](https://attack.mitre.org/techniques/T1649/)
+- [Black Hills Information Security: Detecting ADCS Privilege Escalation](https://www.blackhillsinfosec.com/detecting-adcs-privilege-escalation/)
+- [Black Hills Information Security: Abusing Active Directory Certificate Services (Part 2)](https://www.blackhillsinfosec.com/?p=27039)
+- [Teymur Kheirkhabarov: Hunting for Active Directory Certificate Services Abuse](https://speakerdeck.com/heirhabarov/hunting-for-active-directory-certificate-services-abuse)
+- [Shamhus: Detecting ADCS Attacks](https://github.com/Shamhus/Detecting-ADCS-Attacks)

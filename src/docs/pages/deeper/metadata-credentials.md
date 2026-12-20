@@ -109,6 +109,9 @@ An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on 
 
 With SSRF the server makes the request, so the attack starts no process and leaves no command line. You'll find the evidence in the access log: the attacker hands the metadata URL to the application as a parameter. Here you can use the address as the indicator, as no legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded beyond recognition.
 
+> [!FIELD] Mandiant, 2022
+> UNC2903 scanned AWS-hosted Adminer pages, exploited the SSRF in CVE-2021-21311 against instances running IMDSv1, and stole data with the role's keys. Mandiant found the evidence in web access and error logs, GuardDuty events, VPC Flow Logs and S3 data events, and the access log recorded a 302 redirect or a 403 for the exploit request. Don't limit your access log rule to status 200.
+
 ```sigma live targets="splunk,esql" focus="6-11"
 title: Metadata address in a web request
 logsource:
@@ -166,3 +169,7 @@ The corpus of public Sigma repositories this page draws on holds two rules for t
 - [Datadog Security Labs: From detection to enforcement, migrating from IMDSv1 to IMDSv2](https://securitylabs.datadoghq.com/articles/from_detection_to_enforcement_migrating_from_imdsv1_to_imdsv2/)
 - [Hacking the Cloud: Bypass credential exfiltration detection](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/avoiding-detection/steal-keys-undetected.md)
 - [Hacking the Cloud: Introduction to the instance metadata service](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md)
+- [Mandiant: Old Services, New Tricks, Cloud Metadata Abuse by UNC2903](https://cloud.google.com/blog/topics/threat-intelligence/cloud-metadata-abuse-unc2903)
+- [Wiz: IMDS Abused, Hunting Rare Behaviors to Uncover Exploits](https://www.wiz.io/blog/imds-anomaly-hunting-zero-day)
+- [Datadog Security Labs: Stealing EC2 instance credentials through the Instance Metadata Service](https://securitylabs.datadoghq.com/cloud-security-atlas/attacks/stealing-ec2-instance-role-credentials)
+- [AWS Security Blog: Incident response guide for AWS CloudTrail investigations, Part 2](https://aws.amazon.com/blogs/security/incident-response-guide-for-aws-cloudtrail-investigations-part-2/)

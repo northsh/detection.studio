@@ -147,6 +147,8 @@ Plink leaves a record of every SSH server it reaches. [Mandiant's RDP tunnelling
 
 Event 4624 isn't the only log with the loopback address. Mandiant lists events 21 (logon) and 25 (reconnection) in `Microsoft-Windows-TerminalServices-LocalSessionManager/Operational`, and mdecrevoisier's rule below reads the address from event 1149 in the RemoteConnectionManager log. They sit outside the Security log, so they're your fallback on hosts where logon auditing is missing or the Security log has rolled over.
 
+CYE's write-up on tunnels in Windows event logs widens the 4624 hunt beyond RDP. It treats `LogonType` `3` (network) and `7` from a loopback `IpAddress` as tunnel evidence too, and `LogonType` `2` from loopback as normal.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -169,3 +171,6 @@ Event 4624 isn't the only log with the loopback address. Mandiant lists events 2
 - [ATT&CK T1572: Protocol Tunneling](https://attack.mitre.org/techniques/T1572/)
 - [Mandiant: Bypassing Network Restrictions Through RDP Tunneling](https://cloud.google.com/blog/topics/threat-intelligence/bypassing-network-restrictions-through-rdp-tunneling)
 - [The DFIR Report: From Bing Search to Ransomware, Bumblebee and AdaptixC2 Deliver Akira](https://thedfirreport.com/2025/08/05/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira/)
+- [Huntress: Abusing Ngrok, Hackers at the End of the Tunnel](https://www.huntress.com/blog/abusing-ngrok-hackers-at-the-end-of-the-tunnel?setlocale=en)
+- [Sophos: Rapid Response, the Ngrok Incident Guide](https://www.sophos.com/en-us/blog/rapid-response-the-ngrok-incident-guide)
+- [CYE: Behind the Veil, Identifying Stealthy Tunnels in Windows Event Logs](https://medium.com/cyesec/behind-the-veil-identifying-stealthy-tunnels-in-windows-event-logs-6f0ba928110)

@@ -204,3 +204,8 @@ Expect some noise from browser-launched `cmd.exe` on developer machines and from
 - [Zscaler: COLDRIVER updates arsenal with BAITSWITCH and SIMPLEFIX](https://www.zscaler.com/blogs/security-research/coldriver-updates-arsenal-baitswitch-and-simplefix)
 - [John Hammond: recaptcha-phish proof of concept](https://github.com/JohnHammond/recaptcha-phish)
 - [ATT&CK T1204.004: Malicious Copy and Paste](https://attack.mitre.org/techniques/T1204/004/)
+- [Red Canary: Malicious Copy and Paste](https://redcanary.com/threat-detection-report/techniques/malicious-copy-and-paste/)
+- [Huntress: Beyond the clipboard, the evolving tradecraft of ClickFix](https://www.huntress.com/blog/the-evolving-tradecraft-of-clickfix)
+- [Splunk: Beyond The Click, Unveiling Fake CAPTCHA Campaigns](https://splunk.com/en_us/blog/security/unveiling-fake-captcha-clickfix-attacks.html)
+- [Rapid7: ClickFix phishing campaign disguised as a Claude installer](https://www.rapid7.com/blog/post/ve-clickfix-phishing-campaign-fake-claude-installer/)
+- [Elastic: Potential ClickFix Command via Windows Run Dialog](https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/windows/execution_windows_clickfix_runmru)

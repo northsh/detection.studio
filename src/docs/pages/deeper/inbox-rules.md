@@ -173,3 +173,6 @@ The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules c
 - [Compass Security: Hidden inbox rules in Microsoft Exchange](https://blog.compass-security.com/2018/09/hidden-inbox-rules-in-microsoft-exchange/)
 - [Microsoft: Control automatic external email forwarding](https://learn.microsoft.com/en-us/defender-office-365/outbound-spam-policies-external-email-forwarding)
 - [ATT&CK T1564.008: Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/)
+- [Huntress: One MSP, Three Microsoft 365 Compromises, 72 Hours](https://www.huntress.com/blog/one-msp-three-microsoft-365-compromises-72-hours)
+- [Huntress: Thwarting Financial Fraud, Shutting Down Hackers in Microsoft 365](https://www.huntress.com/blog/thwarting-financial-fraud-shutting-down-hackers-in-microsoft-365)
+- [LevelBlue: Business Email Compromise (BEC), Tracking a Threat Actor's Funny Business](https://www.levelblue.com/blogs/levelblue-blog/business-email-compromise-bec-tracking-a-threat-actors-funny-business)

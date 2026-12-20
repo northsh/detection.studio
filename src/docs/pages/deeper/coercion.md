@@ -182,3 +182,6 @@ Generate the domain controller list the way the [DCSync page](/docs/deeper/dcsyn
 - [Wh04m1001: DFSCoerce](https://github.com/Wh04m1001/DFSCoerce)
 - [p0dalirius: Coercer](https://github.com/p0dalirius/Coercer)
 - [ATT&CK T1187: Forced Authentication](https://attack.mitre.org/techniques/T1187/)
+- [CrowdStrike: Detecting and Mitigating NTLM Relay Attacks Targeting Microsoft Domain Controllers](https://www.crowdstrike.com/en-us/blog/how-to-detect-domain-controller-account-relay-attacks-with-crowdstrike-identity-protection/)
+- [CrowdStrike: NTLM Keeps Haunting Microsoft](https://www.crowdstrike.com/en-us/blog/ntlm-keeps-haunting-microsoft/)
+- [Blumira: NTLM Relay Attack, PetitPotam](https://www.blumira.com/ntlm-relay-attack-petitpotam)

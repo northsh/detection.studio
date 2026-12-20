@@ -213,3 +213,5 @@ A hive save run through Impacket's `wmiexec.py` carries its own fingerprint. The
 - [Kevin Beaumont: HiveNightmare proof of concept](https://github.com/GossiTheDog/HiveNightmare)
 - [Impacket: wmiexec.py](https://github.com/fortra/impacket/blob/master/examples/wmiexec.py)
 - [ATT&CK T1003.002: Security Account Manager](https://attack.mitre.org/techniques/T1003/002/)
+- [Praetorian: How to Detect and Dump Credentials from the Windows Registry](https://praetorian.com/blog/how-to-detect-and-dump-credentials-from-the-windows-registry)
+- [jfjallid: go-secdump](https://github.com/jfjallid/go-secdump)

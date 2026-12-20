@@ -134,3 +134,5 @@ The filter follows the two exclusions in Elastic's [prebuilt rule](https://githu
 - [Elastic: Potential Shadow Credentials added to AD Object](https://github.com/elastic/detection-rules/blob/main/rules/windows/credential_access_shadow_credentials.toml)
 - [OTRF: Set-AuditRule](https://github.com/OTRF/Set-AuditRule)
 - [ATT&CK T1556: Modify Authentication Process](https://attack.mitre.org/techniques/T1556/)
+- [Kaspersky Securelist: Anomaly detection in certificate-based TGT requests](https://securelist.com/anomaly-detection-in-certificate-based-tgt-requests/110242/)
+- [FalconForce: FalconFriday, Detecting UnPACing and shadowed credentials, 0xFF1E](https://medium.com/falconforce/falconfriday-detecting-unpacing-and-shadowed-credentials-0xff1e-2246934247ce)

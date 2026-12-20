@@ -139,3 +139,8 @@ Updated domain controllers on Windows Server 2019, 2022 and 2025 add three field
 - [Microsoft: Beyond RC4 for Windows authentication](https://www.microsoft.com/en-us/windows-server/blog/2025/12/03/beyond-rc4-for-windows-authentication/)
 - [TrustedSec: The art of bypassing Kerberoast detections with Orpheus](https://trustedsec.com/blog/the-art-of-bypassing-kerberoast-detections-with-orpheus)
 - [GhostPack: Rubeus](https://github.com/GhostPack/Rubeus)
+- [Red Canary: Marshmallows and Kerberoasting](https://redcanary.com/blog/threat-detection/marshmallows-and-kerberoasting/)
+- [Intrinsec: Kerberos OPSEC, Offense and Detection Strategies for Red and Blue Team, Part 1, Kerberoasting](https://www.intrinsec.com/?p=227288)
+- [Splunk: Detecting Active Directory Kerberos Attacks, Threat Research Release, March 2022](https://www.splunk.com/en_us/blog/security/detecting-active-directory-kerberos-attacks-threat-research-release-march-2022.html)
+- [NCC Group: Defending Your Directory, An Expert Guide to Combating Kerberoasting in Active Directory](https://www.nccgroup.com/research/defending-your-directory-an-expert-guide-to-combating-kerberoasting-in-active-directory/)
+- [Hack The Box: Kerberoasting attack detection](https://www.hackthebox.com/blog/kerberoasting-attack-detection)
