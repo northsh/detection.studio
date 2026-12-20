@@ -213,3 +213,8 @@ Long scripts split across several 4104 records, and token-level obfuscation surv
 - [PowerShell: about_Logging_Windows](https://github.com/MicrosoftDocs/PowerShell-Docs/blob/main/reference/7.5/Microsoft.PowerShell.Core/About/about_Logging_Windows.md)
 - [ATT&CK T1027: Obfuscated Files or Information](https://attack.mitre.org/techniques/T1027/)
 - [ATT&CK T1059.001: PowerShell](https://attack.mitre.org/techniques/T1059/001/)
+- [Unit 42: Pulling Back the Curtains on EncodedCommand PowerShell Attacks](https://unit42.paloaltonetworks.com/unit42-pulling-back-the-curtains-on-encodedcommand-powershell-attacks/)
+- [Red Canary: Investigating PowerShell Attacks](https://redcanary.com/blog/investigating-powershell-attacks/)
+- [Sophos Labs: Decoding Malicious PowerShell](https://community.sophos.com/sophos-labs/b/blog/posts/decoding-malicious-powershell)
+- [Splunk: Hellsbells, Let's Hunt PowerShells](https://www.splunk.com/en_us/blog/security/hellsbells-lets-hunt-powershells.html)
+- [Splunk: Malicious PowerShell Process, Encoded Command](https://research.splunk.com/endpoint/c4db14d9-7909-48b4-a054-aa14d89dbb19)

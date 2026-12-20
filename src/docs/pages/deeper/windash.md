@@ -133,3 +133,4 @@ You should pair `windash` with a rule on the odd characters themselves, as an en
 - [Wietze Beukema: Invoke-ArgFuscator](https://github.com/wietze/Invoke-ArgFuscator)
 - [ArgFuscator: Command-line obfuscation for system-native executables](https://argfuscator.net/)
 - [Wietze Beukema: Bypassing detections with command-line obfuscation](https://www.wietzebeukema.nl/blog/bypassing-detections-with-command-line-obfuscation)
+- [PowerShell Team: Em dash, en dash, dash dash dash](https://devblogs.microsoft.com/powershell/em-dash-en-dash-dash-dash-dash/)

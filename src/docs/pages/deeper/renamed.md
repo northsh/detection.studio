@@ -189,3 +189,7 @@ If a fleet logs only event 4688, you can't see `OriginalFileName`, so key on arg
 - [Red Canary: Rename System Utilities](https://redcanary.com/threat-detection-report/techniques/rename-system-utilities/)
 - [Elastic: Renamed Utility Executed with Short Program Name](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_suspicious_short_program_name.toml)
 - [MITRE ATT&CK: DET0005 Renamed Legitimate Utility Execution](https://attack.mitre.org/detectionstrategies/DET0005)
+- [Splunk: Masquerading, Rename System Utilities analytic story](https://research.splunk.com/stories/masquerading_-_rename_system_utilities/)
+- [Elastic: Renamed Automation Script Interpreter](https://www.elastic.co/guide/en/security/current/renamed-automation-script-interpreter.html)
+- [Splunk: Enter The Gates, An Analysis of the DarkGate AutoIt Loader](https://www.splunk.com/en_us/blog/security/enter-the-gates-an-analysis-of-the-darkgate-autoit-loader.html)
+- [Trend Micro: DarkGate Opens Organizations for Attack via Skype, Teams](https://www.trendmicro.com/en_us/research/23/j/darkgate-opens-organizations-for-attack-via-skype-teams.html)

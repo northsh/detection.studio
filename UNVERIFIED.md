@@ -472,3 +472,12 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - why: the ES|QL counts 469, 700 and 891 were checked against backend 2.2.1, not 2.3.0. A recount of the correlation gave 433 against the page's 438.
 - References kinds (vendor docs, research, rule repositories) are guessed from the domain.
 - advanced/ntsvcs-lateral-movement: the technique itself rests on one author's report (no public code). From memory: Zeek's `dce_rpc.log` `endpoint` comes from the bound interface UUID, so it reads `svcctl` over `ntsvcs`; raw 5145 XML holds `%%4417` for WriteData; `CIM_DataFile.Rename` runs in `WmiPrvSE.exe`; Defender `PreviousFileName` is set only on `FileRenamed` rows.
+
+## Blog gathering round 2 (2026-12-20)
+
+Files: deeper/clickfix, iso-lnk-delivery, office-child-processes, lolbin-downloads, encoded, obfuscation, windash, renamed, masquerading
+
+- The 32 reference links added to these nine pages were seen verbatim in search results and not opened (the hosts are blocked in the container). The exception is the Google Cloud post on obfuscated command lines, which returned HTTP 200.
+- iso-lnk-delivery: the FIELD callout (event ID 12 in `Microsoft-Windows-VHDMP-Operational`, `document.lnk` and a hidden DLL run by `rundll32.exe` in The DFIR Report's Quantum ransomware case) rests on a search snippet.
+- Link titles taken from URL slugs, as the search result showed no title: The DFIR Report "Quantum Ransomware", ConnectWise "Reviewing Qakbot loader sequences, part 4", PowerShell Team "Em dash, en dash, dash dash dash". The Rapid7, MITRE DET and Splunk analytic story titles were shortened.
+- The other seven page groups (persistence, lateral movement, AD credentials, evasion and impact, identity and cloud, network and Linux, agent-driven) are not done: the web search quota ran out.

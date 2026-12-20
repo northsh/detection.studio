@@ -196,3 +196,7 @@ A folder named `C:\Windows \System32\`, with a space after `Windows`, reads as t
 - [Microsoft: Phorpiex morphs, how a longstanding botnet persists and thrives](https://www.microsoft.com/en-us/security/blog/2021/05/20/phorpiex-morphs-how-a-longstanding-botnet-persists-and-thrives-in-the-current-threat-environment/)
 - [Microsoft: Defenders beware, a case for post-ransomware investigations](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/)
 - [BleepingComputer: Bypassing Windows 10 UAC with mock folders and DLL hijacking](https://www.bleepingcomputer.com/news/security/bypassing-windows-10-uac-with-mock-folders-and-dll-hijacking/)
+- [Red Canary: Match Legitimate Name or Location](https://redcanary.com/threat-detection-report/techniques/match-legitimate-name-or-location/)
+- [Red Canary: Masquerading](https://redcanary.com/threat-detection-report/techniques/masquerading/)
+- [Elastic: Potential Masquerading as Svchost](https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/windows/defense_evasion_masquerading_as_svchost)
+- [MITRE ATT&CK: DET0127 Behavioral Detection of Masquerading via Metadata and Execution Discrepancy](https://attack.mitre.org/detectionstrategies/DET0127)
