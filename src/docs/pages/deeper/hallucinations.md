@@ -166,7 +166,7 @@ Malware that asks a model for its next command produces different command lines 
 
 The same report describes PROMPTFLUX logging model responses to `%TEMP%\thinking_robot_log.txt`. A file write rule on that name is cheap, though you should expect the name to change in later samples.
 
-Cloud APIs record wrong guesses as well. Sysdig's report of an [AWS intrusion that reached admin access in 8 minutes](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes) describes the attacker trying to assume roles in account IDs that did not exist or were made of ascending and descending digits. In CloudTrail, hunt for `AssumeRole` calls from your principals to account IDs outside your organization, starting with the failed ones.
+Cloud APIs record wrong guesses as well. Sysdig's report of an [AWS intrusion that reached admin access in 8 minutes](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes) describes the attacker trying to assume roles in account IDs outside the victim's organization. Two of them were the digit sequences `123456789012` and `210987654321`. In CloudTrail, hunt for `AssumeRole` calls from your principals to account IDs outside your organization, starting with the failed ones.
 
 ## Sigma rules on GitHub
 

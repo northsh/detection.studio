@@ -202,7 +202,7 @@ You'll also catch payloads your LOLBin list doesn't name if you add a second sel
 - [ATT&CK T1566.001: Spearphishing Attachment](https://attack.mitre.org/techniques/T1566/001/)
 - [Proofpoint: How threat actors are adapting to a post-macro world](https://www.proofpoint.com/us/blog/threat-insight/how-threat-actors-are-adapting-post-macro-world)
 - [SigmaHQ: Network Connection Initiated By Eqnedt32.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_eqnedt.yml)
-- [CrowdStrike: QakBot eCrime Campaign and Microsoft OneNote Attachments](https://www.crowdstrike.com/en-us/blog/qakbot-ecrime-campaign-leverages-microsoft-onenote-for-distribution/)
+- [CrowdStrike: OneNote to Rule them All, eCrime Adversaries Adopt OneNote for Distribution](https://www.crowdstrike.com/en-us/blog/qakbot-ecrime-campaign-leverages-microsoft-onenote-for-distribution/)
 - [TrustedSec: New Attacks, Old Tricks, How OneNote Malware is Evolving](https://trustedsec.com/blog/new-attacks-old-tricks-how-onenote-malware-is-evolving)
 - [Trustwave SpiderLabs: OneNote Spear-Phishing Campaign](https://www.trustwave.com/en-us/resources/blogs/spiderlabs-blog/onenote-spear-phishing-campaign)
 - [F-Secure: Dechaining Macros and Evading EDR](https://blog.f-secure.com/dechaining-macros-and-evading-edr)

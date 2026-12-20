@@ -475,51 +475,80 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 
 ## Blog gathering round 2 (2026-12-20)
 
-Files: deeper/clickfix, iso-lnk-delivery, office-child-processes, lolbin-downloads, encoded, obfuscation, windash, renamed, masquerading
+The round added 182 reference links to 60 technique and Advanced pages. 70 were opened after 20 blog hosts were allowed in the environment, and their titles were corrected from the pages. The other 112 were seen in search results only. Their hosts are blocked by the proxy or refuse scripted requests (huntress.com, medium.com, sophos.com and part of splunk.com), so their titles may differ from the originals.
 
-- The 32 reference links added to these nine pages were seen verbatim in search results and not opened (the hosts are blocked in the container). The exception is the Google Cloud post on obfuscated command lines, which returned HTTP 200.
-- iso-lnk-delivery: the FIELD callout (event ID 12 in `Microsoft-Windows-VHDMP-Operational`, `document.lnk` and a hidden DLL run by `rundll32.exe` in The DFIR Report's Quantum ransomware case) rests on a search snippet.
-- Link titles taken from URL slugs, as the search result showed no title: The DFIR Report "Quantum Ransomware", ConnectWise "Reviewing Qakbot loader sequences, part 4", PowerShell Team "Em dash, en dash, dash dash dash". The Rapid7, MITRE DET and Splunk analytic story titles were shortened.
-- The other seven page groups (persistence, lateral movement, AD credentials, evasion and impact, identity and cloud, network and Linux, agent-driven) are not done: the web search quota ran out.
+Body facts checked against the fetched post: VHDMP event 12 and `document.lnk` (The DFIR Report, iso-lnk-delivery), the wmiexec `__<epoch>` file (CrowdStrike), the TeamFiltration figures and quiet periods (Proofpoint, spraying), the Suricata flowbit (NVISO, dcsync), UNC2903 (Mandiant, metadata-credentials), the ARTEX user agent and anonymous S3 reads (Datadog), the burst timings (Google) and the digit-sequence account IDs (Sysdig).
 
-Files: deeper/run-keys, scheduled-tasks, bits-jobs, dll-sideloading, accessibility-features, cron-persistence, ld-preload, ssh-keys
+Body facts still resting on search snippets:
 
-- The 13 reference links added to these pages were seen in search results and not opened. The Intel 471 title was truncated in the result and the Sophos title came from the URL slug.
-- bits-jobs: the Secureworks account (antivirus removed the files, alerts continued while the jobs stayed queued) and the 90-day default job lifetime rest on a search summary.
-- ssh-keys: the FIELD callout (`chattr +ai` on `authorized_keys` after a weak root password login on a Cowrie honeypot) rests on search snippets. Attributing it to ISC diary 32024 is an inference from the author and date.
-- wmi-subscriptions and com-hijacking got no new links: searches returned only rule catalogues and reposts.
+- bits-jobs: the Secureworks account of alerts continuing after cleanup, and the 90-day default job lifetime (Sophos host).
+- ssh-keys: `chattr +ai` on `authorized_keys` in an ISC guest diary. The diary number is an inference.
+- rdp-tunnelling: loopback logon types 3 and 7 as tunnel evidence (CYE).
+- pass-the-hash: the type 9 `seclogo` logon paired with Sysmon event 10 and event 4776 (Netwrix).
+- advanced/ntsvcs-lateral-movement: SCShell's `OpenServiceA`, `ChangeServiceConfigA` and `StartServiceA` calls (NetWitness).
+- ldap-recon: event 1644 showing `[::1]` for ADWS and SOAPHound queries (Huntress).
+- defender-tampering: `Set-MpPreference` setting default threat actions to Allow (Huntress).
+- byovd: `zam64.sys` and `zamguard64.sys` (Sophos), and Kasseika's `viragt64.sys` against 991 processes (Cisco Talos).
+- uac-bypass: `CMLUA.dll` loaded outside `CMSTP.exe` and `CMMGR32.exe` (Quick Heal).
+- lineage: the `--dangerously-skip-permissions`, `--yolo` and `--trust-all-tools` flags in the Nx payload (Snyk).
 
-Files: deeper/remote-services, wmi-execution, named-pipes, rdp-tunnelling, pass-the-hash, coercion, advanced/ntsvcs-lateral-movement, sccm-abuse, delegation-abuse
+Pages with unopened links, by host:
 
-- The 24 reference links added to these pages were seen in search results and not opened. Titles rebuilt from lowercased result text or URL slugs: Praetorian, TrustedSec (both), Sophos, Netwrix (both), NetWitness, Blumira, CERT-EU and Stephan Wolfert.
-- Body facts from search summaries: the `__<epoch>` file left in `C:\Windows` by an interrupted wmiexec (CrowdStrike), loopback logon types 3 and 7 as tunnel evidence (CYE), the type 9 `seclogo` logon paired with Sysmon event 10 and event 4776 (Netwrix), and SCShell's `OpenServiceA`, `ChangeServiceConfigA` and `StartServiceA` calls (NetWitness).
+- advanced/delegation-abuse: swolfsec.github.io, www.splunk.com
+- advanced/esxi-ransomware: varonis.com, www.splunk.com
+- advanced/midnight-blizzard: astrix.security, www.splunk.com
+- advanced/ntsvcs-lateral-movement: center-for-threat-informed-defense.github.io, community.netwitness.com
+- advanced/sccm-abuse: www.guidepointsecurity.com, www.paloaltonetworks.com
+- advanced/volt-typhoon: tenable.com, www.lumen.com
+- deeper/accessibility-features: learn.microsoft.com
+- deeper/adcs-abuse: github.com, speakerdeck.com
+- deeper/asrep-roasting: 0xdf.gitlab.io, techcommunity.microsoft.com
+- deeper/bits-jobs: www.sophos.com
+- deeper/byovd: blog.talosintelligence.com, www.sentinelone.com, www.sophos.com
+- deeper/clickfix: splunk.com, www.huntress.com, www.rapid7.com
+- deeper/cloudtrail-stopped: labs.cloudsecurityalliance.org, medium.com
+- deeper/container-escape: paloaltonetworks.com, snyk.io, sysdig.com
+- deeper/cron-persistence: censys.com, wazuh.com
+- deeper/dcsync: netwrix.com
+- deeper/defender-tampering: www.huntress.com
+- deeper/device-code-phishing: www.huntress.com, www.silverfort.com
+- deeper/dll-sideloading: www.cybereason.com, www.ibm.com
+- deeper/dns-tunnelling: www.splunk.com
+- deeper/encoded: community.sophos.com, redcanary.com, www.splunk.com
+- deeper/golden-saml: www.sygnia.co
+- deeper/hive-dumps: github.com, praetorian.com
+- deeper/honeytokens: connect.securonix.com, docs.rapid7.com, techcommunity.microsoft.com, www.pentestpartners.com
+- deeper/iam-persistence: aws.amazon.com
+- deeper/inbox-rules: www.huntress.com, www.levelblue.com
+- deeper/iso-lnk-delivery: asec.ahnlab.com, attack.mitre.org, connectwise.com
+- deeper/kerberoasting: redcanary.com, www.hackthebox.com, www.intrinsec.com
+- deeper/kubernetes-exec: developer.squareup.com, medium.com
+- deeper/ld-preload: www.virusbulletin.com
+- deeper/ldap-recon: www.huntress.com
+- deeper/lineage: snyk.io, wiz.io
+- deeper/log-tampering: www.giac.org
+- deeper/lolbin-downloads: attack.mitre.org, www.guidepointsecurity.com
+- deeper/machine-speed: arxiv.org
+- deeper/masquerading: attack.mitre.org
+- deeper/metadata-credentials: aws.amazon.com
+- deeper/mfa-fatigue: www.malwarebytes.com
+- deeper/ntds: karim-ashraf.gitbook.io, www.semperis.com
+- deeper/ntp-hijacking: pentestlab.blog
+- deeper/oauth-consent: learn.microsoft.com
+- deeper/office-child-processes: blog.f-secure.com, www.trustwave.com
+- deeper/pass-the-hash: blog.netwrix.com, cert.europa.eu
+- deeper/rdp-tunnelling: medium.com, www.huntress.com, www.sophos.com
+- deeper/remote-services: labs.withsecure.com, www.praetorian.com
+- deeper/renamed: www.splunk.com, www.trendmicro.com
+- deeper/run-keys: intel471.com, www.nextron-systems.com
+- deeper/saas-hunting: crowdstrike.com, medium.com, support.okta.com
+- deeper/scheduled-tasks: blog.qualys.com
+- deeper/secrets-sweeps: sysdig.com
+- deeper/shadow-copies: intel471.com
+- deeper/shadow-credentials: medium.com, securelist.com
+- deeper/spraying: www.huntress.com
+- deeper/ssh-keys: isc.sans.edu
+- deeper/uac-bypass: www.intel471.com, www.quickheal.com
+- deeper/windash: devblogs.microsoft.com
 
-Files: deeper/kerberoasting, asrep-roasting, dcsync, ntds, hive-dumps, adcs-abuse, shadow-credentials, ldap-recon, honeytokens, spraying
-
-- The 34 reference links added to these pages were seen in search results and not opened. Title casing was rebuilt for Red Canary, NCC Group (both), Semperis, Praetorian, Blumira, Pen Test Partners and Securonix. Huntress parts 2 and 3 carry shortened titles. The Speaker Deck author name (Teymur Kheirkhabarov) comes from the handle.
-- spraying: the Proofpoint FIELD callout (80,000 accounts, about 100 tenants, one AWS region per wave) rests on snippets, and the four to five quiet days come from secondary coverage. The weekly count is this site's advice.
-- ldap-recon: event 1644 showing `[::1]` for ADWS and SOAPHound queries (Huntress part 4, snippet).
-- dcsync: the DRSUAPI bind and `DsGetNCChanges` in separate packets, with NVISO's Suricata flowbit (snippet).
-
-Files: deeper/defender-tampering, byovd, uac-bypass, shadow-copies, log-tampering, ntp-hijacking, silent-hosts, advanced/esxi-ransomware
-
-- The 16 reference links added to these pages were seen in search results and not opened. Titles re-cased from slugs: the three Sophos posts, SentinelOne, Cisco Talos, TrustedSec, Intel 471 (Medusa), Pentestlab and GIAC. The GIAC URL has a double slash as the search result gave it.
-- Body facts from search snippets: `Set-MpPreference` setting default threat actions to Allow (Huntress), Terminator loading `zam64.sys` or `zamguard64.sys` (Sophos), Kasseika abusing `viragt64.sys` against 991 processes in January 2024 (Cisco Talos), and `CMLUA.dll` loaded outside `CMSTP.exe` and `CMMGR32.exe` (Quick Heal). The Sysmon event 7 hunt is this site's advice.
-- edr-silencing and time-tampering got no new links.
-
-Files: deeper/device-code-phishing, mfa-fatigue, oauth-consent, inbox-rules, golden-saml, saas-hunting, iam-persistence, cloudtrail-stopped, metadata-credentials, advanced/midnight-blizzard
-
-- Of the 27 reference links added to these pages, five were opened (the two Mandiant posts on cloud.google.com and the two Datadog Security Labs posts among them). The other 22 were seen in search results only.
-- The "Part 1" title of the AWS CloudTrail investigation guide is inferred from the Part 2 result. The LevelBlue title was seen on the cybersecurity.att.com result for the same post.
-- metadata-credentials: the Mandiant FIELD callout was written from the fetched page. The page names CVE-2021-21311 and the SSRF in adjacent timeline entries, so calling the CVE the SSRF is a reading of it.
-
-Files: deeper/dns-tunnelling, reverse-shells, container-escape, kubernetes-exec, secrets-sweeps, advanced/volt-typhoon
-
-- The 20 reference links added to these pages were seen in search results and not opened, apart from the Datadog Security Labs Dirty Pipe post, which returned HTTP 200 with its text unread. Titles taken from URL slugs: the four Unit 42 posts, Sysdig (reverse shells, SCARLETEEL 2.0), Snyk and Datadog.
-- egress got no new links.
-
-Files: deeper/agent-banners, hallucinations, identity-grouping, lineage, machine-speed
-
-- Opened: Datadog Security Labs (ARTEX, Bedrock key testing), Google Threat Intelligence (ARTEX and Friends) and Google Cloud (files AI coding agents trust). Seen in search results only: Sysdig "8 minutes", Elastic "Living off the coding agent", Wiz s1ngularity, Snyk Nx (a `/jp/` URL) and arXiv 2611.12386. The GTIG "Distillation" post and Anthropic's August 2025 report returned HTTP 200 with their text unread.
-- Facts from snippets only: the nonexistent and digit-sequence account IDs in Sysdig's AWS case (hallucinations), and the `--dangerously-skip-permissions`, `--yolo` and `--trust-all-tools` flags in the Nx payload (lineage). The closing hunt sentence on hallucinations, identity-grouping and lineage is this site's advice.
-- Several post titles across this round were shortened to pass the prose lint (Proofpoint, Okta, CrowdStrike, Splunk, Virus Bulletin, Huntress, arXiv).
+No new links: deeper/wmi-subscriptions, com-hijacking, edr-silencing, time-tampering and egress.

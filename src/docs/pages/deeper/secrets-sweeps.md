@@ -174,4 +174,4 @@ File reads are only half of a modern sweep. Microsoft's Shai-Hulud 2.0 analysis 
 - [TruffleHog: AWS access key detector source](https://github.com/trufflesecurity/trufflehog/blob/main/pkg/detectors/aws/access_keys/accesskey.go)
 - [Sysdig: SCARLETEEL 2.0, Fargate, Kubernetes and crypto](https://sysdig.com/blog/scarleteel-2-0/)
 - [Sysdig: EMERALDWHALE, 15k Cloud Credentials Stolen in Operation Targeting Exposed Git Config Files](https://www.sysdig.com/blog/emeraldwhale)
-- [Unit 42: Large scale cloud extortion operation](https://unit42.paloaltonetworks.com/large-scale-cloud-extortion-operation/)
+- [Unit 42: Leaked Environment Variables Allow Large-Scale Extortion Operation in Cloud Environments](https://unit42.paloaltonetworks.com/large-scale-cloud-extortion-operation/)
