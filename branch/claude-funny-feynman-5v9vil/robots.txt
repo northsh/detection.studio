@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://detection.studio/detection.studio/branch/claude-funny-feynman-5v9vil/sitemap.xml

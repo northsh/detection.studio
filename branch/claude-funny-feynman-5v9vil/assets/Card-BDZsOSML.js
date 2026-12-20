@@ -1,0 +1,2 @@
+import{Bn as e,E as t,Gn as n,Kr as r,Wr as i,pr as a,ur as o}from"./app-cCTpeR5_.js";var s=n({__name:`Card`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(n){let s=n;return(n,c)=>(o(),e(`div`,{class:r(i(t)(`rounded-lg bg-card text-card-foreground flex flex-col gap-6 border py-6 overflow-hidden dark:shadow-sm`,s.class))},[a(n.$slots,`default`)],2))}});export{s as t};
+//# sourceMappingURL=Card-BDZsOSML.js.map

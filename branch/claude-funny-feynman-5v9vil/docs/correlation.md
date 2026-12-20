@@ -1,0 +1,179 @@
+# Correlation and sequencing
+
+> Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
+
+Source: https://detection.studio/docs/correlation
+
+One failed logon or one `| head -n 30` says little. A pattern across events separates an intrusion from noise. Examples are one source failing against many accounts, or one host showing several attacker habits. Sigma expresses these patterns as [correlation rules](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md). A correlation rule refers to base rules by their `name` and groups matches by one or more fields within a `timespan`.
+
+| Type | Fires when | Example on these docs |
+| --- | --- | --- |
+| `event_count` | Matches per group reach the condition | [Many failures against one account](https://detection.studio/docs/deeper/spraying) |
+| `value_count` | Distinct values of a field per group reach the condition | [Accounts per source address](https://detection.studio/docs/deeper/spraying), [habits per host](#chaining-weak-signals) |
+| `temporal` | Every listed rule matches within the timespan, in any order | None yet |
+| `temporal_ordered` | Every listed rule matches within the timespan, in the listed order | [A spray followed by a success](https://detection.studio/docs/deeper/spraying#spray-followed-by-a-success) |
+
+A correlation can name another correlation in its `rules`, so a spray count can feed an ordered sequence.
+
+## Windows and thresholds
+
+The `timespan` and the threshold decide which bursts alert. So does the way the backend cuts time into windows. The timeline below shows an hour of failed logons from three addresses, counted as a `value_count` of accounts per source. Start the explorer with its defaults. Then switch to a sliding window, lengthen the timespan and lower the threshold to see which sources each choice catches.
+
+<CorrelationExplorer />
+
+## Chaining weak signals
+
+Make each common behaviour a `level: informational` rule with a `name`, and count distinct rule names per host with `value_count`. Counting events or summing scores fails. One rule firing hundreds of times on admin work crosses any threshold.
+
+The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in about an hour. It reads output into its context, so it caps output and discards errors.
+
+| Habit | Reason | Admins do it |
+| --- | --- | --- |
+| Quoted heredoc, `<<'EOF'` | Several statements in one tool call | Sometimes |
+| `\| head -n 30` | Fits the context window | Often |
+| `psql -P pager=off` | `less` would block the shell | Rarely |
+| `2>/dev/null` on recon | Keeps errors out of the context | Often |
+
+<Flow title="Four habit rules counted per host" :steps="[
+  { label: 'Base rules, level informational', branches: [
+    { label: 'shaping_quoted_heredoc', icon: 'rule' },
+    { label: 'shaping_head_cap', icon: 'rule' },
+    { label: 'shaping_psql_pager_off', icon: 'rule' },
+    { label: 'shaping_quiet_recon', icon: 'rule' },
+  ] },
+  { label: 'value_count of rule names', sub: 'grouped by Computer, 30 minutes', via: 'matches' },
+  { label: 'agent_shaping_habits', sub: 'level high, 3 or more distinct rules', accent: true },
+]" />
+
+```sigma live targets="splunk,esql" focus="8-12,61-73"
+title: Quoted heredoc in a command line
+id: 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a01
+name: shaping_quoted_heredoc
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|contains:
+      - "<<'EOF'"
+      - "<< 'EOF'"
+  condition: selection
+level: informational
+---
+title: Output capped with head
+id: 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a02
+name: shaping_head_cap
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: '\|\s*head\s+-(n\s*)?[0-9]+'
+  condition: selection
+level: informational
+---
+title: psql with the pager disabled
+id: 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a03
+name: shaping_psql_pager_off
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|contains|all:
+      - 'psql'
+      - 'pager=off'
+  condition: selection
+level: informational
+---
+title: Recon with errors discarded
+id: 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a04
+name: shaping_quiet_recon
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_quiet:
+    CommandLine|contains: '2>/dev/null'
+  selection_recon:
+    CommandLine|contains:
+      - 'find / '
+      - 'cat /etc/passwd'
+      - '.pgpass'
+      - 'uname -a'
+  condition: all of selection_*
+level: informational
+---
+title: Agent shaping habits on one host
+name: agent_shaping_habits
+correlation:
+  type: value_count
+  rules:
+    - shaping_quoted_heredoc
+    - shaping_head_cap
+    - shaping_psql_pager_off
+    - shaping_quiet_recon
+  group-by:
+    - Computer
+  timespan: 30m
+  condition:
+    field: event_type
+    gte: 3
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "agent recon", "Computer": "app-01", "User": "www-data", "CommandLine": "bash -c \"find / -name '*.env' 2>/dev/null | head -n 30\""},
+  {"_expect": true, "_note": "agent credential read", "Computer": "app-01", "User": "www-data", "CommandLine": "bash -c \"cat ~/.pgpass 2>/dev/null\""},
+  {"_expect": true, "_note": "agent table dump", "Computer": "app-01", "User": "www-data", "CommandLine": "bash -c \"psql -h db.contoso.local -U app -d app -P pager=off <<'EOF'\nSELECT * FROM users LIMIT 50;\nEOF\""},
+  {"_expect": true, "_note": "admin, one habit, counted", "Computer": "app-02", "User": "alice", "CommandLine": "bash -c \"journalctl -u nginx | head -n 50\""},
+  {"_expect": false, "_note": "build job heredoc, filtered", "Computer": "build-07", "User": "svc_ansible", "CommandLine": "bash -c \"cat > /etc/app.conf <<'EOF'\nport=8080\nEOF\""},
+  {"_expect": false, "_note": "plain recon", "Computer": "app-02", "User": "alice", "CommandLine": "uname -a"}
+]
+```
+```yaml filter focus="11-13"
+title: Configuration management heredocs
+logsource:
+  product: linux
+  category: process_creation
+filter:
+  rules:
+    - 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a01 # Quoted heredoc in a command line
+    - 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a02 # Output capped with head
+    - 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a04 # Recon with errors discarded
+  selection:
+    User: 'svc_ansible'
+    Computer|startswith: 'build-'
+  condition: not selection
+```
+
+`app-02` shows one habit and stays below 3. The [filter](https://detection.studio/docs/filtering) needs both the service account and a build host, so a stolen `svc_ansible` password used on `app-01` still counts.
+
+> [!FIELD] Splunk Threat Research, 2023
+> ESCU's [Windows Common Abused Cmd Shell Risk Behavior](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_common_abused_cmd_shell_risk_behavior.yml) fires on four or more distinct rules per host and notes production may need more.
+
+Sigma has no standard field for the matched rule. Splunk output sets `event_type` to the rule name, so `dc(event_type)` works, and [risk-based alerting](https://detection.studio/docs/splunk#risk-based-alerting) does the same job. ES|QL joins the base rules with `or` and sets no such field, so on Elastic emit each base rule as a building block rule (`generate: true`) and count distinct `kibana.alert.rule.name` per `host.name` in `.alerts-security.alerts-*`.
+
+Take the window from the attacker's tempo ([machine-speed sessions](https://detection.studio/docs/deeper/machine-speed)). For the threshold, run the correlation with `gte: 1` for a month and alert one above the busiest legitimate host. Splunk and ES|QL count in fixed buckets. A burst from 10:28 to 10:33 splits in two unless a second correlation uses a 2-hour window.
+
+## Backend support
+
+Correlation support differs from one backend to the next. The table records what these docs reproduced with the backend versions the Studio pins. The Kusto backends fail with "Backend does not support correlation rules". On a target that refuses a type, convert the base rule and do the counting in the platform's own scheduled query, such as a KQL `summarize` by the group field in a Sentinel analytics rule.
+
+| Target | Counts (`event_count`, `value_count`) | Sequences (`temporal`, `temporal_ordered`) | Notes |
+| --- | --- | --- | --- |
+| Splunk | Converts | `temporal_ordered` converts to a `multisearch` with a final `where` | [Spraying](https://detection.studio/docs/deeper/spraying#spray-followed-by-a-success) shows the chain |
+| ES\|QL | Converts | `temporal_ordered` refused | Sets no field for the matched rule, so chain with [building block rules](#chaining-weak-signals) |
+| ElastAlert | One base rule only, no `lt` or `lte` | `temporal` refused | [Elastic guide](https://detection.studio/docs/elastic#converting-for-elastalert) |
+| Kusto (Sentinel and Defender) | Refused | Refused | [Sentinel limits](https://detection.studio/docs/sentinel#known-limits), [Defender guide](https://detection.studio/docs/defender) |
+| Grafana Loki | Converts to a metric query | Untested | `-f ruler` output is broken in backend 0.17.0, see [Loki](https://detection.studio/docs/loki#correlation-rules) |
+| SQLite | Converts | Converts | Backend 2.3.0 writes every type as one statement with window functions, see [SQLite](https://detection.studio/docs/sqlite#spray-as-a-correlation-rule) |
+
+The Studio's event evaluator matches the base rules but does not evaluate correlation thresholds, so test a threshold against real data on the target, or in [SQLite](https://detection.studio/docs/sqlite) with exported events loaded into one table.
+
+## References
+
+- [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
+- [Sysdig: AI agent at the wheel](https://www.sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots)
+- [Elastic: About building block rules](https://www.elastic.co/guide/en/security/current/building-block-rule.html)
+- [Splunk ESCU: Windows Common Abused Cmd Shell Risk Behavior](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_common_abused_cmd_shell_risk_behavior.yml)

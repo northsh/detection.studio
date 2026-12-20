@@ -1,0 +1,2 @@
+import{Ar as e,Rr as t,xr as n}from"./app-cCTpeR5_.js";import{rt as r}from"./PopperRoot-B5t5LY2x.js";function i(i){let a=Object.keys(i),o=e(),s=t(0),c=!1;function l(){if(c=!0,!r||o&&!o.active)return;let e=()=>n(a.map(e=>i[e]),()=>{s.value++},{flush:`sync`,once:!0});o?o.run(e):e()}return()=>{let e={};if(c){for(let t of a)e[t]=i[t]();return e}s.value;for(let t of a){let n=!1,r;Object.defineProperty(e,t,{enumerable:!0,configurable:!0,get(){return n||(n=!0,r=i[t](),c||l()),r}})}return e}}export{i as t};
+//# sourceMappingURL=lazySlotProps-CT_CuFQM.js.map

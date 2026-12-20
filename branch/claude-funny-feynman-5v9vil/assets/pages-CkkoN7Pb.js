@@ -1,0 +1,47 @@
+var e=`---
+icon: start
+title: Introduction
+description: A practical detection engineering handbook about proving that detections work, with Sigma as the common language.
+---
+
+<!-- The user's own words: keep them as written. -->
+<!-- vale off -->
+
+Most teams today have more detections than ever, more data than ever, and an AI reading every alert. And yet, ask which attacks they can prove they'd catch, and the room goes quiet. That's not a tooling problem. It's that the habits that kept detections honest got lost along the way.
+
+This book doesn't care what platform you run. Managed, hybrid, or a lake you built yourself on weekends, the problems are the same. Data arrives late, fields change, rules go silent, and nothing tells you.
+
+We start with first principles, the handful of ideas every detection rests on. Then a hundred techniques attackers are using right now, each with how to prevent it, how to detect it, and test data to prove your rule actually fires.
+
+None of this is anti AI. Let it triage, let it summarise, let it write your first draft. But someone still has to own the question of whether your detections work. This book is for that person. Maybe that's you.
+
+<!-- vale on -->
+
+## Purpose and audience
+
+This handbook covers the parts of detection engineering that practitioners usually learn from incidents and missed alerts. A command-line match misses a switch written with a slash instead of a dash, an exclusion for an admin account also removes the attacker who stole it, and a rule that returns nothing turns out to read a renamed field. Each article returns to the question set out in [Methodology](/docs/methodology), how do you know your detections work?
+
+Readers should already know the common attack techniques well. It assumes you have investigated incidents and write queries in your SIEM, but have rarely tested and maintained detections as a system. It doesn't teach Boolean logic, YAML, regular expressions or Git, and it links to the [Sigma documentation](https://sigmahq.io/docs/basics/rules.html) for the full language.
+
+## Interactive examples
+
+Most pages build a detection as a Sigma rule that converts in your browser to SPL, KQL, ES|QL, LogQL or SQL as you edit it, using the same pySigma backends and versions you would run in CI. Test events sit below each rule. Each is marked as one the rule must match or ignore, and the bar counts how many behave as expected. Change a modifier, delete an exclusion or edit an event, and the count moves. If your team writes native queries, the reasoning carries over, and every block opens in [Detection Studio](/docs/studio) for your own events.
+
+## Sections
+
+| Section | Contents |
+| --- | --- |
+| Getting started | The method, the Studio and [your first detection](/docs/first-detection) |
+| The Basics | Matching skills that transfer between platforms, from [Windows switch spellings](/docs/deeper/windash) to testing |
+| Digging deeper | [Behavioural detection](/docs/behaviour), baselines, correlation, time and resilience |
+| Detection engineering | [Coverage](/docs/coverage), data quality, detection as code, health and scoring |
+| Platforms | [Detection architectures](/docs/platforms), eleven platform guides and five log sources |
+| Techniques | One attacker technique per page, starting with [Office child processes](/docs/deeper/office-child-processes) |
+
+## References
+
+- [ASD's ACSC and partners: Best practices for event logging and threat detection (2024)](https://cisa.gov/resources-tools/resources/best-practices-event-logging-and-threat-detection)
+- [Sigma documentation: rules](https://sigmahq.io/docs/basics/rules.html)
+- [MITRE ATT&CK](https://attack.mitre.org/)
+`;export{e as default};
+//# sourceMappingURL=pages-CkkoN7Pb.js.map

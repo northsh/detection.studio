@@ -1,0 +1,2 @@
+var e=`/detection.studio/branch/claude-funny-feynman-5v9vil/images/logomark_light.png`,t=`/detection.studio/branch/claude-funny-feynman-5v9vil/images/logomark_dark.png`,n=[{to:`/docs`,label:`Documentation`,icon:`book`},{to:`/`,label:`Studio`,icon:`studio`},{to:`/browser`,label:`Rule browser`,icon:`browser`},{to:`/lab`,label:`Lab`,icon:`test`}];export{t as n,e as r,n as t};
+//# sourceMappingURL=siteLinks-B8GQRSNB.js.map
