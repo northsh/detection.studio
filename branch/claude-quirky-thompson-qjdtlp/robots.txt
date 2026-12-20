@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://detection.studio/detection.studio/branch/claude-quirky-thompson-qjdtlp/sitemap.xml
