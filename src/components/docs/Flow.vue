@@ -202,11 +202,11 @@ figure {
   transform: rotate(45deg);
   transform-origin: top right;
 }
-/* Arrow captions take the primary colour, so they read apart from the steps' grey sub labels */
+/* Arrow captions recede: fainter than the steps' sub labels, and in italics */
 .flow-via,
 .flow-via-rail {
-  color: color-mix(in oklab, var(--primary) 70%, var(--muted-foreground));
-  font-weight: 500;
+  color: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
+  font-style: italic;
 }
 .flow-via {
   position: absolute;
