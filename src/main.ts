@@ -59,10 +59,9 @@ const routes = [
     }),
   },
   {
-    // A Linux guest in the browser whose logs grade Sigma rules (proof of concept)
+    // The lab page moved into the Studio (tests and VM definitions are workspace files)
     path: "/lab",
-    name: "lab",
-    component: () => import("@/views/Lab.vue"),
+    redirect: "/",
   },
   {
     path: "/settings",

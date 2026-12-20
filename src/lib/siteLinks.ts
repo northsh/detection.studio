@@ -3,5 +3,4 @@ export const SITE_LINKS = [
   { to: "/docs", label: "Documentation", icon: "book" },
   { to: "/", label: "Studio", icon: "studio" },
   { to: "/browser", label: "Rule browser", icon: "browser" },
-  { to: "/lab", label: "Lab", icon: "test" },
 ] as const;

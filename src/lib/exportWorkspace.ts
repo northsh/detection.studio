@@ -15,6 +15,8 @@ const FOLDERS: Record<FileItem["type"], string> = {
   correlation: "rules",
   pipeline: "pipelines",
   filter: "filters",
+  test: "tests",
+  vm: "vms",
 };
 
 /**

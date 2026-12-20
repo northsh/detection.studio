@@ -38,7 +38,7 @@ export const MAX_SHARED_DATA = 64 * 1024;
 // readiness flags, errors or a rename in progress.
 const SHARED_SIGMA_KEYS = ["selected_siem", "selected_pipelines", "output_formats", "backend_options", "active_sigma_rule_file_id"] as const;
 const SHARED_FILE_KEYS = ["files", "openFiles", "currentlyOpenFileId"] as const;
-const FILE_TYPES: readonly FileType[] = ["sigma", "correlation", "filter", "pipeline"];
+const FILE_TYPES: readonly FileType[] = ["sigma", "correlation", "filter", "pipeline", "test", "vm"];
 
 const isObject = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
 

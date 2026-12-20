@@ -1,4 +1,4 @@
-export type FileType = "sigma" | "correlation" | "filter" | "pipeline";
+export type FileType = "sigma" | "correlation" | "filter" | "pipeline" | "test" | "vm";
 
 export interface FileItem {
   id: string;
