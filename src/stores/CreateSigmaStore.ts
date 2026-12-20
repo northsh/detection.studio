@@ -17,7 +17,7 @@ import { createFileStore } from "@/stores/CreateFileStore";
 import { createDataStore } from "@/stores/CreateDataStore";
 
 export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore> {
-  // @ts-ignore
+  // @ts-expect-error
   return defineStore(
     id + "-sigma",
     (): SigmaStore => {

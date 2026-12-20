@@ -8,6 +8,8 @@ pathIgnorePatterns = ["**/*.integration.test.ts"]
 
 [lint]
 # oxlint's default rules, run natively by `bun lint`
+# A leading underscore marks a parameter a callback's signature requires but the body ignores
+rules = { "no-unused-vars" = ["warn", { argsIgnorePattern = "^_", varsIgnorePattern = "^_" }] }
 
 [fmt]
 tabWidth = 2

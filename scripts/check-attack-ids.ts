@@ -64,7 +64,7 @@ export function pageTechniques(source: string): { id: string; line: number }[] {
   const fmLines = fm ? fm[0].split("\n").length : 0;
   let fence = "";
   lines.forEach((text, i) => {
-    if (i < fmLines && /^attack:/.test(text)) {
+    if (i < fmLines && text.startsWith("attack:")) {
       for (const m of text.matchAll(/T\d{4}(?:\.\d{3})?/g)) found.push({ id: m[0], line: i + 1 });
     }
     const f = /^\s*(```+|~~~+)/.exec(text);
