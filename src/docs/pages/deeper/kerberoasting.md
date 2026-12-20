@@ -100,7 +100,7 @@ filter:
   condition: not selection
 ```
 
-Look at the `esql@ecs_windows` tab before you deploy, because `ServiceName` becomes `service.name` there while the other fields stay under `winlog.event_data`, and you will want to confirm both against your own index.
+You should look at the `esql@ecs_windows` tab before you deploy, as `ServiceName` becomes `service.name` there while the other fields stay under `winlog.event_data`, and you will want to confirm both against your own index.
 
 ## Severity and the AES gap
 

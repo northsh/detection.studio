@@ -220,7 +220,7 @@ action(type="omfwd" target="syslog.example.com" port="6514" protocol="tcp"
        action.resumeRetryCount="-1")
 ```
 
-Set `maxMessageSize` on the receiver as well, because rsyslog's default is 8K and anything longer is truncated. Only turn on octet-counted framing when the receiver supports it, since the rsyslog docs say few implementations do.
+You should set `maxMessageSize` on the receiver as well, as rsyslog's default is 8K and anything longer is truncated. Only turn on octet-counted framing when the receiver supports it, since the rsyslog docs say few implementations do.
 
 Even with a good relay, syslog fails in a few recurring ways, and each one leaves a trace you can look for.
 

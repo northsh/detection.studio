@@ -291,7 +291,7 @@ DeviceProcessEvents
 | Every 12 hours | Past 48 hours |
 | Every 24 hours | Past 30 days |
 
-A new rule first checks the past 30 days, so a rule you have not swept floods the queue on day one. Leave out any `Timestamp` filter, because Defender already limits the data to the frequency and a hand-written `ago()` can cut the window short.
+A new rule first checks the past 30 days, so a rule you have not swept floods the queue on day one. You should leave out any `Timestamp` filter, as Defender already limits the data to the frequency and a hand-written `ago()` can cut the window short.
 
 ## Limits and missing events
 

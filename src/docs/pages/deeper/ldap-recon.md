@@ -149,7 +149,7 @@ The event's fields arrive as positional data, so their names depend on your forw
 
 ## Severity and blind spots
 
-Run the process rule at `high`, because AdFind and SharpHound have no business on a user's workstation, and the LDAP client rule at `medium`, because some administration tools send the delegation searches too. Neither rule sees a collector that runs off your endpoints, which is why the 1644 hunt sits beside them. A [honey account](/docs/deeper/honeytokens) with `adminCount=1` and an SPN catches the next step, when the attacker acts on what the collector found.
+You can run the process rule at `high`, as AdFind and SharpHound have no business on a user's workstation, and the LDAP client rule at `medium`, since some administration tools send the delegation searches too. Neither rule sees a collector that runs off your endpoints, which is why the 1644 hunt sits beside them. A [honey account](/docs/deeper/honeytokens) with `adminCount=1` and an SPN catches the next step, when the attacker acts on what the collector found.
 
 ## Hunting tips
 

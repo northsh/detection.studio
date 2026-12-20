@@ -155,7 +155,7 @@ filter:
   condition: not selection
 ```
 
-The same file name dropped in a temp folder still alerts. The upper-case system path does not count as a rename because Sigma ignores case. Copy `OriginalFileName` values with the developer's casing anyway, because [Lucene](/docs/elastic/tuning#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. The blind spot to know about is an empty `OriginalFileName`, which does not alert here, so you should pair this rule with one for unsigned executables in user-writable folders.
+The same file name dropped in a temp folder still alerts. The upper-case system path does not count as a rename because Sigma ignores case. You should still copy `OriginalFileName` values with the developer's casing, as [Lucene](/docs/elastic/tuning#case-sensitivity) and hand-written ES|QL compare keyword fields exactly. The blind spot to know about is an empty `OriginalFileName`, which does not alert here, so you should pair this rule with one for unsigned executables in user-writable folders.
 
 ## Hunting tips
 

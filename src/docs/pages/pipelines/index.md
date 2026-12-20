@@ -218,7 +218,7 @@ postprocessing:
       {%- endif -%}
 ```
 
-Edit `max_lag_hours` or delete it, and the window follows, because the rule's value wins and the pipeline's `vars` hold the default.
+If you edit `max_lag_hours` or delete it, the window follows, as the rule's value wins and the pipeline's `vars` hold the default.
 
 In ES|QL the same idea uses Sigma's standard `fields` key for the triage columns. They arrive already mapped to ECS, and the index comes from the log source. Lag works differently here, because Elastic schedules by arrival time through a rule setting, as [Elastic tuning](/docs/elastic/tuning#interval-and-look-back) shows, so it doesn't belong in the query.
 

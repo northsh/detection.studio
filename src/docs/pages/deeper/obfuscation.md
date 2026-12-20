@@ -45,7 +45,7 @@ The three obfuscated commands slip through, and adding them to the list will not
 
 ## Regular expressions with `re`
 
-The pattern below reads as the letters of `certutil`, each followed by zero or more carets or quotes. Leave off `|i` and it misses `C^eR"tU"t^iL`, because `re` is the only Sigma match that is case-sensitive by default.
+The pattern below reads as the letters of `certutil`, each followed by zero or more carets or quotes. If you leave off `|i`, it misses `C^eR"tU"t^iL`, as `re` is the only Sigma match that is case-sensitive by default.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,eql,lucene" focus="10-11"
 title: Cmd starts certutil, obfuscated or not
