@@ -15,7 +15,7 @@
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:headed": "playwright test --headed",
-    "test:unit": "bun test",
+    "test:unit": "bun test && bun run --cwd packages/diagrams test",
     "test:pipelines": "PIPELINE_INTEGRATION=1 bun test --path-ignore-patterns='node_modules/**' pipelineExamples.integration",
     "test:wasm": "cd rsigma-wasm && cargo test",
     "build:wasm": "cd rsigma-wasm && wasm-pack build --target web --release --out-dir ../src/lib/rsigma-wasm/pkg",
@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
+    "@northsh/diagrams": "workspace:*",
     "@northsh/pysigma-node": "workspace:*",
     "@pinia/colada": "^2.0.3",
     "@radix-icons/vue": "^1.0.0",

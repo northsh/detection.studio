@@ -4,6 +4,6 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
     "types": ["bun"]
   },
-  "include": ["src/**/*.test.ts", "src/**/__tests__/**/*.ts", "src/**/*.d.ts"],
+  "include": ["src/**/*.test.ts", "src/**/__tests__/**/*.ts", "src/**/*.d.ts", "packages/diagrams/src/**/*.test.ts"],
   "exclude": ["src/templates/__tests__/zzcases.integration.test.ts"]
 }

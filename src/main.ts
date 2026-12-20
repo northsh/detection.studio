@@ -22,7 +22,8 @@ import Cards from "@/components/docs/Cards.vue";
 import Card from "@/components/docs/Card.vue";
 import StudioCta from "@/components/docs/StudioCta.vue";
 import Steps from "@/components/docs/Steps.vue";
-import Flow from "@/components/docs/Flow.vue";
+import { createDiagrams } from "@northsh/diagrams";
+import { docsIcon } from "@/docs/icons";
 import Screenshot from "@/components/docs/Screenshot.vue";
 import References from "@/components/docs/References.vue";
 import SiemIcons from "@/components/docs/SiemIcons.vue";
@@ -149,7 +150,7 @@ export const createApp = ViteSSG(
     app.component("Card", Card);
     app.component("Steps", Steps);
     app.component("IngestLagDiagram", IngestLagDiagram);
-    app.component("Flow", Flow);
+    app.use(createDiagrams({ icon: docsIcon }));
     app.component("DocsChangelog", DocsChangelog);
     app.component("StudioCta", StudioCta);
     app.component("CoverageExplorer", CoverageExplorer);

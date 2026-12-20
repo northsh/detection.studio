@@ -1,0 +1,24 @@
+{
+  "name": "@northsh/diagrams",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Path diagrams for the detection.studio docs, laid out by a pure function and checked by property tests.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core.ts"
+  },
+  "scripts": {
+    "metrics": "bun scripts/build-metrics.ts",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/fontkit": "^2.0.9",
+    "fast-check": "^5.0.1",
+    "fontkit": "^3.1.1"
+  },
+  "peerDependencies": {
+    "lucide-vue-next": "*",
+    "vue": "^3.5.0"
+  }
+}
