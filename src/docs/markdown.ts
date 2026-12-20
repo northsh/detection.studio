@@ -31,7 +31,21 @@ import { parseReference, type Reference } from "../components/docs/references";
 import { QUERY_SPECS, textmateGrammar } from "../lib/queryLanguages";
 
 const LANGS = [
-  ...["yaml", "json", "splunk", "kusto", "sql", "bash", "powershell", "xml", "hcl", "ini", "python", "bat", "ruby", "csv", "text"],
+  "yaml",
+  "json",
+  "splunk",
+  "kusto",
+  "sql",
+  "bash",
+  "powershell",
+  "xml",
+  "hcl",
+  "ini",
+  "python",
+  "bat",
+  "ruby",
+  "csv",
+  "text",
   // Query languages Shiki doesn't ship, from src/lib/queryLanguages.ts
   ...Object.keys(QUERY_SPECS),
 ];

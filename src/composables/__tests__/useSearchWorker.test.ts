@@ -26,7 +26,7 @@ class FakeWorker {
   emit(data: any) {
     const e = { data } as MessageEvent;
     this.onmessage?.(e);
-    for (const l of [...this.listeners]) l(e);
+    for (const l of Array.from(this.listeners)) l(e);
   }
   /** answer the n-th search request with results */
   answer(n: number, results: SigmaRule[]) {

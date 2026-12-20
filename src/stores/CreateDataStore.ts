@@ -40,7 +40,7 @@ export interface DataStoreInterface {
 }
 
 export function createDataStore(id: string): StoreDefinition<string, DataStoreInterface> {
-  // @ts-ignore
+  // @ts-expect-error
   return defineStore(
     id + "-data",
     (): DataStoreInterface => {

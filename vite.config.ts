@@ -48,11 +48,14 @@ export default defineConfig({
     tailwindcss(),
     sigmaRepoPlugin(),
     svgLoader(),
-    !process.env.CI &&
+    // Source maps go to Sentry from local builds, and from CI when it has a
+    // SENTRY_AUTH_TOKEN; CI then deletes them so they are not deployed.
+    (!process.env.CI || !!process.env.SENTRY_AUTH_TOKEN) &&
       sentryVitePlugin({
         org: "northsh",
         project: "detection-studio",
         telemetry: false,
+        sourcemaps: process.env.CI ? { filesToDeleteAfterUpload: ["./dist/**/*.map"] } : undefined,
       }),
   ],
   base,

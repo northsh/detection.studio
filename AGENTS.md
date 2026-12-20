@@ -63,6 +63,11 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 - **ATT&CK data:** Locally, the ATT&CK download needs `set_url` to raw.githubusercontent.com (the github.com URL returns 403 through the proxy, and pySigma then reports every tag invalid).
 - **The CI example** in `examples/sigma-ci/` runs in Actions through `.github/workflows/sigma-example.yml`. Its steps must stay identical to `examples/sigma-ci/.github/workflows/sigma.yml` and to the workflow shown on `/docs/ci`.
+- **CI speed (2026-12-20):**
+  - The browser tests run in `mcr.microsoft.com/playwright:v<version>-noble`, the version read from `bun.lock` by the build job. Bun is installed there with npm.
+  - The lab guest image cache is keyed on `lab/vm/**`, the VM sources and the pinned `v86` version, not on `bun.lock`.
+  - Add a `SENTRY_AUTH_TOKEN` repository secret to upload source maps to Sentry from CI and keep them out of the deploy. Without it the maps are deployed, as before.
+  - `bun lint` is clean. Name a parameter that a callback needs but ignores with a leading `_` (`bunfig.toml`).
 - **E2E is only for conversion and evaluation** (Pyodide, rsigma WASM) that a unit test cannot reach. The user asked for every other browser check (layout, nav, theme, menus, mobile widths, sidebar) to be removed; don't add new ones. Check visuals with a one-off screenshot instead.
 - **E2E in a cloud container:** start a dev server with `bunx vite --port 5199 --strictPort` and set `PLAYWRIGHT_PORT=5199`. Launch Chromium from `/opt/pw-browsers/chromium` with the HTTPS proxy, bypassing localhost.
 - **Fast verification:** to check a conversion, run pySigma or sigma-cli locally (pip install the backend versions pinned in `targets.ts`). It takes seconds, where a browser check takes minutes.
