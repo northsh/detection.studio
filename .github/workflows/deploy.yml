@@ -338,6 +338,40 @@ jobs:
                     gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -f body="$body" >/dev/null
                   fi
 
+    # GitHub Pages is set to deploy from a workflow (repository Settings,
+    # Pages, Source: GitHub Actions), so the gh-pages branch is not served by
+    # itself. This job publishes the whole branch, every preview folder in it.
+    pages:
+        name: Deploy GitHub Pages
+        runs-on: ubuntu-latest
+        needs: preview
+        if: ${{ !cancelled() && needs.preview.result == 'success' }}
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        concurrency:
+            group: pages-deploy
+            cancel-in-progress: false
+
+        steps:
+            - name: Check out the gh-pages branch
+              uses: actions/checkout@v4
+              with:
+                  ref: gh-pages
+
+            - name: Upload the Pages artifact
+              uses: actions/upload-pages-artifact@v3
+              with:
+                  path: .
+
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v4
+
     # Closing or merging a pull request removes its preview.
     preview-cleanup:
         name: Remove the preview
