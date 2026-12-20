@@ -62,7 +62,7 @@ curl -s -H "Authorization: ApiKey $ES_API_KEY" \
 comm -23 <(echo "$fields") mapped.txt
 ```
 
-A mapped field can still be empty on every event, which the empty-share query in the next section catches, and the [unknown-field guard](/docs/pipelines#failing-on-unknown-fields) stops a rule with an unmapped field at conversion.
+A mapped field can still be empty on every event, which the empty-share query in the next section catches. The [unknown-field guard](/docs/pipelines#failing-on-unknown-fields) stops a rule with an unmapped field at conversion.
 
 ## A baseline per source
 
@@ -94,7 +94,7 @@ A source missing from the first search takes its techniques out of the [coverage
 
 ## Late events
 
-Every event carries two times, when it happened on the host and when the SIEM stored it. Scheduled rules pick their window by the first, so an event that arrives after its window was searched falls into a gap, with no error or warning. The diagram uses Splunk's `_time` and `_indextime`. The search runs every 15 minutes over the last 15 minutes of event time, and event B happened at 10:08 but arrived at 10:37, after the 10:15 run had searched 10:08.
+Every event carries two times, when it happened on the host and when the SIEM stored it. Scheduled rules pick their window by the first, so an event that arrives after its window was searched falls into a gap, with no error or warning. The diagram uses Splunk's `_time` and `_indextime`. The search runs every 15 minutes over the last 15 minutes of event time. Event B happened at 10:08 but arrived at 10:37, after the 10:15 run had already searched 10:08.
 
 <IngestLagDiagram />
 
@@ -148,7 +148,7 @@ A rule that searches the last 10 minutes of event time misses every CloudTrail e
 
 ### Timestamps in the future
 
-An arrival-time window can't help an event stamped in the future, which stays outside every event-time filter until real time catches up. It alerts hours late or not at all. Negative lag, often a whole number of hours, usually means a timestamp parsed in the wrong time zone, as with RFC 3164 syslog lines that carry no zone, so fix the parsing for that source. An attacker who changes a host's clock does the same on purpose, which [time tampering](/docs/deeper/time-tampering) covers.
+An arrival-time window can't help an event stamped in the future, which stays outside every event-time filter until real time catches up. It alerts hours late or not at all. Negative lag, often a whole number of hours, usually means a timestamp parsed in the wrong time zone, as with RFC 3164 syslog lines that carry no zone, so fix the parsing for that source before you trust its rules. An attacker who changes a host's clock does the same on purpose, which [time tampering](/docs/deeper/time-tampering) covers.
 
 ## A canary on a managed platform
 

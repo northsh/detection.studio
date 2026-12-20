@@ -30,7 +30,7 @@ Identity goes first because most intrusions start with a stolen session or a phi
 
 ## Platform setups
 
-Ask who fixes a log source when it stops arriving. If the vendor's support desk does, you're on a managed platform. If your team fixes some sources and a vendor the rest, you're hybrid, and if your team fixes all of them, you rolled your own. Many teams span two, such as Defender on laptops and Splunk for firewall and cloud logs, so test each source the way its section says.
+Ask who fixes a log source when it stops arriving. If the vendor's support desk does, you're on a managed platform. If your team fixes some sources and a vendor fixes the rest, you're running a hybrid SIEM, and if your team fixes every one of them, from the collector to the alert, you rolled your own and own every failure. Many teams span two, such as Defender on laptops and Splunk for firewall and cloud logs, so test each source the way its section says.
 
 ### Managed platform
 
@@ -55,17 +55,17 @@ Your team runs Microsoft Sentinel, Splunk or Elastic and writes most rules, whil
 | An exclusion grows to cover a subnet | [Filter files](/docs/pipelines/filters) with an owner and a review date |
 | A content pack update or console edit overwrites a rule | A nightly diff of deployed rules against `main` |
 
-CI proves a rule's logic on merge, and a parser change can still break it a week later. Rerun each rule's true positive in production on a schedule, as [atomics on canary hosts](/docs/principles/testing#atomics-on-canary-hosts) shows. Wait for the look-back plus the source's lag, and ticket every rule that stayed quiet. The [Sentinel](/docs/sentinel), [Splunk](/docs/splunk) and [Elastic](/docs/elastic) guides cover scheduled rules and suppression.
+CI proves a rule's logic on merge, but a parser change can still break it a week later, so rerun each rule's true positive against production every week, the way an attacker would trigger it, as [atomics on canary hosts](/docs/principles/testing#atomics-on-canary-hosts) shows. Wait for the look-back plus the source's lag, and ticket every rule that stayed quiet. The [Sentinel](/docs/sentinel), [Splunk](/docs/splunk) and [Elastic](/docs/elastic) guides cover scheduled rules and suppression.
 
 ### Roll your own
 
-In a [data lake](/docs/datalake), [Loki](/docs/loki), [SQLite](/docs/sqlite) or CSV exports, your team owns every stage from collector to alert. A forwarder stops, an upgrade moves a field to the wrong column, local time is stored without a zone, or a webhook token expires, and none of them raises an error. Write a marker at the source on a schedule, let the normal pipeline carry it, and check that a canary rule fires and the alert reaches the channel. On Linux, `logger` writes the marker.
+In a [data lake](/docs/datalake), [Loki](/docs/loki), [SQLite](/docs/sqlite) or CSV exports, your team owns every stage from collector to alert. A forwarder stops, an upgrade moves a field, local time loses its zone or a webhook token expires, and nothing raises an error. Write a marker at the source on a schedule, let the normal pipeline carry it, and check that a canary rule fires and the alert reaches the channel. On Linux, `logger` writes the marker.
 
 ```bash
 logger -t ds-canary "ds-canary $(date -u +%Y%m%dT%H%MZ)"
 ```
 
-When the alert is missing, look for the marker in raw storage, the parsed table, the rule output and the channel, in that order. The first stage without it is the one that broke. Run one canary per source family, since a healthy syslog feed says nothing about the CloudTrail export, and store event time and ingest time in separate columns from day one.
+When the alert is missing, look for the marker in raw storage, the parsed table, the rule output and the channel, in that order. The first stage without it is the one that broke. Run one canary per source family, since a healthy syslog feed says nothing about the CloudTrail export. Store event time and ingest time in separate columns from day one.
 
 ## Tiering a large rule set
 
@@ -107,7 +107,7 @@ Retire rules quarterly on the closing reasons.
 
 ## CTI intake
 
-Most threat reports should change nothing in the repository, and scoring each technique shows why. Give it 0 to 2 on three questions, as the worked example in [attackers](/docs/principles/attackers) does.
+Most threat reports should change nothing in the repository. Score each technique from 0 to 2 on three questions to show why, as the worked example in [attackers](/docs/principles/attackers) does.
 
 | Question | 0 | 1 | 2 |
 | --- | --- | --- | --- |

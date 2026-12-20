@@ -74,11 +74,11 @@ level: high
 ]
 ```
 
-AWS [recommends against](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html) using the root user even for administrative work. Since root is needed for a [few account tasks](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html) and nothing else, every sign-in deserves a look at `high`.
+Nobody should sign in as root day to day. AWS [recommends against](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html) using the root user even for administrative work. Since root is needed for a [few account tasks](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html) and nothing else, every sign-in deserves a look at `high`.
 
 ### logsource
 
-The rule only names the log. Where that log lives is a fact about your SIEM, so your [pipeline](/docs/pipelines) supplies it, whether that's an index in Splunk, a data stream in Elastic or the `AWSCloudTrail` table in Sentinel. [Log sources](/docs/sources#cloud-audit-logs) shows the pipeline for each.
+The rule only names the log. Where that log lives is a fact about your SIEM, so your [pipeline](/docs/pipelines) supplies it, whether that's an index in Splunk, a data stream in Elastic, a table in your data lake or the `AWSCloudTrail` table in Sentinel. [Log sources](/docs/sources#cloud-audit-logs) shows the pipeline for each.
 
 > [!WARNING] Use a standard log source
 > A custom name such as `service: aws_logs` converts without an error, but the pipelines can't find it, so the query searches every log or none.
@@ -100,13 +100,13 @@ The [full list](https://sigmahq.io/docs/basics/modifiers.html) has a dozen more,
 
 ### condition and metadata
 
-The condition combines selections with `and`, `or` and `not`, and `1 of selection_*` refers to several by prefix. Give every rule a fresh UUID in `id`, since filters, tuning and tickets refer to it. Reserve `high` and `critical` in `level` for alerts that should wake someone up.
+The condition combines selections with `and`, `or` and `not`, and `1 of selection_*` refers to several by prefix. Give every rule a fresh UUID in `id`. Filters, tuning notes and tickets all refer to that `id`, so it must never change. Keep `high` and `critical` in `level` for the alerts that should wake someone up at night.
 
 Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for nine sections per detection, and most fit inside the rule. The goal goes in `description`, the categorization in `tags`, known benign causes in `falsepositives` and validation in test events. Blind spots and response steps have no field, so keep them in a markdown file next to the rule, where the analyst who gets paged can find them.
 
 ## Prove it with events
 
-A rule that converts can still match the wrong events, and you want to find that out now, before your on-call analyst does. The rule below should catch a new access key being created, a common way for an attacker to keep access to an AWS account.
+A rule that converts can still match the wrong events. Test events show you in seconds, before your on-call analyst finds out at 3am. The rule below should catch a new access key being created, a common way for an attacker to keep access to an AWS account.
 
 > [!TASK] Fix the rule
 > The list and delete events are false positives. Before reading on, change one line of the rule until every event behaves as expected.
@@ -141,7 +141,7 @@ eventName: CreateAccessKey
 > [!FIELD] Datadog Stratus Red Team
 > Stratus Red Team emulates [creating an access key on an IAM user](https://github.com/DataDog/stratus-red-team/blob/main/docs/attack-techniques/AWS/aws.persistence.iam-backdoor-user.md) as a persistence step, citing Sysdig's SCARLETEEL 2.0 and Permiso's LUCR-3 write-ups. Its detection note warns that the `CreateAccessKey` event "can hardly be considered suspicious by itself", so the rule needs exceptions for the automation that creates keys every day.
 
-A real detonation proves the field names. In a sandbox account, `stratus detonate aws.persistence.iam-backdoor-user --cleanup` creates an IAM user and its access key, then removes both. Stratus puts a per-run correlation ID in the User-Agent of every AWS call, so you can find your run's `CreateAccessKey` in CloudTrail by `userAgent` and paste it into the test events. That gives you the nesting your SIEM stores, which is where rules on `requestParameters` usually go wrong.
+A real detonation proves the field names. In a sandbox account, `stratus detonate aws.persistence.iam-backdoor-user --cleanup` creates an IAM user and its access key, then removes both. Stratus puts a per-run correlation ID in the User-Agent of every AWS call, so you can find your run's `CreateAccessKey` in CloudTrail by `userAgent` and paste it into the test events with the nesting your SIEM stores in its index. Rules on `requestParameters` usually break on that nesting.
 
 ## Exclude false positives
 
@@ -196,11 +196,11 @@ Add the onboarding role as a second value. Every rule in the filter's `rules:` l
 > [!WARNING] Pin the whole role
 > `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Choosing the key](/docs/principles/behaviour#choosing-the-key) for other fields.
 
-Keep filters in a `filters/` folder next to `rules/`. [Filter files](/docs/pipelines/filters) covers how they match rules and when an exception belongs in a pipeline instead.
+Keep filters in a `filters/` folder next to `rules/`, convert with `--filter filters/`, and the rules stay identical to upstream while your exceptions live in one reviewed place. [Filter files](/docs/pipelines/filters) covers how they match rules and when an exception belongs in a pipeline instead.
 
 ## Rules that stay silent
 
-A silent rule looks the same as a quiet network, so you can miss it for months. When a rule passes its test events and finds nothing in production, look for one of these causes.
+A silent rule raises no error. On a dashboard it looks the same as a quiet network, and you can miss it for months. When a rule passes its test events and finds nothing in production, look for one of these causes.
 
 | Symptom | Usual cause | Mostly in |
 |---|---|---|
@@ -230,7 +230,7 @@ uvx --from sigma-cli --with pysigma-backend-kusto==1.0.1 \
 
 Run one backend per command. The Splunk 3.2.0 and Kusto 1.0.1 backends need different major versions of pySigma, so uv refuses to install them together. `sigma list pipelines splunk` shows a backend's built-in pipelines.
 
-Keep rules in Git from the first one. A repository with `rules/`, `filters/`, `pipelines/` and the test events is all [Testing in CI](/docs/ci) needs to run them on every pull request, and has a working example repository to copy.
+Keep rules in Git from the first one. A repository with `rules/`, `filters/`, `pipelines/` and the test events is all [Testing in CI](/docs/ci) needs to run them on every pull request. That page has a working example repository to copy.
 
 ## Reading order
 
