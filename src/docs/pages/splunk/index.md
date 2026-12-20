@@ -70,7 +70,7 @@ detection:
 | `windows-audit` | `EventID=4688`, `Image` becomes `NewProcessName` | Security 4688 only. No `OriginalFileName` exists there, so that branch can't match. |
 | `splunk_cim` | `Processes.*` data model fields | You search accelerated [CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) (Common Information Model) data with `tstats`. |
 
-Use `sysmon` for raw searches and `splunk_cim` for anything that runs often, as the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/schemas) explains how to stack your own pipeline on top of these.
+Use `sysmon` for raw searches and `splunk_cim` for anything that runs often, as the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/data-quality/field-mapping) explains how to stack your own pipeline on top of these.
 
 ## Data models and tstats
 

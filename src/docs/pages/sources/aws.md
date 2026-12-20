@@ -37,7 +37,7 @@ aws cloudtrail create-trail --name org-trail --s3-bucket-name example-org-cloudt
 aws cloudtrail start-logging --name org-trail
 ```
 
-AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. That's the control that stops an attacker with administrator rights in one workload account from going dark, so put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](/docs/log-collection#cloud-audit-logs).
+AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. That's the control that stops an attacker with administrator rights in one workload account from going dark, so put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](/docs/coverage/telemetry#cloud-audit-logs).
 
 Treat S3 server access logs as a backup and use data events for detection. AWS calls their delivery best effort, so a rule over them can miss the one `GetObject` you care about. Data events for every S3 bucket in a busy account cost more than the rest of CloudTrail combined, so turn them on with advanced event selectors for the buckets that hold secrets, backups and customer data.
 
@@ -56,7 +56,7 @@ GuardDuty findings arrive through EventBridge or Security Hub, so collect them s
 
 ## Fields and the Sigma logsource
 
-SigmaHQ's AWS rules use `product: aws` and `service: cloudtrail`, with field names written as dotted paths into CloudTrail's JSON. Splunk keeps those names, and the other SIEMs need a [pipeline](/docs/schemas). [CloudTrail pipelines per SIEM](/docs/schemas#cloud-logs-per-siem) shows one for Splunk, Elastic, Sentinel and Loki, so this table only lists the fields you'll use most.
+SigmaHQ's AWS rules use `product: aws` and `service: cloudtrail`, with field names written as dotted paths into CloudTrail's JSON. Splunk keeps those names, and the other SIEMs need a [pipeline](/docs/data-quality/field-mapping). [CloudTrail pipelines per SIEM](/docs/data-quality/field-mapping#cloud-logs-per-siem) shows one for Splunk, Elastic, Sentinel and Loki, so this table only lists the fields you'll use most.
 
 | CloudTrail field | Use it for |
 | --- | --- |

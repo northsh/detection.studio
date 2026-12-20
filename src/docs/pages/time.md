@@ -75,7 +75,7 @@ A rule can't match an event that a host or service didn't send. Absence needs it
 | Absence | Page |
 | --- | --- |
 | A host that stops sending logs | [Silent hosts](/docs/deeper/silent-hosts) |
-| A source whose volume or field population drops | [Data quality](/docs/data-quality) |
+| A source whose volume or field population drops | [Data quality](/docs/data-quality/validation) |
 | A managed platform's pipeline from sensor to alert | [Detection health](/docs/health) |
 | A CloudTrail trail stopped or narrowed | [CloudTrail and GuardDuty tampering](/docs/deeper/cloudtrail-stopped) |
 | A clock wound back so events fall outside every window | [Time tampering](/docs/deeper/time-tampering) |

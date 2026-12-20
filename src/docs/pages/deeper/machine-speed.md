@@ -155,7 +155,7 @@ Each exclusion pairs an account with the parent process that automation uses. Th
 
 A host-level count adds every person, cron job and agent on the machine together. A bastion or a CI host is busy by design, so its total says nothing about any one actor. A session key separates one human typing, one SSH channel and one agent loop. It also keeps the threshold comparable across hosts, because it compares one session with the fastest human session.
 
-You should use the session identifier your sensor records, and map it to `LogonId` in your [pipeline](/docs/schemas).
+You should use the session identifier your sensor records, and map it to `LogonId` in your [pipeline](/docs/data-quality/field-mapping).
 
 | Sensor | Session field |
 | --- | --- |

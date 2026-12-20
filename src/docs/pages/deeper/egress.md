@@ -25,7 +25,7 @@ The test events use the [documentation ranges](https://datatracker.ietf.org/doc/
 
 ## The naive rule
 
-This is a cut-down SigmaHQ [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads [Sysmon](/docs/log-collection) event 3 (`network_connection`) and excludes private destinations with `startswith`.
+This is a cut-down SigmaHQ [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads [Sysmon](/docs/coverage/telemetry) event 3 (`network_connection`) and excludes private destinations with `startswith`.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-15"
 title: Rundll32 connects to a public address
@@ -119,7 +119,7 @@ Switch the target in the example above to compare these.
 | KQL | `ipv4_is_in_range(RemoteIP, "10.0.0.0/8")` | Also used for the IPv6 ranges, which needs `ipv6_is_in_range` |
 | SQLite | `DestinationIp LIKE '10.%'` | Text prefixes: sixteen `LIKE` clauses for one `/12`, `fe8_:%` for IPv6 |
 
-The `microsoft_xdr` [pipeline](/docs/schemas) also drops the `Initiated` condition, so the KQL query matches inbound connections too. Read the converted query for every target you deploy to.
+The `microsoft_xdr` [pipeline](/docs/data-quality/field-mapping) also drops the `Initiated` condition, so the KQL query matches inbound connections too. Read the converted query for every target you deploy to.
 
 > [!TIP] Check the field type first
 > ECS maps `destination.ip` as `ip`. A custom index that stores addresses as `keyword` turns every range into a string comparison that matches nothing. In an exclusion that's noisy, in an inclusion rule it's silent.

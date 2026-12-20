@@ -1,6 +1,6 @@
 ---
 icon: hunt
-title: Base64 offset
+title: Base64 offsets
 description: Match Base64-encoded commands at any byte alignment, including PowerShell's UTF-16 encoded commands.
 badges: ["base64offset", "wide", "filters"]
 attack: ["T1027", "T1059.001"]

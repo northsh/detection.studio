@@ -39,7 +39,7 @@ sigma convert -t kusto -p azure_monitor rules/ | grep -oE 'EventID (==|in~?) \(?
 
 ## Choosing a pipeline
 
-You get three [pipelines](/docs/schemas) with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto). The `microsoft_xdr` pipeline targets Defender's `Device*` tables. The `sentinel_asim` pipeline targets [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) functions such as `imProcessCreate`, which merge Sysmon, Security events, Defender and other EDRs into one schema. And `azure_monitor` targets the `SecurityEvent` table.
+You get three [pipelines](/docs/data-quality/field-mapping) with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto). The `microsoft_xdr` pipeline targets Defender's `Device*` tables. The `sentinel_asim` pipeline targets [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) functions such as `imProcessCreate`, which merge Sysmon, Security events, Defender and other EDRs into one schema. And `azure_monitor` targets the `SecurityEvent` table.
 
 Microsoft argues for ASIM because your rule keeps working when you swap sensors. The counter-argument is that ASIM normalises column names while their meaning can still differ between sources, and you pay more at query time for parser functions. You should use `microsoft_xdr` wherever the data is Defender's, including streamed tables in Sentinel, and `sentinel_asim` only when several sensors feed process data, after testing each parser you rely on. That leaves you `azure_monitor` for `service: security` rules.
 

@@ -205,7 +205,7 @@ filter:
 
 `DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. As on Weak signals, the threshold runs only in the converted query, and the events bar checks what each base rule passes to the count.
 
-You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/schemas) that maps it to `User` before you trust the count.
+You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
 
 ## Hunting tips
 

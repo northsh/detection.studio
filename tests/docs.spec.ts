@@ -30,8 +30,8 @@ level: high
 `;
 
 test.describe("Docs", () => {
-  test("the Sigma page converts one rule for every target at once", async ({ page }) => {
-    await page.goto("/docs/sigma");
+  test("the first detection page converts one rule for every target at once", async ({ page }) => {
+    await page.goto("/docs/first-detection");
     // Live blocks load pySigma once they scroll into view
     await page.locator("[data-test-id=live-stacked]").scrollIntoViewIfNeeded();
     const outputs = page.locator("[data-test-id=live-stacked] [data-test-id=live-output]");
@@ -41,8 +41,8 @@ test.describe("Docs", () => {
 
   test("an edited live example converts and re-tests its events", async ({ page }) => {
     await page.goto("/docs/first-detection");
-    // The root sign-in rule comes first
-    const live = page.locator("[data-test-id=live-detection]").nth(1);
+    // The whoami primer and the root sign-in rule come first
+    const live = page.locator("[data-test-id=live-detection]").nth(2);
     await live.scrollIntoViewIfNeeded();
     await expect(live.locator("[data-test-id=live-output]")).toContainText("AccessKey", { timeout: 120000 });
     await expect(live.locator("[data-test-id=live-match-count]")).toContainText("3 of 3", { timeout: 60000 });
@@ -76,7 +76,7 @@ test.describe("Docs", () => {
   });
 
   test("a custom rule attribute drives each target's template", async ({ page }) => {
-    await page.goto("/docs/schemas");
+    await page.goto("/docs/data-quality/field-mapping");
     const live = page.locator("[data-test-id=live-detection]").nth(4);
     await live.scrollIntoViewIfNeeded();
     const output = live.locator("[data-test-id=live-output]");
@@ -98,7 +98,7 @@ test.describe("Docs", () => {
   });
 
   test("a strict pipeline fails on a misnamed field until it is fixed", async ({ page }) => {
-    await page.goto("/docs/schemas");
+    await page.goto("/docs/data-quality/field-mapping");
     const live = page.locator("[data-test-id=live-detection]").nth(2);
     await live.scrollIntoViewIfNeeded();
     await expect(live.locator("[data-test-id=live-error]")).toContainText("not mapped: CmdLine", { timeout: 120000 });

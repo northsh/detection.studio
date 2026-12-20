@@ -1,11 +1,11 @@
 ---
 icon: pipeline
-title: Schemas and field mapping
+title: Field mapping and normalisation
 description: Map rule fields to the names your SIEM stores, fail the build on fields it does not hold, and set per-rule options in processing pipelines.
 ---
 
 
-A Sigma rule uses generic field names, but your SIEM stores events under its own, and each rule needs an index, a schedule and triage columns before it runs. A processing pipeline holds these as YAML outside the rules. A few pipeline files then convert every rule in the repository and fail the build when a rule doesn't fit your data.
+A Sigma rule uses generic field names, and your SIEM stores events under its own. Normalising one into the other is a mapping problem. Each rule also needs an index, a schedule and triage columns before it runs, and a processing pipeline holds all of these as YAML outside the rules. A few pipeline files then convert every rule in the repository and fail the build when a rule doesn't fit your data.
 
 > [!TIP] Do this
 > 1. Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
@@ -21,7 +21,7 @@ A rule names a field, and the query runs whether or not the index holds that fie
 | Unknown to the mapping | `CmdLine` typed for `CommandLine` | [Failing on unknown fields](#failing-on-unknown-fields) |
 | Mapped, but not in the index | `process.pe.original_file_name` from a custom parser | [Allow-listing fields](#allow-listing-fields) and the [missing-fields script](#one-rule-three-schemas) |
 | Normalised differently | `CONTOSO\svc-deploy` split into `user.name` and `user.domain` | [One rule, three schemas](#one-rule-three-schemas) |
-| In the index, but empty | 4688 with no command line | The [empty-share search](/docs/data-quality#a-baseline-per-source) |
+| In the index, but empty | 4688 with no command line | The [empty-share search](/docs/data-quality/validation#a-baseline-per-source) |
 
 ## Mapping fields
 
@@ -79,7 +79,7 @@ transformations:
         category: process_creation
 ```
 
-Splunk gets the index as a search term, while ES|QL takes it from pipeline state and puts it in the `from` clause. Each step can also carry conditions on the [log source](/docs/log-collection), a field, a tag or a rule attribute, so a step can apply to some rules and skip others, which is how [settings per rule](#settings-per-rule) work further down. Steps come in three kinds, depending on when they run.
+Splunk gets the index as a search term, while ES|QL takes it from pipeline state and puts it in the `from` clause. Each step can also carry conditions on the [log source](/docs/coverage/telemetry), a field, a tag or a rule attribute, so a step can apply to some rules and skip others, which is how [settings per rule](#settings-per-rule) work further down. Steps come in three kinds, depending on when they run.
 
 | Step | Runs on | Examples |
 | --- | --- | --- |
@@ -134,11 +134,11 @@ curl -s -H "Authorization: ApiKey $ES_API_KEY" \
 comm -23 <(echo "$fields") mapped.txt
 ```
 
-A mapped field can still be empty on every event, which the [empty-share search](/docs/data-quality#a-baseline-per-source) catches. The [unknown-field guard](#failing-on-unknown-fields) stops a rule with an unmapped field at conversion.
+A mapped field can still be empty on every event, which the [empty-share search](/docs/data-quality/validation#a-baseline-per-source) catches. The [unknown-field guard](#failing-on-unknown-fields) stops a rule with an unmapped field at conversion.
 
 ## Mappings from your field list
 
-A mapping written from the vendor's schema goes wrong wherever your parsers differ from it. A rule only matches fields that exist in your SIEM under those exact names, so build the mapping from the fields your data holds. Export them for one log source and turn the list into a pipeline you fill in.
+A mapping written from the vendor's schema goes wrong wherever your parsers differ from it. A rule only matches fields that exist in your SIEM under those exact names. Build the mapping from the fields your data holds. Export them for one log source and turn the list into a pipeline you fill in.
 
 ```spl [Splunk]
 index=sysmon EventCode=1 earliest=-24h
@@ -152,7 +152,7 @@ curl -s "$ES/logs-windows.sysmon_operational-*/_field_caps?fields=*&filters=-met
       (.fields | keys[] | "      # ?: \(.)")' > pipelines/sysmon_fields.yml
 ```
 
-The Elasticsearch one-liner writes one commented line per field, such as `# ?: process.parent.executable`. Replace `# ?` with the Sigma name on the lines you need and delete the rest. Matching `ParentImage` to `process.parent.executable` is tedious work a model does well, so give it the file, the [Sigma taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) for the category and one finished pipeline.
+The Elasticsearch one-liner writes one commented line per field, such as `# ?: process.parent.executable`. Replace `# ?` with the Sigma name on the lines you need and delete the rest. Matching `ParentImage` to `process.parent.executable` is tedious work a model does well. Give it the file, the [Sigma taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) for the category and one finished pipeline.
 
 Tell it to leave out any Sigma field with no match, so a gap fails conversion instead of becoming a guess. Commit the export next to the pipeline. The same list becomes the [allow-list](#allow-listing-fields) further down, and rerunning the export later shows you when the collector configuration changed.
 
@@ -236,14 +236,14 @@ transformations:
           - '^(host|user)\.name$'
 ```
 
-The pipeline runs after `ecs_windows`, so it checks ECS names rather than Sigma ones, and `include_fields '.+'` skips keyword-only items, which have no field name. Delete the `OriginalFileName` line and the rule converts. The error message is fixed text, so name the index it guards, or the engineer who hits it won't know which list to update.
+The pipeline runs after `ecs_windows`, so it checks ECS names rather than Sigma ones, and `include_fields '.+'` skips keyword-only items, which have no field name. Delete the `OriginalFileName` line and the rule converts. The error message is fixed text. Name the index it guards, or the engineer who hits it won't know which list to update.
 
 > [!FIELD] sysmon-modular, 2026
 > Which fields exist depends on your collector configuration as much as on your schema. The [sysmon-modular](https://github.com/olafhartong/sysmon-modular) project suggests separate profiles for workstations, servers and domain controllers. Build the allow-list from the profile you deployed.
 
 ## Settings per rule
 
-So far the pipeline has treated every rule the same way, but some options belong to one rule. pySigma keeps any top-level key it doesn't know as a custom attribute, and a `template` step can read it with Jinja, so a rule can carry options for its SIEM without a line of Python.
+So far the pipeline has treated every rule the same way, but some options belong to one rule. pySigma keeps any top-level key it doesn't know as a custom attribute, and a `template` step can read it with Jinja, so a rule can carry options for its SIEM, such as a schedule or a risk score, without a line of Python.
 
 In Splunk, `max_lag_hours` says how late this rule's events may arrive (laptops come back after a weekend off the VPN). The template turns it into an index-time window, and the [Splunk guide](/docs/splunk#search-by-index-time) explains why.
 
@@ -280,7 +280,7 @@ postprocessing:
 
 If you edit `max_lag_hours` or delete it, the window follows, as the rule's value wins and the pipeline's `vars` hold the default.
 
-In ES|QL the same idea uses Sigma's standard `fields` key for the triage columns. They arrive already mapped to ECS, and the index comes from the log source. Lag works differently here, because Elastic schedules by arrival time through a rule setting, as [Elastic tuning](/docs/elastic#interval-and-look-back) shows, so it doesn't belong in the query.
+In ES|QL the same idea uses Sigma's standard `fields` key for the triage columns. They arrive already mapped to ECS, and the index comes from the log source. Lag works differently in Elastic. It schedules by arrival time through a rule setting, as [Elastic tuning](/docs/elastic#interval-and-look-back) shows, so it doesn't belong in the query.
 
 ```sigma live targets="esql@ecs_windows" focus="10-13"
 title: Certutil download
@@ -323,7 +323,7 @@ postprocessing:
 
 ## Host lists and many-field mappings
 
-Two pipeline features save you from editing rules for site facts. A rule value written `Computer|expand: '%domain_controllers%'` is a placeholder, and a `value_placeholders` step fills it from the pipeline's `vars`, so you keep the list of domain controllers in one YAML file. A `field_name_mapping` entry whose value is a list turns one Sigma field into an OR across several of yours, which is what you want when the Security log splits a user between `SubjectUserName` and `TargetUserName`.
+Two pipeline features save you from editing rules for site facts. A rule value written `Computer|expand: '%domain_controllers%'` is a placeholder. A `value_placeholders` step fills it from the pipeline's `vars`, so you keep the list of domain controllers in one YAML file. A `field_name_mapping` entry whose value is a list turns one Sigma field into an OR across several of yours, which is what you want when the Security log splits a user between `SubjectUserName` and `TargetUserName` in events such as 4624.
 
 ```yaml [pipelines/site.yml]
 name: Site host lists and user fields
@@ -431,7 +431,7 @@ transformations:
 
 [Splunk](/docs/splunk)'s AWS add-on keeps CloudTrail's JSON names and needs only the sourcetype. Elastic renames them to ECS, and no built-in Sigma pipeline knows that mapping. [Sentinel](/docs/sentinel) uses the `AWSCloudTrail` table with its own columns, and [Loki](/docs/loki) keeps raw JSON, so its pipeline only picks the stream and parser.
 
-[Log collection](/docs/log-collection#cloud-audit-logs) covers getting CloudTrail into the SIEM and keeping the original in a bucket.
+[Log collection](/docs/coverage/telemetry#cloud-audit-logs) covers getting CloudTrail into the SIEM and keeping the original in a bucket.
 
 ## Language quirks
 
@@ -449,7 +449,7 @@ Each SIEM guide covers its quirks with live examples.
 
 ## A folder of rules
 
-With the mapping, the checks and the per-rule settings all in YAML, you can convert the whole repository with one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](/), export the workspace, which gives you a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing and deployment](/docs/detection-as-code/deployment) expects.
+With the mapping, the checks and the per-rule settings all in YAML, you can convert the whole repository with one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](/), export the workspace. The export is a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing and deployment](/docs/detection-as-code/deployment) expects.
 
 ```bash
 sigma check --fail-on-error --fail-on-issues rules/

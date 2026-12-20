@@ -17,7 +17,7 @@ A workspace holds four kinds of file, added from the file list.
 | Sigma rule | One detection. The menu offers process, network, registry and file templates |
 | Sigma correlation rule | Event count, value count or temporal (ordered temporal is not offered yet) |
 | Sigma filter | Exclusions applied to rules at conversion, covered in [Filtering false positives](/docs/filtering) |
-| Sigma pipeline | Field mappings and transformations, covered in [Schemas and field mapping](/docs/schemas) |
+| Sigma pipeline | Field mappings and transformations, covered in [Field mapping and normalisation](/docs/data-quality/field-mapping) |
 
 The Settings page holds a default author, a default SIEM and the theme.
 
@@ -80,7 +80,7 @@ Share copies a link that carries the workspace in the URL fragment: its files, o
 | Workspace files | A ZIP laid out for sigma-cli, with `rules/` (correlation rules included, so `sigma convert ./rules` finds them), `pipelines/`, `filters/` and a README naming the backend for the selected target |
 | Convert all rules | Every rule converted with the current target, output format and options. Copy the result, download it as one file, or download a ZIP with one query per rule |
 
-To run the export in CI, follow [Testing and deployment](/docs/detection-as-code/deployment).
+To run the export in CI, follow [Automated testing](/docs/detection-as-code/testing).
 
 ## Privacy and network calls
 
@@ -94,4 +94,4 @@ Conversion and evaluation run on your machine. Workspaces, files, sample data an
 | A rule opened with `?rule=` | raw.githubusercontent.com | The rule's URL |
 | Error and performance monitoring | Sentry | See below |
 
-The production build reports errors and page performance to Sentry. It records a session replay for 10% of sessions and for every session with an error, with text masking turned off, so a replay can contain rule text and sample events shown on screen. Docs page votes go to Sentry too. Monitoring is disabled in automated browsers. If your rules or events are sensitive, keep them out of the hosted Studio and convert them with sigma-cli locally ([Testing and deployment](/docs/detection-as-code/deployment)).
+The production build reports errors and page performance to Sentry. It records a session replay for 10% of sessions and for every session with an error, with text masking turned off, so a replay can contain rule text and sample events shown on screen. Docs page votes go to Sentry too. Monitoring is disabled in automated browsers. If your rules or events are sensitive, keep them out of the hosted Studio and convert them with sigma-cli locally, as [Automated testing](/docs/detection-as-code/testing) does in CI.

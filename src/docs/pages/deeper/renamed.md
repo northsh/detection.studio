@@ -14,7 +14,7 @@ Copying `rundll32.exe` to `notepad.exe` is enough to get past every rule keyed o
 
 ## Fields a rename keeps
 
-Every Windows executable carries a version resource holding the `OriginalFileName` its developer gave it, and renaming the file on disk leaves that resource untouched. [Sysmon](/docs/log-collection) event 1 records it in `OriginalFileName`, and the [pipeline](/docs/schemas) maps it to each backend's column. Windows Security event 4688 does not record it at all, so each rule on this page needs Sysmon or an EDR (endpoint detection and response) underneath it.
+Every Windows executable carries a version resource holding the `OriginalFileName` its developer gave it, and renaming the file on disk leaves that resource untouched. [Sysmon](/docs/coverage/telemetry) event 1 records it in `OriginalFileName`, and the [pipeline](/docs/data-quality/field-mapping) maps it to each backend's column. Windows Security event 4688 does not record it at all, so each rule on this page needs Sysmon or an EDR (endpoint detection and response) underneath it.
 
 | Field | Value for `rundll32.exe` | Changes when renamed? |
 | --- | --- | --- |

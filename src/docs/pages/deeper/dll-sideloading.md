@@ -15,7 +15,7 @@ attack: ["T1574.001"]
 
 Windows looks for a library in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program. Your endpoint detection and response (EDR) agent sees a signed vendor binary start up, and the attacker's code runs inside it.
 
-ATT&CK revoked DLL Side-Loading (T1574.002) and folded it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL". It covers sideloading, search order hijacking and phantom DLLs together. Older detections still carry the `t1574.002` tag, so search your repository for both IDs to measure [coverage](/docs/log-collection#choosing-sources-by-technique).
+ATT&CK revoked DLL Side-Loading (T1574.002) and folded it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL". It covers sideloading, search order hijacking and phantom DLLs together. Older detections still carry the `t1574.002` tag, so search your repository for both IDs to measure [coverage](/docs/coverage/scoping#choosing-sources-by-technique).
 
 > [!FIELD] Google Threat Intelligence Group, 2025
 > UNC6384 delivered an MSI that held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the Canon tool sideloaded the loader, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.

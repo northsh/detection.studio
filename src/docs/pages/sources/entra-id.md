@@ -11,7 +11,7 @@ badges: ["azure / auditlogs", "azure / signinlogs", "hardening", "filters"]
 > 3. Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
 > 4. Alert on any sign-in by an emergency access account.
 
-Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](/docs/log-collection) covers the collection problems all SaaS sources share, and [Okta](/docs/sources/okta) is the same page for the other big identity provider.
+Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](/docs/coverage/telemetry) covers the collection problems all SaaS sources share, and [Okta](/docs/sources/okta) is the same page for the other big identity provider.
 
 ## Collecting the Entra ID logs
 

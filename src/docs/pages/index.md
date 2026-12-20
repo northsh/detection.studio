@@ -1,7 +1,7 @@
 ---
 icon: start
 title: Introduction
-description: A detection engineering handbook for people who own whether their detections work, with Sigma as the common language.
+description: A practical detection engineering handbook about proving that detections work, with Sigma as the common language.
 ---
 
 <!-- The user's own words: keep them as written. -->
@@ -17,30 +17,29 @@ None of this is anti AI. Let it triage, let it summarise, let it write your firs
 
 <!-- vale on -->
 
-## Scope
+## Purpose and audience
 
-Detection engineering starts with what an attacker would have to do in your environment. Then you make sure those actions reach a log. Only after that do you write the searches that alert when they happen. Most of the effort goes into the first two parts, and [Measuring coverage](/docs/coverage) shows how each of the three can shrink without an error, from a dropped log source to a field a parser renamed.
+This handbook covers the parts of detection engineering that practitioners usually learn from incidents and missed alerts. A command-line match misses a switch written with a slash instead of a dash, an exclusion for an admin account also removes the attacker who stole it, and a rule that returns nothing turns out to read a renamed field. Each article returns to the question set out in [Methodology](/docs/methodology), how do you know your detections work?
 
-The examples are Sigma rules that convert in the browser as you edit them. They produce SPL, KQL, ES|QL, LogQL and SQL on the same pySigma backends you'd run in CI. If your team writes native queries, every technique here carries over. [Sigma and native queries](/docs/sigma) shows where Sigma helps and where a native query is the better tool.
+Readers should already know the common attack techniques well. It assumes you have investigated incidents and write queries in your SIEM, but have rarely tested and maintained detections as a system. It doesn't teach Boolean logic, YAML, regular expressions or Git, and it links to the [Sigma documentation](https://sigmahq.io/docs/basics/rules.html) for the full language.
 
-By 2027 the work around each rule has changed:
+## Interactive examples
 
-- Intrusion reports now include large language model agents holding the shell. They run reconnaissance in bursts a few seconds apart, wrap output in [labelled banners](/docs/deeper/agent-banners) and act on [hallucinated names](/docs/deeper/hallucinations), and each trace makes a rule. The [machine-speed](/docs/deeper/machine-speed) page covers the tempo, and [Risk scoring and routing](/docs/scoring) covers where an alert goes when the burst is over before an analyst opens it.
-- Models draft most first versions of rules. They write valid SPL and KQL in seconds and invent field names, so a query can run without an error and match nothing. [Model-written rules](/docs/writing#model-written-rules) shows one.
-- Ingest grows faster than SIEM budgets, so many teams keep only alerting data in the SIEM and query the rest with SQL in object storage. [SQL data lakes](/docs/datalake) converts the same rules for Athena, Databricks and ClickHouse. Every extra hop is another way for a rule to go quiet, through a parser change, a forwarder that stops or [events that arrive late](/docs/time).
+Most pages build a detection as a Sigma rule that converts in your browser to SPL, KQL, ES|QL, LogQL or SQL as you edit it, using the same pySigma backends and versions you would run in CI. Test events sit below each rule. Each is marked as one the rule must match or ignore, and the bar counts how many behave as expected. Change a modifier, delete an exclusion or edit an event, and the count moves. If your team writes native queries, the reasoning carries over, and every block opens in [Detection Studio](/docs/studio) for your own events.
 
 ## Sections
 
-| Section | Contents | Start with |
-| --- | --- | --- |
-| Getting started | The method, the Studio and a first rule with test events and a filter | [Your first detection](/docs/first-detection) |
-| Basics | Telemetry, writing, filtering, testing, coverage, detection as code, health and scoring | [Log collection](/docs/log-collection) |
-| Digging deeper | Behavioural detection, baselines, correlation, time and resilience | [Behavioural detection](/docs/behaviour) |
-| Platforms | How Splunk, Elastic, Sentinel, Defender, SecOps, CrowdStrike, SentinelOne, Loki, data lakes, SQLite and Cloudflare change the way you write a rule | [Detection architectures](/docs/platforms) |
-| Log sources | Collection and fields for Okta, Entra ID, Google Workspace, AWS and GitHub | [AWS](/docs/sources/aws) |
-| Techniques | One attacker technique per page, each with a live rule and test events | [Office child processes](/docs/deeper/office-child-processes) |
+| Section | Contents |
+| --- | --- |
+| Getting started | The method, the Studio and [your first detection](/docs/first-detection) |
+| The Basics | Matching skills that transfer between platforms, from [Windows switch spellings](/docs/deeper/windash) to testing |
+| Digging deeper | [Behavioural detection](/docs/behaviour), baselines, correlation, time and resilience |
+| Detection engineering | [Coverage](/docs/coverage), data quality, detection as code, health and scoring |
+| Platforms | [Detection architectures](/docs/platforms), eleven platform guides and five log sources |
+| Techniques | One attacker technique per page, starting with [Office child processes](/docs/deeper/office-child-processes) |
 
 ## References
 
 - [ASD's ACSC and partners: Best practices for event logging and threat detection (2024)](https://cisa.gov/resources-tools/resources/best-practices-event-logging-and-threat-detection)
+- [Sigma documentation: rules](https://sigmahq.io/docs/basics/rules.html)
 - [MITRE ATT&CK](https://attack.mitre.org/)

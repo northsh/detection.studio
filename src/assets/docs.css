@@ -191,7 +191,8 @@
   .docs-prose td {
     padding: 0.5rem 0.85rem;
     vertical-align: top;
-    overflow-wrap: anywhere;
+    /* break-word, not anywhere: a column never gets narrower than its longest word */
+    overflow-wrap: break-word;
   }
   .docs-prose tbody tr + tr td {
     border-top: 1px solid var(--border);

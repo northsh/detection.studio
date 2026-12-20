@@ -10,7 +10,7 @@ badges: ["windows / process_creation", "YARA-L"]
 
 Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. It's one of the easier platforms for portable detections, as you map Sigma to one schema instead of one per log source.
 
-The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats, and the default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/schemas) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
+The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats, and the default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/data-quality/field-mapping) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
 
 ## Converting to UDM
 

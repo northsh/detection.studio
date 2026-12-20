@@ -14,7 +14,7 @@ Those fingerprints are useful in two places. In your SIEM they answer "did these
 
 ## The rule
 
-The rule uses Sigma's generic `webserver` [log source](/docs/log-collection), which means its fields are the W3C names that every web log can map to, such as `cs-user-agent` for the user agent, `cs-uri-stem` for the path and `cs-uri-query` for the query string. Writing against the generic names is what lets one rule serve a SIEM and a WAF. The indicators come from [ThreatDefence's ARTEX detections](https://github.com/ThreatDefence/agentic-attack-detections), which collect them from public reporting.
+The rule uses Sigma's generic `webserver` [log source](/docs/coverage/telemetry), which means its fields are the W3C names that every web log can map to, such as `cs-user-agent` for the user agent, `cs-uri-stem` for the path and `cs-uri-query` for the query string. Writing against the generic names is what lets one rule serve a SIEM and a WAF. The indicators come from [ThreatDefence's ARTEX detections](https://github.com/ThreatDefence/agentic-attack-detections), which collect them from public reporting.
 
 ```sigma live targets="splunk,athena,esql,cloudflare" focus="5-16"
 title: ARTEX agent fingerprints
@@ -293,7 +293,7 @@ Cloudflare is one example of a target that is not a SIEM. The same approach work
 | Go services | Compiles the rule to an `expr` expression that your own middleware evaluates per request | [pySigma-backend-golangexpr](https://github.com/SigmaHQ/pySigma-backend-golangexpr) |
 | Tenzir | Runs rules as a filter inside a streaming pipeline | [Tenzir sigma operator](https://docs.tenzir.com/reference/operators/sigma) |
 
-Each of these accepts a different subset of Sigma, in the same way the WAF refuses fields it has no equivalent for. When you evaluate one, check that it refuses what it cannot express instead of emitting a rule that cannot fire. Use a pipeline to make the refusal visible, as the [Pipelines](/docs/schemas) page shows.
+Each of these accepts a different subset of Sigma, in the same way the WAF refuses fields it has no equivalent for. When you evaluate one, check that it refuses what it cannot express instead of emitting a rule that cannot fire. Use a pipeline to make the refusal visible, as the [Pipelines](/docs/data-quality/field-mapping) page shows.
 
 ## References
 

@@ -23,7 +23,7 @@ describe("docs social preview images", () => {
     const cards = collectCards("src/docs/pages", nav);
     expect(cards.length).toBeGreaterThan(50);
     expect(cards.every((c) => c.title && /^#[0-9a-f]{6}$/.test(c.accent))).toBe(true);
-    expect(cards.find((c) => c.path === "deeper/encoded")?.label).toBe("Techniques / Execution");
+    expect(cards.find((c) => c.path === "deeper/obfuscation")?.label).toBe("Techniques / Execution");
     expect(new Set(cards.map((c) => ogImageFile(c.path))).size).toBe(cards.length);
   });
 

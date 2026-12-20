@@ -46,7 +46,7 @@ The files are `sigma_core.zip`, `sigma_core+.zip`, `sigma_core++.zip`, `sigma_em
 
 ## Choose a starting pack
 
-Start with Core alone. A quiet Core deployment proves your [log sources](/docs/log-collection), mappings and pipelines work, while Core+ with 400 alerts on day one proves nothing, because mapping bugs and noisy rules look the same in the queue. Drop rules for log sources you don't collect, since a `registry_set` rule converts fine against an index with no registry events and then counts as coverage while matching nothing. Leave those folders out when you unzip.
+Start with Core alone. A quiet Core deployment proves your [log sources](/docs/coverage/telemetry), mappings and pipelines work, while Core+ with 400 alerts on day one proves nothing, because mapping bugs and noisy rules look the same in the queue. Drop rules for log sources you don't collect, since a `registry_set` rule converts fine against an index with no registry events and then counts as coverage while matching nothing. Leave those folders out when you unzip.
 
 ```bash
 unzip sigma_core.zip -x 'rules/windows/registry/*' -d rules/upstream
@@ -71,7 +71,7 @@ python3 tests/sigma-package-release.py \
   --rule-types generic --outfile sigma-custom.zip
 ```
 
-Packages only gate SigmaHQ's rules, while a [pipeline](/docs/schemas) enforces the same gate at conversion time for rules from any source, your own included, and a second pipeline with the opposite condition builds the shadow set from the same folder.
+Packages only gate SigmaHQ's rules, while a [pipeline](/docs/data-quality/field-mapping) enforces the same gate at conversion time for rules from any source, your own included, and a second pipeline with the opposite condition builds the shadow set from the same folder.
 
 ```yaml [pipelines/production-gate.yml]
 name: Production gate
@@ -115,7 +115,7 @@ sigma convert -t splunk -p splunk_windows -p pipelines/production-gate.yml --fil
 sigma convert -t splunk -p splunk_windows -p pipelines/shadow-only.yml --filter filters/ -s rules/ -o build/shadow.conf
 ```
 
-The gated runs need `-s` (`--skip-unsupported`) so refused rules are skipped. That flag also hides rules that fail for other reasons, so the first command converts every rule without it and fails the build on a real error, as [Schemas and field mapping](/docs/schemas#a-folder-of-rules) warns. Deploy `shadow.conf` as searches into a summary index and `production.conf` as alerts.
+The gated runs need `-s` (`--skip-unsupported`) so refused rules are skipped. That flag also hides rules that fail for other reasons, so the first command converts every rule without it and fails the build on a real error, as [Schemas and field mapping](/docs/data-quality/field-mapping#a-folder-of-rules) warns. Deploy `shadow.conf` as searches into a summary index and `production.conf` as alerts.
 
 ## Promoting by status
 
@@ -361,7 +361,7 @@ MIT and Apache 2.0 ask for the notice to travel with the content. The [Elastic L
 For step 5, the Azure-Sentinel rule [CertUtil Used for File Download](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Endpoint%20Threat%20Protection%20Essentials/Analytic%20Rules/Certutil-Download-Abuse.yaml) excludes any command line containing one of four Microsoft hosts, so an attacker URL with `download.microsoft.com` in its path is excluded too.
 
 
-[Writing detections](/docs/writing) has two worked vetting exercises, a third-party rule that matches nothing and one that matches too much.
+[Writing detections](/docs/command-line-matching) has two worked vetting exercises, a third-party rule that matches nothing and one that matches too much.
 
 ## References
 

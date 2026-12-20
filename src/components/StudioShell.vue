@@ -18,7 +18,9 @@ import {
   SidebarProvider,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { BookOpen, GlobeIcon, PaletteIcon, Settings2, FileText } from "lucide-vue-next";
+import { Settings2, FileText } from "lucide-vue-next";
+import IconTile from "@/components/docs/IconTile.vue";
+import { SITE_LINKS } from "@/lib/siteLinks";
 import ExamplePicker from "@/components/ExamplePicker.vue";
 
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
@@ -67,43 +69,18 @@ function openChangelog() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              <SidebarMenuItem>
-                <router-link v-slot="{ isActive, navigate }" custom to="/">
+              <!-- The same three links, in the same order, as the top of the docs sidebar -->
+              <SidebarMenuItem v-for="link in SITE_LINKS" :key="link.to">
+                <router-link v-slot="{ href, isExactActive, navigate }" custom :to="link.to">
                   <SidebarMenuButton
-                    :active="isActive"
-                    :class="{
-                      'text-primary bg-primary/10': isActive,
-                    }"
-                    class="[active=true]/text-white"
-                    @click="navigate"
+                    as-child
+                    :tooltip="link.label"
+                    :is-active="isExactActive"
+                    class="font-medium text-muted-foreground hover:text-foreground data-[active=true]:text-foreground"
                   >
-                    <PaletteIcon />
-                    <span>Studio</span>
-                  </SidebarMenuButton>
-                </router-link>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <router-link v-slot="{ isActive, navigate }" custom to="/browser">
-                  <SidebarMenuButton
-                    :active="isActive"
-                    :class="{
-                      'text-primary bg-primary/10': isActive,
-                    }"
-                    @click="navigate"
-                  >
-                    <GlobeIcon />
-                    <span>Browser</span>
-                  </SidebarMenuButton>
-                </router-link>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <router-link v-slot="{ href, navigate }" custom to="/docs">
-                  <SidebarMenuButton as-child tooltip="Docs">
-                    <a :href="href" data-test-id="sidebar-docs" @click="navigate">
-                      <BookOpen />
-                      <span>Docs</span>
+                    <a :href="href" :data-test-id="link.to === '/docs' ? 'sidebar-docs' : undefined" @click="navigate">
+                      <IconTile :name="link.icon" size="sm" />
+                      <span>{{ link.label }}</span>
                     </a>
                   </SidebarMenuButton>
                 </router-link>
@@ -112,13 +89,12 @@ function openChangelog() {
               <SidebarMenuItem>
                 <router-link v-slot="{ isActive, navigate }" custom to="/settings">
                   <SidebarMenuButton
-                    :active="isActive"
-                    :class="{
-                      'text-primary bg-primary/10': isActive,
-                    }"
+                    :is-active="isActive"
+                    tooltip="Settings"
+                    class="font-medium text-muted-foreground hover:text-foreground data-[active=true]:text-foreground"
                     @click="navigate"
                   >
-                    <Settings2 />
+                    <span class="inline-flex size-5 shrink-0 items-center justify-center"><Settings2 class="size-3.5" /></span>
                     <span>Settings</span>
                   </SidebarMenuButton>
                 </router-link>
@@ -132,7 +108,7 @@ function openChangelog() {
           <SidebarMenuItem>
             <SidebarMenuButton class="relative" tooltip="Changelog" @click="openChangelog">
               <FileText />
-              <span>What's New</span>
+              <span>Changelog</span>
               <div class="relative flex size-3">
                 <div class="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></div>
                 <div class="relative inline-flex size-3 rounded-full bg-sky-500"></div>

@@ -1,6 +1,6 @@
 ---
 icon: hunt
-title: Baselining and statistical detection
+title: Baselining and rarity
 description: Stack-count a behaviour rule across the fleet, approve what belongs with a filter keyed on fields an attacker can't produce, and score tempo where a query can't.
 ---
 
@@ -133,7 +133,7 @@ filter:
 
 In the Kusto tab the account splits into `AccountName` and `AccountDomain`, and where the endpoint detection and response (EDR) agent records the parent's code signer, that signer makes a third field. Rerun the hunt when the golden image changes and diff it against this file in a pull request.
 
-[Writing detections](/docs/writing#choosing-the-key) ranks the fields a filter key can use by how stable they are and whether an attacker can produce them. [Filtering false positives](/docs/filtering) covers filter files and their expiry.
+[Writing detections](/docs/executable-identity#choosing-the-key) ranks the fields a filter key can use by how stable they are and whether an attacker can produce them. [Filtering false positives](/docs/filtering) covers filter files and their expiry.
 
 ## Scoring anomalies in Python
 
@@ -249,7 +249,7 @@ level: low
 ]
 ```
 
-Before reading on, try `anomaly_score|lt: -0.6` alone and see which session matches. Point the rule at `anomaly-scores-*` with a [pipeline](/docs/schemas) that sets the index. Keep it at `level: low` so it routes to the risk bucket. To chain it, add `machine_tempo_session` to the [weak-signal correlation](/docs/correlation#chaining-weak-signals)'s `rules` and alias `host.name` to `Computer`.
+Before reading on, try `anomaly_score|lt: -0.6` alone and see which session matches. Point the rule at `anomaly-scores-*` with a [pipeline](/docs/data-quality/field-mapping) that sets the index. Keep it at `level: low` so it routes to the risk bucket. To chain it, add `machine_tempo_session` to the [weak-signal correlation](/docs/correlation#chaining-weak-signals)'s `rules` and alias `host.name` to `Computer`.
 
 The threshold uses raw `score_samples`, and `contamination` only moves `offset_`, so -0.7 keeps its meaning. Exclude CI and Ansible accounts with a [filter](/docs/filtering) but keep them in training, train on a rolling week, and run the rule as a hunting feed for two weeks before it joins a correlation with other weak signals.
 

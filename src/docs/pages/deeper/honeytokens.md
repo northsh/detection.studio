@@ -144,7 +144,7 @@ level: high
 ]
 ```
 
-Pay attention to the second event. A decoy key has no permissions, so every call made with it fails, and a rule that only looks at successful calls would miss each one. How each SIEM stores CloudTrail fields is on the [AWS sources page](/docs/log-collection#cloud-audit-logs). If you would rather not run the infrastructure, [Thinkst Canarytokens](https://github.com/thinkst/canarytokens) issues AWS keys, documents and DNS tokens that alert for you.
+Pay attention to the second event. A decoy key has no permissions, so every call made with it fails, and a rule that only looks at successful calls would miss each one. How each SIEM stores CloudTrail fields is on the [AWS sources page](/docs/coverage/telemetry#cloud-audit-logs). If you would rather not run the infrastructure, [Thinkst Canarytokens](https://github.com/thinkst/canarytokens) issues AWS keys, documents and DNS tokens that alert for you.
 
 ## Hunting tips
 

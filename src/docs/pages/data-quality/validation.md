@@ -1,6 +1,6 @@
 ---
 icon: stream
-title: Data quality
+title: Source and field validation
 description: Confirm each log source arrives on time with the fields your rules read, and alert when a source drops, lags or loses a field.
 ---
 
@@ -23,7 +23,7 @@ A source can fail a rule three ways.
 | Field population | A parser change leaves a field empty | Empty share per field, below |
 | Latency | Events arrive after the rule searched their window | [Time and missing events](/docs/time) |
 
-A rule field the index doesn't hold is a conversion problem, which [Schemas and field mapping](/docs/schemas#ways-a-field-goes-wrong) catches in CI.
+A rule field the index doesn't hold is a conversion problem, which [Field mapping and normalisation](/docs/data-quality/field-mapping#ways-a-field-goes-wrong) catches in CI.
 
 ## A baseline per source
 
@@ -51,11 +51,11 @@ index=windows source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" Event
 | timewrap 1w
 ```
 
-A source missing from the first search takes its techniques out of the [coverage count](/docs/log-collection#techniques-your-logs-can-observe). For single hosts that stopped sending, [silent hosts](/docs/deeper/silent-hosts#hosts-that-stopped-sending) has a query per SIEM.
+A source missing from the first search takes its techniques out of the [coverage count](/docs/coverage/scoping#techniques-your-logs-can-observe). For single hosts that stopped sending, [silent hosts](/docs/deeper/silent-hosts#hosts-that-stopped-sending) has a query per SIEM.
 
 ## Schema drift
 
-An agent, integration or firmware upgrade can rename or drop a field with no error. Rerun the [field export](/docs/schemas#mappings-from-your-field-list) after each upgrade. Diff it against the committed copy and run the [missing-fields script](/docs/schemas#one-rule-three-schemas) in CI. For syslog appliances, [parser drift](/docs/log-collection#syslog-and-appliances) shows up as a parsed field going empty while the source still sends at its usual rate, which the empty-share search catches even though the events-per-hour search reports nothing wrong.
+An agent, integration or firmware upgrade can rename or drop a field with no error. Rerun the [field export](/docs/data-quality/field-mapping#mappings-from-your-field-list) after each upgrade. Diff it against the committed copy and run the [missing-fields script](/docs/data-quality/field-mapping#one-rule-three-schemas) in CI. For syslog appliances, [parser drift](/docs/coverage/telemetry#syslog-and-appliances) shows up as a parsed field going empty while the source still sends at its usual rate, which the empty-share search catches even though the events-per-hour search reports nothing wrong.
 
 ## Proving the whole path
 

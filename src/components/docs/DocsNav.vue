@@ -10,6 +10,7 @@ import { nextTick, onMounted, reactive, useTemplateRef, watch } from "vue";
 import { ChevronRight } from "lucide-vue-next";
 import IconTile from "./IconTile.vue";
 import { NAV_SECTIONS } from "@/docs/nav";
+import { SITE_LINKS } from "@/lib/siteLinks";
 
 const props = defineProps<{ current?: string }>();
 
@@ -66,8 +67,23 @@ const linkClass = (url: string) => (url === props.current ? "nav-active font-med
 
 <template>
   <nav ref="root" class="docs-nav text-[13px]" aria-label="Documentation">
+    <!-- The three parts of the site: these docs, the Studio and the rule browser -->
+    <ul class="mb-5 space-y-1 border-b pb-4" aria-label="Site">
+      <li v-for="link in SITE_LINKS" :key="link.to">
+        <router-link
+          :to="link.to"
+          class="-mx-2 flex items-center gap-2.5 rounded-md px-2 py-1.5 font-medium transition-colors"
+          :class="link.to === '/docs' ? 'bg-accent text-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'"
+          :aria-current="link.to === '/docs' ? 'page' : undefined"
+          ><IconTile :name="link.icon" size="sm" />{{ link.label }}</router-link
+        >
+      </li>
+    </ul>
+
     <section v-for="(section, si) in NAV_SECTIONS" :key="section.title" :class="si > 0 && 'mt-5 border-t pt-4'">
-      <h2 class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{{ section.title }}</h2>
+      <h2 class="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-foreground/80">
+        <IconTile v-if="section.icon" :name="section.icon" size="sm" />{{ section.title }}
+      </h2>
 
       <div v-for="group in section.groups" :key="keyOf(group)" :style="accentStyle(group.accent)">
         <!-- Pages straight under the section heading -->

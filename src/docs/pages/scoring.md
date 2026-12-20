@@ -22,7 +22,7 @@ Routing on `level` alone pages on-call for a noisy medium rule on a kiosk and fi
 
 `risk_score = severity × precision × criticality`, so a tuned medium rule scores 60 on a domain controller and 20 on a laptop. Measure precision from closed tickets, as guesses drift toward hope.
 
-Keep precision in a custom top-level key, which a [pipeline template](/docs/schemas#settings-per-rule) reads as a custom attribute. A tag can't be multiplied and a lookup keyed on title breaks on a rename.
+Keep precision in a custom top-level key, which a [pipeline template](/docs/data-quality/field-mapping#settings-per-rule) reads as a custom attribute. A tag can't be multiplied and a lookup keyed on title breaks on a rename.
 
 ```sigma live targets="splunk" focus="5,12-14"
 title: Certutil download

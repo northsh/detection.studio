@@ -7,7 +7,7 @@ attack: ["T1556.006"]
 ---
 
 > [!TIP] Do this
-> 1. Collect Okta's System Log as described in [API and webhook sources](/docs/log-collection#api-and-webhook-sources), and note which field names your collector keeps.
+> 1. Collect Okta's System Log as described in [API and webhook sources](/docs/coverage/telemetry#api-and-webhook-sources), and note which field names your collector keeps.
 > 2. Convert SigmaHQ's rules under `rules/identity/okta` with `product: okta` and a pipeline for your collector.
 > 3. Run the hunts below over 90 days before you schedule any of them.
 

@@ -6,12 +6,19 @@ description: Prove in production that sources arrive, rules run and alerts reach
 
 A rule that stops matching raises no error, and on a dashboard it looks the same as a quiet week. CI proves a rule's logic at merge time. Production needs its own checks, run on a schedule and owned by the rule's [owner](/docs/detection-as-code#ownership-and-review).
 
+A rule that worked six months ago needs evidence that it works today. Each failure below is invisible from the rule's own output, so each needs a scheduled check.
+
 | Failure | Check | Page |
 | --- | --- | --- |
-| A source stops arriving or a field goes empty | Volume and field population per source | [Data quality](/docs/data-quality) |
-| Events arrive later than the rule's look-back | Lag per source against each rule's window | [Time and missing events](/docs/time) |
+| A source's volume drops, or a source or host stops sending | Events per source and host against a baseline | [Source and field validation](/docs/data-quality/validation#a-baseline-per-source), [Silent hosts](/docs/deeper/silent-hosts) |
+| A field the rules read goes empty | Population rate per field per source | [Source and field validation](/docs/data-quality/validation#a-baseline-per-source) |
+| A parser or schema change renames or retypes a field | The field list diffed against last week's | [Schema drift](/docs/data-quality/validation#schema-drift) |
+| A rule errors, times out or is skipped | Failed and skipped runs per rule | [Rule executed](/docs/detection-as-code/deployment#rule-executed) |
+| Events arrive later than the rule's look-back | Lag per source against each rule's window | [Time and missing events](/docs/time#lag-against-the-look-back) |
+| A rule's alert count changes sharply | Alerts per rule per week against its own median | [Alert volume per rule](#alert-volume-per-rule) |
+| An exclusion stays after its reason has gone | `expires` and `review` dates on every filter | [Filtering false positives](/docs/filtering#silence-a-rule-until-a-date) |
 | Collection, ingestion, the rule or the alert channel breaks | A canary that runs end to end | [Canary rule](#a-canary-on-a-managed-platform), [marker](#a-marker-through-a-self-built-pipeline) |
-| A parser change breaks a rule's true positive | The attack replayed on a canary host every week | [Testing detections](/docs/testing#atomics-on-canary-hosts) |
+| A parser change breaks a rule's true positive | The attack replayed on a canary host every week | [Atomics on canary hosts](/docs/detection-as-code/deployment#atomics-on-canary-hosts) |
 | An upstream release breaks CI with no commit | The CI workflow on a schedule | [Weekly rerun](#rerunning-every-week) |
 
 ## A canary on a managed platform
@@ -56,6 +63,10 @@ logger -t ds-canary "ds-canary $(date -u +%Y%m%dT%H%MZ)"
 
 When the alert is missing, look for the marker in raw storage, the parsed table, the rule output and the channel, in that order. The first stage without it is the one that broke. Run one canary per source family, since a healthy syslog feed says nothing about the CloudTrail export. Store event time and ingest time in separate columns from day one.
 
+## Alert volume per rule
+
+A rule that fired about 20 times a week and then stops needs an explanation before anyone calls the week quiet. A field renamed upstream or a widened filter drops the count to zero, and a parser that starts filling a field with a default value can multiply it. Count alerts per rule per week, compare each week with the rule's own median over the last two months, and send rules that fell to zero or rose fourfold to the owner. Rules with no alerts last week produce no row in a grouped count, so join the counts against the list of deployed rules from [Rule enabled](/docs/detection-as-code/deployment#rule-enabled).
+
 ## Rerunning every week
 
 An ATT&CK release can revoke a technique a rule is tagged with, and `sigma check` starts failing with no commit to `rules/`, so this schedule reruns the same workflow on the default branch every Monday at 06:00 UTC.
@@ -69,9 +80,9 @@ An ATT&CK release can revoke a technique a rule is tagged with, and `sigma check
 +    - cron: "0 6 * * 1"
 ```
 
-The SIEM side comes from the [canary atomics](/docs/testing#atomics-on-canary-hosts) and [data quality](/docs/data-quality) checks, joined on technique tag into one row per technique per week.
+The SIEM side comes from the [canary atomics](/docs/detection-as-code/deployment#atomics-on-canary-hosts) and [source and field validation](/docs/data-quality/validation) checks, joined on technique tag into one row per technique per week.
 
-Send every miss to the rule's owner, and count the technique as lost in [coverage](/docs/coverage) until it passes again.
+Send every miss to the rule's owner, and count the technique as lost in [coverage](/docs/coverage/effectiveness) until it passes again.
 
 ## References
 

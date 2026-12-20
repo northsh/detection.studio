@@ -14,7 +14,7 @@ Each level up costs the attacker more to change. Hashes, IP addresses and domain
 
 ## Matching the hash
 
-This rule takes an invented SHA256 from an incident report. [Sysmon](/docs/log-collection) puts every hash in one `Hashes` field, so the rule uses `contains`.
+This rule takes an invented SHA256 from an incident report. [Sysmon](/docs/coverage/telemetry) puts every hash in one `Hashes` field, so the rule uses `contains`.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-8"
 title: Known Mimikatz build by hash
@@ -125,7 +125,7 @@ Sysmon logs event ID 10 only for targets its configuration includes, so run `Sys
 </RuleGroup>
 ```
 
-The fix tests the `PROCESS_VM_READ` bit with a regex, and [Writing detections](/docs/writing) walks through it, along with the brokered handles from NanoDump that the regex misses.
+The fix tests the `PROCESS_VM_READ` bit with a regex, and [Writing detections](/docs/command-line-matching) walks through it, along with the brokered handles from NanoDump that the regex misses.
 
 ## Scoring rules
 

@@ -1,10 +1,10 @@
 ---
 icon: onboard
-title: Log collection
-description: Collect Windows, syslog, API, SaaS, cloud and edge logs so rules have events to match, and decide which sources to collect by the techniques they observe.
+title: Telemetry requirements
+description: Decide which log each detection needs and which fields it reads, then collect Windows, syslog, API, SaaS, cloud and edge logs with those fields intact.
 ---
 
-A rule only fires if its events exist, carry the fields it names, and arrive before the search runs. The collection path decides all three before anyone writes a rule. The paths below assume you run the agents, relays and inputs yourself. Cloud-native SIEMs hide some of these hops, but the checks stay the same: the fields, the delay and what happens during an outage.
+Every detection depends on one log, a few fields in it and a delay it can tolerate. A rule for encoded PowerShell needs the command line in Security 4688 or Sysmon event 1, while a rule on script content needs 4104, which no process creation log carries. Write down the log, the fields and the delay for each detection before writing its logic. The collection path decides all three. [Scoping ATT&CK](/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them. The paths below assume you run the agents, relays and inputs yourself. Cloud-native SIEMs hide some of these hops, but the checks stay the same: the fields, the delay and what happens during an outage.
 
 > [!TIP] Do this first
 > 1. Turn on 4688 with command lines and script block logging, then install Sysmon.
@@ -96,7 +96,7 @@ A model speeds up that tuning. Give it the configuration and a sample of your no
 
 ## SIEM agents
 
-Once the events exist on the host, an agent ships them. Each SIEM renames fields at a different hop, so the agent you pick decides which [pipeline](/docs/schemas) your rules need.
+Once the events exist on the host, an agent ships them. Each SIEM renames fields at a different hop, so the agent you pick decides which [pipeline](/docs/data-quality/field-mapping) your rules need.
 
 | Agent | Where fields get their names |
 | --- | --- |
@@ -224,7 +224,7 @@ Syslog fails in a few recurring ways, and each one leaves a trace you can look f
 - **Truncated messages.** Long proxy URLs and JSON payloads get cut at the size limit, so a rule on the end of the line does not match. Look for events that all end at the same length.
 - **Time zones.** The traditional RFC 3164 timestamp has no year and no time zone, so the relay guesses both. Set appliances to UTC, or send RFC 5424, whose timestamp carries the offset. Check with an event you trigger yourself, and see [timestamps in the future](/docs/time#timestamps-in-the-future) for what a wrong zone does to scheduled rules.
 - **Wrong format.** A parser built for RFC 5424 mangles RFC 3164 headers and the other way round. Pick one format per input and set it on both ends.
-- **Parser drift.** A firmware upgrade changes the message layout and the parser stops extracting fields without any error. Alert when a parsed field goes empty for a source that still sends events, with the [empty-share search](/docs/data-quality#a-baseline-per-source).
+- **Parser drift.** A firmware upgrade changes the message layout and the parser stops extracting fields without any error. Alert when a parsed field goes empty for a source that still sends events, with the [empty-share search](/docs/data-quality/validation#a-baseline-per-source).
 
 ## API and webhook sources
 
@@ -275,7 +275,7 @@ Cloud providers write audit logs to their own service first ([AWS](/docs/sources
 | Re-ingest | Only within stream retention | Any time within bucket retention |
 | Original copy | None unless you add one | The bucket is the archive |
 
-Every cloud audit log belongs in a bucket, even when it is also streamed. The bucket is the copy you trust, and the SIEM index becomes a working copy you can rebuild whenever a parser or an input goes wrong. Each SIEM stores CloudTrail under its own field names, which [cloud logs per SIEM](/docs/schemas#cloud-logs-per-siem) maps for four targets.
+Every cloud audit log belongs in a bucket, even when it is also streamed. The bucket is the copy you trust, and the SIEM index becomes a working copy you can rebuild whenever a parser or an input goes wrong. Each SIEM stores CloudTrail under its own field names, which [cloud logs per SIEM](/docs/data-quality/field-mapping#cloud-logs-per-siem) maps for four targets.
 
 ### Keep the original
 
@@ -325,225 +325,11 @@ A stopped trail looks the same as a quiet account, so pair each cloud rule with 
 
 Edge logs follow the same push pattern. Logpush filters records and pushes them in batches, and field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. To enforce at the edge instead of alerting in the SIEM, the [Cloudflare](/docs/edge/cloudflare) page converts rules into WAF rules.
 
-## Choosing sources by technique
-
-A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 53 of 281 rules read auditd, which the estate doesn't ship. [Measuring coverage](/docs/coverage) counts what the rules catch, and this section counts what the logs can observe.
-
-<Flow :steps="[
-  { label: 'rules/', sub: '281 Sigma rules', icon: 'rule' },
-  { label: 'sources.yml', sub: 'logs to ATT&CK data components', via: 'logsource' },
-  { label: 'reach.py', sub: 'joins enterprise-attack.json', via: 'components', icon: 'target' },
-  { label: 'Report', sub: 'techniques seen, rules live', via: 'per tactic', accent: true },
-]" />
-
-### Defining an in-house log source
-
-<Flow :steps="[
-  { label: 'Backstage', sub: 'admin portal audit log', icon: 'onboard' },
-  { label: 'Sigma rule', sub: 'contoso / backstage_audit', via: 'logsource', icon: 'rule' },
-  { label: 'Pipeline', sub: 'field names and index', via: 'sigma convert', icon: 'pipeline' },
-  { label: 'Query', via: 'per target', branches: [
-    { label: 'Splunk', sub: 'index=contoso_audit', icon: 'splunk' },
-    { label: 'SQLite', sub: 'a week of the log', icon: 'sqlite' },
-  ] },
-]" />
-
-| Key | Names | Example values |
-| --- | --- | --- |
-| `product` | The system, or the organisation for in-house logs | `windows`, `aws`, `contoso` |
-| `service` | One log of that system | `security`, `cloudtrail`, `backstage_audit` |
-| `category` | One kind of event across products | `process_creation` (Sysmon 1 and Security 4688) |
-
-No key names an index or a table. A value the [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) doesn't list works once a [pipeline](/docs/schemas) points it at storage. The rule below catches an administrator creating an admin-scoped token for someone else ([T1098](https://attack.mitre.org/techniques/T1098/)), and `fieldref` drops tokens people create for themselves.
-
-```sigma live targets="splunk" focus="10-21"
-title: Admin API token created for another user in Backstage
-id: 4b7f2c91-6d3e-4a58-9f1c-2e8a5d0b7c34
-status: test
-description: An administrator created an admin-scoped API token on behalf of a different user.
-author: Contoso detection engineering
-date: 2026-12-18
-tags:
-  - attack.persistence
-  - attack.t1098
-logsource:
-  product: contoso
-  service: backstage_audit
-  definition: JSON audit log of the Backstage admin portal, one record per admin action
-detection:
-  selection:
-    action: 'api_token.create'
-    scopes|contains: 'admin'
-    result: 'success'
-  filter_self:
-    target_user|fieldref: actor
-  condition: selection and not filter_self
-falsepositives:
-  - Helpdesk staff issuing tokens for service accounts during onboarding
-level: high
-```
-```json events
-[
-  {"_expect": true, "_note": "alice gives bob an admin token", "action": "api_token.create", "actor": "alice@contoso.com", "target_user": "bob@contoso.com", "scopes": "admin:write", "result": "success"},
-  {"_expect": true, "_note": "Helpdesk issues an admin token for a service account", "action": "api_token.create", "actor": "helpdesk-07@contoso.com", "target_user": "svc-billing@contoso.com", "scopes": "admin:read billing:write", "result": "success"},
-  {"_expect": false, "_note": "alice creates an admin token for herself", "action": "api_token.create", "actor": "alice@contoso.com", "target_user": "alice@contoso.com", "scopes": "admin:write", "result": "success"},
-  {"_expect": false, "_note": "carol gets a read-only reporting token", "action": "api_token.create", "actor": "alice@contoso.com", "target_user": "carol@contoso.com", "scopes": "reports:read", "result": "success"},
-  {"_expect": false, "_note": "The portal refuses the token", "action": "api_token.create", "actor": "dave@contoso.com", "target_user": "erin@contoso.com", "scopes": "admin:write", "result": "denied"}
-]
-```
-```yaml pipeline target="splunk" focus="7-9,17-18"
-name: Backstage audit log in Splunk
-priority: 100
-transformations:
-  - id: backstage_fields
-    type: field_name_mapping
-    mapping:
-      actor: actor.email
-      target_user: target.email
-      src_ip: client.ip
-    rule_conditions:
-      - type: logsource
-        product: contoso
-        service: backstage_audit
-  - id: backstage_index
-    type: add_condition
-    conditions:
-      index: contoso_audit
-      sourcetype: 'contoso:backstage:audit'
-    rule_conditions:
-      - type: logsource
-        product: contoso
-        service: backstage_audit
-```
-
-Splunk's `where` comparison is case-sensitive. The rule misses records with a mixed-case email address. Convert it from the repository root, then [hunt a week of the log in SQLite](/docs/sqlite#building-the-case-database) for the values Backstage writes.
-
-```bash
-sigma convert -t splunk -p examples/coverage/pipelines/backstage_splunk.yml examples/coverage/rules/
-```
-
-> [!TASK] Before reading on
-> Change `scopes|contains` to `scopes` above and predict which events stop matching.
-
-### Mapping log sources to data components
-
-<Flow :steps="[
-  { label: 'Sysmon event 1', icon: 'windows' },
-  { label: 'DC0032', sub: 'Process Creation', via: 'sources.yml' },
-  { label: 'Analytic', sub: 'T1059.001 detection strategy', via: 'read by' },
-  { label: 'T1059.001', sub: 'PowerShell', via: 'observes', accent: true },
-]" />
-
-Since ATT&CK v18 each technique's detection strategy lists analytics, and each analytic lists the [data components](https://attack.mitre.org/datacomponents/) it reads. Listing [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/) for Backstage makes T1621 observable through an analytic written for Okta's `MFAChallengeIssued` event. That mapping is wrong unless Backstage logs MFA prompts.
-
-```yaml [examples/coverage/sources.yml]
-sources:
-  sysmon:
-    sigma: {product: windows, category: [process_creation, network_connection, image_load, process_access, file_event, registry_add, registry_set, registry_event]}
-    platforms: [Windows]
-    components: [DC0032, DC0082, DC0016, DC0035, DC0039, DC0056, DC0063]
-  windows_security:
-    sigma: {product: windows, service: security}
-    platforms: [Windows, Identity Provider]
-    components: [DC0067, DC0088, DC0084, DC0014, DC0010, DC0060, DC0001]
-  cloudtrail:
-    sigma: {product: aws, service: cloudtrail}
-    platforms: [IaaS]
-    components: [DC0010, DC0014, DC0067, DC0069, DC0076, DC0073, DC0075, DC0083, DC0090]
-  backstage_audit:
-    sigma: {product: contoso, service: backstage_audit}
-    platforms: [SaaS]
-    components: [DC0067, DC0010, DC0006, DC0038]
-```
-
-### Techniques your logs can observe
-
-```text
-Tactic                 Techniques Seen (any) Seen (all)  Rules  One rule
-stealth                       151        125         52     21        14
-...
-credential-access              68         51         21     19         9
-...
-reconnaissance                 46          0          0      0         0
-all techniques                706        486        196    118        67
-
-53 of 281 rules read a log source we don't ingest:
-    53  linux/auditd
-
-Without sysmon, 160 techniques go dark: T1005 T1006 T1011.001 T1018 T1020 T1021 T1021.001 T1021.002 ...
-...
-Without cloudtrail, 10 techniques go dark: T1082 T1087 T1136.003 T1528 T1555.006 T1556.009 T1578.005 T1666 ...
-Without backstage_audit, 9 techniques go dark: T1213.004 T1213.005 T1534 T1621 T1684.001 T1687 T1698 T1699 ...
-```
-
-A technique is "seen (any)" when an analytic for one of the estate's platforms reads any mapped component. It is "seen (all)" when it covers every one. Download the STIX bundle from [mitre/cti](https://github.com/mitre/cti) and run [`reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) from `examples/coverage/`.
-
-```bash
-curl -sO https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
-python3 reach.py enterprise-attack.json sources.yml rules/
-```
-
-The "go dark" lines price a source outage in techniques. [Data quality](/docs/data-quality) checks that a source listed in `sources.yml` arrives with the fields the rules read.
-
-### Components of one analytic
-
-| Component | Event in the analytic | Mapped in `sources.yml` |
-| --- | --- | --- |
-| DC0035 Process Access | Sysmon 10 | sysmon |
-| DC0032 Process Creation | Sysmon 1 | sysmon |
-| DC0039 File Creation | Sysmon 11 | sysmon |
-| DC0063 Windows Registry Key Modification | Sysmon 13, 14 | sysmon |
-| DC0013 User Account Metadata | Security 4673 | **missing** |
-
-The one Windows analytic for [T1003.001](https://attack.mitre.org/techniques/T1003/001/) maps to these five components, and the missing row makes the strict count call LSASS dumping unobservable although 17 rules match Sysmon event 10. List any technique's components with `jq`.
-
-```bash
-jq -r --arg t T1003.001 '(.objects | map({key: .id, value: .}) | from_entries) as $by
-  | .objects[] | select(.type == "relationship" and .relationship_type == "detects")
-  | select($by[.target_ref].external_references[0].external_id == $t)
-  | $by[.source_ref].x_mitre_analytic_refs[]? | $by[.] | .x_mitre_log_source_references[]
-  | "\($by[.x_mitre_data_component_ref].external_references[0].external_id)  \(.name)  \(.channel)"' enterprise-attack.json
-```
-
-### Scoping the matrix by estate
-
-| Segment | ATT&CK platforms (techniques) | Log sources |
-| --- | --- | --- |
-| Laptops | Windows (479), macOS (357), Office Suite (79) | Endpoint agent, Sysmon, Microsoft 365 audit |
-| Servers | Linux (356), Windows, ESXi (117) | auditd, endpoint agent, vCenter events |
-| Cloud | IaaS (104), SaaS (78), Identity Provider (49) | CloudTrail, Backstage, Entra ID |
-| Clusters | Containers (48) | Kubernetes audit, runtime sensor |
-| Network | Network Devices (100) | Firewall and router syslog |
-
-Measured against all 706 techniques, an estate without ESXi or an office suite can't reach full coverage. ATT&CK also maps T1059.005 Visual Basic to Linux. That entry lowers the score of an Ubuntu database server with no office suite. The counts above come from this command.
-
-```bash
-jq -r '.objects[] | select(.type == "attack-pattern" and (.revoked | not) and (.x_mitre_deprecated | not))
-  | .x_mitre_platforms[]' enterprise-attack.json | sort | uniq -c | sort -rn
-```
-
-A model drafts a reason per technique a segment can't host, a reviewer accepts or rejects it, and the accepted IDs leave that segment's count.
-
-```yaml [examples/coverage/not-applicable.yml]
-linux_servers:
-  - id: T1059.005   # Visual Basic
-    model: "No office suite, so no VBA macros"
-    review: accepted
-  - id: T1204.002   # Malicious File
-    model: "No desktop, so no user opens attachments"
-    review: rejected, admins download and run scripts over SSH
-```
-
 ## References
 
 - [SigmaHQ: Log source guides](https://github.com/SigmaHQ/sigma/tree/master/documentation/logsource-guides)
 - [Sigma specification: logsource](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#logsource)
-- [Sigma taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md)
 - [pySigma processing pipelines](https://sigmahq-pysigma.readthedocs.io/en/latest/Processing_Pipelines.html)
-- [MITRE ATT&CK data components](https://attack.mitre.org/datacomponents/)
-- [MITRE ATT&CK detection strategies](https://attack.mitre.org/detectionstrategies/)
-- [mitre/cti: enterprise-attack STIX bundle](https://github.com/mitre/cti/tree/master/enterprise-attack)
-- [CTID: Sensor Mappings to ATT&CK](https://github.com/center-for-threat-informed-defense/sensor-mappings-to-attack)
 - [Elastic integrations source](https://github.com/elastic/integrations/tree/main/packages)
 - [Elastic Agent and Beats comparison](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md)
 - [Filebeat: Configure the output](https://github.com/elastic/beats/blob/main/docs/reference/filebeat/configuring-output.md)

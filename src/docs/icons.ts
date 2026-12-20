@@ -25,6 +25,13 @@ import {
   Sparkles,
   SlidersHorizontal,
   Users,
+  Layers,
+  Microscope,
+  Wrench,
+  Server,
+  Swords,
+  Library,
+  SquareCode,
 } from "lucide-vue-next";
 import splunk from "@/images/splunk.svg?component";
 import elastic from "@/images/elasticsearch.svg?component";
@@ -53,6 +60,13 @@ const tile = (hue: string) => `text-${hue}-600 bg-${hue}-500/10 ring-${hue}-500/
 
 export const DOCS_ICONS: Record<string, DocsIcon> = {
   start: { icon: Rocket, tint: tile("violet") },
+  basics: { icon: Layers, tint: tile("rose") },
+  deeper: { icon: Microscope, tint: tile("indigo") },
+  engineering: { icon: Wrench, tint: tile("teal") },
+  platforms: { icon: Server, tint: tile("sky") },
+  techniques: { icon: Swords, tint: tile("amber") },
+  studio: { icon: SquareCode, tint: tile("violet") },
+  browser: { icon: Library, tint: tile("emerald") },
   rule: { icon: sigma, tint: tile("sky"), logo: true },
   test: { icon: FlaskConical, tint: tile("emerald") },
   splunk: { icon: splunk, tint: tile("lime"), logo: true },
@@ -75,7 +89,7 @@ export const DOCS_ICONS: Record<string, DocsIcon> = {
   database: { icon: Database, tint: tile("sky") },
   shield: { icon: Shield, tint: tile("rose") },
   stream: { icon: Waves, tint: tile("orange") },
-  book: { icon: BookOpen, tint: tile("zinc") },
+  book: { icon: BookOpen, tint: tile("violet") },
   pipeline: { icon: Workflow, tint: tile("violet") },
   target: { icon: Crosshair, tint: tile("rose") },
   onboard: { icon: Cable, tint: tile("teal") },

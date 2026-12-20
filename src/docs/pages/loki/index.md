@@ -31,7 +31,7 @@ Don't promote a field to a label to speed up a slow rule. Every distinct value c
 
 ## Mapping log sources to streams
 
-Without a [pipeline](/docs/schemas), every rule starts with `{job=~".+"}` and parses lines with `logfmt`. This pipeline is for a fleet where Alloy ships [Tetragon](https://github.com/cilium/tetragon) exec events as JSON under `service_name="tetragon"` and sshd's syslog under `service_name="sshd"`. It sets the selector per log source with `set_custom_log_source`, picks the `json` parser, and maps Sigma fields onto the flattened keys that parser produces.
+Without a [pipeline](/docs/data-quality/field-mapping), every rule starts with `{job=~".+"}` and parses lines with `logfmt`. This pipeline is for a fleet where Alloy ships [Tetragon](https://github.com/cilium/tetragon) exec events as JSON under `service_name="tetragon"` and sshd's syslog under `service_name="sshd"`. It sets the selector per log source with `set_custom_log_source`, picks the `json` parser, and maps Sigma fields onto the flattened keys that parser produces.
 
 ```sigma live targets="loki" [Bash reverse shell]
 title: Bash reverse shell

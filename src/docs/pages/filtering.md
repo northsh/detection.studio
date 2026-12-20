@@ -13,7 +13,7 @@ An exception for your own software belongs to your environment, so keep it out o
 
 ## Filters for exclusions
 
-Your inventory agent runs `net group "domain admins"` nightly as `svc_inventory`, tripping the SigmaHQ enumeration rule. Open the filter tab first. It matches the agent's path and its account, for the reasons in [Choosing the key](/docs/writing#choosing-the-key).
+Your inventory agent runs `net group "domain admins"` nightly as `svc_inventory`, tripping the SigmaHQ enumeration rule. Open the filter tab first. It matches the agent's path and its account, for the reasons in [Choosing the key](/docs/executable-identity#choosing-the-key).
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr"
 title: Domain admin group enumeration
@@ -54,14 +54,18 @@ filter:
   condition: not selection
 ```
 
-The query now ends in `NOT (...)`. The third event, an attacker running `net` from their own shell with the stolen service account, still alerts because the parent isn't the agent. Anyone who reads the repository sees what to imitate, and the [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
+The query now ends in `NOT (...)`. The third event, an attacker running `net` from their own shell with the stolen service account, still alerts because the parent isn't the agent. That event is the test every filter needs. It performs the attack with the excluded attributes, and it belongs in the rule's [attack file](/docs/testing#running-the-tests) so a filter that widens later fails CI. Anyone who reads the repository sees what to imitate, and the [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
 
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the actor named its servers after [legitimate hostnames in each victim's environment](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor). An exclusion on a single host or account name is the first thing that kind of actor copies.
 
+### Assumptions a filter makes
+
+Every filter encodes beliefs about your estate that no test checks. This one assumes only administrators can write to `C:\Program Files\Contoso\Inventory\`, that `svc_inventory` logs on nowhere else, and that the agent itself does not start `cmd.exe`. Write each assumption into the filter's `reason`, and recheck them when the tool is upgraded or moved, as the filter stays in force after the facts behind it change.
+
 ### Host lists in one place
 
-Write the selection as `Computer|expand: '%scanner_hosts%'` and keep the list in a pipeline's `vars` with a `value_placeholders` step, as [Schemas and field mapping](/docs/schemas#host-lists-and-many-field-mappings) shows. sigma-cli's Splunk backend then writes `NOT (Computer IN ("SCAN01.contoso.com", "SCAN02.contoso.com"))`. Converting without that pipeline stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`, so a missing host list fails the build instead of dropping the exclusion.
+Write the selection as `Computer|expand: '%scanner_hosts%'` and keep the list in a pipeline's `vars` with a `value_placeholders` step, as [Field mapping](/docs/data-quality/field-mapping#host-lists-and-many-field-mappings) shows. sigma-cli's Splunk backend then writes `NOT (Computer IN ("SCAN01.contoso.com", "SCAN02.contoso.com"))`. Converting without that pipeline stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`, so a missing host list fails the build instead of dropping the exclusion.
 
 ### Rule, filter or pipeline
 
@@ -71,7 +75,7 @@ Anything you would delete before contributing the rule to SigmaHQ belongs in a f
 | --- | --- | --- |
 | In the rule (`filter_main_*` selection) | The exclusion holds in every environment | `svchost.exe` started by `C:\Windows\System32\services.exe` |
 | Filter file | It is specific to your environment and to named rules | Your inventory agent, scanner hosts, a group of hosts such as domain controllers |
-| Pipeline (`add_condition`) | It applies to every rule for a target or log source | Index names, [schedules and triage columns](/docs/schemas#settings-per-rule) |
+| Pipeline (`add_condition`) | It applies to every rule for a target or log source | Index names, [schedules and triage columns](/docs/data-quality/field-mapping#settings-per-rule) |
 
 ## Wrong IDs fail silently
 
@@ -112,12 +116,12 @@ filter:
   condition: not selection
 ```
 
-The query has no `NOT` clause because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` and both events pass, but the converter raises no error for a misspelled or deleted ID, so keep the rule title as a comment beside each one and check the IDs in CI.
+The query has no `NOT` clause because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` and both events pass, but the converter raises no error for a misspelled or deleted ID, so keep the rule title as a comment beside each one and check every ID in CI on each pull request.
 
 <details id="checking-filter-ids">
 <summary>Check filter IDs in CI</summary>
 
-This script fails if a filter lists a rule `id` that doesn't exist. It needs PyYAML and runs as a step of the [CI workflow](/docs/detection-as-code/deployment).
+This script fails if a filter lists a rule `id` that doesn't exist. It needs PyYAML and runs as a step of the [CI workflow](/docs/detection-as-code/testing#workflow).
 
 ```python [scripts/check_filters.py]
 import pathlib, sys, yaml
@@ -293,10 +297,10 @@ Run it daily as well as on pull requests, so it fails on the day the filter expi
 
 A failing check changes nothing in the SIEM. The saved search deployed in January still carries the `NOT (...)` clause for `REDTEAM-JUMP01`, and it keeps suppressing that host until a new build replaces it. Closing out an expired filter takes four steps.
 
-1. Delete `filters/pentest-2027-01.yml` in a pull request. The [CI workflow](/docs/detection-as-code/deployment) converts with `--filter filters/`, so the build artifact loses the clause.
+1. Delete `filters/pentest-2027-01.yml` in a pull request. The [CI workflow](/docs/detection-as-code/testing#workflow) converts with `--filter filters/`, so the build artifact loses the clause.
 2. Read the diff of the converted output in review. `grep -c 'REDTEAM-JUMP01' build/savedsearches.conf` should print `0`.
-3. Merge and deploy the build, as [Testing and deployment](/docs/detection-as-code/deployment) shows for each target.
-4. Confirm the deployed search in the SIEM matches the build, then check that the rule alerts again. A [canary atomic](/docs/testing#atomics-on-canary-hosts) for the rule's technique proves it end to end.
+3. Merge and deploy the build, as [Deployment validation](/docs/detection-as-code/deployment#shadow-release-and-rollback) shows for each target.
+4. Confirm the deployed search in the SIEM matches the build, then check that the rule alerts again. A [canary atomic](/docs/detection-as-code/deployment#atomics-on-canary-hosts) for the rule's technique proves it end to end.
 
 A filter renewed instead of deleted needs a new `expires` date and a `reason` that names the extension.
 
@@ -328,7 +332,7 @@ grep -H '^review:' filters/*.yml | awk -v today="$(date +%F)" '$2 < today'
 grep -L '^review:' filters/*.yml
 ```
 
-The owner reads the filter beside the rule's recent alerts, then renews it with a new date, narrows it to fields an attacker can't control, or deletes it. Require a second reviewer on `filters/` with `CODEOWNERS`, as [Detection as code](/docs/detection-as-code#ownership-and-review) shows. Export exclusions kept in a managed platform's console each quarter and track the same three fields in tickets.
+The owner reads the filter beside the rule's recent alerts. They then renew it with a new date, narrow it to fields an attacker can't control, or delete it. Require a second reviewer on `filters/` with `CODEOWNERS`, as [Detection as code](/docs/detection-as-code#ownership-and-review) shows. Export exclusions kept in a managed platform's console each quarter and track the same three fields in tickets.
 
 ## References
 

@@ -10,7 +10,7 @@ badges: ["windows / process_creation", "PowerQuery"]
 
 SentinelOne has two query languages and pySigma has a backend for each. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL syntax with `containsCIS` and `endswithCIS`. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. Both come from the same author and share one field list.
 
-Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You don't choose a [pipeline](/docs/schemas) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. The same ordering means your page pipeline can't rename a field before the backend checks it. When your rule uses a field the backend doesn't know, you'll have to fix the rule itself.
+Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You don't choose a [pipeline](/docs/data-quality/field-mapping) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. The same ordering means your page pipeline can't rename a field before the backend checks it. When your rule uses a field the backend doesn't know, you'll have to fix the rule itself.
 
 ## Anchors that become contains
 
@@ -99,7 +99,7 @@ uvx --from sigma-cli --with pysigma-backend-sentinelone-pq==0.1.6 \
 
 Whatever pushes the rules, run it from [CI](/docs/detection-as-code/deployment) on merge, and keep the Sigma `id` in the console rule's name or description. When a rule fires, that ID is the only link from the alert back to the file, its tests and its history in Git.
 
-Before your script creates a detection, run each converted query in the console's PowerQuery search over the last 30 days and note the row count beside the rule in your pull request. A rule that returns hundreds of rows a day goes back for a [filter](/docs/filtering) before it ships. The anchor problem shows up here as well, as a `contains` that should have been `endswith` pulls in processes your test events left out. A rule that returns nothing over 30 days is fine, as long as its [test events](/docs/detection-as-code/deployment#events-to-test-with) prove it can match.
+Before your script creates a detection, run each converted query in the console's PowerQuery search over the last 30 days and note the row count beside the rule in your pull request. A rule that returns hundreds of rows a day goes back for a [filter](/docs/filtering) before it ships. The anchor problem shows up here as well, as a `contains` that should have been `endswith` pulls in processes your test events left out. A rule that returns nothing over 30 days is fine, as long as its [test events](/docs/detection-as-code/testing#events-to-test-with) prove it can match.
 
 ## References
 

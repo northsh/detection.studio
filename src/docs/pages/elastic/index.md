@@ -60,7 +60,7 @@ postprocessing:
         category: process_creation
 ```
 
-Add one postprocessing step per [log source](/docs/log-collection) category, using the streams your integrations write.
+Add one postprocessing step per [log source](/docs/coverage/telemetry) category, using the streams your integrations write.
 
 | Integration | Data stream | Sigma log source |
 |---|---|---|
@@ -112,7 +112,7 @@ Pin the backend version in CI and keep an uppercase event in your tests, so a re
 
 Elasticsearch follows the field's mapping. A `keyword` field compares exact bytes, and a `wildcard` field, which Elastic Defend uses for `process.command_line`, is case-sensitive unless the query asks otherwise. So the Lucene output above would miss the uppercase event in a real cluster. ES|QL [`LIKE` and `RLIKE`](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/esql/functions-operators/operators.md) treat even a `text` field as `keyword`, so the backend lowers both sides there.
 
-The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/schemas), which moves `process.executable` and the parent fields to their `.caseless` subfields. These are `keyword` fields with a `lowercase` normalizer, which Elasticsearch [applies](https://github.com/elastic/elasticsearch/blob/main/docs/reference/elasticsearch/mapping-reference/normalizer.md) to the search term in Lucene and KQL queries, so use them in those rules.
+The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/data-quality/field-mapping), which moves `process.executable` and the parent fields to their `.caseless` subfields. These are `keyword` fields with a `lowercase` normalizer, which Elasticsearch [applies](https://github.com/elastic/elasticsearch/blob/main/docs/reference/elasticsearch/mapping-reference/normalizer.md) to the search term in Lucene and KQL queries, so use them in those rules.
 
 > [!WARNING] `.caseless` stops at 1,024 characters
 > In the [Elastic Defend mapping](https://github.com/elastic/endpoint-package/blob/main/package/endpoint/data_stream/process/fields/fields.yml), `process.command_line.caseless` has `ignore_above: 1024`. A longer command line is stored in the main field but not in `.caseless`, so a query on `.caseless` doesn't see it. Encoded PowerShell often runs past that length.

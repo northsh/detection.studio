@@ -1,36 +1,43 @@
 ---
 icon: book
 title: Methodology
-description: The principles behind every page, from the attacker behaviour a rule targets to the owner who keeps it working.
+description: The question behind every page of this handbook, and the testing discipline from software engineering that answers it.
 ---
 
-A technique is covered only where three things overlap: attackers use it, a log you collect records it, and a rule you run matches that log. [Measuring coverage](/docs/coverage) lets you watch each circle shrink. The principles below keep all three in place.
+How do you know your detections work? Software engineers answer the same question about code with tests. Unit tests check one function in isolation, integration tests check that components work together, regression tests stop fixed bugs from coming back, and a CI server runs all three automatically on every commit to the main branch. Detection engineering needs the same discipline, because a rule that converts, deploys without an error and returns zero results proves little about whether it works.
 
-## Threat modelling
+## Zero results prove little
 
-Start from what an attacker would have to do in your environment, using ATT&CK and the intrusion reports that name your sector. The [Pyramid of Pain](/docs/behaviour) still decides how long a rule lives. A rule on a hash or a tool name breaks when the attacker recompiles. A rule on behaviour survives new tools and recompiled binaries, and the behaviours that still deserve an alert on their own are credential dumping, new services, scheduled tasks and sign-ins from countries a user has no history in.
+A rule that stays silent has several possible explanations.
 
-Where a control can block the technique outright, block it. Keep a rule for the attempt and for the control being turned off. [Detection resilience](/docs/resilience) separates the three outcomes.
+- The behaviour did not happen in the window searched.
+- The log source isn't collected, or stopped arriving.
+- A parser update renamed the field the rule reads.
+- The command line was truncated before it reached the SIEM.
+- The query rests on a wrong assumption, such as case-sensitive matching.
+- The processing pipeline changed.
+- An exclusion removes the activity the rule was written for.
+- Events arrived after the scheduled search had moved past their time window.
 
-## Telemetry
+Each cause needs different evidence to rule out. [Testing detections](/docs/testing) shows the minimum set of tests: events the rule must match, events it must ignore and near misses.
 
-Logs come before rules. Check that each source arrives on time with the fields your rules name, and alert when one doesn't, before you add rule number 26. [Log collection](/docs/log-collection), [Schemas and field mapping](/docs/schemas) and [Data quality](/docs/data-quality) cover the path from host to index.
+## Rules on behaviour
 
-## Detection logic
+David Bianco's [Pyramid of Pain](/docs/behaviour) ranks what a rule can key on by what it costs the attacker to change. A hash or a domain changes in seconds, and a tool name changes at the next recompile. The behaviour a technique needs, such as reading LSASS memory or creating a service, stays the same across tools, so rules on behaviour last longer, at the cost of more work on false positives.
 
-Write the rule against behaviour, then [baseline it](/docs/baselining) until it is quiet enough to page someone. Put exclusions for your own tools in [filter files](/docs/filtering), each with a reason, an owner and a review date. Keep the rule itself the same in every estate. [Writing detections](/docs/writing) covers matching and field choice.
+## Automated attackers and generated rules
 
-The examples use Sigma because one rule shows the same idea in every SIEM at once. If your team reads and reviews native SPL or KQL, keep writing it, as every technique here carries over.
+Intrusion reports now include large language model agents that run commands [seconds apart](/docs/deeper/machine-speed). An alert that waits for an analyst can arrive after the attack ends. Models write detection logic too. They produce valid SPL and KQL in seconds and invent field names, so a generated rule can run without an error and match nothing. Plausible logic costs almost nothing to produce. Showing that it works against the telemetry in one particular estate remains an engineering problem, and it is the subject of this handbook.
 
-## Validation
+## Repeatable evidence
 
-Every rule ships with events it must match and events it must ignore, and a [CI job](/docs/detection-as-code/deployment) runs both on every pull request, whether a person or a model wrote the rule. A passing fixture proves the logic. A detonation in a sandbox account also proves the field names. [Testing detections](/docs/testing) covers both.
+Treat a detection as working only when you can show the evidence and repeat it.
 
-Report the techniques you can prove you catch, week by week. An ATT&CK coverage percentage counts tags, so count tested rules on sources that arrive instead.
+1. [Scope ATT&CK](/docs/coverage/scoping) to the systems and threats you have, so coverage counts techniques that apply to your estate.
+2. Keep test events beside each rule and run them in CI with [automated testing](/docs/detection-as-code/testing).
+3. Check the deployed rule against real telemetry on a schedule, since [detection health](/docs/health) decays when parsers, forwarders and schedules change.
 
-## Maintenance
-
-Give every rule one named owner, whoever or whatever wrote it. Rules go silent without an error when a parser changes, a forwarder stops or events arrive late, and a silent rule looks the same as a quiet network on a security operations centre dashboard or in a weekly alert count. [Detection health](/docs/health) covers canaries and source monitoring, and [Detection as code](/docs/detection-as-code) covers the repository, review and ownership.
+Record what each test proved and when. A claim such as "we detect T1003.001" should point to a dated test result for a named log source.
 
 ## References
 

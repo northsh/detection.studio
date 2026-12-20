@@ -26,7 +26,7 @@ Loki indexes only stream labels such as `service_name` and `host`, and reads eve
 
 ### Schema-driven
 
-Sentinel, Elastic and Google SecOps map fields before a rule sees them, into Log Analytics tables, ECS or UDM. The [pipeline](/docs/schemas) has to name the schema the data is in. A pipeline that names the wrong one converts without an error.
+Sentinel, Elastic and Google SecOps map fields before a rule sees them, into Log Analytics tables, ECS or UDM. The [pipeline](/docs/data-quality/field-mapping) has to name the schema the data is in. A pipeline that names the wrong one converts without an error.
 
 | Platform | Schema | Behaviour on an unmapped field |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ Your team runs Microsoft Sentinel, Splunk or Elastic and writes most rules. Some
 
 | Change | Control |
 | --- | --- |
-| A connector update renames a field | Field mappings in a [pipeline](/docs/schemas) in Git, and the empty-field checks in [data quality](/docs/data-quality) |
+| A connector update renames a field | Field mappings in a [pipeline](/docs/data-quality/field-mapping) in Git, and the empty-field checks in [source and field validation](/docs/data-quality/validation) |
 | A source starts arriving 40 minutes late | Lag per source, measured against each rule's [look-back](/docs/time) |
 | An exclusion grows to cover a subnet | [Filter files](/docs/filtering) with an owner and a review date |
 | A content pack update or console edit overwrites a rule | A nightly diff of deployed rules against `main` |
@@ -95,6 +95,251 @@ CI proves a rule's logic on merge, but a parser change can still break it a week
 
 In a [data lake](/docs/datalake), [Loki](/docs/loki), [SQLite](/docs/sqlite) or CSV exports, your team owns every stage from collector to alert. A forwarder stops, an upgrade moves a field, local time loses its zone or a webhook token expires, and nothing raises an error. Run a marker and canary rule per source family, as [detection health](/docs/health) describes. Store event time and ingest time in separate columns from day one.
 
+## Sigma and native queries
+
+Most detections start out readable. Then production adds index names, exclusions and a threshold to the same query string. After a few months you can't tell which part is the detection. Some of it is plumbing, and some is an exclusion someone added at 3 a.m. during an incident.
+
+### One rule
+
+This section builds one detection in three steps, showing the real converted output at each. It starts with a rule that matches seven Windows discovery tools by process path. The target pipelines map its field names to each SIEM's schema, so the rule itself only uses Sigma's names.
+
+```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
+title: Windows discovery command
+id: 327cbf9e-089c-4431-b515-671da6b748db
+name: windows_discovery_command
+status: experimental
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+      - '\whoami.exe'
+      - '\nltest.exe'
+      - '\systeminfo.exe'
+      - '\ipconfig.exe'
+      - '\net.exe'
+      - '\net1.exe'
+      - '\quser.exe'
+  condition: selection
+level: informational
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker in jsmith's session runs whoami /all from cmd", "Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "Image": "C:\\Windows\\System32\\whoami.exe", "CommandLine": "whoami /all"},
+  {"_expect": true, "_note": "An attacker in jsmith's session lists domain trusts with nltest", "Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "Image": "C:\\Windows\\System32\\nltest.exe", "CommandLine": "nltest /domain_trusts"},
+  {"_expect": false, "_note": "The user jsmith opens Notepad from the desktop", "Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "ParentImage": "C:\\Windows\\explorer.exe", "Image": "C:\\Windows\\System32\\notepad.exe", "CommandLine": "notepad.exe"}
+]
+```
+
+At this point you can still read every target at a glance. The Splunk query is one `IN` list of 128 characters, ES|QL spells out seven `ends_with(to_lower(...))` calls, and Defender's KQL names its table. `Image` becomes `process.executable` in Elastic and `FolderPath` in Defender, but those names belong to the pipeline, so they stay out of the rule.
+
+### Exclusions
+
+Your first week in production brings the noise. IT admins run `ipconfig` from their privileged access workstations, and an inventory agent runs `systeminfo` on every host each night. In a native search those exclusions become `NOT` clauses in the middle of the query, whereas Sigma keeps them in a [filter file](/docs/filtering).
+
+Before reading on, try to find the problem with this filter. The last test event is the same `nltest` an attacker ran, but from a stolen admin account on an ordinary workstation.
+
+```sigma live exercise targets="splunk@splunk_windows,esql@ecs_windows" focus="9-18"
+title: Windows discovery command
+id: 327cbf9e-089c-4431-b515-671da6b748db
+name: windows_discovery_command
+status: experimental
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+      - '\whoami.exe'
+      - '\nltest.exe'
+      - '\systeminfo.exe'
+      - '\ipconfig.exe'
+      - '\net.exe'
+      - '\net1.exe'
+      - '\quser.exe'
+  condition: selection
+level: informational
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker on workstation WS-114 runs whoami /all from cmd", "Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "Image": "C:\\Windows\\System32\\whoami.exe", "CommandLine": "whoami /all"},
+  {"_expect": false, "_note": "An admin checks network settings from their privileged access workstation", "Computer": "PAW-02.corp.example", "User": "CONTOSO\\adm-lee", "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "Image": "C:\\Windows\\System32\\ipconfig.exe", "CommandLine": "ipconfig /all"},
+  {"_expect": false, "_note": "The inventory agent runs systeminfo as SYSTEM to collect hardware details", "Computer": "WS-201.corp.example", "User": "NT AUTHORITY\\SYSTEM", "ParentImage": "C:\\Program Files\\Contoso\\Inventory\\inventory-agent.exe", "Image": "C:\\Windows\\System32\\systeminfo.exe", "CommandLine": "systeminfo /fo csv"},
+  {"_expect": true, "_note": "An attacker uses the stolen adm-lee account on a workstation to list trusts", "Computer": "WS-114.corp.example", "User": "CONTOSO\\adm-lee", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "Image": "C:\\Windows\\System32\\nltest.exe", "CommandLine": "nltest /domain_trusts"}
+]
+```
+```yaml filter focus="8-11"
+title: Admins and the inventory agent
+logsource:
+  product: windows
+  category: process_creation
+filter:
+  rules:
+    - 327cbf9e-089c-4431-b515-671da6b748db # Windows discovery command
+  selection_admins:
+    User|startswith: 'CONTOSO\adm-'
+  selection_inventory:
+    ParentImage: 'C:\Program Files\Contoso\Inventory\inventory-agent.exe'
+  condition: not 1 of selection_*
+```
+
+The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. You fix it by pairing the account with something the attacker doesn't control, which [Filtering false positives](/docs/filtering) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
+
+```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
+title: Windows discovery command
+id: 327cbf9e-089c-4431-b515-671da6b748db
+name: windows_discovery_command
+status: experimental
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+      - '\whoami.exe'
+      - '\nltest.exe'
+      - '\systeminfo.exe'
+      - '\ipconfig.exe'
+      - '\net.exe'
+      - '\net1.exe'
+      - '\quser.exe'
+  condition: selection
+level: informational
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker on workstation WS-114 runs whoami /all from cmd", "Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "Image": "C:\\Windows\\System32\\whoami.exe", "CommandLine": "whoami /all"},
+  {"_expect": false, "_note": "An admin checks network settings from their privileged access workstation", "Computer": "PAW-02.corp.example", "User": "CONTOSO\\adm-lee", "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "Image": "C:\\Windows\\System32\\ipconfig.exe", "CommandLine": "ipconfig /all"},
+  {"_expect": false, "_note": "The inventory agent runs systeminfo as SYSTEM to collect hardware details", "Computer": "WS-201.corp.example", "User": "NT AUTHORITY\\SYSTEM", "ParentImage": "C:\\Program Files\\Contoso\\Inventory\\inventory-agent.exe", "Image": "C:\\Windows\\System32\\systeminfo.exe", "CommandLine": "systeminfo /fo csv"},
+  {"_expect": true, "_note": "An attacker uses the stolen adm-lee account on a workstation to list trusts", "Computer": "WS-114.corp.example", "User": "CONTOSO\\adm-lee", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "Image": "C:\\Windows\\System32\\nltest.exe", "CommandLine": "nltest /domain_trusts"}
+]
+```
+```yaml filter focus="8-10"
+title: Admins on their workstations and the inventory agent
+logsource:
+  product: windows
+  category: process_creation
+filter:
+  rules:
+    - 327cbf9e-089c-4431-b515-671da6b748db # Windows discovery command
+  selection_admins:
+    User|startswith: 'CONTOSO\adm-'
+    Computer|startswith: 'PAW-'
+  selection_inventory:
+    ParentImage: 'C:\Program Files\Contoso\Inventory\inventory-agent.exe'
+  condition: not 1 of selection_*
+```
+```yaml pipeline target="splunk" focus="6-8"
+name: Contoso Splunk indexes
+priority: 100
+transformations:
+  - id: sysmon_index
+    type: add_condition
+    conditions:
+      index: sysmon
+      sourcetype: 'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational'
+```
+
+You'll see the Splunk tab now carries the index and sourcetype from a site pipeline as well, and that changes the output a lot. The index, the detection, the admin exclusion and the inventory exclusion all share one line of 333 characters, and nothing in it says which part is which. In Sigma they stay three files, each with a title, an owner and its own history.
+
+> [!FIELD] Splunk Threat Research Team, 2021
+> Splunk's own detections separate exclusions the same way. The [whoami discovery detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/system_user_discovery_with_whoami.yml) in ESCU ends with a `system_user_discovery_with_whoami_filter` macro, a placeholder where each customer adds exclusions without editing the detection. Sigma filters apply the same idea across every rule and every backend.
+
+The Defender tab now shows an error instead of a query. The `microsoft_xdr` pipeline rejects the filter's `Computer` field, because its field list for `DeviceProcessEvents` has no entry for that name. You'd fix it there with `DeviceName`. [Advanced hunting](/docs/defender#two-processes-per-row) covers what the pipeline accepts.
+
+### A threshold
+
+A single `whoami` rarely justifies a page at night, but four different discovery commands from one user on one host within ten minutes usually is. A [correlation rule](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md) expresses that threshold and refers to the base rule by name, so the base rule stays unchanged. [Correlation and sequencing](/docs/correlation) covers the other correlation types.
+
+```sigma live targets="splunk@splunk_windows,esql@ecs_windows" focus="22-33"
+title: Windows discovery command
+id: 327cbf9e-089c-4431-b515-671da6b748db
+name: windows_discovery_command
+status: experimental
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+      - '\whoami.exe'
+      - '\nltest.exe'
+      - '\systeminfo.exe'
+      - '\ipconfig.exe'
+      - '\net.exe'
+      - '\net1.exe'
+      - '\quser.exe'
+  condition: selection
+level: informational
+---
+title: Discovery burst on one host
+correlation:
+  type: value_count
+  rules:
+    - windows_discovery_command
+  group-by:
+    - Computer
+    - User
+  timespan: 10m
+  condition:
+    field: Image
+    gte: 4
+level: high
+```
+```yaml filter
+title: Admins on their workstations and the inventory agent
+logsource:
+  product: windows
+  category: process_creation
+filter:
+  rules:
+    - 327cbf9e-089c-4431-b515-671da6b748db # Windows discovery command
+  selection_admins:
+    User|startswith: 'CONTOSO\adm-'
+    Computer|startswith: 'PAW-'
+  selection_inventory:
+    ParentImage: 'C:\Program Files\Contoso\Inventory\inventory-agent.exe'
+  condition: not 1 of selection_*
+```
+```yaml pipeline target="splunk"
+name: Contoso Splunk indexes
+priority: 100
+transformations:
+  - id: sysmon_index
+    type: add_condition
+    conditions:
+      index: sysmon
+      sourcetype: 'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational'
+```
+
+Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still in the middle of the first. This block has no test events because the evaluator doesn't count across events. [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows if you want to see the counting at work.
+
+### Query size per step
+
+Here are the character counts of the real converted queries at each step. The Splunk column counts every row with the site's index pipeline, which the first discovery block, under One rule, doesn't apply, so its first row is longer than the 128 characters shown there.
+
+| Step | Sigma | Splunk | ES&#124;QL |
+| --- | --- | --- | --- |
+| One rule | 19 lines, 1 file | 210 characters | 469 characters |
+| Exclusions | + 13 lines, 1 new file | 333 characters | 700 characters |
+| A threshold | + 13 lines, 1 new file | 438 characters | 891 characters |
+
+At 891 characters the ES|QL query is still short. It mixes one author's intent with decisions from three other teams, none of them labelled, so the next reviewer has to work out who wanted what.
+
+| Task | Sigma | Native query |
+| --- | --- | --- |
+| Review an exclusion | A two-line diff in a titled filter file | A changed character range in a long string |
+| Ownership | Engineers own rules, the platform team owns pipelines, the SOC (security operations centre) owns filters | Three teams edit the same line |
+| Add a new agent exclusion | One line in one filter that names every rule | Find and edit every search that mentions it |
+| Move SIEMs | Change the pipeline once | Rewrite every detection |
+
+The generated queries belong in the repository too, regenerated by CI, so a reviewer sees both the intent and the exact query in one pull request.
+
+## Native queries for hunting
+
+Use Sigma for the detections you keep, and skip it for one-off queries. A 2 a.m. hunting question needs a query that runs once, so let the assistant write it natively. Joins across tables, lookups against asset data and baselines also belong in the native language, kept in version control with test data.
+
 ## References
 
 - [Red Canary: Atomic Red Team](https://github.com/redcanaryco/atomic-red-team)
@@ -103,3 +348,7 @@ In a [data lake](/docs/datalake), [Loki](/docs/loki), [SQLite](/docs/sqlite) or 
 - [Grafana Loki: label best practices](https://github.com/grafana/loki/blob/main/docs/sources/get-started/labels/bp-labels.md)
 - [FalconForce: MDE telemetry unreliability](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f)
 - [Google: Content Manager for SecOps](https://github.com/chronicle/detection-rules/tree/main/tools/content_manager)
+- [Sigma rule specification](https://github.com/SigmaHQ/sigma-specification)
+- [Sigma filters](https://sigmahq.io/docs/meta/filters.html)
+- [Splunk ESCU: System User Discovery With Whoami](https://github.com/splunk/security_content/blob/develop/detections/endpoint/system_user_discovery_with_whoami.yml)
+- [pySigma backends](https://sigmahq.io/docs/digging-deeper/backends.html)

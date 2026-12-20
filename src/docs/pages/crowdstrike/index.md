@@ -10,7 +10,7 @@ badges: ["windows / process_creation", "Terraform"]
 
 Falcon already ships thousands of behavioural detections, so you'd bring Sigma to your Falcon tenant for the parts of your environment CrowdStrike can't know about. Think of the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and last month's SigmaHQ rule for a new intrusion. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
 
-Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path sits in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](/docs/schemas) handles that translation for you, and most of this page is about where it stops.
+Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path sits in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](/docs/data-quality/field-mapping) handles that translation for you, and most of this page is about where it stops.
 
 ## Converting with the Falcon pipeline
 

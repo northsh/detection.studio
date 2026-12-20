@@ -124,15 +124,17 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 
     <div class="relative mx-auto flex max-w-[90rem] px-4 lg:px-6">
       <!-- Nav -->
-      <aside class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 overflow-y-auto py-6 pr-5 lg:block" data-test-id="docs-nav">
+      <aside class="sticky top-14 -ml-2 hidden h-[calc(100vh-3.5rem)] w-62 shrink-0 overflow-y-auto py-6 pr-5 pl-2 lg:block" data-test-id="docs-nav">
         <DocsNav :current="page?.url" />
-        <KeyboardShortcuts class="mt-6" :container="content" :prev="prev?.url" :next="next?.url" @search="searchOpen = true" />
+        <router-link to="/docs/changelog" class="mt-6 block border-t pt-4 text-[13px] text-muted-foreground hover:text-foreground">Changelog</router-link>
+        <KeyboardShortcuts class="mt-3" :container="content" :prev="prev?.url" :next="next?.url" @search="searchOpen = true" />
       </aside>
 
       <Sheet v-model:open="navOpen">
         <SheetContent side="left" class="w-72 overflow-y-auto p-6">
           <SheetTitle class="sr-only">Navigation</SheetTitle>
           <DocsNav :current="page?.url" />
+          <router-link to="/docs/changelog" class="mt-5 block border-t pt-4 text-[13px] text-muted-foreground hover:text-foreground">Changelog</router-link>
         </SheetContent>
       </Sheet>
 

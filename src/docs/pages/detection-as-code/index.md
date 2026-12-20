@@ -39,7 +39,7 @@ Exclusions go in `filters/` and changed logic in a [fork](/docs/detection-as-cod
 
 Give every rule a fresh UUID in `id`. Filters, tuning notes and tickets all refer to that `id`, so keep it fixed for the rule's whole life. Keep `high` and `critical` in `level` for the alerts that should wake someone up at night.
 
-`author` often names SigmaHQ or someone who has left, so write the owner and tier into keys of their own. pySigma keeps unknown keys as custom attributes, which a [pipeline](/docs/schemas#settings-per-rule) can route on.
+`author` often names SigmaHQ or someone who has left, so write the owner and tier into keys of their own. pySigma keeps unknown keys as custom attributes, which a [pipeline](/docs/data-quality/field-mapping#settings-per-rule) can route on.
 
 ```yaml [rules/identity/entra-admin-role-added.yml]
 title: Entra ID admin role assigned outside PIM
@@ -63,7 +63,7 @@ grep -rL --include='*.yml' '^owner:' rules/
 > [!WARNING] Filters need a second reviewer
 > Changes to `filters/` should need a second detection engineer. A careless exclusion blinds a rule without raising an error, so the rule goes quiet and looks well tuned.
 
-Filter an ATT&CK heat map by status and level so shadow rules don't count as coverage, as [counting rules with sigma analyze](/docs/coverage#counting-rules-with-sigma-analyze) shows.
+Filter an ATT&CK heat map by status and level so shadow rules don't count as coverage, as [counting rules with sigma analyze](/docs/coverage/scoping#counting-rules-with-sigma-analyze) shows.
 
 ## Tiering a large rule set
 
@@ -88,12 +88,12 @@ Retire rules quarterly on the closing reasons.
 
 ## The first 90 days
 
-Onboard three log families and prove each with a rule that fires. An unqueried log hides its [parsing bugs](/docs/data-quality) until an incident finds them. Take each rule from SigmaHQ and [vet it](/docs/detection-as-code/rule-packs#vet-a-third-party-rule) first.
+Onboard three log families and prove each with a rule that fires. An unqueried log hides its [parsing bugs](/docs/data-quality/validation) until an incident finds them. Take each rule from SigmaHQ and [vet it](/docs/detection-as-code/rule-packs#vet-a-third-party-rule) first.
 
 | Weeks | Logs | Rules to start with | Loop |
 | --- | --- | --- | --- |
 | 1 to 4 | Entra ID or Okta sign-ins and admin audit, Active Directory security events | 5 to 6: [MFA fatigue](/docs/deeper/mfa-fatigue), [device code phishing](/docs/deeper/device-code-phishing), [OAuth consent grants](/docs/deeper/oauth-consent), new admin role assignment, [Kerberoasting](/docs/deeper/kerberoasting) | Repository, CI and one triage queue |
-| 5 to 8 | EDR process, network and file events on every host | 10 to 12: [LSASS access](/docs/writing), [encoded PowerShell](/docs/deeper/encoded), [Office child processes](/docs/deeper/office-child-processes), [LOLBin downloads](/docs/deeper/lolbin-downloads), [Defender tampering](/docs/deeper/defender-tampering), [log clearing](/docs/deeper/log-tampering) | Attack events per rule in CI, a weekly review of the noisiest rules |
+| 5 to 8 | EDR process, network and file events on every host | 10 to 12: [LSASS access](/docs/command-line-matching), [encoded PowerShell](/docs/deeper/encoded), [Office child processes](/docs/deeper/office-child-processes), [LOLBin downloads](/docs/deeper/lolbin-downloads), [Defender tampering](/docs/deeper/defender-tampering), [log clearing](/docs/deeper/log-tampering) | Attack events per rule in CI, a weekly review of the noisiest rules |
 | 9 to 12 | CloudTrail, Azure Activity, GCP Audit | 5 to 8: [CloudTrail stopped](/docs/deeper/cloudtrail-stopped), [IAM persistence](/docs/deeper/iam-persistence), [metadata credential theft](/docs/deeper/metadata-credentials) | Shadow mode for new rules, scheduled tests on canary hosts |
 
 Identity goes first because most intrusions start with a stolen session or a phished login, and firewall, proxy and DNS logs wait until week 13, as EDR already records which process on the host opened each connection. Add a [honeytoken](/docs/deeper/honeytokens) per log family to prove on day one that an alert reaches a person.
@@ -105,7 +105,7 @@ Most threat reports should change nothing in the repository. Score each techniqu
 | Question | 0 | 1 | 2 |
 | --- | --- | --- | --- |
 | Relevance to your estate | Platform you don't run | Platform you run, other sector | Your platform, your sector or a supplier |
-| Observability in your [logs](/docs/log-collection#techniques-your-logs-can-observe) | No log source | Log exists, field missing or unparsed | Field parsed and searchable |
+| Observability in your [logs](/docs/coverage/scoping#techniques-your-logs-can-observe) | No log source | Log exists, field missing or unparsed | Field parsed and searchable |
 | Durability on the [Pyramid of Pain](/docs/behaviour#the-pyramid) | Hash, IP or domain | Tool or artifact | Technique |
 
 Then route each scored technique.
@@ -123,7 +123,7 @@ A report of `rundll32.exe` loading `comsvcs.dll` against LSASS rarely needs a ne
 
 ## Models and agents
 
-Models draft rules and summarise alerts fast, and they invent field names. The [model-written rule](/docs/writing#model-written-rules) converts without an error and matches nothing, so it gets the same CI gate as a person's.
+Models draft rules and summarise alerts fast, and they invent field names. The [model-written rule](/docs/testing#model-written-rules) converts without an error and matches nothing, so it gets the same CI gate as a person's.
 
 | Task | Use a model | Keep a person on it |
 | --- | --- | --- |

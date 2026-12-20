@@ -27,13 +27,13 @@ The organisation audit log is visible to owners in the web interface on every pl
 
 Streaming is the copy you should build on, as it sends audit and Git events for every organisation in the enterprise to Splunk, Azure Event Hubs, Azure Blob Storage, Amazon S3, Google Cloud Storage or Datadog. API request events, which record calls to security-relevant REST endpoints, only reach the stream, and only once you tick "Enable API Request Events". GitHub's org audit log page warns that without streaming, API request events and IP disclosure, your responders will have gaps in any incident.
 
-A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](/docs/deeper/silent-hosts). The [API and webhook sources](/docs/log-collection#api-and-webhook-sources) section covers checkpoints and 429s if you poll the REST API instead.
+A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](/docs/deeper/silent-hosts). The [API and webhook sources](/docs/coverage/telemetry#api-and-webhook-sources) section covers checkpoints and 429s if you poll the REST API instead.
 
 Git events have two gaps. `git.clone`, `git.fetch` and `git.push` only record Git protocol traffic. A merge in the web interface or a push through the REST API doesn't appear as a Git event. And with a seven-day window in GitHub, a mass clone you spot on day eight is gone unless it was streamed.
 
 ## Fields and the Sigma logsource
 
-SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on the `action` field. None of the pySigma backends ship a GitHub pipeline, so Splunk gets the raw field names and Elastic needs a [pipeline](/docs/schemas). Elastic's GitHub integration writes to `logs-github.audit-*` and renames a few fields.
+SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on the `action` field. None of the pySigma backends ship a GitHub pipeline, so Splunk gets the raw field names and Elastic needs a [pipeline](/docs/data-quality/field-mapping). Elastic's GitHub integration writes to `logs-github.audit-*` and renames a few fields.
 
 | GitHub field | Elastic field | Use it for |
 | --- | --- | --- |

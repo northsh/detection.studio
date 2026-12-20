@@ -33,4 +33,4 @@ The other [technique pages](/docs/deeper/clickfix) take one technique each. The 
 
 ## Using a lab plan
 
-Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](/docs/detection-as-code/deployment#events-to-test-with) shows. [Detection engineering in 2027](/docs/testing#recorded-attacks) explains why recorded attacks beat hand-written events as test data.
+Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](/docs/detection-as-code/testing#events-to-test-with) shows. [Detection engineering in 2027](/docs/testing#recorded-attacks) explains why recorded attacks beat hand-written events as test data.

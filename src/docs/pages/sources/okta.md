@@ -26,7 +26,7 @@ You've got three ways to get events out of Okta, and they fail in different ways
 | Log Streaming to Amazon EventBridge or Splunk Cloud | Seconds | Okta's help pages describe two delivery attempts before the stream deactivates, with no replay |
 | Event hooks | Seconds | One retry after a 3-second timeout, and only a subset of event types |
 
-Polling is the copy you should trust. Okta's docs define a polling request as one with no `until` and `sortOrder=ASCENDING`, which returns every event in the order Okta committed it, and they tell you to follow the `next` link instead of paging with `since` and `until`, as that skips or repeats events. The [API and webhook sources](/docs/log-collection#api-and-webhook-sources) section covers cursors, checkpoints and 429s for every SaaS source, so set your look-back from it and from [Late events](/docs/time#late-events).
+Polling is the copy you should trust. Okta's docs define a polling request as one with no `until` and `sortOrder=ASCENDING`, which returns every event in the order Okta committed it, and they tell you to follow the `next` link instead of paging with `since` and `until`, as that skips or repeats events. The [API and webhook sources](/docs/coverage/telemetry#api-and-webhook-sources) section covers cursors, checkpoints and 429s for every SaaS source, so set your look-back from it and from [Late events](/docs/time#late-events).
 
 Integrations for each SIEM poll for you. Splunk's add-on writes the sourcetype `OktaIM2:log`, Elastic's integration writes `logs-okta.system-*`, and Microsoft Sentinel's content hub has an Okta Single Sign-On solution. Give the collector its own API token. Okta's rate limit buckets are shared by every client in the org that calls the same endpoint, so a separate token at least tells you, through `transaction.detail.requestApiTokenId`, which integration used up the quota. Okta writes `system.org.rate_limit.warning` and `system.org.rate_limit.violation` to the System Log when that happens, so alert on those too.
 
@@ -34,7 +34,7 @@ Okta keeps 90 days. A query that reaches further back succeeds, but only returns
 
 ## Fields and the Sigma logsource
 
-Sigma's Okta rules use `product: okta` and `service: okta`, with field names written as dotted paths into Okta's JSON. Splunk keeps those names, and Elastic renames them, so you'll need a [pipeline](/docs/schemas) for Elastic. [Okta System Log hunts](/docs/deeper/saas-hunting) shows a pipeline for each SIEM.
+Sigma's Okta rules use `product: okta` and `service: okta`, with field names written as dotted paths into Okta's JSON. Splunk keeps those names, and Elastic renames them, so you'll need a [pipeline](/docs/data-quality/field-mapping) for Elastic. [Okta System Log hunts](/docs/deeper/saas-hunting) shows a pipeline for each SIEM.
 
 | Okta field | Elastic field | Use it for |
 | --- | --- | --- |
