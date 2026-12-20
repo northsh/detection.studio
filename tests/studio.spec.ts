@@ -15,7 +15,7 @@ test.describe("Studio", () => {
 
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByText("Upload Sample Data").click()]);
     await chooser.setFiles(EVENTS);
-    for (const name of ["Matches", "Raw", "Summary"]) {
+    for (const name of ["Fields", "Raw", "Events"]) {
       const tab = page.getByRole("tab", { name: new RegExp(name) });
       await tab.click();
       await expect(tab).toHaveAttribute("data-state", "active");

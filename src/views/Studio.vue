@@ -342,9 +342,14 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
     <!-- Main Content - Flexbox layout with three sections -->
     <div class="flex flex-col flex-1 h-[calc(100vh-3.5rem)] max-h-[calc(100vh-3.5rem)] min-h-0 w-full overflow-hidden">
       <!-- Use ResizablePanelGroup for vertical layout -->
-      <ResizablePanelGroup auto-save-id="studio-bottom" class="h-full min-h-0 w-full" direction="vertical">
-        <!-- Editor Panel - Takes ~60% of the space -->
-        <ResizablePanel :default-size="70" :min-size="20" class="p-1 min-h-0 flex flex-col">
+      <!-- With sample data the lower half holds a table, so it opens taller and remembers its own size -->
+      <ResizablePanelGroup
+        :key="hasData ? 'data' : 'plain'"
+        :auto-save-id="hasData ? 'studio-rows-data' : 'studio-bottom'"
+        class="h-full min-h-0 w-full"
+        direction="vertical"
+      >
+        <ResizablePanel :default-size="hasData ? 50 : 70" :min-size="20" class="p-1 min-h-0 flex flex-col">
           <div class="h-full w-full overflow-hidden flex flex-col">
             <Editor />
           </div>
@@ -354,18 +359,18 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
         <ResizableHandle with-handle />
 
         <!-- Bottom Section - Takes ~40% of the space -->
-        <ResizablePanel :default-size="30" :min-size="10" class="p-1 min-h-0 flex flex-col">
+        <ResizablePanel :default-size="hasData ? 50 : 30" :min-size="10" class="p-1 min-h-0 flex flex-col">
           <!-- Nested ResizablePanelGroup for the bottom section -->
-          <ResizablePanelGroup auto-save-id="studio-main" class="h-full min-h-0 w-full" direction="vertical">
+          <ResizablePanelGroup auto-save-id="studio-output-data" class="h-full min-h-0 w-full" direction="vertical">
             <!-- SIEM Query Output - Compact - Takes only 35% -->
-            <ResizablePanel :default-size="35" :max-size="50" :min-size="15" class="min-h-0 flex flex-col">
+            <ResizablePanel :default-size="30" :max-size="50" :min-size="15" class="min-h-0 flex flex-col">
               <SiemOutputQuery class="border" />
             </ResizablePanel>
 
             <!-- Resize Handle + DataView panel: only when data is loaded -->
             <template v-if="hasData">
               <ResizableHandle with-handle class="my-1" />
-              <ResizablePanel :default-size="30" :min-size="10" class="min-h-0 flex flex-col">
+              <ResizablePanel :default-size="70" :min-size="10" class="min-h-0 flex flex-col">
                 <DataView class="h-full w-full border" />
               </ResizablePanel>
             </template>
