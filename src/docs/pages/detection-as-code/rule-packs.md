@@ -119,6 +119,13 @@ The gated runs need `-s` (`--skip-unsupported`) so refused rules are skipped. Th
 
 ## Promoting by status
 
+<Flow title="A rule's status from first commit to retirement" :steps="[
+  { label: 'experimental', sub: 'shadow mode, nobody paged', icon: 'test' },
+  { label: 'test', sub: 'production at its stated level', via: 'two weeks reviewed', icon: 'rule' },
+  { label: 'stable', sub: 'no logic changes, no open tuning', via: 'three months', icon: 'shield' },
+  { label: 'deprecated', sub: 'replacement named in related', via: 'replaced', icon: 'book' },
+]" />
+
 | Status | Meaning in your repository | Where it runs |
 | --- | --- | --- |
 | `experimental` | Tested against stored events, not yet measured on live data | Shadow mode, recorded without paging anyone |

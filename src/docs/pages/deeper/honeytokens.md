@@ -42,6 +42,8 @@ The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to
 
 ## Decoys on the Pyramid of Pain
 
+<PyramidExplorer />
+
 Most detections sit in the middle of the [Pyramid of Pain](/docs/behaviour), because they describe how a tool behaves and a new tool changes the behaviour. A decoy sits at the top, because it describes what the attacker is after rather than how they get it. An attacker who wants service account hashes must request service tickets, and an attacker who enumerates every SPN in the domain cannot tell the decoy from a real one without asking for it.
 
 That makes decoys a good fit for you against automated and AI-driven intrusions, which enumerate whatever they can reach. A human operator might pick two promising targets by hand, but an agent told to "find credentials" runs the query, gets every SPN account and roasts each one, because from its point of view skipping one gains nothing. An agent that [sweeps credential stores](/docs/deeper/secrets-sweeps) and tests each key it finds, or opens every file called `passwords.xlsx`. The more thorough the attacker, the more certain the alert.

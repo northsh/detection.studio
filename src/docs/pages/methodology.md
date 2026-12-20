@@ -8,7 +8,7 @@ How do you know your detections work? Software engineers answer the same questio
 
 ## Zero results prove little
 
-A rule that stays silent has several possible explanations.
+A rule that stays silent can have failed at any stage between the host and the alert.
 
 <Flow title="Silent failure points between host and alert" :steps="[
   { label: 'Activity on the host', sub: 'may not have happened in the search window', group: 'Endpoint' },
@@ -19,20 +19,13 @@ A rule that stays silent has several possible explanations.
   { label: 'Scheduled rule', sub: 'wrong assumption, changed pipeline, broad exclusion', accent: true },
 ]" />
 
-- The behaviour did not happen in the window searched.
-- The log source isn't collected, or stopped arriving.
-- A parser update renamed the field the rule reads.
-- The command line was truncated before it reached the SIEM.
-- The query rests on a wrong assumption, such as case-sensitive matching.
-- The processing pipeline changed.
-- An exclusion removes the activity the rule was written for.
-- Events arrived after the scheduled search had moved past their time window.
-
 Each cause needs different evidence to rule out. [Testing detections](/docs/testing) shows the minimum set of tests: events the rule must match, events it must ignore and near misses.
 
 ## Rules on behaviour
 
 David Bianco's [Pyramid of Pain](/docs/behaviour) ranks what a rule can key on by what it costs the attacker to change. A hash or a domain changes in seconds, and a tool name changes at the next recompile. The behaviour a technique needs, such as reading LSASS memory or creating a service, stays the same across tools, so rules on behaviour last longer, at the cost of more work on false positives.
+
+<PyramidExplorer />
 
 ## Automated attackers and generated rules
 

@@ -34,6 +34,17 @@ The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from 
 | `psql -P pager=off` | `less` would block the shell | Rarely |
 | `2>/dev/null` on recon | Keeps errors out of the context | Often |
 
+<Flow title="Four habit rules counted per host" :steps="[
+  { label: 'Base rules, level informational', branches: [
+    { label: 'shaping_quoted_heredoc', icon: 'rule' },
+    { label: 'shaping_head_cap', icon: 'rule' },
+    { label: 'shaping_psql_pager_off', icon: 'rule' },
+    { label: 'shaping_quiet_recon', icon: 'rule' },
+  ] },
+  { label: 'value_count of rule names', sub: 'grouped by Computer, 30 minutes', via: 'matches' },
+  { label: 'agent_shaping_habits', sub: 'level high, 3 or more distinct rules', accent: true },
+]" />
+
 ```sigma live targets="splunk,esql" focus="8-12,61-73"
 title: Quoted heredoc in a command line
 id: 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a01

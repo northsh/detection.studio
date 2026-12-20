@@ -75,6 +75,17 @@ Delete `precision` and the default 0.1 stops an unmeasured rule paging anyone. `
 
 ## Routing by score
 
+<Flow title="One alert from score to route" :steps="[
+  { label: 'Alert', sub: 'level, precision and asset from the lookup' },
+  { label: 'risk_score', icon: 'tune', sub: 'severity × precision × criticality', via: 'pipeline template', accent: true },
+  { label: 'Route', branches: [
+    { label: 'Page', sub: '60 and above' },
+    { label: 'Ticket', sub: '30 to 59', icon: 'book' },
+    { label: 'Risk bucket', sub: '5 to 29' },
+    { label: 'Drop', sub: 'below 5, rewrite the rule', icon: 'filter' },
+  ] },
+]" />
+
 | Route | Score | Example (score) | Action |
 | --- | --- | --- | --- |
 | Page | 60 and above | `critical`, precision 0.4, domain controller (120) | On-call, minutes |
