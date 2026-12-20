@@ -1,0 +1,21 @@
+id: ssh-invalid-user
+title: SSH login as an unknown user
+attack: T1110.001
+summary: sshd logs "Invalid user" to the auth facility when a client names an account that does not exist.
+steps:
+  - run: ssh -o BatchMode=yes -o StrictHostKeyChecking=no oracle@127.0.0.1
+    expect: fire
+  - run: ssh -V
+    expect: silent
+    note: The client alone, with no connection
+rule: |
+  title: SSH Login Attempt With An Unknown User
+  status: experimental
+  logsource:
+      product: linux
+      service: sshd
+  detection:
+      keywords:
+          - 'Invalid user'
+      condition: keywords
+  level: low

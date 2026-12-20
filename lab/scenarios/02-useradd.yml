@@ -1,0 +1,22 @@
+id: local-account-created
+title: Local account created
+attack: T1136.001
+summary: shadow's useradd reports each new account to syslog.
+setup:
+  - userdel -r svc-backup 2>/dev/null; true
+steps:
+  - run: useradd -m -s /bin/sh svc-backup
+    expect: fire
+  - run: id svc-backup
+    expect: silent
+rule: |
+  title: Local User Account Created
+  status: experimental
+  logsource:
+      product: linux
+      service: auth
+  detection:
+      keywords:
+          - 'new user'
+      condition: keywords
+  level: medium

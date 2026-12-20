@@ -1,0 +1,23 @@
+id: shadow-read-by-audit-watch
+title: /etc/shadow read, matched on the file
+attack: T1003.008
+summary: An audit watch on the file records each open, whatever program reads it.
+steps:
+  - run: cat /etc/shadow
+    expect: fire
+  - run: head -n 1 /etc/shadow
+    expect: fire
+  - run: cat /etc/hostname
+    expect: silent
+rule: |
+  title: Shadow File Opened
+  status: experimental
+  logsource:
+      product: linux
+      service: auditd
+  detection:
+      selection:
+          type: 'PATH'
+          name: '/etc/shadow'
+      condition: selection
+  level: medium

@@ -1,0 +1,131 @@
+/**
+ * The lab guest: a v86 machine whose first serial port is the root shell and
+ * whose second carries syslog. Used by the page and by the headless runner.
+ */
+import type { V86 } from "v86";
+import { Ingest, type LabEvent } from "./ingest";
+import { LineBuffer } from "./syslog";
+import type { Guest } from "./scenario";
+import { VM_CMDLINE, VM_FILES, VM_MEMORY, VM_PROMPT, VM_VGA_MEMORY } from "./vmConfig";
+
+export interface VmAssets {
+  /** The v86 constructor (the page and Node load it differently). */
+  V86: typeof V86;
+  /** URL or path of v86.wasm. */
+  wasm: string;
+  /** URL or path of the VM asset folder, ending in a slash. */
+  base: string;
+  /** Restore the saved state instead of booting (about a second instead of a minute). */
+  restore?: boolean;
+}
+
+export function vmOptions(assets: VmAssets) {
+  return {
+    wasm_path: assets.wasm,
+    bios: { url: assets.base + VM_FILES.bios },
+    vga_bios: { url: assets.base + VM_FILES.vgaBios },
+    autostart: true,
+    memory_size: VM_MEMORY,
+    vga_memory_size: VM_VGA_MEMORY,
+    bzimage_initrd_from_filesystem: true,
+    cmdline: VM_CMDLINE,
+    filesystem: { baseurl: assets.base + VM_FILES.rootfs, basefs: assets.base + VM_FILES.fs },
+    uart1: true,
+    disable_keyboard: true,
+    disable_mouse: true,
+    disable_speaker: true,
+    ...(assets.restore ? { initial_state: { url: assets.base + VM_FILES.state } } : {}),
+  };
+}
+
+type Waiter = { predicate: (events: LabEvent[]) => boolean; resolve: () => void };
+
+export class LabVm implements Guest {
+  readonly emulator: V86;
+  private ingest = new Ingest();
+  private log: LabEvent[] = [];
+  private waiters: Waiter[] = [];
+  private tail = "";
+  private promptWaiters: (() => void)[] = [];
+  private queue: Promise<void> = Promise.resolve();
+  private encoder = new TextEncoder();
+
+  /** Called with each byte the root shell prints. */
+  onTerminal: (byte: number) => void = () => {};
+  /** Called with the events parsed from each syslog line. */
+  onEvents: (events: LabEvent[]) => void = () => {};
+
+  constructor(assets: VmAssets) {
+    this.emulator = new assets.V86(vmOptions(assets));
+    const lines = new LineBuffer((line) => this.receive(this.ingest.line(line)));
+    this.emulator.add_listener("serial1-output-byte", (byte: number) => lines.push(byte));
+    this.emulator.add_listener("serial0-output-byte", (byte: number) => {
+      this.onTerminal(byte);
+      this.tail = (this.tail + String.fromCharCode(byte)).slice(-VM_PROMPT.length);
+      if (this.tail === VM_PROMPT) for (const resolve of this.promptWaiters.splice(0)) resolve();
+    });
+  }
+
+  private receive(events: LabEvent[]) {
+    if (!events.length) return;
+    this.log.push(...events);
+    this.onEvents(events);
+    this.waiters = this.waiters.filter((w) => {
+      if (!w.predicate(this.log)) return true;
+      w.resolve();
+      return false;
+    });
+  }
+
+  /** Resolves at the next shell prompt. */
+  prompt(): Promise<void> {
+    return new Promise((resolve) => this.promptWaiters.push(resolve));
+  }
+
+  /** Send keystrokes to the root shell. */
+  type(text: string) {
+    this.emulator.serial_send_bytes(0, this.encoder.encode(text));
+  }
+
+  /** Type a command and wait for the prompt. Commands queue behind one another. */
+  run(command: string): Promise<void> {
+    const next = this.queue.then(async () => {
+      const done = this.prompt();
+      this.type(command + "\n");
+      await done;
+    });
+    this.queue = next.catch(() => {});
+    return next;
+  }
+
+  events(): LabEvent[] {
+    return this.log;
+  }
+
+  waitFor(predicate: (events: LabEvent[]) => boolean, ms: number): Promise<void> {
+    if (predicate(this.log)) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.waiters = this.waiters.filter((w) => w !== waiter);
+        reject(new Error(`The guest logged nothing matching within ${ms / 1000} s`));
+      }, ms);
+      const waiter: Waiter = {
+        predicate,
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+      };
+      this.waiters.push(waiter);
+    });
+  }
+
+  /** Forget the events received so far (the guest keeps running). */
+  clear() {
+    this.log = [];
+  }
+
+  destroy() {
+    void this.emulator.destroy();
+  }
+}

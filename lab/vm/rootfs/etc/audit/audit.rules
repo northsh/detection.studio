@@ -1,0 +1,24 @@
+# Loaded by Alpine's auditd service at boot (RULEFILE_STARTUP).
+-D
+-b 8192
+-f 1
+# Every program run from the binary directories. A syscall rule
+# (-a always,exit -S execve) is the usual way, but auditctl 4.0.2 on 32-bit
+# Alpine rejects those, so these are exec watches.
+-w /bin -p x -k exec
+-w /sbin -p x -k exec
+-w /usr/bin -p x -k exec
+-w /usr/sbin -p x -k exec
+-w /usr/local/bin -p x -k exec
+-w /tmp -p x -k exec
+-w /home -p x -k exec
+-w /root -p x -k exec
+# Account, sudo, SSH and cron files
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p rwa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/sudoers -p wa -k sudoers
+-w /etc/sudoers.d -p wa -k sudoers
+-w /root/.ssh -p wa -k ssh_keys
+-w /etc/crontabs -p wa -k cron
+-w /etc/periodic -p wa -k cron

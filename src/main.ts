@@ -58,6 +58,12 @@ const routes = [
     }),
   },
   {
+    // A Linux guest in the browser whose logs grade Sigma rules (proof of concept)
+    path: "/lab",
+    name: "lab",
+    component: () => import("@/views/Lab.vue"),
+  },
+  {
     path: "/settings",
     name: "settings",
     component: () => import("@/views/Settings.vue"),

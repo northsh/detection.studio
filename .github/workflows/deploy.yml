@@ -4,6 +4,8 @@ on:
     push:
         branches:
             - main
+            # Session branches get a preview on GitHub Pages, as pull requests do
+            - "claude/**"
     pull_request:
         branches:
             - main
@@ -117,6 +119,28 @@ jobs:
             - name: Build pysigma-node
               run: bun run build:lib
 
+            # The /lab page's Linux guest (public/lab/vm): an Alpine image built
+            # with Docker, booted once in the emulator and saved as a state file.
+            # It only changes with its recipe, so most runs restore it.
+            - name: Restore the lab guest image
+              id: lab-cache
+              uses: actions/cache@v4
+              with:
+                  path: public/lab/vm
+                  key: lab-vm-${{ hashFiles('lab/vm/**', 'src/lib/lab/vm.ts', 'src/lib/lab/vmConfig.ts', 'bun.lock') }}
+
+            - name: Build the lab guest image
+              if: steps.lab-cache.outputs.cache-hit != 'true'
+              run: |
+                  python3 -m venv /tmp/lab-venv
+                  /tmp/lab-venv/bin/pip install --quiet zstandard
+                  PYTHON=/tmp/lab-venv/bin/python lab/vm/build.sh
+
+            # Efficacy tests: each scenario's commands run in the guest, and its
+            # Sigma rule is graded on the syslog and audit records they produce.
+            - name: Run the lab scenarios in the guest
+              run: bun scripts/lab-run.ts
+
             - name: Type-check the app
               run: bun run typecheck
 
@@ -144,13 +168,17 @@ jobs:
             # check above failed, so every pull request that compiles gets a
             # preview.
             - name: Build the preview site
-              if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-              run: rm -rf dist && bun -b run build
+              if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main') }}
+              run: |
+                  # pr-<n> for a pull request, branch/<name with dashes> for a branch
+                  if [ -n "$PR" ]; then dir="pr-$PR"; else dir="branch/${GITHUB_REF_NAME//\//-}"; fi
+                  rm -rf dist && VITE_BASE="/$REPO/$dir/" bun -b run build
               env:
-                  VITE_BASE: /${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/
+                  REPO: ${{ github.event.repository.name }}
+                  PR: ${{ github.event.pull_request.number }}
 
             - name: Upload the preview site
-              if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+              if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.ref != 'refs/heads/main') }}
               uses: actions/upload-artifact@v4
               with:
                   name: preview
@@ -243,15 +271,17 @@ jobs:
 
     # Every pull request from this repository gets a preview at
     # https://<owner>.github.io/<repo>/pr-<number>/, published to the gh-pages
-    # branch. It does not wait for the browser tests. Pull requests from forks
-    # get no preview, because their token cannot push.
+    # branch, and every claude/* branch one at .../branch/<name with dashes>/.
+    # It does not wait for the browser tests. Pull requests from forks get no
+    # preview, because their token cannot push.
     preview:
         name: Preview on GitHub Pages
         runs-on: ubuntu-latest
         needs: build
         if: >-
-            ${{ !cancelled() && github.event_name == 'pull_request' && github.event.action != 'closed'
-            && github.event.pull_request.head.repo.full_name == github.repository }}
+            ${{ !cancelled() && ((github.event_name == 'pull_request' && github.event.action != 'closed'
+            && github.event.pull_request.head.repo.full_name == github.repository)
+            || (github.event_name == 'push' && github.ref != 'refs/heads/main')) }}
         permissions:
             contents: write
             pull-requests: write
@@ -269,8 +299,10 @@ jobs:
             - name: Publish to the gh-pages branch
               env:
                   GH_TOKEN: ${{ github.token }}
-                  DIR: pr-${{ github.event.pull_request.number }}
+                  PR: ${{ github.event.pull_request.number }}
               run: |
+                  if [ -n "$PR" ]; then DIR="pr-$PR"; else DIR="branch/${GITHUB_REF_NAME//\//-}"; fi
+                  echo "DIR=$DIR" >> "$GITHUB_ENV"
                   git config --global user.name "github-actions[bot]"
                   git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
                   url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -279,15 +311,18 @@ jobs:
                   else
                     git init -b gh-pages pages && git -C pages remote add origin "$url"
                   fi
-                  rm -rf "pages/$DIR" && cp -r site "pages/$DIR"
+                  rm -rf "pages/$DIR" && mkdir -p "pages/$(dirname "$DIR")" && cp -r site "pages/$DIR"
                   # Serve files and folders that start with an underscore
                   touch pages/.nojekyll
                   cd pages
                   git add -A
                   git commit -m "Preview $DIR at ${GITHUB_SHA::7}" || exit 0
                   git push origin gh-pages
+                  owner="${GITHUB_REPOSITORY%/*}"
+                  echo "### Preview: https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/${DIR}/" >> "$GITHUB_STEP_SUMMARY"
 
             - name: Link the preview on the pull request
+              if: github.event_name == 'pull_request'
               env:
                   GH_TOKEN: ${{ github.token }}
                   PR: ${{ github.event.pull_request.number }}
@@ -302,7 +337,6 @@ jobs:
                   else
                     gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -f body="$body" >/dev/null
                   fi
-                  echo "### Preview: ${link}" >> "$GITHUB_STEP_SUMMARY"
 
     # Closing or merging a pull request removes its preview.
     preview-cleanup:

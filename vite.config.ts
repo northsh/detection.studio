@@ -68,7 +68,7 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    exclude: ["pyodide"],
+    exclude: ["pyodide", "@sqlite.org/sqlite-wasm"],
     include: ["flexsearch"],
   },
   assetsInclude: ["**/*.wasm"],
