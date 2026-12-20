@@ -169,3 +169,5 @@ The PowerShell runtime creates a pipe whose name starts with `\PSHost` in whiche
 - [Unit 42: Attackers exploit public Cobalt Strike profiles](https://unit42.paloaltonetworks.com/attackers-exploit-public-cobalt-strike-profiles/)
 - [State Farm: Red Team Research, Runspace Debugging](https://engineering.statefarm.com/blog/red-team-research-runspace-debugging)
 - [threatexpress: Malleable C2 profile explained](https://github.com/threatexpress/malleable-c2/blob/master/MalleableExplained.md)
+- [Splunk: Detecting and Hunting Named Pipes, a Splunk Tutorial](https://www.splunk.com/en_us/blog/security/named-pipe-threats.html)
+- [TrustedSec: Building a Detection Foundation, Part 4, Sysmon](https://trustedsec.com/blog/building-a-detection-foundation-part-4-sysmon)

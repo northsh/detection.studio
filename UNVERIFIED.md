@@ -488,3 +488,8 @@ Files: deeper/run-keys, scheduled-tasks, bits-jobs, dll-sideloading, accessibili
 - bits-jobs: the Secureworks account (antivirus removed the files, alerts continued while the jobs stayed queued) and the 90-day default job lifetime rest on a search summary.
 - ssh-keys: the FIELD callout (`chattr +ai` on `authorized_keys` after a weak root password login on a Cowrie honeypot) rests on search snippets. Attributing it to ISC diary 32024 is an inference from the author and date.
 - wmi-subscriptions and com-hijacking got no new links: searches returned only rule catalogues and reposts.
+
+Files: deeper/remote-services, wmi-execution, named-pipes, rdp-tunnelling, pass-the-hash, coercion, advanced/ntsvcs-lateral-movement, sccm-abuse, delegation-abuse
+
+- The 24 reference links added to these pages were seen in search results and not opened. Titles rebuilt from lowercased result text or URL slugs: Praetorian, TrustedSec (both), Sophos, Netwrix (both), NetWitness, Blumira, CERT-EU and Stephan Wolfert.
+- Body facts from search summaries: the `__<epoch>` file left in `C:\Windows` by an interrupted wmiexec (CrowdStrike), loopback logon types 3 and 7 as tunnel evidence (CYE), the type 9 `seclogo` logon paired with Sysmon event 10 and event 4776 (Netwrix), and SCShell's `OpenServiceA`, `ChangeServiceConfigA` and `StartServiceA` calls (NetWitness).

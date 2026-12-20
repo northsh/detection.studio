@@ -203,6 +203,7 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 - Join each 7045 on a server to the 5145 for `svcctl` or `ntsvcs` from the same account within 15 minutes. The source `IpAddress` in 5145 names the operator's host, which 7045 doesn't record.
 - Two-minute gaps defeat sequence rules with five-minute windows. Score each step instead and add the scores per host over a few hours, as in [chaining weak signals](/docs/method/scoring#chaining-weak-signals).
 - Stack `RelativeTargetName` values in 5145 across your servers for a week. A pipe that only one source address opens is worth a look whatever its name.
+- Hunt for `OpenServiceA`, `ChangeServiceConfigA` and `StartServiceA` on the `svcctl` interface as well. NetWitness shows SCShell making those calls to repoint an existing service, so a rule that waits for `CreateServiceW` misses it.
 
 ## Lab plan
 
@@ -233,3 +234,5 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 - [ATT&CK T1569.002: Service Execution](https://attack.mitre.org/techniques/T1569/002/)
 - [ATT&CK T1570: Lateral Tool Transfer](https://attack.mitre.org/techniques/T1570/)
 - [MITRE BZAR: Bro/Zeek ATT&CK-based analytics and reporting](https://github.com/mitre-attack/bzar)
+- [Center for Threat-Informed Defense: Zeek DCE-RPC MITRE BZAR Execution](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/analytics/zeek_dce_rpc)
+- [NetWitness: Using the RSA NetWitness Platform to Detect Lateral Movement](https://community.netwitness.com/t5/netwitness-community-blog/using-the-rsa-netwitness-platform-to-detect-lateral-movement/ba-p/521300)

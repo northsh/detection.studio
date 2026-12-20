@@ -247,3 +247,6 @@ filter:
 - [Netwrix: Resource-based constrained delegation abuse](https://netwrix.com/en/resources/blog/resource-based-constrained-delegation-abuse/)
 - [Elastic: Service Creation via Local Kerberos Authentication](https://github.com/elastic/detection-rules/blob/main/rules/windows/privilege_escalation_krbrelayup_service_creation.toml)
 - [ATT&CK T1558: Steal or Forge Kerberos Tickets](https://attack.mitre.org/techniques/T1558/)
+- [Stephan Wolfert: Detecting Resource-Based Constrained Delegation](https://swolfsec.github.io/2023-11-29-Detecting-Resource-Based-Constrained-Delegation)
+- [Splunk: Detecting Active Directory Kerberos Attacks, Threat Research Release, March 2022](https://www.splunk.com/en_us/blog/security/detecting-active-directory-kerberos-attacks-threat-research-release-march-2022)
+- [TrustedSec: A Hitchhacker's Guide to DACL-Based Detections, Part 1A](https://trustedsec.com/blog/a-hitchhackers-guide-to-dacl-based-detections-part-1-a)

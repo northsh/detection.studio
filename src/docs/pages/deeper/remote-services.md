@@ -159,3 +159,5 @@ You can also turn on the Defender attack surface reduction rule "Block process c
 - [Impacket: smbexec.py source](https://github.com/fortra/impacket/blob/master/examples/smbexec.py)
 - [Synacktiv: Traces of Windows remote command execution](https://www.synacktiv.com/publications/traces-of-windows-remote-command-execution)
 - [Intel 471: Threat hunting case study, PsExec](https://intel471.com/blog/threat-hunting-case-study-psexec)
+- [WithSecure Labs: Attack Detection Fundamentals, Discovery and Lateral Movement, Lab #4](https://labs.withsecure.com/blog/attack-detection-fundamentals-discovery-and-lateral-movement-lab-4)
+- [Praetorian: Threat Hunting, How to Detect PsExec](https://www.praetorian.com/blog/threat-hunting-how-to-detect-psexec/)

@@ -226,3 +226,7 @@ SharpSCCM and SharpDPAPI are compiled tools and leave no script block, so treat 
 - [Chris Thompson: Coercing NTLM authentication from SCCM servers](https://posts.specterops.io/coercing-ntlm-authentication-from-sccm-e6e23ea8260a)
 - [Adam Chester: Unobfuscating network access accounts](https://blog.xpnsec.com/unobfuscating-network-access-accounts/)
 - [ATT&CK T1072: Software Deployment Tools](https://attack.mitre.org/techniques/T1072/)
+- [SpecterOps: Lateral Movement without Lateral Movement, Brought to you by ConfigMgr](https://specterops.io/blog/2023/11/07/lateral-movement-without-lateral-movement-brought-to-you-by-configmgr/)
+- [SpecterOps: Relaying NTLM Authentication from SCCM Clients](https://specterops.io/blog/2022/06/30/relaying-ntlm-authentication-from-sccm-clients/)
+- [GuidePoint Security: SCCM Exploitation, Evading Defenses and Moving Laterally with SCCM Application Deployment](https://www.guidepointsecurity.com/blog/sccm-exploitation-evading-defenses-and-moving-laterally-with-sccm-application-deployment/)
+- [Palo Alto Networks: SCCM, Enterprise Backbone or Attack Vector?](https://www.paloaltonetworks.com/blog/security-operations/sccm-enterprise-backbone-or-attack-vector/)

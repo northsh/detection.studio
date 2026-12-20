@@ -129,6 +129,8 @@ Elastic ships the type 9 `seclogo` logic as a new terms rule on `user.id` with a
 
 Your next question after an alert is what the borrowed credentials ran. mdecrevoisier's rule notes give the join: the 4624's `TargetLogonId` matches the `SubjectLogonId` on event 4672 and the `TargetLogonId` on the process creation event 4688. That pulls up the `cmd.exe` or beacon started with `/run:`, and every command after it.
 
+Netwrix pairs the type 9 `seclogo` logon with Sysmon event 10 (process access) against `lsass.exe` on the same host to cut false positives, and suggests checking your domain controllers for event 4776 for the same user afterwards.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -150,3 +152,6 @@ Your next question after an alert is what the borrowed credentials ran. mdecrevo
 - [SpecterOps: Pass-the-Hash Is Dead, Long Live LocalAccountTokenFilterPolicy](https://specterops.io/blog/2017/03/16/pass-the-hash-is-dead-long-live-localaccounttokenfilterpolicy/)
 - [Mimikatz: sekurlsa::pth](https://github.com/gentilkiwi/mimikatz/wiki/module-~-sekurlsa#pth)
 - [ATT&CK T1550.002: Pass the Hash](https://attack.mitre.org/techniques/T1550/002/)
+- [Netwrix: How to Detect Pass-the-Hash Attacks](https://blog.netwrix.com/2021/11/30/how-to-detect-pass-the-hash-attacks)
+- [Netwrix: Overpass-the-Hash Attacks](https://blog.netwrix.com/2022/10/04/overpass-the-hash-attacks)
+- [CERT-EU: Security White Paper 17-002, Lateral Movements](https://cert.europa.eu/publications/security-guidance/CERT-EU_SWP_17-002_Lateral_Movements/pdf)
