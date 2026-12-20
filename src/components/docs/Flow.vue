@@ -111,7 +111,7 @@ const colCentre = (i: number, n: number) => `calc((100% - ${(n - 1) * 8}px) / ${
     <!-- Down a rail: phones, and flows too long for the article -->
     <div class="flex flex-col" :class="fit.rail" role="list">
       <template v-for="(seg, si) in segments" :key="si">
-        <div v-if="si > 0" class="flow-rail" :class="{ 'flow-rail-via': seg.steps[0].via }" aria-hidden="true">
+        <div v-if="si > 0" class="flow-rail" :class="{ 'flow-rail-via': seg.steps[0].via, 'flow-rail-open': seg.steps[0].branches?.length }" aria-hidden="true">
           <span class="flow-rail-line" /><span v-if="seg.steps[0].via" class="flow-via-rail">{{ seg.steps[0].via }}</span>
         </div>
 
@@ -128,15 +128,18 @@ const colCentre = (i: number, n: number) => `calc((100% - ${(n - 1) * 8}px) / ${
         </div>
 
         <div v-else-if="seg.steps[0].branches?.length && splitsSideBySide(seg.steps[0].branches)" class="px-3" data-test-id="flow-branches">
-          <div class="relative h-3" aria-hidden="true">
+          <div class="relative h-5" aria-hidden="true">
             <span
-              class="flow-fan absolute top-0 h-px"
-              :style="{ left: '20px', right: `calc(100% - ${colCentre(seg.steps[0].branches.length - 1, seg.steps[0].branches.length)})` }"
+              class="flow-fan absolute top-0 h-[var(--flow-w)]"
+              :style="{
+                left: 'calc(20px - var(--flow-w) / 2)',
+                right: `calc(100% - ${colCentre(seg.steps[0].branches.length - 1, seg.steps[0].branches.length)} - var(--flow-w) / 2)`,
+              }"
             />
             <span
               v-for="(_, bi) in seg.steps[0].branches"
               :key="bi"
-              class="flow-fan absolute top-0 h-3 w-px"
+              class="flow-drop absolute inset-y-0"
               :style="{ left: colCentre(bi, seg.steps[0].branches.length) }"
             />
           </div>
@@ -170,7 +173,9 @@ const colCentre = (i: number, n: number) => `calc((100% - ${(n - 1) * 8}px) / ${
 
 <style scoped>
 figure {
-  --flow-line: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  --flow-line: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+  /* One stroke width for every line and arrowhead, so connectors join cleanly */
+  --flow-w: 2px;
 }
 
 /* Left-to-right arrow: a line through the tiles' centres, its label above it */
@@ -188,7 +193,7 @@ figure {
   top: var(--flow-y);
   left: 6px;
   right: 7px;
-  border-top: 1.5px solid var(--flow-line);
+  border-top: var(--flow-w) solid var(--flow-line);
 }
 .flow-link::after {
   content: "";
@@ -197,8 +202,8 @@ figure {
   right: 6px;
   width: 8px;
   height: 8px;
-  border-top: 1.5px solid var(--flow-line);
-  border-right: 1.5px solid var(--flow-line);
+  border-top: var(--flow-w) solid var(--flow-line);
+  border-right: var(--flow-w) solid var(--flow-line);
   transform: rotate(45deg);
   transform-origin: top right;
 }
@@ -231,10 +236,10 @@ figure {
 .flow-branch::before {
   content: "";
   position: absolute;
-  left: 0;
+  left: calc(var(--flow-w) / -2);
   top: calc(var(--gap) * -1);
   bottom: 0;
-  border-left: 1.5px solid var(--flow-line);
+  border-left: var(--flow-w) solid var(--flow-line);
 }
 .flow-branch:first-child::before {
   top: 20px;
@@ -258,7 +263,7 @@ figure {
   left: 0;
   top: 20px;
   width: 0.75rem;
-  border-top: 1.5px solid var(--flow-line);
+  border-top: var(--flow-w) solid var(--flow-line);
 }
 
 /* Rail arrow: a short line down the tiles' column, its label beside it */
@@ -276,8 +281,9 @@ figure {
 /* An arrow with a caption gets more length, so the caption has room above and below */
 .flow-rail-via {
   min-height: 3rem;
-  padding-top: 0.25rem;
-  padding-bottom: 0.25rem;
+}
+.flow-via-rail {
+  padding-block: 0.25rem;
 }
 /* One connector from tile to tile, under the centre of the 2.5rem tile, with its label just right of it */
 .flow-rail-line {
@@ -289,22 +295,45 @@ figure {
 .flow-rail-line::before {
   content: "";
   position: absolute;
-  top: 4px;
-  bottom: 5px;
-  left: calc(1.25rem - 0.75px);
-  border-left: 1.5px solid var(--flow-line);
+  top: 0;
+  bottom: 1px;
+  left: calc(1.25rem - var(--flow-w) / 2);
+  border-left: var(--flow-w) solid var(--flow-line);
 }
-.flow-rail-line::after {
+/* The tip of the head meets the next tile */
+.flow-rail-line::after,
+.flow-drop::after {
   content: "";
   position: absolute;
-  bottom: 5px;
+  bottom: 2px;
   left: calc(1.25rem - 4px);
   width: 8px;
   height: 8px;
-  border-right: 1.5px solid var(--flow-line);
-  border-bottom: 1.5px solid var(--flow-line);
+  border-right: var(--flow-w) solid var(--flow-line);
+  border-bottom: var(--flow-w) solid var(--flow-line);
   transform: rotate(45deg);
   transform-origin: center;
+}
+/* Into a fan-out the rail runs on into the crossbar, and each branch gets the head */
+.flow-rail-open .flow-rail-line::before {
+  bottom: 0;
+}
+.flow-rail-open .flow-rail-line::after {
+  display: none;
+}
+.flow-drop {
+  width: 0;
+}
+.flow-drop::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 1px;
+  left: calc(var(--flow-w) / -2);
+  border-left: var(--flow-w) solid var(--flow-line);
+}
+.flow-drop::after {
+  left: -4px;
 }
 .flow-via-rail {
   min-width: 0;
