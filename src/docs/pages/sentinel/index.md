@@ -1,5 +1,5 @@
 ---
-icon: shield
+icon: microsoft
 title: Microsoft Sentinel
 description: Pick the right Kusto pipeline for Sentinel, then schedule, tune and suppress the analytics rules it produces.
 badges: ["kusto", "sentinel_asim", "analytics rules"]

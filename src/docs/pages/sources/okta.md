@@ -1,5 +1,5 @@
 ---
-icon: onboard
+icon: okta
 title: Okta
 description: Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your tenant.
 badges: ["okta", "System Log", "hardening", "filters"]

@@ -34,6 +34,12 @@ import sqlite from "@/images/sqlite.svg?component";
 import sigma from "@/images/sigma.svg?component";
 import crowdstrike from "@/images/crowdstrike.svg?component";
 import secops from "@/images/secops.svg?component";
+import okta from "@/images/okta.svg?component";
+import microsoft from "@/images/microsoft.svg?component";
+import google from "@/images/google.svg?component";
+import aws from "@/images/aws.svg?component";
+import github from "@/images/github.svg?component";
+import cloudflare from "@/images/cloudflare-icon.svg?component";
 
 export interface DocsIcon {
   icon: Component;
@@ -59,6 +65,12 @@ export const DOCS_ICONS: Record<string, DocsIcon> = {
   crowdstrike: { icon: crowdstrike, tint: tile("rose"), logo: true },
   secops: { icon: secops, tint: tile("blue"), logo: true },
   defender: { icon: kql, tint: tile("blue"), logo: true },
+  okta: { icon: okta, tint: tile("blue"), logo: true },
+  microsoft: { icon: microsoft, tint: tile("sky"), logo: true },
+  google: { icon: google, tint: tile("sky"), logo: true },
+  aws: { icon: aws, tint: tile("zinc"), logo: true },
+  github: { icon: github, tint: tile("zinc"), logo: true },
+  cloudflare: { icon: cloudflare, tint: tile("orange"), logo: true },
   hunt: { icon: ScanSearch, tint: tile("blue") },
   database: { icon: Database, tint: tile("sky") },
   shield: { icon: Shield, tint: tile("rose") },

@@ -4,43 +4,89 @@ title: Real attacker behaviour
 description: Build the rule list from incident write-ups and threat reports, and score each technique they describe before writing a rule.
 ---
 
-Build your rule list from what intruders did in incidents that someone wrote up, and use the ATT&CK matrix to tag the result. The matrix names a technique such as T1003.003, NTDS. A report tells you the binary, the flags in the order the operator typed them, the host it ran on and the account that ran it, and those four facts decide whether a rule fires or stays quiet.
+A report gives the binary, the flags in the operator's order, the host and the account, and those four facts decide whether a rule fires, where the ATT&CK ID only tags the rule.
 
-> [!TIP] Do this
-> 1. Take techniques from incident write-ups, government advisories and your own post-incident reviews, then tag the rules with ATT&CK IDs.
-> 2. Score every technique in a report with the [CTI intake](/docs/operating-model#cti-intake) table before anyone opens a pull request.
-> 3. Copy the command line from the report into a test event, so the rule is tested against the attacker's spelling.
-> 4. Put the report's URL in the rule's `references:` list.
+<Flow :steps="[
+  { label: 'Threat report', sub: 'advisory or incident review' },
+  { label: 'Technique', sub: 'command line, host, account', via: 'extract' },
+  { label: 'R, O, D score', sub: 'intake table', via: 'score', accent: true },
+  { label: 'Outcome', via: 'route', branches: [
+    { label: 'New rule', sub: 'in shadow first' },
+    { label: 'Check rule', sub: 'filters and test events' },
+    { label: 'Log gap ticket', sub: 'source not in the SIEM' },
+    { label: 'IOC lookup', sub: 'expires in 30 days' },
+  ] },
+]" />
 
 ## One report, scored
 
-CISA advisory AA24-038A and its 2023 companion AA23-144A describe Volt Typhoon on domain controllers in US critical infrastructure. The table scores what the advisories and Microsoft's write-up describe, for a utility that runs Windows domain controllers behind a Fortinet VPN. Relevance (R), observability (O) and durability (D) are the 0 to 2 scores from the [intake table](/docs/operating-model#cti-intake).
+CISA advisories AA24-038A and AA23-144A describe Volt Typhoon on domain controllers in US critical infrastructure. The scores below are for a utility with Windows domain controllers behind a Fortinet VPN. Relevance (R), observability (O) and durability (D) are the 0 to 2 scores from the [intake table](/docs/operating-model#cti-intake).
 
 | Report detail | R | O | D | Outcome |
 | --- | --- | --- | --- | --- |
 | Exit traffic through KV botnet SOHO routers | 2 | 2 | 0 | Indicator of compromise (IOC) lookup with a 30-day expiry, plus a 90-day retro hunt |
 | FortiGuard appliance as the way in | 2 | 0 | 2 | Log gap ticket, as the appliance logs aren't in the SIEM |
-| `ntdsutil "ac i ntds" i "c full ..."` on a domain controller | 2 | 2 | 2 | Check the [NTDS.dit rule](/docs/deeper/ntds) and its filters first |
-| `netsh interface portproxy add` on a PRTG server | 2 | 2 | 2 | Check the [RDP tunnelling](/docs/deeper/rdp-tunnelling) rule first |
-| `Get-EventLog security -instanceid 4624` | 2 | 2 | 2 | A new rule in shadow, unless your pack already carries SigmaHQ's EventLog recon rule |
-| Selected event logs cleared | 2 | 2 | 2 | Check the [log tampering](/docs/deeper/log-tampering) rules first |
+| `ntdsutil "ac i ntds" i "c full ..."` on a domain controller | 2 | 2 | 2 | Check the [NTDS.dit rule](/docs/deeper/ntds) and its filters |
+| `netsh interface portproxy add` on a PRTG server | 2 | 2 | 2 | Check the [RDP tunnelling](/docs/deeper/rdp-tunnelling) rule |
+| `Get-EventLog security -instanceid 4624` | 2 | 2 | 2 | New rule in shadow, unless the pack carries SigmaHQ's EventLog recon rule |
+| Selected event logs cleared | 2 | 2 | 2 | Check the [log tampering](/docs/deeper/log-tampering) rules |
 
-Two advisories produce one new rule, three checks of existing rules, a log gap and a short-lived lookup. A filter written last year for the AD backup job can exclude the exact `ntdsutil` path the advisory shows, so check existing rules as carefully as you write the new one.
+A rule that matches `activate instance` misses the short notation `ac i ntds`, and a filter for the AD backup job can exclude the advisory's `ntdsutil` path. The [Volt Typhoon lab](/docs/advanced/volt-typhoon) turns these details into quiet rules and a correlation that pages on the combination.
 
-The matrix alone would have sent you to T1003.003 and stopped there. The advisory adds the short notation `ac i ntds`, which a rule matching `activate instance` misses, and the detail that the operator reached the domain controller over RDP with a domain administrator account. The [Volt Typhoon lab](/docs/advanced/volt-typhoon) turns those details into quiet rules and a correlation that pages on the combination.
+## Report techniques as a checklist
 
-Your own incident reviews describe your estate, which makes them the most relevant reports you have. Score them with the same table, and give every "the SIEM didn't alert" finding relevance 2.
+This script reads technique IDs on standard input and marks each one with the rules in `rules/` that carry its `attack.` tag. Unticked techniques go to intake, and ticked ones without a test event go to [Test and measure rules](/docs/principles/testing).
 
-## Checking the rule list
+```bash [checklist.sh]
+#!/usr/bin/env bash
+# Reads ATT&CK technique IDs on stdin, prints a Markdown checklist against a rules folder
+rules=${1:-rules}
+sort -u | while read -r t; do
+  hits=$(grep -rliE "^\s*-\s*attack\.${t,,}\s*$" "$rules" | paste -sd, -)
+  if [ -n "$hits" ]; then echo "- [x] $t $hits"; else echo "- [ ] $t"; fi
+done
+```
 
-Run two checks each quarter. The first lists rules that cite no report at all, which are usually matrix fill-ins that their authors can't tie to an intrusion.
+Feed it from a PDF advisory, or from the ATT&CK group page's technique list in MITRE's STIX data (G1017 is Volt Typhoon, 81 techniques in the current release).
+
+```bash
+# From a report
+pdftotext aa24-038a.pdf - | grep -oE 'T[0-9]{4}(\.[0-9]{3})?' | ./checklist.sh rules
+
+# From an ATT&CK group
+curl -sSfo attack.json https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
+jq -r --arg g G1017 '
+  (.objects | map(select(.type == "attack-pattern" and (.revoked | not)))
+            | map({key: .id, value: .external_references[0].external_id}) | from_entries) as $t
+  | (.objects[] | select(.type == "intrusion-set" and .external_references[0].external_id == $g) | .id) as $id
+  | .objects[] | select(.type == "relationship" and .relationship_type == "uses" and .source_ref == $id)
+  | $t[.target_ref] // empty' attack.json | ./checklist.sh rules
+```
+
+```text
+- [ ] T1003.001
+- [x] T1003.003 rules/ntds.yml
+- [ ] T1005
+- [ ] T1006
+```
+
+Internal incident reviews go through the same script and table, with relevance 2 for every finding where the SIEM didn't alert. On a managed platform the outcome is often a question to the vendor, as [Team setups](/docs/setup) describes.
+
+## Rules with no report
+
+A rule with no `references:` key is usually a matrix fill-in that its author can't tie to an intrusion. This lists them from the repository root.
 
 ```bash
 grep -rL '^references:' rules/
 ```
 
-The second works the other way round. Take the last five incident reports relevant to your sector, list the techniques they describe, and mark each one as covered by a tested rule, covered by a rule with no test, or missing. The missing ones go to intake, and the untested ones go to [Test and measure rules](/docs/principles/testing).
-On a managed platform the outcome is often a question to the vendor first, as [Team setups](/docs/setup) describes.
+```yaml [rules/ntds.yml]
+references:
+    - https://www.cisa.gov/news-events/cybersecurity-advisories/aa24-038a
+tags:
+    - attack.credential-access
+    - attack.t1003.003
+```
 
 ## References
 
@@ -48,4 +94,5 @@ On a managed platform the outcome is often a question to the vendor first, as [T
 - [CISA: PRC state-sponsored cyber actor living off the land to evade detection (AA23-144A)](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-144a)
 - [Microsoft: Volt Typhoon targets US critical infrastructure with living-off-the-land techniques](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)
 - [MITRE ATT&CK: OS Credential Dumping, NTDS (T1003.003)](https://attack.mitre.org/techniques/T1003/003/)
+- [MITRE CTI: ATT&CK in STIX 2.1](https://github.com/mitre/cti)
 - [Sigma specification: rule references](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md)

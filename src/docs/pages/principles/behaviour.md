@@ -5,31 +5,17 @@ description: Match what the attacker has to do on the host, so a renamed tool or
 badges: ["IOCs", "behaviour", "baselines", "T1003.001"]
 ---
 
-A hash rule breaks on a recompile and a tool-name rule on a rename. A rule on what the attacker has to do, such as opening LSASS with read access, survives new tools for years, but fires on admins and security products until you baseline it.
-
-> [!TIP] Do this
-> 1. Build core coverage from behaviour rules, plus tool rules for common tools.
-> 2. Keep indicators of compromise (IOCs) in a lookup with an expiry date, outside the rule repository.
-> 3. [Baseline](#baselining-a-behaviour-rule) each behaviour rule in a filter file before it alerts.
+A hash rule breaks on a recompile and a tool-name rule on a rename. The sections below follow LSASS credential dumping ([T1003.001](https://attack.mitre.org/techniques/T1003/001/)) up David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html), then baselines a behaviour rule until it is quiet enough to page.
 
 ## The pyramid
 
-David Bianco's [Pyramid of Pain](https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html) orders indicators by what it costs the attacker to change them.
+<PyramidExplorer />
 
-| Level | Fields in your logs | Change that breaks the rule |
-| --- | --- | --- |
-| Hash values | `Hashes`, `sha256` | One changed byte |
-| IP addresses | `DestinationIp`, `src_ip` | A new server or VPN exit |
-| Domain names | `QueryName`, `DestinationHostname` | A newly registered domain |
-| Network and host artifacts | User agents, pipe names, registry paths | A config change in the tool |
-| Tools | `OriginalFileName`, tool arguments, `Imphash` | A different tool |
-| Tactics, techniques and procedures (TTPs) | Access rights, process lineage | Dropping the technique |
-
-The bottom three are IOCs, which go stale within weeks, faster against an [agent-driven intrusion](/docs/deeper/machine-speed) that rebuilds its tools.
+Each level up costs the attacker more to change. Hashes, IP addresses and domains go stale within weeks, faster against an [agent-driven intrusion](/docs/deeper/machine-speed) that rebuilds its tools.
 
 ## Matching the hash
 
-The next sections follow LSASS credential dumping ([T1003.001](https://attack.mitre.org/techniques/T1003/001/)) from stock Mimikatz to a renamed rebuild. This rule takes an invented SHA256 from an incident report, with `contains` because [Sysmon](/docs/sources) puts every hash in one `Hashes` field.
+This rule takes an invented SHA256 from an incident report. [Sysmon](/docs/sources) puts every hash in one `Hashes` field, so the rule uses `contains`.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-8"
 title: Known Mimikatz build by hash
@@ -51,19 +37,55 @@ level: high
 ]
 ```
 
-The renamed copy matches and the rebuild misses. Adding its hash restarts a race the attacker wins with one recompile. The [Defender](/docs/defender) tab shows the converter turning `Hashes|contains` into `SHA256 startswith`, as Defender keeps each hash in its own column.
+The rebuild gets a new hash and misses. The [Defender](/docs/defender) tab turns `Hashes|contains` into `SHA256 startswith`, as Defender keeps each hash in its own column.
 
 ### Keeping IOCs out of rules
 
-Keep IOCs in a list with an expiry on each entry, such as a Splunk lookup or an Elastic Security indicator match rule, so feed updates skip the repository. Loki and plain Elasticsearch have no lookup tables. There, file IOC rules with a review date beside campaign rules, as SigmaHQ's [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats) does.
+This lookup holds indicators of compromise (IOCs), each with an expiry date, and the search below matches Sysmon hashes against it.
+
+```csv [lookups/ioc_sha256.csv]
+sha256,source,expires
+6F3A9C1E0B7D24F58A61C3E9D0B2F47A8E5C1D9B3A7F60E2C4D8B1A5F9E3C702,IR-2026-114,2027-01-31
+```
+
+```spl
+index=sysmon EventCode=1
+| rex field=Hashes "SHA256=(?<sha256>[0-9A-F]{64})"
+| lookup ioc_sha256.csv sha256 OUTPUT source expires
+| where isnotnull(source) AND strptime(expires, "%Y-%m-%d") > now()
+```
+
+A feed update edits the CSV with no rule change. Loki and plain Elasticsearch have no lookup tables, so file IOC rules with a review date beside campaign rules, as SigmaHQ's [`rules-emerging-threats`](https://github.com/SigmaHQ/sigma/tree/master/rules-emerging-threats) does.
 
 ## Matching the tool
 
-A tool rule matches Mimikatz arguments such as `sekurlsa::`, or its `OriginalFileName`, which survives a rename. It catches the rebuild and misses every other dumper. In 2022 [Microsoft](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) saw actors use `comsvcs.dll` MiniDump, ProcDump `-ma`, Task Manager and modified Mimikatz, and a Mimikatz rule catches one of the four. Keep tool rules as high-precision alerts, but don't count them as technique coverage.
+```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
+title: Mimikatz by original file name or arguments
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_pe:
+    OriginalFileName: 'mimikatz.exe'
+  selection_cli:
+    CommandLine|contains: 'sekurlsa::'
+  condition: 1 of selection_*
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "A recompiled Mimikatz renamed to wuauhelper.exe keeps its original file name", "Image": "C:\\Users\\Public\\wuauhelper.exe", "OriginalFileName": "mimikatz.exe", "CommandLine": "wuauhelper.exe \"privilege::debug\" \"sekurlsa::logonpasswords\" exit"},
+  {"_expect": false, "_note": "ProcDump writes a full LSASS dump, and the Mimikatz rule misses it", "Image": "C:\\Users\\Public\\procdump64.exe", "OriginalFileName": "procdump", "CommandLine": "procdump64.exe -accepteula -ma lsass.exe C:\\Windows\\Temp\\l.dmp"},
+  {"_expect": false, "_note": "rundll32 dumps LSASS through comsvcs.dll MiniDump, and the Mimikatz rule misses it", "Image": "C:\\Windows\\System32\\rundll32.exe", "OriginalFileName": "RUNDLL32.EXE", "CommandLine": "rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump 624 C:\\Windows\\Temp\\l.dmp full"},
+  {"_expect": false, "_note": "Task Manager creates a dump file of LSASS, and the Mimikatz rule misses it", "Image": "C:\\Windows\\System32\\Taskmgr.exe", "OriginalFileName": "Taskmgr.exe", "CommandLine": "\"C:\\Windows\\system32\\taskmgr.exe\" /4"}
+]
+```
+
+[Microsoft](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) saw actors use the methods in all four events in 2022, and the tool rule catches the first. It makes a precise alert that does not count as technique coverage.
 
 ## Matching the behaviour
 
-Every dumper opens `lsass.exe` with the right to read its memory, which Sysmon logs as [event ID 10](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-10-processaccess) with the rights in `GrantedAccess`. This rule lists the Mimikatz masks from [CAR-2019-04-004](https://car.mitre.org/analytics/CAR-2019-04-004), and two dumpers slip past it. Before reading on, try to make the rule catch every access that can read LSASS memory without listing more masks. The memory-read right is `PROCESS_VM_READ`, `0x0010`.
+Every dumper opens `lsass.exe` with the right to read its memory, which Sysmon logs as [event ID 10](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-10-processaccess) with the rights in `GrantedAccess`. This rule lists the Mimikatz masks from [CAR-2019-04-004](https://car.mitre.org/analytics/CAR-2019-04-004), and misses the second and third events. Before reading on, try to make the rule catch every access that can read LSASS memory without listing more masks.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows" focus="8-12"
 title: LSASS memory read access
@@ -94,12 +116,27 @@ level: high
 ]
 ```
 
-> [!WARNING] Check that Sysmon logs LSASS access
-> Sysmon records event ID 10 only for targets its configuration names, so check `lsass.exe` is one.
+Sysmon logs event ID 10 only for targets its configuration includes. Run `Sysmon64.exe -c` on a host to print the loaded configuration and look for this include.
+
+```xml [sysmonconfig.xml]
+<RuleGroup name="" groupRelation="or">
+  <ProcessAccess onmatch="include">
+    <TargetImage condition="end with">lsass.exe</TargetImage>
+  </ProcessAccess>
+</RuleGroup>
+```
 
 ## Testing the read bit
 
-`0x1010` is `0x1000` plus the read bit `0x0010`, which is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so a regex tests that digit.
+| `GrantedAccess` | [Rights](https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights) | `PROCESS_VM_READ` (`0x0010`) |
+| --- | --- | --- |
+| `0x1010` | `QUERY_LIMITED_INFORMATION`, `VM_READ` | Set |
+| `0x1418` | `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION`, `VM_READ`, `VM_OPERATION` | Set |
+| `0x1fffff` | `PROCESS_ALL_ACCESS` | Set |
+| `0x101400` | `SYNCHRONIZE`, `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION` | Clear |
+| `0x14c0` | `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION`, `CREATE_PROCESS`, `DUP_HANDLE` | Clear |
+
+The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so a regex tests that digit.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="8"
 title: LSASS memory read access
@@ -126,15 +163,25 @@ level: medium
 ]
 ```
 
-All six events now behave as expected. Without regex support, use SigmaHQ's [suspicious LSASS access flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_susp_access_flag.yml) rule, which lists `GrantedAccess|endswith` values such as `10`, `30` and `50`.
-
-## Splitting the alerts
-
-In field tests by MITRE's Center for Threat-Informed Defense (CTID), most benign LSASS access used `0x1fffff`, while `0x1010` and `0x1410` were rare. Alert on the exact-mask rule and run the bit rule as a hunt until its [baseline](#baselining-a-behaviour-rule) is quiet.
+In field tests by MITRE's Center for Threat-Informed Defense (CTID), most benign LSASS access used `0x1fffff`, so this rule runs as a hunt until its [baseline](#baselining-a-behaviour-rule) is quiet, and the exact-mask rule alerts. Without regex support, SigmaHQ's [suspicious LSASS access flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_susp_access_flag.yml) rule lists `GrantedAccess|endswith` values such as `10`, `30` and `50`.
 
 ### Brokered LSASS handles
 
-[NanoDump](https://github.com/fortra/nanodump) can make seclogon or `WerFault.exe` open LSASS for it, so `SourceImage` shows `svchost.exe` or `WerFault.exe`, and the seclogon route's `0x14c0` misses the regex. Run SigmaHQ's [MalSecLogon](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_seclogon_access.yml) and [WerFault](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_werfault.yml) rules beside it, and keep those two out of any LSASS filter keyed on name alone.
+[NanoDump](https://github.com/fortra/nanodump) can make seclogon or `WerFault.exe` open LSASS for it. The seclogon route's `0x14c0` in the last table row misses the regex. SigmaHQ covers both routes, and this converts them from a clone of [SigmaHQ/sigma](https://github.com/SigmaHQ/sigma).
+
+```bash
+sigma convert -t splunk -p splunk_windows \
+  rules/windows/process_access/proc_access_win_lsass_seclogon_access.yml \
+  rules/windows/process_access/proc_access_win_lsass_werfault.yml
+```
+
+```text
+TargetImage="*\\lsass.exe" SourceImage="*\\svchost.exe" GrantedAccess="0x14c0" CallTrace="*seclogon.dll*"
+
+SourceImage="*\\WerFault.exe" TargetImage="*\\lsass.exe" GrantedAccess="0x1FFFFF"
+```
+
+Both match on `svchost.exe` and `WerFault.exe`, so an LSASS filter that approves either by name hides them.
 
 ## Scoring rules
 
@@ -148,7 +195,7 @@ CTID's [Summiting the Pyramid](https://center-for-threat-informed-defense.github
 | 2 | The attacker's tool | Arguments, `OriginalFileName` of Mimikatz |
 | 1 | The attacker, freely | `Hashes`, `Image`, IP addresses, domains, pipe names |
 
-[Combine the scores](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/detection-ttv/combiningobservables/) along the `condition`, where `and` takes the lowest level and `or` the highest. CAR's analytic adds a Mimikatz `CallTrace` (level 2) to its mask check (level 4), so it scores 2. Rescore after each tuning change, and record the score and blind spots in the rule, as Palantir's [ADS framework](https://github.com/palantir/alerting-detection-strategy-framework) suggests. Check your CI validators accept a custom field such as `robustness` first.
+Along the `condition`, [`and` takes the lowest level and `or` the highest](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/detection-ttv/combiningobservables/). CAR's analytic adds a Mimikatz `CallTrace` (level 2) to its mask check (level 4), so it scores 2. This rule records its score and blind spots, as Palantir's [ADS framework](https://github.com/palantir/alerting-detection-strategy-framework) suggests, and `sigma check rules/` accepts the custom `robustness` key.
 
 ```yaml [rules/lsass-memory-read.yml]
 description: |
@@ -161,14 +208,22 @@ robustness: 4
 
 ## Baselining a behaviour rule
 
-Stack-count a rare behaviour by keys the attacker can't write, approve the normal rows in a [filter file](/docs/pipelines/filters) and alert on the rest.
+<Flow title="Baselining rundll32 without arguments" :steps="[
+  { label: 'Hunt', sub: 'rule as a 35-day search' },
+  { label: 'Stack count', sub: 'by parent and account', via: 'stats' },
+  { label: 'Triage', sub: 'rows under 1% of hosts', via: 'review' },
+  { label: 'Filter file', sub: 'approved rows', via: 'pull request', accent: true },
+  { label: 'Alerts', sub: 'everything else', via: 'sigma convert' },
+]" />
+
+`rundll32.exe` started without arguments loads nothing, and SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too, and a stack count approves whatever already runs, intruders included.
 
 ### Stack-counting the fleet
 
-`rundll32.exe` started without arguments loads nothing, and SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too, so hunt first. This hand-written SPL stacks by parent, and the [Sentinel](/docs/sentinel#filters-or-watchlists) and [Elastic](/docs/elastic/tuning#hunting-with-esql) pages run the same hunt.
+This hand-written SPL covers 35 days so Patch Tuesday and month-end jobs appear, as Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests. The [Sentinel](/docs/sentinel#filters-or-watchlists) and [Elastic](/docs/elastic/tuning#hunting-with-esql) pages run the same hunt.
 
 ```spl
-index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE
+index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE earliest=-35d
   (CommandLine="*rundll32.exe" OR CommandLine="*rundll32.exe\"" OR CommandLine="*rundll32")
 | stats count dc(host) AS hosts values(User) AS users BY ParentImage
 | sort - hosts
@@ -184,7 +239,7 @@ On 4,000 hosts:
 
 ### Approving by process name
 
-The first filter approves the updater by name. The rule also matches `OriginalFileName`, so a [renamed](/docs/deeper/renamed) rundll32 still fires.
+This filter approves the updater by name. The rule also matches `OriginalFileName`, so a [renamed](/docs/deeper/renamed) rundll32 still fires.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
 title: Rundll32 without arguments
@@ -227,11 +282,11 @@ filter:
   condition: not selection
 ```
 
-Only two of four events behave as expected, because anyone can name a file `updater.exe`. Before reading on, try to fix the filter so only the approved row is excluded.
+Two of four events go wrong, because anyone can name a file `updater.exe`. Before reading on, try to fix the filter so only the approved row is excluded.
 
 ### Approving by path and account
 
-Pin the full path and the account. `C:\Program Files` needs administrator rights and `SYSTEM` needs elevation, while any user can write to `C:\ProgramData`, so that row stays an alert.
+`C:\Program Files` needs administrator rights and `SYSTEM` needs elevation, while any user can write to `C:\ProgramData`, so that row stays an alert.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="2"
 title: Rundll32 without arguments
@@ -276,11 +331,9 @@ filter:
   condition: not selection
 ```
 
-All four events now behave as expected. In the Kusto tab the account splits into `AccountName` and `AccountDomain`. If your endpoint detection and response (EDR) agent records the parent's code signer, add it as a third field.
+In the Kusto tab the account splits into `AccountName` and `AccountDomain`. Where the endpoint detection and response (EDR) agent records the parent's code signer, it makes a third field. Rerun the hunt when the golden image changes and diff it against this file in a pull request.
 
 ### Choosing the key
-
-Score a filter key the way [Scoring rules](#scoring-rules) scores a field.
 
 | Key | Stable across the fleet | Attacker can produce it |
 | --- | --- | --- |
@@ -292,11 +345,16 @@ Score a filter key the way [Scoring rules](#scoring-rules) scores a field.
 | Account (`SYSTEM`, a service account) | Yes | Needs elevation or the credential |
 | Code signer | Yes | Needs a stolen certificate |
 
-Combine one stable key with one the attacker can't produce. An unstable key gets widened with `contains`, and the widened entry becomes the gap. Check shared rules too. The SigmaHQ rule above excludes any parent containing `\AppData\Local\`, which any user can write to.
+A filter key pairs one stable column with one the attacker can't produce. Unstable keys get widened with `contains`, and SigmaHQ's own rule shows the gap that leaves.
 
-### Keeping the baseline current
+```yaml [proc_creation_win_rundll32_no_params.yml]
+    filter:
+        ParentImage|contains:
+            - '\AppData\Local\'
+            - '\Microsoft\Edge\'
+```
 
-A stack count approves whatever already runs, intruders included, so triage every row under 1% of the fleet before it enters the filter. Hunt over at least 35 days so Patch Tuesday and month-end jobs appear, and baseline build servers and finance laptops separately, as Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests. Rerun the hunt when the golden image changes and diff it against the filter in a pull request. For signals a list can't express, such as command tempo, use [anomaly scoring](/docs/operating-model/scoring#scoring-anomalies-in-python).
+Any user can write under `\AppData\Local\`, so a beacon started from there passes this filter.
 
 ## References
 

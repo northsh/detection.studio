@@ -5,13 +5,15 @@ description: Keep true and false positive events next to every rule, rerun them 
 badges: ["ATT&CK", "sigma analyze", "reporting"]
 ---
 
-A technique counts as caught when a recorded attack event makes its rule fire, known noise leaves the rule quiet, and the log source the rule reads arrived this week. Check all three on every pull request and again every Monday, as a parser update can silence a rule that passed last month.
+A technique counts as Proven when three checks pass in the same week, and a parser update can fail the third after the first two passed in CI.
 
-> [!TIP] Do this
-> 1. Keep a true positive and a false positive next to every rule, and fail the pull request when either misbehaves.
-> 2. Take the true positive from a lab recording or an incident, and the false positive from noise you closed last month.
-> 3. Rerun every rule's tests weekly and send each failure to the rule's owner.
-> 4. Report Proven techniques per tactic with the weekly trend, and leave the ATT&CK coverage percentage out.
+<Flow title="Checks behind one Proven technique" :steps="[
+  { label: 'Recorded attack', sub: 'tp- events or EVTX', icon: 'test' },
+  { label: 'sigma match', sub: 'rule fires, noise quiet', icon: 'ci', via: 'pull request' },
+  { label: 'Canary atomic', sub: 'alert reaches the SIEM', icon: 'target', via: 'nightly' },
+  { label: 'Source health', sub: 'log arrived this week', icon: 'clock', via: 'weekly' },
+  { label: 'Proven', sub: 'one row per technique', icon: 'shield', via: 'join on tag', accent: true },
+]" />
 
 ## A rule tested against its guess
 
@@ -44,7 +46,7 @@ level: high
 ]
 ```
 
-The second event's process is `cmd.exe`, and the `whoami.exe` it starts has `cmd.exe` as its parent, so nothing in that chain matches. Adding the shells fixes it, and the compiler event proves the rule didn't widen to every child of IIS.
+The second event's process is `cmd.exe`, so the `Image` list misses it. Adding the shells fixes it, and the compiler event shows the rule didn't widen to every child of IIS.
 
 ```diff [rules/web-server-shell.yml]
 -    Image|endswith: '\whoami.exe'
@@ -54,31 +56,39 @@ The second event's process is `cmd.exe`, and the `whoami.exe` it starts has `cmd
 +      - '\powershell.exe'
 ```
 
-An event typed from the rule's own logic only proves the rule matches itself. [Testing in CI](/docs/ci) runs this check on every pull request with `sigma match`.
+[Testing in CI](/docs/ci) runs `sigma match` on these events for every pull request.
 
-## Test layout
+## Test folder per rule
 
-Use one folder per technique, with `tp-` files that must match and `fp-` files that must not. The prefix carries the expectation, so the check needs no mapping file.
+Each rule file gets a folder of `tp-` events that must match and `fp-` events that must not, so the check needs no mapping file.
 
 ```text
+rules/
+  web-server-shell.yml
+  kerberoasting.yml
 tests/
-  web-shell/
+  web-server-shell/
     tp-cmd-whoami.json
     fp-aspnet-compile.json
   kerberoasting/
-    tp-rc4-ticket.json
-    fp-legacy-app.json
+    tp-rc4-ticket.json        no fp- file yet, reported as a warning
 ```
 
-The [CI example](/docs/ci#repository) still uses the older `tests/attacks/` and `tests/benign/` layout.
+This script fails the build for a rule with no true positive and prints the rules with no false positive. Run it as a CI step before `sigma match`.
 
-## Checking every rule has tests
+```bash [scripts/check-tests.sh]
+status=0
+for rule in rules/*.yml; do
+  name=$(basename "$rule" .yml)
+  compgen -G "tests/$name/tp-*.json" > /dev/null || { echo "no true positive: $rule"; status=1; }
+  compgen -G "tests/$name/fp-*.json" > /dev/null || echo "no false positive: $rule"
+done
+exit $status
+```
 
-Fail the build when a rule has no true positive, and list rules with no false positive weekly. On a managed platform you can't replay events through the vendor's rules, so run [scheduled atomics](#atomics-on-canary-hosts) against them instead.
+Vendor-managed rules can't be replayed this way, so they get [canary atomics](#atomics-on-canary-hosts) only.
 
 ## Recorded attacks
-
-Record real attacks in a lab and keep the recordings next to the rule as true positives. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) gives one run per technique, and [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) has about 200 Windows recordings.
 
 ```text
 tests/
@@ -88,7 +98,9 @@ tests/
       expected.txt                    rule ids that must fire
 ```
 
-`sigma match` reads EVTX and works out the log source from the channel and event ID, so a recording needs no conversion. Fail the pull request when a rule in `expected.txt` stops matching. [Testing in CI](/docs/ci#true-positives) has the workflow.
+A lab recording has the fields the agent wrote, where a hand-typed event has the fields the rule's author expected. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) gives one run per technique, and [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) has about 200 Windows recordings.
+
+`sigma match` reads EVTX and works out the log source from the channel and event ID, so a recording needs no conversion. [Testing in CI](/docs/ci#true-positives) fails the pull request when a rule in `expected.txt` stops matching.
 
 ```bash
 sigma match -q --filter filters/ -e tests/recorded/T1003.001/atomic-comsvcs-minidump.evtx rules/
@@ -96,21 +108,48 @@ sigma match -q --filter filters/ -e tests/recorded/T1003.001/atomic-comsvcs-mini
 
 ### Atomics on canary hosts
 
-A recording proves the rule matches. Scheduled atomics on canary hosts prove that today's agents, parsers and SIEM still deliver the alert. Keep the expectations in the repository, so a renamed rule breaks the loop in review.
+<Flow title="Nightly atomic loop" :steps="[
+  { label: 'Scheduler', sub: '02:00 every night', icon: 'clock' },
+  { label: 'Invoke-AtomicTest', sub: 'canary-win-01', icon: 'windows', via: 'tests/atomics.yml' },
+  { label: 'SIEM alert search', sub: 'expected rule, 30 minutes', icon: 'target', via: 'agent, parser, rule' },
+  { label: 'Ticket per miss', sub: 'to the rule owner', icon: 'rule', via: 'no alert', accent: true },
+]" />
+
+A recording keeps passing in CI after an agent update, a parser change or a disabled saved search has stopped the alert in production.
 
 ```yaml [tests/atomics.yml]
 - technique: T1003.001
   test: 2536dee2-12fb-459a-8c37-971844fa73be   # Dump LSASS.exe Memory using comsvcs.dll
   hosts: [canary-win-01]
-  expect: [a49fa4d5-11db-418c-8473-1e014a8dd462]  # Lsass Memory Dump via Comsvcs DLL
+  expect: Lsass Memory Dump via Comsvcs DLL      # rule a49fa4d5-11db-418c-8473-1e014a8dd462
   within: 30m
 ```
 
-A nightly runner calls `Invoke-AtomicTest T1003.001 -TestGuids <test>` on each host, searches the SIEM for the expected rule IDs within the window, and opens a ticket for each miss. A miss is a source failure or a rule bug. Record the run into `tests/recorded/` so CI stops the same miss coming back.
+Run this from a Windows runner with the `Invoke-AtomicRedTeam` and `powershell-yaml` modules installed.
+
+```powershell [scripts/run-atomics.ps1]
+Import-Module invoke-atomicredteam, powershell-yaml
+$tests = Get-Content tests/atomics.yml -Raw | ConvertFrom-Yaml
+foreach ($t in $tests) {
+  foreach ($h in $t.hosts) {
+    $s = New-PSSession -ComputerName $h
+    Invoke-AtomicTest $t.technique -TestGuids $t.test -Session $s
+    Invoke-AtomicTest $t.technique -TestGuids $t.test -Session $s -Cleanup
+    Remove-PSSession $s
+  }
+}
+```
+
+After the `within` window, the runner runs this Splunk Enterprise Security search for each expected rule and host. A count of 0 opens a ticket, and the run's events go into `tests/recorded/` so CI catches the same miss next time.
+
+```spl
+index=notable earliest=-30m search_name="*Lsass Memory Dump via Comsvcs DLL*" dest="canary-win-01"
+| stats count
+```
 
 ## Rerunning every week
 
-ATT&CK releases change which tags pass `sigma check` without a commit to the rules. Add a schedule so every rule's tests run each Monday.
+An ATT&CK release can revoke a technique a rule is tagged with, and `sigma check` starts failing with no commit to `rules/`. This schedule runs the same workflow every Monday at 06:00 UTC.
 
 ```diff [.github/workflows/sigma.yml]
  on:
@@ -121,7 +160,7 @@ ATT&CK releases change which tags pass `sigma check` without a commit to the rul
 +    - cron: "0 6 * * 1"
 ```
 
-That covers the converter and the test events. The SIEM side needs [atomics on canary hosts](#atomics-on-canary-hosts) and a [source health](/docs/principles/source-health) check on each source in `sources.yml`. Join the results on technique tag and write one row per technique per week.
+The SIEM side comes from the [canary atomics](#atomics-on-canary-hosts) and [source health](/docs/principles/source-health), joined on technique tag into one row per technique per week.
 
 ## Proven, hoped and missing
 
@@ -137,7 +176,7 @@ That covers the converter and the test events. The SIEM side needs [atomics on c
 | T1003.001 LSASS Memory | None yet | Sysmon arriving | Hoped |
 | T1053.003 Cron | Pass | auditd not shipped | Missing |
 
-The cron rule passes its tests and still counts as Missing, as auditd isn't shipped to the SIEM. Work down Hoped first, since each row needs only a test or a source check.
+The cron rule passes its tests and still counts as Missing, as auditd isn't shipped to the SIEM.
 
 | Week | Proven | Hoped | Missing |
 | --- | --- | --- | --- |
@@ -145,7 +184,7 @@ The cron rule passes its tests and still counts as Missing, as auditd isn't ship
 | 2026-W50 | 44 | 76 | 586 |
 | 2026-W51 | 39 | 81 | 586 |
 
-Five techniques moved from Proven to Hoped in week 51, which usually means a source stopped or a field was renamed.
+In week 51 five techniques moved from Proven to Hoped, the pattern a stopped source or a renamed field leaves.
 
 ## Counting rules with sigma analyze
 
@@ -162,11 +201,11 @@ sigma-cli 4.2.0 writes an [ATT&CK Navigator](https://github.com/mitre-attack/att
 | `test` status or better, `high` level or above | 79 |
 | Rules on a log source the estate ingests ([`reach.py`](/docs/principles/collection)) | 118 |
 
-The layer knows nothing about logs or tests, so every cell in it is Hoped at best. In this slice, 67 of the 118 techniques rest on a single rule. Rules tagged with a revoked technique drop out of the layer without a warning, which [`sigma check`](/docs/ci) catches. In a SigmaHQ clone, count `rules/` only, as `rules-threat-hunting/` and `rules-placeholder/` hold more than 140 tagged rules that aren't meant to alert.
+The layer knows nothing about logs or tests, so every cell in it is Hoped at best. Rules tagged with a revoked technique drop out of the layer without a warning, which [`sigma check`](/docs/ci) catches. In a SigmaHQ clone, `rules-threat-hunting/` and `rules-placeholder/` add more than 140 tagged rules that don't alert, so count `rules/` only.
 
 ## Reporting to leadership
 
-Send the Proven count per tactic with its weekly trend, the Missing list with a named owner for each gap, and these figures. Leave out the ATT&CK coverage percentage. It counts tags, and an auditor will treat 100% as the target.
+The weekly report carries the Proven count per tactic with its trend, the Missing list with an owner per gap, and these figures. An ATT&CK coverage percentage counts tags, so it stays out.
 
 | Figure | Source |
 | --- | --- |

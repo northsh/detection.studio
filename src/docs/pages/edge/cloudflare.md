@@ -1,5 +1,5 @@
 ---
-icon: edge
+icon: cloudflare
 title: Cloudflare WAF
 description: Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 badges: ["webserver", "cloudflare", "terraform"]
