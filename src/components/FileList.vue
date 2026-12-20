@@ -12,7 +12,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Files, Filter, Folder, Plus, TextCursor, Trash, Workflow } from "lucide-vue-next";
+import { Files, Filter, FlaskConical, Folder, Plus, Server, TextCursor, Trash, Workflow } from "lucide-vue-next";
 import sigmaTemplate from "@/templates/SigmaRuleTemplate";
 import sigmaNetworkTemplate from "@/templates/SigmaNetworkTemplate";
 import sigmaRegistryTemplate from "@/templates/SigmaRegistryTemplate";
@@ -25,7 +25,10 @@ import sigmaPipelineTemplate from "@/templates/SigmaPipelineTemplate";
 import { examplesFor } from "@/templates/pipelines/catalog";
 import { pipelineExampleIcon } from "@/templates/pipelines/icons";
 import { supportedSiems } from "@/types/SIEMs";
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import LabAtomicDialog from "@/components/lab/LabAtomicDialog.vue";
+import { LAB_EXAMPLES } from "@/composables/useStudioLab";
+import { TEST_TEMPLATE, VM_TEMPLATE, scenarioFiles } from "@/lib/lab/files";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import FileListItem from "./FileListItem.vue";
@@ -90,15 +93,46 @@ const newPipeline = (exampleId: string) => {
   });
 };
 
+/**
+ * Lab tests and the VM they run in. An example brings its rule along, so it
+ * can be run and graded as it is.
+ */
+const atomicOpen = ref(false);
+
+function uniqueName(type: FileType, stem: string) {
+  const taken = new Set(fs.value.files.filter((f) => f.type === type).map((f) => f.name));
+  let name = stem;
+  for (let n = 2; taken.has(name); n++) name = `${stem}_${n}`;
+  return name;
+}
+
+function newLabExample(id: string) {
+  const example = LAB_EXAMPLES.find((e) => e.id === id);
+  if (!example) return;
+  const { test, rules } = scenarioFiles(example.scenario);
+  const ruleIds = rules.map((rule) => fs.value.addFile({ name: uniqueName("sigma", rule.name), content: rule.content, type: "sigma" }));
+  // The rule is the one the query and the sample data pane follow, though the test file is the one in view
+  if (ruleIds.length) sigma.value.active_sigma_rule_file_id = ruleIds[0];
+  // Added last, so the test is the open file and the lab panel shows
+  fs.value.addFile({ name: uniqueName("test", test.name), content: test.content, type: "test" });
+}
+
+const newLabFile = (type: "test" | "vm", name: string, content: string) => fs.value.addFile({ name: uniqueName(type, name), content, type });
+
 const groupedFiles = computed(function () {
   const config = fs.value.files.filter((f) => f.type === "pipeline");
   const filters = fs.value.files.filter((f) => f.type === "filter");
   const rules = fs.value.files.filter((f) => ["sigma", "correlation"].includes(f.type));
 
+  const tests = fs.value.files.filter((f) => f.type === "test");
+  const vms = fs.value.files.filter((f) => f.type === "vm");
+
   return {
     config,
     filters,
     rules,
+    tests,
+    vms,
   };
 });
 </script>
@@ -232,6 +266,41 @@ const groupedFiles = computed(function () {
                   </DropdownMenuSubContent>
                 </DropdownMenuPortal>
               </DropdownMenuSub>
+              <DropdownMenuSeparator />
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger class="flex gap-2 items-center" data-test-id="new-lab-test">
+                  <FlaskConical class="h-4 w-4" />
+                  <span>Lab Test</span>
+                </DropdownMenuSubTrigger>
+                <DropdownMenuPortal>
+                  <DropdownMenuSubContent class="w-72 max-w-[calc(100vw-1rem)]">
+                    <DropdownMenuItem class="flex flex-col items-start gap-1" @click="newLabFile('test', 'new_test', TEST_TEMPLATE)">
+                      Blank test
+                      <p class="text-muted-foreground">Commands to run in a Linux VM, graded by this workspace's rules</p>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem class="flex flex-col items-start gap-1" data-test-id="new-lab-atomic" @click="atomicOpen = true">
+                      Atomic Red Team technique
+                      <p class="text-muted-foreground">Import a technique's Linux tests by ID</p>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel class="text-xs text-muted-foreground">Examples, each with its rule</DropdownMenuLabel>
+                    <DropdownMenuItem
+                      v-for="example in LAB_EXAMPLES"
+                      :key="example.id"
+                      :data-example="example.id"
+                      class="flex items-baseline justify-between gap-3"
+                      @click="newLabExample(example.id)"
+                    >
+                      <span class="truncate">{{ example.title }}</span>
+                      <span class="shrink-0 font-mono text-xs text-muted-foreground">{{ example.attack }}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuPortal>
+              </DropdownMenuSub>
+              <DropdownMenuItem class="flex gap-2 items-center" @click="newLabFile('vm', 'linux_vm', VM_TEMPLATE)">
+                <Server class="h-4 w-4" />
+                <span>Lab VM</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
@@ -287,6 +356,7 @@ const groupedFiles = computed(function () {
         </ScrollArea>
       </div>
     </div>
+    <LabAtomicDialog v-model:open="atomicOpen" @imported="(file) => newLabFile('test', file.name, file.content)" />
   </div>
 </template>
 

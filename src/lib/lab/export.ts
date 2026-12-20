@@ -39,29 +39,36 @@ export function exportedRules(result: ScenarioResult): LabRule[] {
   return [...own, ...fired.values()];
 }
 
-/** The files of an export, for the tests that have run. */
-export function labExport(results: ScenarioResult[]): ExportFile[] {
+/**
+ * The files of an export, for the tests that have run. With `sharedRules` the
+ * rules and test definitions are already in the archive (a Studio workspace,
+ * rules in `rules/`), so only the events and check.sh are written.
+ */
+export function labExport(results: ScenarioResult[], options: { sharedRules?: boolean } = {}): ExportFile[] {
   const files: ExportFile[] = [];
   const checks: string[] = [];
   for (const result of results) {
     const { scenario } = result;
     if (result.error || !result.steps.length) continue;
     const rules = exportedRules(result);
-    const names = new Set<string>();
-    for (const rule of rules) {
-      let name = slug(rule.title);
-      for (let n = 2; names.has(name); n++) name = `${slug(rule.title)}_${n}`;
-      names.add(name);
-      files.push({ path: `rules/${scenario.id}/${name}.yml`, content: `${rule.yaml}\n` });
-    }
     const { id, title, attack, summary, setup, steps, gap } = scenario;
-    files.push({
-      path: `tests/${id}/test.yml`,
-      content: yaml.dump(
-        { id, title, ...(attack ? { attack } : {}), summary, ...(setup?.length ? { setup } : {}), steps, ...(gap ? { gap } : {}) },
-        { lineWidth: -1 },
-      ),
-    });
+    const rulesDir = options.sharedRules ? "rules" : `rules/${id}`;
+    if (!options.sharedRules) {
+      const names = new Set<string>();
+      for (const rule of rules) {
+        let name = slug(rule.title);
+        for (let n = 2; names.has(name); n++) name = `${slug(rule.title)}_${n}`;
+        names.add(name);
+        files.push({ path: `${rulesDir}/${name}.yml`, content: `${rule.yaml}\n` });
+      }
+      files.push({
+        path: `tests/${id}/test.yml`,
+        content: yaml.dump(
+          { id, title, ...(attack ? { attack } : {}), summary, ...(setup?.length ? { setup } : {}), steps, ...(gap ? { gap } : {}) },
+          { lineWidth: -1 },
+        ),
+      });
+    }
 
     const routes = new Map<string, { logsource: Logsource; args: string; titles: Set<string> }>();
     for (const rule of rules) {
@@ -81,16 +88,17 @@ export function labExport(results: ScenarioResult[]): ExportFile[] {
           step.step.expect && (step.step.expect === "fire") !== step.fired
             ? `  # the test expects this step to ${step.step.expect === "fire" ? "fire" : "stay silent"}`
             : "";
-        checks.push(`check ${fired ? "fire  " : "silent"} ${path} rules/${id} ${args}`.trimEnd() + note);
+        checks.push(`check ${fired ? "fire  " : "silent"} ${path} ${rulesDir} ${args}`.trimEnd() + note);
       }
     }
   }
   if (!files.length) return [];
-  files.push({ path: "check.sh", content: checkScript(checks) }, { path: "README.md", content: README });
+  files.push({ path: "check.sh", content: checkScript(checks, options.sharedRules ? "*.yaml" : "*.yml") });
+  if (!options.sharedRules) files.push({ path: "README.md", content: README });
   return files;
 }
 
-function checkScript(checks: string[]): string {
+function checkScript(checks: string[], pattern: string): string {
   return `#!/bin/sh
 # Replays the events each test step recorded against the exported rules with
 # sigma-cli, and compares each result with what the lab saw.
@@ -98,7 +106,7 @@ function checkScript(checks: string[]): string {
 fail=0
 check() {
   want=$1; events=$2; rules=$3; shift 3
-  n=$(sigma match -q -F jsonl --product linux "$@" -e "$events" "$rules" | wc -l)
+  n=$(sigma match -q -F jsonl -P '${pattern}' --product linux "$@" -e "$events" "$rules" | wc -l)
   if { [ "$want" = fire ] && [ "$n" -gt 0 ]; } || { [ "$want" = silent ] && [ "$n" -eq 0 ]; }; then
     echo "ok   $events: $want ($n matches)"
   else

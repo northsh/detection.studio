@@ -7,6 +7,8 @@ import { evaluate, initSync } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";
 import { parseAuditLine, ProcessAssembler } from "@/lib/lab/audit";
 import { Ingest, eventsFor, type LabEvent } from "@/lib/lab/ingest";
 import { atomicToScenario } from "@/lib/lab/atomic";
+import { labExport } from "@/lib/lab/export";
+import { VM_IMAGE, VM_TEMPLATE, parseVm, scenarioFiles, testScenario } from "@/lib/lab/files";
 import { detect, lintRule, parseRules, type EvaluateRules } from "@/lib/lab/rules";
 import { parseScenario, runScenario, scenarioOutcome, type Guest } from "@/lib/lab/scenario";
 import { LineBuffer, parseSyslogLine } from "@/lib/lab/syslog";
@@ -183,6 +185,45 @@ describe("scenarios", () => {
     expect(scenarioOutcome({ ...silent, scenario: { ...scenario, gap: "reason" } }).ok).toBe(true);
     const passing = await runScenario(scenario, fakeGuest({ [scenario.steps[0].run]: [syslog("sshd", "Invalid user x")] }), evaluateRule);
     expect(scenarioOutcome({ ...passing, scenario: { ...scenario, gap: "reason" } }).ok).toBe(false);
+  });
+
+  describe("workspace files", () => {
+    const scenario = () => scenarios.find((s) => s.id === "download-piped-to-shell")!;
+
+    it("splits a scenario into a test file and rule files, and joins them again", () => {
+      const original = scenario();
+      const { test, rules } = scenarioFiles(original);
+      expect(test.content).not.toContain("detection:");
+      expect(rules.length).toBeGreaterThan(0);
+      const joined = testScenario(test.name, test.content, rules.map((rule) => rule.content).join("\n---\n"));
+      expect(joined.id).toBe(test.name);
+      expect(joined.steps).toEqual(original.steps);
+      expect(parseRules(joined.rule).map((rule) => rule.title)).toEqual(parseRules(original.rule).map((rule) => rule.title));
+    });
+
+    it("reads a VM file, with the plain image for an empty one", () => {
+      expect(parseVm("")).toEqual({ image: VM_IMAGE, network: false, files: {}, setup: [] });
+      expect(parseVm(VM_TEMPLATE).network).toBe(false);
+      const vm = parseVm(`image: ${VM_IMAGE}\nnetwork: fetch\nfiles:\n  /etc/motd: hello\nsetup:\n  - adduser -D alice\n`);
+      expect(vm).toEqual({ image: VM_IMAGE, network: true, files: { "/etc/motd": "hello" }, setup: ["adduser -D alice"] });
+    });
+
+    it("rejects a VM file the guest cannot honour", () => {
+      expect(() => parseVm("image: debian-12")).toThrow();
+      expect(() => parseVm("network: wisp")).toThrow();
+      expect(() => parseVm("files:\n  motd: x")).toThrow();
+    });
+
+    it("exports step events and a check script beside the workspace's rules", async () => {
+      const result = await runScenario(scenario(), fakeGuest({}), evaluateRule);
+      const files = labExport([result], { sharedRules: true });
+      const paths = files.map((file) => file.path);
+      expect(paths).toContain("check.sh");
+      expect(paths.every((path) => path === "check.sh" || /^tests\/[^/]+\/step-\d+\.[a-z_]+\.ndjson$/.test(path))).toBe(true);
+      const check = files.find((file) => file.path === "check.sh")!.content;
+      expect(check).toContain("-P '*.yaml'");
+      expect(check).toContain("sigma match");
+    });
   });
 });
 

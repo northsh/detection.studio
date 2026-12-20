@@ -33,6 +33,9 @@ export function vmOptions(assets: VmAssets) {
     cmdline: VM_CMDLINE,
     filesystem: { baseurl: assets.base + VM_FILES.rootfs, basefs: assets.base + VM_FILES.fs },
     uart1: true,
+    // A virtio NIC whose HTTP requests the emulator answers with fetch(). The
+    // guest leaves eth0 down unless its VM file asks for the network.
+    net_device: { type: "virtio" as const, relay_url: "fetch" },
     disable_keyboard: true,
     disable_mouse: true,
     disable_speaker: true,

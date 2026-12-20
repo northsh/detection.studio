@@ -21,6 +21,8 @@ import ExportButton from "@/components/ExportButton.vue";
 import BulkConvertDialog from "@/components/BulkConvertDialog.vue";
 import { exportWorkspace } from "@/lib/exportWorkspace";
 import SiemOutputQuery from "@/components/SiemOutputQuery.vue";
+import { defineAsyncComponent } from "vue";
+import { labFiles } from "@/composables/useStudioLab";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -98,6 +100,15 @@ watch(
 );
 
 const hasData = computed(() => !!workspaceStore.currentWorkspace?.dataStore()?.current_data_frame);
+
+// The lab panel takes the SIEM query's place while a test or VM file is open.
+// Once shown it stays mounted, so the guest's terminal keeps its output.
+const LabPanel = defineAsyncComponent(() => import("@/components/lab/LabPanel.vue"));
+const labOpen = computed(() => ["test", "vm"].includes(workspaceStore.currentWorkspace?.fileStore().getActiveFile()?.type ?? ""));
+const labSeen = ref(false);
+watch(labOpen, (open) => open && (labSeen.value = true), { immediate: true });
+// With sample data or the lab the lower half holds tables, so it opens taller
+const tall = computed(() => hasData.value || labSeen.value);
 
 // File dialog for the upload-sample-data button (shown when no data is loaded).
 // Accepts JSON / NDJSON / JSONL and CSV — the WASM evaluator auto-detects the
@@ -186,7 +197,7 @@ const bulkConvertOpen = ref(false);
 const hasRules = computed(() => fs.value?.files.some((f) => f.type === "sigma" || f.type === "correlation") ?? false);
 
 function exportFiles() {
-  if (fs.value) exportWorkspace(fs.value.files, workspaceStore.currentWorkspace?.sigmaStore().selected_siem);
+  if (fs.value) exportWorkspace(fs.value.files, workspaceStore.currentWorkspace?.sigmaStore().selected_siem, labFiles(fs.value.files));
 }
 
 // Header overflow.
@@ -235,7 +246,8 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
     phone, and a hidden overflow can still be scrolled (iOS did, to follow the
     caret), shifting the whole page sideways.
   -->
-  <div class="flex flex-col h-screen w-full max-w-full overflow-clip" data-test-id="studio">
+  <!-- contain: a long line in the editor or a wide table must not widen the page past the sidebar -->
+  <div class="flex flex-col h-screen w-full max-w-full overflow-clip [contain:inline-size]" data-test-id="studio">
     <!-- Header -->
     <header class="flex h-14 shrink-0 items-center">
       <!-- Outer row: fixed anchors + flex-1 overflow zone + fixed ⋮ button -->
@@ -344,12 +356,12 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
       <!-- Use ResizablePanelGroup for vertical layout -->
       <!-- With sample data the lower half holds a table, so it opens taller and remembers its own size -->
       <ResizablePanelGroup
-        :key="hasData ? 'data' : 'plain'"
-        :auto-save-id="hasData ? 'studio-rows-data' : 'studio-bottom'"
+        :key="tall ? 'data' : 'plain'"
+        :auto-save-id="tall ? 'studio-rows-data' : 'studio-bottom'"
         class="h-full min-h-0 w-full"
         direction="vertical"
       >
-        <ResizablePanel :default-size="hasData ? 50 : 70" :min-size="20" class="p-1 min-h-0 flex flex-col">
+        <ResizablePanel :default-size="tall ? (labSeen ? 40 : 50) : 70" :min-size="20" class="p-1 min-h-0 flex flex-col">
           <div class="h-full w-full overflow-hidden flex flex-col">
             <Editor />
           </div>
@@ -359,12 +371,13 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
         <ResizableHandle with-handle />
 
         <!-- Bottom Section - Takes ~40% of the space -->
-        <ResizablePanel :default-size="hasData ? 50 : 30" :min-size="10" class="p-1 min-h-0 flex flex-col">
+        <ResizablePanel :default-size="tall ? (labSeen ? 60 : 50) : 30" :min-size="10" class="p-1 min-h-0 flex flex-col">
           <!-- Nested ResizablePanelGroup for the bottom section -->
           <ResizablePanelGroup auto-save-id="studio-output-data" class="h-full min-h-0 w-full" direction="vertical">
             <!-- SIEM Query Output - Compact - Takes only 35% -->
-            <ResizablePanel :default-size="30" :max-size="50" :min-size="15" class="min-h-0 flex flex-col">
-              <SiemOutputQuery class="border" />
+            <ResizablePanel :default-size="labSeen ? 50 : 30" :max-size="labOpen ? 90 : 50" :min-size="15" class="min-h-0 flex flex-col">
+              <SiemOutputQuery v-show="!labOpen" class="border" />
+              <LabPanel v-if="labSeen" v-show="labOpen" />
             </ResizablePanel>
 
             <!-- Resize Handle + DataView panel: only when data is loaded -->

@@ -23,6 +23,7 @@ COPY rootfs/ /
 RUN ssh-keygen -A \
     && useradd -m -s /bin/sh analyst \
     && mkdir -p /var/lib/rsyslog /var/lab \
+    && echo virtio_net >> /etc/modules \
     && chmod 600 /etc/audit/audit.rules && mkdir -p /root/.ssh
 
 # https://wiki.alpinelinux.org/wiki/Alpine_Linux_in_a_chroot#Preparing_init_services

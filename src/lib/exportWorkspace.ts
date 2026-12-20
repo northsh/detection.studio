@@ -23,9 +23,10 @@ const FOLDERS: Record<FileItem["type"], string> = {
  * The workspace's files in a zip laid out for sigma-cli, with a README for
  * the selected SIEM.
  */
-export function workspaceZip(files: FileItem[], selectedSiemId?: string): JSZip {
+export function workspaceZip(files: FileItem[], selectedSiemId?: string, extra: { path: string; content: string }[] = []): JSZip {
   const zip = new JSZip();
-  for (const folder of new Set(Object.values(FOLDERS))) zip.folder(folder);
+  // The three sigma-cli folders are always there; tests/ and vms/ only when the workspace has such files
+  for (const folder of ["rules", "pipelines", "filters"]) zip.folder(folder);
 
   // Names in use per folder, lower case: one file on case-insensitive file systems
   const used = new Set<string>();
@@ -38,14 +39,29 @@ export function workspaceZip(files: FileItem[], selectedSiemId?: string): JSZip 
     zip.file(`${folder ? `${folder}/` : ""}${name}.yaml`, file.content);
   }
 
-  zip.file("README.md", workspaceReadme(selectedSiemId));
+  // Lab runs: each test step's recorded events and a script that replays them with sigma match
+  for (const file of extra) zip.file(file.path, file.content);
+
+  zip.file("README.md", workspaceReadme(selectedSiemId) + (extra.length ? LAB_README : ""));
   return zip;
 }
 
-/** Download the workspace as a zip (see `workspaceZip`). */
-export function exportWorkspace(files: FileItem[], selectedSiemId?: string): void {
+const LAB_README = `
+## Lab tests
+
+\`tests/<test>.yaml\` holds each test's commands. \`tests/<test>/step-<n>.<log source>.ndjson\` holds the events
+that step logged in the lab's Linux VM, one file per log source the rules read. \`check.sh\` runs \`sigma match\`
+on every events file and compares the result with the lab's:
+
+\`\`\`bash
+sh check.sh
+\`\`\`
+`;
+
+/** Download the workspace as a zip (see `workspaceZip`). `extra` adds files by path, such as the lab's recorded events. */
+export function exportWorkspace(files: FileItem[], selectedSiemId?: string, extra: { path: string; content: string }[] = []): void {
   if (!files.length) return;
-  workspaceZip(files, selectedSiemId)
+  workspaceZip(files, selectedSiemId, extra)
     .generateAsync({ type: "blob" })
     .then((content) => download(content, "detection_studio_export.zip", "application/zip"));
 }

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { labFiles } from "@/composables/useStudioLab";
 import { computed } from "vue";
 import { ChevronDown, Download, FileArchive, ListChecks } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
 const hasRules = computed(() => fs.value?.files.some((f) => f.type === "sigma" || f.type === "correlation") ?? false);
 
 function exportFiles() {
-  if (fs.value) exportWorkspace(fs.value.files, sigma.value?.selected_siem);
+  if (fs.value) exportWorkspace(fs.value.files, sigma.value?.selected_siem, labFiles(fs.value.files));
 }
 
 defineExpose({ exportFiles });
