@@ -9,10 +9,10 @@ badges: ["value_count", "group-by", "aws / cloudtrail", "filter"]
 > 1. Count discovery calls (`List*`, `Describe*`, `GetCallerIdentity`) and access-denied errors.
 > 2. Group by `userIdentity.arn`, the credential that signed the request.
 > 3. Alert on 10 or more distinct `eventName` values in 5 minutes, with `value_count`.
-> 4. Exclude known automation roles by role ARN and source range together, in a [filter file](/docs/pipelines/filters).
+> 4. Exclude known automation roles by role ARN and source range together, in a [filter file](/docs/filtering).
 > 5. Keep IP grouping for pre-authentication attacks such as [password spraying](/docs/deeper/spraying), where the attempt has no identity yet.
 
-An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers, Lambda URLs and residential proxies all give one per request. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation. On the [Pyramid of Pain](/docs/principles/behaviour) it sits at the level of tools and behaviour instead of IP addresses.
+An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers, Lambda URLs and residential proxies all give one per request. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation. On the [Pyramid of Pain](/docs/behaviour) it sits at the level of tools and behaviour instead of IP addresses.
 
 > [!FIELD] Sysdig, 2026
 > Sysdig's [AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) report describes an intrusion in May 2026 where an LLM agent ran the post-exploitation steps. It used Cloudflare Workers as a rotating egress pool and spread 12 cloud API calls across 11 IP addresses in 22 seconds. A rule that counts per source address sees one or two calls each and stays quiet.
@@ -143,7 +143,7 @@ Your posture scanner, CSPM and inventory tools enumerate every account on a sche
 > [!TIP] Assumed roles
 > For an assumed role, `userIdentity.arn` ends in the session name, which the caller chooses on every `AssumeRole`. An attacker who re-assumes the role per request splits the count again. Add a second correlation grouped by `userIdentity.sessionContext.sessionIssuer.arn`, the role itself, with a higher threshold. `userIdentity.accessKeyId` also changes with each temporary session, so keep it for triage and out of `group-by`.
 
-The [AWS root login](/docs/sources#cloud-audit-logs) page maps these CloudTrail names to Elastic's ECS and Sentinel's `AWSCloudTrail` columns. Splunk's AWS add-on keeps them as they are, so the Splunk output runs unchanged.
+The [AWS root login](/docs/log-collection#cloud-audit-logs) page maps these CloudTrail names to Elastic's ECS and Sentinel's `AWSCloudTrail` columns. Splunk's AWS add-on keeps them as they are, so the Splunk output runs unchanged.
 
 ## IP grouping that still works
 

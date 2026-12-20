@@ -1,0 +1,67 @@
+---
+icon: stream
+title: Data quality
+description: Confirm each log source arrives on time with the fields your rules read, and alert when a source drops, lags or loses a field.
+---
+
+A rule that reads a source that stopped arriving, or a field the parser stopped filling, still runs on schedule. It then matches nothing, and the SIEM reports no error. The diagram follows one Sysmon event through Elastic Agent, Logstash and an ingest pipeline to a rule, and the ingest pipeline is where a field changes shape while the Logstash queue is where lag builds during an outage.
+
+<Flow title="One Sysmon event on its way to a rule" :steps="[
+  { label: 'Sysmon event 1', sub: 'field User', group: 'Windows host' },
+  { label: 'Elastic Agent', sub: 'reads the event log', group: 'Windows host', etl: ['extract'] },
+  { label: 'Logstash', sub: 'queues during an outage, lag builds here', via: 'Beats', etl: ['buffer'] },
+  { label: 'Ingest pipeline', sub: 'User becomes user.name and user.domain', etl: ['transform'] },
+  { label: 'logs-* index', sub: 'event.ingested stamped', etl: ['load'] },
+  { label: 'Detection rule', sub: 'every 5 minutes', via: 'scheduled search', accent: true },
+]" />
+
+A source can fail a rule three ways.
+
+| Property | Failure | Check |
+| --- | --- | --- |
+| Availability | The source or a host stops sending | Events per hour against a baseline, below |
+| Field population | A parser change leaves a field empty | Empty share per field, below |
+| Latency | Events arrive after the rule searched their window | [Time and missing events](/docs/time) |
+
+A rule field the index doesn't hold is a conversion problem, which [Schemas and field mapping](/docs/schemas#ways-a-field-goes-wrong) catches in CI.
+
+## A baseline per source
+
+| Source | Events per hour | Lag, p95 | Fields to check | Rules reading it |
+| --- | --- | --- | --- | --- |
+| Sysmon, servers | 180,000 to 260,000 | 2 min | `CommandLine`, `ParentImage` | 140 |
+| Windows Security, DCs | 40,000 to 90,000 | 4 min | `TargetUserName`, `IpAddress` | 35 |
+| CloudTrail, all accounts | 6,000 to 20,000 | 12 min | `userIdentity.arn` | 60 |
+| Okta System Log | 2,000 to 9,000 | 3 min | `actor.alternateId` | 18 |
+
+A CloudTrail delay past 15 minutes blinds 60 rules at once. A Sysmon parser change that empties `CommandLine` blinds 140. The Splunk searches below are hand-written. They fill the first and fourth columns from a normal week.
+
+```spl [Events per hour per source]
+| tstats count WHERE index=* earliest=-7d@h latest=@h BY index, sourcetype, _time span=1h
+| stats min(count) AS min_per_hour, median(count) AS median_per_hour, max(_time) AS last_hour BY index, sourcetype
+| eval last_hour=strftime(last_hour, "%Y-%m-%d %H:%M")
+```
+
+```spl [Empty share of CommandLine, this week against last]
+index=windows source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1 earliest=-14d@h latest=@h
+| bin _time span=1h
+| stats count AS events, count(eval(isnull(CommandLine) OR CommandLine="")) AS empty BY _time
+| eval empty_share=round(empty/events, 3)
+| fields _time, empty_share
+| timewrap 1w
+```
+
+A source missing from the first search takes its techniques out of the [coverage count](/docs/log-collection#techniques-your-logs-can-observe). For single hosts that stopped sending, [silent hosts](/docs/deeper/silent-hosts#hosts-that-stopped-sending) has a query per SIEM.
+
+## Schema drift
+
+An agent, integration or firmware upgrade can rename or drop a field with no error. Rerun the [field export](/docs/schemas#mappings-from-your-field-list) after each upgrade. Diff it against the committed copy and run the [missing-fields script](/docs/schemas#one-rule-three-schemas) in CI. For syslog appliances, [parser drift](/docs/log-collection#syslog-and-appliances) shows up as a parsed field going empty while the source still sends at its usual rate, which the empty-share search catches even though the events-per-hour search reports nothing wrong.
+
+## Proving the whole path
+
+A baseline shows that events arrive. It doesn't show that a rule fires and the alert reaches someone. A canary command on a test host times the path from collection to alert. [Detection health](/docs/health) has the procedure for managed platforms.
+
+## References
+
+- [Elastic Common Schema: user fields](https://www.elastic.co/guide/en/ecs/current/ecs-user.html)
+- [Sysmon: event ID 1, process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation)

@@ -8,7 +8,7 @@ attack: ["T1187", "T1557", "T1649"]
 
 > [!TIP] Do this
 > 1. Turn on "Detailed File Share" auditing on your domain controllers and AD CS servers, and alert on event 5145 for the `efsrpc`, `netdfs`, `spoolss` and `Fssagentrpc` pipes plus anonymous `lsarpc`.
-> 2. Allow your admin jump hosts by IP in a [filter file](/docs/pipelines/filters), not by account.
+> 2. Allow your admin jump hosts by IP in a [filter file](/docs/filtering), not by account.
 > 3. On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
 > 4. Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
 

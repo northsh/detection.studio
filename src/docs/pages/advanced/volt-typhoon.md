@@ -9,7 +9,7 @@ attack: ["T1003.003", "T1090", "T1047", "T1654", "T1685.005", "T1021.001"]
 > [!TIP] Do this
 > 1. Write each built-in tool habit (ntdsutil IFM, netsh port proxy, WMIC discovery, Security log searches, log clearing) as its own `level: informational` rule with a `name`.
 > 2. Page on a `value_count` correlation when 3 different habits appear for one host and account within 24 hours.
-> 3. Keep your AD backup job and monitoring agents in a [filter file](/docs/pipelines/filters) by account and output path, so a stolen admin account still counts.
+> 3. Keep your AD backup job and monitoring agents in a [filter file](/docs/filtering) by account and output path, so a stolen admin account still counts.
 > 4. Send domain controller and VPN appliance logs to your SIEM first, as the intrusion starts at the appliance and ends on the domain controller.
 
 ## The campaign
@@ -67,7 +67,7 @@ It pages on the firewall check and the Configuration Manager schedule, and it mi
 
 ## How to fix it
 
-Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](/docs/operating-model/scoring#chaining-weak-signals), and the [scoring rules](/docs/principles/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out, and a 24-hour window suits an operator who types a few commands an hour.
+Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](/docs/correlation#chaining-weak-signals), and the [scoring rules](/docs/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out, and a 24-hour window suits an operator who types a few commands an hour.
 
 ```sigma live targets="splunk,esql" focus="90-107"
 title: ntdsutil install-from-media snapshot
@@ -205,7 +205,7 @@ filter:
 
 `DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. As on Weak signals, the threshold runs only in the converted query, and the events bar checks what each base rule passes to the count.
 
-You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/pipelines) that maps it to `User` before you trust the count.
+You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/schemas) that maps it to `User` before you trust the count.
 
 ## Hunting tips
 

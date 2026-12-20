@@ -37,6 +37,19 @@ watch(next, (n) => n && prefetchWhenIdle(router, n.url), { immediate: true });
 const accent = computed(() => page.value?.navGroup?.accent);
 const headerIcon = computed(() => (page.value?.navGroup?.brand ? page.value.navGroup.icon : page.value?.frontmatter.icon));
 
+/** Breadcrumbs: the section, then the group or its parent article when the page sits one level down */
+const crumbs = computed(() => {
+  const p = page.value;
+  if (!p?.section) return [];
+  const out: { label: string; url?: string }[] = [{ label: p.section }];
+  const g = p.navGroup;
+  if (g && !g.flat && g.title !== p.section) {
+    const parent = g.page !== undefined ? pageFor(g.page ? `/docs/${g.page}` : "/docs") : undefined;
+    if (parent?.url !== p.url) out.push({ label: g.title, url: parent?.url });
+  }
+  return out;
+});
+
 const searchOpen = ref(false);
 const navOpen = ref(false);
 watch(
@@ -129,7 +142,13 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
           <header v-if="page" class="mb-8">
             <div class="mb-3 flex flex-wrap items-center gap-2">
               <IconTile v-if="headerIcon" :name="headerIcon" :accent="accent" />
-              <span v-if="page.group" class="docs-group-label text-sm font-semibold" data-test-id="docs-group">{{ page.group }}</span>
+              <nav v-if="crumbs.length" aria-label="Breadcrumb" class="docs-group-label text-sm font-semibold" data-test-id="docs-group">
+                <template v-for="(c, i) in crumbs" :key="c.label"
+                  ><span v-if="i" class="mx-1.5 font-normal text-muted-foreground" aria-hidden="true">/</span
+                  ><router-link v-if="c.url" :to="c.url" class="hover:underline">{{ c.label }}</router-link
+                  ><span v-else>{{ c.label }}</span></template
+                >
+              </nav>
               <!-- One line of text that wraps between words, so no separator starts a line -->
               <span v-if="page.frontmatter.badges?.length" class="text-xs text-muted-foreground">{{ page.frontmatter.badges.join(" · ") }}</span>
               <span v-if="page.frontmatter.minutes && page.url !== '/docs'" class="text-xs text-muted-foreground tabular-nums" data-test-id="docs-minutes"

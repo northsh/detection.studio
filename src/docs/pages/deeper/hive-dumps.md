@@ -9,7 +9,7 @@ attack: ["T1003.002", "T1003.004"]
 > [!TIP] Do this
 > 1. Alert on `reg save` or `reg export` of `HKLM\SAM`, `HKLM\SYSTEM` or `HKLM\SECURITY`, with either the short or the long root name, and match `reg.exe` by `OriginalFileName` too.
 > 2. In the same rule, alert on any command line that names a `HarddiskVolumeShadowCopy` device and a file under `\config\`.
-> 3. Exclude your backup agent by its full parent path in a [filter file](/docs/pipelines/filters).
+> 3. Exclude your backup agent by its full parent path in a [filter file](/docs/filtering).
 
 ## Three hives, two routes
 

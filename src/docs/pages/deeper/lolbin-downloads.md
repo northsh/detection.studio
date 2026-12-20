@@ -9,7 +9,7 @@ attack: ["T1105", "T1197", "T1218.005"]
 > [!TIP] Do this
 > 1. Alert when `certutil.exe`, `mshta.exe`, `curl.exe`, `regsvr32.exe` or `rundll32.exe` opens a connection to an address outside your own ranges (Sysmon event 3).
 > 2. For BITS, alert on BITS-Client event 3 from programs outside an allowlist, as [BITS jobs](/docs/deeper/bits-jobs) sets out, instead of on `bitsadmin.exe`, because the download runs inside the BITS service whichever client asked for it.
-> 3. Keep the command-line rules as a cheap first layer, and exclude your own scripts by parent path in a [filter file](/docs/pipelines/filters).
+> 3. Keep the command-line rules as a cheap first layer, and exclude your own scripts by parent path in a [filter file](/docs/filtering).
 
 ## Downloads without a browser
 

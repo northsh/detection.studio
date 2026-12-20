@@ -39,7 +39,7 @@ sigma convert -t kusto -p azure_monitor rules/ | grep -oE 'EventID (==|in~?) \(?
 
 ## Choosing a pipeline
 
-You get three [pipelines](/docs/pipelines) with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto). The `microsoft_xdr` pipeline targets Defender's `Device*` tables. The `sentinel_asim` pipeline targets [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) functions such as `imProcessCreate`, which merge Sysmon, Security events, Defender and other EDRs into one schema. And `azure_monitor` targets the `SecurityEvent` table.
+You get three [pipelines](/docs/schemas) with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto). The `microsoft_xdr` pipeline targets Defender's `Device*` tables. The `sentinel_asim` pipeline targets [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) functions such as `imProcessCreate`, which merge Sysmon, Security events, Defender and other EDRs into one schema. And `azure_monitor` targets the `SecurityEvent` table.
 
 Microsoft argues for ASIM because your rule keeps working when you swap sensors. The counter-argument is that ASIM normalises column names while their meaning can still differ between sources, and you pay more at query time for parser functions. You should use `microsoft_xdr` wherever the data is Defender's, including streamed tables in Sentinel, and `sentinel_asim` only when several sensors feed process data, after testing each parser you rely on. That leaves you `azure_monitor` for `service: security` rules.
 
@@ -178,7 +178,7 @@ A scheduled rule runs every 5 minutes to 14 days (the frequency) and reads up to
 | 1 hour | 2 hours | Late events are caught, but most events alert twice |
 | 1 day | 8 days | A baseline, as in Microsoft's [Excessive Windows Logon Failures](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Windows%20Security%20Events/Analytic%20Rules/ExcessiveLogonFailures.yaml) |
 
-Sentinel delays each run by five minutes, and an event later than that falls behind its window for good. Microsoft's [ingestion delay guide](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay) has you read a wider window by `TimeGenerated` and alert only on rows that arrived since the last run, the same fix [late events](/docs/principles/source-health#late-events) describes for every SIEM.
+Sentinel delays each run by five minutes, and an event later than that falls behind its window for good. Microsoft's [ingestion delay guide](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay) has you read a wider window by `TimeGenerated` and alert only on rows that arrived since the last run, the same fix [late events](/docs/time#late-events) describes for every SIEM.
 
 ```kusto [Hand-written: ingestion-time window]
 let ingestion_delay = 10m;
@@ -203,7 +203,7 @@ SecurityEvent
 
 ## Filters or watchlists
 
-Before you schedule, run the converted query over 14 days and group by host, parent and command line, and each benign pattern you find becomes an exclusion. If your team works detection-as-code, you'll keep exclusions in [Sigma filters](/docs/pipelines/filters), reviewed and tested with the rule, while SOC (security operations centre) teams tend to prefer [watchlists](https://learn.microsoft.com/en-us/azure/sentinel/watchlists-queries), which analysts edit in the portal.
+Before you schedule, run the converted query over 14 days and group by host, parent and command line, and each benign pattern you find becomes an exclusion. If your team works detection-as-code, you'll keep exclusions in [Sigma filters](/docs/filtering), reviewed and tested with the rule, while SOC (security operations centre) teams tend to prefer [watchlists](https://learn.microsoft.com/en-us/azure/sentinel/watchlists-queries), which analysts edit in the portal.
 
 You should keep structural exclusions, such as a build agent that fetches its CRL daily, in Sigma filters, and use watchlists for lists that change weekly and that other teams own, such as approved scanners. You add the watchlist check to every converted query with a pipeline.
 

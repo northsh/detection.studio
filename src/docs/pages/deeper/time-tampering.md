@@ -7,7 +7,7 @@ attack: ["T1070.006"]
 ---
 
 > [!TIP] Do this
-> 1. Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](/docs/pipelines/filters).
+> 1. Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](/docs/filtering).
 > 2. Add a process rule for `Set-Date`, `cmd /c date`, `cmd /c time` and `net time /set`.
 > 3. In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a clock change made by any tool or API.
 
@@ -22,7 +22,7 @@ Winding the clock back is a cheap way to hide from scheduled searches. An attack
 | 10:06 | 10:06 yesterday | `Set-Date -Adjust 24:00:00` | 10:06 yesterday or today |
 | 10:15 | 10:15 | Scheduled search over the last 15 minutes of event time | None of the dump events |
 
-No scheduled run ever searches yesterday morning again, so the dump doesn't alert. When you build a timeline sorted by event time, you'll find it filed among last night's quiet hours. Splunk's [late events](/docs/principles/source-health#late-events) problem has the same shape, and the [index-time window](/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
+No scheduled run ever searches yesterday morning again, so the dump doesn't alert. When you build a timeline sorted by event time, you'll find it filed among last night's quiet hours. Splunk's [late events](/docs/time#late-events) problem has the same shape, and the [index-time window](/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
 
 ## Security event 4616
 

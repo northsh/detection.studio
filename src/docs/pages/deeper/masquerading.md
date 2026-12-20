@@ -9,7 +9,7 @@ attack: ["T1036.005"]
 > [!TIP] Do this
 > 1. Check system process names against exact folders with `startswith`, not `contains`.
 > 2. Check the parent against the one process that starts it.
-> 3. Put security product exceptions in a [filter file](/docs/pipelines/filters) keyed on a full path in `C:\Program Files` and the parent.
+> 3. Put security product exceptions in a [filter file](/docs/filtering) keyed on a full path in `C:\Program Files` and the parent.
 
 ## Names, folders and parents
 

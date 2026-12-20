@@ -1,9 +1,9 @@
 ---
 icon: pipeline
-title: Pipelines
-description: Generate field mappings from your SIEM, fail on fields it does not have, and set per-rule options, so hundreds of rules convert with no Python.
-badges: ["processing pipelines", "custom attributes", "CI"]
+title: Schemas and field mapping
+description: Map rule fields to the names your SIEM stores, fail the build on fields it does not hold, and set per-rule options in processing pipelines.
 ---
+
 
 A Sigma rule uses generic field names, but your SIEM stores events under its own, and each rule needs an index, a schedule and triage columns before it runs. A processing pipeline holds these as YAML outside the rules. A few pipeline files then convert every rule in the repository and fail the build when a rule doesn't fit your data.
 
@@ -11,6 +11,17 @@ A Sigma rule uses generic field names, but your SIEM stores events under its own
 > 1. Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
 > 2. End every pipeline with `strict_field_mapping_failure` and an allow-list of the fields your index holds.
 > 3. Put per-rule options in custom fields on the rule, and read them with a `template` step.
+
+## Ways a field goes wrong
+
+A rule names a field, and the query runs whether or not the index holds that field with the value the rule expects. Each failure below converts and matches nothing, and each has its own check.
+
+| Failure | Example | Caught by |
+| --- | --- | --- |
+| Unknown to the mapping | `CmdLine` typed for `CommandLine` | [Failing on unknown fields](#failing-on-unknown-fields) |
+| Mapped, but not in the index | `process.pe.original_file_name` from a custom parser | [Allow-listing fields](#allow-listing-fields) and the [missing-fields script](#one-rule-three-schemas) |
+| Normalised differently | `CONTOSO\svc-deploy` split into `user.name` and `user.domain` | [One rule, three schemas](#one-rule-three-schemas) |
+| In the index, but empty | 4688 with no command line | The [empty-share search](/docs/data-quality#a-baseline-per-source) |
 
 ## Mapping fields
 
@@ -68,13 +79,62 @@ transformations:
         category: process_creation
 ```
 
-Splunk gets the index as a search term, while ES|QL takes it from pipeline state and puts it in the `from` clause. Each step can also carry conditions on the [log source](/docs/sources), a field, a tag or a rule attribute, so a step can apply to some rules and skip others, which is how [settings per rule](#settings-per-rule) work further down. Steps come in three kinds, depending on when they run.
+Splunk gets the index as a search term, while ES|QL takes it from pipeline state and puts it in the `from` clause. Each step can also carry conditions on the [log source](/docs/log-collection), a field, a tag or a rule attribute, so a step can apply to some rules and skip others, which is how [settings per rule](#settings-per-rule) work further down. Steps come in three kinds, depending on when they run.
 
 | Step | Runs on | Examples |
 | --- | --- | --- |
 | `transformations` | The rule, before the query exists | `field_name_mapping`, `add_condition`, `change_logsource`, `replace_string` |
 | `postprocessing` | Each finished query | `simple_template`, `embed`, `replace` |
 | `finalizers` | All queries at once | `concat`, `json`, `template` |
+
+## One rule, three schemas
+
+```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-10"
+title: certutil downloads a file
+id: 6b0d5c1e-2f4a-4c8e-9a71-0d3e5b8c2f10
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: '\certutil.exe'
+    CommandLine|contains: 'urlcache'
+    User: 'CONTOSO\svc-deploy'
+  condition: selection
+level: medium
+```
+
+The ES|QL query compares `user.name` with `contoso\svc-deploy`, but Elastic's Windows ingest pipeline moves `CONTOSO` into `user.domain`, so the clause matches no event. `microsoft_xdr` splits the same value into `AccountName` and `AccountDomain`, and Splunk keeps `User` only if the Sysmon add-on keeps Sysmon's names.
+
+`sigma analyze fields` lists the fields each target's query reads after the pipeline.
+
+```text [sigma-cli 4.2 output]
+$ sigma analyze fields -t splunk rules/
+CommandLine
+Image
+User
+$ sigma analyze fields -t esql -p ecs_windows rules/
+`process.command_line`
+`process.executable`
+`user.name`
+$ sigma analyze fields -t kusto -p microsoft_xdr rules/
+AccountDomain
+AccountName
+FolderPath
+ProcessCommandLine
+```
+
+This script prints every rule field that no `logs-*` index maps. Run it in CI after each pipeline change and after each agent or integration upgrade.
+
+```bash [scripts/missing-fields.sh]
+fields=$(sigma analyze fields -t esql -p ecs_windows rules/ 2>/dev/null | tr -d '`' | sort)
+curl -s -H "Authorization: ApiKey $ES_API_KEY" \
+  "$ES_URL/logs-*/_field_caps?fields=$(echo "$fields" | paste -sd, -)" \
+  | jq -r '.fields | keys[]' | sort > mapped.txt
+comm -23 <(echo "$fields") mapped.txt
+```
+
+A mapped field can still be empty on every event, which the [empty-share search](/docs/data-quality#a-baseline-per-source) catches. The [unknown-field guard](#failing-on-unknown-fields) stops a rule with an unmapped field at conversion.
 
 ## Mappings from your field list
 
@@ -285,13 +345,101 @@ transformations:
 
 With this pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selection on `Computer|expand: '%domain_controllers%'`, into `NOT (Computer IN ("DC01.contoso.com", "DC02.contoso.com"))` and `User: 'CONTOSO\svc_backup'` into `SubjectUserName="CONTOSO\\svc_backup" OR TargetUserName="CONTOSO\\svc_backup"`. Convert the same rule without the pipeline and you'll get `Attempt to convert unhandled placeholder`, so a rule can't ship with its host list missing.
 
+## Cloud logs per SIEM
+
+Each SIEM stores CloudTrail's fields under different names, so the root sign-in rule from [Your first detection](/docs/first-detection) needs one pipeline per SIEM. Switch tabs to see each one.
+
+```sigma live targets="splunk,esql,kusto,loki" focus="5-9"
+title: AWS root console login
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: signin.amazonaws.com
+    eventName: ConsoleLogin
+    userIdentity.type: Root
+  condition: selection
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "Someone signs in to the AWS console as the root user", "eventSource": "signin.amazonaws.com", "eventName": "ConsoleLogin", "userIdentity": {"type": "Root", "arn": "arn:aws:iam::111122223333:root"}, "sourceIPAddress": "198.51.100.23", "responseElements": {"ConsoleLogin": "Success"}},
+  {"_expect": false, "_note": "The IAM user alice signs in to the AWS console", "eventSource": "signin.amazonaws.com", "eventName": "ConsoleLogin", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/alice"}, "sourceIPAddress": "203.0.113.10", "responseElements": {"ConsoleLogin": "Success"}},
+  {"_expect": false, "_note": "The root user creates an access key with an API call", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "Root", "arn": "arn:aws:iam::111122223333:root"}, "sourceIPAddress": "198.51.100.23"}
+]
+```
+```yaml pipeline target="splunk" focus="4-7"
+name: CloudTrail in Splunk
+priority: 100
+transformations:
+  - id: cloudtrail_sourcetype
+    type: add_condition
+    conditions:
+      sourcetype: aws:cloudtrail
+    rule_conditions:
+      - type: logsource
+        product: aws
+        service: cloudtrail
+```
+```yaml pipeline target="esql" focus="7-9,13-14"
+name: CloudTrail in Elastic
+priority: 100
+transformations:
+  - id: cloudtrail_ecs
+    type: field_name_mapping
+    mapping:
+      eventSource: event.provider
+      eventName: event.action
+      userIdentity.type: aws.cloudtrail.user_identity.type
+postprocessing:
+  - id: cloudtrail_data_stream
+    type: replace
+    pattern: '^from \*'
+    replacement: 'from logs-aws.cloudtrail-*'
+```
+```yaml pipeline target="kusto" focus="7-9,14-15"
+name: CloudTrail in Sentinel
+priority: 100
+transformations:
+  - id: cloudtrail_columns
+    type: field_name_mapping
+    mapping:
+      eventSource: EventSource
+      eventName: EventName
+      userIdentity.type: UserIdentityType
+postprocessing:
+  - id: cloudtrail_table
+    type: simple_template
+    template: |-
+      AWSCloudTrail
+      | where {query}
+```
+```yaml pipeline target="loki" focus="7,11"
+name: CloudTrail in Loki
+priority: 100
+transformations:
+  - id: cloudtrail_stream
+    type: set_custom_attribute
+    attribute: logsource_loki_selection
+    value: '{job="aws/cloudtrail"}'
+  - id: cloudtrail_json
+    type: set_custom_attribute
+    attribute: loki_parser
+    value: json
+```
+
+[Splunk](/docs/splunk)'s AWS add-on keeps CloudTrail's JSON names and needs only the sourcetype. Elastic renames them to ECS, and no built-in Sigma pipeline knows that mapping. [Sentinel](/docs/sentinel) uses the `AWSCloudTrail` table with its own columns, and [Loki](/docs/loki) keeps raw JSON, so its pipeline only picks the stream and parser.
+
+[Log collection](/docs/log-collection#cloud-audit-logs) covers getting CloudTrail into the SIEM and keeping the original in a bucket.
+
 ## Language quirks
 
 A pipeline fixes field names, but it can't change what a converted condition means in the target language, and the converter gives no warning when the meaning shifts. These differences most often turn a correct rule into a silent one.
 
 | Language | Quirk |
 | --- | --- |
-| [Splunk SPL](/docs/principles/source-health#late-events) | Field names are case-sensitive, but values are not. A scheduled search filters on `_time`, so events that arrive late fall outside its window. |
+| [Splunk SPL](/docs/time#late-events) | Field names are case-sensitive, but values are not. A scheduled search filters on `_time`, so events that arrive late fall outside its window. |
 | [Kusto KQL](/docs/defender) | Used by Sentinel and Defender, and unrelated to Kibana's KQL. `==` is case-sensitive and `=~` is not. `has` uses the term index, while `contains` scans every value. The Sigma backend writes `=~` and `contains`, so converted rules ignore case. |
 | [Elastic ES\|QL, EQL, Lucene](/docs/elastic) | Lucene matches `keyword` fields case-sensitively. EQL's `:` ignores case, and backend 2.3.0 wraps ES\|QL fields in `to_lower`. |
 | [Grafana LogQL](/docs/loki) | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. |
@@ -301,7 +449,7 @@ Each SIEM guide covers its quirks with live examples.
 
 ## A folder of rules
 
-With the mapping, the checks and the per-rule settings all in YAML, you can convert the whole repository with one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](/), export the workspace, which gives you a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing in CI](/docs/ci#repository) expects.
+With the mapping, the checks and the per-rule settings all in YAML, you can convert the whole repository with one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](/), export the workspace, which gives you a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing and deployment](/docs/detection-as-code/deployment) expects.
 
 ```bash
 sigma check --fail-on-error --fail-on-issues rules/
@@ -318,10 +466,10 @@ Each layer catches a mistake the others let through.
 | A rule with no `id`, which Elastic imports as `"None"` | `sigma check` |
 | A field your mapping does not know | `strict_field_mapping_failure` in the pipeline |
 | A mapped field your index does not hold | The `detection_item_failure` allow-list in the pipeline |
-| A query that converts and still misses | Test events, in [Testing in CI](/docs/ci) |
+| A query that converts and still misses | Test events, in [Testing and deployment](/docs/detection-as-code/deployment) |
 
 > [!DANGER] Convert every rule without `-s` first
-> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and the warning goes unread. You should run one conversion of every rule without `-s` so a broken rule fails your build, and keep `-s` for a status-gated build such as the [production gate](/docs/packs#build-your-own-gate), where it skips only the rules the gate refused.
+> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and the warning goes unread. You should run one conversion of every rule without `-s` so a broken rule fails your build, and keep `-s` for a status-gated build such as the [production gate](/docs/detection-as-code/rule-packs#build-your-own-gate), where it skips only the rules the gate refused.
 
 ## References
 
@@ -339,3 +487,8 @@ Each layer catches a mistake the others let through.
 - [SigmaHQ on Medium: Connecting Sigma rule sets to your environment with processing pipelines](https://medium.com/sigma-hq/connecting-sigma-rule-sets-to-your-environment-with-processing-pipelines-4ee1bd577070)
 - [Thomas Patzke: Full example pipeline from the processing pipelines post](https://gist.github.com/thomaspatzke/815a492eef8082484a3717e1ab28b395)
 - [hack.lu 2024: Operationalization of Sigma rules with processing pipelines](https://pretalx.com/hack-lu-2024/talk/UJAWVW/)
+- [AWS CloudTrail: Console sign-in events](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-aws-console-sign-in-events.html)
+- [SigmaHQ: AWS Root Credentials](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_root_account_usage.yml)
+- [Elastic Common Schema: user fields](https://www.elastic.co/guide/en/ecs/current/ecs-user.html)
+- [Microsoft: DeviceProcessEvents table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table)
+- [Sysmon: event ID 1, process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation)

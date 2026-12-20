@@ -27,13 +27,13 @@ The organisation audit log is visible to owners in the web interface on every pl
 
 Streaming is the copy you should build on, as it sends audit and Git events for every organisation in the enterprise to Splunk, Azure Event Hubs, Azure Blob Storage, Amazon S3, Google Cloud Storage or Datadog. API request events, which record calls to security-relevant REST endpoints, only reach the stream, and only once you tick "Enable API Request Events". GitHub's org audit log page warns that without streaming, API request events and IP disclosure, your responders will have gaps in any incident.
 
-A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](/docs/deeper/silent-hosts). The [API and webhook sources](/docs/sources#api-and-webhook-sources) section covers checkpoints and 429s if you poll the REST API instead.
+A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](/docs/deeper/silent-hosts). The [API and webhook sources](/docs/log-collection#api-and-webhook-sources) section covers checkpoints and 429s if you poll the REST API instead.
 
 Git events have two gaps. `git.clone`, `git.fetch` and `git.push` only record Git protocol traffic. A merge in the web interface or a push through the REST API doesn't appear as a Git event. And with a seven-day window in GitHub, a mass clone you spot on day eight is gone unless it was streamed.
 
 ## Fields and the Sigma logsource
 
-SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on the `action` field. None of the pySigma backends ship a GitHub pipeline, so Splunk gets the raw field names and Elastic needs a [pipeline](/docs/pipelines). Elastic's GitHub integration writes to `logs-github.audit-*` and renames a few fields.
+SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on the `action` field. None of the pySigma backends ship a GitHub pipeline, so Splunk gets the raw field names and Elastic needs a [pipeline](/docs/schemas). Elastic's GitHub integration writes to `logs-github.audit-*` and renames a few fields.
 
 | GitHub field | Elastic field | Use it for |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ The controls below come from GitHub's own security documentation and its Actions
 | Private repositories stay private | `repo.access` with `visibility` set to `public` |
 | Logs leaving GitHub | `audit_log_streaming.update`, `audit_log_streaming.destroy` |
 
-Pin third-party actions to a full commit SHA, as GitHub's secure use reference says, which would have kept the moved tj-actions tag out of your builds. The audit log can't show a workflow pinned to a tag, so check pins in [CI](/docs/ci) with Scorecard's Pinned-Dependencies check instead.
+Pin third-party actions to a full commit SHA, as GitHub's secure use reference says, which would have kept the moved tj-actions tag out of your builds. The audit log can't show a workflow pinned to a tag, so check pins in [CI](/docs/detection-as-code/deployment) with Scorecard's Pinned-Dependencies check instead.
 
 ## Hardening guides
 
@@ -144,7 +144,7 @@ Before reading on, try to make the first two events alert. Any repository admin 
 
 ## How to fix it
 
-Add `repository_secret_scanning_push_protection.disable` and the two bypass list actions. The fixed rule now fires on your platform team's GitHub App too, if it manages security settings across repositories. Exclude it in a [filter file](/docs/pipelines/filters) by app name and `actor_is_bot`, so a person who signs in with a look-alike username still alerts.
+Add `repository_secret_scanning_push_protection.disable` and the two bypass list actions. The fixed rule now fires on your platform team's GitHub App too, if it manages security settings across repositories. Exclude it in a [filter file](/docs/filtering) by app name and `actor_is_bot`, so a person who signs in with a look-alike username still alerts.
 
 ```sigma live targets="splunk,esql" focus="7-18"
 title: GitHub push protection weakened

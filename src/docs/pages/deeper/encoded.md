@@ -10,7 +10,7 @@ Base64-encoding a command is the cheapest obfuscation there is. The command stil
 
 > [!TIP] Do this
 > 1. Search encoded text with `CommandLine|base64offset|contains`, and add `wide` for PowerShell: `CommandLine|wide|base64offset|contains`.
-> 2. Exclude by parent process or path in a [filter file](/docs/pipelines/filters), not by text the attacker writes inside the encoded blob.
+> 2. Exclude by parent process or path in a [filter file](/docs/filtering), not by text the attacker writes inside the encoded blob.
 
 ## Base64 bit groups
 

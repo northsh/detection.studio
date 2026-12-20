@@ -9,7 +9,7 @@ attack: ["T1053.003", "T1053.006"]
 > [!TIP] Do this
 > 1. Alert on file creation anywhere under `/var/spool/cron/`, `/etc/cron.*` and `/etc/crontab`, so both the Debian and the Red Hat spool layouts are covered.
 > 2. Add `.timer` and `.service` files under any `systemd/system/` or `systemd/user/` directory, including `~/.config/systemd/user/`, which needs no root.
-> 3. Exclude your package managers and configuration management by full binary path in a [filter file](/docs/pipelines/filters).
+> 3. Exclude your package managers and configuration management by full binary path in a [filter file](/docs/filtering).
 
 ## Persistence without root
 

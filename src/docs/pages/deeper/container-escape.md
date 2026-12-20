@@ -9,7 +9,7 @@ attack: ["T1611", "T1610"]
 > [!TIP] Do this
 > 1. Alert on `docker`, `podman` and `nerdctl` runs that ask for `--privileged`, `--pid=host`, `SYS_ADMIN` or a bind mount of `/`.
 > 2. Add `nsenter` into PID 1 and `curl --unix-socket` against `docker.sock`, which reach the same result without the Docker CLI.
-> 3. Exclude your monitoring agents in a [filter file](/docs/pipelines/filters) by image name and parent together, and treat a match from an interactive shell as high.
+> 3. Exclude your monitoring agents in a [filter file](/docs/filtering) by image name and parent together, and treat a match from an interactive shell as high.
 
 ## From container root to host root
 

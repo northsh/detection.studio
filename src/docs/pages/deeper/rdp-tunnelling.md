@@ -9,7 +9,7 @@ attack: ["T1572", "T1021.001"]
 > [!TIP] Do this
 > 1. Alert on event 4624 with `LogonType` `10` from `127.0.0.0/8` or `::1`. It fires whatever tool built the tunnel.
 > 2. Add a process rule for `plink` and `ssh` with a remote forward to port 3389 or a reverse SOCKS forward, matching plink by `OriginalFileName`.
-> 3. Exclude servers where admins tunnel RDP through a local OpenSSH server in a [filter file](/docs/pipelines/filters), by host and account.
+> 3. Exclude servers where admins tunnel RDP through a local OpenSSH server in a [filter file](/docs/filtering), by host and account.
 
 ## The attack
 

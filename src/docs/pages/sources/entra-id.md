@@ -11,7 +11,7 @@ badges: ["azure / auditlogs", "azure / signinlogs", "hardening", "filters"]
 > 3. Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
 > 4. Alert on any sign-in by an emergency access account.
 
-Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](/docs/sources) covers the collection problems all SaaS sources share, and [Okta](/docs/sources/okta) is the same page for the other big identity provider.
+Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](/docs/log-collection) covers the collection problems all SaaS sources share, and [Okta](/docs/sources/okta) is the same page for the other big identity provider.
 
 ## Collecting the Entra ID logs
 
@@ -186,7 +186,7 @@ Before reading on, try to make all three attacker events alert. Look at the Kust
 
 Match on `OperationName`, and cover deletions, named locations and Security Defaults in one rule. In KQL, `'properties.message'` is a string literal, so the shipped rule compares two constant strings and matches nothing even in a workspace that had the field. Keep dotted field names out of rules you convert to Kusto, or check the output before you deploy.
 
-Your policy-as-code pipeline, such as Terraform or Microsoft365DSC running as a service principal, will make most of the changes. Exclude its `servicePrincipalId` in a [filter file](/docs/pipelines/filters), so a person who signs in with the same admin role still alerts.
+Your policy-as-code pipeline, such as Terraform or Microsoft365DSC running as a service principal, will make most of the changes. Exclude its `servicePrincipalId` in a [filter file](/docs/filtering), so a person who signs in with the same admin role still alerts.
 
 ```sigma live targets="splunk,esql" focus="7-16"
 title: Conditional Access policy or security defaults changed

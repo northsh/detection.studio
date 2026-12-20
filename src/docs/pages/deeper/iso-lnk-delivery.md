@@ -7,7 +7,7 @@ attack: ["T1553.005", "T1204.002", "T1566.001"]
 ---
 
 > [!TIP] Do this
-> 1. Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](/docs/pipelines/filters).
+> 1. Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](/docs/filtering).
 > 2. Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
 > 3. Block automatic mounting of ISO and VHD files by file association on machines whose users do not need it.
 

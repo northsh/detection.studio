@@ -9,7 +9,7 @@ attack: ["T1685.005", "T1685.001"]
 > [!TIP] Do this
 > 1. Alert on Security event 1102 and System event 104 at high severity. They fire whatever tool cleared the log.
 > 2. Add a process rule for `wevtutil`, the PowerShell cmdlets and `auditpol`, with every short form of each switch.
-> 3. Exclude your image build in a [filter file](/docs/pipelines/filters) by its full parent path.
+> 3. Exclude your image build in a [filter file](/docs/filtering) by its full parent path.
 
 ## Clearing commands and their events
 

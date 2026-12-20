@@ -39,7 +39,6 @@ const CidrExplorer = defineAsyncComponent(() => import("@/components/docs/explor
 const CorrelationExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CorrelationExplorer.vue"));
 const PyramidExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/PyramidExplorer.vue"));
 const TechniqueIndex = defineAsyncComponent(() => import("@/components/docs/TechniqueIndex.vue"));
-const DocsMap = defineAsyncComponent(() => import("@/components/docs/DocsMap.vue"));
 const ThreeCirclesExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/ThreeCirclesExplorer.vue"));
 const CoverageExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CoverageExplorer.vue"));
 
@@ -71,10 +70,23 @@ const routes = [
     children: [
       ...PAGES.map((page) => ({ path: page.path, component: page.load, meta: { docs: true } })),
       // Merged pages: send old links to the section that replaced them
-      ...Object.entries(REDIRECTS).map(([from, to]) => {
-        const [path, hash] = to.split("#");
-        return { path: from, redirect: { path: `/docs/${path}`, hash: hash ? `#${hash}` : "" } };
-      }),
+      ...Object.entries(REDIRECTS)
+        .filter(([from]) => !from.includes("#"))
+        .map(([from, to]) => {
+          const [path, hash] = to.split("#");
+          return {
+            path: from,
+            // A moved section has its own entry ("old#anchor"); any other anchor on the old link wins over the default
+            redirect: (route: { hash: string }) => {
+              const exact = REDIRECTS[`${from}${route.hash}`];
+              if (exact) {
+                const [p, h] = exact.split("#");
+                return { path: p ? `/docs/${p}` : "/docs", hash: h ? `#${h}` : "" };
+              }
+              return { path: path ? `/docs/${path}` : "/docs", hash: route.hash || (hash ? `#${hash}` : "") };
+            },
+          };
+        }),
     ],
   },
 ];
@@ -142,7 +154,6 @@ export const createApp = ViteSSG(
     app.component("StudioCta", StudioCta);
     app.component("CoverageExplorer", CoverageExplorer);
     app.component("TechniqueIndex", TechniqueIndex);
-    app.component("DocsMap", DocsMap);
     app.component("ThreeCirclesExplorer", ThreeCirclesExplorer);
     app.component("SiemIcons", SiemIcons);
     app.component("Base64Explorer", Base64Explorer);

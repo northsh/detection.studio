@@ -8,7 +8,7 @@ attack: ["T1546.003"]
 
 > [!TIP] Do this
 > 1. Log Sysmon events 19, 20 and 21, and alert on every event 20 (a new consumer) at high severity.
-> 2. Allow your own management software in a [filter file](/docs/pipelines/filters) by the creating account and the full consumer command.
+> 2. Allow your own management software in a [filter file](/docs/filtering) by the creating account and the full consumer command.
 > 3. Collect `Microsoft-Windows-WMI-Activity/Operational` event 5861 as well, for hosts where Sysmon is missing or its configuration skips WMI.
 
 ## Persistence inside the repository

@@ -129,7 +129,7 @@ Keep that range tight. An attacker on the service desk's network is exactly who 
 
 ## The factor reset that follows
 
-An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour. You can link the two with a `temporal` correlation or in your SIEM's [risk scoring](/docs/operating-model/scoring#scoring-anomalies-in-python).
+An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour. You can link the two with a `temporal` correlation or in your SIEM's [risk scoring](/docs/baselining#scoring-anomalies-in-python).
 
 ## Severity and blind spots
 

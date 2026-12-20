@@ -7,7 +7,7 @@ attack: ["T1528", "T1098.005"]
 ---
 
 > [!TIP] Do this
-> 1. Alert on every successful sign-in with `AuthenticationProtocol` set to `deviceCode`, and allow your meeting room accounts by name and office range in a [filter file](/docs/pipelines/filters).
+> 1. Alert on every successful sign-in with `AuthenticationProtocol` set to `deviceCode`, and allow your meeting room accounts by name and office range in a [filter file](/docs/filtering).
 > 2. Raise a high alert when a device code token reaches the Device Registration Service through the Microsoft Authentication Broker.
 > 3. Turn on a Conditional Access policy that blocks the device code flow under Authentication flows. Run it in report-only mode for a week first.
 

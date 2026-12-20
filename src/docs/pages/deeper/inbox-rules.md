@@ -8,7 +8,7 @@ attack: ["T1564.008", "T1114.003"]
 
 > [!TIP] Do this
 > 1. Alert on `New-InboxRule` and `Set-InboxRule` when the rule deletes, forwards or redirects mail, or moves it to a folder users rarely open, such as RSS Feeds, Conversation History or Archive.
-> 2. Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](/docs/pipelines/filters).
+> 2. Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](/docs/filtering).
 > 3. Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". Attackers often match on the sender's domain instead.
 
 Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions, which is why ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
@@ -145,7 +145,7 @@ The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules c
 
 ## Hunting tips
 
-- Score the rule name. Attackers pick names that look empty in the rules list, such as `.`, `..` or a single letter, and Micah Babinski's [Sigma version of Red Canary's guidance](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_email_forwarding_rule_suspicious_names.yml) matches those. Combine it with `StopProcessingRules` set to `True` as a [weak signal](/docs/operating-model/scoring#chaining-weak-signals) and let the two add up.
+- Score the rule name. Attackers pick names that look empty in the rules list, such as `.`, `..` or a single letter, and Micah Babinski's [Sigma version of Red Canary's guidance](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_email_forwarding_rule_suspicious_names.yml) matches those. Combine it with `StopProcessingRules` set to `True` as a [weak signal](/docs/correlation#chaining-weak-signals) and let the two add up.
 - Join on `ClientIP`. A rule created from an address the user signed in from for the first time that day, minutes after the sign-in, is the Microsoft case above. The port suffix on `ClientIP` breaks a plain join, so strip it first.
 - Check the Outlook desktop client. Changes made there are reported to appear as `UpdateInboxRules` with the details in `OperationProperties`, and SigmaHQ's [forwarding hunt](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/cloud/m365/audit/microsoft365_susp_email_forwarding_activity.yml) matches that operation too. Confirm it in your own tenant before you rely on it.
 - Expect an empty `Value` when an admin clears forwarding. Splunk's [mailbox forwarding detection](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_mailbox_email_forwarding_enabled.yml) drops events whose forwarding address is blank for that reason.

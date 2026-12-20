@@ -9,7 +9,7 @@ attack: ["T1686", "T1685"]
 > [!TIP] Do this
 > 1. Run a silence check every 30 minutes that compares each host's last event with a list of hosts you expect to hear from.
 > 2. Cross-check every silent host against DHCP, DNS or firewall logs. A host that still leases addresses and resolves names has had its log path filtered.
-> 3. Add the host rules below for the commands that block your collector, and exclude your configuration management in a [filter file](/docs/pipelines/filters).
+> 3. Add the host rules below for the commands that block your collector, and exclude your configuration management in a [filter file](/docs/filtering).
 
 ## Ways to stop log delivery
 
@@ -203,7 +203,7 @@ Heartbeat
 | where last_seen < ago(30m)
 ```
 
-A host that went quiet more than a week ago drops out of these results. You should compare against an inventory as well, such as a Splunk lookup of expected hosts or an export from your endpoint detection and response (EDR) console. Laptops sleep every night, so it's best to start with servers or give each group its own threshold, as in [Baselines](/docs/principles/behaviour#baselining-a-behaviour-rule).
+A host that went quiet more than a week ago drops out of these results. You should compare against an inventory as well, such as a Splunk lookup of expected hosts or an export from your endpoint detection and response (EDR) console. Laptops sleep every night, so it's best to start with servers or give each group its own threshold, as in [Baselines](/docs/baselining#baselining-a-behaviour-rule).
 
 The agent's health data and the security logs can also disagree. In Sentinel, a host with fresh `Heartbeat` rows and no new `SecurityEvent` rows is still connected, but its security events stopped. In Splunk the same split shows between `index=_internal` and your Windows index. When you see that split, look for a changed audit policy, a changed data collection rule or an L7 filter on one data stream.
 

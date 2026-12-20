@@ -1,8 +1,7 @@
 ---
 icon: ci
-title: Testing in CI
-description: A pull request check that lints rules, proves each one fires, proves benign events stay quiet, and builds what you deploy.
-badges: ["github actions", "sigma-cli 4.2", "elasticsearch", "loki", "sqlite"]
+title: Testing and deployment
+description: A pull request check that lints rules, proves each one fires, proves benign events stay quiet, runs the converted query in a real engine, and builds what you deploy.
 ---
 
 Every pull request to a rule repository should answer five questions. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, does the query your SIEM runs behave like the rule, and what will be deployed? sigma-cli answers the first three on the runner with `sigma match`. The fourth needs the real query engine, so a second job starts one in a container and runs the converted queries against the same events, and the fifth is the build output you read in review.
@@ -20,6 +19,26 @@ Every pull request to a rule repository should answer five questions. Is every r
   { label: 'sigma convert', sub: 'pipelines and filters', code: true, via: 'build' },
   { label: 'build/', sub: 'Splunk config to review', code: true, via: 'upload', accent: true },
 ]" />
+
+## sigma-cli on your machine
+
+sigma-cli runs from [uv](https://docs.astral.sh/uv/) with no install step. Name the backend for your SIEM with `--with`, and pin its version so the query in review is the query you deploy.
+
+```bash
+# Is every rule valid?
+uvx --from sigma-cli sigma check rules/
+
+# Splunk, with the Windows field names and your filters
+uvx --from sigma-cli --with pysigma-backend-splunk==3.2.0 \
+  sigma convert -t splunk -p splunk_windows --filter filters/ rules/
+
+# Microsoft Defender advanced hunting
+uvx --from sigma-cli --with pysigma-backend-kusto==1.0.1 \
+  sigma convert -t kusto -p microsoft_xdr rules/
+```
+
+Run one backend per command. The Splunk 3.2.0 and Kusto 1.0.1 backends need different major versions of pySigma, so uv refuses to install them together. `sigma list pipelines splunk` shows a backend's built-in pipelines.
+Run the same commands the workflow runs before you push, so a red build is a surprise rather than a routine.
 
 ## Repository
 
@@ -125,7 +144,7 @@ jobs:
 | Step | Fails when | Note |
 | --- | --- | --- |
 | Lint | A rule has an error or breaks a SigmaHQ convention | `sigma check` reports issues and exits 0 unless `--fail-on-issues` is set |
-| Filters name real rules | A filter lists a rule `id` that doesn't exist, which Sigma ignores silently | [check_filters.py](/docs/pipelines/filters#checking-filter-ids) |
+| Filters name real rules | A filter lists a rule `id` that doesn't exist, which Sigma ignores silently | [check_filters.py](/docs/filtering#checking-filter-ids) |
 | Attacks match | A rule misses a line of its attack file | |
 | Benign events stay quiet | Any rule matches any benign line | `sigma match` exits 0 on matches unless `--fail-on-match` is set |
 | Convert | A pipeline or filter can't apply, or the backend rejects a rule | |
@@ -167,7 +186,7 @@ ok   rules/encoded-powershell.yml matched 2 of 2
 FAIL rules/whoami-web-server.yml matched 1 of 2 attack events
 ```
 
-The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so your build stays red until you add `'\nginx.exe'` to `ParentImage`. From then on the attack file records why that line exists, and whoever trims the list next finds out in CI rather than in an incident.
+The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so your build stays red until you add `'\nginx.exe'` to `ParentImage`. From then on the attack file records why that line exists. Whoever trims the list next finds out in CI rather than in an incident.
 
 ## Run it in the SIEM
 
@@ -195,10 +214,10 @@ Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the 
 2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
 ```
 
-Every check before this job passed, so only the real engine found the miss. That event belongs in the attack file for good, because it pins the backend behaviour you depend on, and a backend upgrade that regresses it will fail the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
+Every check before this job passed, so only the real engine found the miss. That event belongs in the attack file for good, because it pins the backend behaviour you depend on. A backend upgrade that regresses it will fail the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
 
 > [!NOTE] Splunk and KQL
-> The matrix covers engines with small public images. Splunk's image runs too, but it takes minutes to start and needs a licence acceptance, so run it on a schedule rather than on every pull request. For KQL, test in a Log Analytics workspace or with the Kusto emulator on a schedule as well.
+> The matrix covers engines with small public images. Splunk's image runs too, but it takes minutes to start and needs a licence acceptance. Run it on a schedule rather than on every pull request. For KQL, test in a Log Analytics workspace or with the Kusto emulator on a schedule as well.
 
 ## ATT&CK tags
 
@@ -208,24 +227,38 @@ Every check before this job passed, so only the real engine found the miss. That
 > [!DANGER] No network, every tag invalid
 > On a runner that can't reach GitHub, pySigma loads empty ATT&CK data and reports every `attack.*` tag as invalid, with no download error. If every tag fails at once, check the runner's network before the rules.
 
-## True positives
+## Events to test with
 
-These tests depend on having events to test with, and recorded attacks are the expensive half. [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) tests run in a lab give you events per technique, and Splunk's [attack_data](https://github.com/splunk/attack_data) publishes recordings you can convert to JSON Lines. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
+The checks above are only as good as the attack and benign files. [Testing detections](/docs/testing#recorded-attacks) covers where recorded attacks come from. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
 
 > [!FIELD] SigmaHQ, 2025
 > SigmaHQ stores regression data next to its rules. The [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) carries a `regression_tests_path` pointing at an EVTX sample and the match count it must produce, and every pull request also runs against the evtx-baseline false positive set.
 
-
 SigmaHQ runs the benign half against seven Windows builds, and you can borrow its job. Its [Goodlog Tests](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/goodlog-tests.yml) workflow downloads `evtx-sigma-checker` and baseline EVTX archives from the [evtx-baseline](https://github.com/NextronSystems/evtx-baseline) releases, covering Windows 7, 10, 11 and Server 2022 with a domain controller, and reports every rule match not listed in `known-FPs.csv`. Copy one job and point `--rule-path` at your `rules/` folder to get benign Windows events you didn't have to record. The checker reads raw EVTX field names through SigmaHQ's `tests/thor.yml` log source map, so a rule written against your pipeline's field names won't match there.
+
+## Shadow, release and rollback
+
+The workflow stops at `build/`. Shipping that output is a step per platform, and the guides show it with the real converted output.
+
+| Platform | Shipped as | Guide |
+| --- | --- | --- |
+| Splunk | `savedsearches.conf` in an app | [Ship as savedsearches.conf](/docs/splunk#ship-as-savedsearchesconf) |
+| Microsoft Sentinel | Analytics rules from Terraform | [Deploy with Terraform](/docs/sentinel#deploy-with-terraform) |
+| Cloudflare WAF | One `cloudflare_ruleset` from Terraform | [Deploy with Terraform](/docs/edge/cloudflare#deploy-with-terraform) |
+
+Stage new rules before they page anyone. The [status gate](/docs/detection-as-code/rule-packs#build-your-own-gate) converts the same folder twice, once into a shadow set that records matches without alerting and once into the production set. A rule moves across in a one-line pull request once its shadow matches are reviewed, as [promoting by status](/docs/detection-as-code/rule-packs#promoting-by-status) describes.
+
+Deploy only from `main`, so every deployed set matches a commit you can name. A rollback is then `git revert` of the merge, which goes through the same checks. A deploy job triggered by the push to `main` ships the previous build. A content pack update or a console edit can still overwrite a deployed rule, so diff the deployed rules against `main` every night.
+
+CI proves the logic at merge time. A parser change can still break a rule a week later. [Detection health](/docs/health) reruns the workflow on a schedule and checks production with canaries.
 
 ## References
 
 - [sigma-cli](https://github.com/SigmaHQ/sigma-cli)
+- [uv](https://docs.astral.sh/uv/)
 - [The example repository](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci)
 - [SigmaHQ: Contributing and testing](https://github.com/SigmaHQ/sigma/blob/master/CONTRIBUTING.md)
 - [Nextron: evtx-baseline](https://github.com/NextronSystems/evtx-baseline)
-- [Atomic Red Team tests](https://github.com/redcanaryco/atomic-red-team)
-- [Splunk: attack_data](https://github.com/splunk/attack_data)
 - [MITRE ATT&CK STIX data](https://github.com/mitre-attack/attack-stix-data)
 - [SigmaHQ: Goodlog Tests workflow](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/goodlog-tests.yml)
 - [Splunk: contentctl build and test tooling](https://github.com/splunk/contentctl)

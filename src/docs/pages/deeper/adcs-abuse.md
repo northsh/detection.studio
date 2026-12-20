@@ -9,7 +9,7 @@ attack: ["T1649"]
 > [!TIP] Do this
 > 1. Turn on CA auditing with `certutil -setreg CA\AuditFilter 127` and the "Certification Services" audit subcategory, then restart `CertSvc`. Without both, events 4886 and 4887 don't exist.
 > 2. Alert on event 4768 with `PreAuthType` 16 on your domain controllers. Every abused certificate has to be used for a Kerberos logon to be worth anything.
-> 3. Allow your smart card CA by name in a [filter file](/docs/pipelines/filters), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
+> 3. Allow your smart card CA by name in a [filter file](/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
 
 ## Certificates as credentials
 
@@ -35,7 +35,7 @@ The evidence is split across two servers. The CA logs the request, and any domai
 | 4898 and 4899, template loaded or changed | CA | `TemplateContent`, `NewTemplateContent` |
 | 4768, TGT requested | Domain controller | `TargetUserName`, `IpAddress`, `PreAuthType`, `CertIssuerName`, `CertThumbprint` |
 
-Many estates forward domain controller logs and forget the CA as "only" a member server, so check that its Security log reaches the SIEM before you write these rules and treat it as tier 0 in your [log source](/docs/sources) inventory.
+Many estates forward domain controller logs and forget the CA as "only" a member server, so check that its Security log reaches the SIEM before you write these rules and treat it as tier 0 in your [log source](/docs/log-collection) inventory.
 
 ## Common rule failures
 

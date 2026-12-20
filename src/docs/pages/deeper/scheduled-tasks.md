@@ -9,7 +9,7 @@ attack: ["T1053.005"]
 > [!TIP] Do this
 > 1. Turn on "Audit Other Object Access Events" and alert on Security event 4698 when the task XML points at a user-writable folder or a script host.
 > 2. Match the unexpanded forms too (`%LocalAppData%`, `%Temp%`, `%ComSpec%`), because PowerShell and the COM API store them as typed.
-> 3. Copy the rule for event 4702 so a hijacked Microsoft task is caught as well, and exclude per-user updaters in a [filter file](/docs/pipelines/filters).
+> 3. Copy the rule for event 4702 so a hijacked Microsoft task is caught as well, and exclude per-user updaters in a [filter file](/docs/filtering).
 
 ## Tasks without schtasks
 

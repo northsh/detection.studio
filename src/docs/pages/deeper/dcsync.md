@@ -8,7 +8,7 @@ attack: ["T1003.006"]
 
 > [!TIP] Do this
 > 1. Audit the replication rights on the domain root, then alert on event 4662 with any of the replication GUIDs in `Properties`.
-> 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](/docs/pipelines/filters). Don't exclude every account that ends in `$`.
+> 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](/docs/filtering). Don't exclude every account that ends in `$`.
 
 ## Event 4662 during DCSync
 
@@ -98,7 +98,7 @@ filter:
   condition: not (domain_controllers or entra_connect)
 ```
 
-The list will go stale the day someone promotes a new domain controller, so generate it from `Get-ADDomainController -Filter *` in the [CI job](/docs/ci) that deploys the rule, and a new domain controller won't page anyone.
+The list will go stale the day someone promotes a new domain controller, so generate it from `Get-ADDomainController -Filter *` in the [CI job](/docs/detection-as-code/deployment) that deploys the rule, and a new domain controller won't page anyone.
 
 > [!WARNING] The rights are the finding
 > An alert from this rule on an account you didn't expect means that account holds replication rights. Remove them after you respond, and audit the ACL on the domain root for other holders.

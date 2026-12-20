@@ -1,73 +1,132 @@
 <script setup lang="ts">
 /**
- * The docs nav, shared by the desktop sidebar and the mobile sheet.
- * Each group wears its accent (the colour of the page header label) on its tile and
- * active link. A group with one page is a single link. Collapsible groups stay folded
- * unless they hold the current page or the reader opens them.
+ * The docs nav, shared by the desktop sidebar and the mobile sheet: six sections, each
+ * with pages listed straight under its heading or in groups one level down. A group
+ * with a parent article links its name to that page and has its own expand button.
+ * Groups the reader opens or closes stay that way across pages and visits, and the
+ * group holding the current page opens when the reader lands on it.
  */
-import { reactive } from "vue";
+import { nextTick, onMounted, reactive, useTemplateRef, watch } from "vue";
 import { ChevronRight } from "lucide-vue-next";
 import IconTile from "./IconTile.vue";
-import { NAV_PAGES } from "@/docs/nav";
+import { NAV_SECTIONS } from "@/docs/nav";
 
 const props = defineProps<{ current?: string }>();
 
+type Group = (typeof NAV_SECTIONS)[number]["groups"][number];
+const STORAGE_KEY = "docs-nav-open";
+
+const keyOf = (group: Group) => `${group.section ?? ""}/${group.title}`;
 const opened = reactive<Record<string, boolean>>({});
-const holdsCurrent = (group: (typeof NAV_PAGES)[number]) => group.items.some((p) => p.url === props.current);
-const isOpen = (group: (typeof NAV_PAGES)[number]) => !group.collapsible || (opened[group.title] ?? holdsCurrent(group));
-const toggle = (group: (typeof NAV_PAGES)[number]) => (opened[group.title] = !isOpen(group));
+const holdsCurrent = (group: Group) => group.parent?.url === props.current || group.items.some((p) => p.url === props.current);
+const isOpen = (group: Group) => opened[keyOf(group)] ?? (holdsCurrent(group) || !group.collapsible);
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(opened));
+  } catch {
+    // Private mode or storage full: the nav still works, it just forgets
+  }
+}
+function toggle(group: Group) {
+  opened[keyOf(group)] = !isOpen(group);
+  save();
+}
+
+onMounted(() => {
+  try {
+    Object.assign(opened, JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}"));
+  } catch {
+    // A corrupt entry: start from the defaults
+  }
+  openCurrent();
+  nextTick(revealCurrent);
+});
+
+const root = useTemplateRef<HTMLElement>("root");
+/** On landing, scroll the sidebar (not the page) so the current link shows, for pages deep in Techniques */
+function revealCurrent() {
+  const link = root.value?.querySelector<HTMLElement>(".nav-active");
+  const box = root.value?.parentElement;
+  if (!link || !box || box.scrollHeight <= box.clientHeight) return;
+  const top = link.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  if (top < 0 || top > box.clientHeight - 40) box.scrollTop += top - box.clientHeight / 3;
+}
+
+/** Landing on a page opens its group, even one the reader closed earlier */
+function openCurrent() {
+  for (const section of NAV_SECTIONS)
+    for (const group of section.groups) if (!group.flat && holdsCurrent(group) && opened[keyOf(group)] === false) opened[keyOf(group)] = true;
+}
+watch(() => props.current, openCurrent);
+
 const accentStyle = (accent?: string) => (accent ? { "--nav-accent": accent } : undefined);
+const linkClass = (url: string) => (url === props.current ? "nav-active font-medium" : "text-muted-foreground hover:text-foreground");
 </script>
 
 <template>
-  <nav class="docs-nav text-[13px]">
-    <div v-for="group in NAV_PAGES" :key="group.title" :style="accentStyle(group.accent)">
-      <div v-if="group.section" class="mb-2 mt-5 border-t pt-4 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {{ group.section }}
-      </div>
+  <nav ref="root" class="docs-nav text-[13px]" aria-label="Documentation">
+    <section v-for="(section, si) in NAV_SECTIONS" :key="section.title" :class="si > 0 && 'mt-5 border-t pt-4'">
+      <h2 class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{{ section.title }}</h2>
 
-      <!-- One page: a plain page link, so it doesn't read as a section heading -->
-      <router-link
-        v-if="group.items.length === 1 && !group.collapsible"
-        :to="group.items[0].url"
-        class="mb-1 block py-[3px] leading-snug transition-colors max-lg:py-1.5"
-        :class="group.items[0].url === current ? 'nav-active font-medium' : 'text-muted-foreground hover:text-foreground'"
-        >{{ group.title }}</router-link
-      >
-
-      <template v-else>
-        <button
-          v-if="group.collapsible"
-          type="button"
-          class="flex w-full items-center gap-2 rounded-md py-1 text-left font-semibold text-foreground hover:text-foreground/80"
-          :aria-expanded="isOpen(group)"
-          @click="toggle(group)"
-        >
-          <IconTile :name="group.icon" :accent="group.accent" size="sm" />
-          <span class="min-w-0 flex-1 leading-snug">{{ group.title }}</span>
-          <span v-if="!isOpen(group)" class="text-[11px] font-normal tabular-nums text-muted-foreground">{{ group.items.length }}</span>
-          <ChevronRight class="size-3.5 shrink-0 text-muted-foreground transition-transform" :class="isOpen(group) && 'rotate-90'" />
-        </button>
-        <div v-else class="flex items-center gap-2 py-1 font-semibold text-foreground">
-          <IconTile :name="group.icon" :accent="group.accent" size="sm" />{{ group.title }}
-        </div>
-
-        <ul v-show="isOpen(group)" class="mb-2 ml-2.5 border-l">
+      <div v-for="group in section.groups" :key="keyOf(group)" :style="accentStyle(group.accent)">
+        <!-- Pages straight under the section heading -->
+        <ul v-if="group.flat">
           <li v-for="p in group.items" :key="p.url">
-            <router-link
-              :to="p.url"
-              class="-ml-px block border-l py-[3px] pl-3 leading-snug transition-colors max-lg:py-1.5"
-              :class="
-                p.url === current
-                  ? 'nav-active border-current font-medium'
-                  : 'border-transparent text-muted-foreground hover:border-foreground/30 hover:text-foreground'
-              "
-              >{{ p.frontmatter.title }}</router-link
-            >
+            <router-link :to="p.url" class="block py-[3px] leading-snug transition-colors max-lg:py-1.5" :class="linkClass(p.url)">{{
+              p.frontmatter.title
+            }}</router-link>
           </li>
         </ul>
-      </template>
-    </div>
+
+        <template v-else-if="group.items.length || group.parent">
+          <div class="mt-1 flex items-center gap-2 py-1">
+            <IconTile :name="group.icon" :accent="group.accent" size="sm" />
+            <router-link
+              v-if="group.parent"
+              :to="group.parent.url"
+              class="min-w-0 flex-1 font-semibold leading-snug transition-colors"
+              :class="group.parent.url === current ? 'nav-active' : 'text-foreground hover:text-foreground/80'"
+              >{{ group.title }}</router-link
+            >
+            <button
+              v-else
+              type="button"
+              class="min-w-0 flex-1 text-left font-semibold leading-snug text-foreground hover:text-foreground/80"
+              :aria-expanded="isOpen(group)"
+              @click="toggle(group)"
+            >
+              {{ group.title }}
+            </button>
+            <span v-if="!isOpen(group)" class="text-[11px] tabular-nums text-muted-foreground">{{ group.items.length }}</span>
+            <button
+              type="button"
+              class="-mr-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+              :aria-expanded="isOpen(group)"
+              :aria-label="`${isOpen(group) ? 'Collapse' : 'Expand'} ${group.title}`"
+              @click="toggle(group)"
+            >
+              <ChevronRight class="size-3.5 transition-transform" :class="isOpen(group) && 'rotate-90'" />
+            </button>
+          </div>
+
+          <ul v-show="isOpen(group)" class="mb-1 ml-2.5 border-l">
+            <li v-for="p in group.items" :key="p.url">
+              <router-link
+                :to="p.url"
+                class="-ml-px block border-l py-[3px] pl-3 leading-snug transition-colors max-lg:py-1.5"
+                :class="
+                  p.url === current
+                    ? 'nav-active border-current font-medium'
+                    : 'border-transparent text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+                "
+                >{{ p.frontmatter.title }}</router-link
+              >
+            </li>
+          </ul>
+        </template>
+      </div>
+    </section>
   </nav>
 </template>
 

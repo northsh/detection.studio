@@ -9,11 +9,11 @@ attack: ["T1098.001", "T1098.003", "T1136.003"]
 > [!TIP] Do this
 > 1. Alert when the user who receives a new access key or console password differs from the user who asked for it. Sigma's `fieldref` modifier compares the two fields.
 > 2. Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
-> 3. Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](/docs/pipelines/filters).
+> 3. Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](/docs/filtering).
 
 Stolen AWS credentials expire. Session tokens last hours, and a compromised access key gets rotated once someone notices. An attacker's first job is a second way back in that survives both. The quietest option in IAM is to borrow an existing user. The attacker gives `alice` a second access key, or a console password she didn't have before, and log in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships these as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, is just as common in commodity intrusions because it works.
 
-[Getting started](/docs/introduction#your-first-rule) already builds a `CreateAccessKey` rule and excludes a rotation role. This page goes one step further and asks the question the attack hinges on: did the caller create the key for themselves?
+[Getting started](/docs/first-detection#root-console-sign-in) already builds a `CreateAccessKey` rule and excludes a rotation role. This page goes one step further and asks the question the attack hinges on: did the caller create the key for themselves?
 
 | Call | Backdoor | The target user is in |
 | --- | --- | --- |

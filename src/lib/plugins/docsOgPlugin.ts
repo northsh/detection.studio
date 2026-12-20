@@ -30,6 +30,10 @@ interface NavGroupLite {
   title: string;
   accent?: string;
   pages: string[];
+  /** Pages listed straight under the section heading */
+  flat?: boolean;
+  /** The group's parent article */
+  page?: string;
 }
 
 const WIDTH = 1200;
@@ -92,8 +96,9 @@ export function collectCards(pagesDir: string, nav: NavGroupLite[]): OgCard[] {
   const where = new Map<string, { label: string; accent: string }>();
   for (const group of nav) {
     section = group.section ?? section;
-    const label = section && section !== group.title ? `${section} / ${group.title}` : group.title;
-    for (const page of group.pages) where.set(page, { label, accent: readableAccent(group.accent ?? PRIMARY) });
+    const label = group.flat ? (section ?? group.title) : section && section !== group.title ? `${section} / ${group.title}` : group.title;
+    const accent = readableAccent(group.accent ?? PRIMARY);
+    for (const page of group.page !== undefined ? [group.page, ...group.pages] : group.pages) where.set(page, { label, accent });
   }
   const cards: OgCard[] = [];
   const walk = (dir: string) => {

@@ -8,7 +8,7 @@ attack: ["T1556"]
 
 > [!TIP] Do this
 > 1. Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user objects as well as computers.
-> 2. Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](/docs/pipelines/filters).
+> 2. Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](/docs/filtering).
 > 3. Hunt event 4768 for certificate logons by accounts with no smart card or Windows Hello for Business enrollment, and join them to the 5136 on the same object.
 
 ## Keys in msDS-KeyCredentialLink
@@ -109,7 +109,7 @@ The filter follows the two exclusions in Elastic's [prebuilt rule](https://githu
 - Group 5136 on `ObjectDN` and look for a "Value Added" and a "Value Deleted" by the same `SubjectUserName` within a few minutes. That pair is Certipy's `shadow auto` and pyWhisker's `remove`, and an enrollment flow doesn't do it.
 - Event 4768 carries `CertIssuerName`, `CertSerialNumber` and `CertThumbprint` when the request used a certificate, per Microsoft's event documentation. Search for accounts that get a certificate TGT for the first time in 30 days and join them to a 5136 on the same account in the hour before. SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) shows the `CertThumbprint` pattern for computer accounts.
 - Whisker writes a self-signed certificate. If your 4768 events show a certificate issuer for key trust logons, an issuer that matches none of your enterprise CAs is worth an alert on Tier 0 accounts.
-- Run `Get-ADObject -LDAPFilter '(msDS-KeyCredentialLink=*)' -Properties msDS-KeyCredentialLink` to list every object with a key. A key on a domain controller, a service account or an admin without a Windows Hello enrollment is a finding by itself, and you can use the list as a [baseline](/docs/principles/behaviour#baselining-a-behaviour-rule) for the rule's alerts.
+- Run `Get-ADObject -LDAPFilter '(msDS-KeyCredentialLink=*)' -Properties msDS-KeyCredentialLink` to list every object with a key. A key on a domain controller, a service account or an admin without a Windows Hello enrollment is a finding by itself, and you can use the list as a [baseline](/docs/baselining#baselining-a-behaviour-rule) for the rule's alerts.
 - Give a [honeytoken](/docs/deeper/honeytokens) admin account an ACL that BloodHound shows as writable from a help desk group, and alert on any 5136 on that object.
 - Process and script block rules for `Whisker.exe`, `Invoke-Whisker`, `certipy shadow` and DSInternals' `New-ADKeyCredential` catch the run when it happens on a host with EDR (endpoint detection and response). pyWhisker and Certipy from a Linux box leave only the directory events.
 

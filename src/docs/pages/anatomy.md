@@ -1,19 +1,64 @@
 ---
-icon: why
-title: Sigma versus native queries
-description: Sigma keeps a detection readable as pipelines, filters and thresholds pile up, including when a model writes the native query.
+icon: rule
+title: Anatomy of a detection
+description: The parts of a Sigma rule, how they convert to SPL, KQL, ES|QL, LogQL and SQL, and when a native query is the better tool.
 ---
 
-Most detections start out readable. Then production adds index names, exclusions and a threshold to the same query string. After a few months you can't tell which part is the detection. Some of it is plumbing, and some is an exclusion someone added at 3 a.m. during an incident. This page builds one detection in three steps, showing the real converted output at each. It then looks at what that means once a model is writing the rules.
+A detection names a behaviour, the log that records it and the conditions that match it. Sigma writes those three parts in YAML, and pySigma converts them into the query language of each SIEM. Every example in these docs converts in the browser on the same backends you'd run in CI. The sections below take the parts of a rule in turn, then show what Sigma adds and costs once exclusions, thresholds and model-written drafts pile up.
 
-> [!TIP] Do this
-> 1. Keep the rule, the site pipeline, the filters and the correlation in separate files.
-> 2. Have models draft Sigma plus graded test events instead of raw SIEM queries for detections you keep.
-> 3. Gate every pull request with `sigma check` and a conversion through a pipeline that fails on unknown fields. [Testing in CI](/docs/ci) shows the workflow.
+<Cards>
+<Card title="Sigma documentation" icon="book" href="https://sigmahq.io/docs/basics/rules.html">Every key, modifier and condition, and the specification behind them.</Card>
+</Cards>
 
-## One rule
+## One rule, five languages
 
-You'll start with a rule that matches seven Windows discovery tools by process path. The target pipelines map its field names to each SIEM's schema, so the rule itself only uses Sigma's names.
+If you run Splunk and Sentinel, you write each detection twice, in SPL and KQL, and keep the copies in step by hand. [Sigma](https://sigmahq.io/docs/basics/rules.html) is a YAML format for the detection logic itself, and the pySigma converter turns each rule into the query language of whichever SIEM you run.
+
+```sigma live stacked tutorial targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite" focus="6-12"
+title: Whoami spawned by a web server
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith:
+      - '\w3wp.exe'
+      - '\httpd.exe'
+      - '\tomcat9.exe'
+    Image|endswith: '\whoami.exe'
+  condition: selection
+level: high
+```
+
+The rule looks for `whoami.exe` started by a web server, often the first command an attacker runs after landing a [web shell](https://attack.mitre.org/techniques/T1505/003/). Add `'\nginx.exe'` to the parent list and watch how each language spells the same change.
+
+> [!FIELD] Microsoft Security, 2021
+> During the ProxyLogon attacks on Exchange, Microsoft's hunting guidance included a query for [processes started by the IIS worker process](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/), `w3wp.exe`, and another for PowerShell started by it. A web server has little reason to start a shell or a discovery tool, so deploy a rule for this parent and child pair early.
+
+These pages treat Sigma as a tool. [Hayabusa](https://github.com/Yamato-Security/hayabusa) and [Chainsaw](https://github.com/WithSecureLabs/chainsaw) run Sigma rules straight over EVTX files during an investigation. Elastic and Splunk publish large rule libraries in their own languages, in [Elastic's detection-rules](https://github.com/elastic/detection-rules) and [Splunk Security Content](https://github.com/splunk/security_content).
+
+## logsource
+
+The rule only names the log, here Windows process creation. Where that log lives is a fact about your SIEM, so your [pipeline](/docs/schemas) supplies it, whether that's an index in Splunk, a data stream in Elastic, a table in your data lake or the `AWSCloudTrail` table in Sentinel. [Log collection](/docs/log-collection) shows the pipeline for each source.
+
+> [!WARNING] Use a standard log source
+> A custom name such as `service: aws_logs` converts without an error, but the pipelines can't find it, so the query searches every log or none. Pick one from the [standard log sources](https://sigmahq.io/docs/basics/log-sources.html).
+
+## Selections and modifiers
+
+Keys in one map must all match, and the items of a list match if any one does. In the rule above, `ParentImage` and `Image` must both match, and the parent can be any of the three web servers. A dot reaches into a nested field, so `userIdentity.type` reads `type` inside `userIdentity`, as CloudTrail writes it. Without a modifier the field must equal the value, ignoring case. A modifier after `|`, such as `endswith`, changes the comparison. [Writing detections](/docs/writing) lists the common modifiers and where backends disagree on case.
+
+## condition
+
+The condition combines selections with `and`, `or` and `not`, and `1 of selection_*` refers to several by prefix. The `id`, `level` and other metadata keys matter for review and routing, and [Detection as code](/docs/detection-as-code) covers them.
+
+## Sigma and native queries
+
+Most detections start out readable. Then production adds index names, exclusions and a threshold to the same query string. After a few months you can't tell which part is the detection. Some of it is plumbing, and some is an exclusion someone added at 3 a.m. during an incident.
+
+### One rule
+
+This section builds one detection in three steps, showing the real converted output at each. It starts with a rule that matches seven Windows discovery tools by process path. The target pipelines map its field names to each SIEM's schema, so the rule itself only uses Sigma's names.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
 title: Windows discovery command
@@ -46,9 +91,9 @@ level: informational
 
 At this point you can still read every target easily. The Splunk query is one `IN` list of 128 characters, ES|QL spells out seven `ends_with(to_lower(...))` calls, and Defender's KQL names its table. `Image` becomes `process.executable` in Elastic and `FolderPath` in Defender, but those names belong to the pipeline, so they stay out of the rule.
 
-## Exclusions
+### Exclusions
 
-Your first week in production brings the noise. IT admins run `ipconfig` from their privileged access workstations, and an inventory agent runs `systeminfo` on every host each night. In a native search those exclusions become `NOT` clauses in the middle of the query, whereas Sigma keeps them in a [filter file](/docs/pipelines/filters).
+Your first week in production brings the noise. IT admins run `ipconfig` from their privileged access workstations, and an inventory agent runs `systeminfo` on every host each night. In a native search those exclusions become `NOT` clauses in the middle of the query, whereas Sigma keeps them in a [filter file](/docs/filtering).
 
 Before reading on, try to find the problem with this filter. The last test event is the same `nltest` an attacker ran, but from a stolen admin account on an ordinary workstation.
 
@@ -96,7 +141,7 @@ filter:
   condition: not 1 of selection_*
 ```
 
-The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. You fix it by pairing the account with something the attacker doesn't control, which [Choosing the key](/docs/principles/behaviour#choosing-the-key) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
+The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. You fix it by pairing the account with something the attacker doesn't control, which [Choosing the key](/docs/writing#choosing-the-key) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
 title: Windows discovery command
@@ -160,9 +205,9 @@ You'll see the Splunk tab now carries the index and sourcetype from a site pipel
 
 The Defender tab now shows an error instead of a query. The `microsoft_xdr` pipeline rejects the filter's `Computer` field, because its field list for `DeviceProcessEvents` has no entry for that name. You'd fix it there with `DeviceName`. [Advanced hunting](/docs/defender#two-processes-per-row) covers what the pipeline accepts.
 
-## A threshold
+### A threshold
 
-A single `whoami` is rarely worth waking you for, but four different discovery commands from one user on one host within ten minutes usually is. A [correlation rule](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md) expresses that threshold and refers to the base rule by name, so the base rule stays unchanged.
+A single `whoami` is rarely worth waking you for, but four different discovery commands from one user on one host within ten minutes usually is. A [correlation rule](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md) expresses that threshold and refers to the base rule by name, so the base rule stays unchanged. [Correlation and sequencing](/docs/correlation) covers the other correlation types.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows" focus="22-33"
 title: Windows discovery command
@@ -227,7 +272,7 @@ transformations:
 
 Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still buried in the middle of the first. This block has no test events because the evaluator doesn't count across events. [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows if you want to see the counting at work.
 
-## Query size per step
+### Query size per step
 
 Here are the character counts of the real converted queries at each step. The Splunk column counts every row with the site's index pipeline, which the first block on this page doesn't apply, so its first row is longer than the 128 characters shown there.
 
@@ -313,7 +358,7 @@ Your strict pipeline only catches names that exist nowhere, which leaves you ope
 | Gate | Catches |
 | --- | --- |
 | `sigma check` | Invented ATT&CK tags such as `attack.t1218.099` |
-| A pipeline that [fails on unmapped fields](/docs/pipelines#failing-on-unknown-fields) | Field names that exist nowhere, for one SIEM |
+| A pipeline that [fails on unmapped fields](/docs/schemas#failing-on-unknown-fields) | Field names that exist nowhere, for one SIEM |
 | Graded test events | Real field names from the wrong schema, on every SIEM |
 
 > [!WARNING] A clean conversion is not a working rule
@@ -326,7 +371,7 @@ When you ask a model for a rule, you should give it the threat report, the close
 > [!FIELD] Microsoft, 2026
 > Microsoft's [CTI-REALM benchmark](https://www.microsoft.com/en-us/security/blog/2026/03/20/cti-realm-a-new-benchmark-for-end-to-end-detection-rule-generation-with-ai-agents/) scores agents that read a threat report and write Sigma and KQL against emulated attacks. Removing the tools that ground the agent in real schemas and data made every model worse.
 
-Conversion is the other half of the argument. A backend gives the same query for the same rule, pipeline and version, so you test it once. A model translating SPL to KQL may answer differently each day. Once the draft exists, run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request like any other change.
+Conversion is the other half of the argument. A backend gives the same query for the same rule, pipeline and version, so you test it once. A model translating SPL to KQL may answer differently each day. Once the draft exists, run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request like any other change. [Testing and deployment](/docs/detection-as-code/deployment) has the workflow.
 
 That repeatability only holds while your versions stay put. pySigma-backend-elasticsearch 2.2.1 converts `CommandLine|contains: 'urlcache'` to ``CommandLine like "*urlcache*"``, and 2.3.0 converts the same rule to ``to_lower(`CommandLine`) like "*urlcache*"``, so one minor release rewrote every ES|QL query in your repository. You should pin each backend version in `requirements.txt` and commit the generated queries, as an upgrade then shows up as one reviewable diff instead of a change in alert volume.
 
@@ -336,14 +381,21 @@ Use Sigma for the detections you keep, and skip it for one-off queries. A 2 a.m.
 
 ## References
 
-- [Sigma specification](https://github.com/SigmaHQ/sigma-specification)
+- [Sigma documentation: rules](https://sigmahq.io/docs/basics/rules.html)
+- [Sigma rule specification](https://github.com/SigmaHQ/sigma-specification)
+- [Sigma modifiers](https://sigmahq.io/docs/basics/modifiers.html)
+- [Sigma conditions](https://sigmahq.io/docs/basics/conditions.html)
+- [Sigma log sources](https://sigmahq.io/docs/basics/log-sources.html)
 - [Sigma taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md)
 - [pySigma](https://github.com/SigmaHQ/pySigma)
+- [pySigma backends](https://sigmahq.io/docs/digging-deeper/backends.html)
 - [SigmaHQ rule repository](https://github.com/SigmaHQ/sigma)
+- [ATT&CK T1505.003: Web Shell](https://attack.mitre.org/techniques/T1505/003/)
+- [Microsoft: Analyzing attacks on Exchange Server vulnerabilities (2021)](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/)
+- [SigmaHQ: Webshell Detection With Command Line Keywords](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_webshell_recon_commands_and_processes.yml)
 - [Splunk ESCU: System User Discovery With Whoami](https://github.com/splunk/security_content/blob/develop/detections/endpoint/system_user_discovery_with_whoami.yml)
 - [Microsoft: Security Copilot query assistant in advanced hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-security-copilot-query-assistant)
 - [Cai et al., From Texts to Rules (USENIX Security 2026)](https://www.usenix.org/conference/usenixsecurity26/presentation/cai)
 - [MITRE CTID: SigmaGen (APAC workshop, 2025)](https://ctid.mitre.org/events/apac-2025/07%20-%20SigmaGen.pdf)
 - [SigmaHQ: pySigma-backend-elasticsearch v2.3.0 release notes](https://github.com/SigmaHQ/pySigma-backend-elasticsearch/releases/tag/v2.3.0)
-- [Palantir: Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework)
 - [Microsoft: CTI-REALM benchmark](https://www.microsoft.com/en-us/security/blog/2026/03/20/cti-realm-a-new-benchmark-for-end-to-end-detection-rule-generation-with-ai-agents/)

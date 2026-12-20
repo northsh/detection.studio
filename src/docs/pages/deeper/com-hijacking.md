@@ -9,7 +9,7 @@ attack: ["T1546.015"]
 > [!TIP] Do this
 > 1. Alert on writes to `InprocServer32`, `LocalServer32`, `TreatAs` and `ScriptletURL` under the user's class hive, which Sysmon logs as `HKU\<SID>_Classes\CLSID\`.
 > 2. Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
-> 3. Exclude OneDrive, Teams and browser updates in a [filter file](/docs/pipelines/filters) that pairs the writing process with the DLL's folder.
+> 3. Exclude OneDrive, Teams and browser updates in a [filter file](/docs/filtering) that pairs the writing process with the DLL's folder.
 
 ## Per-user classes win
 

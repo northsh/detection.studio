@@ -8,7 +8,7 @@ attack: ["T1685.002", "T1685"]
 
 > [!TIP] Do this
 > 1. Alert at high severity on `StopLogging`, `DeleteTrail`, `UpdateTrail` and `PutEventSelectors`, on `PutBucketLifecycle` against the trail's bucket, and on GuardDuty `DeleteDetector`, `UpdateDetector` with `enable: false`, `CreateIPSet`, archive filters and leaving the administrator account.
-> 2. Exclude your infrastructure-as-code role by its role ARN in a [filter file](/docs/pipelines/filters), not by session name or user agent.
+> 2. Exclude your infrastructure-as-code role by its role ARN in a [filter file](/docs/filtering), not by session name or user agent.
 > 3. Run the rule from a second account that owns an organization trail, because a member account can't stop that trail.
 
 An attacker who lands with administrator keys in an AWS account usually wants two things before they start mining or copying S3 buckets: no CloudTrail record of what comes next, and no GuardDuty findings about it. Both are a single API call away. Stratus Red Team ships each one as a ready-made technique (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`). You should assume any red team or commodity tooling tries them in its first minutes.

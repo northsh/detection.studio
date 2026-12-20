@@ -144,7 +144,7 @@ Read the counts before the titles. Two rules account for 113 of the hits, the si
 
 ### Removing the agent noise
 
-Before reading on, look at the two noisy rules and try to write the [filter](/docs/pipelines/filters) that removes them without hiding an attacker who also runs PowerShell with `-ExecutionPolicy Bypass`.
+Before reading on, look at the two noisy rules and try to write the [filter](/docs/filtering) that removes them without hiding an attacker who also runs PowerShell with `-ExecutionPolicy Bypass`.
 
 ```bash
 sqlite3 -header -column hunt.db "SELECT ParentImage, count(*) AS n, substr(min(CommandLine), instr(min(CommandLine), ' -') + 1, 64) AS args FROM process_creation WHERE Image LIKE '%\powershell.exe' GROUP BY ParentImage"
@@ -262,7 +262,7 @@ A shell started `svchost.exe`, which the Service Control Manager should own ([ma
 
 ## Finding first-seen activity
 
-A first-seen query lists what appeared after a cut-off, with the events before 6 November as the [baseline](/docs/principles/behaviour#baselining-a-behaviour-rule).
+A first-seen query lists what appeared after a cut-off, with the events before 6 November as the [baseline](/docs/baselining#baselining-a-behaviour-rule).
 
 ```bash
 sqlite3 -header -column hunt.db "SELECT Image, min(timestamp) AS first_seen, count(*) AS events, count(DISTINCT Computer) AS hosts FROM process_creation GROUP BY Image HAVING first_seen >= '2026-11-06' ORDER BY first_seen"

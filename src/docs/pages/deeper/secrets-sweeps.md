@@ -8,12 +8,12 @@ attack: ["T1552.001"]
 
 > [!TIP] Do this
 > 1. Put an auditd read watch on each credential store, with one key per store: `cred_aws`, `cred_kube`, `cred_ssh` and so on.
-> 2. Exclude each store's owning tool from its own store with a [filter file](/docs/pipelines/filters), pinned to full paths.
+> 2. Exclude each store's owning tool from its own store with a [filter file](/docs/filtering), pinned to full paths.
 > 3. Alert when one login identity on one host reads 3 or more distinct stores within 10 minutes.
 
 An intruder on a developer laptop or a build worker reads every secret within reach before doing anything else. Humans do it with a script, and autonomous agents list the home directory, `cat` whatever looks like a key and try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
 
-The signal sits high on the [Pyramid of Pain](/docs/principles/behaviour). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
+The signal sits high on the [Pyramid of Pain](/docs/behaviour). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
 
 ## Watch the stores
 

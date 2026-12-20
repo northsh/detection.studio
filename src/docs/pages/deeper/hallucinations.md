@@ -10,7 +10,7 @@ badges: ["0xC0000064", "42P01", "filters", "ai attackers"]
 
 LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which langflow releases don't have. A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
 
-Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](/docs/principles/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](/docs/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
 ## Logons for made-up accounts
 
@@ -46,7 +46,7 @@ Before reading on, try to change the rule so it only fires for names an outsider
 
 ## Guessed names, minus your convention
 
-The fix has two parts. The rule lists the shapes that guessers try first: default administrator names with digits appended, underscore service accounts, database logins, and `root`. A [filter file](/docs/pipelines/filters) then removes names that follow your own convention, because a missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
+The fix has two parts. The rule lists the shapes that guessers try first: default administrator names with digits appended, underscore service accounts, database logins, and `root`. A [filter file](/docs/filtering) then removes names that follow your own convention, because a missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="10-22"
 title: Logon for a guessed account name

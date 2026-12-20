@@ -1,11 +1,11 @@
 ---
 icon: test
-title: Advanced techniques
+title: Advanced tradecraft
 description: Break nation-state and infrastructure tradecraft into rules you can test, each with a lab plan for recording the telemetry.
 badges: ["labs"]
 ---
 
-The [Digging deeper](/docs/deeper/clickfix) pages take one technique each. The pages here follow a whole intrusion by a named actor or crew, from first access to the systems that run your estate, because the detections for each step only work when read together.
+The other [technique pages](/docs/deeper/clickfix) take one technique each. The pages here follow a whole intrusion by a named actor or crew, from first access to the systems that run your estate, because the detections for each step only work when read together.
 
 > [!NOTE] Labs
 > A separate Labs project will run each plan in an isolated lab and publish the recordings here, so these pages get tested against real attack telemetry instead of hand-written samples. Until a page's lab has run, treat its test data as a sketch of what the logs should contain.
@@ -33,4 +33,4 @@ The [Digging deeper](/docs/deeper/clickfix) pages take one technique each. The p
 
 ## Using a lab plan
 
-Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](/docs/ci#true-positives) shows. [Detection engineering in 2027](/docs/principles/testing#recorded-attacks) explains why recorded attacks beat hand-written events as test data.
+Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](/docs/detection-as-code/deployment#events-to-test-with) shows. [Detection engineering in 2027](/docs/testing#recorded-attacks) explains why recorded attacks beat hand-written events as test data.

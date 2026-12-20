@@ -26,13 +26,13 @@ You've got four ways to get Workspace audit events out, and they differ in delay
 
 Poll the Reports API with your SIEM's integration and treat it as your source of truth. Splunk's Add-on for Google Workspace (Splunkbase app 5556) writes sourcetypes such as `gws:reports:login`. Elastic's integration writes one data stream per application, such as `logs-google_workspace.admin-*`. Give the integration a service account with domain-wide delegation for the read-only reports scope and nothing else, and record its client ID. An attacker who adds scopes to it shows up as `AUTHORIZE_API_CLIENT_ACCESS` (see the hardening table).
 
-Lag is the problem you'll hit first. Google publishes each application's events after a delay that depends on the application. Elastic's detection rules for Workspace warn of lag "ranging from minutes up to 3 days". Elastic's integration holds back every request window by its `Lag Time` setting, 2 hours by default, and collects newer events on a later run. Your rules need the same allowance. Elastic's own Workspace rules run every 10 minutes over a 130-minute window, so copy that shape and read [Late events](/docs/principles/source-health#late-events) before you shorten it. The [API and webhook sources](/docs/sources#api-and-webhook-sources) section covers checkpoints and 429s for every SaaS source.
+Lag is the problem you'll hit first. Google publishes each application's events after a delay that depends on the application. Elastic's detection rules for Workspace warn of lag "ranging from minutes up to 3 days". Elastic's integration holds back every request window by its `Lag Time` setting, 2 hours by default, and collects newer events on a later run. Your rules need the same allowance. Elastic's own Workspace rules run every 10 minutes over a 130-minute window, so copy that shape and read [Late events](/docs/time#late-events) before you shorten it. The [API and webhook sources](/docs/log-collection#api-and-webhook-sources) section covers checkpoints and 429s for every SaaS source.
 
 Google's help centre lists most audit events as kept for about six months, and you can't change it. That's shorter than CISA's 12-month requirement, so the SIEM copy is the one your incident responders will rely on.
 
 ## Fields and the Sigma logsource
 
-SigmaHQ's Workspace rules use `product: gcp` with `service: google_workspace.admin` or `service: google_workspace.login`. They don't agree on field names, which you'll need to fix in a [pipeline](/docs/pipelines) before any of them match:
+SigmaHQ's Workspace rules use `product: gcp` with `service: google_workspace.admin` or `service: google_workspace.login`. They don't agree on field names, which you'll need to fix in a [pipeline](/docs/schemas) before any of them match:
 
 - The admin rules use flat names: `eventName`, plus each event parameter in lower case, such as `new_value` and `setting_name`.
 - The login rules use the Cloud Logging shape, `protoPayload.metadata.event.eventName`, as they were written against logs shared into Google Cloud.
@@ -142,7 +142,7 @@ Before reading on, try to make the two `ASSIGN_ROLE` events alert. Assigning a r
 
 ## How to fix it
 
-Add `ASSIGN_ROLE` to the list. Your provisioning tool will then alert each time it gives a help desk hire the User Management Admin role. Exclude that account in a [filter file](/docs/pipelines/filters). Keep super admin out of the exclusion, as CISA's baseline caps super admins at eight, and every new one should page you, whoever made the change.
+Add `ASSIGN_ROLE` to the list. Your provisioning tool will then alert each time it gives a help desk hire the User Management Admin role. Exclude that account in a [filter file](/docs/filtering). Keep super admin out of the exclusion, as CISA's baseline caps super admins at eight, and every new one should page you, whoever made the change.
 
 ```sigma live targets="splunk,esql" focus="8-12"
 title: Google Workspace admin role granted

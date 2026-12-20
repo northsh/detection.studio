@@ -10,7 +10,7 @@ badges: ["windows / process_creation", "PowerQuery"]
 
 SentinelOne has two query languages and pySigma has a backend for each. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL syntax with `containsCIS` and `endswithCIS`. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. Both come from the same author and share one field list.
 
-Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You don't choose a [pipeline](/docs/pipelines) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. The same ordering means your page pipeline can't rename a field before the backend checks it. When your rule uses a field the backend doesn't know, you'll have to fix the rule itself.
+Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You don't choose a [pipeline](/docs/schemas) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. The same ordering means your page pipeline can't rename a field before the backend checks it. When your rule uses a field the backend doesn't know, you'll have to fix the rule itself.
 
 ## Anchors that become contains
 
@@ -76,7 +76,7 @@ The same twenty SigmaHQ rules were converted with both backends, version 0.1.3 f
 | `EventID` | `win_security_susp_rc4_kerberos` |
 | `eventSource` | `aws_iam_backdoor_users_keys` |
 
-The `OriginalFileName` row costs the most. SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`, so the [renamed binary](/docs/deeper/renamed) branch blocks the whole rule. The fix is to delete the `OriginalFileName` item and keep the image check. Keep that edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so a [pack upgrade](/docs/packs#repository-layout) shows the diff instead of undoing the edit.
+The `OriginalFileName` row costs the most. SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`, so the [renamed binary](/docs/deeper/renamed) branch blocks the whole rule. The fix is to delete the `OriginalFileName` item and keep the image check. Keep that edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so a [pack upgrade](/docs/detection-as-code#repository-layout) shows the diff instead of undoing the edit.
 
 The refusals are honest failures that CI catches. The anchors from the previous section are not. Of the ten rules that converted for PowerQuery, three depend on an anchor for their meaning. The first is `rundll32_no_params`, the rule from the previous section. Another is the netcat reverse shell rule, whose `endswith '/nc'` becomes `contains "/nc"` and so matches `/usr/bin/ncdu`, a disk usage tool. The third is the Word side-loading rule, whose `startswith` filter on the Office folder now excludes any path that contains it.
 
@@ -97,9 +97,9 @@ uvx --from sigma-cli --with pysigma-backend-sentinelone-pq==0.1.6 \
   sigma convert -t sentinel_one_pq -f json rules/ > s1-rules.json
 ```
 
-Whatever pushes the rules, run it from [CI](/docs/ci) on merge, and keep the Sigma `id` in the console rule's name or description. When a rule fires, that ID is the only link from the alert back to the file, its tests and its history in Git.
+Whatever pushes the rules, run it from [CI](/docs/detection-as-code/deployment) on merge, and keep the Sigma `id` in the console rule's name or description. When a rule fires, that ID is the only link from the alert back to the file, its tests and its history in Git.
 
-Before your script creates a detection, run each converted query in the console's PowerQuery search over the last 30 days and note the row count beside the rule in your pull request. A rule that returns hundreds of rows a day goes back for a [filter](/docs/pipelines/filters) before it ships. The anchor problem shows up here as well, as a `contains` that should have been `endswith` pulls in processes your test events left out. A rule that returns nothing over 30 days is fine, as long as its [test events](/docs/ci#true-positives) prove it can match.
+Before your script creates a detection, run each converted query in the console's PowerQuery search over the last 30 days and note the row count beside the rule in your pull request. A rule that returns hundreds of rows a day goes back for a [filter](/docs/filtering) before it ships. The anchor problem shows up here as well, as a `contains` that should have been `endswith` pulls in processes your test events left out. A rule that returns nothing over 30 days is fine, as long as its [test events](/docs/detection-as-code/deployment#events-to-test-with) prove it can match.
 
 ## References
 

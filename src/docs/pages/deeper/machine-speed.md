@@ -6,10 +6,10 @@ badges: ["event_count", "group-by", "timespan", "filters"]
 attack: ["T1059.004"]
 ---
 
-An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before you open the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/principles/behaviour).
+An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before you open the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/behaviour).
 
 > [!TIP] Do this
-> Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](/docs/pipelines/filters) that matches account and parent together.
+> Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](/docs/filtering) that matches account and parent together.
 
 ## Common rule failures
 
@@ -155,7 +155,7 @@ Each exclusion pairs an account with the parent process that automation uses. Th
 
 A host-level count adds every person, cron job and agent on the machine together. A bastion or a CI host is busy by design, so its total says nothing about any one actor. A session key separates one human typing, one SSH channel and one agent loop. It also keeps the threshold comparable across hosts, because it compares one session with the fastest human session.
 
-You should use the session identifier your sensor records, and map it to `LogonId` in your [pipeline](/docs/pipelines).
+You should use the session identifier your sensor records, and map it to `LogonId` in your [pipeline](/docs/schemas).
 
 | Sensor | Session field |
 | --- | --- |
@@ -180,7 +180,7 @@ Three effects push the counts around:
 
 Check the corrections on an incident write-up before you size a threshold from it. Anthropic's report on the first AI-orchestrated espionage campaign first said the agent made thousands of requests per second, then corrected it to "thousands of requests, often multiple per second". At several commands a second, a 30-second window holds dozens of events from one session. A threshold of 8 leaves plenty of margin while staying above a fast human.
 
-A fixed threshold is a coarse tempo model. If you want a per-user baseline that scores each session against its own history, see [Anomaly scoring](/docs/operating-model/scoring#scoring-anomalies-in-python).
+A fixed threshold is a coarse tempo model. If you want a per-user baseline that scores each session against its own history, see [Anomaly scoring](/docs/baselining#scoring-anomalies-in-python).
 
 > [!FIELD] Elastic, 2026
 > Elastic Security Labs traced an AI-assisted AWS intrusion to a CyberStrikeAI server and described agentic frameworks as keeping the usual tools while replacing the operator's thinking time with a planning loop. Within a burst, the loop issues steps seconds apart. The tools look like any red team's, so the tempo is the stable signal.

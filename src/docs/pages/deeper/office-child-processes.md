@@ -8,7 +8,7 @@ attack: ["T1204.002", "T1566.001", "T1218"]
 
 > [!TIP] Do this
 > 1. Alert when Word, Excel, PowerPoint, OneNote or Outlook starts a shell, script host or LOLBin, and match the child on `OriginalFileName` as well as its path.
-> 2. Exclude the few macros your business depends on with an exact command line in a [filter file](/docs/pipelines/filters) instead of `contains`.
+> 2. Exclude the few macros your business depends on with an exact command line in a [filter file](/docs/filtering) instead of `contains`.
 > 3. Turn on the Defender attack surface reduction rule that blocks Office child processes, and keep this rule for the hosts where it only audits.
 
 ## Office as a parent process

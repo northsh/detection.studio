@@ -9,7 +9,7 @@ attack: ["T1059.004", "T1059.006"]
 > [!TIP] Do this
 > 1. Alert on a shell process opening an outbound connection. It catches every `/dev/tcp` trick whatever the syntax, and shells have almost no other reason to open sockets.
 > 2. Add a process rule for the wrapped forms (`bash -c`, `nc -e`, `python -c`, `socat exec:`) built from what every variant of each payload shares.
-> 3. Exclude container health checks that use `/dev/tcp` in a [filter file](/docs/pipelines/filters) by destination instead of command line.
+> 3. Exclude container health checks that use `/dev/tcp` in a [filter file](/docs/filtering) by destination instead of command line.
 
 ## Shell redirection leaves no process
 
@@ -204,7 +204,7 @@ The filter names one destination and one port, so an attacker who gets into the 
 
 ## Severity and tuning
 
-Both rules belong at high, with the network rule paging from internet-facing hosts. A shell on a web server has no innocent reason to talk to an address outside the organisation's own ranges. Developer workstations are the exception, since people use `/dev/tcp` for quick port checks. Scope the network rule to servers with a host group in the [filter file](/docs/pipelines/filters) rather than lowering its level.
+Both rules belong at high, with the network rule paging from internet-facing hosts. A shell on a web server has no innocent reason to talk to an address outside the organisation's own ranges. Developer workstations are the exception, since people use `/dev/tcp` for quick port checks. Scope the network rule to servers with a host group in the [filter file](/docs/filtering) rather than lowering its level.
 
 ## Hunting tips
 

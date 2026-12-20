@@ -1,10 +1,22 @@
 ---
 icon: shield
-title: Prevent where you can
-description: Block a technique outright where a control exists, and keep the rule as the check that the control still holds.
+title: Detection resilience
+description: Block a technique where a control exists, keep the rule as the check that the control still holds, and tell a blocked attempt from a success and a disabled control.
 ---
 
-Each technique below has a setting that blocks it. You keep the rule. A match means the control failed on that host or was turned off.
+Each technique below has a setting that blocks it. Keep the rule anyway. A match means the control failed on that host or was turned off, and a rule behind a control is only as good as the record of where that control is enforced.
+
+## Outcomes behind a control
+
+A host with a preventive control produces three kinds of signal, and each needs a different response.
+
+| Outcome | Signal | Example |
+| --- | --- | --- |
+| Prevention worked | The control's own block event | Defender event 5013, CodeIntegrity events 3077 and 3023 |
+| The activity succeeded | The detection rule matches | The Office child process rule on a host where the ASR rule only audits |
+| The control was disabled | A configuration change, or the enforcement check below | The driver blocklist registry value set to `0` |
+
+A blocked attempt still shows intent. The [Defender tampering](/docs/deeper/defender-tampering#hunting-tips) page rates event 5013 at the same severity as a successful change. A successful match on a host where the control reads as enforced means a bypass or a rollback, which the [last section](#enforcement-state-per-control) covers.
 
 ## Controls next to rules
 
@@ -63,7 +75,7 @@ level: high
 | IMDSv2 | `MetadataOptions.HttpTokens` is `required` | `aws ec2 describe-instances` |
 | AES only, pre-authentication | No rows returned | `Get-ADUser` |
 
-A host where a control reads as off produces no blocked-attempt events, so its rule is the only coverage left there. Run this on each Windows host. Intune remediations or an endpoint detection and response (EDR) live response session can run it, and you count the hosts per column.
+A host where a control reads as off produces no blocked-attempt events, so its rule is the only coverage left there. Run this on each Windows host. Intune remediations or an endpoint detection and response (EDR) live response session can run it. Count the hosts per column.
 
 ```powershell [Get-ControlState.ps1]
 $asr  = Get-MpPreference
@@ -79,7 +91,7 @@ $bl   = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config' -Err
 } | ConvertTo-Json -Compress
 ```
 
-Run the directory and cloud checks once, from an admin workstation with the ActiveDirectory module and from the AWS CLI, where every row returned is an account or instance the control does not cover.
+Run the directory and cloud checks once, from an admin workstation with the ActiveDirectory module and from the AWS CLI, where every row returned is a service account, user or EC2 instance that the control does not cover.
 
 ```powershell
 # Service accounts still allowing RC4 (0x4) or with no AES bits (0x18) set
@@ -97,7 +109,7 @@ aws ec2 describe-instances \
   --output text
 ```
 
-A control at 100% whose rule fired means a bypass or a rollback. That alert outranks every other match of the rule. Rules behind a control stay quiet, so they need [tests](/docs/principles/testing) to tell them apart from broken ones.
+A control at 100% whose rule fired means a bypass or a rollback. That alert outranks every other match of the rule. Rules behind a control stay quiet, so they need [tests](/docs/testing) to tell them apart from broken ones.
 
 ## References
 

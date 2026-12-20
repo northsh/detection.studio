@@ -14,7 +14,7 @@ A converted Splunk rule with no index, a field name in the wrong case or a windo
 > 4. Schedule with `dispatch.index_earliest` and a wide `dispatch.earliest_time`, after measuring lag.
 > 5. Ship `savedsearches.conf` from a CI merge step that adds the schedule and throttles on `dest,user`.
 > 6. Score behaviour rules into the risk index from their Sigma `level` and page on the risk incident rule.
-> 7. Keep scanners and jump hosts in lookups and per-rule exceptions in [Sigma filters](/docs/pipelines/filters).
+> 7. Keep scanners and jump hosts in lookups and per-rule exceptions in [Sigma filters](/docs/filtering).
 
 ## Windows data in Splunk
 
@@ -70,7 +70,7 @@ detection:
 | `windows-audit` | `EventID=4688`, `Image` becomes `NewProcessName` | Security 4688 only. No `OriginalFileName` exists there, so that branch can't match. |
 | `splunk_cim` | `Processes.*` data model fields | You search accelerated [CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) (Common Information Model) data with `tstats`. |
 
-Use `sysmon` for raw searches and `splunk_cim` for anything that runs often, as the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/pipelines) explains how to stack your own pipeline on top of these.
+Use `sysmon` for raw searches and `splunk_cim` for anything that runs often, as the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/schemas) explains how to stack your own pipeline on top of these.
 
 ## Data models and tstats
 
@@ -186,7 +186,7 @@ A rule whose category has no macro fails with an unknown macro error on its firs
 
 ## Search by index time
 
-Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it. A scheduled search over `_time` misses an event that arrives after its window was searched, as [Late events](/docs/principles/source-health#late-events) shows. The `_index_earliest` and `_index_latest` modifiers pick the window by arrival, so each run sees every event that arrived since the previous run, however old its timestamp. The pipeline below adds them to every converted search, with an `index_lag_seconds` field that tells you how late the event was.
+Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it. A scheduled search over `_time` misses an event that arrives after its window was searched, as [Late events](/docs/time#late-events) shows. The `_index_earliest` and `_index_latest` modifiers pick the window by arrival, so each run sees every event that arrived since the previous run, however old its timestamp. The pipeline below adds them to every converted search, with an `index_lag_seconds` field that tells you how late the event was.
 
 ```sigma live targets="splunk"
 title: Certutil download
@@ -330,7 +330,7 @@ alert.suppress.period = 4h
 alert.suppress.fields = dest,user
 ```
 
-Run the script in the same job as the [CI](/docs/ci) conversion check, so a rule that stops converting fails the job and doesn't reach the app. Splunk merges stanzas that share a name, so fail the job when two rules share a title too.
+Run the script in the same job as the [CI](/docs/detection-as-code/deployment) conversion check, so a rule that stops converting fails the job and doesn't reach the app. Splunk merges stanzas that share a name, so fail the job when two rules share a title too.
 
 > [!TIP] Spread the quarter-hour pile-up
 > Rules on `*/15 * * * *` all start at :00, :15, :30 and :45, and the scheduler skips whatever it can't fit. Don't stagger them by hand with crons such as `3-59/15`, as the [spec](https://github.com/splunk/vscode-extension-splunk/blob/master/spec_files/8.2/savedsearches.conf.spec) says `allow_skew` can then only move the second a search starts. Add `allow_skew: 5m` to the `default` block instead. Each search's skew stays constant between runs, so its 15-minute index-time windows still line up end to end. Splunk's [schedule windows vs. skewing](https://www.splunk.com/en_us/blog/platform/schedule-windows-vs-skewing.html) post prefers `schedule_window` for searches that can start late.
@@ -341,7 +341,7 @@ The `alert.suppress` defaults in `splunk.yml` make Splunk raise one alert per `d
 
 ## Risk-based alerting
 
-In [risk-based alerting](https://github.com/splunk/rba) (RBA), behaviour rules write scored risk events against a host or user, and a risk incident rule fires when one object collects enough risk or enough distinct rules in a window. Enterprise Security 8 calls risk events [intermediate findings](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.0/findings) and notables findings. [Weak signals](/docs/operating-model/scoring#chaining-weak-signals) covers the method.
+In [risk-based alerting](https://github.com/splunk/rba) (RBA), behaviour rules write scored risk events against a host or user, and a risk incident rule fires when one object collects enough risk or enough distinct rules in a window. Enterprise Security 8 calls risk events [intermediate findings](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.0/findings) and notables findings. [Weak signals](/docs/correlation#chaining-weak-signals) covers the method.
 
 Map Sigma's `level` to a score. Splunk's [contentctl](https://github.com/splunk/contentctl) derives severity from a score with these bands, so read them in reverse.
 
@@ -378,9 +378,9 @@ One rule firing a hundred times can still cross the threshold alone. Adopt the R
 | Exclusion | Home | Owner |
 |---|---|---|
 | Vulnerability scanners, jump hosts, VIP users | Lookup, read by the rule's `_filter` macro | Asset team, outside Git |
-| "The deployment agent runs certutil against our package server" | [Sigma filter](/docs/pipelines/filters) next to the rule | Detection team, reviewed in the pull request |
+| "The deployment agent runs certutil against our package server" | [Sigma filter](/docs/filtering) next to the rule | Detection team, reviewed in the pull request |
 
-A lookup edited in the Splunk UI has no review and no history, so keep one-rule [false positives](/docs/introduction#prove-it-with-events) out of it. The rule below has a filter for the deployment agent that fetches from `pkg.contoso.com`. Look at the filter tab and the events.
+A lookup edited in the Splunk UI has no review and no history, so keep one-rule [false positives](/docs/first-detection#prove-it-with-events) out of it. The rule below has a filter for the deployment agent that fetches from `pkg.contoso.com`. Look at the filter tab and the events.
 
 ```sigma live tutorial targets="splunk,splunk@splunk_cim" focus="7-13"
 title: Certutil download

@@ -30,8 +30,8 @@ level: high
 `;
 
 test.describe("Docs", () => {
-  test("the introduction converts one rule for every target at once", async ({ page }) => {
-    await page.goto("/docs/introduction");
+  test("the anatomy page converts one rule for every target at once", async ({ page }) => {
+    await page.goto("/docs/anatomy");
     // Live blocks load pySigma once they scroll into view
     await page.locator("[data-test-id=live-stacked]").scrollIntoViewIfNeeded();
     const outputs = page.locator("[data-test-id=live-stacked] [data-test-id=live-output]");
@@ -40,9 +40,9 @@ test.describe("Docs", () => {
   });
 
   test("an edited live example converts and re-tests its events", async ({ page }) => {
-    await page.goto("/docs/introduction");
-    // The stacked whoami block and the root sign-in rule come first
-    const live = page.locator("[data-test-id=live-detection]").nth(2);
+    await page.goto("/docs/first-detection");
+    // The root sign-in rule comes first
+    const live = page.locator("[data-test-id=live-detection]").nth(1);
     await live.scrollIntoViewIfNeeded();
     await expect(live.locator("[data-test-id=live-output]")).toContainText("AccessKey", { timeout: 120000 });
     await expect(live.locator("[data-test-id=live-match-count]")).toContainText("3 of 3", { timeout: 60000 });
@@ -60,7 +60,7 @@ test.describe("Docs", () => {
   });
 
   test("adding a rule id to a filter applies its exclusion", async ({ page }) => {
-    await page.goto("/docs/pipelines/filters");
+    await page.goto("/docs/filtering");
     const live = page.locator("[data-test-id=live-detection]").nth(1);
     await live.scrollIntoViewIfNeeded();
     await expect(live.locator("[data-test-id=live-pass-count]")).toContainText("1/2", { timeout: 120000 });
@@ -76,8 +76,8 @@ test.describe("Docs", () => {
   });
 
   test("a custom rule attribute drives each target's template", async ({ page }) => {
-    await page.goto("/docs/pipelines");
-    const live = page.locator("[data-test-id=live-detection]").nth(3);
+    await page.goto("/docs/schemas");
+    const live = page.locator("[data-test-id=live-detection]").nth(4);
     await live.scrollIntoViewIfNeeded();
     const output = live.locator("[data-test-id=live-output]");
     await expect(output).toContainText("earliest=-72h _index_earliest=-15m@m", { timeout: 120000 });
@@ -90,7 +90,7 @@ test.describe("Docs", () => {
     await expect(output).toContainText("earliest=-24h");
 
     // The ES|QL block keeps the rule's fields, mapped to ECS
-    const esql = page.locator("[data-test-id=live-detection]").nth(4);
+    const esql = page.locator("[data-test-id=live-detection]").nth(5);
     await esql.scrollIntoViewIfNeeded();
     const esqlOutput = esql.locator("[data-test-id=live-output]");
     await expect(esqlOutput).toContainText("from logs-windows.sysmon_operational-*", { timeout: 120000 });
@@ -98,8 +98,8 @@ test.describe("Docs", () => {
   });
 
   test("a strict pipeline fails on a misnamed field until it is fixed", async ({ page }) => {
-    await page.goto("/docs/pipelines");
-    const live = page.locator("[data-test-id=live-detection]").nth(1);
+    await page.goto("/docs/schemas");
+    const live = page.locator("[data-test-id=live-detection]").nth(2);
     await live.scrollIntoViewIfNeeded();
     await expect(live.locator("[data-test-id=live-error]")).toContainText("not mapped: CmdLine", { timeout: 120000 });
 

@@ -7,8 +7,8 @@ attack: ["T1684.001", "T1021.004", "T1059.012", "T1529", "T1486"]
 ---
 
 > [!TIP] Do this
-> 1. Forward ESXi `shell.log`, `auth.log` and `hostd.log` and vCenter events to your SIEM, and give them an in-house Sigma logsource with a page pipeline, as [coverage](/docs/principles/collection) shows. SigmaHQ's ESXi rules expect Linux process events that an ESXi host doesn't produce.
-> 2. Alert on `vim-cmd vmsvc/power.off`, `esxcli vm process kill` and `execInstalledOnly` set to false in `shell.log`, and keep your patch automation in a [filter file](/docs/pipelines/filters).
+> 1. Forward ESXi `shell.log`, `auth.log` and `hostd.log` and vCenter events to your SIEM, and give them an in-house Sigma logsource with a page pipeline, as [coverage](/docs/log-collection#choosing-sources-by-technique) shows. SigmaHQ's ESXi rules expect Linux process events that an ESXi host doesn't produce.
+> 2. Alert on `vim-cmd vmsvc/power.off`, `esxcli vm process kill` and `execInstalledOnly` set to false in `shell.log`, and keep your patch automation in a [filter file](/docs/filtering).
 > 3. Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
 > 4. Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so the shell commands above fail and leave a louder event.
 
@@ -77,7 +77,7 @@ The rule matches none of them. It names fields that `shell.log` doesn't have, an
 
 ## How to fix it
 
-Give the ESXi shell its own logsource, `product: vmware` and `service: esxi_shell`, and write the rule against the fields your parser produces. The page pipelines below point it at an index in Splunk and a data stream in Elastic, the same way [coverage](/docs/principles/collection#defining-an-in-house-log-source) does for an audit log SigmaHQ has not heard of.
+Give the ESXi shell its own logsource, `product: vmware` and `service: esxi_shell`, and write the rule against the fields your parser produces. The page pipelines below point it at an index in Splunk and a data stream in Elastic, the same way [coverage](/docs/log-collection#defining-an-in-house-log-source) does for an audit log SigmaHQ has not heard of.
 
 ```sigma live targets="splunk,esql" focus="3-17"
 title: VM power off or kernel guard change in the ESXi shell

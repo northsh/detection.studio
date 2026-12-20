@@ -9,7 +9,7 @@ attack: ["T1547.001"]
 > [!TIP] Do this
 > 1. Match `\CurrentVersion\Run` without a trailing backslash, so one value covers `Run`, `RunOnce` and `RunOnceEx`.
 > 2. Alert when the value's data points at a user-writable folder or a script host.
-> 3. Exclude named software in a [filter file](/docs/pipelines/filters) that checks the writing process, the value name and the data together.
+> 3. Exclude named software in a [filter file](/docs/filtering) that checks the writing process, the value name and the data together.
 
 ## Registry events for Run keys
 

@@ -5,7 +5,7 @@ description: Convert rules to Advanced Hunting KQL, avoid the column traps, and 
 badges: ["windows / process_creation", "windows / security", "DeviceProcessEvents"]
 ---
 
-Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/pipelines), but Defender's tables were designed by Microsoft rather than mirrored from Windows event logs, so some converted rules run cleanly while asking the wrong question. This page follows the order you hit those problems: how a row is laid out, what the pipeline drops or refuses, and how a hunt becomes a scheduled custom detection.
+Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/schemas), but Defender's tables were designed by Microsoft rather than mirrored from Windows event logs, so some converted rules run cleanly while asking the wrong question. This page follows the order you hit those problems: how a row is laid out, what the pipeline drops or refuses, and how a hunt becomes a scheduled custom detection.
 
 > [!TIP] Do this
 > 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
@@ -233,7 +233,7 @@ For rules on files and processes, summarise by `SHA1` instead and add `| invoke 
 
 ### Tune
 
-Add exclusions to the Sigma rule as [filters](/docs/pipelines/filters), not to the KQL, so they survive conversion to other platforms.
+Add exclusions to the Sigma rule as [filters](/docs/filtering), not to the KQL, so they survive conversion to other platforms.
 
 ### Promote
 

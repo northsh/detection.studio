@@ -7,7 +7,7 @@ attack: ["T1556.006"]
 ---
 
 > [!TIP] Do this
-> 1. Collect Okta's System Log as described in [API and webhook sources](/docs/sources#api-and-webhook-sources), and note which field names your collector keeps.
+> 1. Collect Okta's System Log as described in [API and webhook sources](/docs/log-collection#api-and-webhook-sources), and note which field names your collector keeps.
 > 2. Convert SigmaHQ's rules under `rules/identity/okta` with `product: okta` and a pipeline for your collector.
 > 3. Run the hunts below over 90 days before you schedule any of them.
 
@@ -73,7 +73,7 @@ If you're new to the Okta System Log, these are the hunts to run first. Each one
 | Admin role granted | `user.account.privilege.grant`, `group.privilege.grant` |
 | Sign-in through an anonymising proxy | `user.session.start` with `securityContext.isProxy: 'true'` |
 
-Run them over 90 days before you schedule them. Most hits will be your own admins, and that list of accounts becomes the [filter](/docs/pipelines/filters#filters-for-exclusions) you ship alongside the rules.
+Run them over 90 days before you schedule them. Most hits will be your own admins, and that list of accounts becomes the [filter](/docs/filtering#filters-for-exclusions) you ship alongside the rules.
 
 ## Hunting tips
 

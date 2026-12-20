@@ -8,7 +8,7 @@ attack: ["T1197"]
 
 > [!TIP] Do this
 > 1. Collect the `Microsoft-Windows-Bits-Client/Operational` log and alert on event 3 from any `processPath` outside a short allowlist.
-> 2. Keep that allowlist in a [filter file](/docs/pipelines/filters) with full paths, built from a week of your own event 3 data.
+> 2. Keep that allowlist in a [filter file](/docs/filtering) with full paths, built from a week of your own event 3 data.
 > 3. Treat any `bitsadmin /SetNotifyCmdLine` as high severity, whatever program it names.
 
 ## Downloads that outlive the process

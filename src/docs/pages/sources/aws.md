@@ -37,7 +37,7 @@ aws cloudtrail create-trail --name org-trail --s3-bucket-name example-org-cloudt
 aws cloudtrail start-logging --name org-trail
 ```
 
-AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. That's the control that stops an attacker with administrator rights in one workload account from going dark, so put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](/docs/sources#cloud-audit-logs).
+AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. That's the control that stops an attacker with administrator rights in one workload account from going dark, so put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](/docs/log-collection#cloud-audit-logs).
 
 Treat S3 server access logs as a backup and use data events for detection. AWS calls their delivery best effort, so a rule over them can miss the one `GetObject` you care about. Data events for every S3 bucket in a busy account cost more than the rest of CloudTrail combined, so turn them on with advanced event selectors for the buckets that hold secrets, backups and customer data.
 
@@ -56,7 +56,7 @@ GuardDuty findings arrive through EventBridge or Security Hub, so collect them s
 
 ## Fields and the Sigma logsource
 
-SigmaHQ's AWS rules use `product: aws` and `service: cloudtrail`, with field names written as dotted paths into CloudTrail's JSON. Splunk keeps those names, and the other SIEMs need a [pipeline](/docs/pipelines). [CloudTrail pipelines per SIEM](/docs/sources#cloudtrail-pipelines-per-siem) shows one for Splunk, Elastic, Sentinel and Loki, so this table only lists the fields you'll use most.
+SigmaHQ's AWS rules use `product: aws` and `service: cloudtrail`, with field names written as dotted paths into CloudTrail's JSON. Splunk keeps those names, and the other SIEMs need a [pipeline](/docs/schemas). [CloudTrail pipelines per SIEM](/docs/schemas#cloud-logs-per-siem) shows one for Splunk, Elastic, Sentinel and Loki, so this table only lists the fields you'll use most.
 
 | CloudTrail field | Use it for |
 | --- | --- |
@@ -145,7 +145,7 @@ Before reading on, try to make the second and third events alert. Removing the s
 
 ## How to fix it
 
-Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](/docs/pipelines/filters) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
+Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
 
 ```sigma live targets="splunk,esql" focus="7-24"
 title: AWS S3 Block Public Access weakened or removed
@@ -211,7 +211,7 @@ The denied call in the test events is worth its own alert at low severity. An SC
 | Root activity | Any `userIdentity.type: Root` event outside `AwsServiceEvent`. Few tasks need root, so each one should match a ticket |
 | Quiet regions | Management events from regions you don't run workloads in. A multi-region trail records them, and an attacker mining in a spare region shows up there first |
 
-Every rule on this page fires only while the trail delivers. Pair them with a [silent source alert](/docs/deeper/silent-hosts) on CloudTrail volume per account, and plan each rule's look-back from [Late events](/docs/principles/source-health#late-events), as a 5-minute delivery delay means a 5-minute schedule misses events.
+Every rule on this page fires only while the trail delivers. Pair them with a [silent source alert](/docs/deeper/silent-hosts) on CloudTrail volume per account, and plan each rule's look-back from [Late events](/docs/time#late-events), as a 5-minute delivery delay means a 5-minute schedule misses events.
 
 ## Sigma rules on GitHub
 

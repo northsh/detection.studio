@@ -9,7 +9,7 @@ attack: ["T1068", "T1543.003", "T1685"]
 > [!TIP] Do this
 > 1. Alert on Sysmon event 6 when a driver's hash is on the [LOLDrivers](https://www.loldrivers.io/) list, and regenerate that list from the project on a schedule instead of copying it once.
 > 2. Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
-> 3. Exclude vendor drivers by path and signer together in a [filter file](/docs/pipelines/filters), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
+> 3. Exclude vendor drivers by path and signer together in a [filter file](/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
 
 ## Signed drivers with known bugs
 
@@ -107,7 +107,7 @@ filter:
   condition: not selection
 ```
 
-The rule above carries one hash so it stays readable, and in a real deployment you should generate `selection_known_vulnerable` from the LOLDrivers data in CI, the way the [CI page](/docs/ci) builds and tests rules, so new entries arrive without anyone editing YAML by hand.
+The rule above carries one hash so it stays readable, and in a real deployment you should generate `selection_known_vulnerable` from the LOLDrivers data in CI, the way the [CI page](/docs/detection-as-code/deployment) builds and tests rules, so new entries arrive without anyone editing YAML by hand.
 
 The MSI Afterburner event is a true positive even though a user installed it, since that driver gives any local process kernel read and write. You should send hash matches from `Program Files` to the vulnerability management queue instead of excluding them, and keep the page for drivers loaded from writable folders.
 

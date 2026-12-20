@@ -10,7 +10,7 @@ badges: ["windows / process_creation", "YARA-L"]
 
 Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. It's one of the easier platforms for portable detections, as you map Sigma to one schema instead of one per log source.
 
-The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats, and the default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/pipelines) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
+The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats, and the default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/schemas) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
 
 ## Converting to UDM
 
@@ -124,9 +124,9 @@ python -m content_manager rules verify-all
 python -m content_manager rules update
 ```
 
-The backend writes every rule into one stream, so you'll need a short script that splits it on `rule ` into one file per rule before Content Manager can read them. It's best to keep new rules at `alerting: false` in `rule_config.yaml` for their first week, so the detection engine records matches without paging your on-call analyst, and switch alerting on once the [baseline](/docs/principles/behaviour#baselining-a-behaviour-rule) looks right.
+The backend writes every rule into one stream, so you'll need a short script that splits it on `rule ` into one file per rule before Content Manager can read them. It's best to keep new rules at `alerting: false` in `rule_config.yaml` for their first week, so the detection engine records matches without paging your on-call analyst, and switch alerting on once the [baseline](/docs/baselining#baselining-a-behaviour-rule) looks right.
 
-Your [filter files](/docs/pipelines/filters) turn into chains of `nocase` regexes inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. You're better off keeping a long allowlist, such as your admin jump hosts, in one list and writing the exclusion by hand once per rule. Google's English page caps a rule at 10 `in` statements, with at most five using regex and five using CIDR, and its translations disagree on the CIDR figure, so check the limit in your tenant first.
+Your [filter files](/docs/filtering) turn into chains of `nocase` regexes inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. You're better off keeping a long allowlist, such as your admin jump hosts, in one list and writing the exclusion by hand once per rule. Google's English page caps a rule at 10 `in` statements, with at most five using regex and five using CIDR, and its translations disagree on the CIDR figure, so check the limit in your tenant first.
 
 ## References
 

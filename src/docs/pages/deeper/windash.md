@@ -8,7 +8,7 @@ attack: ["T1027.010"]
 
 > [!TIP] Do this
 > 1. Write every Windows switch with a hyphen and add `windash`: `CommandLine|windash|contains: '-urlcache'`.
-> 2. Exclude known deployment tools by parent and path in a [filter file](/docs/pipelines/filters).
+> 2. Exclude known deployment tools by parent and path in a [filter file](/docs/filtering).
 
 ## Switches with many spellings
 

@@ -8,7 +8,7 @@ attack: ["T1685"]
 
 > [!TIP] Do this
 > 1. Turn on success auditing for Filtering Platform Policy Change and Other Policy Change Events, so Windows writes 5447 when a filter is added and 5441 for each persistent filter at boot.
-> 2. Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](/docs/pipelines/filters).
+> 2. Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](/docs/filtering).
 > 3. Run the [silent hosts](/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
 
 ## Blocking the sensor's traffic

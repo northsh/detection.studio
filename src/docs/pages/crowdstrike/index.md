@@ -1,6 +1,6 @@
 ---
 icon: crowdstrike
-title: CrowdStrike Falcon LogScale
+title: CrowdStrike Falcon
 description: Convert Sigma to CrowdStrike Query Language for Falcon telemetry, and ship it as Next-Gen SIEM correlation rules with Terraform.
 badges: ["windows / process_creation", "Terraform"]
 ---
@@ -10,7 +10,7 @@ badges: ["windows / process_creation", "Terraform"]
 
 Falcon already ships thousands of behavioural detections, so you'd bring Sigma to your Falcon tenant for the parts of your environment CrowdStrike can't know about. Think of the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and last month's SigmaHQ rule for a new intrusion. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
 
-Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path sits in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](/docs/pipelines) handles that translation for you, and most of this page is about where it stops.
+Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path sits in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](/docs/schemas) handles that translation for you, and most of this page is about where it stops.
 
 ## Converting with the Falcon pipeline
 
@@ -97,7 +97,7 @@ level: high
 ]
 ```
 
-You lose one thing with that fix. A `winword.exe` copied to `C:\Users\Public` now matches as well, which for this rule is a feature, but for a rule whose filter excludes a vendor's install folder it opens a hole. When your filter needs a path, you're better off moving it into a [filter file](/docs/pipelines/filters) on `ImageFileName`, which does hold the full device path.
+You lose one thing with that fix. A `winword.exe` copied to `C:\Users\Public` now matches as well, which for this rule is a feature, but for a rule whose filter excludes a vendor's install folder it opens a hole. When your filter needs a path, you're better off moving it into a [filter file](/docs/filtering) on `ImageFileName`, which does hold the full device path.
 
 Network and DNS events don't carry a command line either, but you can get one back when you triage. Each event a process causes holds that process's Falcon process ID in `ContextProcessId`, and it matches the `TargetProcessId` of the process's own `ProcessRollup2` event. A hand-written CQL `join()` on `aid` and those two fields adds `CommandLine` and `ImageFileName` to a `DnsRequest` hit, and CrowdStrike's [LogScale knowledge base](https://library.humio.com/kb/kb-do-a-join-statement.html) shows the join with `field=TargetProcessId, key=ContextProcessId`. You should keep the join in your hunting queries and out of scheduled rules, as it runs a second search over every process event in the window.
 
@@ -112,7 +112,7 @@ Twenty SigmaHQ rules from the Windows, Linux and AWS folders were converted with
 | Conversion error | `aws_iam_backdoor_users_keys` | `fieldref` with `contains`, which the backend does not support |
 | Converts, matches nothing | `create_remote_thread_win_susp_relevant_source_image`, `proc_access_win_lsass_memdump`, `win_security_susp_rc4_kerberos` | The pipeline has no mapping for the category, so `SourceImage`, `TargetImage` and `EventID` pass through untouched |
 
-Your CI catches the conversion errors. The three silent rules are worse, because `sigma convert` in CI succeeds and the queries look plausible. You'll have to rewrite those by hand against Falcon's own event types, as there's no mapping that turns Sysmon event 10 into something Falcon records. You should fail the build on any Falcon query without `#event_simpleName`, with a single `grep -L` over the output folder in [CI](/docs/ci).
+Your CI catches the conversion errors. The three silent rules are worse, because `sigma convert` in CI succeeds and the queries look plausible. You'll have to rewrite those by hand against Falcon's own event types, as there's no mapping that turns Sysmon event 10 into something Falcon records. You should fail the build on any Falcon query without `#event_simpleName`, with a single `grep -L` over the output folder in [CI](/docs/detection-as-code/deployment).
 
 ## Deploying as correlation rules
 
@@ -171,7 +171,7 @@ You want the heredoc because CQL regexes are full of backslashes, and a heredoc 
 
 You'll want to plan for that guardrail. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so it's best to send guardrail notifications to your detection engineering channel rather than to the security operations centre (SOC).
 
-You should set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/principles/source-health#late-events) explains the overlap. If you'd rather use the provider's `use_ingest_time` flag, you can, at the cost of alert timestamps that differ from the host's.
+You should set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/time#late-events) explains the overlap. If you'd rather use the provider's `use_ingest_time` flag, you can, at the cost of alert timestamps that differ from the host's.
 
 ## Falcon Data Replicator exports
 

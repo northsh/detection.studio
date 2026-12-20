@@ -7,7 +7,7 @@ attack: ["T1110.003", "T1078.004", "T1098.001", "T1098.003", "T1114.002"]
 ---
 
 > [!TIP] Do this
-> 1. Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](/docs/pipelines/filters).
+> 1. Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](/docs/filtering).
 > 2. Alert on new secrets or certificates added to existing apps, as the actor used one to sign in as an app it didn't create.
 > 3. Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
 > 4. List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.

@@ -8,7 +8,7 @@ attack: ["T1021.002", "T1569.002"]
 
 > [!TIP] Do this
 > 1. Collect the System log and alert on event 7045 whose `ImagePath` runs a shell, sits in `C:\Windows` outside `System32`, or names `PSEXESVC`.
-> 2. Exclude your deployment tool by service name and install folder together in a [filter file](/docs/pipelines/filters).
+> 2. Exclude your deployment tool by service name and install folder together in a [filter file](/docs/filtering).
 
 ## Events on the target
 

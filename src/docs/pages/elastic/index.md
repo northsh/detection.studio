@@ -60,7 +60,7 @@ postprocessing:
         category: process_creation
 ```
 
-Add one postprocessing step per [log source](/docs/sources) category, using the streams your integrations write.
+Add one postprocessing step per [log source](/docs/log-collection) category, using the streams your integrations write.
 
 | Integration | Data stream | Sigma log source |
 |---|---|---|
@@ -103,7 +103,7 @@ Both events pass in the test engine, which follows Sigma, but the converted quer
 | EQL | Sequences (`sequence by host.id`) | Yes, with `:` and `like~`. |
 | Lucene / KQL | Discover, dashboards, simple rules | Depends on the field's mapping. |
 
-Pin the backend version in CI and keep an uppercase event in your tests, so a regression fails the build, as the [CI engines job](/docs/ci#run-it-in-the-siem) does in a real Elasticsearch. If you edit converted ES|QL by hand, keep the `to_lower` calls and write values in lowercase.
+Pin the backend version in CI and keep an uppercase event in your tests, so a regression fails the build, as the [CI engines job](/docs/detection-as-code/deployment#run-it-in-the-siem) does in a real Elasticsearch. If you edit converted ES|QL by hand, keep the `to_lower` calls and write values in lowercase.
 
 > [!FIELD] SigmaHQ, 2026
 > [pySigma-backend-elasticsearch 2.3.0](https://pypi.org/project/pysigma-backend-elasticsearch/2.3.0/), released on 17 December 2026, made ES|QL output case-insensitive. Rules converted with 2.2.1 or earlier still compare raw fields, so reconvert and redeploy them. In [elastic/detection-rules](https://github.com/elastic/detection-rules), 87 hand-written rules call `TO_LOWER` for the same reason.
@@ -112,7 +112,7 @@ Pin the backend version in CI and keep an uppercase event in your tests, so a re
 
 Elasticsearch follows the field's mapping. A `keyword` field compares exact bytes, and a `wildcard` field, which Elastic Defend uses for `process.command_line`, is case-sensitive unless the query asks otherwise. So the Lucene output above would miss the uppercase event in a real cluster. ES|QL [`LIKE` and `RLIKE`](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/esql/functions-operators/operators.md) treat even a `text` field as `keyword`, so the backend lowers both sides there.
 
-The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/pipelines), which moves `process.executable` and the parent fields to their `.caseless` subfields. These are `keyword` fields with a `lowercase` normalizer, which Elasticsearch [applies](https://github.com/elastic/elasticsearch/blob/main/docs/reference/elasticsearch/mapping-reference/normalizer.md) to the search term in Lucene and KQL queries, so use them in those rules.
+The fourth target adds the `ecs_windows_elastic_defend` [pipeline](/docs/schemas), which moves `process.executable` and the parent fields to their `.caseless` subfields. These are `keyword` fields with a `lowercase` normalizer, which Elasticsearch [applies](https://github.com/elastic/elasticsearch/blob/main/docs/reference/elasticsearch/mapping-reference/normalizer.md) to the search term in Lucene and KQL queries, so use them in those rules.
 
 > [!WARNING] `.caseless` stops at 1,024 characters
 > In the [Elastic Defend mapping](https://github.com/elastic/endpoint-package/blob/main/package/endpoint/data_stream/process/fields/fields.yml), `process.command_line.caseless` has `ignore_above: 1024`. A longer command line is stored in the main field but not in `.caseless`, so a query on `.caseless` doesn't see it. Encoded PowerShell often runs past that length.
@@ -241,7 +241,7 @@ Elastic's own [hunts](https://github.com/elastic/detection-rules/tree/main/hunti
 
 ## Interval and look-back
 
-A rule that **Runs every** 5 minutes with 1 minute of **Additional look-back time** searches the last 6 minutes on each run, and the overlap doesn't produce duplicate alerts. Look-back covers a rule that starts late, but not an agent that was offline for 20 minutes, whose events arrive with an old `@timestamp`. For those [late events](/docs/principles/source-health#late-events), set a **timestamp override** on `event.ingested`.
+A rule that **Runs every** 5 minutes with 1 minute of **Additional look-back time** searches the last 6 minutes on each run, and the overlap doesn't produce duplicate alerts. Look-back covers a rule that starts late, but not an agent that was offline for 20 minutes, whose events arrive with an old `@timestamp`. For those [late events](/docs/time#late-events), set a **timestamp override** on `event.ingested`.
 
 | Situation | What goes wrong | Fix |
 |---|---|---|
@@ -280,7 +280,7 @@ curl -u "$KIBANA_USER:$KIBANA_PASSWORD" -H 'kbn-xsrf: true' -H 'elastic-api-vers
 
 ## Exceptions or Sigma filters
 
-Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) live in Kibana, attached to a rule or a shared list, while Sigma [filters](/docs/pipelines/filters) live in Git and are merged into the query at conversion, so a reimport keeps them.
+Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) live in Kibana, attached to a rule or a shared list, while Sigma [filters](/docs/filtering) live in Git and are merged into the query at conversion, so a reimport keeps them.
 
 | | Elastic exception | Sigma filter |
 |---|---|---|
