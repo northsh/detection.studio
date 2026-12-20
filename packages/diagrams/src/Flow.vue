@@ -105,12 +105,12 @@ const TEXT: Record<TextRole, string> = {
       <svg
         v-for="(h, hi) in scene.heads"
         :key="`h${hi}`"
-        class="flow-head absolute size-2 overflow-visible"
-        viewBox="0 0 8 8"
+        class="flow-head absolute size-2.5 overflow-visible"
+        viewBox="0 0 10 10"
         aria-hidden="true"
-        :style="h.dir === 'right' ? { left: left(h.x, -8), top: `${h.y - 4}px` } : { left: left(h.x, -4), top: `${h.y - 8}px` }"
+        :style="h.dir === 'right' ? { left: left(h.x, -10), top: `${h.y - 5}px` } : { left: left(h.x, -5), top: `${h.y - 10}px` }"
       >
-        <path :d="h.dir === 'right' ? 'M2.6 2.2L6 4L2.6 5.8Z' : 'M2.2 2.6L4 6L5.8 2.6Z'" />
+        <path :d="h.dir === 'right' ? 'M3.2 2.6L7.9 5L3.2 7.4Z' : 'M2.6 3.2L5 7.9L7.4 3.2Z'" />
       </svg>
 
       <ul class="contents" :aria-label="title">
@@ -181,7 +181,7 @@ const TEXT: Record<TextRole, string> = {
  * of the same hue. The step the figure is about takes the site's primary.
  */
 figure {
-  --flow-line: color-mix(in oklab, var(--muted-foreground) 50%, var(--card));
+  --flow-line: color-mix(in oklab, color-mix(in oklab, var(--primary) 30%, oklch(0.34 0.06 268)) 62%, var(--card));
   --flow-fill-l: 0.965;
   --flow-fill-c: 0.03;
   --flow-shade: 0.025;
@@ -189,7 +189,7 @@ figure {
   --flow-glyph-l: 0.52;
 }
 :where(.dark) figure {
-  --flow-line: color-mix(in oklab, var(--muted-foreground) 60%, var(--card));
+  --flow-line: color-mix(in oklab, color-mix(in oklab, var(--primary) 35%, oklch(0.72 0.05 268)) 70%, var(--card));
   --flow-fill-l: 0.26;
   --flow-fill-c: 0.045;
   --flow-shade: 0.02;
@@ -251,7 +251,7 @@ figure {
 .flow-head path {
   fill: var(--flow-line);
   stroke: var(--flow-line);
-  stroke-width: 3.5;
+  stroke-width: 4;
   stroke-linejoin: round;
 }
 </style>
