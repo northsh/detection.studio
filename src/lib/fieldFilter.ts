@@ -36,7 +36,7 @@ function existingDocument(content: string | undefined, what: string): Mapping | 
   try {
     docs = yaml.loadAll(content);
   } catch (e) {
-    throw new Error(`The ${what} has a YAML error; fix it first (${(e as Error).message.split("\n")[0]})`);
+    throw new Error(`The ${what} has a YAML error; fix it first (${(e as Error).message.split("\n")[0]})`, { cause: e });
   }
   return isMapping(docs[0]) ? docs[0] : null;
 }
@@ -111,7 +111,7 @@ export function withRuleId(ruleContent: string, id = uuid()): string {
   // The first document's body: after directives, comments and a `---`
   let start = 0;
   while (start < lines.length && /^(\s*(#.*)?|%.*|---\s*)\r?$/.test(lines[start])) {
-    const marker = /^---/.test(lines[start]);
+    const marker = lines[start].startsWith("---");
     start++;
     if (marker) break;
   }

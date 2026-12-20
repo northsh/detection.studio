@@ -16,6 +16,9 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+/** Terminal colour codes in dslop's output (ESC [ ... m) */
+const ANSI_COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+
 const ROOT = join(import.meta.dir, "..");
 const blankRun = (s: string) => s.replace(/[^\n]/g, " ");
 
@@ -70,7 +73,7 @@ if (import.meta.main) {
     const run = Bun.spawnSync([process.env.DSLOP ?? "dslop", "--config", join(out, "dslop.toml"), join(out, "src")], {
       env: { ...process.env, NO_COLOR: "1" },
     });
-    const text = (run.stdout.toString() + run.stderr.toString()).replace(/\x1b\[[0-9;]*m/g, "");
+    const text = (run.stdout.toString() + run.stderr.toString()).replace(ANSI_COLOUR, "");
     if (run.exitCode !== 0 && !/violation/.test(text)) {
       console.error(text);
       process.exit(2);

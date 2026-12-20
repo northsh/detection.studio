@@ -24,7 +24,7 @@ export interface FileStore {
 }
 
 export function createFileStore(id: string): StoreDefinition<string, FileStore> {
-  // @ts-ignore
+  // @ts-expect-error
   return defineStore(
     id + "-file",
     (): FileStore => {

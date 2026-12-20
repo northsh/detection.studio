@@ -48,7 +48,7 @@ export function useRuleFiltering(allRules: Ref<SigmaRule[]>) {
   // Get enabled status filters
   const enabledStatusFilters = computed(() => {
     return Object.entries(filterState.statusFilters)
-      .filter(([_, enabled]) => enabled)
+      .filter(([, enabled]) => enabled)
       .map(([status]) => status);
   });
 
