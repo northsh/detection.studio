@@ -110,7 +110,7 @@ const TEXT: Record<TextRole, string> = {
         aria-hidden="true"
         :style="h.dir === 'right' ? { left: left(h.x, -8), top: `${h.y - 4}px` } : { left: left(h.x, -4), top: `${h.y - 8}px` }"
       >
-        <path :d="h.dir === 'right' ? 'M1.5 1.25L7 4L1.5 6.75Z' : 'M1.25 1.5L4 7L6.75 1.5Z'" />
+        <path :d="h.dir === 'right' ? 'M2.6 2.2L6 4L2.6 5.8Z' : 'M2.2 2.6L4 6L5.8 2.6Z'" />
       </svg>
 
       <ul class="contents" :aria-label="title">
@@ -247,11 +247,11 @@ figure {
 .flow-stroke {
   background: var(--flow-line);
 }
-/* A small filled triangle with rounded corners, its tip on the head's point */
+/* A small triangle drawn with a thick round-joined stroke, so every corner is round */
 .flow-head path {
   fill: var(--flow-line);
   stroke: var(--flow-line);
-  stroke-width: 1.5;
+  stroke-width: 3.5;
   stroke-linejoin: round;
 }
 </style>
