@@ -278,18 +278,21 @@ figure {
   content: "";
   position: absolute;
   top: 4px;
-  bottom: 10px;
+  bottom: 5px;
   left: calc(1.25rem - 0.75px);
   border-left: 1.5px solid var(--flow-line);
 }
 .flow-rail-line::after {
   content: "";
   position: absolute;
-  bottom: 4px;
+  bottom: 5px;
   left: calc(1.25rem - 4px);
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 6px solid var(--flow-line);
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid var(--flow-line);
+  border-bottom: 1.5px solid var(--flow-line);
+  transform: rotate(45deg);
+  transform-origin: center;
 }
 .flow-via-rail {
   min-width: 0;
