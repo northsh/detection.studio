@@ -1,0 +1,2 @@
+import{tt as e}from"./PopperRoot-D92GUaHh.js";import{Ln as t,Lr as n}from"./app-DYolILhS.js";function r(r){let i=e({nonce:n()});return t(()=>r?.value||i.nonce?.value)}export{r as t};
+//# sourceMappingURL=useNonce-Y7jepxgF.js.map

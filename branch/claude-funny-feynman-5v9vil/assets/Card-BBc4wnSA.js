@@ -1,0 +1,2 @@
+import{E as e,Gr as t,Kn as n,Vn as r,dr as i,mr as a,qr as o}from"./app-DYolILhS.js";var s=n({__name:`Card`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(n){let s=n;return(n,c)=>(i(),r(`div`,{class:o(t(e)(`rounded-lg bg-card text-card-foreground flex flex-col gap-6 border py-6 overflow-hidden dark:shadow-sm`,s.class))},[a(n.$slots,`default`)],2))}});export{s as t};
+//# sourceMappingURL=Card-BBc4wnSA.js.map

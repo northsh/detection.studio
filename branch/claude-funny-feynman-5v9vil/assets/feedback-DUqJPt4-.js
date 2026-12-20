@@ -1,2 +1,0 @@
-import{Gt as e,Wt as t}from"./app-cCTpeR5_.js";function n(n,r={},i=e()){let{message:a,name:o,email:s,url:c,source:l,associatedEventId:u,tags:d}=n,f={contexts:{feedback:{contact_email:s,name:o,message:a,url:c,source:l,associated_event_id:u}},type:`feedback`,level:`info`,tags:d},p=i?.getClient()||t();return p&&p.emit(`beforeSendFeedback`,f,r),i.captureEvent(f,r)}export{n as t};
-//# sourceMappingURL=feedback-DUqJPt4-.js.map
