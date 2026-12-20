@@ -166,6 +166,8 @@ Malware that asks a model for its next command produces different command lines 
 
 The same report describes PROMPTFLUX logging model responses to `%TEMP%\thinking_robot_log.txt`. A file write rule on that name is cheap, though you should expect the name to change in later samples.
 
+Cloud APIs record wrong guesses as well. Sysdig's report of an [AWS intrusion that reached admin access in 8 minutes](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes) describes the attacker trying to assume roles in account IDs that did not exist or were made of ascending and descending digits. In CloudTrail, hunt for `AssumeRole` calls from your principals to account IDs outside your organization, starting with the failed ones.
+
 ## Sigma rules on GitHub
 
 Public rules for this tell are rare, and the closest ones look for unknown account names in bulk, which is the spraying view of the same event.
@@ -185,3 +187,6 @@ Public rules for this tell are rare, and the closest ones look for unknown accou
 - [PostgreSQL: jsonlog.c field names](https://github.com/postgres/postgres/blob/master/src/backend/utils/error/jsonlog.c)
 - [Debian sources: bash_command_not_found](https://sources.debian.org/src/command-not-found/23.04.0-3/bash_command_not_found)
 - [Google Threat Intelligence Group: Advances in threat actor usage of AI tools](https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools)
+- [Sysdig: AI-assisted cloud intrusion achieves admin access in 8 minutes](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes)
+- [Datadog Security Labs: On the hunt for ARTEX, understanding agentic attacks in AWS environments](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/)
+- [Google Threat Intelligence Group: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use](https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use)

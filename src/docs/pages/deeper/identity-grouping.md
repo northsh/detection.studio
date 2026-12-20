@@ -170,6 +170,8 @@ Read the access key prefix before you read anything else in the alert. AWS docum
 
 Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case shows the pattern outside agent tooling. A leaked `AKIA` key in an organization management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values would have grouped those five addresses under one ARN, where per-IP rules saw five quiet sources.
 
+Some of the activity carries no ARN to group on. In Datadog's [ARTEX sightings](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/), each reviewed session opened with unauthenticated S3 reads such as `GetObject` and `ListObjects`, which CloudTrail records with a `userIdentity.type` of `AWSAccount` and an `accountId` of `anonymous`. Group those events by bucket and source address, as in the first row of the table above.
+
 ## Sigma rules on GitHub
 
 The public rules below match single events. None of them counts enumeration per identity, so feed them into the correlation or run them beside it.
@@ -191,3 +193,7 @@ The public rules below match single events. None of them counts enumeration per 
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [Datadog Security Labs: The attacker doth persist too much, methinks](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/)
 - [AWS: IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md)
+- [Datadog Security Labs: On the hunt for ARTEX, understanding agentic attacks in AWS environments](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/)
+- [Datadog Security Labs: Beyond valid credentials, how exposed AWS keys are tested for Amazon Bedrock access](https://securitylabs.datadoghq.com/articles/beyond-valid-credentials-how-exposed-aws-keys-are-tested-for-amazon-bedrock-access/)
+- [Google Threat Intelligence: ARTEX and Friends, Enter Agentic Offensive Frameworks](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks)
+- [Sysdig: AI-assisted cloud intrusion achieves admin access in 8 minutes](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes)

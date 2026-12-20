@@ -147,7 +147,7 @@ Plink leaves a record of every SSH server it reaches. [Mandiant's RDP tunnelling
 
 Event 4624 isn't the only log with the loopback address. Mandiant lists events 21 (logon) and 25 (reconnection) in `Microsoft-Windows-TerminalServices-LocalSessionManager/Operational`, and mdecrevoisier's rule below reads the address from event 1149 in the RemoteConnectionManager log. They sit outside the Security log, so they're your fallback on hosts where logon auditing is missing or the Security log has rolled over.
 
-CYE's write-up on tunnels in Windows event logs widens the 4624 hunt beyond RDP. It treats `LogonType` `3` (network) and `7` (unlock) from a loopback `IpAddress` as tunnel evidence too, and `LogonType` `2` from loopback as normal.
+CYE's write-up on tunnels in Windows event logs widens the 4624 hunt beyond RDP. It treats `LogonType` `3` (network) and `7` from a loopback `IpAddress` as tunnel evidence too, and `LogonType` `2` from loopback as normal.
 
 ## Sigma rules on GitHub
 

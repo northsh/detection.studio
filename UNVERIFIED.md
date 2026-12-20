@@ -503,7 +503,7 @@ Files: deeper/kerberoasting, asrep-roasting, dcsync, ntds, hive-dumps, adcs-abus
 
 Files: deeper/defender-tampering, byovd, uac-bypass, shadow-copies, log-tampering, ntp-hijacking, silent-hosts, advanced/esxi-ransomware
 
-- The 20 reference links added to these pages were seen in search results and not opened. Titles re-cased from slugs: the three Sophos posts, SentinelOne, Cisco Talos, TrustedSec, Intel 471 (Medusa), Pentestlab and GIAC. The GIAC URL has a double slash as the search result gave it.
+- The 16 reference links added to these pages were seen in search results and not opened. Titles re-cased from slugs: the three Sophos posts, SentinelOne, Cisco Talos, TrustedSec, Intel 471 (Medusa), Pentestlab and GIAC. The GIAC URL has a double slash as the search result gave it.
 - Body facts from search snippets: `Set-MpPreference` setting default threat actions to Allow (Huntress), Terminator loading `zam64.sys` or `zamguard64.sys` (Sophos), Kasseika abusing `viragt64.sys` against 991 processes in January 2024 (Cisco Talos), and `CMLUA.dll` loaded outside `CMSTP.exe` and `CMMGR32.exe` (Quick Heal). The Sysmon event 7 hunt is this site's advice.
 - edr-silencing and time-tampering got no new links.
 
@@ -517,3 +517,9 @@ Files: deeper/dns-tunnelling, reverse-shells, container-escape, kubernetes-exec,
 
 - The 20 reference links added to these pages were seen in search results and not opened, apart from the Datadog Security Labs Dirty Pipe post, which returned HTTP 200 with its text unread. Titles taken from URL slugs: the four Unit 42 posts, Sysdig (reverse shells, SCARLETEEL 2.0), Snyk and Datadog.
 - egress got no new links.
+
+Files: deeper/agent-banners, hallucinations, identity-grouping, lineage, machine-speed
+
+- Opened: Datadog Security Labs (ARTEX, Bedrock key testing), Google Threat Intelligence (ARTEX and Friends) and Google Cloud (files AI coding agents trust). Seen in search results only: Sysdig "8 minutes", Elastic "Living off the coding agent", Wiz s1ngularity, Snyk Nx (a `/jp/` URL) and arXiv 2611.12386. The GTIG "Distillation" post and Anthropic's August 2025 report returned HTTP 200 with their text unread.
+- Facts from snippets only: the nonexistent and digit-sequence account IDs in Sysdig's AWS case (hallucinations), and the `--dangerously-skip-permissions`, `--yolo` and `--trust-all-tools` flags in the Nx payload (lineage). The closing hunt sentence on hallucinations, identity-grouping and lineage is this site's advice.
+- Several post titles across this round were shortened to pass the prose lint (Proofpoint, Okta, CrowdStrike, Splunk, Virus Bulletin, Huntress, arXiv).

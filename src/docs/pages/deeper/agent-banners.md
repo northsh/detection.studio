@@ -129,6 +129,8 @@ Anthropic's report on the [first AI-orchestrated espionage campaign](https://www
 
 Google's [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) from November 2026 says these frameworks trade stealth for velocity and rely on recognizable identifiers, and names CyberStrikeAI, HexStrike AI and PentAGI among them. It also lists one credential reused from many IP addresses that share a user agent as an LLMJacking sign. If the banner host holds cloud keys, run the per-identity count from [group by identity](/docs/deeper/identity-grouping) against them.
 
+Banners show up in cloud logs too. Datadog's [ARTEX hunt](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/) found Cognito `SignUp` calls in CloudTrail whose user agent named the framework, such as `Mozilla/5.0 ARTeX`, next to calls from the same activity that used `curl` or a browser string. Datadog treats the user agent as a quick first hunt and notes that operators can change it.
+
 ## Sigma rules on GitHub
 
 The public Sigma repositories searched for this table hold rules for the commands an agent sends inside its banners, and none for the banners themselves. They make good companions in a [weak-signals](/docs/method/scoring#chaining-weak-signals) correlation.
@@ -149,3 +151,7 @@ The public Sigma repositories searched for this table hold rules for the command
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
 - [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage)
 - [Google Threat Intelligence: Agentic threat activity crosses a significant threshold](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold)
+- [Datadog Security Labs: On the hunt for ARTEX, understanding agentic attacks in AWS environments](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/)
+- [Google Threat Intelligence: ARTEX and Friends, Enter Agentic Offensive Frameworks](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks)
+- [Elastic Security Labs: Living off the coding agent, two tales of tunnels and LaunchAgents](https://www.elastic.co/security-labs/coding-agent-launchagent-tunnel-detection)
+- [Anthropic: Detecting and countering misuse of AI, August 2025](https://www.anthropic.com/news/detecting-countering-misuse-aug-2025)

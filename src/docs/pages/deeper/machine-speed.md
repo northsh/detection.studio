@@ -185,6 +185,9 @@ A fixed threshold is a coarse tempo model. If you want a per-user baseline that 
 > [!FIELD] Elastic, 2026
 > Elastic Security Labs traced an AI-assisted AWS intrusion to a CyberStrikeAI server and described agentic frameworks as keeping the usual tools while replacing the operator's thinking time with a planning loop. Within a burst, the loop issues steps seconds apart. The tools look like any red team's, so the tempo is the stable signal.
 
+> [!FIELD] Google Threat Intelligence, 2026
+> Google's [ARTEX and Friends](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks) report describes long pauses between operational phases, with individual ARTEX execution sequences running in bursts of roughly 2 to 25 seconds. In one operation it counted 27 events in 23 seconds of active burst time while the framework probed AWS permissions.
+
 ## Rules to ship
 
 You should ship the session rule at `high` on bastions, jump hosts and anything that exposes a notebook or a web shell, where an interactive burst is rare and costly. Run the host and user variant at `medium`. It's best to keep every exclusion in one filter file and review it when a new automation account appears, as an exclusion by account alone is the easiest place for an agent to hide.
@@ -217,3 +220,7 @@ These SigmaHQ rules match single recon commands. None of them counts tempo, so u
 - [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage)
 - [Palisade Research: LLM Agent Honeypot](https://github.com/PalisadeResearch/llm-honeypot)
 - [ATT&CK T1059.004: Unix Shell](https://attack.mitre.org/techniques/T1059/004/)
+- [Google Threat Intelligence: ARTEX and Friends, Enter Agentic Offensive Frameworks](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks)
+- [Datadog Security Labs: On the hunt for ARTEX, understanding agentic attacks in AWS environments](https://securitylabs.datadoghq.com/articles/artex-agentic-attacks-aws-environments/)
+- [Sysdig: AI-assisted cloud intrusion achieves admin access in 8 minutes](https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes)
+- [arXiv: Say Shibboleth, fingerprinting LLMs behind agentic attacks](https://arxiv.org/pdf/2611.12386)

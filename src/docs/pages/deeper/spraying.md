@@ -248,7 +248,7 @@ Distributed sprays often share tooling even when they share no address. Peach Sa
 - [Microsoft: Peach Sandstorm password spray campaigns enable intelligence collection](https://www.microsoft.com/en-us/security/blog/2023/09/14/peach-sandstorm-password-spray-campaigns-enable-intelligence-collection-at-high-value-targets/)
 - [ropnop: kerbrute, Kerberos pre-authentication spraying](https://github.com/ropnop/kerbrute)
 - [Microsoft: Entra smart lockout](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md)
-- [Proofpoint: Attackers Unleash TeamFiltration, Account Takeover Campaign (UNK_SneakyStrike) Leverages Popular Pentesting Tool](https://www.proofpoint.com/us/blog/threat-insight/attackers-unleash-teamfiltration-account-takeover-campaign)
+- [Proofpoint: Attackers Unleash TeamFiltration, Account Takeover Campaign (UNK_SneakyStrike)](https://www.proofpoint.com/us/blog/threat-insight/attackers-unleash-teamfiltration-account-takeover-campaign)
 - [Huntress: Password Spraying Attacks in Microsoft 365, Detection, Tools and Defense](https://www.huntress.com/blog/hunting-for-m365-password-spraying)
 - [Huntress: No (Bad) CAP, Inside an Ongoing LSHIY Password Spray Attack](https://www.huntress.com/blog/lshiy-password-spray-attack?setlocale=en)
 - [Huntress: Twist the Nozzle on Password Spraying, A Tradecraft Tuesday Recap](https://www.huntress.com/blog/twist-the-nozzle-on-password-spraying-a-tradecraft-tuesday-recap?setlocale=en)

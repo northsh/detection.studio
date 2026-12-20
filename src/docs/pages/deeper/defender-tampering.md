@@ -178,4 +178,4 @@ Huntress describes a ransomware playbook script that used `Set-MpPreference` to 
 - [Microsoft: Beyond the ransomware, tracking Storm-2570's tradecraft](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/)
 - [Microsoft: DEV-0832 (Vice Society) opportunistic ransomware campaigns](https://www.microsoft.com/en-us/security/blog/2022/10/25/dev-0832-vice-society-opportunistic-ransomware-campaigns-impacting-us-education-sector/)
 - [Red Canary: Disable or Modify Tools](https://redcanary.com/threat-detection-report/techniques/disable-or-modify-tools/)
-- [Huntress: The Commented Kill Chain, Why Old Ransomware Playbooks Never Die](https://www.huntress.com/blog/why-old-ransomware-playbooks-never-die?setlocale=en)
+- [Huntress: The Commented Kill Chain](https://www.huntress.com/blog/why-old-ransomware-playbooks-never-die?setlocale=en)
