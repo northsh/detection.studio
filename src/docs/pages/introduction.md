@@ -74,7 +74,7 @@ level: high
 ]
 ```
 
-Nobody should sign in as root day to day. AWS [recommends against](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html) using the root user even for administrative work. Since root is needed for a [few account tasks](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html) and nothing else, every sign-in deserves a look at `high`.
+Day-to-day work should run under IAM users or roles, not root. AWS [recommends against](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_root-user.html) using the root user even for administrative work. Since root is needed for a [few account tasks](https://docs.aws.amazon.com/accounts/latest/reference/root-user-tasks.html) and nothing else, every sign-in deserves a look at `high`.
 
 ### logsource
 
@@ -100,7 +100,7 @@ The [full list](https://sigmahq.io/docs/basics/modifiers.html) has a dozen more,
 
 ### condition and metadata
 
-The condition combines selections with `and`, `or` and `not`, and `1 of selection_*` refers to several by prefix. Give every rule a fresh UUID in `id`. Filters, tuning notes and tickets all refer to that `id`, so it must never change. Keep `high` and `critical` in `level` for the alerts that should wake someone up at night.
+The condition combines selections with `and`, `or` and `not`, and `1 of selection_*` refers to several by prefix. Give every rule a fresh UUID in `id`. Filters, tuning notes and tickets all refer to that `id`, so keep it fixed for the rule's whole life. Keep `high` and `critical` in `level` for the alerts that should wake someone up at night.
 
 Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for nine sections per detection, and most fit inside the rule. The goal goes in `description`, the categorization in `tags`, known benign causes in `falsepositives` and validation in test events. Blind spots and response steps have no field, so keep them in a markdown file next to the rule, where the analyst who gets paged can find them.
 
