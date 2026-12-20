@@ -500,3 +500,9 @@ Files: deeper/kerberoasting, asrep-roasting, dcsync, ntds, hive-dumps, adcs-abus
 - spraying: the Proofpoint FIELD callout (80,000 accounts, about 100 tenants, one AWS region per wave) rests on snippets, and the four to five quiet days come from secondary coverage. The weekly count is this site's advice.
 - ldap-recon: event 1644 showing `[::1]` for ADWS and SOAPHound queries (Huntress part 4, snippet).
 - dcsync: the DRSUAPI bind and `DsGetNCChanges` in separate packets, with NVISO's Suricata flowbit (snippet).
+
+Files: deeper/defender-tampering, byovd, uac-bypass, shadow-copies, log-tampering, ntp-hijacking, silent-hosts, advanced/esxi-ransomware
+
+- The 20 reference links added to these pages were seen in search results and not opened. Titles re-cased from slugs: the three Sophos posts, SentinelOne, Cisco Talos, TrustedSec, Intel 471 (Medusa), Pentestlab and GIAC. The GIAC URL has a double slash as the search result gave it.
+- Body facts from search snippets: `Set-MpPreference` setting default threat actions to Allow (Huntress), Terminator loading `zam64.sys` or `zamguard64.sys` (Sophos), Kasseika abusing `viragt64.sys` against 991 processes in January 2024 (Cisco Talos), and `CMLUA.dll` loaded outside `CMSTP.exe` and `CMMGR32.exe` (Quick Heal). The Sysmon event 7 hunt is this site's advice.
+- edr-silencing and time-tampering got no new links.

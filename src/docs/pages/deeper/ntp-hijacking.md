@@ -164,3 +164,4 @@ The Windows Time service has a credential angle too. Domain controllers answer M
 - [Microsoft: Configure the Windows Time service against a large time offset](https://support.microsoft.com/en-us/kb/884776)
 - [Secura: Timeroasting, Trustroasting and Computer Spraying](https://www.secura.com/uploads/whitepapers/Secura-WP-Timeroasting-v3.pdf)
 - [Huntress: Detecting Timeroasting the Hard Way](https://www.huntress.com/blog/detecting-timeroasting)
+- [Pentestlab: Persistence, Time Providers](https://pentestlab.blog/2019/10/22/persistence-time-providers/)

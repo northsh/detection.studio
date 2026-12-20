@@ -135,6 +135,8 @@ Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-art
 
 The same user-hive trick works on environment variables. SilentCleanup is an auto-elevated scheduled task that runs `%windir%\system32\cleanmgr.exe`, so an operator sets `HKCU\Environment\windir` to a command and starts the task. SigmaHQ's SilentCleanup rule below alerts on any `\Environment\windir` value other than `%SystemRoot%`, and Elastic's [windir or systemroot rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml) covers `systemroot` as well. Both writes are rare enough on a workstation to page on.
 
+Quick Heal reports that `CMLUA.dll` and `CMSTPLUA.dll` are normally loaded by `CMSTP.exe` or `CMMGR32.exe`, and that [recent ransomware loads `CMLUA.dll` directly](https://www.quickheal.com/blogs/uac-bypass-using-cmstp/) to get administrative privileges. If you collect Sysmon event 7, an image load of either DLL by another process is worth a hunt.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -156,3 +158,5 @@ The same user-hive trick works on environment variables. SilentCleanup is an aut
 - [Elastic: Privilege Escalation via Windir or SystemRoot Environment Variable](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml)
 - [UACME: list of UAC bypass methods](https://github.com/hfiref0x/UACME)
 - [ATT&CK T1548.002: Bypass User Account Control](https://attack.mitre.org/techniques/T1548/002/)
+- [Intel 471: Threat hunting case study, Medusa ransomware](https://www.intel471.com/blog/threat-hunting-case-study-medusa-ransomware)
+- [Quick Heal: UAC Bypass Using CMSTP](https://www.quickheal.com/blogs/uac-bypass-using-cmstp/)
