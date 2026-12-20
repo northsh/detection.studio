@@ -6,7 +6,9 @@ import { fileURLToPath } from "node:url";
 import { evaluate, initSync } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";
 import { parseAuditLine, ProcessAssembler } from "@/lib/lab/audit";
 import { Ingest, eventsFor, type LabEvent } from "@/lib/lab/ingest";
-import { parseScenario, runScenario, scenarioOutcome, type Evaluate, type Guest } from "@/lib/lab/scenario";
+import { atomicToScenario } from "@/lib/lab/atomic";
+import { detect, lintRule, parseRules, type EvaluateRules } from "@/lib/lab/rules";
+import { parseScenario, runScenario, scenarioOutcome, type Guest } from "@/lib/lab/scenario";
 import { LineBuffer, parseSyslogLine } from "@/lib/lab/syslog";
 
 const syslog = (app: string, msg: string, pri = 38) => `<${pri}>1 2026-12-20T16:31:44.120+00:00 lab ${app} 1610 - - ${msg}`;
@@ -119,9 +121,12 @@ describe("scenarios", () => {
     initSync({ module: readFileSync(fileURLToPath(new URL("../../rsigma-wasm/pkg/rsigma_wasm_bg.wasm", import.meta.url))) });
   });
 
-  const evaluateRule: Evaluate = async (rule, rows) => {
-    const result = JSON.parse(evaluate(rule, JSON.stringify(rows), "[]", "[]")) as { matches?: { index: number }[]; error?: string };
-    return { matches: (result.matches ?? []).map((m) => m.index), error: result.error };
+  const evaluateRule: EvaluateRules = async (rules, rows) => {
+    const result = JSON.parse(evaluate(rules, JSON.stringify(rows), "[]", "[]")) as {
+      matches?: { index: number; matched_rules: { rule_title: string }[] }[];
+      error?: string;
+    };
+    return { matches: (result.matches ?? []).map((m) => ({ index: m.index, titles: m.matched_rules.map((r) => r.rule_title) })), error: result.error };
   };
 
   it("parse, with unique ids and rules rsigma accepts", async () => {
@@ -131,7 +136,7 @@ describe("scenarios", () => {
   });
 
   /** A guest that answers each command with canned lines, and the runner's markers as the real one does. */
-  function fakeGuest(replies: Record<string, string[]>): Guest {
+  function fakeGuest(replies: Record<string, string[]>, files: Record<string, string> = {}): Guest {
     const ingest = new Ingest();
     const log: LabEvent[] = [];
     let serial = 100;
@@ -149,6 +154,9 @@ describe("scenarios", () => {
         if (command.startsWith("logger -t lab-marker ")) log.push(...ingest.line(syslog("lab-marker", command.split(" ")[3], 13)));
         for (const l of replies[command] ?? []) log.push(...ingest.line(l));
       },
+      async writeFile(path, content) {
+        files[path] = content;
+      },
       events: () => log,
       waitFor: async (predicate) => {
         if (!predicate(log)) throw new Error("timeout");
@@ -160,10 +168,11 @@ describe("scenarios", () => {
     const scenario = scenarios.find((s) => s.id === "ssh-invalid-user")!;
     const guest = fakeGuest({ [scenario.steps[0].run]: [syslog("sshd-session", "Invalid user oracle from 127.0.0.1 port 33064")] });
     const result = await runScenario(scenario, guest, evaluateRule);
-    expect(result.steps.map((s) => [s.fired, s.pass, s.events.length])).toEqual([
-      [true, true, 1],
-      [false, true, 0],
+    expect(result.steps.map((s) => [s.fired, s.pass, s.events.length, s.window.length])).toEqual([
+      [true, true, 1, 5],
+      [false, true, 0, 4],
     ]);
+    expect(result.steps[0].detections.map((d) => [d.rule.title, d.events.length])).toEqual([["SSH Login Attempt With An Unknown User", 1]]);
     expect(scenarioOutcome(result).ok).toBe(true);
   });
 
@@ -192,5 +201,99 @@ describe("log store", () => {
     expect(store.query("SELECT program, facility FROM syslog").rows).toEqual([["useradd", "authpriv"]]);
     expect(() => store.query("DELETE FROM events")).toThrow("SELECT");
     store.close();
+  });
+});
+
+describe("rules", () => {
+  const evaluateRule: EvaluateRules = async (rules, rows) => {
+    const result = JSON.parse(evaluate(rules, JSON.stringify(rows), "[]", "[]")) as {
+      matches?: { index: number; matched_rules: { rule_title: string }[] }[];
+      error?: string;
+    };
+    return { matches: (result.matches ?? []).map((m) => ({ index: m.index, titles: m.matched_rules.map((r) => r.rule_title) })), error: result.error };
+  };
+  const rule = (title: string, logsource: string, detection: string) =>
+    `title: ${title}\nlogsource:\n    product: linux\n    ${logsource}\ndetection:\n${detection}\n    condition: selection\nlevel: low`;
+  const PACK = [
+    rule("Curl Run", "category: process_creation", "    selection:\n        Image|endswith: '/curl'"),
+    rule("Shell Run", "category: process_creation", "    selection:\n        CommandLine|startswith: 'sh '"),
+    rule("New Account", "service: auth", "    selection:\n        - 'new user'"),
+    rule("Windows Only", "category: registry_set", "    selection:\n        TargetObject|contains: 'Run'"),
+  ].join("\n---\n");
+
+  it("splits multi-document YAML and skips documents without a detection", () => {
+    expect(parseRules(`${PACK}\n---\n# a comment\n---\ntitle: Not A Rule\n`).map((r) => r.title)).toEqual([
+      "Curl Run",
+      "Shell Run",
+      "New Account",
+      "Windows Only",
+    ]);
+  });
+
+  it("evaluates each rule on the events its logsource reads", async () => {
+    const ingest = new Ingest();
+    const events = [...ingest.line(syslog("useradd", "new user: name=svc-backup", 86)), ...EXEC.flatMap((l) => ingest.line(audit(l)))];
+    const { detections, read, errors } = await detect(parseRules(PACK), events, evaluateRule);
+    expect(errors).toEqual([]);
+    expect(detections.map((d) => [d.rule.title, d.events.map((e) => e.source)])).toEqual([
+      ["Curl Run", ["process_creation"]],
+      ["Shell Run", ["process_creation"]],
+      ["New Account", ["syslog"]],
+    ]);
+    expect(read.map((e) => e.source).sort()).toEqual(["process_creation", "process_creation", "syslog"]);
+  });
+
+  it("lints what the evaluator would skip without a word", () => {
+    const lint = (detection: string) =>
+      lintRule(parseRules(rule("R", "category: process_creation", detection).replace("condition: selection", "condition: selection and not filter*"))[0]);
+    expect(lint("    selection:\n        Image|endswith: '/curl'\n    filter_main:\n        User: root")).toBeNull();
+    expect(lint("    selection:\n        Image|endswith: '/curl'")).toBe('the condition names "filter*", which the detection does not define');
+    expect(lint("    selection:\n        Image|endwith: '/curl'\n    filter_x:\n        User: root")).toBe('unknown modifier "endwith" on Image');
+  });
+});
+
+describe("atomic import", () => {
+  const TECHNIQUE = `attack_technique: T1053.003
+display_name: 'Scheduled Task/Job: Cron'
+atomic_tests:
+- name: Replace crontab
+  supported_platforms: [linux, macos]
+  input_arguments:
+    command: { default: /tmp/evil.sh }
+    tmp_cron: { default: /tmp/persistevil }
+  executor:
+    name: sh
+    command: |
+      crontab -l > /tmp/notevil
+      echo "* * * * * #{command}" > #{tmp_cron} && crontab #{tmp_cron}
+    cleanup_command: crontab /tmp/notevil
+- name: Windows task
+  supported_platforms: [windows]
+  executor: { name: command_prompt, command: schtasks }
+- name: Manual step
+  supported_platforms: [linux]
+  executor: { name: manual, steps: do it }
+`;
+
+  it("keeps the Linux tests with a shell executor and fills in default arguments", () => {
+    const { scenario, skipped } = atomicToScenario(TECHNIQUE);
+    expect(skipped).toEqual([
+      { name: "Windows task", reason: "for windows" },
+      { name: "Manual step", reason: "manual executor" },
+    ]);
+    expect(scenario).toMatchObject({ id: "atomic-T1053.003", attack: "T1053.003", origin: "atomic", pack: "sigmahq-linux" });
+    expect(scenario!.steps).toEqual([
+      {
+        name: "Replace crontab",
+        run: 'crontab -l > /tmp/notevil\necho "* * * * * /tmp/evil.sh" > /tmp/persistevil && crontab /tmp/persistevil',
+        shell: "sh",
+        expect: "fire",
+        cleanup: "crontab /tmp/notevil",
+      },
+    ]);
+  });
+
+  it("rejects a file that is not a technique", () => {
+    expect(() => atomicToScenario("title: A Sigma Rule")).toThrow("Atomic Red Team");
   });
 });

@@ -12,17 +12,20 @@ CREATE TABLE events (
   source TEXT NOT NULL,
   app TEXT NOT NULL,
   raw TEXT NOT NULL,
-  data TEXT NOT NULL
+  data TEXT NOT NULL,
+  -- Set once a test has run: the test's id and the step (from 1) the event belongs to
+  test TEXT,
+  step INTEGER
 );
 CREATE INDEX events_source ON events (source);
 CREATE VIEW syslog AS
-  SELECT id, time, app AS program, data ->> 'facility' AS facility, data ->> 'severity' AS severity, data ->> 'message' AS message
+  SELECT id, time, test, step, app AS program, data ->> 'facility' AS facility, data ->> 'severity' AS severity, data ->> 'message' AS message
   FROM events WHERE source = 'syslog';
 CREATE VIEW auditd AS
-  SELECT id, time, data ->> 'type' AS type, data ->> 'key' AS key, data ->> 'exe' AS exe, data ->> 'name' AS name, raw
+  SELECT id, time, test, step, data ->> 'type' AS type, data ->> 'key' AS key, data ->> 'exe' AS exe, data ->> 'name' AS name, raw
   FROM events WHERE source = 'auditd';
 CREATE VIEW process_creation AS
-  SELECT id, time, data ->> 'User' AS User, data ->> 'Image' AS Image, data ->> 'CommandLine' AS CommandLine,
+  SELECT id, time, test, step, data ->> 'User' AS User, data ->> 'Image' AS Image, data ->> 'CommandLine' AS CommandLine,
     data ->> 'ParentImage' AS ParentImage, data ->> 'ParentCommandLine' AS ParentCommandLine
   FROM events WHERE source = 'process_creation';
 `;
@@ -69,6 +72,11 @@ export class LogStore {
       stmt.finalize();
     }
     return { columns, rows };
+  }
+
+  /** Record which test and step the events with ids from `first` to `last` belong to. */
+  tag(test: string, step: number, first: number, last: number) {
+    this.db.exec({ sql: "UPDATE events SET test = ?, step = ? WHERE id BETWEEN ? AND ?", bind: [test, step, first, last] });
   }
 
   count(): number {

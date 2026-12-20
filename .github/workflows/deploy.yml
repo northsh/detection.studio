@@ -51,6 +51,7 @@ jobs:
               run: |
                   git clone --depth 1 --single-branch --branch master https://github.com/SigmaHQ/sigma.git .sigma-repo
                   bun run scripts/generate-sigma-index.ts
+                  bun scripts/generate-lab-rules.ts
 
             # House style for the docs (.vale.ini): errors such as em dashes and
             # filler words fail the build; warnings such as long sentences are

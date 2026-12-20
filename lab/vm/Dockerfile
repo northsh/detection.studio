@@ -9,7 +9,7 @@ RUN --mount=type=secret,id=ca,required=false \
     cp /etc/ssl/cert.pem /tmp/cert.pem \
     && if [ -f /run/secrets/ca ]; then cat /run/secrets/ca >> /etc/ssl/cert.pem; fi \
     && apk add --no-cache openrc alpine-base agetty alpine-conf linux-virt linux-firmware-none \
-       rsyslog audit openssh sudo curl shadow \
+       rsyslog audit openssh sudo curl shadow bash \
     && cat /tmp/cert.pem > /etc/ssl/cert.pem && rm /tmp/cert.pem
 
 # Root logs in on the first serial port with no password and a fixed prompt
@@ -22,7 +22,7 @@ COPY rootfs/ /
 
 RUN ssh-keygen -A \
     && useradd -m -s /bin/sh analyst \
-    && mkdir -p /var/lib/rsyslog \
+    && mkdir -p /var/lib/rsyslog /var/lab \
     && chmod 600 /etc/audit/audit.rules && mkdir -p /root/.ssh
 
 # https://wiki.alpinelinux.org/wiki/Alpine_Linux_in_a_chroot#Preparing_init_services

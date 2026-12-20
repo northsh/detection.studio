@@ -13,6 +13,10 @@
 -w /tmp -p x -k exec
 -w /home -p x -k exec
 -w /root -p x -k exec
+-w /opt -p x -k exec
+-w /var/tmp -p x -k exec
+-w /dev/shm -p x -k exec
+-w /var/lab -p x -k exec
 # Account, sudo, SSH and cron files
 -w /etc/passwd -p wa -k identity
 -w /etc/shadow -p rwa -k identity

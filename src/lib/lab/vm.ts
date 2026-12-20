@@ -17,6 +17,8 @@ export interface VmAssets {
   base: string;
   /** Restore the saved state instead of booting (about a second instead of a minute). */
   restore?: boolean;
+  /** The id of the first event, so a new guest continues where the last one stopped. */
+  firstEventId?: number;
 }
 
 export function vmOptions(assets: VmAssets) {
@@ -42,7 +44,8 @@ type Waiter = { predicate: (events: LabEvent[]) => boolean; resolve: () => void 
 
 export class LabVm implements Guest {
   readonly emulator: V86;
-  private ingest = new Ingest();
+  private ingest: Ingest;
+  private muted = false;
   private log: LabEvent[] = [];
   private waiters: Waiter[] = [];
   private tail = "";
@@ -56,13 +59,17 @@ export class LabVm implements Guest {
   onEvents: (events: LabEvent[]) => void = () => {};
 
   constructor(assets: VmAssets) {
+    this.ingest = new Ingest(assets.firstEventId);
     this.emulator = new assets.V86(vmOptions(assets));
     const lines = new LineBuffer((line) => this.receive(this.ingest.line(line)));
     this.emulator.add_listener("serial1-output-byte", (byte: number) => lines.push(byte));
     this.emulator.add_listener("serial0-output-byte", (byte: number) => {
-      this.onTerminal(byte);
+      if (!this.muted) this.onTerminal(byte);
       this.tail = (this.tail + String.fromCharCode(byte)).slice(-VM_PROMPT.length);
-      if (this.tail === VM_PROMPT) for (const resolve of this.promptWaiters.splice(0)) resolve();
+      if (this.tail !== VM_PROMPT) return;
+      // A hidden command's echo, output and closing prompt stay off the terminal, which still shows the prompt before it
+      this.muted = false;
+      for (const resolve of this.promptWaiters.splice(0)) resolve();
     });
   }
 
@@ -87,15 +94,26 @@ export class LabVm implements Guest {
     this.emulator.serial_send_bytes(0, this.encoder.encode(text));
   }
 
-  /** Type a command and wait for the prompt. Commands queue behind one another. */
-  run(command: string): Promise<void> {
+  /** Type a command and wait for the prompt. Commands queue behind one another. `hidden` keeps it off the terminal. */
+  run(command: string, hidden = false): Promise<void> {
     const next = this.queue.then(async () => {
       const done = this.prompt();
+      this.muted = hidden;
       this.type(command + "\n");
       await done;
     });
     this.queue = next.catch(() => {});
     return next;
+  }
+
+  /** Write a file into the guest's root file system (over 9p, without typing it). */
+  async writeFile(path: string, content: string): Promise<void> {
+    await this.emulator.create_file(path, this.encoder.encode(content));
+  }
+
+  /** The id of the newest event, or of the one before the first. */
+  get lastEventId(): number {
+    return this.log.at(-1)?.id ?? this.ingest.nextId - 1;
   }
 
   events(): LabEvent[] {

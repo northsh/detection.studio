@@ -46,5 +46,5 @@ __pycache__/
 # Built locally by examples/sqlite-hunt/build.py
 examples/sqlite-hunt/hunt.db
 
-# The lab guest image, built by lab/vm/build.sh
-public/lab/vm/
+# The lab guest image (lab/vm/build.sh) and rule pack (scripts/generate-lab-rules.ts)
+public/lab/
