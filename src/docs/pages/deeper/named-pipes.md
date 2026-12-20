@@ -22,7 +22,7 @@ Most command and control (C2) frameworks talk over named pipes in two places. An
 | Fork-and-run job output | `\postex_a1b2` | The sacrificial process, often `rundll32.exe` |
 | Older versions' job status | `\status_4f` | The beacon process |
 
-Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Neither is in the default Windows audit policy, and the SwiftOnSecurity configuration only logs a list of known-bad names, so you should check your Sysmon config before you trust any rule on this page. It's best to log every pipe event and filter at the SIEM, as the renamed pipes below only show up if you collect the ones you didn't expect.
+Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Neither is in the default Windows audit policy. The SwiftOnSecurity configuration only logs a list of known-bad names, so you should check your Sysmon config before you trust any rule on this page. It's best to log every pipe event and filter at the SIEM, as the renamed pipes below only show up if you collect the ones you didn't expect.
 
 ## Common rule failures
 
@@ -139,7 +139,7 @@ The second row is where most mature red teams end up, and it is why the name rul
 
 ## Severity
 
-The default names stay at critical, because no legitimate software uses them and a hit means an operator with a beacon on the host. The mojo and lookalike selections can share that level once the Electron and WebView2 filter is in place, though if you cannot install apps machine-wide they will need a week of tuning at high first.
+The default names stay at critical. No legitimate software uses them, and a hit means an operator with a beacon on the host. The mojo and lookalike selections can share that level once the Electron and WebView2 filter is in place, though if you cannot install apps machine-wide they will need a week of tuning at high first.
 
 ## Hunting tips
 

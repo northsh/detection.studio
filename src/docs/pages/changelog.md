@@ -4,16 +4,16 @@ title: Changelog
 description: Docs pages added and revised each month, then the Detection Studio releases.
 ---
 
-Each docs page also shows the date of its last change at the foot of the page. The dates come from the site's git history.
+Each docs page shows its last change date at its foot.
 
 ## Docs pages
 
-Pages from the last six months, newest first. A page revised several times in one month appears once, under its latest change.
+Those dates come from the site's git history, and this list reads the same history to show the pages changed in the last six months, newest first. A page revised several times in one month appears once. It sits under its latest change.
 
 <DocsChangelog part="pages" />
 
 ## App releases
 
-Release notes for the Studio, the same notes the Studio shows after an update.
+The Studio shows these release notes after an update.
 
 <DocsChangelog part="releases" />

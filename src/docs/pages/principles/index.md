@@ -5,7 +5,7 @@ description: Picture detection coverage as the overlap of attacker techniques, t
 badges: ["coverage", "ATT&CK", "source health"]
 ---
 
-A technique is covered only where three sets overlap. Attackers use it, a log source you collect records it, and a rule you run matches that log. Rules for techniques attackers skip cost triage time, unread logs cost licence money, and attacker techniques outside the other two circles go unseen.
+A technique is covered only where three sets overlap, meaning attackers use it, a log source you collect records it, and a rule you run matches that log. Rules for techniques attackers skip cost triage time, unread logs cost licence money, and attacker techniques outside the other two circles go unseen.
 
 > [!TIP] Do this
 > 1. Count coverage as the centre only, and only where a test event proves it.
@@ -26,7 +26,7 @@ Turn on each failure below and watch the centre shrink while the error counts st
 
 ## The ten principles
 
-Each one grows a circle or keeps the centre from shrinking without an error. A renamed field, a source arriving later than the rule's look-back and an exclusion grown too wide all leave every system green, so each gets its own check.
+Each principle grows one of the circles or keeps the centre from shrinking without raising an error. A renamed field, a source arriving later than the rule's look-back and an exclusion grown too wide all leave every system green. Check each one separately.
 
 | # | Principle | Page |
 | --- | --- | --- |

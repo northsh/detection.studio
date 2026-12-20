@@ -66,9 +66,9 @@ Two of the three images are missed because they mounted at a later letter. Befor
 
 ## How to fix it
 
-The fixed rule follows SigmaHQ's [LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml): it names the system drive and excludes it, so any other letter matches. It also excludes an empty or missing `CurrentDirectory`, because some endpoint detection and response (EDR) products do not record the field and a null value would otherwise fire on every LOLBin.
+The fixed rule follows SigmaHQ's [LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml): it names the system drive and excludes it, so any other letter matches. It also excludes an empty or missing `CurrentDirectory`, because some endpoint detection and response (EDR) products do not record the field. A null value would otherwise fire on every LOLBin.
 
-Contoso's application servers keep scheduled batch jobs on a `D:` data drive, which is the false positive SigmaHQ warns about. The filter excludes that one folder, and only on servers, so a workstation with an image mounted at `D:` still alerts. Mapped network drives are the other common source on workstations, because a user who runs a script or a departmental tool from a home drive such as `H:` starts it with `H:\` as the working directory. Exclude those by the folder that holds the tool instead of the drive letter, since an image can mount at `H:` too when the letter is free.
+Contoso's application servers keep scheduled batch jobs on a `D:` data drive, which is the false positive SigmaHQ warns about. The filter excludes that one folder, and only on servers, so a workstation with an image mounted at `D:` still alerts. Mapped network drives are the other common source on workstations. A user who runs a script or a departmental tool from a home drive such as `H:` starts it with `H:\` as the working directory. Exclude those by the folder that holds the tool instead of the drive letter, since an image can mount at `H:` too when the letter is free.
 
 ```sigma live targets="splunk,esql@ecs_windows,sqlite" focus="16-22"
 title: LOLBin started from a mounted image
@@ -119,7 +119,7 @@ filter:
   condition: not selection
 ```
 
-Keying the exclusion on host names is fragile, so if your SIEM tags assets by role, filter on that tag instead of a name prefix.
+Host name exclusions are fragile. If your SIEM tags assets by role, filter on that tag instead of a name prefix.
 
 The rule has no Defender XDR target because `DeviceProcessEvents` does not record the working directory, and the Kusto backend refuses `CurrentDirectory`. On Defender, the image-open rule below is the closest substitute.
 
@@ -134,7 +134,7 @@ Once an attacker knows this rule exists, they change the shortcut so the payload
 | Ship the payload as a signed EXE inside the image, with no LOLBin at all | No match | Any process whose `Image` starts with a mounted drive letter, which is rare enough to hunt weekly |
 | Use a ZIP instead of an image | Explorer copies the file it runs from the archive into a `Temp1_<name>.zip` folder under `%TEMP%`, so `CurrentDirectory` is on `C:` | A LOLBin whose working directory contains `\Temp1_`, which is worth a hunt of its own |
 
-The mount leaves a trace that does not depend on the shortcut at all. When a user opens an image, Explorer writes a shortcut to it into the Recent folder, and that file write is what SigmaHQ's [ISO or Image Mount Indicator in Recent Files](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_iso_file_recent.yml) catches.
+The mount leaves a trace that does not depend on the shortcut at all. When a user opens an image, Explorer writes a shortcut to it into the Recent folder. That file write is what SigmaHQ's [ISO or Image Mount Indicator in Recent Files](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_iso_file_recent.yml) catches.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
 title: Disk image opened by a user
@@ -162,9 +162,9 @@ level: medium
 
 ## Severity and prevention
 
-The mounted-drive rule belongs at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations, and the image-open rule at medium as context for it. The two together tell you which file the user opened and what it ran. If your business doesn't need to mount images, you can remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
+The mounted-drive rule belongs at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations. The image-open rule belongs at medium as context for it. The two together tell you which file the user opened and what it ran. If your business doesn't need to mount images, you can remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
 
-Images often carry a document as a decoy next to the shortcut, and some still carry a macro document, because a file inside a mounted image was the classic way around the Mark of the Web. [Office child processes](/docs/deeper/office-child-processes) covers what a macro launches.
+Images often carry a document as a decoy next to the shortcut. Some still carry a macro document, because a file inside a mounted image was the classic way around the Mark of the Web. [Office child processes](/docs/deeper/office-child-processes) covers what a macro launches.
 
 ## Hunting tips
 

@@ -37,10 +37,10 @@ detection:
   condition: selection
 ```
 
-Two search-time habits explain most empty results after that. Field names are case-sensitive and values aren't, so `CommandLine="*urlcache*"` matches `URLCACHE` while `commandline=...` matches nothing, and the case of the field name is the first thing to check when a rule goes silent. Leading wildcards such as `Image="*\\certutil.exe"`, which Sigma's `endswith` produces, can't use the index lexicon, so Splunk reads every event in the window. [Hunting and tuning](/docs/splunk/tuning) shows how `tstats` on an accelerated data model avoids that scan.
+Two search-time habits explain most empty results after that. Field names are case-sensitive and values aren't, so `CommandLine="*urlcache*"` matches `URLCACHE` while `commandline=...` matches nothing. The case of the field name is the first thing to check when a rule goes silent. Leading wildcards such as `Image="*\\certutil.exe"`, which Sigma's `endswith` produces, can't use the index lexicon, so Splunk reads every event in the window. [Hunting and tuning](/docs/splunk/tuning) shows how `tstats` on an accelerated data model avoids that scan.
 
 > [!WARNING] NLA turns RDP failures into type 3
-> With Network Level Authentication, credentials are checked before the RDP session exists. Sophos X-Ops [notes](https://www.sophos.com/en-us/blog/remote-desktop-protocol-queries-for-investigation) that a failed RDP logon then appears as 4625 with `LogonType: 3` rather than 10, so a rule that counts only type 10 failures misses RDP brute force on most modern servers. [Password spraying](/docs/deeper/spraying) covers the counting.
+> With Network Level Authentication, credentials are checked before the RDP session exists. Sophos X-Ops [notes](https://www.sophos.com/en-us/blog/remote-desktop-protocol-queries-for-investigation) that a failed RDP logon then appears as 4625 with `LogonType: 3` rather than 10. A rule that counts only type 10 failures misses RDP brute force on most modern servers. [Password spraying](/docs/deeper/spraying) covers the counting.
 
 ## Pick the pipeline
 
@@ -171,7 +171,7 @@ The `span` goes on `_time`, as `tstats` can't bin `_indextime`. If a source's `p
 
 ## Ship as savedsearches.conf
 
-Ship searches in an app, not through the UI. The backend's `savedsearches` format writes one stanza per rule, named after its title, with a counter appended when two titles collide. This is the output of `sigma convert -t splunk -f savedsearches --without-pipeline` for a short certutil rule.
+Ship searches in an app, not through the UI. The backend's `savedsearches` format writes one stanza per rule, named after its title, with a counter appended when two titles collide. Here is the output of `sigma convert -t splunk -f savedsearches --without-pipeline` for a short certutil rule.
 
 ```ini [sigma-cli output, savedsearches format]
 [default]
@@ -237,7 +237,7 @@ for rule in SigmaCollection.load_ruleset(sys.argv[1:]).rules:
     print()
 ```
 
-This is the first stanza that `python3 merge.py rules/*.yml` writes for the certutil rule, with its four-hour throttle from the override.
+Here is the first stanza that `python3 merge.py rules/*.yml` writes for the certutil rule, with its four-hour throttle from the override.
 
 ```ini [merge.py output]
 [Certutil download]

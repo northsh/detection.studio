@@ -8,13 +8,13 @@ badges: ["windows / process_creation", "YARA-L"]
 > [!TIP] Do this
 > Convert with `secops@secops_udm`, export the `yara_l` format for deployment, give every rule an `id`, and test each converted rule once in UDM search with an event it must not match. Push the rules with Content Manager from CI.
 
-Google Security Operations, which most of us still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM), so a process start from Sysmon, Defender or CrowdStrike all end up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. You'll find it one of the easier platforms to write portable detections for, as you map Sigma to one schema instead of one per log source.
+Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. It's one of the easier platforms for portable detections, as you map Sigma to one schema instead of one per log source.
 
-The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats. The default writes a UDM search query you can paste into the search bar, and `yara_l` wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/pipelines) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
+The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats, and the default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/pipelines) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
 
 ## Converting to UDM
 
-The rule below is SigmaHQ's [whoami /all rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml). Compare the first tab, which uses the UDM pipeline, with the second, which uses none.
+Below is SigmaHQ's [whoami /all rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml), and its first tab uses the UDM pipeline and the second uses none.
 
 ```sigma live targets="secops@secops_udm,secops" [Whoami /all]
 title: Whoami all
@@ -40,13 +40,13 @@ level: medium
 
 With the pipeline, `Image` becomes `target.process.file.full_path`, `OriginalFileName` becomes `target.process.file.names`, and your query starts with `metadata.event_type = "PROCESS_LAUNCH"`. You'll see every string comparison turn into a regex with `nocase`, including `endswith`, which the backend anchors with `$`.
 
-Without the pipeline, your query searches for `Image` and `CommandLine`, which aren't UDM fields. The backend marks itself as needing a pipeline, so sigma-cli won't convert without one, but if you use the Studio or a script that calls pySigma directly, you'll get the query anyway. Don't deploy a SecOps rule that has no `metadata.event_type` in it.
+Without the pipeline, your query searches for `Image` and `CommandLine`, which aren't UDM fields. The backend marks itself as needing a pipeline, so sigma-cli won't convert without one. If you use the Studio or a script that calls pySigma directly, you'll get the query anyway. Don't deploy a SecOps rule without `metadata.event_type`.
 
 ## Grouping in the windash values
 
-Look at how the UDM query ends. The `windash` modifier expands ` -all` into five values, one per dash character, and the backend writes them as a chain of `OR` after the `AND`, with no brackets around the chain. The backend's source declares that `OR` binds tighter than `AND` in UDM search, which makes your query correct. Google's syntax reference wasn't reachable from here to confirm that, and if the precedence runs the usual way, this query matches every process with ` /all` in its command line.
+Look at how the UDM query ends. The `windash` modifier expands ` -all` into five values, one per dash character, and the backend writes them as a chain of `OR` after the `AND`, with no brackets around the chain. The backend's source declares that `OR` binds tighter than `AND` in UDM search, which makes your query correct. Google's syntax reference wasn't reachable to confirm it. If the precedence runs the usual way, this query matches every process with ` /all` in its command line.
 
-You check it with the third test event. Run the converted query in UDM search over a day of your data, and if `ipconfig /all` appears in the results, SecOps is reading the chain the usual way. Before reading on, try to change the rule so that its query means the same thing whichever way the precedence goes.
+You check it with the third test event, then by running the converted query in UDM search over a day of your data. If `ipconfig /all` appears in the results, SecOps is reading the chain the usual way. Before reading on, try to change the rule so that its query means the same thing whichever way the precedence goes.
 
 You fix it by collapsing the five values into one condition, so there's no chain to group. A single `re` modifier with a character class covers the same five dashes, and `|i` keeps it case-insensitive.
 
@@ -72,7 +72,7 @@ level: medium
 ]
 ```
 
-If you rewrite every SigmaHQ rule this way, you're wasting your time. The chain only appears where a selection mixes an `AND` with a list of values, so you can `grep` the converted output for `nocase OR` after a closing bracket and rewrite only the rules it finds.
+Rewriting every SigmaHQ rule this way wastes your time. The chain only appears where a selection mixes an `AND` with a list of values, so you can `grep` the converted output for `nocase OR` after a closing bracket and rewrite only the rules it finds.
 
 ## Twenty SigmaHQ rules
 
@@ -87,7 +87,7 @@ Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fou
 | `TicketOptions` | `win_security_susp_rc4_kerberos` |
 | `eventSource` | `aws_iam_backdoor_users_keys` |
 
-The refusals follow the edges of UDM. Process access, image loads and PowerShell script blocks have no obvious home in the event types the pipeline knows, and Kerberos ticket options are a Windows-specific detail that UDM does not model as a named field. CloudTrail is the odd one out, because UDM does cover it. The pipeline maps Windows field names only, so for cloud rules you'll need a page pipeline that maps `eventSource` and `eventName` to the UDM fields your CloudTrail parser fills. You can read those from any parsed event in the UDM viewer.
+The refusals follow the edges of UDM. Process access, image loads and PowerShell script blocks have no obvious home in the event types the pipeline knows. Kerberos ticket options are a Windows-specific detail that UDM does not model as a named field. CloudTrail is the odd one out, because UDM does cover it. The pipeline maps Windows field names only, so for cloud rules you'll need a page pipeline that maps `eventSource` and `eventName` to the UDM fields your CloudTrail parser fills. The UDM viewer shows them on any parsed event.
 
 ## Deploying YARA-L rules
 

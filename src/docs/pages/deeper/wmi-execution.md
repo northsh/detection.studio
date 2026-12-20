@@ -13,7 +13,7 @@ attack: ["T1047"]
 
 ## Events on each side
 
-Remote WMI execution comes down to one call. `Win32_Process.Create`, called over DCOM, starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`, which it then reads back over SMB. So you'll find evidence on both machines, and [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
+Remote WMI execution comes down to one call. `Win32_Process.Create`, called over DCOM, starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`. It reads the file back over SMB, so you'll find evidence on both machines, and [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
 
 | Host | Process | Command line |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Remote WMI execution comes down to one call. `Win32_Process.Create`, called over
 | Target | `powershell.exe`, parent `WmiPrvSE.exe` | whatever the operator passed to `process call create` |
 | Source | `wmic.exe` | `wmic /node:192.0.2.25 process call create "cmd.exe /c ..."` |
 
-The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml), with `/Q`, `/c`, a loopback `ADMIN$` path and a file name made of two underscores and a Unix timestamp. Any of that can change in a fork of the tool. The parent can't, because an operator who avoids `WmiPrvSE.exe` has stopped using WMI, so it's best to start your rule there.
+The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml), with `/Q`, `/c`, a loopback `ADMIN$` path and a file name made of two underscores and a Unix timestamp. A fork of the tool can change any of it. The parent can't, because an operator who avoids `WmiPrvSE.exe` has stopped using WMI, so it's best to start your rule there.
 
 ## Common rule failures
 
@@ -56,7 +56,7 @@ level: high
 ]
 ```
 
-You'll see the SysWOW64 parent and the hyphen switch both slip through. Before reading on, try to fix both with two modifiers.
+You'll see the SysWOW64 parent and the hyphen switch both slip through, so before reading on, try to fix both with two modifiers.
 
 ## Two modifiers
 
@@ -123,7 +123,7 @@ You should put the management agent's exclusion in a filter that pins both the s
 
 Deploy the target-side half on every Windows host and the `wmic` half wherever you have process telemetry on admin workstations. Microsoft has deprecated `wmic`, so you can expect the source side to move to PowerShell's `Invoke-CimMethod`, which this rule doesn't see. The target side catches both, which is one more reason for you to treat it as the main rule.
 
-SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. You'll want that one as a hunting query, with the shell-only rule above as your alert. The service-based route to the same result is on [Remote service creation](/docs/deeper/remote-services).
+SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. You'll want that one as a hunting query, with the shell-only rule above as your alert. [Remote service creation](/docs/deeper/remote-services) covers the service-based route.
 
 Remote execution through `Win32_Process` runs once. An operator who wants WMI to run their payload again after a reboot creates a permanent event subscription instead, which [WMI event subscriptions](/docs/deeper/wmi-subscriptions) covers. A WMI launch from a macro shows up with Office as the requesting process, and [Office child processes](/docs/deeper/office-child-processes) explains why macros use that route.
 

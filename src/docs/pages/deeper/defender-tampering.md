@@ -108,11 +108,11 @@ filter:
   condition: not selection
 ```
 
-The filter for the deployment tool checks both the parent and the whole command line, because anyone who controls Configuration Manager can push a script through it, and the last event is that script. If you filtered on the parent alone, you'd hide it.
+The filter for the deployment tool checks both the parent and the whole command line, because anyone who controls Configuration Manager can push a script through it. The last event is that script. If you filtered on the parent alone, you'd hide it.
 
 ## Backstop with Defender's own log
 
-However good the regex, encoded commands, registry writes and Group Policy all bypass a command-line rule, so back it with Defender's own log. Defender writes 5001 when real-time protection turns off and 5007 when any setting changes, with the registry path in `NewValue`. Neither event names the user or the process, so the two rules work as a pair, with the Defender events telling you what changed and the process rule telling you who did it.
+However good the regex, encoded commands, registry writes and Group Policy all bypass a command-line rule, so back it with Defender's own log. Defender writes 5001 when real-time protection turns off and 5007 when any setting changes, with the registry path in `NewValue`. Neither event names the user or the process. You should pair them with the process rule, as the Defender events tell you what changed and the process rule tells you who did it.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-13"
 title: Defender protection changed

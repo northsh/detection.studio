@@ -13,7 +13,7 @@ attack: ["T1003.003"]
 
 ## Three ways to copy it
 
-`ntds.dit` holds every password hash in the domain, which makes it the file an attacker with domain admin rights goes for first. Windows keeps it locked while the domain controller runs, so they need a tool that reads it through a snapshot, and every such route leaves a process creation event with a command line you can recognise. The commands below come from [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml).
+`ntds.dit` holds every password hash in the domain, which makes it the file an attacker with domain admin rights goes for first. Windows keeps it locked while the domain controller runs, so they need a tool that reads it through a snapshot. Every such route leaves a process creation event with a command line you can recognise. The commands below come from [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml).
 
 | Route | Command line |
 | --- | --- |
@@ -53,7 +53,7 @@ Three of the four extractions slip through. Before reading on, try to cover the 
 
 ## How to fix it
 
-The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](/docs/deeper/renamed), and keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, you're better off skipping the chase after each copy tool and adding a second selection that matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike, because every one of them has to name the source file.
+The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](/docs/deeper/renamed). It also keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, you're better off skipping the chase after each copy tool. Add a second selection that matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike, because every one of them has to name the source file.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-16"
 title: NTDS.dit copied from a domain controller
@@ -99,9 +99,9 @@ filter:
   condition: not selection
 ```
 
-If your team pre-stages new domain controllers or keeps offline AD copies, you run `ntdsutil ifm` on a schedule, so the filter allows that job, and it checks both the account and the output folder. The last event shows why the folder matters. An attacker who has stolen the backup account still writes the dump somewhere else, unless they read the filter first, so keep the backup volume's ACLs as tight as the domain controller's.
+If your team pre-stages new domain controllers or keeps offline AD copies, you run `ntdsutil ifm` on a schedule. The filter allows that job, and it checks both the account and the output folder. The last event shows why the folder matters. An attacker who has stolen the backup account still writes the dump somewhere else, unless they read the filter first. Keep the backup volume's ACLs as tight as the domain controller's.
 
-The account field converts differently per backend, so check it before you deploy. The Kusto tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, which means on Elastic you should write the account without the domain.
+The account field converts differently per backend. Check it before you deploy. The Kusto tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, which means on Elastic you should write the account without the domain.
 
 ## Gaps in the rule
 

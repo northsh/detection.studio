@@ -58,11 +58,11 @@ transformations:
 ]
 ```
 
-Sysmon and the Security log share almost no fields, so a combined table is mostly empty cells and every stacking query has to filter by channel. Every column a rule names must exist, or the query fails to prepare, so build each schema from the event type's full field list. The example below does this for Sysmon event 1 and Security events 4624 and 4625.
+Sysmon and the Security log share almost no fields, so a combined table is mostly empty cells and every stacking query has to filter by channel. Every column a rule names must exist, or the query fails to prepare, so build each schema from the event type's full field list, as the example below does for Sysmon event 1 and Security events 4624 and 4625.
 
 ## Building the case database
 
-The [`examples/sqlite-hunt`](https://github.com/northsh/detection.studio/tree/main/examples/sqlite-hunt) folder holds a week of made-up telemetry from the contoso.local domain, 428 events from six workstations, a jump host and a file server. Somewhere in it's an intrusion. `build.py` reads `events.jsonl` and writes `hunt.db` with the two tables, `COLLATE NOCASE` on every text column and an index on the columns the hunts below group by.
+The [`examples/sqlite-hunt`](https://github.com/northsh/detection.studio/tree/main/examples/sqlite-hunt) folder holds a week of made-up telemetry from the contoso.local domain, 428 events from six workstations, a jump host and a file server. An intrusion is hidden in it. `build.py` reads `events.jsonl` and writes `hunt.db` with the two tables, `COLLATE NOCASE` on every text column and an index on the columns the hunts below group by.
 
 ```bash
 cd examples/sqlite-hunt
@@ -75,7 +75,7 @@ process_creation: 335 rows
 security: 93 rows
 ```
 
-The backend writes `contains`, `startswith` and `endswith` as `LIKE`, which ignores ASCII case, but `OriginalFileName: 'whoami.exe'` becomes `OriginalFileName='whoami.exe'`, which misses `WHOAMI.EXE` without `COLLATE NOCASE`. If you can't control the schema, convert with `-O collate_nocase=true`.
+The backend writes `contains`, `startswith` and `endswith` as `LIKE`, which ignores ASCII case, but `OriginalFileName: 'whoami.exe'` becomes `OriginalFileName='whoami.exe'`, which misses `WHOAMI.EXE` without `COLLATE NOCASE`, so if you can't control the schema, convert with `-O collate_nocase=true`.
 
 Check the time range first. A busy domain controller's Security log can roll over in hours, and an empty result over two hours proves little.
 
@@ -108,7 +108,7 @@ The backend's `SELECT * FROM process_creation` runs against the view unchanged, 
 
 ## Sweeping SigmaHQ first
 
-Run all of SigmaHQ's rules for the log sources you hold first. The `zircolite` output format writes every converted rule into one JSON file with its title and level, and [`sweep.py`](https://github.com/northsh/detection.studio/blob/main/examples/sqlite-hunt/sweep.py) runs each query and prints the matches. It registers a `regexp` function, as SQLite parses `REGEXP` but ships no implementation.
+Run all of SigmaHQ's rules for the log sources you hold first. The `zircolite` output format writes every converted rule into one JSON file with its title and level, and [`sweep.py`](https://github.com/northsh/detection.studio/blob/main/examples/sqlite-hunt/sweep.py) runs each query and prints the matches, with its own `regexp` function, as SQLite parses `REGEXP` but ships no implementation.
 
 ```bash
 git clone --depth 1 https://github.com/SigmaHQ/sigma

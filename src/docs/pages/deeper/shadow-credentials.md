@@ -17,11 +17,11 @@ Windows Hello for Business stores each enrolled public key in the `msDS-KeyCrede
 
 The write right is what attackers hunt for. GenericWrite or GenericAll over the object is enough, and BloodHound draws it as the `AddKeyCredentialLink` edge. An NTLM relay of a computer account to LDAP can add a credential to that computer's own object. From the TGT, the attacker can recover the account's NT hash and carry on with [pass-the-hash](/docs/deeper/pass-the-hash), or, with a domain controller's computer account, run [DCSync](/docs/deeper/dcsync).
 
-Certipy's `shadow auto` is the fastest version. Its [source](https://github.com/ly4k/Certipy/blob/main/certipy/commands/shadow.py) adds a key, authenticates with it, prints the NT hash and writes the old value back, all in one run, so the attribute looks untouched an hour later. The 5136 events and the certificate 4768 are what's left.
+Certipy's `shadow auto` is the fastest version. Its [source](https://github.com/ly4k/Certipy/blob/main/certipy/commands/shadow.py) adds a key, authenticates with it, prints the NT hash and writes the old value back in one run. The attribute looks untouched an hour later. The 5136 events and the certificate 4768 are what's left.
 
 ## Common rule failures
 
-SigmaHQ's [Possible Shadow Credentials Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_possible_shadow_credentials_added.yml) matches every 5136 on the attribute and suggests `AttributeValue|contains: 'B:828'` as an optional tightening, and Elastic's prebuilt rule uses the same prefix and excludes any writer named `MSOL_*`. The rule below combines those ideas with the common habit of dropping computer accounts as writers.
+SigmaHQ's [Possible Shadow Credentials Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_possible_shadow_credentials_added.yml) matches every 5136 on the attribute and suggests `AttributeValue|contains: 'B:828'` as an optional tightening. Elastic's prebuilt rule uses the same prefix and excludes any writer named `MSOL_*`. The rule below combines those ideas with the common habit of dropping computer accounts as writers.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows" focus="7-16"
 title: Shadow credentials added (tuned too far)
@@ -57,7 +57,7 @@ The `B:828:` prefix is the length field of the DN-binary value, in hex character
 
 ## How to fix it
 
-Match the attribute and the "Value Added" operation (`%%14674`, per the SigmaHQ rule's comments), drop the length prefix and both writer filters, and move the exclusions into a filter file with exact names. The relayed `WS042$` write stays an alert. FalconForce's [FalconFriday rule](https://github.com/FalconForceTeam/FalconFriday/blob/main/0xFF-0275-Shadow_Credentials_Added_to_Account-Win.md) excludes computers writing their own key, as enrollment does that, and lists the NTLM relay as the blind spot it accepts. You're better off keeping self-writes in and resolving each one by its `SubjectLogonId`, since a relayed logon comes from the attacker's address while an enrollment write comes from the computer itself.
+Match the attribute and the "Value Added" operation (`%%14674`, per the SigmaHQ rule's comments), drop the length prefix and both writer filters, and move the exclusions into a filter file with exact names. The relayed `WS042$` write stays an alert. FalconForce's [FalconFriday rule](https://github.com/FalconForceTeam/FalconFriday/blob/main/0xFF-0275-Shadow_Credentials_Added_to_Account-Win.md) excludes computers writing their own key, as enrollment does that, and lists the NTLM relay as the blind spot it accepts. You're better off keeping self-writes in and resolving each one by its `SubjectLogonId`. A relayed logon comes from the attacker's address while an enrollment write comes from the computer itself.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="8-12"
 title: Key credential added to an AD object

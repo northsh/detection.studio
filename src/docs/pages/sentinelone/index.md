@@ -8,9 +8,9 @@ badges: ["windows / process_creation", "PowerQuery"]
 > [!TIP] Do this
 > Use the `sentinel_one_pq` target, do not add the `sentinelone` pipeline on top of it, and rewrite any rule whose meaning depends on `startswith` or `endswith` with an anchored `|re` before you deploy it. Expect to fork about half of the SigmaHQ Windows rules.
 
-SentinelOne has two query languages and pySigma has a backend for each. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL syntax with `containsCIS` and `endswithCIS`, and the [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. Both come from the same author and share one field list.
+SentinelOne has two query languages and pySigma has a backend for each. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL syntax with `containsCIS` and `endswithCIS`. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. Both come from the same author and share one field list.
 
-Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You don't choose a [pipeline](/docs/pipelines) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. The same ordering means your page pipeline can't rename a field before the backend checks it, so when your rule uses a field the backend doesn't know, you'll have to fix the rule itself.
+Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You don't choose a [pipeline](/docs/pipelines) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. The same ordering means your page pipeline can't rename a field before the backend checks it. When your rule uses a field the backend doesn't know, you'll have to fix the rule itself.
 
 ## Anchors that become contains
 
@@ -40,7 +40,7 @@ The test events pass because they check the Sigma rule, which is correct. Now op
 
 Before reading on, try to change the rule so that the PowerQuery output only matches a command line that ends with rundll32.
 
-The backend writes the `re` modifier as PowerQuery's `matches`, and a regex can carry its own anchor. `(?i)` keeps the match case-insensitive the way Sigma's `endswith` is, and `\x22?` allows the closing quote that appears when the path was quoted, which saves you writing a literal `"` that backend 0.1.6 does not escape inside a regex.
+The backend writes the `re` modifier as PowerQuery's `matches`, and a regex can carry its own anchor. `(?i)` keeps the match case-insensitive the way Sigma's `endswith` is. `\x22?` allows the closing quote that appears when the path was quoted, which saves you writing a literal `"` that backend 0.1.6 does not escape inside a regex.
 
 ```sigma live targets="sentinel_one_pq,sentinel_one" focus="7" [Rundll32 without arguments, fixed]
 title: Rundll32 without arguments
@@ -61,7 +61,7 @@ level: high
 ]
 ```
 
-This was not run against a live console, so check one thing before you trust it. PowerQuery's regex engine has to accept the inline `(?i)` flag, and if your tenant rejects it, a character class such as `[Rr][Uu][Nn]` is the clumsy fallback. The same problem hits every `startswith` in a filter, such as `C:\Program Files\` turning into a `contains`, which matters less because a filter that is too broad only hides alerts you might have wanted.
+This was not run against a live console, so check one thing before you trust it. PowerQuery's regex engine has to accept the inline `(?i)` flag, and if your tenant rejects it, a character class such as `[Rr][Uu][Nn]` is the clumsy fallback. The same problem hits every `startswith` in a filter, such as `C:\Program Files\` turning into a `contains`. The damage is smaller there, because a filter that is too broad only hides alerts you might have wanted.
 
 ## Twenty SigmaHQ rules
 
@@ -84,13 +84,13 @@ When you convert a batch, the error message for each refused rule lists the inva
 
 ## Deep Visibility or PowerQuery
 
-SentinelOne has been moving its query experience onto the Singularity Data Lake, which speaks PowerQuery. You're better off converting for PowerQuery and accepting the anchor problem, as it's visible in the query text and a `grep` over the converted output for `contains` in a rule that uses `endswith` finds every case.
+SentinelOne has been moving its query experience onto the Singularity Data Lake, which speaks PowerQuery. You're better off converting for PowerQuery and accepting the anchor problem. It's visible in the query text, and a `grep` over the converted output for `contains` in a rule that uses `endswith` finds every case.
 
 The Deep Visibility backend keeps the anchors, but it writes Windows paths with single backslashes, such as `"\bash.exe"`, where PowerQuery writes `"\\bash.exe"`. Test one rule with a backslash in your own console before you convert a whole pack for S1QL, because the escaping your tenant expects could not be confirmed.
 
 ## Getting rules into the console
 
-Neither backend writes a deployable rule. Their `json` output format gives a list of objects with `query`, `title`, `id` and `description` for each rule, which is enough input for a short script against the SentinelOne management API that creates custom detection rules. SentinelOne's API documentation was not reachable from here, so this page does not show an untested request body.
+Neither backend writes a deployable rule. Their `json` output format gives a list of objects with `query`, `title`, `id` and `description` for each rule. That is enough input for a short script against the SentinelOne management API that creates custom detection rules. SentinelOne's API documentation was not reachable from here, so this page does not show an untested request body.
 
 ```bash
 uvx --from sigma-cli --with pysigma-backend-sentinelone-pq==0.1.6 \
@@ -99,7 +99,7 @@ uvx --from sigma-cli --with pysigma-backend-sentinelone-pq==0.1.6 \
 
 Whatever pushes the rules, run it from [CI](/docs/ci) on merge, and keep the Sigma `id` in the console rule's name or description. When a rule fires, that ID is the only link from the alert back to the file, its tests and its history in Git.
 
-Before your script creates a detection, run each converted query in the console's PowerQuery search over the last 30 days and note the row count beside the rule in your pull request. A rule that returns hundreds of rows a day goes back for a [filter](/docs/pipelines/filters) before it ships, and the anchor problem shows up here as well, as a `contains` that should have been `endswith` pulls in processes your test events left out. A rule that returns nothing over 30 days is fine, as long as its [test events](/docs/ci#true-positives) prove it can match.
+Before your script creates a detection, run each converted query in the console's PowerQuery search over the last 30 days and note the row count beside the rule in your pull request. A rule that returns hundreds of rows a day goes back for a [filter](/docs/pipelines/filters) before it ships. The anchor problem shows up here as well, as a `contains` that should have been `endswith` pulls in processes your test events left out. A rule that returns nothing over 30 days is fine, as long as its [test events](/docs/ci#true-positives) prove it can match.
 
 ## References
 

@@ -13,7 +13,7 @@ attack: ["T1546.015"]
 
 ## Per-user classes win
 
-Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so an attacker registers a DLL for a CLSID that `explorer.exe` or Office loads at every logon. Their code then runs inside a signed Microsoft process without administrator rights or a new autostart entry. The machine-wide key stays as it was, so a check of `HKLM` finds nothing wrong.
+Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so an attacker registers a DLL for a CLSID that `explorer.exe` or Office loads at every logon. Their code then runs inside a signed Microsoft process without administrator rights or a new autostart entry. The machine-wide key stays as it was. A check of `HKLM` finds nothing wrong.
 
 <Screenshot src="/images/docs/com-hijacking/per-user-clsid.png" alt="Two Registry Editor windows on the same CLSID InprocServer32 key, the HKEY_CURRENT_USER copy pointing at msaa.dll in AppData Local Temp and the HKEY_LOCAL_MACHINE copy pointing at oleacc.dll in System32" caption="Both keys hold the same CLSID. Windows merges them into HKEY_CLASSES_ROOT and the per-user copy wins, so every process that creates this class loads msaa.dll from Temp (1) and skips oleacc.dll (2)." />
 
@@ -30,7 +30,7 @@ There are four values to watch, all under `CLSID\{GUID}` in the user's hive.
 
 Sysmon event 13 (`registry_set` in Sigma) records each write, with the key in `TargetObject`, the stored path or CLSID in `Details` and the writer in `Image`.
 
-Check your Sysmon config before you trust a rule on these keys. SwiftOnSecurity's [sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config) includes registry events that end in `\InprocServer32\(Default)` and has no entry for `LocalServer32`, `TreatAs` or `ScriptletURL`, so a host on the stock file doesn't send three of the four writes. Add an include for each, as the rule further down can only alert on events that reach the SIEM.
+Review your Sysmon config before you trust a rule on these registry paths. SwiftOnSecurity's [sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config) includes registry events that end in `\InprocServer32\(Default)` and has no entry for `LocalServer32`, `TreatAs` or `ScriptletURL`, so a host on the stock file doesn't send three of the four writes. Add an include for each, as the rule further down can only alert on events that reach the SIEM.
 
 ## Common rule failures
 
@@ -63,9 +63,9 @@ Both attacks get through and the MSI install alerts. Before reading on, try to w
 
 ## How to fix it
 
-Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and loads it as `HKEY_USERS\<SID>_Classes`. Sysmon reports writes there as `HKU\<SID>_Classes\CLSID\...`, the form you'll see in the comments of SigmaHQ's TreatAs rules, so `\Software\Classes\` isn't in the event at all. The same string does appear in `HKLM\SOFTWARE\Classes`, which is why every installer matched.
+Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and mounts it as `HKEY_USERS\<SID>_Classes`. Sysmon reports that hive as `HKU\<SID>_Classes\CLSID\...`, the form you'll see in the comments of SigmaHQ's TreatAs rules, so `\Software\Classes\` isn't in the event at all. The same string does appear in `HKLM\SOFTWARE\Classes`, which is why each installer matched.
 
-The fixed rule keys on `_Classes\`, which only the per-user hive carries, and checks `\CLSID\{` separately so the 32-bit `WOW6432Node\CLSID` view matches too. It adds the `TreatAs` and `ScriptletURL` variants, and it doesn't look at the folder in `Details`. Per-user installers put their DLLs in `AppData` as attackers do, so a folder check adds nothing here, and the exclusions belong in a filter.
+The fixed rule matches on `_Classes\`, which only the per-user hive carries, and checks `\CLSID\{` separately so the 32-bit `WOW6432Node\CLSID` view matches too. It adds the `TreatAs` and `ScriptletURL` variants. It ignores the folder in `Details`. Per-user installers put their DLLs in `AppData` as attackers do. Matching the folder adds nothing here, and the exclusions belong in a filter.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-18"
 title: COM server registered in the user class hive
@@ -122,11 +122,11 @@ filter:
   condition: not (onedrive or teams_classic or chrome_user)
 ```
 
-Each exclusion needs the writer and the registered path to agree, so the fake `OneDrive.exe` in `Downloads` still alerts. Elastic's prebuilt rule for the same behaviour excludes `OneDrive.exe`, `OneDriveSetup.exe`, `FileSyncConfig.exe`, `Teams.exe` and `MicrosoftEdgeUpdate.exe`, plus signers such as Google, Brave, Opera, Slack and Spotify. That's a good list to stack your own 30 days of events against, and you should build the filter from what you find instead of copying it. `TreatAs` writes carry a CLSID in `Details`, so none of these path pairs can hide them.
+Each exclusion needs the writer and the registered location to agree, which keeps the fake `OneDrive.exe` in `Downloads` alerting. Elastic's prebuilt detection for the same behaviour excludes `OneDrive.exe`, `OneDriveSetup.exe`, `FileSyncConfig.exe`, `Teams.exe` and `MicrosoftEdgeUpdate.exe`, plus signers such as Google, Brave, Opera, Slack and Spotify. That's a good list to stack your own 30 days of events against. Build the filter from what you find instead of copying it. `TreatAs` writes carry a CLSID in `Details`, which none of these pairs can match.
 
 ## Hunting shadowed CLSIDs
 
-Attackers pick a CLSID that exists in `HKLM`, is missing from `HKCU` and is created often, so that their DLL loads at every logon without breaking anything the user notices. Researchers find them by filtering Process Monitor for `HKCU\Software\Classes\CLSID` lookups that return `NAME NOT FOUND`, and you can run the same capture on a gold image to learn which classes your build exposes. The registry write happens once, and if the forwarder was down that day you'll want to find the hijack on disk. This PowerShell lists per-user classes that shadow a machine-wide one, for the signed-in user, from the live response shell of your EDR (endpoint detection and response) tool.
+Attackers pick a CLSID that exists in `HKLM`, is missing from `HKCU` and is created often, so that their DLL loads at each logon while the user sees no breakage. Researchers find them by filtering Process Monitor on `HKCU\Software\Classes\CLSID` lookups that return `NAME NOT FOUND`, and you can run the same capture on a gold image to learn which classes your build exposes. The registry write happens once, and if the forwarder was down that day you'll want to find the hijack on disk. This PowerShell lists the signed-in user's classes that shadow a machine-wide one, from the live response shell of your EDR (endpoint detection and response) tool.
 
 ```powershell
 Get-ChildItem 'HKCU:\Software\Classes\CLSID' -ErrorAction SilentlyContinue |
@@ -150,7 +150,7 @@ A few more angles are worth a scheduled hunt:
 - A hijack of the AMSI class `{fdb00e52-a214-4aa1-8fba-4357bb0072ec}` breaks script scanning instead of adding persistence. Treat it like the other [Defender tampering](/docs/deeper/defender-tampering) signals.
 - If your EDR records the writer's signature, as Elastic Defend does with `process.code_signature`, exclude by signer there. Sysmon event 13 has no signer field, which is why the filter above pairs paths.
 
-COM hijacks sit beside [Run keys](/docs/deeper/run-keys), [scheduled tasks](/docs/deeper/scheduled-tasks) and [WMI subscriptions](/docs/deeper/wmi-subscriptions) as per-user autostarts. When this rule fires, check the host for the others too.
+COM hijacks sit beside [Run keys](/docs/deeper/run-keys), [scheduled tasks](/docs/deeper/scheduled-tasks) and [WMI subscriptions](/docs/deeper/wmi-subscriptions) as user-level autostarts. When this alert fires, check the host for the others too.
 
 ## Sigma rules on GitHub
 
@@ -164,7 +164,7 @@ COM hijacks sit beside [Run keys](/docs/deeper/run-keys), [scheduled tasks](/doc
 | [Potential AMSI COM Server Hijacking](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_amsi_com_hijack.yml) | SigmaHQ/sigma | The AMSI class set to anything but `amsi.dll`, which turns scanning off |
 | [Rundll32 Registered COM Objects](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_registered_com_objects.yml) | SigmaHQ/sigma | `rundll32 -sta` and `-localserver` starting a class by CLSID |
 
-The other repositories searched for this page had no COM hijacking rules, so every row comes from SigmaHQ.
+The other repositories searched for this page had no COM hijacking rules, so each row comes from SigmaHQ.
 
 ## References
 

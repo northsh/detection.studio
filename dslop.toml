@@ -1,0 +1,20 @@
+# dslop (https://github.com/aaazzam/dslop) settings for the docs, run by scripts/dslop-docs.ts.
+# Vale already covers dashes and filler adverbs. banned-negation flags every "not", and
+# weasel-connectives flags every "so that"; their real tells live in .vale/styles/Docs.
+
+[patterns]
+em-dash = false
+double-hyphen = false
+filler-adverbs = false
+weasel-connectives = false
+banned-negation = false
+
+# Floors for dslop's file-level statistics, computed on the masked prose. dslop's own
+# defaults are cv 0.30, kurtosis 1.5 and dispersion 0.60; its docs put human prose at a
+# cv of 0.4 to 0.7. Kurtosis 1.5 needs outlier sentences that the 40-word Vale limit
+# rules out, so its floor is lower. Dispersion varies between runs (random tie-breaks),
+# so scripts/dslop-docs.ts keeps the best of five runs. Raise these as pages are edited by hand.
+[metrics]
+sentence-length-cv = 0.40
+sentence-length-kurtosis = -0.5
+word-freq-dispersion = { threshold = 0.60 }

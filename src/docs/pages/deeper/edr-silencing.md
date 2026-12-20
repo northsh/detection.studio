@@ -33,7 +33,7 @@ Trend Micro reported in October 2024 that its telemetry showed threat actors try
 
 ## Common rule failures
 
-SigmaHQ's [EDRSilencer filter rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_hktl_edr_silencer.yml) matches the hardcoded filter name. It's the first rule most teams deploy, and the version below adds a second selection that looks for agent binaries in the filter's condition. The events come from the 5447 that Splunk's attack range recorded for EDRSilencer, with the host renamed, plus two forks that renamed the filter.
+SigmaHQ's [EDRSilencer filter rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_hktl_edr_silencer.yml) matches the hardcoded filter name and is the first rule most teams deploy. The version below adds a second selection that looks for agent binaries in the filter's condition. The events come from the 5447 that Splunk's attack range recorded for EDRSilencer, with the host renamed, plus two forks that renamed the filter.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-15"
 title: EDRSilencer filter added
@@ -113,7 +113,7 @@ filter:
   condition: not selection
 ```
 
-You'll get some legitimate hits. VPN clients, DLP agents and Windows Firewall outbound block rules for a program all add filters of this shape. Run the rule over a week of 5447 events, then allow each provider by `ProviderKey`, as a fork can copy a provider name but gets a new key when it registers its own provider.
+You'll get some legitimate hits. VPN clients, DLP agents and Windows Firewall outbound block rules for a program all add filters of this shape. Run the rule over a week of 5447 events, then allow each provider by `ProviderKey`. A fork can copy a provider name but gets a new key when it registers its own provider.
 
 ## Command lines and blocked connections
 
@@ -143,7 +143,7 @@ level: high
 ]
 ```
 
-SigmaHQ's 5157 rule catches the result instead of the change. It lists about 70 agent binaries in `Application` and fires when WFP drops one of their connections. You need failure auditing on Filtering Platform Connection, which logs every dropped inbound connection as well, so check the volume on a few servers before you roll it out to the whole fleet.
+SigmaHQ's 5157 rule catches the result instead of the change, and it lists about 70 agent binaries in `Application` and fires when WFP drops one of their connections. You need failure auditing on Filtering Platform Connection, which logs every dropped inbound connection as well. Check the volume on a few servers before you roll it out to the whole fleet.
 
 ## Hunting tips
 

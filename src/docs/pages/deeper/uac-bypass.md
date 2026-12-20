@@ -23,7 +23,7 @@ reg add HKCU\Software\Classes\ms-settings\shell\open\command /v DelegateExecute 
 fodhelper.exe
 ```
 
-Microsoft doesn't treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert, because a high integrity process appearing without a consent prompt is one of the clearest signs that an interactive session is being driven by malware.
+Microsoft doesn't treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert. A high integrity process appearing without a consent prompt is one of the clearest signs that an interactive session is being driven by malware.
 
 ## Common rule failures
 
@@ -50,11 +50,11 @@ level: high
 ]
 ```
 
-The CurVer variant gets through. `CurVer` tells the shell to use another ProgID's handler, so the command now lives under `.contoso`, a key name the operator chose. Before reading on, decide which of the two writes you can match without knowing that name.
+CurVer gets through. `CurVer` tells the shell to use another ProgID's handler, so the command now lives under `.contoso`, a key name the operator chose. Before reading on, decide which of the two writes you can match without knowing that name.
 
 ## How to fix it
 
-The `CurVer` value sits under `ms-settings`, so it's the write to match. The ProgID it points to can be any name, which is why the fourth event stays a non-match here and is left to the process rule below. SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`.
+The `CurVer` value sits under `ms-settings`, so it's the write to match, and SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`. The ProgID it points to can be any name, which is why the fourth event stays a non-match here and is left to the process rule below.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
 title: ms-settings protocol handler hijack
@@ -83,7 +83,7 @@ An operator who writes through the registry API from their own process still pro
 
 ## The elevated child
 
-Whatever key the operator writes, the payload ends up as a child of the auto-elevating binary, which is what SigmaHQ's [Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml) matches. `ComputerDefaults.exe` belongs in the same rule, at high severity. Neither binary starts other programs in normal use, so the only expected noise is Windows Error Reporting when one of them crashes, which the filter removes by its full path.
+Whatever key the operator writes, the payload ends up as a child of the auto-elevating binary, which is what SigmaHQ's [Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml) matches. `ComputerDefaults.exe` belongs in the same rule. Neither binary starts other programs in normal use, so the only expected noise is Windows Error Reporting when one of them crashes, which the filter removes by its full path.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-9"
 title: Child of an auto-elevating settings binary
@@ -123,7 +123,7 @@ filter:
 
 The filter compares the full image path in `System32`, which belongs to TrustedInstaller, so the payload named `WerFault.exe` in `C:\Users\Public` still alerts. An operator can run the payload through `cmd.exe /c start` to put one more process between it and `fodhelper.exe`, but `cmd.exe` is then the child, and the rule fires on that instead.
 
-You'll find the better fix outside the SIEM. If you set UAC to `Always notify`, you stop most auto-elevation bypasses, and a user who isn't a local administrator has no full token to steal.
+The better fix is outside the SIEM. If you set UAC to `Always notify`, you stop most auto-elevation bypasses, and a user who isn't a local administrator has no full token to steal.
 
 ## Severity
 
@@ -131,9 +131,9 @@ The registry rule and the child-process rule both run at high, and either is eno
 
 ## Hunting tips
 
-Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml) joins the two signals on this page. It's a `sequence with maxspan=3m` of a registry write to `*\ms-settings*` under `HKEY_USERS`, then a child of `fodhelper.exe` whose token integrity is `high`, excluding `WerFault.exe`. If you run Sysmon, its `IntegrityLevel` field gives you the same check. A child at `Medium` means the bypass failed, for example under `Always notify`, so you can route it at a lower severity than a `High` one.
+Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml) joins the two signals on this page as a `sequence with maxspan=3m` of a registry write to `*\ms-settings*` under `HKEY_USERS`, then a child of `fodhelper.exe` whose token integrity is `high`, excluding `WerFault.exe`. If you run Sysmon, its `IntegrityLevel` field gives you the same check, and a child at `Medium` means the bypass failed, for example under `Always notify`. You can route that child at a lower severity than a `High` one.
 
-The same user-hive trick works on environment variables. SilentCleanup is an auto-elevated scheduled task that runs `%windir%\system32\cleanmgr.exe`, so an operator sets `HKCU\Environment\windir` to a command and starts the task. SigmaHQ's SilentCleanup rule below alerts on any `\Environment\windir` value other than `%SystemRoot%`, and Elastic's [windir or systemroot rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml) covers `systemroot` as well. Both writes are rare enough on a workstation to page on.
+The same user-hive trick works on environment variables. SilentCleanup is an auto-elevated scheduled task that runs `%windir%\system32\cleanmgr.exe`, so an operator sets `HKCU\Environment\windir` to a command and starts the task. SigmaHQ's SilentCleanup rule below alerts on any `\Environment\windir` value other than `%SystemRoot%`, and Elastic's [windir or systemroot rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml) covers `systemroot` as well, and both writes are rare enough on a workstation to page on.
 
 ## Sigma rules on GitHub
 

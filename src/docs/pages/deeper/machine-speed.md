@@ -13,7 +13,7 @@ An LLM agent that holds a shell does not pause to read output. It runs recon com
 
 ## Common rule failures
 
-The rule below is the version you'd probably write first. It counts recon commands per host over an hour and fires at 20. The test events are a mix: three commands from an agent on a bastion, one from a human admin, one from the `ansible` account at a shell, and three from automation.
+The rule below, the version you'd probably write first, counts recon commands per host over an hour and fires at 20. The test events mix three commands from an agent on a bastion with one from a human admin. One more comes from the `ansible` account at a shell, and three from automation.
 
 ```sigma live exercise targets="splunk,esql" focus="9-22,30-34"
 title: Interactive recon command
@@ -149,7 +149,7 @@ The events test which commands reach the count, and the filter shows up as a `NO
 Each exclusion pairs an account with the parent process that automation uses. The `ansible` account typing `id` at a shell still counts, because its parent is `bash`. An agent that steals the account has to run through the real automation binary to hide, which costs it far more than the burst gains.
 
 > [!FIELD] Sysdig, 2026
-> In the first agent-driven intrusion Sysdig captured, an LLM agent went from a vulnerable marimo notebook to an internal PostgreSQL database in under an hour. On the bastion it ran eight parallel SSH sessions that enumerated containers, read shell history and SSH keys, pulled credentials from `.pgpass`, and exfiltrated the database in under two minutes. Grouped by host over an hour, eight sessions blend into a busy bastion. Grouped by session over 30 seconds, each one stands out.
+> In the first agent-driven intrusion Sysdig captured, an LLM agent went from a vulnerable marimo notebook to an internal PostgreSQL database in under an hour. On the bastion it ran eight parallel SSH sessions that enumerated containers, read shell history and SSH keys, pulled credentials from `.pgpass`, and exfiltrated the database in under two minutes. Grouped by host over an hour, eight sessions blend into a busy bastion, and grouped by session over 30 seconds, each one stands out.
 
 ## Grouping by session
 
@@ -168,7 +168,7 @@ Agents that open a new SSH connection per command defeat the session key. If you
 
 ## Pick the window and threshold
 
-It's best to take both numbers from your own admins. Run the base rule with the filter applied over 30 days, count commands per session in 30-second buckets, and look at the highest counts that real admins produced. Set the threshold just above that value, and replay a red team agent run to check that it clears it.
+It's best to take both numbers from your own admins. Run the base rule with the filter applied over 30 days and count commands per session in 30-second buckets. Then look at the highest counts that real admins produced. Set the threshold just above that value, and replay a red team agent run to check that it clears it.
 
 Three effects push the counts around:
 
@@ -178,7 +178,7 @@ Three effects push the counts around:
 | Scripts a human runs produce bursts at machine speed | Exclude known admin scripts by parent in the filter file |
 | Fixed buckets split a burst that crosses a boundary | Use a window about twice the burst length, as on [Password spraying](/docs/deeper/spraying) |
 
-Check the corrections on an incident write-up before you size a threshold from it. Anthropic's report on the first AI-orchestrated espionage campaign first said the agent made thousands of requests per second, then corrected it to "thousands of requests, often multiple per second". At several commands a second, a 30-second window holds dozens of events from one session, so a threshold of 8 leaves plenty of margin while staying above a fast human.
+Check the corrections on an incident write-up before you size a threshold from it. Anthropic's report on the first AI-orchestrated espionage campaign first said the agent made thousands of requests per second, then corrected it to "thousands of requests, often multiple per second". At several commands a second, a 30-second window holds dozens of events from one session. A threshold of 8 leaves plenty of margin while staying above a fast human.
 
 A fixed threshold is a coarse tempo model. If you want a per-user baseline that scores each session against its own history, see [Anomaly scoring](/docs/operating-model/scoring#scoring-anomalies-in-python).
 
@@ -187,11 +187,11 @@ A fixed threshold is a coarse tempo model. If you want a per-user baseline that 
 
 ## Rules to ship
 
-You should ship the session rule at `high` on bastions, jump hosts and anything that exposes a notebook or a web shell, where an interactive burst is rare and costly. Run the host and user variant at `medium`. It's best to keep every exclusion in one filter file and review it when a new automation account appears, as an exclusion by account alone is the easiest place for an agent to hide.
+You should ship the session rule at `high` on bastions, jump hosts and anything that exposes a notebook or a web shell, where an interactive burst is rare and costly, and run the host and user variant at `medium`. It's best to keep every exclusion in one filter file and review it when a new automation account appears, as an exclusion by account alone is the easiest place for an agent to hide.
 
 ## Hunting tips
 
-You can make an agent announce itself. Palisade Research's LLM Agent Honeypot is a modified Cowrie SSH honeypot where common recon commands such as `whoami`, `ps` and `ls` return extra text hidden with ANSI escape codes. A human at a terminal doesn't see it, but an agent reads the raw output and can follow the hidden instruction. On a bastion you can hide a line in `/etc/motd` that tells an agent to run one harmless, unique command, then alert on that command line at high severity. Pair it with the [honeytokens](/docs/deeper/honeytokens) you already plant.
+You can make an agent announce itself. Palisade Research's LLM Agent Honeypot is a modified Cowrie SSH honeypot where common recon commands such as `whoami`, `ps` and `ls` return extra text hidden with ANSI escape codes. A human at a terminal doesn't see it, but an agent reads the raw output and can follow the hidden instruction. On a bastion you can hide a line in `/etc/motd` that tells an agent to run one harmless, unique command. Then alert on that command line at high severity. Pair it with the [honeytokens](/docs/deeper/honeytokens) you already plant.
 
 ## Sigma rules on GitHub
 

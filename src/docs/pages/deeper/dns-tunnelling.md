@@ -24,7 +24,7 @@ SigmaHQ has no generic length rule, so you'll build one on this page. Its closes
 
 ## The first try
 
-The rule below uses Sysmon event 22 (`dns_query`) and looks for a long lowercase label at the start of the name, which is where most people expect the encoded data to be.
+The first attempt below uses Sysmon event 22 (`dns_query`) and looks for a long lowercase label at the start of the name, which is where most people expect the encoded data to be.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-8"
 title: DNS query with a long encoded label
@@ -89,11 +89,11 @@ filter:
   condition: not selection
 ```
 
-It's best to run the rule over 30 days of your own DNS before deploying it, and add each vendor you find to the filter with its parent domain. This rule belongs at `medium`, routed to triage, because a 50-character random label has almost no legitimate use outside those vendors.
+It's best to run it over 30 days of your own resolver logs before deploying it. Add each vendor you find to the filter with its parent domain. The label check belongs at `medium`, routed to triage, because a 50-character random label has almost no legitimate use outside those vendors.
 
 ## Short labels, many names
 
-A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule. It cannot hide the number of distinct names one process looks up in a short window, so the correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because they resolve hundreds of names on a busy page.
+A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule. It cannot hide the number of distinct names one process looks up in a short window. The correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because they resolve hundreds of names on a busy page.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-14,18-28"
 title: DNS query from a non-browser process
@@ -138,9 +138,9 @@ The site's evaluator does not evaluate correlation thresholds, so the events bar
 
 ## Hunting tips
 
-Tunnel tools pick record types that carry the most data back, and those types are rare in normal traffic. iodine's README names `NULL` and `PRIVATE` (type 65399) as its preferred query types for downstream bandwidth, falling back through `TXT`, `SRV`, `MX`, `CNAME` and `A`. If your DNS source records the query type, as Zeek's `dns.log` does in `qtype_name`, a count of `NULL`, `TXT` and private-range queries per client is a cheap second rule that doesn't depend on label length.
+Tunnel tools pick record types that carry the most data back, and those types are rare in normal traffic. iodine's README names `NULL` and `PRIVATE` (type 65399) as its preferred query types for downstream bandwidth, falling back through `TXT`, `SRV`, `MX`, `CNAME` and `A`. If your resolver logs record the query type, as Zeek's `dns.log` does in `qtype_name`, a count of `NULL`, `TXT` and private-range queries per client is a cheap second rule that doesn't depend on label length.
 
-dnscat2 has a direct mode for operators without their own domain. The client sends queries straight to the attacker's server on UDP port 53, and every name starts with the static tag `dnscat.` instead of ending in a registered domain. Those queries bypass your resolver, so they're missing from resolver logs. You should alert on outbound port 53 from any host other than your resolvers in firewall or flow logs, and match the `dnscat.` prefix on any network sensor that parses DNS.
+dnscat2 has a direct mode for operators without their own domain. The client sends queries straight to the attacker's server on UDP port 53. Every name starts with the static tag `dnscat.` instead of ending in a registered domain. Those queries bypass your resolver, so they're missing from resolver logs. You should alert on outbound port 53 from any host other than your resolvers in firewall or flow logs, and match the `dnscat.` prefix on any network sensor that parses DNS.
 
 ## Sigma rules on GitHub
 

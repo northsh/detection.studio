@@ -104,7 +104,7 @@ filter:
   condition: not selection
 ```
 
-The query has no `NOT` clause because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` and both events pass. The converter raises no error for a misspelled or deleted ID, so keep the rule title as a comment beside each one and check the IDs in CI.
+The query has no `NOT` clause because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` and both events pass, but the converter raises no error for a misspelled or deleted ID, so keep the rule title as a comment beside each one and check the IDs in CI.
 
 <details id="checking-filter-ids">
 <summary>Check filter IDs in CI</summary>
@@ -184,7 +184,7 @@ Run it daily as well as on pull requests, so it fails on the day the filter expi
 
 ## Reason, owner and review date
 
-A filter added at 2 a.m. outlives the tool it allowed, and an attacker who matches it raises no alert. pySigma ignores unknown top-level keys, so sigma-cli 4.2.0 converts with these in place and `sigma check` raises nothing.
+A filter added at 02:00 outlives the tool it allowed, and an attacker who matches it raises no alert. pySigma ignores unknown top-level keys, so sigma-cli 4.2.0 converts with these in place and `sigma check` raises nothing.
 
 ```yaml [filters/inventory-agent.yml]
 title: Asset inventory runs discovery commands

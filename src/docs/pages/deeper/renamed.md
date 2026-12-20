@@ -6,7 +6,7 @@ badges: ["OriginalFileName", "contains|all", "filters"]
 attack: ["T1036.003"]
 ---
 
-Copying `rundll32.exe` to `notepad.exe` is enough to get past every rule keyed on the image path, which is why attackers do it so often. The rename only changes the path, though. The version resource compiled into the file still says `RUNDLL32.EXE`, and that is the field this page builds on.
+Copying `rundll32.exe` to `notepad.exe` is enough to get past every rule keyed on the image path, which is why attackers do it so often. The rename only changes the path, though. The version resource compiled into the file still says `RUNDLL32.EXE`, and the rules below build on that field.
 
 > [!TIP] Do this
 > 1. Identify built-in tools with `- Image|endswith: '\rundll32.exe'` or `- OriginalFileName: 'RUNDLL32.EXE'` as a list of alternatives.

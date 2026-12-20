@@ -26,7 +26,7 @@ The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter
 
 ## Common rule failures
 
-This is the rule most teams write first, which looks for PsExec by name plus a shell in the image path.
+Most teams write this rule first. It looks for PsExec by name plus a shell in the image path.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-14"
 title: Remote service runs a shell

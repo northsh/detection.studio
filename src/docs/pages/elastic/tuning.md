@@ -15,7 +15,7 @@ This page starts after the [Elastic guide](/docs/elastic), once you've chosen yo
 
 ## Hunting with ES|QL
 
-Explore in Discover's ES|QL mode, then move to Timeline once you have a lead, as its [Correlation tab](https://github.com/elastic/docs-content/blob/main/solutions/security/investigate/timeline.md) runs EQL sequences next to the investigation's alerts and notes. Hunt by stacking: group a behaviour by the field that should be boring and read the rarest values. This hand-written query finds unusual parents of `certutil.exe` over two weeks. Parents on one or two hosts are leads, and the common ones are candidate exclusions.
+Explore in Discover's ES|QL mode, then move to Timeline once you have a lead, as its [Correlation tab](https://github.com/elastic/docs-content/blob/main/solutions/security/investigate/timeline.md) runs EQL sequences next to the investigation's alerts and notes. Hunt by stacking: group a behaviour by the field that should be boring and read the rarest values, as this hand-written query does to find unusual parents of `certutil.exe` over two weeks. Parents on one or two hosts are leads, and the common ones are candidate exclusions.
 
 ```text [ES|QL: rare certutil parents (hand-written)]
 from logs-endpoint.events.process-*, logs-windows.sysmon_operational-*
@@ -34,7 +34,7 @@ When a hunt turns up a pattern worth alerting on, write it as a Sigma rule inste
 
 ## Case sensitivity
 
-Sigma ignores case by default. Elasticsearch follows the field's mapping, so a rule can match in one language and miss in another. A `keyword` field compares exact bytes. A `text` field is analysed into lowercase tokens, which suits full-text search but not exact patterns. A `wildcard` field, which Elastic Defend uses for `process.command_line`, is case-sensitive unless a query asks otherwise.
+Sigma ignores case by default. Elasticsearch follows the field's mapping, so a rule can match in one language and miss in another. A `keyword` field compares exact bytes, while a `text` field is analysed into lowercase tokens, which suits full-text search but not exact patterns. A `wildcard` field, which Elastic Defend uses for `process.command_line`, is case-sensitive unless a query asks otherwise.
 
 ES|QL adds its own rule. The documentation for [`LIKE` and `RLIKE`](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/esql/functions-operators/operators.md) says that both treat even a `text` field as `keyword`, so pattern matching is case-sensitive. The rule below converts to four Elastic outputs, and the uppercase event in its tests is the one each output has to catch.
 
@@ -97,7 +97,7 @@ A rule that matches thousands of hosts during a worm outbreak stops at 100 alert
 
 ## Exceptions or Sigma filters
 
-Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) live in Kibana, attached to a rule or a shared list. Sigma [filters](/docs/pipelines/filters) live in Git and are merged into the query at conversion.
+Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) live in Kibana, attached to a rule or a shared list, while Sigma [filters](/docs/pipelines/filters) live in Git and are merged into the query at conversion.
 
 | | Elastic exception | Sigma filter |
 |---|---|---|
@@ -107,14 +107,14 @@ Elastic [exceptions](https://github.com/elastic/docs-content/blob/main/solutions
 | Large lists | Value lists, without wildcards | Inline lists in the filter |
 | Visible in the query | No | Yes, as a `NOT (...)` clause |
 
-In EQL rules, an exception is checked against every event in a sequence, so excluding one step disables the whole sequence for that value. In ES|QL rules, exceptions can't refer to fields created with `EVAL`. Treat exceptions as an inbox: analysts add them during triage, and a weekly review moves the lasting ones into Sigma filters.
+In EQL rules, an exception is checked against every event in a sequence, so excluding one step disables the whole sequence for that value. In ES|QL rules, exceptions can't refer to fields created with `EVAL`. Treat exceptions as an inbox. Analysts add them during triage, and a weekly review moves the lasting ones into Sigma filters.
 
 > [!TIP] Exclude by signer with a nested condition
 > On Elastic Defend data, a signer exception outlives every path change of an updater. `process.Ext.code_signature` holds an array of signatures, though, and Elastic's [exceptions guide](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/add-manage-exceptions.md) lists it among the fields that need **Add nested condition**. Written as two flat conditions, `subject_name` and `trusted: true` can each match a different entry, so a file carrying your vendor's name on an untrusted signature next to some other trusted one slips through. Nest both conditions under `process.Ext.code_signature`, and do the same for the `process.parent`, `dll` and `file` variants.
 
 ### A filter that is too broad
 
-This certutil rule has a filter for a deployment agent that downloads files with certutil, and the filter checks only the end of the parent path. Before reading on, try to tighten the filter so the third event alerts.
+This certutil rule has a filter for a deployment agent that downloads files with certutil. The filter checks only the parent path's end. Before reading on, try to tighten the filter so the third event alerts.
 
 ```sigma live tutorial targets="esql@ecs_windows,lucene@ecs_windows,eql@ecs_windows" focus="2"
 title: Certutil download
@@ -195,7 +195,7 @@ All three events now behave as expected. In the Lucene version the parent path i
 
 A script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) groups matches by up to five fields (three before 9.2) and creates one alert per group. You choose whether a group creates a new alert on each run or once per time window, such as an hour.
 
-Prefer suppression when the activity should stay visible, as it keeps one alert with a count. `host.name` and `user.name` make a sensible default for process rules. Elastic's guide notes that suppression needs a paid subscription, and that non-aggregating ES|QL rules should sort by `@timestamp` ascending so suppression still works when a run hits **Max alerts per run**.
+Prefer suppression when the activity should stay visible, as it keeps one alert with a count. `host.name` and `user.name` make a sensible default for process rules. Suppression needs a paid subscription. Elastic's guide also notes that non-aggregating ES|QL rules should sort by `@timestamp` ascending so suppression still works when a run hits **Max alerts per run**.
 
 ## Building block rules
 

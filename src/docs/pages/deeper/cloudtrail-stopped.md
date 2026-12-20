@@ -11,7 +11,7 @@ attack: ["T1685.002", "T1685"]
 > 2. Exclude your infrastructure-as-code role by its role ARN in a [filter file](/docs/pipelines/filters), not by session name or user agent.
 > 3. Run the rule from a second account that owns an organization trail, because a member account can't stop that trail.
 
-An attacker who lands with administrator keys in an AWS account usually wants two things before they start mining or copying S3 buckets: no CloudTrail record of what comes next, and no GuardDuty findings about it. Both are a single API call away. Stratus Red Team ships each one as a ready-made technique (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`), so assume any red team or commodity tooling tries them in its first minutes.
+An attacker who lands with administrator keys in an AWS account usually wants two things before they start mining or copying S3 buckets: no CloudTrail record of what comes next, and no GuardDuty findings about it. Both are a single API call away. Stratus Red Team ships each one as a ready-made technique (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`). You should assume any red team or commodity tooling tries them in its first minutes.
 
 Every one of these calls is itself a management event, and CloudTrail records the call that stops it. The 90 days of management events in CloudTrail Event history can't be switched off either, so even a fully silenced trail leaves the evidence in `LookupEvents`.
 
@@ -56,9 +56,9 @@ The third event gets through, and it's the one to worry about most. `PutEventSel
 
 ## How to fix it
 
-Adding `PutEventSelectors` and `PutInsightSelectors` to the list closes the gap. Inspecting the selectors themselves is a losing game, because advanced event selectors can express the same "record nothing" in many shapes, and a legitimate selector change is rare enough that a human should look at every one. The GuardDuty calls come from SigmaHQ's [GuardDuty Detector Deleted Or Updated](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_guardduty_detector_deleted_or_updated.yml) and [GuardDuty Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_guardduty_disruption.yml), folded into one rule so that one filter file covers both services. Two more GuardDuty calls blind the detector without switching it off: a `CreateFilter` with the `ARCHIVE` action, which auto-archives findings before anyone sees them, and leaving the administrator account, which takes a member out of your central view.
+Adding `PutEventSelectors` and `PutInsightSelectors` to the list closes the gap, and a legitimate selector change is rare enough that a human should look at every one. Inspecting the selectors themselves is a losing game, because advanced event selectors can express the same "record nothing" in many shapes. The GuardDuty calls come from SigmaHQ's [GuardDuty Detector Deleted Or Updated](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_guardduty_detector_deleted_or_updated.yml) and [GuardDuty Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_guardduty_disruption.yml), folded into one rule so that one filter file covers both services. Two more GuardDuty calls blind the detector without switching it off, a `CreateFilter` with the `ARCHIVE` action and leaving the administrator account. The filter auto-archives findings before anyone sees them, and leaving takes a member out of your central view.
 
-The last selection covers Stratus `cloudtrail-lifecycle-rule`. `PutBucketLifecycle` is a bucket-level S3 call, which CloudTrail records as a management event by default, so the trail sees an attacker set the logging bucket to expire objects after a day. Lifecycle changes on other buckets are routine, so pin the selection to your trail's bucket name.
+The last selection covers Stratus `cloudtrail-lifecycle-rule`. `PutBucketLifecycle` is a bucket-level S3 call, which CloudTrail records as a management event by default. The trail then sees an attacker set the logging bucket to expire objects after a day. Lifecycle changes on other buckets are routine, so pin the selection to your trail's bucket name.
 
 ```sigma live targets="splunk,esql,athena" focus="7-40"
 title: CloudTrail or GuardDuty switched off or narrowed
@@ -118,7 +118,7 @@ level: high
 ]
 ```
 
-The rule drops every failed call on purpose, whatever its `errorCode`, because a denied or malformed `StopLogging` means the trail kept running. A denied call is still a strong sign of a stolen key probing its permissions, so count it in an [identity-grouped correlation](/docs/deeper/identity-grouping) rather than paging someone for it here. The Athena tab is there for the day the trail did stop: the S3 objects it delivered before the call are still queryable, and Athena reads them without a SIEM in the path.
+The rule drops every failed call on purpose, whatever its `errorCode`, because a denied or malformed `StopLogging` means the trail kept running. A denied call is still a strong sign of a stolen key probing its permissions, so count it in an [identity-grouped correlation](/docs/deeper/identity-grouping) rather than paging someone for it here. The Athena tab is there for the day the trail did stop. The S3 objects it delivered before the call are still queryable, and Athena reads them without a SIEM in the path.
 
 ## Excluding the Terraform role
 
@@ -152,7 +152,7 @@ Regions are less of a worry than people expect. An attacker working in a region 
 
 Add GuardDuty's own finding as a second source. When a trail stops, GuardDuty raises an `IAMUser/CloudTrailLoggingDisabled` finding, and Datadog Security Labs lists it beside the `StopLogging` event in its write-up of the attack. The finding reaches you through EventBridge or Security Hub, so it still arrives if a broken pipeline drops the CloudTrail event.
 
-Treat CloudTrail as a record of the APIs AWS chose to log. Datadog found that the undocumented `iamadmin` service, which the console uses, returned IAM data with no CloudTrail event until AWS fixed it in October 2022, and GuardDuty missed it too, as GuardDuty reads CloudTrail. Their later research found more gaps in other services. Keep a [silent hosts](/docs/deeper/silent-hosts) style check on event volume beside this rule, as it catches gaps a tampering rule can't see.
+Treat CloudTrail as a record of the APIs AWS chose to log. Datadog found that the undocumented `iamadmin` service, which the console uses, returned IAM data with no CloudTrail event until AWS fixed it in October 2022. GuardDuty missed it too, as GuardDuty reads CloudTrail, and Datadog's later research found more gaps in other services. Keep a [silent hosts](/docs/deeper/silent-hosts) style check on event volume beside this rule, as it catches gaps a tampering rule can't see.
 
 ## Sigma rules on GitHub
 

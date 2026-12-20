@@ -21,6 +21,7 @@
     "build:wasm": "cd rsigma-wasm && wasm-pack build --target web --release --out-dir ../src/lib/rsigma-wasm/pkg",
     "lint": "bun lint",
     "lint:prose": "vale src/docs/pages && bun scripts/lint-ui-prose.ts",
+    "lint:dslop": "bun scripts/dslop-docs.ts",
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && vue-tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p tsconfig.node.json",
     "lint:fix": "bun lint --fix",
     "format": "bun fmt",

@@ -254,7 +254,7 @@ The ElastAlert backend lives inside [pySigma-backend-elasticsearch](https://gith
 | `esql` | `default`, `kibana_ndjson`, `siem_rule`, `siem_rule_ndjson` |
 | `elastalert` | `default` (one ElastAlert rule per Sigma rule) |
 
-`ecs_windows` is not marked for `elastalert`, so `sigma-cli` needs `--disable-pipeline-check`. The pipeline still works, because the ElastAlert backend builds on the Lucene one. This is the certutil rule with `sigma-cli` 4.2.0 and backend 2.3.0.
+`ecs_windows` is not marked for `elastalert`, so `sigma-cli` needs `--disable-pipeline-check`. The pipeline still works, because the ElastAlert backend builds on the Lucene one. Here is the certutil rule converted with `sigma-cli` 4.2.0 and backend 2.3.0.
 
 ```bash
 sigma convert -t elastalert -p ecs_windows --disable-pipeline-check rules/certutil_download.yml

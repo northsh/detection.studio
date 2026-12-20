@@ -21,13 +21,13 @@ Attackers turn off auditing early and clear logs late. Both leave evidence twice
 | Clear or delete with PowerShell | `Clear-EventLog -LogName Security`, `Remove-EventLog` | Process creation or script block, then 1102 or 104 |
 | Stop auditing | `auditpol /set /subcategory:"Logon" /success:disable`, `auditpol /clear /y` | Process creation, Security event 4719 |
 
-You can count on Windows to record its own clearing. Wiping the Security log writes event 1102 into the fresh, empty Security log, and wiping any other log writes event 104 into the System log, with the cleared log's name in `Channel`. Both come from the `Microsoft-Windows-Eventlog` provider, and SigmaHQ covers them in [Security Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_audit_log_cleared.yml) and [Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml) rules.
+Windows records its own clearing. Wiping the Security log writes event 1102 into the fresh, empty Security log. Wiping any other log writes event 104 into the System log, with the cleared log's name in `Channel`. Both come from the `Microsoft-Windows-Eventlog` provider, and SigmaHQ covers them in [Security Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_audit_log_cleared.yml) and [Eventlog Cleared](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/microsoft_windows_eventlog/win_system_eventlog_cleared.yml) rules.
 
 <Screenshot src="/images/docs/log-tampering/event-1102.png" alt="Event Viewer showing a Security log with one event, 1102 The audit log was cleared, with the subject account CONTOSO\adm_jdoe on ws01.contoso.com" caption="After a clear, the Security log holds one event, the 1102 (1), and its Subject names the account that ran the clear (2). Event Viewer shows the source as Eventlog, while the XML and your SIEM carry Microsoft-Windows-Eventlog in Provider_Name." />
 
 ## The cleared-log events
 
-You should deploy these two rules first. They don't depend on a command line, so they also catch an attacker who calls the clearing API from their own binary, which a process rule cannot see.
+You should deploy these two rules first. Without depending on a command line, they also catch an attacker who calls the clearing API from their own binary, which a process rule cannot see.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
 title: Security event log cleared
@@ -69,11 +69,11 @@ level: high
 ]
 ```
 
-SigmaHQ's 104 rule excludes the Security, System, PowerShell and Sysmon channels, because a separate SigmaHQ rule covers those. If you deploy only the two rules on this page, drop that exclusion and run them unfiltered. Each event is written after the clear has finished, so the clear itself cannot erase it, and as long as you forward the logs the alert survives.
+SigmaHQ's 104 rule excludes the Security, System, PowerShell and Sysmon channels, because a separate SigmaHQ rule covers those. If you deploy only the two rules on this page, drop that exclusion and run them unfiltered. Each event is written after the clear has finished, so the clear itself cannot erase it from the logs you forward.
 
 ## The broken process rule
 
-The cleared-log events only help where you forward the log, so add a process rule for hosts that don't ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
+The cleared-log events only help where you forward the log. You should add a process rule for hosts that don't ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
 
 ```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-8"
 title: Event log cleared or audit policy disabled
@@ -110,7 +110,7 @@ The long verb alerts, but the short one gets through, and the short one is what 
 
 ## Short verbs and renamed copies
 
-`wevtutil` accepts every verb in both a long and a short form, so the fixed rule lists `' cl '` as well, with a space on each side the way SigmaHQ writes it. The spaces keep it from matching inside a log name or a path that happens to contain `cl`. While fixing that, the rule also picks up `OriginalFileName`, so a [renamed copy](/docs/deeper/renamed) of `wevtutil.exe` still counts.
+`wevtutil` accepts every verb in both a long and a short form, so the fixed rule lists `' cl '` as well, with a space on each side the way SigmaHQ writes it. The spaces keep it from matching inside a log name or a path that happens to contain `cl`, and the fix also picks up `OriginalFileName`, so a [renamed copy](/docs/deeper/renamed) of `wevtutil.exe` still counts.
 
 The Contoso image build wipes every log before it seals a golden image. The filter keys on the build tool's full parent path, since the last test event is an attacker who pastes that path into their own command line.
 
@@ -170,7 +170,7 @@ The filter compares the full parent path, and writing to that path needs adminis
 
 [Phant0m](https://github.com/hlldz/Phant0m) leaves the Event Log service running and kills its threads inside `svchost.exe`, found either by the service tag in each thread's thread environment block (TEB) or by threads that use `wevtsvc.dll`. The service still looks healthy, nothing writes 1102, 104 or the 1100 shutdown event, and the host goes quiet. You'll catch the tool itself with Sysmon event 10, where SigmaHQ's [Suspicious Svchost Process Access](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_svchost_susp_access_request.yml) looks for full access to `svchost.exe` from a call trace with `UNKNOWN` frames. Catch the result with a [silent hosts](/docs/deeper/silent-hosts) rule, since that one fires whatever stopped the logging.
 
-Clearing is loud, and an operator who knows it has quieter options. `wevtutil sl Security /e:false` turns a channel off, `wevtutil sl Security /ms:` with a small size makes new events overwrite old ones, and a `MiniNt` key under `HKLM\SYSTEM\CurrentControlSet\Control` stops the Event Log service writing events after the next reboot. The rule on this page misses all three, as it only looks for `cl` and `clear-log`. SigmaHQ's registry rule for the channel `Enabled` value excludes `wevtutil.exe` to keep manifest installs quiet, so you should add mdecrevoisier's command-line rule for `sl` from the table below instead of relying on the registry event.
+Clearing is loud, and an operator who knows it has quieter options. `wevtutil sl Security /e:false` turns a channel off, and `wevtutil sl Security /ms:` with a small size makes new events overwrite old ones. A `MiniNt` key under `HKLM\SYSTEM\CurrentControlSet\Control` stops the Event Log service writing events after the next reboot. The rule on this page misses all three, as it only looks for `cl` and `clear-log`. SigmaHQ's registry rule for the channel `Enabled` value excludes `wevtutil.exe` to keep manifest installs quiet, so you should add mdecrevoisier's command-line rule for `sl` from the table below instead of relying on the registry event.
 
 ## Sigma rules on GitHub
 

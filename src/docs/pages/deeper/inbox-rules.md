@@ -14,9 +14,9 @@ attack: ["T1564.008", "T1114.003"]
 Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions, which is why ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
 
 > [!FIELD] Microsoft Threat Intelligence, 2022
-> In an adversary-in-the-middle phishing campaign, the attacker started payment fraud as little as five minutes after stealing the session cookie. They created an inbox rule that moved every message from the fraud target's domain to Archive and marked it as read, and added domains to the rule as they found new targets.
+> In an adversary-in-the-middle phishing campaign, the attacker started payment fraud as little as five minutes after stealing the session cookie. They created an inbox rule that moved every message from the fraud target's domain to Archive and marked it as read. They added domains to the rule as they found new targets.
 
-The rule in that case had no finance keyword in it. It matched the sender's address. Rules built on keyword lists, such as Red Canary's finance words or the warning words in Sentinel's [Malicious Inbox Rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20365/Analytic%20Rules/Malicious_Inbox_Rule.yaml), would miss it, and that's the gap this page fixes. The sign-in side of the same intrusion belongs to [device code phishing](/docs/deeper/device-code-phishing) and [MFA fatigue](/docs/deeper/mfa-fatigue), and app-based mailbox access to [illicit OAuth consent](/docs/deeper/oauth-consent).
+The rule in that case had no finance keyword in it. It matched the sender's address. Rules built on keyword lists, such as Red Canary's finance words or the warning words in Sentinel's [Malicious Inbox Rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20365/Analytic%20Rules/Malicious_Inbox_Rule.yaml), would miss it. This page fixes that gap. The sign-in side of the same intrusion belongs to [device code phishing](/docs/deeper/device-code-phishing) and [MFA fatigue](/docs/deeper/mfa-fatigue), and app-based mailbox access to [illicit OAuth consent](/docs/deeper/oauth-consent).
 
 ## Inbox rules in the audit log
 
@@ -80,7 +80,7 @@ The rule catches the textbook RSS Feeds rule and pages the finance clerk, and it
 
 ## How to fix it
 
-The finance words describe the attacker's interest, and the actions describe the attack. The fixed rule ignores the condition and looks at what the rule does with the mail: delete it, forward it, redirect it, or move it to a folder the user won't open. It covers `Set-InboxRule` as well, since editing a rule the user already trusts draws less attention than adding one, and it adds mailbox-level forwarding through `Set-Mailbox`.
+The finance words describe the attacker's interest, and the actions describe the attack. The fixed rule ignores the condition and looks at what the rule does with the mail. It matches rules that delete, forward or redirect mail, or move it to a folder the user won't open. It covers `Set-InboxRule` as well, since editing a rule the user already trusts draws less attention than adding one, and it adds mailbox-level forwarding through `Set-Mailbox`.
 
 ```sigma live targets="splunk,esql" focus="7-30"
 title: Inbox rule or mailbox forwarding that hides or exports mail

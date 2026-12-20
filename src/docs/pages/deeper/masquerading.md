@@ -13,7 +13,7 @@ attack: ["T1036.005"]
 
 ## Names, folders and parents
 
-Naming malware `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)) works on you when you're tired and scrolling a process list, and it is cheap, so attackers keep doing it. They usually get the name right and the folder or the parent wrong, because the real processes only ever run from one place and start from one parent. The SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) lists the normal values, and the table below covers the ones to check first.
+Naming malware `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)) works on you when you're tired and scrolling a process list. It is cheap, so attackers keep doing it. They usually get the name right and the path or the parent wrong, because the real processes only ever run from one place and start from one parent. The SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) lists the normal values, and the table below covers the ones to check first.
 
 | Process | Expected path | Expected parent |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Naming malware `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.or
 | `lsass.exe` | `C:\Windows\System32\` | `wininit.exe` |
 | `svchost.exe` | `C:\Windows\System32\` or `C:\Windows\SysWOW64\` | `services.exe` |
 
-The rule below flags `svchost.exe` running outside the system folders. You'd probably exclude any path containing `System32`, as its author did, which looks reasonable until you notice that anyone can create a folder called `System32`. One of the test events is an attacker who did that in a writable directory.
+The rule below flags `svchost.exe` running outside the system folders. You'd probably exclude any path containing `System32`, as its author did. That looks reasonable until you notice that anyone can create a folder called `System32`. One of the test events is an attacker who did that in a writable directory.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="9-11"
 title: Svchost outside the system folders
@@ -48,11 +48,11 @@ level: high
 ]
 ```
 
-So the legitimate `SysWOW64` copy alerts, and the fake `System32` folder slips through. Before reading on, try to fix the filter so that it excludes only the two real folders.
+So the legitimate `SysWOW64` copy alerts. The fake `System32` folder slips through. Before reading on, try to fix the filter so that it excludes only the two real folders.
 
 ## Anchoring the path
 
-You fix it by anchoring the exclusion with `startswith` and listing each real folder in full. An attacker who wants to pass the check now has to write to `C:\Windows\System32`, and that needs administrator rights, which is a much bigger ask than a folder in `%TEMP%`. SigmaHQ's [Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml) goes further and compares against the two full paths, and when you know every legitimate path, that's the version you should run.
+You fix it by anchoring the exclusion with `startswith` and listing each real folder in full. An attacker who wants to pass the check now has to write to `C:\Windows\System32`, and that needs administrator rights, which is a much bigger ask than a directory in `%TEMP%`. SigmaHQ's [Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml) goes further and compares against the two full paths. When you know every legitimate path, that's the version you should run.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-12"
 title: Svchost outside the system folders
@@ -84,7 +84,7 @@ The lower-case path matches too, and the ES|QL output lowers the field before `s
 
 ## Checking the parent
 
-Your path check stops being useful once the attacker has administrator rights, because they can drop a real `svchost.exe` copy into `System32`. The parent is harder to fake, since the real service host is only ever started by `services.exe`. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents that show up in real fleets, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`, which repeats the mistake from the first rule.
+Your path check stops being useful once the attacker has administrator rights, because they can drop a real `svchost.exe` copy into `System32`. The parent is harder to fake. The real service host is only ever started by `services.exe`. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents that show up in real fleets, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`, which repeats the mistake from the first rule.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Svchost with an unexpected parent
@@ -115,7 +115,7 @@ Sure enough, a fake Defender parent in `C:\Users\Public` gets through. Before re
 
 ## Moving Defender to a filter
 
-Once the Defender exception is right, it should move out of the rule altogether. It describes your security product rather than the technique, and it will trip your other parent-child rules too, so it belongs in a filter file those rules share. The filter anchors the folder with `startswith`, which lets the version folder change with each platform update, and checks the file name with `endswith`. Both conditions are in one selection, so both have to hold.
+Once the Defender exception is right, it should move out of the rule altogether. It describes your security product rather than the technique, and it will trip your other parent-child rules too. Put it in a filter file those rules share. The filter anchors the platform path with `startswith`, which lets the version folder change with each platform update, and checks the file name with `endswith`. Both conditions are in one selection, so both have to hold.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2,8-9"
 title: Svchost with an unexpected parent
@@ -156,14 +156,14 @@ filter:
   condition: not selection
 ```
 
-The decision left to you is what to do with an empty `ParentImage`, which some sources produce and this rule alerts on. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. Keeping the alert is the better default, because a parentless `svchost.exe` is rare enough to be worth a look, and add the filter only for a log source you know drops the parent.
+The decision left to you is what to do with an empty `ParentImage`, which some sources produce and this rule alerts on. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. Keeping the alert is the better default. A parentless `svchost.exe` is rare enough to be worth a look, so add the filter only for a log source you know drops the parent.
 
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the attackers [replaced a legitimate utility](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor) with their own, ran it, and restored the original. Their tool had the right name in the right folder, so name and path checks saw nothing. Mandiant's suggested detection looked for SMB sessions that delete, create, execute, delete and create a file in quick succession.
 
 ## Hunting tips
 
-Exact-name rules catch `lsass.exe` in the wrong folder and miss `lsas.exe`. In a ransomware case Microsoft investigated, the attackers [renamed PSCP to `lsas.exe`](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/) and ran it from `C:\Windows\Temp`. You should run a weekly hunt for process names one character away from the names in the table above, and add SigmaHQ's homoglyph rule for Cyrillic lookalike characters, as neither case reaches an `endswith: '\lsass.exe'` selection.
+Exact-name rules catch `lsass.exe` in the wrong place and miss `lsas.exe`. In a ransomware case Microsoft investigated, the attackers [renamed PSCP to `lsas.exe`](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/) and ran it from `C:\Windows\Temp`. You should run a weekly hunt for process names one character away from the names in the table above, and add SigmaHQ's homoglyph rule for Cyrillic lookalike characters, as neither case reaches an `endswith: '\lsass.exe'` selection.
 
 The Phorpiex botnet dropped its loader as `lsass.exe` or `svchost.exe` in a folder named with a random number 13 to 15 digits long, such as `C:\19197205241657\lsass.exe`. Microsoft's [hunting query for it](https://www.microsoft.com/en-us/security/blog/2021/05/20/phorpiex-morphs-how-a-longstanding-botnet-persists-and-thrives-in-the-current-threat-environment/) matched the fake process names against a regex for that folder shape. A folder made only of digits is rare across a fleet, so you can add it as a second condition to a hunt that would be too noisy on names alone.
 

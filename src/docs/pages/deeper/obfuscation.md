@@ -12,7 +12,7 @@ attack: ["T1027.010"]
 
 ## Carets and quotes
 
-In `cmd.exe` the caret is an escape character, and cmd strips it before running the command, so `c^e^r^t^u^t^i^l` runs `certutil` and breaks every rule that looks for the plain name. Quotes behave the same way, and `"cer"tutil` finds `certutil.exe` too. Because cmd removes both before it starts the child, the escapes only ever appear in the `cmd.exe` process event, so that is the event the rule has to look at.
+In `cmd.exe` the caret is an escape character, and cmd strips it before running the command, so `c^e^r^t^u^t^i^l` runs `certutil` and breaks every rule that looks for the plain name. Quotes behave the same way, and `"cer"tutil` finds `certutil.exe` too. Because cmd removes both before it starts the child, the escapes only ever appear in the `cmd.exe` process event, so the rule has to look at that event.
 
 > [!FIELD] FireEye, 2018
 > Daniel Bohannon's [DOSfuscation write-up](https://cloud.google.com/blog/topics/threat-intelligence/dosfuscation-exploring-obfuscation-and-detection-techniques) observed that attackers add small amounts of obfuscation to payloads that were already detected, to break rigid rules. His Invoke-DOSfuscation framework generates thousands of obfuscated sample commands, which makes it a good source of test events for the rule below.
@@ -71,7 +71,7 @@ level: medium
 ]
 ```
 
-You'll want to keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events. Switch targets and you'll see how differently each backend applies the pattern. The differences decide how much the rule costs to run.
+You'll want to keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events. Switch targets and you'll see how differently each backend applies the pattern. Those differences set the rule's running cost.
 
 | Backend | Pattern handling | What to watch |
 | --- | --- | --- |

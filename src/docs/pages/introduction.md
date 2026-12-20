@@ -4,7 +4,7 @@ title: Introduction
 description: Convert one Sigma rule for five SIEMs, set up sigma-cli, and pick a reading order through these docs.
 ---
 
-Every example in these docs is a Sigma rule that converts in your browser as you edit it, with the same pySigma backends you'd run in CI. You don't need anything installed to read along. To ship the rules to your own SIEM you need [uv](https://docs.astral.sh/uv/) for sigma-cli, or the Studio.
+Every example in these docs is a Sigma rule that converts in your browser as you edit it. It runs on the same pySigma backends you'd run in CI. You don't need anything installed to read along. To ship the rules to your own SIEM you need [uv](https://docs.astral.sh/uv/) for sigma-cli, or the Studio.
 
 > [!TIP] Do this
 > 1. Edit the rule below and watch five query languages change with it.
@@ -13,7 +13,7 @@ Every example in these docs is a Sigma rule that converts in your browser as you
 
 ## One rule, five languages
 
-Every SIEM has its own query language. If you're on Splunk you write SPL, on Microsoft Sentinel you write KQL, and if you run both you end up writing each detection twice and keeping the two copies in step by hand. [Sigma](https://sigmahq.io/docs/basics/rules.html) is a YAML format for the detection logic itself, and the pySigma converter turns each rule into the query language of whichever SIEM you run.
+Every SIEM has its own query language. If you're on Splunk you write SPL, on Microsoft Sentinel you write KQL, and if you run both you end up writing each detection twice and keeping the two copies in step by hand. [Sigma](https://sigmahq.io/docs/basics/rules.html) is a YAML format for the detection logic itself. The pySigma converter turns each rule into the query language of whichever SIEM you run.
 
 ```sigma live stacked tutorial targets="splunk,esql,kusto@microsoft_xdr,loki,sqlite" focus="6-12"
 title: Whoami spawned by a web server
@@ -31,7 +31,7 @@ detection:
 level: high
 ```
 
-The rule looks for `whoami.exe` started by a web server, which is often the first command an attacker runs after landing a [web shell](https://attack.mitre.org/techniques/T1505/003/). Try adding `'\nginx.exe'` to the parent list and watch how each language spells the same change.
+The rule looks for `whoami.exe` started by a web server. That's often the first command an attacker runs after landing a [web shell](https://attack.mitre.org/techniques/T1505/003/). Try adding `'\nginx.exe'` to the parent list and watch how each language spells the same change.
 
 > [!FIELD] Microsoft Security, 2021
 > During the ProxyLogon attacks on Exchange, Microsoft's hunting guidance included a query for [processes started by the IIS worker process](https://www.microsoft.com/en-us/security/blog/2021/03/25/analyzing-attacks-taking-advantage-of-the-exchange-server-vulnerabilities/), `w3wp.exe`, and another for PowerShell started by it. A web server has little reason to start a shell or a discovery tool, so this parent and child pair is still one of the first rules worth deploying.
@@ -57,11 +57,11 @@ uvx --from sigma-cli --with pysigma-backend-kusto==1.0.1 \
 
 Run one backend per command. The Splunk 3.2.0 and Kusto 1.0.1 backends need different major versions of pySigma, so uv refuses to install them together. `sigma list pipelines splunk` shows the built-in pipelines for a backend, and [Pipelines](/docs/pipelines) covers when to write your own.
 
-Keep the rules in Git from the first one. A repository with `rules/`, `filters/`, `pipelines/` and a folder of test events is all [Testing in CI](/docs/ci) needs, and that page has a working example to copy.
+Keep the rules in Git from the first one. A repository with `rules/`, `filters/`, `pipelines/` and a folder of test events is all [Testing in CI](/docs/ci) needs. That page has a working example to copy.
 
 ## A reason for each rule
 
-Before you write a rule, write down why it exists. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for nine sections per detection, from Goal and Blind Spots and Assumptions to Validation and Response. Most of them fit inside a Sigma rule, with `description` for the goal, `tags` for the categorization, `falsepositives` for known benign causes and test events for validation. Blind spots and response steps have no field, so keep them in a markdown file next to the rule where the analyst who gets paged can find them.
+Before you write a rule, write down why it exists. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for nine sections per detection, from Goal and Blind Spots and Assumptions to Validation and Response. Most of them fit inside a Sigma rule. The goal goes in `description`, the categorization in `tags`, known benign causes in `falsepositives` and validation in test events. Blind spots and response steps have no field. Keep them in a markdown file next to the rule where the analyst who gets paged can find them.
 
 <StudioCta />
 

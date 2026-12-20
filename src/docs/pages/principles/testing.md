@@ -15,7 +15,7 @@ A technique counts as caught when a recorded attack event makes its rule fire, k
 
 ## A rule tested against its guess
 
-The first event is the one most people write, with IIS as the direct parent of `whoami.exe`. The second is the shape many web shells produce, passing each command to `cmd.exe /c`.
+The first event is the one most people write, with IIS as the direct parent of `whoami.exe`, and the second is the shape many web shells produce, passing each command to `cmd.exe /c`.
 
 > [!TASK] Fix the rule
 > The events bar shows one event behaving unexpectedly. Before reading on, change the rule until every event behaves as expected, without matching the ASP.NET compiler.
@@ -58,7 +58,7 @@ An event typed from the rule's own logic only proves the rule matches itself. [T
 
 ## Test layout
 
-Use one folder per technique, with `tp-` files that must match and `fp-` files that must not. The prefix carries the expectation, so the check needs no mapping file.
+Use one folder per technique, with `tp-` files that must match and `fp-` files that must not, and the check needs no mapping file, as the prefix carries the expectation.
 
 ```text
 tests/

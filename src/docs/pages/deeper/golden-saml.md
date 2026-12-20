@@ -23,7 +23,7 @@ The certificate sits encrypted in the AD FS configuration database. Mandiant exp
 
 ## Common rule failures
 
-The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object under `CN=ADFS,CN=Microsoft,CN=Program Data` in your domain. A domain controller logs a read of it as event 4662, but only when two things are in place, and neither is on by default.
+The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object under `CN=ADFS,CN=Microsoft,CN=Program Data` in your domain. A domain controller logs a read of it as event 4662, but only when two things are in place. Neither is on by default.
 
 | Requirement | Where |
 | --- | --- |
@@ -58,7 +58,7 @@ Nothing alerts, not even ADFSDump. Before reading on, try to work out what the d
 
 Event 4662 records a directory object by its GUID, as `%{3f6b...}`, so a distinguished name in `ObjectName` won't match. The GUID of your DKM contact is unique to your domain, which makes it a poor thing to ship in a shared rule. Microsoft's Sentinel rule pins two schema GUIDs instead, which are the same in every forest: the contact class `5cb41ed0-0e4c-11d0-a286-00aa003049e2` in `ObjectType` and the `thumbnailPhoto` attribute `8d3bca50-1d7e-11d0-a081-00aa006c33ed` in `Properties`. The class pin keeps photo reads on user objects out.
 
-Your AD FS service account reads the same attribute to decrypt its certificate, so allow it by exact name in a [filter file](/docs/pipelines/filters). Don't exclude every account that ends in `$`, as your AD FS service most likely runs as a group managed service account, and a computer account that an attacker controls ends in `$` too. The [DCSync page](/docs/deeper/dcsync) makes the same case for replication rights.
+Your AD FS service account reads the same attribute to decrypt its certificate, so allow it by exact name in a [filter file](/docs/pipelines/filters). Don't exclude every account that ends in `$`. Your AD FS service most likely runs as a group managed service account, and a computer account that an attacker controls ends in `$` too. The [DCSync page](/docs/deeper/dcsync) makes the same case for replication rights.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-11"
 title: AD FS DKM secret read
@@ -96,7 +96,7 @@ filter:
   condition: not adfs_service
 ```
 
-Mandiant points out that an attacker with control of the AD FS configuration can add an ACE to the DKM container for a group such as Domain Users. Review the container's ACL after any alert, and track it in the same [CI job](/docs/ci) that ships the filter.
+Mandiant points out that an attacker with control of the AD FS configuration can add an ACE to the DKM container for a group such as Domain Users. Review the container's ACL after any alert. Track it in the same [CI job](/docs/ci) that ships the filter.
 
 > [!WARNING] Auditing the container is the work
 > Without the audit ACE this rule converts, deploys and stays green forever. After you add the ACE, run ADFSDump or `Export-AADIntADFSCertificates` in a lab domain and confirm the 4662 reaches your SIEM.

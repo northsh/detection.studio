@@ -13,7 +13,7 @@ attack: ["T1558.004"]
 
 ## The attack
 
-An account with "Do not require Kerberos preauthentication" set (`DONT_REQ_PREAUTH`, bit `4194304` in `userAccountControl`) will get a ticket-granting ticket from any domain controller without proving it knows the password. Part of that reply is encrypted with the account's key, so anyone on the network can request it and crack it offline. Rubeus does this with `asreproast`, and Impacket's `GetNPUsers.py` does it from a Linux box with no domain credentials at all if the attacker already has a list of usernames.
+An account with "Do not require Kerberos preauthentication" set (`DONT_REQ_PREAUTH`, bit `4194304` in `userAccountControl`) will get a ticket-granting ticket from any domain controller without proving it knows the password. Part of that reply is encrypted with the account's key, so anyone on the network can request it and crack it offline. Rubeus does this with `asreproast`. Impacket's `GetNPUsers.py` does it from a Linux box with no domain credentials at all if the attacker already has a list of usernames.
 
 The domain controller records each request as event 4768. A normal logon carries `PreAuthType` `2` (an encrypted timestamp) or `15` to `17` for smart cards, while a roast carries `0`. The tools ask for RC4 (`0x17`) by default because RC4 cracks fastest, and that default is what most published rules key on. If the operator has read those rules, they'll ask for AES instead. Cracking gets slower but stays possible against a weak password, and the RC4 rule stays silent.
 
@@ -51,7 +51,7 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 
 `PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
 
-Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address. A roast of the same account from a workstation still alerts, and that is the request an attacker would make, because the account shows up in any query for roastable users.
+Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address, and a roast of the same account from a workstation still alerts. An attacker would make that same request, because the account shows up in any query for roastable users.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
 title: AS-REP roasting
@@ -91,11 +91,11 @@ filter:
   condition: not selection
 ```
 
-Look at the `esql@ecs_windows` tab before you deploy: the pipeline moves `TargetUserName` and `IpAddress` to ECS fields, so the filter compares whatever your Winlogbeat or Elastic Agent integration writes there.
+Look at the `esql@ecs_windows` tab before you deploy. The pipeline moves `TargetUserName` and `IpAddress` to ECS fields, so the filter compares whatever your Winlogbeat or Elastic Agent integration writes there.
 
 ## Turning the flag on first
 
-A careful operator does not wait for a roastable account to exist. With `GenericWrite` over a user, found with the queries on the [LDAP reconnaissance](/docs/deeper/ldap-recon) page, they set `DONT_REQ_PREAUTH` on a privileged account, roast it, and clear the flag a minute later. The 4768 rule catches the roast itself, and the change leaves event 4738 on the domain controller, which Windows writes with the string code `%%2096` for "Don't Require Preauth - Enabled". The test below follows Splunk's [Kerberos Pre-Authentication Flag Disabled in UserAccountControl](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberos_pre_authentication_flag_disabled_in_useraccountcontrol.yml).
+A careful operator does not wait for a roastable account to exist. With `GenericWrite` over a user, found with the queries on the [LDAP reconnaissance](/docs/deeper/ldap-recon) page, they set `DONT_REQ_PREAUTH` on a privileged account, roast it, and clear the flag a minute later. The 4768 rule catches the roast itself. The change also leaves event 4738 on the domain controller, which Windows writes with the string code `%%2096` for "Don't Require Preauth - Enabled". The test below follows Splunk's [Kerberos Pre-Authentication Flag Disabled in UserAccountControl](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberos_pre_authentication_flag_disabled_in_useraccountcontrol.yml).
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="6-8"
 title: Kerberos pre-authentication turned off for an account
@@ -120,13 +120,13 @@ This one belongs at `high` with no filter at all. A modern domain should not nee
 
 ## Severity and blind spots
 
-The 4768 rule runs at `medium`, and every filter entry is a debt: the better fix for `svc_scanfeed` is a 25-character password and a replacement scanner. If your domain has no account with the flag set, raise the rule to `high`, because any hit is then an account someone changed for the purpose.
+The 4768 rule runs at `medium`. Every filter entry is a debt, and the better fix for `svc_scanfeed` is a 25-character password and a replacement scanner. If your domain has no account with the flag set, raise the rule to `high`. Any hit is then an account someone changed for the purpose.
 
 Neither rule sees an attacker who already holds the hash from a backup or an old dump and cracks it offline. Find the exposure before they do with `Get-ADUser -Filter 'DoesNotRequirePreAuth -eq $true'`, and pair the rule with a [honey account](/docs/deeper/honeytokens) that has the flag set and a long random password, so the first roast of that account pages someone.
 
 ## Service tickets without pre-authentication
 
-A roastable account also opens a route to Kerberoasting with no password. `Rubeus.exe kerberoast /nopreauth:svc_print /spns:spns.txt` sends AS-REQs that ask for each service directly instead of for `krbtgt`, and the Rubeus README notes that this leaves event 4768 rather than the 4769 that Kerberoasting rules watch. Charlie Clark at Semperis published the technique in 2022, and the attacker needs only the roastable account's name and a list of target accounts.
+A roastable account also opens a route to Kerberoasting with no password. `Rubeus.exe kerberoast /nopreauth:svc_print /spns:spns.txt` sends AS-REQs that ask for each service directly instead of for `krbtgt`. The Rubeus README notes that this leaves event 4768 rather than the 4769 that Kerberoasting rules watch. Charlie Clark at Semperis published the technique in 2022, and the attacker needs only the roastable account's name and a list of target accounts.
 
 SigmaHQ's rule pins `ServiceName` to `krbtgt`, so it can skip these requests. The fixed rule above leaves the service out, because a successful AS request with `PreAuthType` `0` deserves an alert whichever service it names.
 

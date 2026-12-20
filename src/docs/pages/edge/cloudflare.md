@@ -5,7 +5,7 @@ description: Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 badges: ["webserver", "cloudflare", "terraform"]
 ---
 
-ARTEX is an open-source penetration testing framework in which LLM-driven agents run scanners such as nuclei, ffuf and sqlmap against a target. It was written for authorised testing, but threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have both reported campaigns built on it. The agents are noisy in a way that helps defenders. They send distinctive user agents, probe paths that should not exist on your site, and malformed OAuth callbacks to see how an application handles errors, and those requests are recorded in your web logs.
+ARTEX is an open-source penetration testing framework in which LLM-driven agents run scanners such as nuclei, ffuf and sqlmap against a target. It was written for authorised testing, but threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have both reported campaigns built on it. The agents are noisy in a way that helps defenders. They send distinctive user agents, probe paths that should not exist on your site, and malformed OAuth callbacks to see how an application handles errors. Your web logs record those requests.
 
 Those fingerprints are useful in two places. In your SIEM they answer "did these agents visit us before we noticed?", and at the edge they stop the requests before they reach the application. If you write a hunting query and a WAF rule separately, within a few months the two disagree. On this page you'll write the logic once in Sigma, hunt with it, and then ship the same rule to Cloudflare.
 
@@ -92,7 +92,7 @@ Once the hunt has told you whether these agents already visited, you'll want to 
 lower(http.user_agent) contains "artex-pentest/" or lower(http.user_agent) contains "artex-readonly/" or lower(http.user_agent) contains "artex-worker/" or lower(http.user_agent) contains "spa-api-recon" or lower(http.request.uri.path) contains "zzz-nonexistent" or lower(http.request.uri.path) contains "notexist-xyz" or lower(http.request.uri.query) contains "code=aaaa&state=notvalidb64!!"
 ```
 
-The backend maps the W3C fields to Cloudflare's own, so `cs-user-agent` becomes `http.user_agent` and `c-ip` becomes `ip.src`. A field it does not know, such as `Image` or `ClientRequestPath`, stops the conversion with an error rather than producing a rule that cannot match. That is the behaviour you want from a deploy target, and it is why the Logpush pipeline has to stay out of the way.
+The backend maps the W3C fields to Cloudflare's own, so `cs-user-agent` becomes `http.user_agent` and `c-ip` becomes `ip.src`. A field it does not know, such as `Image` or `ClientRequestPath`, stops the conversion with an error rather than producing a rule that cannot match. A deploy target should fail this way, so the Logpush pipeline has to stay out of the way.
 
 Before reading on, try to break the case handling. Change the agent selection to `cs-user-agent|cased|contains`, then watch the test events and the WAF expression. One event stops matching, and `lower()` disappears from the user agent clauses.
 
@@ -111,7 +111,7 @@ Cloudflare's string operators are case-sensitive, so a plain `contains` would mi
 
 ## Rules to the edge
 
-One rule is easy to paste into the dashboard, but thirty rules with different actions need a deploy that someone can review. The setup below converts a folder of Sigma web rules into one Cloudflare ruleset in a single `sigma convert` run, and Terraform shows the change to the zone in every pull request and applies it on merge.
+One rule is easy to paste into the dashboard, but thirty rules with different actions need a deploy that someone can review. The setup below converts a folder of Sigma web rules into one Cloudflare ruleset in a single `sigma convert` run. Terraform shows the change to the zone in every pull request and applies it on merge.
 
 <Flow :steps="[
   { label: 'rules/', sub: 'action set per rule', code: true },
@@ -123,7 +123,7 @@ One rule is easy to paste into the dashboard, but thirty rules with different ac
 
 ### Actions per rule
 
-Each rule names its action in a `cloudflare_action` key. A rule without one takes the backend's `rule_action` option, which defaults to `log`, and that default is a good one because it means a new rule soaks in log mode until someone promotes it. Promotion is then a one-line change in a pull request, with the Terraform plan beside it showing the same change on the zone.
+Each rule names its action in a `cloudflare_action` key. A rule without one takes the backend's `rule_action` option, which defaults to `log`. That default is a good one, as a new rule soaks in log mode until someone promotes it. Promotion is then a one-line change in a pull request, with the Terraform plan beside it showing the same change on the zone.
 
 ```yaml [rules/artex-fingerprints.yml]
 title: ARTEX agent fingerprints
@@ -150,7 +150,7 @@ level: high
 | `block` | Tool fingerprints and exploit strings that no real user sends |
 | `managed_challenge` | Reported addresses, whose next tenant may be a customer |
 
-The backend accepts `block`, `challenge`, `js_challenge`, `managed_challenge` and `log`, and fails the conversion on anything else, so a typo in an action fails the pull request instead of reaching the zone. If your rules already carry ATT&CK tags, a pipeline can set the key instead with a `set_custom_attribute` transformation and a `tag` rule condition. The [backend's README](https://github.com/sifex/pySigma-backend-cloudflare#actions-per-rule) shows one.
+The backend accepts `block`, `challenge`, `js_challenge`, `managed_challenge` and `log`, and fails the conversion on anything else. A typo in an action fails the pull request instead of reaching the zone. If your rules already carry ATT&CK tags, a pipeline can set the key instead with a `set_custom_attribute` transformation and a `tag` rule condition. The [backend's README](https://github.com/sifex/pySigma-backend-cloudflare#actions-per-rule) shows one.
 
 Check your plan before you trust that default. Cloudflare's [custom rules](https://developers.cloudflare.com/waf/custom-rules/) page lists the Log action as Enterprise only, and it caps a zone at 5 custom rules on Free, 20 on Pro, 100 on Business and 1,000 on Enterprise. On Pro, your Sigma folder can hold 20 rules at most, and none of them can soak in `log` mode. There you're better off soaking each rule as a hunting query over your Logpush or origin logs, which the same Sigma file converts for, and setting `cloudflare_action` to `managed_challenge` when it reaches the zone.
 
@@ -293,7 +293,7 @@ Cloudflare is one example of a target that is not a SIEM. The same approach work
 | Go services | Compiles the rule to an `expr` expression that your own middleware evaluates per request | [pySigma-backend-golangexpr](https://github.com/SigmaHQ/pySigma-backend-golangexpr) |
 | Tenzir | Runs rules as a filter inside a streaming pipeline | [Tenzir sigma operator](https://docs.tenzir.com/reference/operators/sigma) |
 
-Each of these accepts a different subset of Sigma, in the same way the WAF refuses fields it has no equivalent for. When you evaluate one, check that it refuses what it cannot express instead of emitting a rule that cannot fire, and use a pipeline to make the refusal visible, as the [Pipelines](/docs/pipelines) page shows.
+Each of these accepts a different subset of Sigma, in the same way the WAF refuses fields it has no equivalent for. When you evaluate one, check that it refuses what it cannot express instead of emitting a rule that cannot fire. Use a pipeline to make the refusal visible, as the [Pipelines](/docs/pipelines) page shows.
 
 ## References
 

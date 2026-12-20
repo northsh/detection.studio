@@ -13,9 +13,9 @@ attack: ["T1574.001"]
 
 ## Signed hosts and planted DLLs
 
-Windows looks for a DLL in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a DLL with a name the program imports next to it, and runs the program. Your endpoint detection and response (EDR) tool sees a signed vendor binary start up, and the attacker's code runs inside it.
+Windows looks for a library in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program. Your endpoint detection and response (EDR) agent sees a signed vendor binary start up, and the attacker's code runs inside it.
 
-ATT&CK revoked DLL Side-Loading (T1574.002) and folded it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL", which covers sideloading, search order hijacking and phantom DLLs together. Older rules still carry the `t1574.002` tag, so search your rule repository for both IDs when you measure [coverage](/docs/principles/collection).
+ATT&CK revoked DLL Side-Loading (T1574.002) and folded it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL". It covers sideloading, search order hijacking and phantom DLLs together. Older detections still carry the `t1574.002` tag, so search your repository for both IDs to measure [coverage](/docs/principles/collection).
 
 > [!FIELD] Google Threat Intelligence Group, 2025
 > UNC6384 delivered an MSI that held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the Canon tool sideloaded the loader, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.
@@ -26,7 +26,7 @@ The DFIR Report described the same pattern in a 2025 Bumblebee intrusion that en
 
 ## Common rule failures
 
-Most sideloading rules start from a list of DLL names that attackers have abused, and alert when one loads from outside `System32`. The rule below follows that pattern with four well-known names.
+Most published rules start from a list of DLL names that attackers have abused, and alert when one loads from outside `System32`. The example below uses four well-known names.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-16"
 title: Sideloaded system DLL by name
@@ -57,11 +57,11 @@ level: high
 ]
 ```
 
-The rule misses the PlugX loader, as `cnmpaui.dll` belongs to a Canon tool and isn't on any list of Windows DLLs. It also pages you for the Contoso viewer, which ships its own `version.dll`. Before reading on, try to catch the Canon loader without adding its name, and keep the viewer quiet without naming it.
+This version misses the PlugX loader, as `cnmpaui.dll` belongs to a Canon tool and isn't on any list of Windows DLLs. It also pages you for the Contoso viewer and the `version.dll` it ships. Before reading on, try to catch the Canon loader without adding its name, and keep the viewer quiet without naming it.
 
 ## How to fix it
 
-Stop keying on the DLL name and key on where both files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed, so the fixed rule asks for a process in a user-writable folder that loads an unsigned DLL from one.
+Stop keying on the DLL name and key on where the two files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed, so the fixed version asks for a process in a user-writable folder that loads an unsigned DLL from one.
 
 ```sigma live targets="splunk,esql" focus="7-21"
 title: Unsigned DLL loaded by a process in a user-writable folder
@@ -116,13 +116,13 @@ filter:
   condition: not (python_user_install or contoso_inventory)
 ```
 
-Python extension modules (`.pyd`) and PyInstaller bundles are the noisiest sources you'll meet, as both load unsigned DLLs from user-writable folders as part of normal use. Each exclusion pins the process path and the DLL folder together, so the attacker's `python.exe` in `Users\Public` still alerts. SigmaHQ's [Potential Python DLL SideLoading](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_python.yml) carries the same PyInstaller `_MEI` exclusion, and you can borrow its list.
+Python extension modules (`.pyd`) and PyInstaller bundles are the noisiest sources you'll meet, as they load unsigned DLLs from user-writable folders as part of normal use. Each exclusion pins the process path and the DLL's directory together, so the attacker's `python.exe` in `Users\Public` still alerts. SigmaHQ's [Potential Python DLL SideLoading](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_python.yml) carries the same PyInstaller `_MEI` exclusion, and you can borrow its list.
 
-The rule has one blind spot you should plan for. A loader signed with a stolen or purchased certificate passes `Signed: 'false'`, so keep a name-based rule such as SigmaHQ's [Potential System DLL Sideloading From Non System Locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_from_non_system_location.yml) running beside it.
+The fix has one blind spot you should plan for. A payload carrying a stolen or purchased certificate passes `Signed: 'false'`, so keep a name-based rule such as SigmaHQ's [Potential System DLL Sideloading From Non System Locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_from_non_system_location.yml) running beside it.
 
-The process selection is there on purpose. Without it, a program in `Program Files` that picks up an unsigned DLL from `AppData` through a writable `PATH` entry would alert too. That's search order hijacking with a different response, as the vulnerable program is installed properly and the fix is the `PATH` entry or the vendor's patch. Give it its own rule so each alert tells the responder which case they're in.
+The process selection is there on purpose. Without it, an application in `Program Files` that picks up an unsigned DLL from `AppData` through a writable `PATH` entry would alert too. That's search order hijacking, and it needs a different response. The vulnerable program is installed properly, and the fix is the `PATH` entry or the vendor's patch. Give it its own rule so each alert tells the responder the case they're in.
 
-When this rule fires, pull the file creation events (Sysmon event 11) for both files. A sideload usually shows the executable and the DLL written into the folder within seconds of each other, by an installer, an archive tool or a script, and that parent process is where your timeline starts.
+After an alert, pull the file creation events (Sysmon event 11) for both files. A sideload usually shows the executable and the DLL written into the same directory within seconds of each other, by an installer, an archiver or a script, and that parent process is where your timeline starts.
 
 ## Hunting tips
 

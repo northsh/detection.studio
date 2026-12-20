@@ -3,7 +3,8 @@
 # Wikipedia "Signs of AI writing" guide (via press coverage), the banned list in AGENTS.md,
 # and these MIT or Apache-2.0 projects: eric-tramel/slop-guard, berelevant-ai/slopless,
 # tbhb/vale-ai-tells, hardikpandya/stop-slop, blader/humanizer, sam-paech/antislop-sampler,
-# benjaminjackson/sloplint, slopvac/slopvac and sam-paech/slop-forensics (essay phrase lists).
+# benjaminjackson/sloplint, slopvac/slopvac, aaazzam/dslop and sam-paech/slop-forensics
+# (essay phrase lists).
 # Left out on purpose: words with a security or UI meaning (pivot, orchestrate, granular,
 # highlight, align, scalable, actionable, proactive, navigate, notable events, beacon, dynamic).
 # Technical senses that collide with these words are left out (registry "key",
@@ -389,3 +390,10 @@ tokens:
   - double[- ]edged sword
   - tip of the iceberg
   - out of the box
+  # aaazzam/dslop banned-flourish phrases not listed above.
+  - to be clear
+  - let me be specific
+  - fails? to translate
+  - structurally can(?:not|'t)
+  - in a meaningful way
+  - in any real sense

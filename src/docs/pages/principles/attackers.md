@@ -27,20 +27,20 @@ CISA advisory AA24-038A and its 2023 companion AA23-144A describe Volt Typhoon o
 
 Two advisories produce one new rule, three checks of existing rules, a log gap and a short-lived lookup. A filter written last year for the AD backup job can exclude the exact `ntdsutil` path the advisory shows, so check existing rules as carefully as you write the new one.
 
-The matrix alone would have sent you to T1003.003 and stopped there. The advisory adds the short notation `ac i ntds`, which a rule matching `activate instance` misses, and the detail that the operator reached the domain controller over RDP with a domain administrator account. The [Volt Typhoon lab](/docs/advanced/volt-typhoon) turns those details into quiet rules and a correlation that pages on the combination.
+The matrix alone would have stopped at T1003.003. The advisory adds the short notation `ac i ntds`, which a rule matching `activate instance` misses, and the detail that the operator reached the domain controller over RDP with a domain administrator account. The [Volt Typhoon lab](/docs/advanced/volt-typhoon) turns those details into quiet rules and a correlation that pages on the combination.
 
-Your own incident reviews describe your estate, which makes them the most relevant reports you have. Score them with the same table, and give every "the SIEM didn't alert" finding relevance 2.
+Your own incident reviews cover your estate, which makes them the most relevant reports you have. Score each review the same way, and give every "the SIEM didn't alert" finding relevance 2.
 
 ## Checking the rule list
 
-Run two checks each quarter. The first lists rules that cite no report at all, which are usually matrix fill-ins that their authors can't tie to an intrusion.
+Run two checks each quarter. The first lists rules citing no report at all, which are usually matrix fill-ins their authors can't tie to an intrusion.
 
 ```bash
 grep -rL '^references:' rules/
 ```
 
-The second works the other way round. Take the last five incident reports relevant to your sector, list the techniques they describe, and mark each one as covered by a tested rule, covered by a rule with no test, or missing. The missing ones go to intake, and the untested ones go to [Test and measure rules](/docs/principles/testing).
-On a managed platform the outcome is often a question to the vendor first, as [Team setups](/docs/setup) describes.
+The second works the other way round. Take the last five incident reports relevant to your sector, list the techniques they report, and mark each technique as covered and tested, covered without a test, or missing. The missing ones go to intake, and the untested ones go to [Test and measure rules](/docs/principles/testing).
+With managed platforms the outcome is often a question for the vendor first, as [Team setups](/docs/setup) describes.
 
 ## References
 

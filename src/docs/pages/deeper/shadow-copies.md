@@ -13,7 +13,7 @@ attack: ["T1490"]
 
 ## The ransomware precursor
 
-Before encrypting, most ransomware deletes local snapshots, the backup catalog and the recovery environment, so the victim cannot roll back. These commands run on every host the payload reaches, often from a script pushed out in the same minute, and they run before the encryption does. That ordering makes this rule one of your last reliable chances to isolate hosts while there is still something to save. The commands below come from [Atomic Red Team T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml).
+Before encrypting, most ransomware deletes local snapshots, the backup catalog and the recovery environment, so the victim cannot roll back. These commands run on every host the payload reaches, often from a script pushed out in the same minute, before the encryption does. That ordering makes this rule one of your last reliable chances to isolate hosts while there is still something to save. The commands below come from [Atomic Red Team T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml).
 
 | Tool | Command line |
 | --- | --- |
@@ -26,7 +26,7 @@ Before encrypting, most ransomware deletes local snapshots, the backup catalog a
 
 ## Common rule failures
 
-If you're writing this rule for the first time, you'll probably copy the famous `vssadmin` line from a ransomware report and stop there.
+If you're writing this rule for the first time, you'll probably take the famous `vssadmin` line from a ransomware report and stop there.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
 title: Shadow copies deleted
@@ -50,11 +50,11 @@ level: high
 ]
 ```
 
-Three of the four wipes pass unseen, because ransomware families use whichever tool their authors prefer. Before reading on, try to cover `wmic`, PowerShell and `bcdedit` while keeping `vssadmin list shadows` quiet.
+Three of the four wipes pass unseen. Ransomware families use whichever tool their authors prefer. Before reading on, try to cover `wmic`, PowerShell and `bcdedit` while keeping `vssadmin list shadows` quiet.
 
 ## How to fix it
 
-The fix follows SigmaHQ's [Shadow Copies Deletion Using Operating Systems Utilities](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_deletion.yml) and adds the `bcdedit` half of [Boot Configuration Tampering](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_boot_conf_tamper.yml). Rather than listing each tool's syntax, it matches two words, `shadow` and `delete`, in any order, because `delete shadows`, `shadowcopy delete` and `Win32_Shadowcopy ... Delete()` all contain both. The values carry no switch character, so `/all`, `-all` and the dash variants on the [windash page](/docs/deeper/windash) all match without the modifier.
+The fix follows SigmaHQ's [Shadow Copies Deletion Using Operating Systems Utilities](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_deletion.yml) and adds the `bcdedit` half of [Boot Configuration Tampering](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_boot_conf_tamper.yml). It matches two words, `shadow` and `delete`, in any order, because `delete shadows`, `shadowcopy delete` and `Win32_Shadowcopy ... Delete()` all contain both. The values carry no switch character, so `/all`, `-all` and the dash variants on the [windash page](/docs/deeper/windash) all match without the modifier.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-41"
 title: Shadow copies or recovery deleted
@@ -130,17 +130,17 @@ filter:
   condition: not selection
 ```
 
-The false positives come from backup products, which create a snapshot, read from it and delete it afterwards, and a well-written one deletes the snapshot it made by ID. The filter allows that pattern and nothing wider, so an attacker who abuses the agent's remote execution feature to run `/all` still pages. You should check how your own backup product deletes before you write the filter, and if it calls `/all`, push the vendor to change it before you allowlist it.
+The false positives come from backup products, which create a snapshot, read from it and delete it afterwards. A well-written one deletes the snapshot it made by ID, and the filter allows that pattern and nothing wider, so an attacker who abuses the agent's remote execution feature to run `/all` still pages. You should check how your own backup product deletes before you write the filter, and if it calls `/all`, push the vendor to change it before you allowlist it.
 
 ## Severity and deployment
 
-You should run this rule at `high` on every Windows host and route it to whoever on your team can isolate a host within minutes. Outside backup agents it fires a few times a week at most, and a single hit on two hosts in the same minute is an incident. The gap is ransomware that deletes snapshots through COM calls from its own process. It starts no `vssadmin` or `wmic`, so this rule cannot see it, and you need the ransomware protection in your endpoint product switched on to cover that case.
+You should run this rule at `high` on every Windows host and route it to whoever on your team can isolate a host within minutes. Outside backup agents it fires a few times a week at most, and a single hit on two hosts in the same minute is an incident. The gap is ransomware that deletes snapshots through COM calls from its own process and starts no `vssadmin` or `wmic`, so this rule cannot see it, and your endpoint product's ransomware protection has to cover that case.
 
 Shadow copies are also a read path, because an operator who creates one can copy the locked SAM, SYSTEM and SECURITY hives out of it. [Registry hive dumps](/docs/deeper/hive-dumps) covers that route.
 
 ## Closing the remaining gaps
 
-The fixed rule needs both `shadow` and `delete`, and PowerShell's removal cmdlets contain neither verb. `Get-CimInstance Win32_ShadowCopy | Remove-CimInstance` wipes every snapshot and passes. Elastic's [Volume Shadow Copy Deletion via PowerShell](https://github.com/elastic/detection-rules/blob/main/rules/windows/impact_volume_shadow_copy_deletion_via_powershell.toml) lists the forms to add, `Remove-WmiObject`, `Remove-CimInstance` and their aliases `rwmi` and `rcim`. You should split the verb into its own selection, so `all of selection_vss_*` still ties it to the image.
+The fix needs both `shadow` and `delete`, and PowerShell's removal cmdlets contain neither verb. `Get-CimInstance Win32_ShadowCopy | Remove-CimInstance` wipes each snapshot and passes. Elastic's [Volume Shadow Copy Deletion via PowerShell](https://github.com/elastic/detection-rules/blob/main/rules/windows/impact_volume_shadow_copy_deletion_via_powershell.toml) lists the forms to add, `Remove-WmiObject`, `Remove-CimInstance` and their aliases `rwmi` and `rcim`. You should split the verb into its own selection, so `all of selection_vss_*` keeps it tied to the image.
 
 ```diff [shadow-copies.yml]
    selection_vss_cli:
@@ -157,7 +157,7 @@ The fixed rule needs both `shadow` and `delete`, and PowerShell's removal cmdlet
 +      - 'rwmi'
 ```
 
-The COM route is harder. ATT&CK lists Diavol deleting snapshots through the `IVssBackupComponents` COM object and its `DeleteSnapshots` method, from inside the ransomware's own process. That leaves no command line, but the process has to load the VSS client library. SigmaHQ's image-load rules for [`vssapi.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vssapi_susp_load.yml) and [`vss_ps.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vss_ps_susp_load.yml) alert when a binary outside `System32` and `Program Files` loads them. They need Sysmon event 7, which many configurations trim for volume, so check that yours keeps loads of those two DLLs.
+The COM route is harder. ATT&CK lists Diavol deleting snapshots through the `IVssBackupComponents` COM object and its `DeleteSnapshots` method, from inside the ransomware's own process. That leaves no command line, but the process has to load the VSS client library. SigmaHQ's image-load rules for [`vssapi.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vssapi_susp_load.yml) and [`vss_ps.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vss_ps_susp_load.yml) alert when a binary outside `System32` and `Program Files` loads them. They need Sysmon event 7, which many configurations trim for volume, so check that yours keeps loads of those DLLs.
 
 ## Sigma rules on GitHub
 

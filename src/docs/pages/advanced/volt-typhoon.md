@@ -19,7 +19,7 @@ Volt Typhoon is a People's Republic of China (PRC) state-sponsored group that CI
 > [!FIELD] CISA AA24-038A, 2024
 > The actor moved laterally to the domain controller over RDP with a domain administrator account, ran `vssadmin` to create volume shadow copies, and enumerated accounts with `net user` and `quser`. It used `netsh` to add a PortProxy entry on a server running PRTG, kept a keylogger output file named `rult3uil.log` on domain controllers, and selectively cleared Windows event logs to remove evidence. Its traffic left through end-of-life Cisco and NETGEAR SOHO routers running the KV botnet malware.
 
-The 2023 advisory (AA23-144A) adds the discovery side. Volt Typhoon ran `Get-EventLog security -instanceid 4624` and `wevtutil` to find which accounts had signed in where, and `netsh interface portproxy show all` to read existing forwards. Microsoft's write-up names Fortinet FortiGuard devices as the initial access route and `ntdsutil` install-from-media (IFM) as the way it copied the Active Directory database.
+The 2023 advisory adds discovery. In AA23-144A, Volt Typhoon ran `Get-EventLog security -instanceid 4624` and `wevtutil` to find which accounts had signed in where, and `netsh interface portproxy show all` to read existing forwards. Microsoft's write-up names Fortinet FortiGuard devices as the initial access route and `ntdsutil` install-from-media (IFM) as the way it copied the Active Directory database.
 
 | Tradecraft | Built-in tool | Page with the single-technique rule |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Every step after the appliance runs a signed Microsoft binary with an administra
 
 ## Common rule failures
 
-The first rule most teams write after reading the advisory alerts on the tools themselves when they run on a domain controller. Try the events below against it.
+The first rule most teams write after reading the advisory alerts on the tools themselves when they run on a domain controller. Try these events.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr"
 title: Built-in admin tool on a domain controller
@@ -67,7 +67,7 @@ It pages on the firewall check and the Configuration Manager schedule, and it mi
 
 ## How to fix it
 
-Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](/docs/operating-model/scoring#chaining-weak-signals), and the [scoring rules](/docs/principles/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out. A 24-hour window suits an operator who types a few commands an hour.
+Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](/docs/operating-model/scoring#chaining-weak-signals), and the [scoring rules](/docs/principles/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out, and a 24-hour window suits an operator who types a few commands an hour.
 
 ```sigma live targets="splunk,esql" focus="90-107"
 title: ntdsutil install-from-media snapshot
@@ -203,7 +203,7 @@ filter:
   condition: not selection
 ```
 
-`DC01` reaches four habits for `adm-jlee` and pages. `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. As on Weak signals, the threshold runs only in the converted query, and the events bar checks what each base rule passes to the count.
+`DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. As on Weak signals, the threshold runs only in the converted query, and the events bar checks what each base rule passes to the count.
 
 You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/pipelines) that maps it to `User` before you trust the count.
 
@@ -218,7 +218,7 @@ You should group by `User` as well as `Computer`, as several admins work on the 
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step runs on a lab domain controller with Sysmon, command-line auditing (4688) and PowerShell script block logging (4104) turned on, and the recorded telemetry goes back into the rules above.
+> Lab runs follow this plan. Each step runs on a lab domain controller with Sysmon, command-line auditing (4688) and PowerShell script block logging (4104) turned on, and the recorded telemetry goes back into the rules above.
 
 | Step | Command | Telemetry expected | Rule that should fire |
 | --- | --- | --- | --- |

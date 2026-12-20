@@ -4,7 +4,7 @@ title: Sigma versus native queries
 description: Sigma keeps a detection readable as pipelines, filters and thresholds pile up, including when a model writes the native query.
 ---
 
-Most detections start out readable. Then production adds index names, exclusions and a threshold to the same query string, and after a few months you can't tell which part is the detection. Some of it is plumbing, and some is an exclusion someone added at 3 a.m. during an incident. This page builds one detection in three steps, showing the real converted output at each, and then looks at what that means once a model is writing the rules.
+Most detections start out readable. Then production adds index names, exclusions and a threshold to the same query string. After a few months you can't tell which part is the detection. Some of it is plumbing, and some is an exclusion someone added at 3 a.m. during an incident. This page builds one detection in three steps, showing the real converted output at each. It then looks at what that means once a model is writing the rules.
 
 > [!TIP] Do this
 > 1. Keep the rule, the site pipeline, the filters and the correlation in separate files.
@@ -158,7 +158,7 @@ You'll see the Splunk tab now carries the index and sourcetype from a site pipel
 > [!FIELD] Splunk Threat Research Team, 2021
 > Splunk's own detections separate exclusions the same way. The [whoami discovery detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/system_user_discovery_with_whoami.yml) in ESCU ends with a `system_user_discovery_with_whoami_filter` macro, a placeholder where each customer adds exclusions without editing the detection. Sigma filters apply the same idea across every rule and every backend.
 
-The Defender tab now shows an error instead of a query. The `microsoft_xdr` pipeline rejects the filter's `Computer` field, because its field list for `DeviceProcessEvents` has no entry for that name, and you'd fix it there with `DeviceName`. [Advanced hunting](/docs/defender#two-processes-per-row) covers what the pipeline accepts.
+The Defender tab now shows an error instead of a query. The `microsoft_xdr` pipeline rejects the filter's `Computer` field, because its field list for `DeviceProcessEvents` has no entry for that name. You'd fix it there with `DeviceName`. [Advanced hunting](/docs/defender#two-processes-per-row) covers what the pipeline accepts.
 
 ## A threshold
 
@@ -225,7 +225,7 @@ transformations:
       sourcetype: 'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational'
 ```
 
-Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still buried in the middle of the first. This block has no test events because the evaluator doesn't count across events, but [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows if you want to see the counting at work.
+Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still buried in the middle of the first. This block has no test events because the evaluator doesn't count across events. [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows if you want to see the counting at work.
 
 ## Query size per step
 
@@ -326,7 +326,7 @@ When you ask a model for a rule, you should give it the threat report, the close
 > [!FIELD] Microsoft, 2026
 > Microsoft's [CTI-REALM benchmark](https://www.microsoft.com/en-us/security/blog/2026/03/20/cti-realm-a-new-benchmark-for-end-to-end-detection-rule-generation-with-ai-agents/) scores agents that read a threat report and write Sigma and KQL against emulated attacks. Removing the tools that ground the agent in real schemas and data made every model worse.
 
-Conversion is the other half of the argument. A backend gives the same query for the same rule, pipeline and version, so you test it once, whereas a model translating SPL to KQL may answer differently each day. Once the draft exists, run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request like any other change.
+Conversion is the other half of the argument. A backend gives the same query for the same rule, pipeline and version, so you test it once. A model translating SPL to KQL may answer differently each day. Once the draft exists, run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request like any other change.
 
 That repeatability only holds while your versions stay put. pySigma-backend-elasticsearch 2.2.1 converts `CommandLine|contains: 'urlcache'` to ``CommandLine like "*urlcache*"``, and 2.3.0 converts the same rule to ``to_lower(`CommandLine`) like "*urlcache*"``, so one minor release rewrote every ES|QL query in your repository. You should pin each backend version in `requirements.txt` and commit the generated queries, as an upgrade then shows up as one reviewable diff instead of a change in alert volume.
 

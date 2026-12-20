@@ -12,14 +12,14 @@ badges: ["value_count", "group-by", "aws / cloudtrail", "filter"]
 > 4. Exclude known automation roles by role ARN and source range together, in a [filter file](/docs/pipelines/filters).
 > 5. Keep IP grouping for pre-authentication attacks such as [password spraying](/docs/deeper/spraying), where the attempt has no identity yet.
 
-An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers, Lambda URLs and residential proxies all give one per request. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation, and on the [Pyramid of Pain](/docs/principles/behaviour) it sits at the level of tools and behaviour instead of IP addresses.
+An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers, Lambda URLs and residential proxies all give one per request. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation. On the [Pyramid of Pain](/docs/principles/behaviour) it sits at the level of tools and behaviour instead of IP addresses.
 
 > [!FIELD] Sysdig, 2026
 > Sysdig's [AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) report describes an intrusion in May 2026 where an LLM agent ran the post-exploitation steps. It used Cloudflare Workers as a rotating egress pool and spread 12 cloud API calls across 11 IP addresses in 22 seconds. A rule that counts per source address sees one or two calls each and stays quiet.
 
 ## Common rule failures
 
-The rule below is the shape you'd probably start with, because it mirrors the brute-force rules you already run. The base rule matches discovery calls and denied calls, and the correlation counts distinct API names per `sourceIPAddress`. The test events replay a short enumeration by one leaked key from rotating egress addresses.
+The rule below is the shape you'd probably start with, because it mirrors the brute-force rules you already run. The base rule matches discovery calls and denied calls, the correlation counts distinct API names per `sourceIPAddress`, and the test events replay a short enumeration by one leaked key from rotating egress addresses.
 
 ```sigma live targets="splunk,esql" focus="29-30"
 title: AWS discovery or denied call
@@ -69,9 +69,9 @@ level: high
 ]
 ```
 
-The test events check the base rule, and it matches the four enumeration calls as it should. The correlation is the problem, and the test events cannot show it, because the evaluator checks single events and leaves the threshold to the converted query. Read the `stats` line of the Splunk output: one group per `sourceIPAddress`, so four calls from four addresses make four groups of one.
+The test events check the base rule, and it matches the four enumeration calls as it should. The test events cannot show the correlation's problem, because the evaluator checks single events and leaves the threshold to the converted query. Read the `stats` line of the Splunk output: one group per `sourceIPAddress`, so four calls from four addresses make four groups of one.
 
-Before reading on, try to change one line so that the four calls land in one group. Then decide which field in the events the attacker cannot change between requests.
+Before reading on, try to change one line so the four calls land in one group. Pick a field the attacker cannot change between requests.
 
 ## How to fix it
 
@@ -138,7 +138,7 @@ filter:
   condition: not selection
 ```
 
-Your posture scanner, CSPM and inventory tools enumerate every account on a schedule, and they would fire this rule every run. The filter drops them, but only when the role and the source range match together. The fifth event uses the same audit session from an address outside your NAT range, which is what a stolen session token looks like, and it still counts. If you exclude on the role alone, you hand the attacker an identity that your rule ignores.
+Your posture scanner, CSPM and inventory tools enumerate every account on a schedule, and they would fire this rule every run. The filter drops them, but only when the role and the source range match together. The fifth event uses the same audit session from an address outside your NAT range, as a stolen session token would, and it still counts. If you exclude on the role alone, you hand the attacker an identity that your rule ignores.
 
 > [!TIP] Assumed roles
 > For an assumed role, `userIdentity.arn` ends in the session name, which the caller chooses on every `AssumeRole`. An attacker who re-assumes the role per request splits the count again. Add a second correlation grouped by `userIdentity.sessionContext.sessionIssuer.arn`, the role itself, with a higher threshold. `userIdentity.accessKeyId` also changes with each temporary session, so keep it for triage and out of `group-by`.
@@ -155,18 +155,18 @@ You should group by the field the attacker pays to change. Before authentication
 | After sign-in, cloud API | `userIdentity.arn`, role ARN | This page |
 | After sign-in, console session | User and session | Impossible travel, new ASN for a user |
 
-Per-IP grouping after sign-in still has one use: as a second signal. A known identity calling from 11 addresses in a minute is itself unusual. A `value_count` of distinct `sourceIPAddress` per `userIdentity.arn` catches the rotation directly. You'll want to run it next to the enumeration rule, as a careful operator can enumerate from one address, and a noisy one can enumerate from many.
+Per-IP grouping after sign-in still has one use as a second signal, since a known identity calling from 11 addresses in a minute is itself unusual, and a `value_count` of distinct `sourceIPAddress` per `userIdentity.arn` catches the rotation directly. You'll want to run it next to the enumeration rule, as a careful operator can enumerate from one address, and a noisy one can enumerate from many.
 
 > [!FIELD] Elastic Security Labs, 2026
 > Elastic's [CyberStrikeAI write-up](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion) reconstructs a 16-day intrusion across four AWS accounts and eight identities from CloudTrail. Six detection rules each caught only part of it. Count per identity, and when one fires, pull every other call that identity made before you triage the alert.
 
 ## Which threshold
 
-Ten distinct API names in five minutes is a starting point. Engineers clicking through the console produce bursts of `Describe*` calls, so it's best to run the correlation for a week as a hunt and set your threshold above the busiest human identity. Agents move faster than people. Sysdig's case took 22 seconds for 12 calls. A shorter window with a lower threshold suits them, and fixed time buckets split a burst in two, as the [spraying page](/docs/deeper/spraying#choosing-group-by-and-timespan) explains.
+Ten distinct API names in five minutes is a starting point, as engineers clicking through the console produce bursts of `Describe*` calls. You should run the correlation for a week as a hunt and set your threshold above the busiest human identity. Agents move faster than people. Sysdig's case took 22 seconds for 12 calls. A shorter window with a lower threshold suits them, and fixed time buckets split a burst in two, as the [spraying page](/docs/deeper/spraying#choosing-group-by-and-timespan) explains.
 
 ## Hunting tips
 
-Read the access key prefix before you read anything else in the alert. AWS documents `AKIA` as the prefix of a long-term access key and `ASIA` as the prefix of a temporary STS key, as listed in [IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md). An `AKIA` key enumerating from rotating addresses is a leaked static secret you can disable now. An `ASIA` key belongs to a session issued to a role, so you'll also need to find what handed it out and revoke the role's active sessions.
+Read the alert's access key prefix first. AWS documents `AKIA` as the prefix of a long-term access key and `ASIA` as the prefix of a temporary STS key, as listed in [IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md). An `AKIA` key enumerating from rotating addresses is a leaked static secret you can disable now. An `ASIA` key belongs to a session issued to a role, so you'll also need to find what handed it out and revoke the role's active sessions.
 
 Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case shows the pattern outside agent tooling. A leaked `AKIA` key in an organization management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values would have grouped those five addresses under one ARN, where per-IP rules saw five quiet sources.
 

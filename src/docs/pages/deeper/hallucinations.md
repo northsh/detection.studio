@@ -6,11 +6,11 @@ badges: ["0xC0000064", "42P01", "filters", "ai attackers"]
 ---
 
 > [!TIP] Do this
-> Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`), and put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
+> Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`). Put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
 LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which langflow releases don't have. A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
 
-Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](/docs/principles/behaviour): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](/docs/principles/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
 ## Logons for made-up accounts
 
@@ -102,12 +102,12 @@ filter:
   condition: not (convention or computer)
 ```
 
-The filter holds your naming convention, which the attacker doesn't know, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, put `svc_` in the filter and accept that guessed `svc_sql` drops out with it.
+The filter holds your naming convention, which the attacker doesn't know. Keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, put `svc_` in the filter and accept that guessed `svc_sql` drops out with it.
 
 > [!NOTE] Machine accounts
 > Splunk's version adds `TargetUserName!=*$` to drop computer accounts. The `guessed` prefixes match a computer account such as `SQL01$`, so the filter drops names that end in `$` too.
 
-One guessed name is enough for `level: high`. A burst of them from one `Workstation` is the spray shape, and the [value_count correlation](/docs/deeper/spraying#counting-distinct-accounts) from the spraying page works unchanged on this rule as its base.
+One guessed name is enough for `level: high`. A burst of them from one `Workstation` is the spray shape. The [value_count correlation](/docs/deeper/spraying#counting-distinct-accounts) from the spraying page works unchanged on this rule as its base.
 
 ## Queries for missing tables
 

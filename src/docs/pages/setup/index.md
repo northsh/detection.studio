@@ -8,7 +8,7 @@ The same Sigma rule can run in a managed endpoint detection and response (EDR) c
 
 ## Finding your setup
 
-Ask who fixes it when a log source stops arriving. If the vendor's support desk fixes it, you're on a managed platform. If your platform team fixes some sources and a vendor fixes others, you're hybrid, and if your team fixes every source, you rolled your own. Many teams span two, such as Defender on laptops and Splunk for firewall, identity and cloud logs, so test each source the way its section says.
+Ask who fixes it when a log source stops arriving, and if the vendor's support desk fixes it, you're on a managed platform. If your platform team fixes some sources and a vendor fixes others, you're hybrid, and if your team fixes every source, you rolled your own. Many teams span two, such as Defender on laptops and Splunk for firewall, identity and cloud logs. Test each source the way its section says.
 
 ## Managed platform
 
@@ -20,7 +20,7 @@ CrowdStrike Falcon, Google SecOps, SentinelOne and Microsoft Defender run the ag
 | Vendor detections and their tuning | Knowing which techniques those detections catch in your estate |
 | Search, storage and uptime | Custom rules for the gaps, and every exclusion you add |
 
-You can't read most vendor content, so test it the way an attacker meets it. Replay an [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) test per technique on a canary host and search the console for the vendor's alert.
+You can't read most vendor content, so test it the way an attacker meets it, by replaying an [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) test per technique on a canary host and searching the console for the vendor's alert.
 
 ```powershell
 Invoke-AtomicTest T1003.001 -GetPrereqs
@@ -43,7 +43,7 @@ Your team runs Microsoft Sentinel, Splunk or Elastic and writes most rules, whil
 | Content packs | Exclusions, kept in [filter files](/docs/pipelines/filters) with an owner and a review date |
 | Console edits by anyone with access | Deployed rules that match `main`, checked with a nightly diff |
 
-Each of these breaks coverage without an error. A connector update renames a field, a source starts arriving 40 minutes late, an exclusion grows to cover a subnet, or a content pack update overwrites a rule. [Source health](/docs/principles/source-health) has the checks for empty fields and lag.
+Each of these breaks coverage without an error. A connector update renames a field, or a source starts arriving 40 minutes late. An exclusion grows to cover a subnet, or a content pack update overwrites a rule. [Source health](/docs/principles/source-health) has the checks for empty fields and lag.
 
 [CI](/docs/ci) proves each rule's logic on every merge, and a parser change can still break it in production a week later. Rerun each rule's true positive in production on a schedule, as [atomics in production](/docs/principles/testing#atomics-on-canary-hosts) shows. Wait for the rule's look-back plus the source's measured lag, and open a ticket for each rule that stayed quiet.
 
@@ -51,7 +51,7 @@ The [Sentinel](/docs/sentinel), [Splunk](/docs/splunk) and [Elastic](/docs/elast
 
 ## Roll your own
 
-Teams that store logs themselves in a data lake, Loki, SQLite or CSV exports own every stage, and nothing arrives parsed, timestamped or alerted by default.
+Teams that store logs themselves in a data lake, Loki, SQLite or CSV exports own every stage. Nothing arrives parsed, timestamped or alerted by default.
 
 | Stage | Breaks when |
 | --- | --- |
@@ -61,13 +61,13 @@ Teams that store logs themselves in a data lake, Loki, SQLite or CSV exports own
 | Rules | A rule expects a field your table doesn't have |
 | Alerting | A scheduler job fails, or a webhook token expires |
 
-Test the whole path on every run. Write a marker at the source on a schedule, let the normal pipeline carry it, and check that a canary rule fires and the alert reaches the channel. On a Linux host, `logger` writes a syslog line to match on.
+Test the whole path on every run. Write a marker at the source on a schedule and let the normal pipeline carry it. Then check that a canary rule fires and the alert reaches the channel. On a Linux host, `logger` writes a syslog line to match on.
 
 ```bash
 logger -t ds-canary "ds-canary $(date -u +%Y%m%dT%H%MZ)"
 ```
 
-When the canary alert is missing, search for the marker in raw storage, then the parsed table, the rule output and the alert channel. The first stage without it is the one that broke. Run one canary per source family, as a healthy syslog feed says nothing about the CloudTrail export, and store event time and ingest time in separate columns from day one.
+When the canary alert is missing, search for the marker in raw storage, then the parsed table, the rule output and the alert channel, and the first stage without it is the one that broke. Run one canary per source family, as a healthy syslog feed says nothing about the CloudTrail export. Store event time and ingest time in separate columns from day one.
 
 The [SQL data lake](/docs/datalake), [Loki](/docs/loki) and [SQLite](/docs/sqlite) guides cover each store.
 

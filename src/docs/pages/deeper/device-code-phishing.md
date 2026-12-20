@@ -11,7 +11,7 @@ attack: ["T1528", "T1098.005"]
 > 2. Raise a high alert when a device code token reaches the Device Registration Service through the Microsoft Authentication Broker.
 > 3. Turn on a Conditional Access policy that blocks the device code flow under Authentication flows. Run it in report-only mode for a week first.
 
-Device code phishing hands the attacker your user's tokens without a fake login page. The attacker starts the OAuth device code flow from their own machine, gets a short user code, and sends it to the target as a "meeting code" for a Teams call. The target opens `microsoft.com/devicelogin`, which is Microsoft's real page, types the code, and signs in with their own MFA. The attacker's machine has been polling the token endpoint the whole time, and it now holds an access token and a refresh token for that user. You'll find it filed under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
+Device code phishing hands the attacker your user's tokens without a fake login page. The attacker starts the OAuth device code flow from their own machine, gets a short user code, and sends it to the target as a "meeting code" for a Teams call. The target opens `microsoft.com/devicelogin`, which is Microsoft's real page, types the code, and signs in with their own MFA. The attacker's machine has been polling the token endpoint the whole time. It now holds an access token and a refresh token for that user. You'll find it filed under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
 <Screenshot src="/images/docs/device-code-phishing/lure-message.png" alt="A chat from an external sender inviting Amira to a panel, telling her to open microsoft.com/devicelogin and enter the meeting code KQ7R4XW2N within 15 minutes" caption="The code at pin 1 came from Microsoft's own device code endpoint, so nothing in it looks forged. The external-sender banner and the 15-minute deadline at pin 2 are the parts your users can learn to spot." />
 
@@ -19,14 +19,14 @@ Device code phishing hands the attacker your user's tokens without a fake login 
 > [!FIELD] Microsoft Threat Intelligence, 2025
 > Storm-2372 ran device code phishing from August 2024 against government, defence, telecoms and energy targets, after first making contact over WhatsApp, Signal or Teams. From February 2025 it requested tokens for the Microsoft Authentication Broker client, used the refresh token to register a device it controlled in Entra ID, and got a Primary Refresh Token (PRT) for that device. It then searched mailboxes through Microsoft Graph for words such as "password" and "admin". Microsoft later assessed Storm-2372 as part of Midnight Blizzard.
 
-The code expires after 15 minutes, which is why these lures arrive minutes before the "meeting". Volexity reported the same flow from other Russian clusters in 2025, and Proofpoint reports that financially motivated actors and phishing kits had picked it up by late 2025.
+The code expires after 15 minutes, which is why these lures arrive minutes before the "meeting". Volexity reported the same flow from other Russian clusters in 2025. Proofpoint reports that financially motivated actors and phishing kits had picked it up by late 2025.
 
 <Screenshot src="/images/docs/device-code-phishing/enter-code.png" alt="Two sign-in cards on login.microsoftonline.com, the first asking for the code KQ7R4XW2N, the second asking amira.haddad@contoso.com whether she is trying to sign in to Microsoft Authentication Broker" caption="Your user sees the real sign-in pages and completes their own MFA. The app named at pin 2 is the client the attacker asked for, and it's the AppDisplayName you'll find on the device code sign-in in SigninLogs." />
 
 
 ## Common rule failures
 
-SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) is the first rule most teams copy. It matches `properties.message: Device Code`, and [Sentinel's](/docs/sentinel) `SigninLogs` table has no column by that name. The table stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.
+SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) is the first rule most teams copy. It matches `properties.message: Device Code`. [Sentinel's](/docs/sentinel) `SigninLogs` table has no column by that name. The table stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.
 
 ```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
 title: Device code sign-in
@@ -90,11 +90,11 @@ filter:
   condition: not meeting_rooms
 ```
 
-Device code alerts are rare in a tenant that doesn't run Azure CLI logins or shared displays, so you can run this at medium and page on it. If your developers use `az login --use-device-code`, add them to the filter by group and named range, and don't drop the rule to low.
+Device code alerts are rare in a tenant that doesn't run Azure CLI logins or shared displays. You can run this at medium and page on it. If your developers use `az login --use-device-code`, add them to the filter by group and named range, and don't drop the rule to low.
 
 ### Device registration through the broker
 
-The Storm-2372 step that turns a phished session into lasting access is the device registration. A refresh token issued to the Microsoft Authentication Broker (`29d9ed98-a469-4536-ade2-f981bc1d605e`) can request a token for the Device Registration Service, and the device it registers gets a PRT. Entra ID keeps marking a session that started with a device code, and the Graph schema exposes that mark as `originalTransferMethod` with the value `deviceCodeFlow`. The rule below matches the broker reaching device registration on either field, so it also catches the refresh made after the first sign-in.
+The Storm-2372 step that turns a phished session into lasting access is the device registration. A refresh token issued to the Microsoft Authentication Broker (`29d9ed98-a469-4536-ade2-f981bc1d605e`) can request a token for the Device Registration Service, and the device it registers gets a PRT. Entra ID keeps marking a session that started with a device code. The Graph schema exposes that mark as `originalTransferMethod` with the value `deviceCodeFlow`. The rule below matches the broker reaching device registration on either field, so it also catches the refresh made after the first sign-in.
 
 ```sigma live targets="kusto,splunk,esql" focus="6-12"
 title: Device code token used to register a device

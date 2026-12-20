@@ -5,7 +5,7 @@ description: Generate field mappings from your SIEM, fail on fields it does not 
 badges: ["processing pipelines", "custom attributes", "CI"]
 ---
 
-A Sigma rule uses generic field names, but your SIEM stores events under its own, and each rule needs an index, a schedule and triage columns before it runs. A processing pipeline holds these as YAML outside the rules, so a few pipeline files convert every rule in the repository and fail the build when a rule doesn't fit your data.
+A Sigma rule uses generic field names, but your SIEM stores events under its own, and each rule needs an index, a schedule and triage columns before it runs. A processing pipeline holds these as YAML outside the rules. A few pipeline files then convert every rule in the repository and fail the build when a rule doesn't fit your data.
 
 > [!TIP] Do this
 > 1. Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
@@ -141,7 +141,7 @@ You can run sigma-cli without installing it with `uvx --from sigma-cli --with py
 
 ## Allow-listing fields
 
-Strict mapping still trusts the mapping you gave it, and your mapping can be right in general and wrong for your data. Elastic's `ecs_windows` maps `OriginalFileName` to `process.pe.original_file_name`, but an index filled by your own parser may not have that field at all. An allow-list built from the [exported field list](#mappings-from-your-field-list) catches this at conversion time.
+Strict mapping still trusts the mapping you gave it. That mapping can be right in general and wrong for your data. Elastic's `ecs_windows` maps `OriginalFileName` to `process.pe.original_file_name`, but an index filled by your own parser may not have that field at all. An allow-list built from the [exported field list](#mappings-from-your-field-list) catches this at conversion time.
 
 ```sigma live targets="esql@ecs_windows" focus="8"
 title: Certutil download

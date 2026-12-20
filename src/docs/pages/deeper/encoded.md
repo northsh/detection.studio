@@ -6,7 +6,7 @@ badges: ["base64offset", "wide", "filters"]
 attack: ["T1027", "T1059.001"]
 ---
 
-Base64-encoding a command is the cheapest obfuscation there is. The command still runs, but the URL or tool name you wrote your rule around does not appear in the log, so a rule that looks for the literal string sees nothing. You'd probably try Sigma's `base64` modifier next, and it only catches one of the three ways the string can line up inside the encoding. On this page you'll see why, and what to use instead.
+Base64-encoding a command is the cheapest obfuscation there is. The command still runs, but the URL or tool name you wrote your rule around does not appear in the log. A rule that looks for the literal string sees nothing. You'd probably try Sigma's `base64` modifier next. It only catches one of the three ways the string can line up inside the encoding. On this page you'll see why, and what to use instead.
 
 > [!TIP] Do this
 > 1. Search encoded text with `CommandLine|base64offset|contains`, and add `wide` for PowerShell: `CommandLine|wide|base64offset|contains`.
@@ -18,11 +18,11 @@ Base64 reads its input three bytes at a time, splits those 24 bits into four gro
 
 <Base64Explorer text="http" :offsets="false" />
 
-Two things fall out of this that matter for detection. The encoded text shares no characters with the original, so `contains: 'http'` cannot match it. And because each output character mixes bits from neighbouring bytes, the encoding of a word changes depending on the bytes in front of it, which is the part that trips up most rules.
+Two things fall out of this that matter for detection. The encoded text shares no characters with the original, so `contains: 'http'` cannot match it. And because each output character mixes bits from neighbouring bytes, the encoding of a word changes depending on the bytes in front of it. That part trips up most rules.
 
 ## The naive rule
 
-You can start with the rule most people write first. It looks for URLs on Linux command lines, and each test event decodes a script and pipes it straight into a shell, the way a dropper or a copy-pasted install one-liner would.
+You can start with the rule most people write first. It looks for URLs on Linux command lines. Each test event decodes a script and pipes it straight into a shell, the way a dropper or a copy-pasted install one-liner would.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-10"
 title: URL hidden in Base64
@@ -92,7 +92,7 @@ Look at the converted query and you will see two values turned into six wildcard
 
 PowerShell adds a twist. Its [`-EncodedCommand`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh) switch expects Base64 of UTF-16LE text, so every ASCII letter is followed by a zero byte and the encoding looks nothing like the Linux examples above. The `wide` modifier handles that by converting the value to UTF-16LE before `base64offset` encodes it. As a bonus, matching the encoded content means it does not matter whether the attacker spelled the switch `-e`, `-ec` or `-enc`.
 
-False positives come next. In this example a monitoring agent runs an encoded command against `http://127.0.0.1` every few minutes, and the obvious first attempt excludes it by that local URL.
+False positives come next. In this example a monitoring agent runs an encoded command against `http://127.0.0.1` every few minutes. The obvious first attempt excludes it by that local URL.
 
 ```sigma live exercise targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="15-19"
 title: Encoded PowerShell fetches a URL
@@ -130,7 +130,7 @@ The last event shows the problem. It requests `http://127.0.0.1/` first and then
 
 ## Excluding by parent
 
-You're better off anchoring on the parent process, as the attacker doesn't get to write it into the command line. You should also move the exclusion out of the rule and into a filter file. The monitoring agent is a fact about your environment rather than about the technique, and it will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
+You're better off anchoring on the parent process, as the attacker doesn't get to write it into the command line. You should also move the exclusion out of the rule and into a filter file. The monitoring agent is a fact about your environment rather than about the technique. It will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
 
 ```sigma live targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="2"
 title: Encoded PowerShell fetches a URL

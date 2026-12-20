@@ -24,9 +24,9 @@ You've got four ways to get Workspace audit events out, and they differ in delay
 | Sharing with Google Cloud (Cloud Logging) | Admin, Enterprise Groups, Login, OAuth Token and SAML audit logs | Shared logs follow your Cloud Logging bucket's retention and cost, and you still need a sink to reach your SIEM |
 | BigQuery export | Activity logs and usage reports written to a dataset you own | Only on some Workspace editions, and you pay BigQuery storage and query costs |
 
-Poll the Reports API with your SIEM's integration and treat it as your source of truth. Splunk's Add-on for Google Workspace (Splunkbase app 5556) writes sourcetypes such as `gws:reports:login`. Elastic's integration writes one data stream per application, such as `logs-google_workspace.admin-*`. Give the integration a service account with domain-wide delegation for the read-only reports scope and nothing else, and record its client ID, as an attacker who adds scopes to it shows up as `AUTHORIZE_API_CLIENT_ACCESS` (see the hardening table).
+Poll the Reports API with your SIEM's integration and treat it as your source of truth. Splunk's Add-on for Google Workspace (Splunkbase app 5556) writes sourcetypes such as `gws:reports:login`. Elastic's integration writes one data stream per application, such as `logs-google_workspace.admin-*`. Give the integration a service account with domain-wide delegation for the read-only reports scope and nothing else, and record its client ID. An attacker who adds scopes to it shows up as `AUTHORIZE_API_CLIENT_ACCESS` (see the hardening table).
 
-Lag is the problem you'll hit first. Google publishes each application's events after a delay that depends on the application, and Elastic's detection rules for Workspace warn of lag "ranging from minutes up to 3 days". Elastic's integration holds back every request window by its `Lag Time` setting, 2 hours by default, and collects newer events on a later run. Your rules need the same allowance. Elastic's own Workspace rules run every 10 minutes over a 130-minute window, so copy that shape and read [Late events](/docs/late-events) before you shorten it. The [API and webhook sources](/docs/sources#api-and-webhook-sources) section covers checkpoints and 429s for every SaaS source.
+Lag is the problem you'll hit first. Google publishes each application's events after a delay that depends on the application. Elastic's detection rules for Workspace warn of lag "ranging from minutes up to 3 days". Elastic's integration holds back every request window by its `Lag Time` setting, 2 hours by default, and collects newer events on a later run. Your rules need the same allowance. Elastic's own Workspace rules run every 10 minutes over a 130-minute window, so copy that shape and read [Late events](/docs/late-events) before you shorten it. The [API and webhook sources](/docs/sources#api-and-webhook-sources) section covers checkpoints and 429s for every SaaS source.
 
 Google's help centre lists most audit events as kept for about six months, and you can't change it. That's shorter than CISA's 12-month requirement, so the SIEM copy is the one your incident responders will rely on.
 
@@ -66,11 +66,11 @@ The controls below come from CISA's Secure Cloud Business Applications (SCuBA) b
 | Automatic forwarding and mail delegation off (GWS.GMAIL.11.1, 1.1) | `CHANGE_EMAIL_SETTING`, `CHANGE_GMAIL_SETTING` (admin), `email_forwarding_out_of_domain` (login) |
 | POP and IMAP off (GWS.GMAIL.9.1) | `CHANGE_EMAIL_SETTING` |
 
-Page on every `AUTHORIZE_API_CLIENT_ACCESS`. A client with domain-wide delegation can act as any user in the tenant for the scopes it holds, without that user's password or 2SV, so it's the Workspace version of a [golden SAML](/docs/deeper/golden-saml) certificate. For user-granted OAuth apps, [Illicit OAuth consent](/docs/deeper/oauth-consent) has the method, written for Entra ID, and the `token` application's `authorize` event carries the same `client_id`, `app_name` and scope list.
+Page on every `AUTHORIZE_API_CLIENT_ACCESS`. A client with domain-wide delegation can act as any user in the tenant for the scopes it holds, without that user's password or 2SV. That makes it the Workspace version of a [golden SAML](/docs/deeper/golden-saml) certificate. For user-granted OAuth apps, [Illicit OAuth consent](/docs/deeper/oauth-consent) has the method, written for Entra ID. The `token` application's `authorize` event carries the same `client_id`, `app_name` and scope list.
 
 ## Hardening guides
 
-Start from CISA's SCuBA baselines. Each policy names the Admin console path, and the ScubaGoggles tool checks your tenant against it, so you get a list of settings to alert on as well as a list to fix. Use Google's checklist to fill the gaps for Chrome, Calendar and Chat, and the CIS benchmark if your auditors already score you against CIS.
+Start from CISA's SCuBA baselines. Each policy names the Admin console path, and the ScubaGoggles tool checks your tenant against it. You get a list of settings to alert on as well as a list to fix. Use Google's checklist to fill the gaps for Chrome, Calendar and Chat, and the CIS benchmark if your auditors already score you against CIS.
 
 <Cards>
 <Card title="CISA: SCuBA Common Controls" icon="shield" href="https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md">The baseline behind the table above, with Gmail, Drive and Groups baselines alongside it. Read sections 1, 6 and 10 first, as they cover 2SV, super admins and third-party app access.</Card>
@@ -138,11 +138,11 @@ postprocessing:
     replacement: 'from logs-google_workspace.admin-*'
 ```
 
-Before reading on, try to make the two `ASSIGN_ROLE` events alert. Assigning a role from the Admin console's Admin roles page writes `ASSIGN_ROLE`, with the role in `ROLE_NAME`, and both Elastic's and Datadog's Workspace rules look for that event. The pipeline drops `eventService`, as Elastic stores the application in `data_stream.dataset` and the `from` clause already picks it.
+Before reading on, try to make the two `ASSIGN_ROLE` events alert. Assigning a role from the Admin console's Admin roles page writes `ASSIGN_ROLE`, with the role in `ROLE_NAME`. Both Elastic's and Datadog's Workspace rules look for that event. The pipeline drops `eventService`, as Elastic stores the application in `data_stream.dataset` and the `from` clause already picks it.
 
 ## How to fix it
 
-Add `ASSIGN_ROLE` to the list. Your provisioning tool will then alert each time it gives a help desk hire the User Management Admin role, so exclude that account in a [filter file](/docs/pipelines/filters). Keep super admin out of the exclusion, as CISA's baseline caps super admins at eight, and every new one should page you, whoever made the change.
+Add `ASSIGN_ROLE` to the list. Your provisioning tool will then alert each time it gives a help desk hire the User Management Admin role. Exclude that account in a [filter file](/docs/pipelines/filters). Keep super admin out of the exclusion, as CISA's baseline caps super admins at eight, and every new one should page you, whoever made the change.
 
 ```sigma live targets="splunk,esql" focus="8-12"
 title: Google Workspace admin role granted

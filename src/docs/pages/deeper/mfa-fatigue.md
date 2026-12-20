@@ -65,11 +65,11 @@ level: high
 ]
 ```
 
-The two pushes get through, and they are most of the attack. A push that the user ignores times out and writes no `FAILURE` at all, so a victim who silences their phone produces nothing for this rule to count until they finally approve. Before reading on, try to change the base rule so it counts the pushes that went out, whatever the user did with them.
+The two pushes get through, and they are most of the attack. A push that the user ignores times out and writes no `FAILURE` at all. A victim who silences their phone produces nothing for this rule to count until they finally approve. Before reading on, try to change the base rule so it counts the pushes that went out, whatever the user did with them.
 
 ## Counting pushes sent
 
-Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it, and adding them would let five pushes with three refusals score eight.
+Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it. Adding them would let five pushes with three refusals score eight.
 
 ```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="7-9"
 title: Okta Verify push sent
@@ -110,7 +110,7 @@ The events bar checks the base rule, because the in-browser evaluator does not a
 
 ## The service desk filter
 
-Okta's own admin tools can send a push on purpose, for example when a help desk agent verifies a caller's identity before a reset. If your service desk does that from a fixed address range, exclude it by `client.ipAddress` in a filter file on the base rule, so those pushes stay out of the count.
+Okta's own admin tools can send a push on purpose, for example when a help desk agent verifies a caller's identity before a reset. If your service desk does that from a fixed address range, exclude it by `client.ipAddress` in a filter file on the base rule. Those pushes then stay out of the count.
 
 ```yaml filter focus="8-9"
 title: Contoso service desk identity checks
@@ -125,15 +125,15 @@ filter:
   condition: not selection
 ```
 
-Keep that range tight. An attacker on the service desk's network is exactly who you want this rule to see, so tuning the threshold up for the desk's users beats excluding a whole office.
+Keep that range tight. An attacker on the service desk's network is exactly who you want this rule to see. Tuning the threshold up for the desk's users beats excluding a whole office.
 
 ## The factor reset that follows
 
-An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour, either with a `temporal` correlation or in your SIEM's [risk scoring](/docs/operating-model/scoring#scoring-anomalies-in-python).
+An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour. You can link the two with a `temporal` correlation or in your SIEM's [risk scoring](/docs/operating-model/scoring#scoring-anomalies-in-python).
 
 ## Severity and blind spots
 
-Your push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it, or against adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks, and that is the change to push for before tuning this rule further.
+Your push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it. It also misses adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks. You should push for that change before tuning this rule further.
 
 ## Hunting tips
 

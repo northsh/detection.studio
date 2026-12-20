@@ -77,7 +77,7 @@ Run them over 90 days before you schedule them. Most hits will be your own admin
 
 ## Hunting tips
 
-An Okta admin who wants to work unseen will turn off your log stream before anything else. Okta's own [log stream tampering](https://github.com/okta/customer-detections/blob/master/detections/log_stream_tampering.yml) detection matches every `eventType` that starts with `system.log_stream.lifecycle`, which covers creating, deactivating and deleting a stream. If your SIEM receives Okta through that stream, the deactivation may be the last event you get, so pair the rule with a [silent source](/docs/deeper/silent-hosts) check on the Okta index.
+An Okta admin who wants to work unseen will turn off your log stream before anything else. Okta's own [log stream tampering](https://github.com/okta/customer-detections/blob/master/detections/log_stream_tampering.yml) detection matches every `eventType` that starts with `system.log_stream.lifecycle`, which covers creating, deactivating and deleting a stream. If your SIEM receives Okta through that stream, the deactivation may be the last event you get. You should pair the rule with a [silent source](/docs/deeper/silent-hosts) check on the Okta index.
 
 Okta binds admin sessions to the autonomous system number (ASN) they started from, and logs `security.session.detect_client_roaming` when one jumps mid-session, which is what a stolen Admin Console cookie replayed from the attacker's network looks like. Okta's [session binding](https://github.com/okta/customer-detections/blob/master/detections/user_denied_access_due_to_session_binding.yml) detection lists a VPN combined with a proxy agent such as Zscaler or Netskope as the usual false positive, so you'll want to filter on your proxy's ASN.
 

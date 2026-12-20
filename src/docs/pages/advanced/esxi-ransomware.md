@@ -14,12 +14,12 @@ attack: ["T1684.001", "T1021.004", "T1059.012", "T1529", "T1486"]
 
 ## The campaign
 
-Scattered Spider (UNC3944, Octo Tempest) doesn't need an exploit for vSphere. The actor phones your help desk as an employee, gets a password reset, finds the name of a vSphere admin on SharePoint or a wiki, then calls again as that admin. With those rights it adds an account to `ESX Admins`, logs in to vCenter, enables SSH on each ESXi host and resets root. The hypervisor has no EDR (endpoint detection and response) agent, so the last steps run where your Windows telemetry can't see them.
+Scattered Spider (UNC3944, Octo Tempest) doesn't need an exploit for vSphere. The actor phones your help desk as an employee, gets a password reset, and finds the name of a vSphere admin on SharePoint or a wiki. Then it calls again as that admin. With those rights it adds an account to `ESX Admins`, logs in to vCenter, enables SSH on each ESXi host and resets root. The hypervisor has no EDR (endpoint detection and response) agent. The last steps run where your Windows telemetry can't see them.
 
 > [!FIELD] Google Threat Intelligence Group, 2025
 > UNC3944 pushed its encryptor to `/tmp` over SCP, powered off every VM with `vim-cmd`, and listed the VMs to skip in `list.txt`. It started the payload with `nohup sh -c 'sleep 14400 && /encrypt_.out -pass [REDACTED] -skip_vms /list.txt' &` and turned the kernel guard off with `esxcli system settings kernel set -s execInstalledOnly -v FALSE`, which applies after a reboot. Before encrypting, it powered off a domain controller, attached its disk to an orphaned VM and copied `NTDS.dit`.
 
-CISA's July 2025 update to advisory AA23-320A names DragonForce as the group's latest ransomware and says it encrypts VMware ESXi servers. Microsoft reported in 2024 that Storm-0506, Storm-1175, Octo Tempest and Manatee Tempest used the `ESX Admins` group (CVE-2024-37085) to get full admin on domain-joined hosts before deploying Akira or Black Basta. The [NTDS theft](/docs/deeper/ntds) and [backup deletion](/docs/deeper/shadow-copies) in these intrusions have their own pages.
+CISA's July 2025 update to advisory AA23-320A names DragonForce as the group's latest ransomware. It says DragonForce encrypts VMware ESXi servers. Microsoft reported in 2024 that Storm-0506, Storm-1175, Octo Tempest and Manatee Tempest used the `ESX Admins` group (CVE-2024-37085). It gave them full admin on domain-joined hosts before they deployed Akira or Black Basta. The [NTDS theft](/docs/deeper/ntds) and [backup deletion](/docs/deeper/shadow-copies) in these intrusions have their own pages.
 
 ## Attack chain
 
@@ -48,7 +48,7 @@ Each step leaves a record, if you collect it:
 
 ## Common rule failures
 
-SigmaHQ ships nine `esxcli` rules, all on `product: linux` and `category: process_creation`. ESXi runs no auditd and no EDR, so those events don't exist, and the attacker's commands arrive as lines in `shell.log`. The events below are `shell.log` lines your syslog parser has split into `host`, `user` and `command`.
+SigmaHQ ships nine `esxcli` rules, all on `product: linux` and `category: process_creation`. ESXi runs no auditd and no EDR, so those events don't exist. The attacker's commands arrive as lines in `shell.log`. The events below are `shell.log` lines your syslog parser has split into `host`, `user` and `command`.
 
 ```sigma live exercise targets="splunk,esql"
 title: ESXi VM kill via esxcli
@@ -177,7 +177,7 @@ postprocessing:
         service: vcenter_events
 ```
 
-The filter lets your patch account run graceful shutdowns and nothing else. A hard `power.off` from `svc-vmmaint` still alerts, and so does a root login that runs the same shutdown, which is what an attacker with a reset root password will use.
+The filter lets your patch account run graceful shutdowns and nothing else, so a hard `power.off` from `svc-vmmaint` still alerts, and so does a root login that runs the same shutdown. An attacker with a reset root password will use that one.
 
 ### SSH started from vCenter
 

@@ -5,10 +5,10 @@ description: Break nation-state and infrastructure tradecraft into rules you can
 badges: ["labs"]
 ---
 
-The [Digging deeper](/docs/deeper/clickfix) pages take one technique each. The pages here follow a whole intrusion by a named actor or crew, from first access to the systems that run your estate, because the rules that catch them only work when they're read together.
+The [Digging deeper](/docs/deeper/clickfix) pages take one technique each. The pages here follow a whole intrusion by a named actor or crew, from first access to the systems that run your estate, because the detections for each step only work when read together.
 
 > [!NOTE] Labs
-> A separate Labs project will run each plan in an isolated lab and publish the recorded events here, so the rules on these pages get tested against real attack telemetry instead of hand-written events. Until a page's lab has run, treat its test events as a sketch of what the logs should contain.
+> A separate Labs project will run each plan in an isolated lab and publish the recordings here, so these pages get tested against real attack telemetry instead of hand-written samples. Until a page's lab has run, treat its test data as a sketch of what the logs should contain.
 
 ## Nation-state tradecraft
 

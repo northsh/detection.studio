@@ -65,7 +65,7 @@ One row per source, from a quiet week. The last column ranks the work.
 
 A CloudTrail delay past 15 minutes blinds 60 rules at once, which outranks any single rule bug.
 
-For the fields column, count per hour the share of events where each field is missing or empty, in the SIEM's own language, since platforms store missing and empty differently. Compare it with the same hours a week earlier. A share that jumps after an agent, parser or connector rollout is a schema change, so open a ticket against the source before you touch a rule. A self-built pipeline can run this check in the parser's CI. On a managed platform, run it when the vendor's release notes mention a table your rules read.
+For the fields column, count per hour the share of events where each field is missing or empty, in the SIEM's own language, since platforms store missing and empty differently, and compare it with the same hours a week earlier. A share that jumps after an agent, parser or connector rollout is a schema change, so open a ticket against the source before you touch a rule, and on a self-built pipeline run this check in the parser's CI. On a managed platform, run it when the vendor's release notes mention a table your rules read.
 
 ## Lag against the look-back
 

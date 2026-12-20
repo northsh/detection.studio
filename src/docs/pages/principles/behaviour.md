@@ -51,7 +51,7 @@ level: high
 ]
 ```
 
-The renamed copy matches and the rebuild misses. Adding its hash restarts a race the attacker wins with one recompile. The [Defender](/docs/defender) tab shows the converter turning `Hashes|contains` into `SHA256 startswith`, as Defender keeps each hash in its own column.
+The renamed copy matches and the rebuild misses, and adding its hash restarts a race the attacker wins with one recompile. The [Defender](/docs/defender) tab shows the converter turning `Hashes|contains` into `SHA256 startswith`, as Defender keeps each hash in its own column.
 
 ### Keeping IOCs out of rules
 
@@ -99,7 +99,7 @@ level: high
 
 ## Testing the read bit
 
-`0x1010` is `0x1000` plus the read bit `0x0010`, which is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so a regex tests that digit.
+`0x1010` is `0x1000` plus the read bit `0x0010`, which is set whenever the second-to-last hex digit is odd, and as Sigma has no bitwise operator, a regex tests that digit.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="8"
 title: LSASS memory read access
@@ -130,7 +130,7 @@ All six events now behave as expected. Without regex support, use SigmaHQ's [sus
 
 ## Splitting the alerts
 
-In field tests by MITRE's Center for Threat-Informed Defense (CTID), most benign LSASS access used `0x1fffff`, while `0x1010` and `0x1410` were rare. Alert on the exact-mask rule and run the bit rule as a hunt until its [baseline](#baselining-a-behaviour-rule) is quiet.
+MITRE's Center for Threat-Informed Defense (CTID) tested this in the field. Most benign LSASS access used `0x1fffff`, while `0x1010` and `0x1410` were rare. Alert on the exact-mask rule and run the bit rule as a hunt until its [baseline](#baselining-a-behaviour-rule) is quiet.
 
 ### Brokered LSASS handles
 
@@ -148,7 +148,7 @@ CTID's [Summiting the Pyramid](https://center-for-threat-informed-defense.github
 | 2 | The attacker's tool | Arguments, `OriginalFileName` of Mimikatz |
 | 1 | The attacker, freely | `Hashes`, `Image`, IP addresses, domains, pipe names |
 
-[Combine the scores](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/detection-ttv/combiningobservables/) along the `condition`, where `and` takes the lowest level and `or` the highest. CAR's analytic adds a Mimikatz `CallTrace` (level 2) to its mask check (level 4), so it scores 2. Rescore after each tuning change, and record the score and blind spots in the rule, as Palantir's [ADS framework](https://github.com/palantir/alerting-detection-strategy-framework) suggests. Check your CI validators accept a custom field such as `robustness` first.
+[Combine the scores](https://center-for-threat-informed-defense.github.io/summiting-the-pyramid/detection-ttv/combiningobservables/) along the `condition`, where `and` takes the lowest level and `or` the highest. CAR's analytic adds a Mimikatz `CallTrace` (level 2) to its mask check (level 4), so it scores 2. Rescore after each tuning change, and record the score and blind spots in the rule, as Palantir's [ADS framework](https://github.com/palantir/alerting-detection-strategy-framework) suggests, once your CI validators accept a custom field such as `robustness`.
 
 ```yaml [rules/lsass-memory-read.yml]
 description: |
@@ -227,7 +227,7 @@ filter:
   condition: not selection
 ```
 
-Only two of four events behave as expected, because anyone can name a file `updater.exe`. Before reading on, try to fix the filter so only the approved row is excluded.
+Only two of four events behave as expected. Anyone can name a file `updater.exe`. Before reading on, try to fix the filter so only the approved row is excluded.
 
 ### Approving by path and account
 
@@ -292,7 +292,7 @@ Score a filter key the way [Scoring rules](#scoring-rules) scores a field.
 | Account (`SYSTEM`, a service account) | Yes | Needs elevation or the credential |
 | Code signer | Yes | Needs a stolen certificate |
 
-Combine one stable key with one the attacker can't produce. An unstable key gets widened with `contains`, and the widened entry becomes the gap. Check shared rules too. The SigmaHQ rule above excludes any parent containing `\AppData\Local\`, which any user can write to.
+Combine one stable key with one the attacker can't produce, because an unstable key gets widened with `contains` and the widened entry becomes the gap. Check shared rules too. The SigmaHQ rule above excludes any parent containing `\AppData\Local\`, which any user can write to.
 
 ### Keeping the baseline current
 

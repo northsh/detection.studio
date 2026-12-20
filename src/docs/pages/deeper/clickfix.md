@@ -13,33 +13,33 @@ attack: ["T1204.004", "T1059.001", "T1218.005"]
 
 ## Paste-and-run lures
 
-ClickFix skips the exploit and the attachment. A web page shows a fake CAPTCHA or a "fix this error" dialog, copies a command to the clipboard when you click it, and then tells you to press Win+R, Ctrl+V and Enter. The command runs as your user, from a process your EDR (endpoint detection and response) tool treats as ordinary. A comment after a `#`, such as a fake verification ID, is the part your user sees in the Run box while PowerShell fetches the payload.
+ClickFix skips the exploit and the attachment. A web page shows a fake CAPTCHA or a "fix this error" dialog and copies a command to the clipboard when you click it. It then tells you to press Win+R, Ctrl+V and Enter. The command runs as your user, from a process your EDR (endpoint detection and response) tool treats as ordinary. A comment after a `#`, such as a fake verification ID, is the part your user sees in the Run box while PowerShell fetches the payload.
 
 <Screenshot src="/images/docs/clickfix/fake-captcha.png" alt="A fake I'm not a robot check on stream-movies.example.com listing three steps, press Win and R, press Ctrl and V, press Enter, with a note that a verification code was copied to the clipboard" caption="The three key presses at pin 1 are the whole attack. The note at pin 2 shows the page already put the command on your user's clipboard when they ticked the box." />
 
 <Screenshot src="/images/docs/clickfix/run-dialog.png" alt="The Windows Run dialog showing only the end of a pasted command, the comment I am not a robot - Verification ID 4721, with the full PowerShell download command printed below it" caption="The Run box scrolls to the end of the pasted text, so your user reads only the lure comment. Windows saves the whole command under RunMRU, payload first, with the \1 suffix on the end." />
 
 
-Microsoft calls Lumma Stealer the most prolific ClickFix payload it has seen, delivered from fake CAPTCHA pages on pirated-movie sites and from phishing. Proofpoint has reported state-backed groups from North Korea, Iran and Russia trying the same trick, slotting it into the install step of chains they already ran.
+Microsoft calls Lumma Stealer the most prolific ClickFix payload it has seen, delivered from fake CAPTCHA pages on pirated-movie sites and from phishing. Proofpoint has reported state-backed groups from North Korea, Iran and Russia trying the same trick. They slot it into the install step of chains they already ran.
 
 > [!FIELD] Microsoft Threat Intelligence, 2025
 > In an April 2025 Lumma campaign, the fake robot check copied an `mshta` command that fetched code from the attacker's domain, and the page told users to paste it into the Run prompt. Microsoft's hunting query for it looks for `explorer.exe` writing to the `RunMRU` key, and Defender raises "Suspicious command in RunMRU registry".
 
-The Run dialog leaves two traces you can alert on. The full key is `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU`.
+The Run dialog leaves two traces you can alert on, and the full key is `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU`.
 
 | Evidence | Log source | Detail |
 | --- | --- | --- |
 | A new value under `HKCU\...\Explorer\RunMRU` | Sysmon event 13, Defender `DeviceRegistryEvents` | Values are named `a`, `b`, `c` and hold the command plus `\1`. `MRUList` stores the order |
 | `powershell.exe` or `mshta.exe` with `explorer.exe` as parent | Sysmon event 1, Security 4688 with command lines | The parent is the same as a Start menu launch |
 
-Microsoft notes that Windows only writes the `RunMRU` value when the command starts. A typo leaves nothing, and a successful paste leaves the full command, lure comment included, in your user's hive for the next responder to read.
+Microsoft notes that Windows only writes the `RunMRU` value when the command starts. A typo leaves nothing. After a successful paste, your user's hive holds the full command, lure comment included, for the next responder to read.
 
 <Screenshot src="/images/docs/clickfix/runmru-regedit.png" alt="Registry Editor open at HKEY_CURRENT_USER RunMRU, with value a holding the PowerShell download command and lure comment, values b and c holding notepad and cmd, and MRUList set to acb" caption="Value a holds the full pasted command, and MRUList lists it first because it ran last. Ordinary entries such as notepad and cmd carry the same \1 suffix, which is why a bare powershell match fires on your admins." />
 
 
 ## Common rule failures
 
-The first rule most teams write keys on the word `powershell` in `RunMRU`. Try the events below against it.
+The first rule most teams write keys on the word `powershell` in `RunMRU`, so try the events below against it.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr"
 title: PowerShell pasted into the Run dialog
@@ -63,7 +63,7 @@ level: high
 ]
 ```
 
-It misses the mshta and WebDAV lures and fires on every admin who types `powershell`. Before reading on, try to catch all three lures without the admin event, and keep the key match working in Defender, where `RegistryKey` holds the key path and the value name is a separate column.
+It misses the mshta and WebDAV lures and fires on every admin who types `powershell`. Before reading on, try to catch all three lures without the admin event. Keep the key match working in Defender too, where `RegistryKey` holds the key path and the value name is a separate column.
 
 ## How to fix it
 

@@ -65,6 +65,14 @@ jobs:
             - name: Lint component and frontmatter prose
               run: VALE=/tmp/vale bun scripts/lint-ui-prose.ts --github
 
+            # aaazzam/dslop on the running prose of each page (code, tables, lists and
+            # headings are masked by the script). Settings live in dslop.toml.
+            - name: Lint docs prose with dslop
+              run: |
+                  python3 -m venv /tmp/dslop
+                  /tmp/dslop/bin/pip install --quiet dslop==0.2.2
+                  DSLOP=/tmp/dslop/bin/dslop bun scripts/dslop-docs.ts --github
+
             # Every technique ID in page frontmatter and in the pages' Sigma rules
             # must exist in the current Enterprise ATT&CK release and not be revoked.
             - name: Check ATT&CK IDs

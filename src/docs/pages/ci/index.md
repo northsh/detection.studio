@@ -171,7 +171,7 @@ The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so your build stays re
 
 ## Run it in the SIEM
 
-Passing `sigma match` proves the rule is right, but your SIEM does not run the rule. It runs the query the backend wrote, with its own case rules, escaping and field types, so the `engines` job loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events, so the rest of the query is the backend's own output.
+Passing `sigma match` proves the rule is right. Your SIEM runs something else. It runs the query the backend wrote, with its own case rules, escaping and field types, so the `engines` job loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events, so the rest of the query is the backend's own output.
 
 Before reading on, try to predict which engines catch this event. Windows records the image path as `C:\WINDOWS\...` on many hosts, and attackers type switches in any case.
 

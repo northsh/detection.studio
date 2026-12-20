@@ -109,7 +109,7 @@ filter:
 
 The rule above carries one hash so it stays readable, and in a real deployment you should generate `selection_known_vulnerable` from the LOLDrivers data in CI, the way the [CI page](/docs/ci) builds and tests rules, so new entries arrive without anyone editing YAML by hand.
 
-The MSI Afterburner event is a true positive even though a user installed it. That driver gives any local process kernel read and write, whoever installed it, so you should send hash matches from `Program Files` to the vulnerability management queue instead of excluding them, and keep the page for drivers loaded from writable folders.
+The MSI Afterburner event is a true positive even though a user installed it, since that driver gives any local process kernel read and write. You should send hash matches from `Program Files` to the vulnerability management queue instead of excluding them, and keep the page for drivers loaded from writable folders.
 
 ## Red team variations
 
@@ -122,7 +122,7 @@ The MSI Afterburner event is a true positive even though a user installed it. Th
 
 Check Point Research reported a campaign that used more than 2,500 distinct builds of a legacy Truesight.sys driver (version 2.0.2) from Adlice's RogueKiller to kill security processes. That version stayed off Microsoft's blocklist through the policy exception for drivers signed before 29 July 2015, until Microsoft added it in December 2024. A hash list can't keep up with thousands of builds of one signed driver. You should hunt by the driver's original file name and version in your EDR's image metadata as well, and keep the writable-path selection whatever your hash list holds.
 
-A capable team combines the second and third rows: a driver missing from LOLDrivers, placed where Windows keeps its own. That leaves you the kernel service creation, so keep a process rule on `sc.exe` as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`, and a rule that copies either spelling misses the other.
+A capable team combines the second and third rows: a driver missing from LOLDrivers, placed where Windows keeps its own. That leaves you the kernel service creation, so keep a process rule on `sc.exe` as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`. A rule that copies either spelling misses the other.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
 title: Kernel driver service created with sc
@@ -152,9 +152,9 @@ level: medium
 
 ## Severity and prevention
 
-Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load, and Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones. Neither covers an unreported driver. Microsoft updates the built-in blocklist with each major Windows release, typically once or twice a year, so it trails LOLDrivers by months. You can deploy the current blocklist XML as an App Control for Business policy in audit mode, and every driver it would have stopped then appears in the `Microsoft-Windows-CodeIntegrity/Operational` log. Treat a blocked load as an alert too: event 3077 (policy block) or 3023 (revoked driver) means someone with administrator rights tried to load a kernel driver and failed, and the next attempt will use a different one. SigmaHQ's CodeIntegrity rules in the table below cover both.
+Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load. Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones, but neither covers an unreported driver. Microsoft updates the built-in blocklist with each major Windows release, typically once or twice a year, so it trails LOLDrivers by months. You can deploy the current blocklist XML as an App Control for Business policy in audit mode, and every driver it would have stopped then appears in the `Microsoft-Windows-CodeIntegrity/Operational` log. Treat a blocked load as an alert too: event 3077 (policy block) or 3023 (revoked driver) means someone with administrator rights tried to load a kernel driver and failed, and the next attempt will use a different one. SigmaHQ's CodeIntegrity rules in the table below cover both.
 
-The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR, and the `sc.exe` rule at medium as context for it.
+The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR. Put the `sc.exe` rule at medium as context for it.
 
 ## Sigma rules on GitHub
 

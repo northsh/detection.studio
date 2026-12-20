@@ -53,7 +53,7 @@ level: high
 ]
 ```
 
-The event is written on the host and forwarded over the path the rule has closed. It arrives only if the forwarder read it before the block, or after the attacker removes the rule. You'll want it in addition to the silence check.
+The event is written on the host and forwarded over the path the rule has closed, so it arrives only if the forwarder read it before the block, or after the attacker removes the rule. You'll want it in addition to the silence check.
 
 ## Matching the collector address
 
@@ -181,7 +181,7 @@ level: high
 
 ## Hosts that stopped sending
 
-Sigma matches events that exist, so you can't write "this host sent nothing" as a Sigma rule. You can write it in every SIEM, with a scheduled query that keeps each host's newest event. The three queries below are hand-written and did not come from the converter. Each lists hosts seen in the last week that have been quiet for 30 minutes.
+Sigma matches events that exist, so you can't write "this host sent nothing" as a Sigma rule, though you can write it in your SIEM as a scheduled query that keeps each host's newest event. The three queries below are hand-written and did not come from the converter. Each lists hosts seen in the last week that have been quiet for 30 minutes.
 
 ```spl [Hand-written: Splunk]
 | tstats latest(_time) as last_seen where index=* earliest=-7d by host
@@ -221,7 +221,7 @@ A router ACL or L7 policy drops only the log traffic. The host keeps leasing add
 | where isnotnull(last_net) AND (isnull(last_log) OR last_log < relative_time(now(), "-1h"))
 ```
 
-DNS query logs, firewall or NetFlow records and the EDR cloud console work the same way. A host that is silent in every source is offline. A host that's silent only in your SIEM has been filtered, and that one deserves to wake you at night.
+DNS query logs, firewall or NetFlow records and the EDR cloud console work the same way. A host that is silent in every source is offline, while a host that's silent only in your SIEM has been filtered, and that one deserves to wake you at night.
 
 Build the silence check first. It catches every row of the table, and the DHCP join turns it from a health report into a security alert. The host rules come second. They fire earlier and name the process and user.
 

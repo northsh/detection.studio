@@ -11,7 +11,7 @@ attack: ["T1098.001", "T1098.003", "T1136.003"]
 > 2. Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
 > 3. Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](/docs/pipelines/filters).
 
-Stolen AWS credentials expire. Session tokens last hours and a compromised access key gets rotated once someone notices, so an attacker's first job is a second way back in that survives both. The quietest option in IAM is to borrow an existing user: give `alice` a second access key, or a console password she didn't have before, and log in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships them as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, is just as common in commodity intrusions because it works.
+Stolen AWS credentials expire. Session tokens last hours, and a compromised access key gets rotated once someone notices. An attacker's first job is a second way back in that survives both. The quietest option in IAM is to borrow an existing user. The attacker gives `alice` a second access key, or a console password she didn't have before, and log in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships these as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, is just as common in commodity intrusions because it works.
 
 [Getting started](/docs/first-rule) already builds a `CreateAccessKey` rule and excludes a rotation role. This page goes one step further and asks the question the attack hinges on: did the caller create the key for themselves?
 
@@ -48,11 +48,11 @@ level: high
 ]
 ```
 
-The third event is a false positive, and it's the most common way people create their own keys. `aws iam create-access-key` without `--user-name` creates a key for the caller, so CloudTrail records `requestParameters` as `null` and the comparison has nothing to compare. Before reading on, try to change `filter_self` so that Alice's key is excluded whichever way she asked for it.
+The third event is a false positive, and it's the most common way people create a key for themselves. `aws iam create-access-key` without `--user-name` creates a key for the caller, so CloudTrail records `requestParameters` as `null` and the comparison has nothing to compare. Before reading on, try to change `filter_self` so that Alice's key is excluded however she asked for it.
 
 ## How to fix it
 
-The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works for them. A user changing their own password on the console's security credentials page calls `ChangePassword` instead, which this rule leaves alone, so a self-targeted `UpdateLoginProfile` mostly comes from administrators. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
+The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works there. Someone changing their own password on the console's security credentials page calls `ChangePassword` instead, which isn't in the selection. That leaves administrators as the usual source of a self-targeted `UpdateLoginProfile`. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
 
 ```sigma live targets="esql,sqlite" focus="7-24"
 title: IAM user backdoored by another identity
@@ -92,7 +92,7 @@ level: high
 ]
 ```
 
-The last event shows the limit of `fieldref`. An assumed role has no `userIdentity.userName`, so every key or password created by a role counts as "for another user". That's the right behaviour, because a role creating long-lived IAM user credentials is unusual, and the few roles that do it belong in a filter file.
+The last test case shows the limit of `fieldref`. An assumed role has no `userIdentity.userName`, so every key or password created by a role counts as "for another user". That's the right behaviour, because a role creating long-lived IAM credentials is unusual. The few roles that do it belong in a filter file.
 
 ```yaml filter focus="8-11"
 title: Contoso onboarding and key rotation roles
@@ -111,17 +111,17 @@ filter:
 
 ## Backend support for fieldref
 
-You should check the tabs before you rely on this rule in production. ES|QL compares the two columns, and SQLite wraps the comparison in `COALESCE` so a missing field counts as "not equal". Splunk's backend 3.2 converts the first rule to a `where` clause but refuses the fixed one with "ORing FieldRef matching isn't yet supported", so in Splunk each `selection_*` should be deployed as its own rule. The Kusto backend refuses `fieldref` outright, so Sentinel needs a hand-written `where tostring(parse_json(ResponseElements).accessKey.userName) != UserIdentityUserName` against the `AWSCloudTrail` table. Backends also disagree on whether a missing field fails the comparison or yields a null, so test the assumed-role event in your own SIEM before you trust either behaviour.
+You should check the tabs, as each backend treats `fieldref` differently. ES|QL compares the two columns, and SQLite wraps the comparison in `COALESCE` so a missing field counts as "not equal". Splunk's backend 3.2 converts the original rule to a `where` clause but refuses the fixed one with "ORing FieldRef matching isn't yet supported", so in Splunk each `selection_*` should be deployed as its own rule. The Kusto backend refuses `fieldref` outright, so Sentinel needs a hand-written `where tostring(parse_json(ResponseElements).accessKey.userName) != UserIdentityUserName` against the `AWSCloudTrail` table. Backends also disagree on whether a missing field fails the comparison or yields a null. Test the assumed-role event in your SIEM before you trust either behaviour.
 
 ## Severity and blind spots
 
-This rule runs at high severity and should fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them: an account where every human signs in through IAM Identity Center has no access keys to backdoor, and any `CreateAccessKey` becomes an alert worth paging on.
+This rule runs at high severity and should fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them. An account where every human signs in through IAM Identity Center has no long-term credentials to backdoor, and any `CreateAccessKey` becomes an alert worth paging on.
 
-The rule misses persistence that doesn't touch an IAM user. A new role with a trust policy that names the attacker's own AWS account (`CreateRole`, then `UpdateAssumeRolePolicy`) gives them a way back with no keys at all, and so does an inline `PutUserPolicy` with `"Action": "*"`. Both deserve their own rules, and the [identity-grouped correlation](/docs/deeper/identity-grouping) catches the enumeration that usually comes before them.
+The rule misses persistence that doesn't touch an IAM user. A new role with a trust policy that names the attacker's own AWS account (`CreateRole`, then `UpdateAssumeRolePolicy`) gives the attacker a way back with no credentials at all. An inline `PutUserPolicy` with `"Action": "*"` does the same. Each deserves a separate rule, and the [identity-grouped correlation](/docs/deeper/identity-grouping) catches the enumeration that usually comes earlier.
 
 ## Second key on one user
 
-The `fieldref` filter has a blind spot. An attacker holding Bob's key can create a second key for Bob himself, which the rule reads as Bob managing his own credentials. IAM allows two keys per user so that rotation can overlap, and CloudTrail doesn't say how many keys the user already had, so no single event shows the difference. The IAM credential report does: a user with both `access_key_1_active` and `access_key_2_active` set to `true` for more than a day is either mid-rotation for too long or carrying a key someone else added. Run this daily and alert on any user it prints twice in a row.
+The `fieldref` filter has a blind spot. An attacker holding Bob's key can create a second key for Bob himself, and the filter reads that as Bob managing his own credentials. IAM allows two keys per user so that rotation can overlap. CloudTrail doesn't say how many keys the user already had, so no single CloudTrail record shows the difference. The IAM credential report does: a user with both `access_key_1_active` and `access_key_2_active` set to `true` for more than a day is either mid-rotation for too long or carrying a key someone else added. Run this daily and alert on any user it prints twice in a row.
 
 ```bash
 aws iam generate-credential-report >/dev/null   # rerun until State is COMPLETE
@@ -132,9 +132,9 @@ aws iam get-credential-report --query Content --output text | base64 -d |
 
 ## Lessons from a real intrusion
 
-Datadog Security Labs traced an attacker who started from one leaked long-term access key. They created IAM users such as `adminslabs` and `git-lab965` and gave them admin rights either with `AttachUserPolicy` or through a group with `AttachGroupPolicy`, so you should add `AttachGroupPolicy` with `AdministratorAccess` and `AddUserToGroup` on your admin groups to `selection_admin`. They also tried `CreateLoginProfile` on IAM users, which the rule above already catches.
+Datadog Security Labs traced an attacker who started from one leaked long-term access key. They created IAM users such as `adminslabs` and `git-lab965` and gave them admin rights either with `AttachUserPolicy` or through a group with `AttachGroupPolicy`. You should add `AttachGroupPolicy` with `AdministratorAccess` and `AddUserToGroup` on your admin groups to `selection_admin`. They also tried `CreateLoginProfile` on IAM users, and the detection above already catches those.
 
-Revoking the key didn't end it. The attacker had deployed a Lambda function behind an API Gateway URL that created IAM users on request, and Datadog notes that calls from Lambda carry `exec-env/AWS_Lambda` in `userAgent`. A `CreateUser` or `CreateAccessKey` with that user agent is rare enough to alert on, and it may be the only sign left once the original key is gone.
+Key revocation didn't end it. The attacker had deployed a Lambda function behind an API Gateway URL that created IAM users on request. Datadog notes that calls from Lambda carry `exec-env/AWS_Lambda` in `userAgent`. A `CreateUser` or `CreateAccessKey` with that `userAgent` value is rare enough to alert on, and it may be the only sign left after the revocation.
 
 ## Sigma rules on GitHub
 

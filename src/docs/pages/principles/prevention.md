@@ -50,11 +50,11 @@ level: high
 ]
 ```
 
-SigmaHQ's description notes the change only takes effect after a reboot. The driver rule sees nothing until the attacker loads a driver, so this rule warns you before the blocklist is gone.
+SigmaHQ's description notes the change only takes effect after a reboot. The driver rule sees nothing until the attacker loads a driver. The registry rule warns you before the blocklist is gone.
 
 ## The check your team runs
 
-Each quarter, list every control in the table with the share of hosts or accounts where it is enforced, and pair it with its rules. A control at 100% with a rule that fired means a bypass or a rollback, and that alert outranks any other match of the rule. Rules for blocked techniques still need [tests](/docs/principles/testing), as a quiet rule behind a control looks identical to a broken one.
+Each quarter, list every control in the table with the share of hosts or accounts where it is enforced. Pair each control with its rules. A control at 100% with a rule that fired means a bypass or a rollback, and that alert outranks any other match of the rule. Rules for blocked techniques still need [tests](/docs/principles/testing), as a quiet rule behind a control looks identical to a broken one.
 
 Collect the control's own logs too, such as the Defender operational log for 5013 and CodeIntegrity for 3077, and on a managed platform check that the policy reports enforcement per host.
 

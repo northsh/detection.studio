@@ -58,7 +58,7 @@ SigmaHQ requires every new rule to start as `experimental`, and its [script](htt
 | `stable` | Three months in production with no logic changes and no open tuning requests | Production |
 | `deprecated` | Replaced by another rule, named in `related` | Nowhere |
 
-Promotion is a pull request that changes one line, and the description of that pull request is where the evidence goes: how many matches the rule produced in shadow mode, how many were true positives, and what was tuned. That record is what an auditor, or a new team member, will want a year later.
+Promotion is a pull request that changes one line. Its description records how many matches the rule produced in shadow mode, how many were true positives, and what was tuned. That record is what an auditor, or a new team member, will want a year later.
 
 You can enforce the boundary between shadow and production in the conversion step instead of relying on people. The production gate on the [rule packs page](/docs/packs#build-your-own-gate) refuses rules below `test`. A second pipeline that refuses rules at `test` and above builds the shadow set from the same folder:
 
@@ -86,9 +86,9 @@ The first command converts every rule without `-s`, so a rule that fails for any
 
 ## Forking an upstream rule
 
-Sometimes a filter isn't enough. You might need the rule to match a variant that upstream doesn't cover, or to run at a different level, or to use a field that only your EDR (endpoint detection and response) records. In that case you have to fork the rule, and forking has a convention that keeps the history clear.
+Sometimes a filter isn't enough. You might need the rule to match a variant that upstream doesn't cover, or to run at a different level. It may need a field that only your EDR (endpoint detection and response) records. In that case you have to fork the rule, and forking has a convention that keeps the history clear.
 
-The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#identification) says a rule should get a new `id` when its logic changes substantially or when a rule is derived from another and both may remain active. The fork records where it came from in `related`, with type `derived`. Keeping the upstream `id` on a changed rule is the common mistake: two different rules then share an identifier, filters written for one apply to the other, and your next upgrade overwrites the fork or collides with it.
+The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#identification) says a rule should get a new `id` when its logic changes substantially or when a rule is derived from another and both may remain active. The fork records where it came from in `related`, with type `derived`. Keeping the upstream `id` on a changed rule is the common mistake. The forked and upstream rules then share an identifier, filters written for one apply to the other, and your next upgrade overwrites the fork or collides with it.
 
 `sigma check` catches a kept `id`, but only when it sees both files in one run. Run `sigma check --fail-on-issues rules/` with `upstream/` and `local/` inside, and it reports an `IdentifierCollisionIssue` for the shared `id` and a `DuplicateTitleIssue` for a kept title, which `--fail-on-issues` turns into a red build. Check `rules/local/` alone and the fork passes, so you should keep both folders in the same command.
 
@@ -218,7 +218,7 @@ level: high
 ]
 ```
 
-Once the fork is deployed, decide what happens to the upstream rule. If the fork matches what the upstream rule matches, disable the upstream rule in your conversion so the same event doesn't raise two alerts. If you also want to contribute the improvement back, open a pull request to SigmaHQ with the new selection, and once it is merged and released you can delete the fork and go back to the upstream rule.
+Once the fork is deployed, decide what happens to the upstream rule. If the fork matches what the upstream rule matches, disable the upstream rule in your conversion so the same event doesn't raise two alerts. If you also want to contribute the improvement back, open a pull request to SigmaHQ with the new selection. Once it is merged and released you can delete the fork and go back to the upstream rule.
 
 You'll want to keep the upstream `author` line and the `related` link in every fork, which covers most of what SigmaHQ's [licence](/docs/packs#licences) asks of a shared rule.
 
@@ -253,17 +253,17 @@ done
 
 A hit under `vendor/sigma` is usually the replacement, listing the old `id` with `type: obsolete`. A hit in `filters/` is an exclusion that now does nothing, without an error, and has to move to the replacement. A hit in `rules/local/` is a fork that may now duplicate the replacement.
 
-To deprecate one of your own rules, set `status: deprecated`, update `modified`, add the replacement to `related`, and keep the file for a release or two so anyone searching for the old `id` finds an explanation instead of nothing.
+To deprecate one of your own rules, set `status: deprecated`, update `modified`, add the replacement to `related`, and keep the file for a release or two. That way anyone searching for the old `id` finds an explanation instead of nothing.
 
 ## Modified dates
 
-The `modified` field records the last change to a rule, and the specification lists when to update it: a changed title, detection, level or [log source](/docs/sources), or a change of status to `deprecated`. It's best to treat it as part of every pull request that touches those fields. It's the field your deprecation and promotion checks rely on, and it is how SigmaHQ's promotion script decides that a rule has been stable for long enough.
+The `modified` field records the last change to a rule, and the specification lists when to update it. That covers a changed title, detection, level or [log source](/docs/sources), or a change of status to `deprecated`. It's best to treat it as part of every pull request that touches those fields. It's the field your deprecation and promotion checks rely on, and it is how SigmaHQ's promotion script decides that a rule has been stable for long enough.
 
 ## Staged rollout
 
-In shadow mode, count each rule's matches per day, the hosts and parent processes or users behind them, and how many you'd have acted on. Set a budget before you look at the numbers, as it's too easy to accept whatever the rule produces once you've invested in it. A reasonable starting point is that your `high` rule should average less than one alert a day across the estate after tuning, and a `medium` rule should produce matches you can review in a few minutes a day. A rule that misses its budget stays in shadow mode while you add filters, or it moves to a scheduled hunt instead of an alert.
+In shadow mode, count each rule's matches per day, the hosts and parent processes or users behind them, and how many you'd have acted on. Set a budget before you look at the numbers, as it's too easy to accept whatever the rule produces once you've invested in it. A reasonable starting point is that your `high` rule should average less than one alert a day across the estate after tuning. A `medium` rule should produce matches you can review in a few minutes a day. A rule that misses its budget stays in shadow mode while you add filters, or it moves to a scheduled hunt instead of an alert.
 
-Lowering a rule's `level` in your fork is also a legitimate outcome. Many upstream `medium` rules are better used as context for an investigation than as alerts in their own right, and the specification describes `low` as "notable event but rarely an incident". Record that decision in the rule rather than in a SIEM setting, so the next person can see it.
+Lowering a rule's `level` in your fork is also a legitimate outcome. Many upstream `medium` rules are better used as context for an investigation than as alerts in their own right. The specification describes `low` as "notable event but rarely an incident". Record that decision in the rule rather than in a SIEM setting, so the next person can see it.
 
 ## Ownership and review
 

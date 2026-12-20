@@ -14,7 +14,7 @@ attack: ["T1187", "T1557", "T1649"]
 
 ## Forced authentication to a relay
 
-Coercion tricks a server into authenticating to a host the attacker picks. The attacker calls an RPC method that takes a UNC path, such as `EfsRpcOpenFileRaw` in MS-EFSRPC, and points the path at their own box. The domain controller connects out as `DC01$` and hands over its NTLM authentication, which they relay to the AD CS web enrollment endpoint for a certificate in the domain controller's name, or to LDAP. A certificate for `DC01$` gets you a Kerberos ticket for it and from there a [DCSync](/docs/deeper/dcsync).
+Coercion tricks a server into authenticating to a host the attacker picks. The attacker calls an RPC method that takes a UNC path, such as `EfsRpcOpenFileRaw` in MS-EFSRPC, and points the path at their own box. The domain controller connects out as `DC01$` and hands over its NTLM authentication. The attacker relays it to the AD CS web enrollment endpoint for a certificate in the domain controller's name, or to LDAP. A certificate for `DC01$` gets you a Kerberos ticket for it and from there a [DCSync](/docs/deeper/dcsync).
 
 | Tool | Protocol | Pipes it opens | Interface UUID |
 | --- | --- | --- | --- |
@@ -23,13 +23,13 @@ Coercion tricks a server into authenticating to a host the attacker picks. The a
 | DFSCoerce | MS-DFSNM | `netdfs` | `4fc742e0-4a10-11cf-8273-00aa004ae673` |
 | ShadowCoerce | MS-FSRVP | `Fssagentrpc` | `a8e0653c-2744-4389-a61d-7373df8b2292` |
 
-The UUIDs and pipe names come from the [Coercer](https://github.com/p0dalirius/Coercer) source, which tries each method it knows in turn. PetitPotam's README says it prefers `lsarpc` as that pipe is more common, and that it needs no credentials against a domain controller. Microsoft's August 2021 fix for CVE-2021-36942 is reported to block the anonymous call, and the README calls that patch incomplete, as an authenticated domain user can still make it.
+The UUIDs and pipe names come from the [Coercer](https://github.com/p0dalirius/Coercer) source, which tries each method it knows in turn. PetitPotam's README says it prefers `lsarpc` as that pipe is more common, and that it needs no credentials against a domain controller. Microsoft's August 2021 fix for CVE-2021-36942 is reported to block the anonymous call. The README calls that patch incomplete, as an authenticated domain user can still make it.
 
-Symantec reported in August 2021 that LockFile ransomware operators got in through Exchange servers, then used PetitPotam to take over a domain controller and copied the ransomware into SYSVOL, so clients ran it when they next authenticated. Coercion went from proof of concept to ransomware playbook within weeks.
+Symantec reported in August 2021 that LockFile ransomware operators got in through Exchange servers, then used PetitPotam to take over a domain controller, and copied the ransomware into SYSVOL so clients ran it when they next authenticated. Coercion went from proof of concept to ransomware playbook within weeks.
 
 ## Common rule failures
 
-The first public rules for [T1187](https://attack.mitre.org/techniques/T1187/) came out within weeks of PetitPotam, and they matched what the original proof of concept did, which was an anonymous bind to `lsarpc`. SigmaHQ and Splunk both still ship that logic. It reads event 5145, which Windows writes when a client opens a named pipe on the `IPC$` share.
+The first public rules for [T1187](https://attack.mitre.org/techniques/T1187/) came out within weeks of PetitPotam and matched the original proof of concept, an anonymous bind to `lsarpc`. SigmaHQ and Splunk still ship it. It reads event 5145, which Windows writes when a client opens a named pipe on the `IPC$` share.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-12"
 title: PetitPotam anonymous pipe access
@@ -55,7 +55,7 @@ level: high
 ]
 ```
 
-The rule catches the 2021 proof of concept and misses the rest. The other three attacks come from a user account, and each one uses a different pipe. Before reading on, try to widen the rule so it catches all four attacks while the workstation's `lsarpc` lookup stays quiet.
+The rule catches the 2021 proof of concept and misses the other three attacks, which come from a user account and each use a different pipe. Before reading on, try to widen the rule so it catches all four attacks while the workstation's `lsarpc` lookup stays quiet.
 
 ## How to fix it
 
@@ -110,9 +110,9 @@ filter:
   condition: not jump_hosts
 ```
 
-Allow the jump hosts by IP and not by account. An attacker who coerces a domain controller often does it with a stolen admin account, and the last event above shows that account calling from a box it has no reason to use. Your print servers' admins may need the same treatment for `spoolss`, so add their hosts to the list as you find them.
+Allow the jump hosts by IP and not by account. An attacker who coerces a domain controller often does it with a stolen admin account. The last event above shows that account calling from a box it has no reason to use. Your print servers' admins may need the same treatment for `spoolss`, so add their hosts to the list as you find them.
 
-The pipe rule still has one blind spot. EFSRPC answers on more than `lsarpc` and `efsrpc`: Coercer's MS-EFSR methods also bind through `samr`, `netlogon` and `lsass`, and an authenticated call on any of those looks like normal traffic in 5145. You need a second signal that doesn't care which pipe started it.
+The pipe rule has a blind spot. EFSRPC answers on more than `lsarpc` and `efsrpc`. Coercer's MS-EFSR methods also bind through `samr`, `netlogon` and `lsass`, and an authenticated call on any of those looks like normal traffic in 5145, so you need a second signal that doesn't care which pipe started it.
 
 ### The relayed logon on AD CS
 
