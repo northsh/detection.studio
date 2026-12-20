@@ -31,7 +31,8 @@ export interface QuerySpec {
   categories?: string;
 }
 
-const word = (words: string[]) => `\\b(?:${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`;
+/** Whole words only: a keyword inside a dotted field name such as `destination.as.number` stays part of the field */
+const word = (words: string[]) => `(?<![\\w.])(?:${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![\\w.])`;
 
 export const QUERY_SPECS: Record<string, QuerySpec> = {
   yaral: {
@@ -291,9 +292,10 @@ function parts(spec: QuerySpec) {
   out.push({ name: "keyword", source: word(spec.keywords), flags: spec.ignoreCase ? "i" : "" });
   if (spec.functions) out.push({ name: "function", source: "\\b[A-Za-z_][\\w.]*(?=\\()" });
   if (spec.fieldBefore) out.push({ name: "property", source: spec.fieldBefore, flags: spec.ignoreCase ? "i" : "" });
-  out.push({ name: "number", source: "\\b\\d+(?:\\.\\d+)?(?:[smhdwy]|ms)?\\b" });
+  out.push({ name: "number", source: "(?<![\\w.])\\d+(?:\\.\\d+)?(?:[smhdwy]|ms)?(?![\\w.])" });
   out.push({ name: "operator", source: spec.operators, flags: spec.ignoreCase ? "i" : "" });
-  out.push({ name: "punctuation", source: "[{}()\\[\\],;.]" });
+  // No "." here: the Studio finds field names such as `process.command_line` as one run of text
+  out.push({ name: "punctuation", source: "[{}()\\[\\],;]" });
   return out;
 }
 
