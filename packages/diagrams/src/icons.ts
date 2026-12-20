@@ -10,7 +10,7 @@ import {
   Layers,
   Monitor,
   Search,
-  Server,
+  Cpu,
   Shuffle,
   Split,
   SquareTerminal,
