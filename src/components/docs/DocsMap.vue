@@ -15,7 +15,8 @@ import IconTile from "./IconTile.vue";
 import SiemMark from "./SiemMark.vue";
 
 /** Pages that get a wide card, and the picture drawn in it */
-const FEATURED: Record<string, "rule" | "circles" | "sources"> = {
+const FEATURED: Record<string, "quote" | "rule" | "circles" | "sources"> = {
+  prologue: "quote",
   introduction: "rule",
   principles: "circles",
   sources: "sources",
@@ -40,7 +41,7 @@ const NOTES: Record<string, string> = {
 type Group = MapGroup<DocPage>;
 type Block =
   | { kind: "heading"; title: string }
-  | { kind: "feature"; page: DocPage; art: "rule" | "circles" | "sources" }
+  | { kind: "feature"; page: DocPage; art: "quote" | "rule" | "circles" | "sources" }
   | { kind: "cards"; pages: DocPage[]; cols: 2 | 3 }
   | { kind: "columns"; groups: Group[] }
   | { kind: "tiles"; groups: Group[] };
@@ -93,9 +94,11 @@ const sections = computed(() =>
   <div class="not-prose my-8 space-y-14" data-test-id="docs-map">
     <p class="rounded-xl border bg-muted/40 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
       New to Sigma? Start with the
-      <RouterLink to="/docs/introduction" class="font-medium text-foreground underline underline-offset-2">Introduction</RouterLink>. Already shipping rules?
-      Read the <RouterLink to="/docs/principles" class="font-medium text-foreground underline underline-offset-2">first principles</RouterLink>, or find the
-      technique you're chasing under <a href="#digging-deeper" class="font-medium text-foreground underline underline-offset-2">Digging deeper</a>.
+      <RouterLink to="/docs/introduction" class="font-medium text-foreground underline underline-offset-2">Introduction</RouterLink>. The
+      <RouterLink to="/docs/prologue" class="font-medium text-foreground underline underline-offset-2">Prologue</RouterLink> sets out the opinions these docs
+      are built on. Already shipping rules? Read the
+      <RouterLink to="/docs/principles" class="font-medium text-foreground underline underline-offset-2">first principles</RouterLink>, or find the technique
+      you're chasing under <a href="#digging-deeper" class="font-medium text-foreground underline underline-offset-2">Digging deeper</a>.
     </p>
     <section v-for="section in sections" :key="section.title">
       <h2
@@ -129,7 +132,10 @@ const sections = computed(() =>
               </span>
             </div>
             <div class="relative hidden items-center justify-center border-l bg-muted/40 p-4 sm:flex" aria-hidden="true">
-              <div v-if="block.art === 'rule'" class="w-full space-y-3">
+              <p v-if="block.art === 'quote'" class="border-l-2 border-primary/60 pl-3 text-sm italic leading-relaxed text-foreground/80">
+                Ask which attacks they can prove they'd catch, and the room goes quiet.
+              </p>
+              <div v-else-if="block.art === 'rule'" class="w-full space-y-3">
                 <pre
                   class="overflow-hidden rounded-lg border bg-background p-2.5 font-mono text-[10px] leading-relaxed text-muted-foreground"
                 ><span v-for="line in RULE_LINES" :key="line" class="block truncate">{{ line }}</span></pre>

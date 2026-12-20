@@ -1,6 +1,6 @@
 /**
  * Social preview images for the docs. The build (src/lib/plugins/docsOgPlugin.ts)
- * writes one 1200x630 PNG per page at images/og/docs/<page path>.png; the Prologue
+ * writes one 1200x630 PNG per page at images/og/docs/<page path>.png; the docs home
  * (path "") is images/og/docs/index.png. Browser-safe: no Node imports.
  */
 import { absoluteUrl, SITE_ORIGIN } from "./sitemap.ts";

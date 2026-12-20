@@ -132,7 +132,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
               <span v-if="page.group" class="docs-group-label text-sm font-semibold" data-test-id="docs-group">{{ page.group }}</span>
               <!-- One line of text that wraps between words, so no separator starts a line -->
               <span v-if="page.frontmatter.badges?.length" class="text-xs text-muted-foreground">{{ page.frontmatter.badges.join(" · ") }}</span>
-              <span v-if="page.frontmatter.minutes" class="text-xs text-muted-foreground tabular-nums" data-test-id="docs-minutes"
+              <span v-if="page.frontmatter.minutes && page.url !== '/docs'" class="text-xs text-muted-foreground tabular-nums" data-test-id="docs-minutes"
                 >{{ page.frontmatter.minutes }} min read</span
               >
             </div>

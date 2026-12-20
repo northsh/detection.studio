@@ -38,7 +38,7 @@ export interface NavGroup {
 }
 
 export const NAV: NavGroup[] = [
-  { title: "Prologue", icon: "start", pages: [""] },
+  { title: "Start here", icon: "start", pages: ["", "prologue"] },
   { title: "Getting started", icon: "rule", pages: ["introduction", "first-rule", "why"] },
   {
     title: "Basics",

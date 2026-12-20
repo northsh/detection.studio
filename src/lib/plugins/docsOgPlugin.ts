@@ -15,7 +15,7 @@ import { parse as parseYaml } from "yaml";
 import { OG_IMAGE_DIR, ogImageFile } from "../ogImage.ts";
 
 export interface OgCard {
-  /** Page path as routed under /docs ("" is the Prologue) */
+  /** Page path as routed under /docs ("" is the docs home) */
   path: string;
   title: string;
   description: string;
