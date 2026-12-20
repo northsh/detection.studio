@@ -191,7 +191,7 @@ figure {
   --flow-glyph-l: 0.5;
   --flow-shine: 0.7;
 }
-:global(.dark) figure {
+:where(.dark) figure {
   --flow-line: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
   --flow-fill-l: 0.3;
   --flow-fill-c: 0.06;
@@ -262,5 +262,105 @@ figure {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/*
+ * Theme trials (2026-12-20). Each sets the same parts: box, ring, icon, lines, band.
+ * The default above is "tinted".
+ */
+/* ink: neutral card boxes, a crisp hairline, ink icons; colour only on the accent and logos */
+figure[data-flow-theme="ink"] .flow-node,
+figure[data-flow-theme="tone"] .flow-node {
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 1px 2px oklch(0 0 0 / 0.06);
+}
+figure[data-flow-theme="ink"] .flow-glyph {
+  color: color-mix(in oklab, var(--foreground) 75%, transparent);
+}
+figure[data-flow-theme="ink"] .flow-key-box,
+figure[data-flow-theme="tone"] .flow-key-box {
+  box-shadow: 0 0 0 1px var(--border);
+}
+/* tone: as ink, with the tone's hue on the icon only */
+figure[data-flow-theme="tone"] .flow-glyph {
+  color: oklch(var(--flow-glyph-l) 0.15 var(--flow-h));
+}
+/* mono: one hue, the site's primary, at a few strengths */
+figure[data-flow-theme="mono"] {
+  --flow-line: color-mix(in oklab, var(--primary) 45%, transparent);
+}
+figure[data-flow-theme="mono"] .flow-node {
+  background: color-mix(in oklab, var(--primary) 7%, var(--card));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 30%, transparent);
+}
+figure[data-flow-theme="mono"] .flow-key-box {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 30%, transparent);
+}
+figure[data-flow-theme="mono"] .flow-glyph {
+  color: var(--primary);
+}
+figure[data-flow-theme="mono"] .flow-band {
+  background: color-mix(in oklab, var(--primary) 5%, transparent);
+}
+/* solid: filled ink boxes with light icons */
+figure[data-flow-theme="solid"] .flow-node {
+  background: var(--foreground);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.15);
+}
+figure[data-flow-theme="solid"] .flow-glyph {
+  color: var(--background);
+}
+figure[data-flow-theme="solid"] .flow-key-box {
+  background: var(--foreground);
+  box-shadow: none;
+}
+/* flat: drawn with a pen, a firm outline, no fill change and no shadow */
+figure[data-flow-theme="flat"] {
+  --flow-line: color-mix(in oklab, var(--foreground) 55%, transparent);
+}
+figure[data-flow-theme="flat"] .flow-node {
+  background: var(--card);
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--foreground) 70%, transparent);
+  border-radius: 10px;
+}
+figure[data-flow-theme="flat"] .flow-key-box {
+  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--foreground) 70%, transparent);
+}
+figure[data-flow-theme="flat"] .flow-glyph {
+  color: var(--foreground);
+}
+figure[data-flow-theme="flat"] .flow-band {
+  background: transparent;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+/* soft: quiet grey boxes with no outline, as in Linear's diagrams */
+figure[data-flow-theme="soft"] .flow-node,
+figure[data-flow-theme="soft"] .flow-key-box {
+  background: var(--muted);
+  box-shadow: none;
+}
+figure[data-flow-theme="soft"] .flow-glyph {
+  color: color-mix(in oklab, var(--foreground) 70%, transparent);
+}
+/* ring: card boxes outlined in the tone's hue, icon in the same hue */
+figure[data-flow-theme="ring"] .flow-node,
+figure[data-flow-theme="ring"] .flow-key-box {
+  background: var(--card);
+  box-shadow: 0 0 0 1.5px oklch(var(--flow-stroke-l) 0.12 var(--flow-h) / 0.8);
+}
+figure[data-flow-theme="ring"] .flow-glyph {
+  color: oklch(var(--flow-glyph-l) 0.15 var(--flow-h));
+}
+/* The accent in every trial theme: solid primary with a light icon, no glow */
+figure[data-flow-theme] .flow-accent {
+  background: var(--primary);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.15);
+}
+figure[data-flow-theme] .flow-accent .flow-glyph {
+  color: var(--primary-foreground);
+}
+figure[data-flow-theme="flat"] .flow-accent {
+  box-shadow: 0 0 0 1.5px var(--primary);
 }
 </style>

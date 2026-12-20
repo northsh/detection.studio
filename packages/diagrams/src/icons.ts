@@ -43,7 +43,7 @@ export const KIND_ICONS: Record<NodeKind, Component> = {
   file: FileText,
   store: Database,
   field: Tag,
-  service: Server,
+  service: Cpu,
   process: SquareTerminal,
   host: Monitor,
   action: Zap,
