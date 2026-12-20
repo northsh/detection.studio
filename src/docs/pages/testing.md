@@ -14,7 +14,7 @@ A rule tested only against the event its author imagined passes every time. The 
 | Regression | An event that once exposed a miss, a false positive or a backend bug | A later edit brings the bug back |
 
 <Flow title="Ground each test covers" :steps="[
-  { label: 'Sigma rule', kind: 'file', sub: 'positive, negative, near miss, regression', group: 'sigma-cli in CI', accent: true },
+  { label: 'Sigma rule', kind: 'file', sub: 'positive, negative, near miss, regression', group: 'sigma-cli in CI', accent: true, icon: 'rule' },
   { label: 'Backend conversion', kind: 'process', sub: 'the query the SIEM receives', group: 'sigma-cli in CI' },
   { label: 'SIEM fields', kind: 'field', sub: 'parsed by your ingest pipeline', group: 'Production SIEM', etl: ['transform'] },
   { label: 'Schedule and look-back', kind: 'service', group: 'Production SIEM' },

@@ -78,7 +78,7 @@ The layer knows nothing about logs or tests. Every cell in it is [Hoped](/docs/c
 A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 53 of 281 rules read auditd, which the estate doesn't ship. [Counting rules with sigma analyze](#counting-rules-with-sigma-analyze) counts what the rules catch, and this section counts what the logs can observe.
 
 <Flow :steps="[
-  { label: 'rules/', kind: 'file', sub: '281 Sigma rules' },
+  { label: 'rules/', kind: 'file', sub: '281 Sigma rules', icon: 'rule' },
   { label: 'sources.yml', kind: 'file', sub: 'logs to ATT&CK data components', via: 'logsource' },
   { label: 'reach.py', kind: 'process', sub: 'joins enterprise-attack.json', via: 'components' },
   { label: 'Report', kind: 'file', sub: 'techniques seen, rules live', via: 'per tactic', accent: true },
@@ -88,7 +88,7 @@ A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 
 
 <Flow :steps="[
   { label: 'Backstage', kind: 'service', sub: 'admin portal audit log' },
-  { label: 'Sigma rule', kind: 'file', sub: 'contoso / backstage_audit', via: 'logsource' },
+  { label: 'Sigma rule', kind: 'file', sub: 'contoso / backstage_audit', via: 'logsource', icon: 'rule' },
   { label: 'Pipeline', kind: 'file', sub: 'field names and index', via: 'sigma convert' },
   { label: 'Query', kind: 'query', via: 'per target', branches: [
     { label: 'Splunk', kind: 'query', sub: 'index=contoso_audit', icon: 'splunk' },
@@ -176,7 +176,7 @@ sigma convert -t splunk -p examples/coverage/pipelines/backstage_splunk.yml exam
 ### Mapping log sources to data components
 
 <Flow :steps="[
-  { label: 'Sysmon event 1', kind: 'event' },
+  { label: 'Sysmon event 1', kind: 'event', icon: 'microsoft' },
   { label: 'DC0032', kind: 'concept', sub: 'Process Creation', via: 'sources.yml' },
   { label: 'Analytic', kind: 'concept', sub: 'T1059.001 detection strategy', via: 'read by' },
   { label: 'T1059.001', kind: 'concept', sub: 'PowerShell', via: 'observes', accent: true },

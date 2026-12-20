@@ -5,7 +5,7 @@ import { ICONS, type IconResolver } from "./icons";
 
 export * from "./core";
 export { Flow };
-export { ETL_GLYPHS, ICONS, type DiagramIcon, type IconResolver } from "./icons";
+export { ETL_GLYPHS, ICONS, KIND_ICONS, type DiagramIcon, type IconResolver } from "./icons";
 
 /** Registers <Flow> and the site's icon set */
 export function createDiagrams(options: { icon: IconResolver }) {

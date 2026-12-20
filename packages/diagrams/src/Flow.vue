@@ -6,25 +6,27 @@
  * what the tests check is what the page shows.
  *
  * In markdown: <Flow title="..." :steps="[{ label: 'rules/', kind: 'file', sub: 'Sigma YAML' }, { label: 'sigma convert', kind: 'process', via: 'CI' }]" />
- * - `kind` picks the step's outline (shapes.ts); no two kinds look alike, and the key lists those used.
- * - `icon` adds a brand logo inside the outline.
+ * - `kind` picks the box's hue and icon (shapes.ts); no two kinds look alike, and the key lists those used.
+ * - `icon` adds a badge, usually a brand logo, to the box's corner.
  * - `via` labels the arrow into a step.
- * - `group` puts consecutive steps with the same value in one dashed boundary.
+ * - `group` puts consecutive steps with the same value in one shaded boundary.
  * - `branches` fans a step out into separate destinations, or in from separate sources.
  * - `mode` (push, pull or both) and `caption` add a note; `etl` marks a step's stages.
  */
 import { computed, inject } from "vue";
-import { ETL_GLYPHS, ICONS, type IconResolver } from "./icons";
+import { ETL_GLYPHS, ICONS, KIND_ICONS, type DiagramIcon, type IconResolver } from "./icons";
 import { layoutFlow, MAX_WIDTH, RAIL_WIDTHS } from "./layout";
-import { KINDS, SHAPES } from "./shapes";
-import type { FlowStep, NodeKind, TextRole, X } from "./types";
+import { KINDS, SHAPES, TONES, type Tone } from "./shapes";
+import type { FlowStep, NodeKind, TextRole, Tile, X } from "./types";
 
 const props = defineProps<{ steps: FlowStep[]; caption?: string; title?: string; mode?: "push" | "pull" | "both" }>();
 
 const MODE = { push: "Push: the source sends", pull: "Pull: a collector polls", both: "Push and pull" };
 
 const resolve = inject(ICONS, (() => undefined) as IconResolver);
-const icon = (key?: string) => (key ? resolve(key) : undefined);
+/** A step's own icon, drawn as a badge on its box: a brand logo where the step names a product */
+const badgeOf = (t: Tile): DiagramIcon | undefined => (t.icon ? resolve(t.icon) : undefined);
+const hue = (tone: Tone) => ({ "--flow-h": TONES[tone].hue });
 
 const scenes = computed(() => layoutFlow(props.steps));
 
@@ -32,6 +34,7 @@ const drawn = computed(() => props.steps.flatMap((s) => (s.branches?.length ? s.
 
 /** The key: each kind of step drawn, then each ETL stage marked */
 const kinds = computed(() => KINDS.filter((k) => drawn.value.some((s) => s.kind === k)));
+
 const legend = computed(() => {
   const used = new Set(drawn.value.flatMap((s) => s.etl ?? []));
   return ETL_GLYPHS.filter((g) => used.has(g.stage));
@@ -65,7 +68,7 @@ const TEXT: Record<TextRole, string> = {
 </script>
 
 <template>
-  <figure class="@container not-prose my-6 rounded-2xl border bg-card/40 p-4 sm:p-5" data-test-id="docs-flow">
+  <figure class="@container not-prose my-6 rounded-2xl border border-border/70 bg-card p-4 shadow-xs sm:p-5" data-test-id="docs-flow">
     <figcaption v-if="title || mode" class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span v-if="title" class="text-sm font-semibold">{{ title }}</span>
       <span v-if="mode" class="text-xs text-muted-foreground" data-test-id="flow-mode">{{ MODE[mode] }}</span>
@@ -91,7 +94,7 @@ const TEXT: Record<TextRole, string> = {
       <div
         v-for="(g, gi) in scene.segments"
         :key="`g${gi}`"
-        class="flow-stroke absolute"
+        class="flow-stroke absolute rounded-full"
         aria-hidden="true"
         :style="
           g.y1 === g.y2
@@ -99,35 +102,37 @@ const TEXT: Record<TextRole, string> = {
             : { left: left(g.x1, -1), width: '2px', top: `${Math.min(g.y1, g.y2)}px`, height: `${Math.abs(g.y2 - g.y1)}px` }
         "
       />
-      <div
+      <svg
         v-for="(h, hi) in scene.heads"
         :key="`h${hi}`"
-        class="flow-head absolute size-2"
-        :class="h.dir === 'right' ? 'flow-head-right' : 'flow-head-down'"
+        class="flow-head absolute size-2 overflow-visible"
+        viewBox="0 0 8 8"
         aria-hidden="true"
         :style="h.dir === 'right' ? { left: left(h.x, -8), top: `${h.y - 4}px` } : { left: left(h.x, -4), top: `${h.y - 8}px` }"
-      />
+      >
+        <path :d="h.dir === 'right' ? 'M2 1L7 4L2 7' : 'M1 2L4 7L7 2'" />
+      </svg>
 
       <ul class="contents" :aria-label="title">
         <li
           v-for="t in scene.tiles"
           :key="t.id"
-          class="flow-node absolute size-10"
+          class="flow-node absolute size-10 rounded-xl"
           :class="{ 'flow-accent': t.accent }"
-          :style="{ left: left(t.cx, -20), top: `${t.top}px` }"
+          :style="{ left: left(t.cx, -20), top: `${t.top}px`, ...(t.kind ? hue(SHAPES[t.kind].tone) : {}) }"
           :data-kind="t.kind"
           :aria-label="[shapeOf(t.kind)?.name, t.step.label, t.step.sub].filter(Boolean).join(', ')"
         >
-          <svg viewBox="0 0 40 40" class="absolute inset-0 size-10 overflow-visible" aria-hidden="true">
-            <path :d="shapeOf(t.kind)?.d" />
-          </svg>
           <component
-            :is="icon(t.icon)?.icon"
-            v-if="icon(t.icon) && shapeOf(t.kind)?.holdsIcon"
-            class="absolute left-3 top-3 size-4"
-            :class="icon(t.icon)?.logo ? '' : 'text-muted-foreground'"
+            :is="KIND_ICONS[t.kind]"
+            v-if="t.kind"
+            class="flow-glyph absolute size-[18px]"
+            :class="badgeOf(t) ? 'left-[7px] top-[7px]' : 'left-[11px] top-[11px]'"
             aria-hidden="true"
           />
+          <span v-if="badgeOf(t)" class="flow-badge absolute right-[3px] bottom-[3px] grid size-4 place-items-center rounded-[5px]"
+            ><component :is="badgeOf(t)!.icon" class="size-3" :class="badgeOf(t)!.logo ? '' : 'text-muted-foreground'" aria-hidden="true"
+          /></span>
         </li>
       </ul>
 
@@ -155,11 +160,13 @@ const TEXT: Record<TextRole, string> = {
 
     <div
       v-if="kinds.length || legend.length || caption"
-      class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-[11px] text-muted-foreground"
+      class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/60 pt-3 text-[11px] text-muted-foreground"
       data-test-id="flow-key"
     >
-      <span v-for="k in kinds" :key="k" class="inline-flex items-center gap-1.5"
-        ><svg viewBox="0 0 40 40" class="flow-key-shape size-3.5 overflow-visible" aria-hidden="true"><path :d="SHAPES[k].d" /></svg>{{ SHAPES[k].name }}</span
+      <span v-for="k in kinds" :key="k" class="inline-flex items-center gap-1.5" :style="hue(SHAPES[k].tone)"
+        ><span class="flow-node flow-key-box grid size-4 place-items-center rounded-[5px]"
+          ><component :is="KIND_ICONS[k]" class="flow-glyph size-3" aria-hidden="true" /></span
+        >{{ SHAPES[k].name }}</span
       >
       <span v-for="g in legend" :key="g.stage" class="inline-flex items-center gap-1"
         ><component :is="g.icon" class="size-3.5" aria-hidden="true" />{{ g.label.split(":")[0] }}</span
@@ -170,8 +177,27 @@ const TEXT: Record<TextRole, string> = {
 </template>
 
 <style scoped>
+/*
+ * Colour, after Refactoring UI: one hue per tone, a light tint for the fill, a
+ * stronger shade of the same hue for the outline and the icon, greys tinted
+ * toward the site's violet, and a shadow rather than a border to lift the step
+ * the figure is about.
+ */
 figure {
-  --flow-line: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+  --flow-line: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
+  --flow-fill-l: 0.96;
+  --flow-fill-c: 0.04;
+  --flow-stroke-l: 0.64;
+  --flow-glyph-l: 0.5;
+  --flow-shine: 0.7;
+}
+:global(.dark) figure {
+  --flow-line: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  --flow-fill-l: 0.3;
+  --flow-fill-c: 0.06;
+  --flow-stroke-l: 0.68;
+  --flow-glyph-l: 0.82;
+  --flow-shine: 0.06;
 }
 /* Drawn exactly as measured: no kerning, no ligatures, no wrapping */
 .flow-line {
@@ -184,43 +210,57 @@ figure {
     "calt" 0;
 }
 .flow-via {
-  color: color-mix(in oklab, var(--muted-foreground) 80%, transparent);
+  color: var(--muted-foreground);
 }
-/* Shapes share one stroke and fill, so only the outline tells kinds apart */
-.flow-node path,
-.flow-key-shape path {
-  fill: var(--card);
-  stroke: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
+/* A box shaded top to bottom, with a hairline in the tone's hue and a soft drop shadow */
+.flow-node {
+  background: linear-gradient(
+    to bottom,
+    oklch(calc(var(--flow-fill-l) + 0.02) calc(var(--flow-fill-c) * 0.6) var(--flow-h)),
+    oklch(calc(var(--flow-fill-l) - 0.035) var(--flow-fill-c) var(--flow-h))
+  );
+  box-shadow:
+    inset 0 0 0 1px oklch(var(--flow-stroke-l) 0.1 var(--flow-h) / 0.45),
+    inset 0 1px 0 oklch(1 0 0 / var(--flow-shine)),
+    0 1px 2px oklch(0.2 0.03 var(--flow-h) / 0.12),
+    0 2px 6px -1px oklch(0.2 0.03 var(--flow-h) / 0.1);
 }
-.flow-key-shape path {
-  stroke-width: 3;
+.flow-key-box {
+  box-shadow: inset 0 0 0 1px oklch(var(--flow-stroke-l) 0.1 var(--flow-h) / 0.45);
 }
-.flow-accent path {
-  fill: color-mix(in oklab, var(--primary) 12%, var(--card));
-  stroke: var(--primary);
-  stroke-width: 2.5;
+.flow-glyph {
+  color: oklch(var(--flow-glyph-l) 0.14 var(--flow-h));
 }
-/* A system boundary, as in C4: dashed, never a step's outline */
+.flow-badge {
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--border) 80%, transparent),
+    0 1px 2px oklch(0 0 0 / 0.12);
+}
+/* The step the figure is about: the site's primary, lifted with a stronger shadow */
+.flow-accent {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--primary) 12%, var(--card)), color-mix(in oklab, var(--primary) 24%, var(--card)));
+  box-shadow:
+    inset 0 0 0 1.5px var(--primary),
+    inset 0 1px 0 oklch(1 0 0 / var(--flow-shine)),
+    0 4px 12px -2px color-mix(in oklab, var(--primary) 40%, transparent);
+}
+.flow-accent .flow-glyph {
+  color: var(--primary);
+}
+/* A system boundary: a quiet panel behind its steps, no outline to mistake for a step */
 .flow-band {
-  border: 1.5px dashed color-mix(in oklab, var(--muted-foreground) 45%, transparent);
+  background: color-mix(in oklab, var(--muted) 75%, transparent);
 }
 .flow-stroke {
   background: var(--flow-line);
 }
-/* A chevron whose tip is the head's point */
-.flow-head::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-right: 2px solid var(--flow-line);
-  border-bottom: 2px solid var(--flow-line);
-}
-.flow-head-right::before {
-  transform: translate(-1px, 0) rotate(-45deg);
-}
-.flow-head-down::before {
-  transform: translate(0, -1px) rotate(45deg);
+/* A rounded chevron whose tip is the head's point */
+.flow-head path {
+  fill: none;
+  stroke: var(--flow-line);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 </style>

@@ -22,9 +22,9 @@ That warning shapes the rest of the example. The event itself is ordinary, so th
 CloudTrail records every IAM API call as a management event. A new key arrives with `eventSource: iam.amazonaws.com` and `eventName: CreateAccessKey`. The caller is in the nested `userIdentity` object and the user who receives the key is in `requestParameters.userName`, so a key that bob creates for alice shows two different names.
 
 <Flow title="One Stratus run on its way to the test events" :steps="[
-  { label: 'stratus detonate', kind: 'process', sub: 'aws.persistence.iam-backdoor-user', group: 'Sandbox AWS account' },
-  { label: 'IAM API', kind: 'service', sub: 'CreateAccessKey, run ID in the User-Agent', group: 'Sandbox AWS account' },
-  { label: 'CloudTrail', kind: 'event', sub: 'management event, userIdentity nested', etl: ['extract'] },
+  { label: 'stratus detonate', kind: 'process', sub: 'aws.persistence.iam-backdoor-user', group: 'Sandbox AWS account', icon: 'aws' },
+  { label: 'IAM API', kind: 'service', sub: 'CreateAccessKey, run ID in the User-Agent', group: 'Sandbox AWS account', icon: 'aws' },
+  { label: 'CloudTrail', kind: 'event', sub: 'management event, userIdentity nested', etl: ['extract'], icon: 'aws' },
   { label: 'SIEM index', kind: 'store', sub: 'nesting as your ingest pipeline stores it', etl: ['transform', 'load'] },
   { label: 'Test events', kind: 'file', sub: 'copied beside the rule', accent: true },
 ]" />

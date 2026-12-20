@@ -47,7 +47,7 @@ Each line names a rule version, a fixture or host, a SIEM, a date and a result. 
 
 <Flow title="Checks behind one Proven technique" :steps="[
   { label: 'Recorded attack', kind: 'file', sub: 'tp- events or EVTX' },
-  { label: 'sigma match', kind: 'process', sub: 'rule fires, noise quiet', via: 'pull request' },
+  { label: 'sigma match', kind: 'process', sub: 'rule fires, noise quiet', via: 'pull request', icon: 'rule' },
   { label: 'Canary atomic', kind: 'action', sub: 'alert reaches the SIEM', via: 'nightly' },
   { label: 'Source health', kind: 'query', sub: 'log arrived this week', via: 'weekly' },
   { label: 'Proven', kind: 'state', sub: 'one row per technique', via: 'join on tag', accent: true },

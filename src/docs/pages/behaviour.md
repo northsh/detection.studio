@@ -159,8 +159,8 @@ A report gives the binary, the flags in the operator's order, the host and the a
   { label: 'Technique', kind: 'concept', sub: 'command line, host, account', via: 'extract' },
   { label: 'R, O, D score', kind: 'decision', sub: 'intake table', via: 'score', accent: true },
   { label: 'Outcome', kind: 'decision', via: 'route', branches: [
-    { label: 'New rule', kind: 'file', sub: 'in shadow first' },
-    { label: 'Check rule', kind: 'action', sub: 'filters and test events' },
+    { label: 'New rule', kind: 'file', sub: 'in shadow first', icon: 'rule' },
+    { label: 'Check rule', kind: 'action', sub: 'filters and test events', icon: 'rule' },
     { label: 'Log gap ticket', kind: 'event', sub: 'source not in the SIEM' },
     { label: 'IOC lookup', kind: 'query', sub: 'expires in 30 days' },
   ] },

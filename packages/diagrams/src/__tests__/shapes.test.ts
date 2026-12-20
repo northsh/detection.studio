@@ -1,17 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import { KINDS, SHAPES } from "../shapes";
+import { KIND_ICONS } from "../icons";
+import { KINDS, SHAPES, TONES } from "../shapes";
 
-describe("shapes", () => {
-  it("gives every kind its own outline and name", () => {
-    expect(new Set(KINDS.map((k) => SHAPES[k].d)).size).toBe(KINDS.length);
+describe("kinds", () => {
+  it("gives every kind its own icon and name", () => {
+    for (const k of KINDS) expect(KIND_ICONS[k]).toBeDefined();
+    expect(new Set(KINDS.map((k) => KIND_ICONS[k])).size).toBe(KINDS.length);
     expect(new Set(KINDS.map((k) => SHAPES[k].name)).size).toBe(KINDS.length);
   });
 
-  it("keeps every outline inside the 40 by 40 tile", () => {
-    for (const k of KINDS) {
-      const numbers = SHAPES[k].d.match(/-?\d+(\.\d+)?/g)!.map(Number);
-      // Arc commands carry radii and flags; absolute coordinates sit in 0..40
-      for (const n of numbers) (expect(n).toBeGreaterThanOrEqual(0), expect(n).toBeLessThanOrEqual(40));
-    }
+  it("puts every kind in a tone, and every tone in use, each with its own hue", () => {
+    const used = new Set<string>(KINDS.map((k) => SHAPES[k].tone));
+    expect([...used].sort()).toEqual(Object.keys(TONES).sort());
+    expect(new Set(Object.values(TONES).map((t) => t.hue)).size).toBe(used.size);
   });
 });

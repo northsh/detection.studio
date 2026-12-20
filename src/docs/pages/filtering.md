@@ -7,9 +7,9 @@ description: Keep exclusions out of the rule in filter files, key them on fields
 An exception for your own software belongs to your environment, so keep it out of the rule. An exclusion edited into an upstream rule is lost at the next update, and one scattered across saved searches has no owner. Sigma [filter files](https://sigmahq.io/docs/meta/filters.html) hold exclusions next to the rules, name the rules they apply to by `id`, and are applied at conversion.
 
 <Flow title="Rule and filter joined at conversion" :steps="[
-  { label: 'rules/', kind: 'file', sub: 'SigmaHQ rules, updated upstream', group: 'Git repository' },
+  { label: 'rules/', kind: 'file', sub: 'SigmaHQ rules, updated upstream', group: 'Git repository', icon: 'rule' },
   { label: 'filters/', kind: 'file', sub: 'your exclusions, keyed by rule id', group: 'Git repository' },
-  { label: 'sigma convert --filter filters/', kind: 'process', via: 'CI job' },
+  { label: 'sigma convert --filter filters/', kind: 'process', via: 'CI job', icon: 'rule' },
   { label: 'Saved search', kind: 'query', sub: 'query with the exclusion applied', accent: true },
 ]" />
 

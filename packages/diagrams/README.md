@@ -17,21 +17,22 @@ app.use(createDiagrams({ icon: (key) => myIcons[key] }));
 
 ## Node kinds
 
-Every step names its `kind`, and each kind has one outline (`src/shapes.ts`), following
-flowchart, C4 and D2 conventions: a page for a file, a rounded box for a service, a
-cylinder for a store, a diamond for a decision, a parallelogram for an event. Two kinds
-never share an outline, and the key under each figure lists the kinds it uses. Bands are
-dashed boundaries, as in C4. `icon` takes brand logos only.
+Every step names its `kind`. Each node is the same shaded rounded box; the kind sets its
+hue and its icon, no two kinds share an icon, and the key under each figure lists the kinds
+it uses. A step's `icon` (a brand logo where the step names a product) is a badge on the
+box's corner, so the kind stays visible.
 
-| Kind | Outline | Kind | Outline |
-| --- | --- | --- | --- |
-| file | page, folded corner | query | trapezoid |
-| service | rounded box | decision | diamond |
-| process | box with side bars | state | circle |
-| store | cylinder | account | person |
-| action | chevron | concept | hexagon |
-| event | parallelogram | host | monitor |
-| field | split bar | | |
+| Tone | Kinds |
+| --- | --- |
+| data | file, store, field |
+| software | service, process, host |
+| activity | action, event, account |
+| logic | query, decision, state, concept |
+
+Colour follows Refactoring UI: one hue per tone, a shaded tint for the box and a stronger
+shade for its icon. The `accent` step takes the site's primary colour and a stronger
+shadow. Bands are shaded panels with no outline, so they never read as a step. Arrows have
+round caps and rounded heads.
 
 ## Correctness checks
 
@@ -40,7 +41,7 @@ dashed boundaries, as in C4. `icon` takes brand logos only.
 | Text widths | `src/measure.ts`, `src/metrics.json` | Advances read from the site's DM Sans woff2 with fontkit. Chromium agrees to 0.02px |
 | Line breaking | `src/measure.ts` | Property tests: every word kept, every line inside its box |
 | Layout | `src/layout.ts` | `checkScene` on thousands of generated flows and on every `<Flow>` in the docs |
-| Shapes | `src/shapes.ts` | Every kind has a distinct outline and name inside the 40px tile, and `checkScene` rejects a step with no kind |
+| Kinds | `src/shapes.ts`, `src/icons.ts` | Every kind has its own icon and name, every tone its own hue, and `checkScene` rejects a step with no kind |
 | Checker | `src/check.ts` | Tests that break a correct scene and expect the checker to say how |
 | Drawing | `src/Flow.vue` | Draws the scene's numbers and computes none of its own |
 

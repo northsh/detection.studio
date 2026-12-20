@@ -28,7 +28,7 @@ The author reports no Defender for Endpoint alert two hours after the run, while
   { label: 'Operator host', kind: 'host', sub: 'custom RPC client' },
   { label: 'File copy', kind: 'action', sub: 'WinRTService.abc', via: 'SMB', group: 'Target host' },
   { label: 'Rename', kind: 'action', sub: 'to checkupdate.exe', via: 'CIM over DCOM', group: 'Target host' },
-  { label: 'Service created', kind: 'event', sub: 'event 7045', via: 'ntsvcs pipe', group: 'Target host', accent: true },
+  { label: 'Service created', kind: 'event', sub: 'event 7045', via: 'ntsvcs pipe', group: 'Target host', accent: true, icon: 'microsoft' },
 ]" />
 
 The service step is [remote service creation](/docs/deeper/remote-services). Read that page first if your 7045 rules aren't in place.
