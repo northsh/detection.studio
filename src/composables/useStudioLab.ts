@@ -3,6 +3,7 @@
  * workspace's test files and grades each step with the workspace's rules.
  * A module singleton, as the guest outlives the panes that show it.
  */
+import { captureException } from "@sentry/vue";
 import { computed, reactive, ref, shallowRef } from "vue";
 import { ATOMIC_ID, atomicToScenario, atomicUrl } from "@/lib/lab/atomic";
 import { labExport, type ExportFile } from "@/lib/lab/export";
@@ -27,6 +28,12 @@ export const LAB_EXAMPLES: { id: string; title: string; attack?: string; scenari
     const scenario = parseScenario(builtinFiles[file]);
     return { id: scenario.id, title: scenario.title, attack: scenario.attack, scenario };
   });
+
+/** A guest or grading failure goes to the console and to Sentry with its stack: the panel shows the message alone. */
+function report(e: unknown) {
+  console.error(e);
+  captureException(e, { tags: { area: "lab" } });
+}
 
 const client = typeof window !== "undefined";
 const base = `${import.meta.env.BASE_URL}lab/`;
@@ -126,6 +133,7 @@ async function start(vmFile?: string) {
     await boot(def);
     status.value = "ready";
   } catch (e) {
+    report(e);
     failure.value = e instanceof Error ? e.message : String(e);
     status.value = "error";
   }
@@ -145,6 +153,7 @@ async function restart(vmFile?: string) {
     await boot(def);
     status.value = "ready";
   } catch (e) {
+    report(e);
     failure.value = e instanceof Error ? e.message : String(e);
     status.value = "error";
   }
@@ -177,6 +186,7 @@ async function run(file: TestFile, rules: string, vmFile?: string): Promise<Scen
     results[file.id] = result;
     return result;
   } catch (e) {
+    report(e);
     problems[file.id] = e instanceof Error ? e.message : String(e);
     return null;
   } finally {
