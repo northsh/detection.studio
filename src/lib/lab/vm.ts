@@ -19,9 +19,12 @@ export interface VmAssets {
   restore?: boolean;
   /** The id of the first event, so a new guest continues where the last one stopped. */
   firstEventId?: number;
+  /** Changes with each build of the guest. Added to the state and file index URLs, so a cache cannot pair an old saved state with a newer page. */
+  rev?: string;
 }
 
 export function vmOptions(assets: VmAssets) {
+  const rev = assets.rev ? `?v=${assets.rev}` : "";
   return {
     wasm_path: assets.wasm,
     bios: { url: assets.base + VM_FILES.bios },
@@ -31,7 +34,7 @@ export function vmOptions(assets: VmAssets) {
     vga_memory_size: VM_VGA_MEMORY,
     bzimage_initrd_from_filesystem: true,
     cmdline: VM_CMDLINE,
-    filesystem: { baseurl: assets.base + VM_FILES.rootfs, basefs: assets.base + VM_FILES.fs },
+    filesystem: { baseurl: assets.base + VM_FILES.rootfs, basefs: assets.base + VM_FILES.fs + rev },
     uart1: true,
     // A virtio NIC whose HTTP requests the emulator answers with fetch(). The
     // guest leaves eth0 down unless its VM file asks for the network.
@@ -39,7 +42,7 @@ export function vmOptions(assets: VmAssets) {
     disable_keyboard: true,
     disable_mouse: true,
     disable_speaker: true,
-    ...(assets.restore ? { initial_state: { url: assets.base + VM_FILES.state } } : {}),
+    ...(assets.restore ? { initial_state: { url: assets.base + VM_FILES.state + rev } } : {}),
   };
 }
 

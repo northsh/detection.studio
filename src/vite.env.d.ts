@@ -37,3 +37,6 @@ declare module "virtual:app-releases" {
   const releases: import("@/lib/plugins/docsGitPlugin").AppRelease[];
   export default releases;
 }
+
+/** A short hash of the lab guest saved state, set in vite.config.ts. Empty when the guest was not built. */
+declare const __LAB_VM_REV__: string;

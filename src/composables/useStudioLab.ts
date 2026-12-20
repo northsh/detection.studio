@@ -100,9 +100,9 @@ async function provision(machine: LabVm, def: VmDefinition) {
 
 async function boot(def: VmDefinition) {
   const [{ V86 }, wasm, { LabVm }] = await Promise.all([import("v86"), import("v86/build/v86.wasm?url"), import("@/lib/lab/vm")]);
-  const machine = new LabVm({ V86, wasm: wasm.default, base: `${base}vm/`, restore: true, firstEventId: nextEventId });
+  const machine = new LabVm({ V86, wasm: wasm.default, base: `${base}vm/`, restore: true, firstEventId: nextEventId, rev: __LAB_VM_REV__ });
   machine.emulator.add_listener("download-progress", (e: { file_name?: string; loaded?: number; total?: number }) => {
-    if (e.file_name?.endsWith(VM_FILES.state) && e.total)
+    if (e.file_name?.includes(VM_FILES.state) && e.total)
       progress.value = `Downloading the machine state, ${((e.loaded ?? 0) / 1e6).toFixed(0)} of ${(e.total / 1e6).toFixed(0)} MB`;
   });
   machine.onEvents = (batch) => (nextEventId = batch[batch.length - 1].id + 1);

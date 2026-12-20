@@ -4,6 +4,8 @@ import { defineConfig, type UserConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import svgLoader from "vite-svg-loader";
 import path from "path";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 
 import sigmaRepoPlugin from "./src/lib/plugins/sigmaRepoPlugin.ts";
 import docsMarkdownPlugin from "./src/lib/plugins/docsMarkdownPlugin.ts";
@@ -24,7 +26,12 @@ const highlighter = await createDocsHighlighter();
 // VITE_BASE (for example /detection.studio/pr-12/).
 const base = process.env.VITE_BASE || "/";
 
+// A short hash of the lab guest's saved state (public/lab/vm, built by lab/vm/build.sh): see `rev` in src/lib/lab/vm.ts
+const labState = path.resolve(__dirname, "public/lab/vm/state.bin.zst");
+const labVmRev = existsSync(labState) ? createHash("sha256").update(readFileSync(labState)).digest("hex").slice(0, 12) : "";
+
 export default defineConfig({
+  define: { __LAB_VM_REV__: JSON.stringify(labVmRev) },
   plugins: [
     vue({ include: [/\.vue$/, /\.md$/] }),
     // Docs pages: markdown compiled to Vue components (see src/docs/markdown.ts)
