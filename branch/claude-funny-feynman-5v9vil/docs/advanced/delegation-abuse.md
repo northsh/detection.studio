@@ -34,13 +34,13 @@ Microsoft's own alert name tells you the writer is a machine account. That's the
 ## Attack chain
 
 <Flow title="KrbRelayUp on workstation WS042" :steps="[
-  { label: 'Domain user', sub: 'foothold on WS042', icon: 'windows', group: 'WS042' },
-  { label: 'Machine account', sub: 'KRBRELAYUP$, event 4741', via: 'LDAP add', group: 'Domain controller' },
-  { label: 'RBCD write', sub: 'relayed WS042$, event 5136', via: 'Kerberos relay', group: 'Domain controller', accent: true },
-  { label: 'S4U tickets', sub: 'as Administrator, event 4769', group: 'Domain controller' },
-  { label: 'Ticket use', via: 'host or cifs SPN', branches: [
-    { label: 'SYSTEM service', sub: 'local escalation, 4697' },
-    { label: 'Remote host', sub: 'cifs on a server' },
+  { label: 'Domain user', kind: 'account', sub: 'foothold on WS042', group: 'WS042' },
+  { label: 'Machine account', kind: 'account', sub: 'KRBRELAYUP$, event 4741', via: 'LDAP add', group: 'Domain controller' },
+  { label: 'RBCD write', kind: 'action', sub: 'relayed WS042$, event 5136', via: 'Kerberos relay', group: 'Domain controller', accent: true },
+  { label: 'S4U tickets', kind: 'action', sub: 'as Administrator, event 4769', group: 'Domain controller' },
+  { label: 'Ticket use', kind: 'action', via: 'host or cifs SPN', branches: [
+    { label: 'SYSTEM service', kind: 'action', sub: 'local escalation, 4697' },
+    { label: 'Remote host', kind: 'host', sub: 'cifs on a server' },
   ] },
 ]" />
 

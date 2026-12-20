@@ -66,12 +66,12 @@ How do you know your detections work? Software engineers answer the same questio
 A rule that stays silent can have failed at any stage between the host and the alert.
 
 <Flow title="Silent failure points between host and alert" :steps="[
-  { label: 'Activity on the host', sub: 'may not have happened in the search window', group: 'Endpoint' },
-  { label: 'Sensor', sub: 'source not collected, command line truncated', group: 'Endpoint', etl: ['extract'] },
-  { label: 'Forwarder', sub: 'stopped, or delivers after the search ran', etl: ['buffer'] },
-  { label: 'Parser', sub: 'renamed or retyped a field', etl: ['transform'] },
-  { label: 'Index', sub: 'stores values with their original case', etl: ['load'] },
-  { label: 'Scheduled rule', sub: 'wrong assumption, changed pipeline, broad exclusion', accent: true },
+  { label: 'Activity on the host', kind: 'action', sub: 'may not have happened in the search window', group: 'Endpoint' },
+  { label: 'Sensor', kind: 'service', sub: 'source not collected, command line truncated', group: 'Endpoint', etl: ['extract'] },
+  { label: 'Forwarder', kind: 'service', sub: 'stopped, or delivers after the search ran', etl: ['buffer'] },
+  { label: 'Parser', kind: 'service', sub: 'renamed or retyped a field', etl: ['transform'] },
+  { label: 'Index', kind: 'store', sub: 'stores values with their original case', etl: ['load'] },
+  { label: 'Scheduled rule', kind: 'query', sub: 'wrong assumption, changed pipeline, broad exclusion', accent: true },
 ]" />
 
 Each cause needs different evidence to rule out. [Testing detections](https://detection.studio/docs/testing) shows the minimum set of tests: events the rule must match, events it must ignore and near misses.
@@ -230,11 +230,11 @@ That warning shapes the rest of the example. The event itself is ordinary, so th
 CloudTrail records every IAM API call as a management event. A new key arrives with `eventSource: iam.amazonaws.com` and `eventName: CreateAccessKey`. The caller is in the nested `userIdentity` object and the user who receives the key is in `requestParameters.userName`, so a key that bob creates for alice shows two different names.
 
 <Flow title="One Stratus run on its way to the test events" :steps="[
-  { label: 'stratus detonate', sub: 'aws.persistence.iam-backdoor-user', group: 'Sandbox AWS account' },
-  { label: 'IAM API', sub: 'CreateAccessKey, run ID in the User-Agent', group: 'Sandbox AWS account' },
-  { label: 'CloudTrail', sub: 'management event, userIdentity nested', etl: ['extract'] },
-  { label: 'SIEM index', sub: 'nesting as your ingest pipeline stores it', etl: ['transform', 'load'] },
-  { label: 'Test events', sub: 'copied beside the rule', accent: true },
+  { label: 'stratus detonate', kind: 'process', sub: 'aws.persistence.iam-backdoor-user', group: 'Sandbox AWS account', icon: 'aws' },
+  { label: 'IAM API', kind: 'service', sub: 'CreateAccessKey, run ID in the User-Agent', group: 'Sandbox AWS account', icon: 'aws' },
+  { label: 'CloudTrail', kind: 'event', sub: 'management event, userIdentity nested', etl: ['extract'], icon: 'aws' },
+  { label: 'SIEM index', kind: 'store', sub: 'nesting as your ingest pipeline stores it', etl: ['transform', 'load'] },
+  { label: 'Test events', kind: 'file', sub: 'copied beside the rule', accent: true },
 ]" />
 
 Don't trust field names from documentation alone. In a sandbox account, `stratus detonate aws.persistence.iam-backdoor-user --cleanup` creates an IAM user and its access key, then removes both. Stratus puts a per-run correlation ID in the User-Agent of every AWS call, so you can find your run's `CreateAccessKey` in CloudTrail by `userAgent` and copy it into the test events with the nesting your SIEM stores in its index. Rules on `requestParameters` usually break on that nesting.
@@ -1222,11 +1222,11 @@ On Linux the name is weaker still. The kernel's process name (`comm`) holds 15 c
 ## Original file name
 
 <Flow title="A renamed rundll32.exe in Sysmon event 1" :steps="[
-  { label: 'copy rundll32.exe C:\\Users\\Public\\svc.exe', sub: 'run by a standard user', icon: 'windows' },
-  { label: 'Fields on the next process event', via: 'svc.exe starts', branches: [
-    { label: 'Image', sub: 'C:\\Users\\Public\\svc.exe, changed' },
-    { label: 'OriginalFileName', sub: 'RUNDLL32.EXE, unchanged', accent: true },
-    { label: 'Hashes', sub: 'unchanged until a byte is appended' },
+  { label: 'copy rundll32.exe C:\\Users\\Public\\svc.exe', kind: 'action', sub: 'run by a standard user' },
+  { label: 'Fields on the next process event', kind: 'event', via: 'svc.exe starts', branches: [
+    { label: 'Image', kind: 'field', sub: 'C:\\Users\\Public\\svc.exe, changed' },
+    { label: 'OriginalFileName', kind: 'field', sub: 'RUNDLL32.EXE, unchanged', accent: true },
+    { label: 'Hashes', kind: 'field', sub: 'unchanged until a byte is appended' },
   ] },
 ]" />
 
@@ -1273,9 +1273,9 @@ A process creation event records one edge of the process tree. Sysmon event 1 gi
 Web shells on Internet Information Services (IIS) run inside `w3wp.exe`, the application pool worker, so a rule that alerts when `w3wp.exe` starts a reconnaissance tool looks reasonable. Most web shells call the tool through `cmd.exe /c`, though.
 
 <Flow title="Web shell process chain in Sysmon event 1" :steps="[
-  { label: 'w3wp.exe', icon: 'windows', sub: 'IIS application pool, runs the web shell' },
-  { label: 'cmd.exe', icon: 'windows', sub: 'cmd.exe /c whoami', via: 'creates' },
-  { label: 'whoami.exe', icon: 'windows', sub: 'the event the rule reads', via: 'creates', accent: true },
+  { label: 'w3wp.exe', kind: 'process', sub: 'IIS application pool, runs the web shell' },
+  { label: 'cmd.exe', kind: 'process', sub: 'cmd.exe /c whoami', via: 'creates' },
+  { label: 'whoami.exe', kind: 'process', sub: 'the event the rule reads', via: 'creates', accent: true },
 ]" />
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-13"
@@ -1359,9 +1359,9 @@ A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.
 Windows starts many processes on behalf of another one, and the recorded parent is then the broker instead of the requester. Each route below gives the payload a parent that says nothing about the document, web page or operator that asked for it.
 
 <Flow title="Macro launching through WMI" :steps="[
-  { label: 'WINWORD.EXE', sub: 'macro asks WMI to start a process', icon: 'windows' },
-  { label: 'WmiPrvSE.exe', icon: 'windows', sub: 'recorded as ParentImage', via: 'WMI request' },
-  { label: 'powershell.exe', icon: 'windows', sub: 'the payload', via: 'creates', accent: true },
+  { label: 'WINWORD.EXE', kind: 'process', sub: 'macro asks WMI to start a process' },
+  { label: 'WmiPrvSE.exe', kind: 'process', sub: 'recorded as ParentImage', via: 'WMI request' },
+  { label: 'powershell.exe', kind: 'process', sub: 'the payload', via: 'creates', accent: true },
 ]" />
 
 | Launch route | Recorded parent of the payload | Evidence of the requester |
@@ -1595,10 +1595,10 @@ Source: https://detection.studio/docs/filtering
 An exception for your own software belongs to your environment, so keep it out of the rule. An exclusion edited into an upstream rule is lost at the next update, and one scattered across saved searches has no owner. Sigma [filter files](https://sigmahq.io/docs/meta/filters.html) hold exclusions next to the rules, name the rules they apply to by `id`, and are applied at conversion.
 
 <Flow title="Rule and filter joined at conversion" :steps="[
-  { label: 'rules/', sub: 'SigmaHQ rules, updated upstream', group: 'Git repository' },
-  { label: 'filters/', sub: 'your exclusions, keyed by rule id', group: 'Git repository' },
-  { label: 'sigma convert --filter filters/', via: 'CI job' },
-  { label: 'Saved search', sub: 'query with the exclusion applied', accent: true },
+  { label: 'rules/', kind: 'file', sub: 'SigmaHQ rules, updated upstream', group: 'Git repository', icon: 'rule' },
+  { label: 'filters/', kind: 'file', sub: 'your exclusions, keyed by rule id', group: 'Git repository' },
+  { label: 'sigma convert --filter filters/', kind: 'process', via: 'CI job', icon: 'rule' },
+  { label: 'Saved search', kind: 'query', sub: 'query with the exclusion applied', accent: true },
 ]" />
 
 > [!TIP] Do this
@@ -1955,11 +1955,11 @@ A rule tested only against the event its author imagined passes every time. The 
 | Regression | An event that once exposed a miss, a false positive or a backend bug | A later edit brings the bug back |
 
 <Flow title="Ground each test covers" :steps="[
-  { label: 'Sigma rule', sub: 'positive, negative, near miss, regression', group: 'sigma-cli in CI', accent: true },
-  { label: 'Backend conversion', sub: 'the query the SIEM receives', group: 'sigma-cli in CI' },
-  { label: 'SIEM fields', sub: 'parsed by your ingest pipeline', group: 'Production SIEM', etl: ['transform'] },
-  { label: 'Schedule and look-back', group: 'Production SIEM' },
-  { label: 'Alert queue', sub: 'checked by deployment validation', group: 'Production SIEM' },
+  { label: 'Sigma rule', kind: 'file', sub: 'positive, negative, near miss, regression', group: 'sigma-cli in CI', accent: true, icon: 'rule' },
+  { label: 'Backend conversion', kind: 'process', sub: 'the query the SIEM receives', group: 'sigma-cli in CI' },
+  { label: 'SIEM fields', kind: 'field', sub: 'parsed by your ingest pipeline', group: 'Production SIEM', etl: ['transform'] },
+  { label: 'Schedule and look-back', kind: 'service', group: 'Production SIEM' },
+  { label: 'Alert queue', kind: 'service', sub: 'checked by deployment validation', group: 'Production SIEM' },
 ]" />
 
 These tests run against the Sigma rule. They prove the logic and nothing after it. Your SIEM runs the converted query on its own parsed fields, on a schedule, and routes the result to a queue. [Deployment validation](https://detection.studio/docs/detection-as-code/deployment) checks that half, and [Automated testing](https://detection.studio/docs/detection-as-code/testing) runs both on every pull request.
@@ -2310,14 +2310,14 @@ robustness: 4
 A report gives the binary, the flags in the operator's order, the host and the account. Those four facts decide whether a rule fires. The ATT&CK ID only tags the rule.
 
 <Flow :steps="[
-  { label: 'Threat report', sub: 'advisory or incident review' },
-  { label: 'Technique', sub: 'command line, host, account', via: 'extract' },
-  { label: 'R, O, D score', sub: 'intake table', via: 'score', accent: true },
-  { label: 'Outcome', via: 'route', branches: [
-    { label: 'New rule', sub: 'in shadow first' },
-    { label: 'Check rule', sub: 'filters and test events' },
-    { label: 'Log gap ticket', sub: 'source not in the SIEM' },
-    { label: 'IOC lookup', sub: 'expires in 30 days' },
+  { label: 'Threat report', kind: 'file', sub: 'advisory or incident review' },
+  { label: 'Technique', kind: 'concept', sub: 'command line, host, account', via: 'extract' },
+  { label: 'R, O, D score', kind: 'decision', sub: 'intake table', via: 'score', accent: true },
+  { label: 'Outcome', kind: 'decision', via: 'route', branches: [
+    { label: 'New rule', kind: 'file', sub: 'in shadow first', icon: 'rule' },
+    { label: 'Check rule', kind: 'action', sub: 'filters and test events', icon: 'rule' },
+    { label: 'Log gap ticket', kind: 'event', sub: 'source not in the SIEM' },
+    { label: 'IOC lookup', kind: 'query', sub: 'expires in 30 days' },
   ] },
 ]" />
 
@@ -2418,11 +2418,11 @@ A [behaviour rule](https://detection.studio/docs/behaviour) that matches every w
 ## Baselining a behaviour rule
 
 <Flow title="Baselining rundll32 without arguments" :steps="[
-  { label: 'Hunt', sub: 'rule as a 35-day search' },
-  { label: 'Stack count', sub: 'by parent and account', via: 'stats' },
-  { label: 'Triage', sub: 'rows under 1% of hosts', via: 'review' },
-  { label: 'Filter file', sub: 'approved rows', via: 'pull request', accent: true },
-  { label: 'Alerts', sub: 'everything else', via: 'sigma convert' },
+  { label: 'Hunt', kind: 'query', sub: 'rule as a 35-day search' },
+  { label: 'Stack count', kind: 'query', sub: 'by parent and account', via: 'stats' },
+  { label: 'Triage', kind: 'action', sub: 'rows under 1% of hosts', via: 'review' },
+  { label: 'Filter file', kind: 'file', sub: 'approved rows', via: 'pull request', accent: true },
+  { label: 'Alerts', kind: 'event', sub: 'everything else', via: 'sigma convert' },
 ]" />
 
 `rundll32.exe` started without arguments loads nothing, and SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too. A stack count approves whatever already runs, intruders included.
@@ -2715,14 +2715,14 @@ The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from 
 | `2>/dev/null` on recon | Keeps errors out of the context | Often |
 
 <Flow title="Four habit rules counted per host" :steps="[
-  { label: 'Base rules, level informational', branches: [
-    { label: 'shaping_quoted_heredoc', icon: 'rule' },
-    { label: 'shaping_head_cap', icon: 'rule' },
-    { label: 'shaping_psql_pager_off', icon: 'rule' },
-    { label: 'shaping_quiet_recon', icon: 'rule' },
+  { label: 'Base rules, level informational', kind: 'file', branches: [
+    { label: 'shaping_quoted_heredoc', kind: 'file' },
+    { label: 'shaping_head_cap', kind: 'file' },
+    { label: 'shaping_psql_pager_off', kind: 'file' },
+    { label: 'shaping_quiet_recon', kind: 'file' },
   ] },
-  { label: 'value_count of rule names', sub: 'grouped by Computer, 30 minutes', via: 'matches' },
-  { label: 'agent_shaping_habits', sub: 'level high, 3 or more distinct rules', accent: true },
+  { label: 'value_count of rule names', kind: 'query', sub: 'grouped by Computer, 30 minutes', via: 'matches' },
+  { label: 'agent_shaping_habits', kind: 'event', sub: 'level high, 3 or more distinct rules', accent: true },
 ]" />
 
 ```sigma live targets="splunk,esql" focus="8-12,61-73"
@@ -2990,10 +2990,10 @@ Each row comes from a technique page, where the control and its limits are sourc
 ## The control turned off
 
 <Flow :steps="[
-  { label: 'reg.exe', sub: 'blocklist value set to 0', code: true, accent: true },
-  { label: 'Reboot', sub: 'change takes effect', via: 'next boot' },
-  { label: 'Driver load', sub: 'no 3077 or 3023 block', via: 'attacker' },
-  { label: 'Kernel access', sub: 'EDR callbacks removed', via: 'driver' },
+  { label: 'reg.exe', kind: 'process', sub: 'blocklist value set to 0', code: true, accent: true },
+  { label: 'Reboot', kind: 'action', sub: 'change takes effect', via: 'next boot' },
+  { label: 'Driver load', kind: 'action', sub: 'no 3077 or 3023 block', via: 'attacker' },
+  { label: 'Kernel access', kind: 'action', sub: 'EDR callbacks removed', via: 'driver' },
 ]" caption="The registry write is the one step before the driver load that leaves an event." />
 
 An administrator account turns the vulnerable driver blocklist off with one registry value, and the change applies after the next reboot. SigmaHQ's rule matches the write, before any driver loads.
@@ -3155,21 +3155,21 @@ The layer knows nothing about logs or tests. Every cell in it is [Hoped](https:/
 A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 53 of 281 rules read auditd, which the estate doesn't ship. [Counting rules with sigma analyze](#counting-rules-with-sigma-analyze) counts what the rules catch, and this section counts what the logs can observe.
 
 <Flow :steps="[
-  { label: 'rules/', sub: '281 Sigma rules', icon: 'rule' },
-  { label: 'sources.yml', sub: 'logs to ATT&CK data components', via: 'logsource' },
-  { label: 'reach.py', sub: 'joins enterprise-attack.json', via: 'components', icon: 'target' },
-  { label: 'Report', sub: 'techniques seen, rules live', via: 'per tactic', accent: true },
+  { label: 'rules/', kind: 'file', sub: '281 Sigma rules', icon: 'rule' },
+  { label: 'sources.yml', kind: 'file', sub: 'logs to ATT&CK data components', via: 'logsource' },
+  { label: 'reach.py', kind: 'process', sub: 'joins enterprise-attack.json', via: 'components' },
+  { label: 'Report', kind: 'file', sub: 'techniques seen, rules live', via: 'per tactic', accent: true },
 ]" />
 
 ### Defining an in-house log source
 
 <Flow :steps="[
-  { label: 'Backstage', sub: 'admin portal audit log', icon: 'onboard' },
-  { label: 'Sigma rule', sub: 'contoso / backstage_audit', via: 'logsource', icon: 'rule' },
-  { label: 'Pipeline', sub: 'field names and index', via: 'sigma convert', icon: 'pipeline' },
-  { label: 'Query', via: 'per target', branches: [
-    { label: 'Splunk', sub: 'index=contoso_audit', icon: 'splunk' },
-    { label: 'SQLite', sub: 'a week of the log', icon: 'sqlite' },
+  { label: 'Backstage', kind: 'service', sub: 'admin portal audit log' },
+  { label: 'Sigma rule', kind: 'file', sub: 'contoso / backstage_audit', via: 'logsource', icon: 'rule' },
+  { label: 'Pipeline', kind: 'file', sub: 'field names and index', via: 'sigma convert' },
+  { label: 'Query', kind: 'query', via: 'per target', branches: [
+    { label: 'Splunk', kind: 'query', sub: 'index=contoso_audit', icon: 'splunk' },
+    { label: 'SQLite', kind: 'query', sub: 'a week of the log', icon: 'sqlite' },
   ] },
 ]" />
 
@@ -3253,10 +3253,10 @@ sigma convert -t splunk -p examples/coverage/pipelines/backstage_splunk.yml exam
 ### Mapping log sources to data components
 
 <Flow :steps="[
-  { label: 'Sysmon event 1', icon: 'windows' },
-  { label: 'DC0032', sub: 'Process Creation', via: 'sources.yml' },
-  { label: 'Analytic', sub: 'T1059.001 detection strategy', via: 'read by' },
-  { label: 'T1059.001', sub: 'PowerShell', via: 'observes', accent: true },
+  { label: 'Sysmon event 1', kind: 'event', icon: 'microsoft' },
+  { label: 'DC0032', kind: 'concept', sub: 'Process Creation', via: 'sources.yml' },
+  { label: 'Analytic', kind: 'concept', sub: 'T1059.001 detection strategy', via: 'read by' },
+  { label: 'T1059.001', kind: 'concept', sub: 'PowerShell', via: 'observes', accent: true },
 ]" />
 
 Since ATT&CK v18 each technique's detection strategy lists analytics, and each analytic lists the [data components](https://attack.mitre.org/datacomponents/) it reads. Listing [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/) for Backstage makes T1621 observable through an analytic written for Okta's `MFAChallengeIssued` event. That mapping is wrong unless Backstage logs MFA prompts.
@@ -3485,24 +3485,24 @@ Once the events exist on the host, an agent ships them. Each SIEM renames fields
 <summary>Agent paths in detail</summary>
 
 <Flow title="Windows host to Splunk" mode="push" :steps="[
-  { label: 'Event log', sub: 'Sysmon, Security', group: 'Windows host' },
-  { label: 'Universal Forwarder', sub: 'no parsing', via: 'reads', etl: ['extract', 'buffer'], group: 'Windows host' },
-  { label: 'Indexer', sub: 'props and transforms', via: 'TCP 9997', etl: ['transform', 'load'], group: 'Splunk' },
-  { label: 'Search head', sub: 'add-on extractions', via: 'search time', etl: ['transform'], accent: true, group: 'Splunk' },
+  { label: 'Event log', kind: 'store', sub: 'Sysmon, Security', group: 'Windows host', icon: 'microsoft' },
+  { label: 'Universal Forwarder', kind: 'service', sub: 'no parsing', via: 'reads', etl: ['extract', 'buffer'], group: 'Windows host', icon: 'splunk' },
+  { label: 'Indexer', kind: 'service', sub: 'props and transforms', via: 'TCP 9997', etl: ['transform', 'load'], group: 'Splunk', icon: 'splunk' },
+  { label: 'Search head', kind: 'service', sub: 'add-on extractions', via: 'search time', etl: ['transform'], accent: true, group: 'Splunk', icon: 'splunk' },
 ]" />
 
 <Flow title="Windows host to Elasticsearch" mode="push" :steps="[
-  { label: 'Event log', sub: 'Sysmon, Security', group: 'Windows host' },
-  { label: 'Elastic Agent', sub: 'integration input', via: 'reads', etl: ['extract', 'buffer'], group: 'Windows host' },
-  { label: 'Ingest pipeline', sub: 'renames to ECS', via: 'bulk API', etl: ['transform'], group: 'Elasticsearch' },
-  { label: 'Data stream', sub: 'logs-windows.*', via: 'writes', etl: ['load'], accent: true, group: 'Elasticsearch' },
+  { label: 'Event log', kind: 'store', sub: 'Sysmon, Security', group: 'Windows host', icon: 'microsoft' },
+  { label: 'Elastic Agent', kind: 'service', sub: 'integration input', via: 'reads', etl: ['extract', 'buffer'], group: 'Windows host', icon: 'elastic' },
+  { label: 'Ingest pipeline', kind: 'service', sub: 'renames to ECS', via: 'bulk API', etl: ['transform'], group: 'Elasticsearch', icon: 'elastic' },
+  { label: 'Data stream', kind: 'store', sub: 'logs-windows.*', via: 'writes', etl: ['load'], accent: true, group: 'Elasticsearch', icon: 'elastic' },
 ]" />
 
 <Flow title="Host to Sentinel" mode="push" :steps="[
-  { label: 'Event log', sub: 'Security, Sysmon', group: 'Windows host' },
-  { label: 'Azure Monitor Agent', sub: 'data collection rule', via: 'XPath query', etl: ['extract', 'buffer'], group: 'Windows host' },
-  { label: 'DCR transformation', sub: 'KQL at ingestion', via: 'HTTPS', etl: ['transform'], group: 'Azure' },
-  { label: 'Log Analytics', sub: 'SecurityEvent, Event', via: 'writes', etl: ['load'], accent: true, group: 'Azure' },
+  { label: 'Event log', kind: 'store', sub: 'Security, Sysmon', group: 'Windows host', icon: 'microsoft' },
+  { label: 'Azure Monitor Agent', kind: 'service', sub: 'data collection rule', via: 'XPath query', etl: ['extract', 'buffer'], group: 'Windows host', icon: 'microsoft' },
+  { label: 'DCR transformation', kind: 'service', sub: 'KQL at ingestion', via: 'HTTPS', etl: ['transform'], group: 'Azure', icon: 'microsoft' },
+  { label: 'Log Analytics', kind: 'store', sub: 'SecurityEvent, Event', via: 'writes', etl: ['load'], accent: true, group: 'Azure', icon: 'microsoft' },
 ]" />
 
 </details>
@@ -3517,11 +3517,11 @@ Filebeat allows only one output. Detection in Elasticsearch plus cheap retention
 <summary>Diagram: Filebeat to two destinations</summary>
 
 <Flow title="Filebeat to two destinations" mode="push" :steps="[
-  { label: 'Filebeat', sub: 'memory or disk queue', etl: ['extract', 'buffer'] },
-  { label: 'Logstash', sub: 'filters, persisted queue', via: 'beats 5044', etl: ['transform', 'buffer'] },
-  { label: 'Outputs', via: 'two outputs', branches: [
-    { label: 'Elasticsearch', sub: 'detection', etl: ['load'], accent: true },
-    { label: 'S3 bucket', sub: 'retention', etl: ['load'] },
+  { label: 'Filebeat', kind: 'service', sub: 'memory or disk queue', etl: ['extract', 'buffer'], icon: 'elastic' },
+  { label: 'Logstash', kind: 'service', sub: 'filters, persisted queue', via: 'beats 5044', etl: ['transform', 'buffer'], icon: 'elastic' },
+  { label: 'Outputs', kind: 'store', via: 'two outputs', branches: [
+    { label: 'Elasticsearch', kind: 'store', sub: 'detection', etl: ['load'], accent: true, icon: 'elastic' },
+    { label: 'S3 bucket', kind: 'store', sub: 'retention', etl: ['load'], icon: 'aws' },
   ] },
 ]" />
 
@@ -3566,9 +3566,9 @@ Firewalls, proxies, hypervisors and Linux VMs usually send syslog to a central r
 <summary>Diagram: appliance to SIEM</summary>
 
 <Flow title="Firewall to SIEM" mode="push" :steps="[
-  { label: 'Appliance', sub: 'firewall, proxy', etl: ['extract'] },
-  { label: 'Syslog relay', sub: 'rsyslog, syslog-ng', via: 'UDP, TCP or TLS', etl: ['buffer'] },
-  { label: 'SIEM parser', sub: 'add-on, integration', via: 'forwards', etl: ['transform', 'load'], accent: true },
+  { label: 'Appliance', kind: 'host', sub: 'firewall, proxy', etl: ['extract'] },
+  { label: 'Syslog relay', kind: 'service', sub: 'rsyslog, syslog-ng', via: 'UDP, TCP or TLS', etl: ['buffer'] },
+  { label: 'SIEM parser', kind: 'service', sub: 'add-on, integration', via: 'forwards', etl: ['transform', 'load'], accent: true },
 ]" />
 
 </details>
@@ -3636,10 +3636,10 @@ Cloud providers write audit logs to their own service first ([AWS](https://detec
 <summary>Diagram: CloudTrail through a bucket</summary>
 
 <Flow title="CloudTrail to SIEM" mode="pull" :steps="[
-  { label: 'CloudTrail', sub: 'management events', etl: ['extract'] },
-  { label: 'S3 bucket', sub: 'files every few minutes', via: 'delivers', etl: ['load', 'buffer'] },
-  { label: 'SIEM input', sub: 'SQS notification', via: 'polls', etl: ['extract', 'transform'], group: 'SIEM' },
-  { label: 'Index or table', sub: 'per-SIEM names', via: 'writes', etl: ['load'], accent: true, group: 'SIEM' },
+  { label: 'CloudTrail', kind: 'service', sub: 'management events', etl: ['extract'], icon: 'aws' },
+  { label: 'S3 bucket', kind: 'store', sub: 'files every few minutes', via: 'delivers', etl: ['load', 'buffer'], icon: 'aws' },
+  { label: 'SIEM input', kind: 'service', sub: 'SQS notification', via: 'polls', etl: ['extract', 'transform'], group: 'SIEM' },
+  { label: 'Index or table', kind: 'store', sub: 'per-SIEM names', via: 'writes', etl: ['load'], accent: true, group: 'SIEM' },
 ]" />
 
 </details>
@@ -3692,11 +3692,11 @@ A stopped trail looks the same as a quiet account, so pair each cloud rule with 
 ## Edge logs
 
 <Flow title="Cloudflare to a bucket or SIEM" mode="push" :steps="[
-  { label: 'Cloudflare edge', sub: 'HTTP requests', etl: ['extract'] },
-  { label: 'Logpush job', sub: 'fields and filters', via: 'per dataset', etl: ['extract', 'buffer'] },
-  { label: 'Destination', via: 'pushes batches', branches: [
-    { label: 'R2 or S3 bucket', sub: 'batched files', etl: ['load'] },
-    { label: 'Splunk HEC', sub: 'or another SIEM endpoint', etl: ['load'], accent: true },
+  { label: 'Cloudflare edge', kind: 'service', sub: 'HTTP requests', etl: ['extract'], icon: 'cloudflare' },
+  { label: 'Logpush job', kind: 'service', sub: 'fields and filters', via: 'per dataset', etl: ['extract', 'buffer'], icon: 'cloudflare' },
+  { label: 'Destination', kind: 'store', via: 'pushes batches', branches: [
+    { label: 'R2 or S3 bucket', kind: 'store', sub: 'batched files', etl: ['load'], icon: 'cloudflare' },
+    { label: 'Splunk HEC', kind: 'service', sub: 'or another SIEM endpoint', etl: ['load'], accent: true, icon: 'splunk' },
   ] },
 ]" />
 
@@ -3775,11 +3775,11 @@ Each line names a rule version, a fixture or host, a SIEM, a date and a result. 
 ## Proven, hoped and missing
 
 <Flow title="Checks behind one Proven technique" :steps="[
-  { label: 'Recorded attack', sub: 'tp- events or EVTX', icon: 'test' },
-  { label: 'sigma match', sub: 'rule fires, noise quiet', icon: 'ci', via: 'pull request' },
-  { label: 'Canary atomic', sub: 'alert reaches the SIEM', icon: 'target', via: 'nightly' },
-  { label: 'Source health', sub: 'log arrived this week', icon: 'clock', via: 'weekly' },
-  { label: 'Proven', sub: 'one row per technique', icon: 'shield', via: 'join on tag', accent: true },
+  { label: 'Recorded attack', kind: 'file', sub: 'tp- events or EVTX' },
+  { label: 'sigma match', kind: 'process', sub: 'rule fires, noise quiet', via: 'pull request', icon: 'rule' },
+  { label: 'Canary atomic', kind: 'action', sub: 'alert reaches the SIEM', via: 'nightly' },
+  { label: 'Source health', kind: 'query', sub: 'log arrived this week', via: 'weekly' },
+  { label: 'Proven', kind: 'state', sub: 'one row per technique', via: 'join on tag', accent: true },
 ]" />
 
 Proven, Hoped and Missing compress the eight states for a weekly report. Proven means Verified and Monitored in the same week. Hoped covers Implemented to Deployed, and Missing is an applicable technique with no rule, or with a rule whose log doesn't arrive. A technique counts as Proven when these checks pass in the same week. A parser update can fail the canary after the first two passed in CI.
@@ -3855,11 +3855,11 @@ A rule names a field, and the query runs whether or not the index holds that fie
 The same field goes by a different name in every schema. [Splunk's CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule does not need to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs on pipelines](https://sigmahq.io/docs/digging-deeper/pipelines.html) cover priorities and every step type, so this page sticks to the ones you will use daily.
 
 <Flow title="Image renamed by one pipeline per SIEM" :steps="[
-  { label: 'Sigma rule', sub: 'Image|endswith' },
-  { label: 'Processing pipeline', via: 'field_name_mapping', etl: ['transform'], branches: [
-    { label: 'Splunk CIM', sub: 'process_path' },
-    { label: 'Elastic ECS', sub: 'process.executable' },
-    { label: 'Defender XDR', sub: 'FolderPath' },
+  { label: 'Sigma rule', kind: 'file', sub: 'Image|endswith', icon: 'rule' },
+  { label: 'Processing pipeline', kind: 'file', via: 'field_name_mapping', etl: ['transform'], branches: [
+    { label: 'Splunk CIM', kind: 'field', sub: 'process_path', icon: 'splunk' },
+    { label: 'Elastic ECS', kind: 'field', sub: 'process.executable', icon: 'elastic' },
+    { label: 'Defender XDR', kind: 'field', sub: 'FolderPath', icon: 'defender' },
   ] },
 ]" />
 
@@ -4339,12 +4339,12 @@ Source: https://detection.studio/docs/data-quality/validation
 A rule that reads a source that stopped arriving, or a field the parser stopped filling, still runs on schedule. It then matches nothing, and the SIEM reports no error. The diagram follows one Sysmon event through Elastic Agent, Logstash and an ingest pipeline to a rule, and the ingest pipeline is where a field changes shape while the Logstash queue is where lag builds during an outage.
 
 <Flow title="One Sysmon event on its way to a rule" :steps="[
-  { label: 'Sysmon event 1', sub: 'field User', group: 'Windows host' },
-  { label: 'Elastic Agent', sub: 'reads the event log', group: 'Windows host', etl: ['extract'] },
-  { label: 'Logstash', sub: 'queues during an outage, lag builds here', via: 'Beats', etl: ['buffer'] },
-  { label: 'Ingest pipeline', sub: 'User becomes user.name and user.domain', etl: ['transform'] },
-  { label: 'logs-* index', sub: 'event.ingested stamped', etl: ['load'] },
-  { label: 'Detection rule', sub: 'every 5 minutes', via: 'scheduled search', accent: true },
+  { label: 'Sysmon event 1', kind: 'event', sub: 'field User', group: 'Windows host', icon: 'microsoft' },
+  { label: 'Elastic Agent', kind: 'service', sub: 'reads the event log', group: 'Windows host', etl: ['extract'], icon: 'elastic' },
+  { label: 'Logstash', kind: 'service', sub: 'queues during an outage, lag builds here', via: 'Beats', etl: ['buffer'], icon: 'elastic' },
+  { label: 'Ingest pipeline', kind: 'service', sub: 'User becomes user.name and user.domain', etl: ['transform'], icon: 'elastic' },
+  { label: 'logs-* index', kind: 'store', sub: 'event.ingested stamped', etl: ['load'], icon: 'elastic' },
+  { label: 'Detection rule', kind: 'query', sub: 'every 5 minutes', via: 'scheduled search', accent: true },
 ]" />
 
 A source can fail a rule three ways.
@@ -4521,10 +4521,10 @@ The gated runs need `-s` (`--skip-unsupported`) so refused rules are skipped. Th
 ## Promoting by status
 
 <Flow title="A rule's status from first commit to retirement" :steps="[
-  { label: 'experimental', sub: 'shadow mode, nobody paged', icon: 'test' },
-  { label: 'test', sub: 'production at its stated level', via: 'two weeks reviewed', icon: 'rule' },
-  { label: 'stable', sub: 'no logic changes, no open tuning', via: 'three months', icon: 'shield' },
-  { label: 'deprecated', sub: 'replacement named in related', via: 'replaced', icon: 'book' },
+  { label: 'experimental', kind: 'state', sub: 'shadow mode, nobody paged' },
+  { label: 'test', kind: 'state', sub: 'production at its stated level', via: 'two weeks reviewed' },
+  { label: 'stable', kind: 'state', sub: 'no logic changes, no open tuning', via: 'three months' },
+  { label: 'deprecated', kind: 'state', sub: 'replacement named in related', via: 'replaced' },
 ]" />
 
 | Status | Meaning in your repository | Where it runs |
@@ -4822,21 +4822,21 @@ Every pull request to a rule repository should answer five questions. Is every r
 > A workspace export from the [Studio](https://detection.studio/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
 
 <Flow :steps="[
-  { label: 'Pull request', sub: 'rules, filters, events' },
-  { label: 'sigma check', sub: 'syntax and conventions', code: true, via: 'lint' },
-  { label: 'sigma match', sub: 'attacks fire, benign quiet', code: true, via: 'test' },
-  { label: 'Engines', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
-  { label: 'sigma convert', sub: 'pipelines and filters', code: true, via: 'build' },
-  { label: 'build/', sub: 'Splunk config to review', code: true, via: 'upload', accent: true },
+  { label: 'Pull request', kind: 'file', sub: 'rules, filters, events', icon: 'github' },
+  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', code: true, via: 'lint', icon: 'rule' },
+  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', code: true, via: 'test', icon: 'rule' },
+  { label: 'Engines', kind: 'service', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
+  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', code: true, via: 'build', icon: 'rule' },
+  { label: 'build/', kind: 'file', sub: 'Splunk config to review', code: true, via: 'upload', accent: true, icon: 'splunk' },
 ]" />
 
 <Flow :steps="[
-  { label: 'Pull request', sub: 'rules, filters, events' },
-  { label: 'sigma check', sub: 'syntax and conventions', code: true, via: 'lint' },
-  { label: 'sigma match', sub: 'attacks fire, benign quiet', code: true, via: 'test' },
-  { label: 'Engines', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
-  { label: 'sigma convert', sub: 'pipelines and filters', code: true, via: 'build' },
-  { label: 'build/', sub: 'Splunk config to review', code: true, via: 'upload', accent: true },
+  { label: 'Pull request', kind: 'file', sub: 'rules, filters, events', icon: 'github' },
+  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', code: true, via: 'lint', icon: 'rule' },
+  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', code: true, via: 'test', icon: 'rule' },
+  { label: 'Engines', kind: 'service', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
+  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', code: true, via: 'build', icon: 'rule' },
+  { label: 'build/', kind: 'file', sub: 'Splunk config to review', code: true, via: 'upload', accent: true, icon: 'splunk' },
 ]" />
 
 ## Test layers
@@ -5160,10 +5160,10 @@ A rule can run and match while the alert still fails to reach an analyst. An Ent
 ## Atomics on canary hosts
 
 <Flow title="Nightly atomic loop" :steps="[
-  { label: 'Scheduler', sub: '02:00 every night', icon: 'clock' },
-  { label: 'Invoke-AtomicTest', sub: 'canary-win-01', icon: 'windows', via: 'tests/atomics.yml' },
-  { label: 'SIEM alert search', sub: 'expected rule, 30 minutes', icon: 'target', via: 'agent, parser, rule' },
-  { label: 'Ticket per miss', sub: 'to the rule owner', icon: 'rule', via: 'no alert', accent: true },
+  { label: 'Scheduler', kind: 'service', sub: '02:00 every night' },
+  { label: 'Invoke-AtomicTest', kind: 'process', sub: 'canary-win-01', via: 'tests/atomics.yml' },
+  { label: 'SIEM alert search', kind: 'query', sub: 'expected rule, 30 minutes', via: 'agent, parser, rule' },
+  { label: 'Ticket per miss', kind: 'event', sub: 'to the rule owner', via: 'no alert', accent: true },
 ]" />
 
 A recording keeps passing in CI after an agent update, a parser change or a disabled saved search has stopped the alert in production.
@@ -5288,11 +5288,11 @@ logger -t ds-canary "ds-canary $(date -u +%Y%m%dT%H%MZ)"
 ```
 
 <Flow title="Marker path, checked in this order" :steps="[
-  { label: 'logger on the host', sub: 'ds-canary with a UTC timestamp', group: 'Source host' },
-  { label: 'Raw storage', sub: 'the forwarder delivered it', etl: ['extract', 'load'] },
-  { label: 'Parsed table', sub: 'fields and time zone intact', etl: ['transform'] },
-  { label: 'Canary rule output', sub: 'the rule ran and matched', accent: true },
-  { label: 'Alert channel', sub: 'an analyst can read it', via: 'webhook' },
+  { label: 'logger on the host', kind: 'process', sub: 'ds-canary with a UTC timestamp', group: 'Source host' },
+  { label: 'Raw storage', kind: 'store', sub: 'the forwarder delivered it', etl: ['extract', 'load'] },
+  { label: 'Parsed table', kind: 'store', sub: 'fields and time zone intact', etl: ['transform'] },
+  { label: 'Canary rule output', kind: 'event', sub: 'the rule ran and matched', accent: true },
+  { label: 'Alert channel', kind: 'service', sub: 'an analyst can read it', via: 'webhook' },
 ]" />
 
 When the alert is missing, look for the marker in raw storage, the parsed table, the rule output and the channel, in that order. The first stage without it is the one that broke. Run one canary per source family, since a healthy syslog feed says nothing about the CloudTrail export. Store event time and ingest time in separate columns from day one.
@@ -5404,13 +5404,13 @@ Delete `precision` and the default 0.1 stops an unmeasured rule paging anyone. `
 ## Routing by score
 
 <Flow title="One alert from score to route" :steps="[
-  { label: 'Alert', sub: 'level, precision and asset from the lookup' },
-  { label: 'risk_score', icon: 'tune', sub: 'severity × precision × criticality', via: 'pipeline template', accent: true },
-  { label: 'Route', branches: [
-    { label: 'Page', sub: '60 and above' },
-    { label: 'Ticket', sub: '30 to 59', icon: 'book' },
-    { label: 'Risk bucket', sub: '5 to 29' },
-    { label: 'Drop', sub: 'below 5, rewrite the rule', icon: 'filter' },
+  { label: 'Alert', kind: 'event', sub: 'level, precision and asset from the lookup' },
+  { label: 'risk_score', kind: 'field', sub: 'severity × precision × criticality', via: 'pipeline template', accent: true },
+  { label: 'Route', kind: 'decision', branches: [
+    { label: 'Page', kind: 'action', sub: '60 and above' },
+    { label: 'Ticket', kind: 'action', sub: '30 to 59' },
+    { label: 'Risk bucket', kind: 'action', sub: '5 to 29' },
+    { label: 'Drop', kind: 'action', sub: 'below 5, rewrite the rule' },
   ] },
 ]" />
 
@@ -5464,6 +5464,14 @@ The same Sigma rule converts for Splunk, Sentinel, Falcon, Loki and Athena. Each
 | Endpoint-native | [Defender](https://detection.studio/docs/defender), [CrowdStrike](https://detection.studio/docs/crowdstrike), [SentinelOne](https://detection.studio/docs/sentinelone) | The vendor's own event model | Refused, dropped or widened, by vendor |
 | Metric-driven | [Loki](https://detection.studio/docs/loki) ruler, Grafana alerting | Query time, then counted | Counts zero, which looks healthy |
 | Data lake | [Athena, Databricks, ClickHouse](https://detection.studio/docs/datalake), [SQLite](https://detection.studio/docs/sqlite) | The table you point the query at | Query error, or no rows |
+
+<Flow title="Stage where each architecture resolves fields" :steps="[
+  { label: 'Sensor', kind: 'service', sub: 'endpoint-native, the vendor event model', icon: 'defender', etl: ['extract'] },
+  { label: 'Ingest', kind: 'service', sub: 'schema-driven, tables, ECS or UDM', icon: 'elastic', etl: ['transform'] },
+  { label: 'Storage', kind: 'store', sub: 'data lake, the table the query names', etl: ['load'] },
+  { label: 'Search', kind: 'query', sub: 'search-driven, fields at search time', icon: 'splunk' },
+  { label: 'Count', kind: 'query', sub: 'metric-driven, after the query runs', icon: 'loki' },
+]" />
 
 Many teams run two of these, such as Defender on laptops and Splunk for firewall and cloud logs. Test each source the way its own architecture fails.
 
@@ -9061,11 +9069,11 @@ Cloudflare's string operators are case-sensitive, so a plain `contains` would mi
 One rule is easy to paste into the dashboard, but thirty rules with different actions need a deploy that someone can review. The setup below converts a folder of Sigma web rules into one Cloudflare ruleset in a single `sigma convert` run. Terraform shows the change to the zone in every pull request and applies it on merge.
 
 <Flow :steps="[
-  { label: 'rules/', sub: 'action set per rule', code: true },
-  { label: 'sigma convert', sub: '-f terraform', code: true, via: 'with filters/' },
-  { label: 'sigma_rules.tf', sub: 'one cloudflare_ruleset', code: true },
-  { label: 'terraform plan', sub: 'on the pull request', code: true, via: 'reads' },
-  { label: 'Cloudflare', sub: 'custom rules phase', via: 'apply on merge', accent: true },
+  { label: 'rules/', kind: 'file', sub: 'action set per rule', code: true, icon: 'rule' },
+  { label: 'sigma convert', kind: 'process', sub: '-f terraform', code: true, via: 'with filters/', icon: 'rule' },
+  { label: 'sigma_rules.tf', kind: 'file', sub: 'one cloudflare_ruleset', code: true, icon: 'cloudflare' },
+  { label: 'terraform plan', kind: 'process', sub: 'on the pull request', code: true, via: 'reads' },
+  { label: 'Cloudflare', kind: 'service', sub: 'custom rules phase', via: 'apply on merge', accent: true, icon: 'cloudflare' },
 ]" />
 
 ### Actions per rule
@@ -21423,7 +21431,7 @@ The 2023 advisory adds discovery. In AA23-144A, Volt Typhoon ran `Get-EventLog s
 
 ## Attack chain
 
-<Flow :steps="[{ label: 'Edge appliance', sub: 'Fortinet, Ivanti, Citrix', icon: 'edge' }, { label: 'Valid account', sub: 'VPN, then RDP', icon: 'onboard', via: 'stolen credentials' }, { label: 'Discovery', sub: 'wmic, net, Get-EventLog', icon: 'hunt', group: 'Domain controller' }, { label: 'ntdsutil IFM', sub: 'AD database copy', icon: 'database', group: 'Domain controller', accent: true }, { label: 'Cover and relay', icon: 'stream', branches: [{ label: 'Port proxy', sub: 'netsh portproxy add' }, { label: 'Log clearing', sub: 'selected event logs' }, { label: 'SOHO routers', sub: 'KV botnet exit' }] }]" />
+<Flow :steps="[{ label: 'Edge appliance', kind: 'host', sub: 'Fortinet, Ivanti, Citrix' }, { label: 'Valid account', kind: 'account', sub: 'VPN, then RDP', via: 'stolen credentials' }, { label: 'Discovery', kind: 'action', sub: 'wmic, net, Get-EventLog', group: 'Domain controller' }, { label: 'ntdsutil IFM', kind: 'process', sub: 'AD database copy', group: 'Domain controller', accent: true }, { label: 'Cover and relay', kind: 'action', branches: [{ label: 'Port proxy', kind: 'action', sub: 'netsh portproxy add' }, { label: 'Log clearing', kind: 'action', sub: 'selected event logs' }, { label: 'SOHO routers', kind: 'host', sub: 'KV botnet exit' }] }]" />
 
 Every step after the appliance runs a signed Microsoft binary with an administrator's token. Your endpoint detection and response (EDR) tool sees each one, and almost none of them is malicious alone.
 
@@ -21683,14 +21691,14 @@ CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turne
 ## Attack chain
 
 <Flow title="Midnight Blizzard path to corporate mail" :steps="[
-  { label: 'Password spray', sub: 'residential proxies, few tries', icon: 'hunt' },
-  { label: 'Test tenant account', sub: 'legacy, no MFA', group: 'Test tenant', icon: 'onboard' },
-  { label: 'Legacy OAuth app', sub: 'elevated access to corporate', group: 'Test tenant', icon: 'shield' },
-  { label: 'App permissions', via: 'grants in corporate tenant', branches: [
-    { label: 'New OAuth apps', sub: 'consented by new user' },
-    { label: 'full_access_as_app', sub: 'Exchange Online app role' },
+  { label: 'Password spray', kind: 'action', sub: 'residential proxies, few tries' },
+  { label: 'Test tenant account', kind: 'account', sub: 'legacy, no MFA', group: 'Test tenant', icon: 'microsoft' },
+  { label: 'Legacy OAuth app', kind: 'service', sub: 'elevated access to corporate', group: 'Test tenant', icon: 'microsoft' },
+  { label: 'App permissions', kind: 'concept', via: 'grants in corporate tenant', branches: [
+    { label: 'New OAuth apps', kind: 'service', sub: 'consented by new user', icon: 'microsoft' },
+    { label: 'full_access_as_app', kind: 'concept', sub: 'Exchange Online app role', icon: 'microsoft' },
   ] },
-  { label: 'Mailbox reads', sub: 'EWS from many IPs', icon: 'cloud', accent: true },
+  { label: 'Mailbox reads', kind: 'action', sub: 'EWS from many IPs', accent: true, icon: 'microsoft' },
 ]" />
 
 The spray itself is covered on [password spraying](https://detection.studio/docs/deeper/spraying), including the distributed case where every attempt comes from a new address. User consent phishing is on [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent). The rules here cover the app role grant, the credentials and the mail reads.
@@ -21941,13 +21949,13 @@ Microsoft's own alert name tells you the writer is a machine account. That's the
 ## Attack chain
 
 <Flow title="KrbRelayUp on workstation WS042" :steps="[
-  { label: 'Domain user', sub: 'foothold on WS042', icon: 'windows', group: 'WS042' },
-  { label: 'Machine account', sub: 'KRBRELAYUP$, event 4741', via: 'LDAP add', group: 'Domain controller' },
-  { label: 'RBCD write', sub: 'relayed WS042$, event 5136', via: 'Kerberos relay', group: 'Domain controller', accent: true },
-  { label: 'S4U tickets', sub: 'as Administrator, event 4769', group: 'Domain controller' },
-  { label: 'Ticket use', via: 'host or cifs SPN', branches: [
-    { label: 'SYSTEM service', sub: 'local escalation, 4697' },
-    { label: 'Remote host', sub: 'cifs on a server' },
+  { label: 'Domain user', kind: 'account', sub: 'foothold on WS042', group: 'WS042' },
+  { label: 'Machine account', kind: 'account', sub: 'KRBRELAYUP$, event 4741', via: 'LDAP add', group: 'Domain controller' },
+  { label: 'RBCD write', kind: 'action', sub: 'relayed WS042$, event 5136', via: 'Kerberos relay', group: 'Domain controller', accent: true },
+  { label: 'S4U tickets', kind: 'action', sub: 'as Administrator, event 4769', group: 'Domain controller' },
+  { label: 'Ticket use', kind: 'action', via: 'host or cifs SPN', branches: [
+    { label: 'SYSTEM service', kind: 'action', sub: 'local escalation, 4697' },
+    { label: 'Remote host', kind: 'host', sub: 'cifs on a server' },
   ] },
 ]" />
 
@@ -22187,15 +22195,15 @@ Mandiant's November 2025 report on UNC1549, an Iran-nexus actor targeting aerosp
 ## Attack chain
 
 <Flow title="Domain user to SYSTEM on every client" :steps="[
-  { label: 'Domain user', sub: 'adds a computer account', icon: 'start' },
-  { label: 'Fake client', sub: 'auto-approved registration', via: 'HTTP', group: 'Management point' },
-  { label: 'NAA policy', sub: 'credentials deobfuscated', group: 'Management point' },
-  { label: 'Client push', sub: 'DDR names relay host', via: 'SharpSCCM', group: 'Site server' },
-  { label: 'NTLM relay', via: 'SMB or HTTP', branches: [
-    { label: 'Push account', sub: 'local admin on clients' },
-    { label: 'Site server account', sub: 'admin on site systems' },
+  { label: 'Domain user', kind: 'account', sub: 'adds a computer account' },
+  { label: 'Fake client', kind: 'action', sub: 'auto-approved registration', via: 'HTTP', group: 'Management point' },
+  { label: 'NAA policy', kind: 'action', sub: 'credentials deobfuscated', group: 'Management point' },
+  { label: 'Client push', kind: 'action', sub: 'DDR names relay host', via: 'SharpSCCM', group: 'Site server' },
+  { label: 'NTLM relay', kind: 'action', via: 'SMB or HTTP', branches: [
+    { label: 'Push account', kind: 'account', sub: 'local admin on clients' },
+    { label: 'Site server account', kind: 'account', sub: 'admin on site systems' },
   ] },
-  { label: 'Deployment', sub: 'app or script as SYSTEM', icon: 'target', accent: true },
+  { label: 'Deployment', kind: 'action', sub: 'app or script as SYSTEM', accent: true },
 ]" />
 
 The relay step is a [coercion](https://detection.studio/docs/deeper/coercion) attack that Configuration Manager starts for you. The deployment step is [remote service execution](https://detection.studio/docs/deeper/remote-services) with a trusted parent process.
@@ -22406,14 +22414,14 @@ CISA's July 2025 update to advisory AA23-320A names DragonForce as the group's l
 ## Attack chain
 
 <Flow :steps="[
-  { label: 'Help desk call', sub: 'admin password reset', icon: 'community' },
-  { label: 'ESX Admins', sub: 'AD group membership', icon: 'windows', via: 'net group /add' },
-  { label: 'vCenter login', sub: 'GUI as admin', icon: 'cloud', group: 'vCenter' },
-  { label: 'SSH enabled', sub: 'root password reset', icon: 'tune', group: 'vCenter' },
-  { label: 'ESXi shell', icon: 'target', via: 'SSH as root', branches: [
-    { label: 'VMs off', sub: 'vim-cmd power.off' },
-    { label: 'Guard off', sub: 'execInstalledOnly FALSE' },
-    { label: 'Encryptor', sub: 'nohup, sleep 14400', accent: true },
+  { label: 'Help desk call', kind: 'action', sub: 'admin password reset' },
+  { label: 'ESX Admins', kind: 'action', sub: 'AD group membership', via: 'net group /add' },
+  { label: 'vCenter login', kind: 'action', sub: 'GUI as admin', group: 'vCenter' },
+  { label: 'SSH enabled', kind: 'action', sub: 'root password reset', group: 'vCenter' },
+  { label: 'ESXi shell', kind: 'host', via: 'SSH as root', branches: [
+    { label: 'VMs off', kind: 'action', sub: 'vim-cmd power.off' },
+    { label: 'Guard off', kind: 'action', sub: 'execInstalledOnly FALSE' },
+    { label: 'Encryptor', kind: 'process', sub: 'nohup, sleep 14400', accent: true },
   ] },
 ]" />
 
@@ -22667,10 +22675,10 @@ Jan Kopecký published this lateral movement method on 18 December 2026, without
 The author reports no Defender for Endpoint alert two hours after the run, while the service creation and the `ntsvcs` access were both logged.
 
 <Flow title="Staged copy, rename, then a service over ntsvcs" :steps="[
-  { label: 'Operator host', sub: 'custom RPC client', icon: 'start' },
-  { label: 'File copy', sub: 'WinRTService.abc', via: 'SMB', icon: 'database', group: 'Target host' },
-  { label: 'Rename', sub: 'to checkupdate.exe', via: 'CIM over DCOM', icon: 'windows', group: 'Target host' },
-  { label: 'Service created', sub: 'event 7045', via: 'ntsvcs pipe', icon: 'target', group: 'Target host', accent: true },
+  { label: 'Operator host', kind: 'host', sub: 'custom RPC client' },
+  { label: 'File copy', kind: 'action', sub: 'WinRTService.abc', via: 'SMB', group: 'Target host' },
+  { label: 'Rename', kind: 'action', sub: 'to checkupdate.exe', via: 'CIM over DCOM', group: 'Target host' },
+  { label: 'Service created', kind: 'event', sub: 'event 7045', via: 'ntsvcs pipe', group: 'Target host', accent: true, icon: 'microsoft' },
 ]" />
 
 The service step is [remote service creation](https://detection.studio/docs/deeper/remote-services). Read that page first if your 7045 rules aren't in place.
@@ -23091,6 +23099,13 @@ Retire rules quarterly on the closing reasons.
 | Owner left, unclaimed after 30 days | Remove it from the deployed set |
 
 ## The first 90 days
+
+<Flow title="Log families by week" :steps="[
+  { label: 'Identity', kind: 'event', sub: 'weeks 1 to 4, Entra ID or Okta, AD', icon: 'okta' },
+  { label: 'Endpoint', kind: 'event', sub: 'weeks 5 to 8, EDR events' },
+  { label: 'Cloud audit', kind: 'event', sub: 'weeks 9 to 12, CloudTrail, Azure, GCP', icon: 'aws' },
+  { label: 'Network', kind: 'event', sub: 'week 13 on, firewall, proxy, DNS' },
+]" />
 
 Onboard three log families and prove each with a rule that fires. An unqueried log hides its [parsing bugs](https://detection.studio/docs/data-quality/validation) until an incident finds them. Take each rule from SigmaHQ and [vet it](https://detection.studio/docs/detection-as-code/rule-packs#vet-a-third-party-rule) first.
 

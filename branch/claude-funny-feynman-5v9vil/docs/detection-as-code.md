@@ -88,6 +88,13 @@ Retire rules quarterly on the closing reasons.
 
 ## The first 90 days
 
+<Flow title="Log families by week" :steps="[
+  { label: 'Identity', kind: 'event', sub: 'weeks 1 to 4, Entra ID or Okta, AD', icon: 'okta' },
+  { label: 'Endpoint', kind: 'event', sub: 'weeks 5 to 8, EDR events' },
+  { label: 'Cloud audit', kind: 'event', sub: 'weeks 9 to 12, CloudTrail, Azure, GCP', icon: 'aws' },
+  { label: 'Network', kind: 'event', sub: 'week 13 on, firewall, proxy, DNS' },
+]" />
+
 Onboard three log families and prove each with a rule that fires. An unqueried log hides its [parsing bugs](https://detection.studio/docs/data-quality/validation) until an incident finds them. Take each rule from SigmaHQ and [vet it](https://detection.studio/docs/detection-as-code/rule-packs#vet-a-third-party-rule) first.
 
 | Weeks | Logs | Rules to start with | Loop |

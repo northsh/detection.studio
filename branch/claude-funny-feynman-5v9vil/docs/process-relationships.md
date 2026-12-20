@@ -16,9 +16,9 @@ A process creation event records one edge of the process tree. Sysmon event 1 gi
 Web shells on Internet Information Services (IIS) run inside `w3wp.exe`, the application pool worker, so a rule that alerts when `w3wp.exe` starts a reconnaissance tool looks reasonable. Most web shells call the tool through `cmd.exe /c`, though.
 
 <Flow title="Web shell process chain in Sysmon event 1" :steps="[
-  { label: 'w3wp.exe', icon: 'windows', sub: 'IIS application pool, runs the web shell' },
-  { label: 'cmd.exe', icon: 'windows', sub: 'cmd.exe /c whoami', via: 'creates' },
-  { label: 'whoami.exe', icon: 'windows', sub: 'the event the rule reads', via: 'creates', accent: true },
+  { label: 'w3wp.exe', kind: 'process', sub: 'IIS application pool, runs the web shell' },
+  { label: 'cmd.exe', kind: 'process', sub: 'cmd.exe /c whoami', via: 'creates' },
+  { label: 'whoami.exe', kind: 'process', sub: 'the event the rule reads', via: 'creates', accent: true },
 ]" />
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-13"
@@ -102,9 +102,9 @@ A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.
 Windows starts many processes on behalf of another one, and the recorded parent is then the broker instead of the requester. Each route below gives the payload a parent that says nothing about the document, web page or operator that asked for it.
 
 <Flow title="Macro launching through WMI" :steps="[
-  { label: 'WINWORD.EXE', sub: 'macro asks WMI to start a process', icon: 'windows' },
-  { label: 'WmiPrvSE.exe', icon: 'windows', sub: 'recorded as ParentImage', via: 'WMI request' },
-  { label: 'powershell.exe', icon: 'windows', sub: 'the payload', via: 'creates', accent: true },
+  { label: 'WINWORD.EXE', kind: 'process', sub: 'macro asks WMI to start a process' },
+  { label: 'WmiPrvSE.exe', kind: 'process', sub: 'recorded as ParentImage', via: 'WMI request' },
+  { label: 'powershell.exe', kind: 'process', sub: 'the payload', via: 'creates', accent: true },
 ]" />
 
 | Launch route | Recorded parent of the payload | Evidence of the requester |

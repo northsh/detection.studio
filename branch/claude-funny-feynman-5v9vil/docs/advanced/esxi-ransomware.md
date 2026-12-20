@@ -22,14 +22,14 @@ CISA's July 2025 update to advisory AA23-320A names DragonForce as the group's l
 ## Attack chain
 
 <Flow :steps="[
-  { label: 'Help desk call', sub: 'admin password reset', icon: 'community' },
-  { label: 'ESX Admins', sub: 'AD group membership', icon: 'windows', via: 'net group /add' },
-  { label: 'vCenter login', sub: 'GUI as admin', icon: 'cloud', group: 'vCenter' },
-  { label: 'SSH enabled', sub: 'root password reset', icon: 'tune', group: 'vCenter' },
-  { label: 'ESXi shell', icon: 'target', via: 'SSH as root', branches: [
-    { label: 'VMs off', sub: 'vim-cmd power.off' },
-    { label: 'Guard off', sub: 'execInstalledOnly FALSE' },
-    { label: 'Encryptor', sub: 'nohup, sleep 14400', accent: true },
+  { label: 'Help desk call', kind: 'action', sub: 'admin password reset' },
+  { label: 'ESX Admins', kind: 'action', sub: 'AD group membership', via: 'net group /add' },
+  { label: 'vCenter login', kind: 'action', sub: 'GUI as admin', group: 'vCenter' },
+  { label: 'SSH enabled', kind: 'action', sub: 'root password reset', group: 'vCenter' },
+  { label: 'ESXi shell', kind: 'host', via: 'SSH as root', branches: [
+    { label: 'VMs off', kind: 'action', sub: 'vim-cmd power.off' },
+    { label: 'Guard off', kind: 'action', sub: 'execInstalledOnly FALSE' },
+    { label: 'Encryptor', kind: 'process', sub: 'nohup, sleep 14400', accent: true },
   ] },
 ]" />
 

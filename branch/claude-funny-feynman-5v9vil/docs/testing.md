@@ -14,11 +14,11 @@ A rule tested only against the event its author imagined passes every time. The 
 | Regression | An event that once exposed a miss, a false positive or a backend bug | A later edit brings the bug back |
 
 <Flow title="Ground each test covers" :steps="[
-  { label: 'Sigma rule', sub: 'positive, negative, near miss, regression', group: 'sigma-cli in CI', accent: true },
-  { label: 'Backend conversion', sub: 'the query the SIEM receives', group: 'sigma-cli in CI' },
-  { label: 'SIEM fields', sub: 'parsed by your ingest pipeline', group: 'Production SIEM', etl: ['transform'] },
-  { label: 'Schedule and look-back', group: 'Production SIEM' },
-  { label: 'Alert queue', sub: 'checked by deployment validation', group: 'Production SIEM' },
+  { label: 'Sigma rule', kind: 'file', sub: 'positive, negative, near miss, regression', group: 'sigma-cli in CI', accent: true, icon: 'rule' },
+  { label: 'Backend conversion', kind: 'process', sub: 'the query the SIEM receives', group: 'sigma-cli in CI' },
+  { label: 'SIEM fields', kind: 'field', sub: 'parsed by your ingest pipeline', group: 'Production SIEM', etl: ['transform'] },
+  { label: 'Schedule and look-back', kind: 'service', group: 'Production SIEM' },
+  { label: 'Alert queue', kind: 'service', sub: 'checked by deployment validation', group: 'Production SIEM' },
 ]" />
 
 These tests run against the Sigma rule. They prove the logic and nothing after it. Your SIEM runs the converted query on its own parsed fields, on a schedule, and routes the result to a queue. [Deployment validation](https://detection.studio/docs/detection-as-code/deployment) checks that half, and [Automated testing](https://detection.studio/docs/detection-as-code/testing) runs both on every pull request.

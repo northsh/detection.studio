@@ -62,11 +62,11 @@ logger -t ds-canary "ds-canary $(date -u +%Y%m%dT%H%MZ)"
 ```
 
 <Flow title="Marker path, checked in this order" :steps="[
-  { label: 'logger on the host', sub: 'ds-canary with a UTC timestamp', group: 'Source host' },
-  { label: 'Raw storage', sub: 'the forwarder delivered it', etl: ['extract', 'load'] },
-  { label: 'Parsed table', sub: 'fields and time zone intact', etl: ['transform'] },
-  { label: 'Canary rule output', sub: 'the rule ran and matched', accent: true },
-  { label: 'Alert channel', sub: 'an analyst can read it', via: 'webhook' },
+  { label: 'logger on the host', kind: 'process', sub: 'ds-canary with a UTC timestamp', group: 'Source host' },
+  { label: 'Raw storage', kind: 'store', sub: 'the forwarder delivered it', etl: ['extract', 'load'] },
+  { label: 'Parsed table', kind: 'store', sub: 'fields and time zone intact', etl: ['transform'] },
+  { label: 'Canary rule output', kind: 'event', sub: 'the rule ran and matched', accent: true },
+  { label: 'Alert channel', kind: 'service', sub: 'an analyst can read it', via: 'webhook' },
 ]" />
 
 When the alert is missing, look for the marker in raw storage, the parsed table, the rule output and the channel, in that order. The first stage without it is the one that broke. Run one canary per source family, since a healthy syslog feed says nothing about the CloudTrail export. Store event time and ingest time in separate columns from day one.
