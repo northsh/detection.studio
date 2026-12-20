@@ -256,3 +256,5 @@ Run step 8 a second time spread over 20 hours, so the lab also shows whether the
 - [Secureworks: Chinese cyberespionage group BRONZE SILHOUETTE targets US government and defense organizations](https://web.archive.org/web/20230601025540/https://www.secureworks.com/blog/chinese-cyberespionage-group-bronze-silhouette-targets-us-government-and-defense-organizations)
 - [US Department of Justice: US government disrupts botnet the People's Republic of China used to conceal hacking of critical infrastructure](https://www.justice.gov/opa/pr/us-government-disrupts-botnet-peoples-republic-china-used-conceal-hacking-critical)
 - [MITRE ATT&CK: Volt Typhoon (G1017)](https://attack.mitre.org/groups/G1017)
+- [Lumen Black Lotus Labs: Routers Roasting on an Open Firewall, the KV-botnet Investigation](https://www.lumen.com/blog/en-us/kv-botnet-investigation)
+- [Tenable: Volt Typhoon, U.S. Critical Infrastructure Targeted by State-Sponsored Actors](https://tenable.com/blog/volt-typhoon-u-s-critical-infrastructure-targeted-by-state-sponsored-actors)

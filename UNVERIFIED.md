@@ -512,3 +512,8 @@ Files: deeper/device-code-phishing, mfa-fatigue, oauth-consent, inbox-rules, gol
 - Of the 27 reference links added to these pages, five were opened (the two Mandiant posts on cloud.google.com and the two Datadog Security Labs posts among them). The other 22 were seen in search results only.
 - The "Part 1" title of the AWS CloudTrail investigation guide is inferred from the Part 2 result. The LevelBlue title was seen on the cybersecurity.att.com result for the same post.
 - metadata-credentials: the Mandiant FIELD callout was written from the fetched page. The page names CVE-2021-21311 and the SSRF in adjacent timeline entries, so calling the CVE the SSRF is a reading of it.
+
+Files: deeper/dns-tunnelling, reverse-shells, container-escape, kubernetes-exec, secrets-sweeps, advanced/volt-typhoon
+
+- The 20 reference links added to these pages were seen in search results and not opened, apart from the Datadog Security Labs Dirty Pipe post, which returned HTTP 200 with its text unread. Titles taken from URL slugs: the four Unit 42 posts, Sysdig (reverse shells, SCARLETEEL 2.0), Snyk and Datadog.
+- egress got no new links.

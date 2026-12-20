@@ -164,3 +164,7 @@ SigmaHQ has no host-side rule for the flags on this page. Its two escape rules r
 - [GitHub advisory: runc container breakout through process.cwd and leaked fds](https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/01/GHSA-xr7r-f8xq-vfvv/GHSA-xr7r-f8xq-vfvv.json)
 - [CVE Program: CVE-2022-0492, cgroup v1 release_agent](https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/0xxx/CVE-2022-0492.json)
 - [ATT&CK T1611: Escape to Host](https://attack.mitre.org/techniques/T1611/)
+- [Sysdig: Detecting 'Leaky Vessels' Exploitation in Docker and Kubernetes](https://sysdig.com/blog/exploitation-in-docker-and-kubernetes)
+- [Datadog Security Labs: Dirty Pipe container escape proof of concept](https://securitylabs.datadoghq.com/articles/dirty-pipe-container-escape-poc/)
+- [Snyk: Leaky Vessels, Docker and runc container breakout vulnerabilities](https://snyk.io/blog/leaky-vessels-docker-runc-container-breakout-vulnerabilities)
+- [Palo Alto Networks: Container Escape, New Vulnerabilities Affecting Docker and RunC](https://paloaltonetworks.com/blog/cloud-security/leaky-vessels-vulnerabilities-container-escape)

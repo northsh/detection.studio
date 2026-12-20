@@ -164,3 +164,7 @@ dnscat2 has a direct mode for operators without their own domain. The client sen
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1071.004: DNS](https://attack.mitre.org/techniques/T1071/004/)
 - [ATT&CK T1048.003: Exfiltration Over Unencrypted Non-C2 Protocol](https://attack.mitre.org/techniques/T1048/003/)
+- [Unit 42: DNS tunneling in the wild](https://unit42.paloaltonetworks.com/dns-tunneling-in-the-wild/)
+- [Unit 42: Detecting DNS tunneling campaigns](https://unit42.paloaltonetworks.com/detecting-dns-tunneling-campaigns/)
+- [Splunk: Detecting DNS Exfiltration with Splunk, Hunting Your DNS Dragons](https://www.splunk.com/en_us/blog/security/detect-hunt-dns-exfiltration.html)
+- [Splunk: Machine Learning in Security, Detect DNS Data Exfiltration Using Deep Learning](https://www.splunk.com/en-us/blog/security/machine-learning-in-security-detect-dns-data-exfiltration-using-deep-learning.html)

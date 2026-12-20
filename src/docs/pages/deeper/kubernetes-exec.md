@@ -195,3 +195,7 @@ Exec also reaches containers through the kubelet. Elastic's rule for `nodes/prox
 - [Microsoft MSRC: Azure Kubernetes Service threat hunting](https://www.microsoft.com/en-us/msrc/blog/2023/03/azure-kubernetes-service-aks-threat-hunting)
 - [Elastic: Kubernetes API Server Proxying Request to Kubelet rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/kubernetes/privilege_escalation_api_proxy_to_node.toml)
 - [Graham Helton: nodes/proxy GET to remote code execution](https://grahamhelton.com/blog/nodes-proxy-rce)
+- [CrowdStrike: Beyond the Container, Securing Kubernetes from Audit Logs to Runtime](https://www.crowdstrike.com/en-us/blog/securing-kubernetes-falcon-runtime-protection/)
+- [Square: Threat Hunting with Kubernetes Audit Logs, Part 2](https://developer.squareup.com/blog/threat-hunting-with-kubernetes-audit-logs-part-2/)
+- [Unit 42: Modern Kubernetes threats](https://unit42.paloaltonetworks.com/modern-kubernetes-threats/)
+- [Snowflake: From Logs to Detection, Using Snowflake and Panther to Detect K8s Threats](https://medium.com/snowflake/from-logs-to-detection-using-snowflake-and-panther-to-detect-k8s-threats-d72f70a504d7)
