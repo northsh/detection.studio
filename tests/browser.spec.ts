@@ -11,7 +11,7 @@ test.describe("Conversion", () => {
     });
     await page.getByRole("button", { name: "Close" }).first().click({ timeout: 15000 });
 
-    await page.getByRole("button", { name: "Browser" }).click({ timeout: 15000 });
+    await page.getByRole("link", { name: "Rule browser" }).click({ timeout: 15000 });
     await page.getByRole("textbox", { name: "Search across rules..." }).click({ timeout: 15000 });
     await page.getByRole("textbox", { name: "Search across rules..." }).fill("rundll32 uncommon execution");
     await page.getByText("Rundll32 Execution With Uncommon DLL ExtensionmediumtestDetects the execution").click({ timeout: 30000 });
