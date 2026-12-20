@@ -104,3 +104,7 @@ SigmaHQ's [Potential Okta Password in AlternateID Field](https://github.com/Sigm
 - [Okta Security: Cross-Tenant Impersonation, Prevention and Detection](https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection)
 - [Obsidian Security: Behind the Breach, Cross-tenant Impersonation in Okta](https://www.obsidiansecurity.com/blog/behind-the-breach-cross-tenant-impersonation-in-okta)
 - [Okta: Customer detection catalog](https://github.com/okta/customer-detections)
+- [Okta Security: Leveraging Okta System Logs for Proactive Threat Detection](https://sec.okta.com/articles/2025/05/leveraging-okta-syslogs-for-proactive-threat-detection/)
+- [Okta: System Log queries for attempted account takeover](https://support.okta.com/help/s/article/System-Log-queries-for-attempted-account-takeover)
+- [CrowdStrike: Leveraging CrowdStrike Falcon Against Attacks Targeting Okta Environments](https://crowdstrike.com/en-us/blog/leveraging-crowdstrike-falcon-against-attacks-targeting-okta)
+- [threatpunter: Threat hunting in Okta logs](https://medium.com/threatpunter/okta-threat-hunting-tips-62dc0013d526)

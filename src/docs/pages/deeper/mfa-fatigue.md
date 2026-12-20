@@ -164,3 +164,5 @@ Pushes the victim ignores show up too. [Okta's MFA abandonment detection](https:
 - [Okta Security: Detecting and preventing MFA fatigue attacks](https://sec.okta.com/everythingisyes)
 - [ServiceNow Security Lab: Defeating MFA number challenges through phishing](https://securitylab.servicenow.com/research/2023-09-06-defeating-mfa-number-challenges/)
 - [CISA: Implementing number matching in MFA applications](https://www.cisa.gov/sites/default/files/publications/fact-sheet-implement-number-matching-in-mfa-applications-508c.pdf)
+- [Okta Security: Okta and Splunk Combine to Detect Common Attacks](https://sec.okta.com/shareddetections)
+- [Malwarebytes: Welcome to high tech hacking in 2022, annoying users until they say yes](https://www.malwarebytes.com/blog/news/2022/09/taking-up-the-slack-on-fatigue-attacks)

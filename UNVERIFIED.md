@@ -506,3 +506,9 @@ Files: deeper/defender-tampering, byovd, uac-bypass, shadow-copies, log-tamperin
 - The 20 reference links added to these pages were seen in search results and not opened. Titles re-cased from slugs: the three Sophos posts, SentinelOne, Cisco Talos, TrustedSec, Intel 471 (Medusa), Pentestlab and GIAC. The GIAC URL has a double slash as the search result gave it.
 - Body facts from search snippets: `Set-MpPreference` setting default threat actions to Allow (Huntress), Terminator loading `zam64.sys` or `zamguard64.sys` (Sophos), Kasseika abusing `viragt64.sys` against 991 processes in January 2024 (Cisco Talos), and `CMLUA.dll` loaded outside `CMSTP.exe` and `CMMGR32.exe` (Quick Heal). The Sysmon event 7 hunt is this site's advice.
 - edr-silencing and time-tampering got no new links.
+
+Files: deeper/device-code-phishing, mfa-fatigue, oauth-consent, inbox-rules, golden-saml, saas-hunting, iam-persistence, cloudtrail-stopped, metadata-credentials, advanced/midnight-blizzard
+
+- Of the 27 reference links added to these pages, five were opened (the two Mandiant posts on cloud.google.com and the two Datadog Security Labs posts among them). The other 22 were seen in search results only.
+- The "Part 1" title of the AWS CloudTrail investigation guide is inferred from the Part 2 result. The LevelBlue title was seen on the cybersecurity.att.com result for the same post.
+- metadata-credentials: the Mandiant FIELD callout was written from the fetched page. The page names CVE-2021-21311 and the SSRF in adjacent timeline entries, so calling the CVE the SSRF is a reading of it.

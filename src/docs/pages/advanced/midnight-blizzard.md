@@ -253,3 +253,6 @@ In step 4, `<EXO>` is Exchange Online's app ID `00000002-0000-0ff1-ce00-00000000
 - [Splunk: O365 FullAccessAsApp Permission Assigned](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_fullaccessasapp_permission_assigned.yml)
 - [Splunk: O365 Multiple Mailboxes Accessed via API](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_multiple_mailboxes_accessed_via_api.yml)
 - [ATT&CK T1098.003: Additional Cloud Roles](https://attack.mitre.org/techniques/T1098/003/)
+- [Wiz: Midnight Blizzard attack on Microsoft corporate environment, a detailed analysis, detections and recommendations](https://www.wiz.io/blog/midnight-blizzard-microsoft-breach-analysis-and-best-practices)
+- [Splunk: Hunting M365 Invaders, Navigating the Shadows of Midnight Blizzard](https://www.splunk.com/en_us/blog/security/hunting-m365-invaders-navigating-the-shadows-of-midnight-blizzard.html)
+- [Astrix Security: OAuth attack against Microsoft by Midnight Blizzard](https://astrix.security/learn/blog/oauth-attack-against-microsoft-by-midnight-blizzard/)
