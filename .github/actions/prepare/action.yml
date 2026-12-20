@@ -1,0 +1,94 @@
+name: Prepare the workspace
+description: >-
+    Bun and the dependencies, the SigmaHQ rule index, the WASM evaluator, the
+    pysigma-node package and the lab guest image: everything both the site
+    build and the checks need. The WASM build and the lab image come from the
+    cache unless their sources changed.
+runs:
+    using: composite
+    steps:
+        - name: Set up Bun
+          uses: oven-sh/setup-bun@v2
+          with:
+              bun-version-file: package.json
+
+        - name: Install dependencies
+          run: bun install --frozen-lockfile
+          shell: bash
+
+        # The rules browser reads this index; the Vite plugin that builds it
+        # locally is off in CI, so generate it before the build.
+        - name: Index the SigmaHQ rules
+          run: |
+              git clone --depth 1 --single-branch --branch master https://github.com/SigmaHQ/sigma.git .sigma-repo
+              bun run scripts/generate-sigma-index.ts
+              bun scripts/generate-lab-rules.ts
+          shell: bash
+
+        # The WASM build only changes with the Rust sources, so most runs
+        # restore it and skip the Rust toolchain, its tests and wasm-pack.
+        - name: Restore the WASM build
+          id: wasm-cache
+          uses: actions/cache@v4
+          with:
+              path: src/lib/rsigma-wasm/pkg
+              key: rsigma-wasm-${{ runner.os }}-wasm-pack-0.14.0-${{ hashFiles('rsigma-wasm/Cargo.toml', 'rsigma-wasm/Cargo.lock', 'rsigma-wasm/src/**', 'rsigma-wasm/tests/**') }}
+
+        - name: Set up Rust toolchain
+          if: steps.wasm-cache.outputs.cache-hit != 'true'
+          uses: dtolnay/rust-toolchain@stable
+
+        - name: Cache cargo registry & build artifacts
+          if: steps.wasm-cache.outputs.cache-hit != 'true'
+          uses: Swatinem/rust-cache@v2
+          with:
+              workspaces: rsigma-wasm
+
+        - name: Run rsigma-wasm Rust unit tests
+          if: steps.wasm-cache.outputs.cache-hit != 'true'
+          run: bun run test:wasm
+          shell: bash
+
+        - name: Install wasm-pack
+          if: steps.wasm-cache.outputs.cache-hit != 'true'
+          uses: jetli/wasm-pack-action@v0.4.0
+          with:
+              version: "v0.14.0"
+
+        # pkg/ is not committed: the optimized .wasm is not byte-reproducible
+        # across platforms, so it is built here from source.
+        - name: Build WASM
+          if: steps.wasm-cache.outputs.cache-hit != 'true'
+          run: bun run build:wasm
+          shell: bash
+
+        # A workspace package whose dist/ is a build artifact the app imports.
+        - name: Build pysigma-node
+          run: bun run build:lib
+          shell: bash
+
+        # v86 keys the lab image: its saved state only loads in the emulator
+        # that made it. Keying on all of bun.lock rebuilt the image, about two
+        # minutes, whenever any dependency changed.
+        - name: Read the pinned v86 version
+          id: versions
+          run: echo "v86=$(jq -r '.dependencies.v86 // .devDependencies.v86' package.json)" >> "$GITHUB_OUTPUT"
+          shell: bash
+
+        # The /lab page's Linux guest (public/lab/vm): an Alpine image built
+        # with Docker, booted once in the emulator and saved as a state file.
+        # It only changes with its recipe, so most runs restore it.
+        - name: Restore the lab guest image
+          id: lab-cache
+          uses: actions/cache@v4
+          with:
+              path: public/lab/vm
+              key: lab-vm-${{ hashFiles('lab/vm/**', 'src/lib/lab/vm.ts', 'src/lib/lab/vmConfig.ts') }}-v86-${{ steps.versions.outputs.v86 }}
+
+        - name: Build the lab guest image
+          if: steps.lab-cache.outputs.cache-hit != 'true'
+          run: |
+              python3 -m venv /tmp/lab-venv
+              /tmp/lab-venv/bin/pip install --quiet zstandard
+              PYTHON=/tmp/lab-venv/bin/python lab/vm/build.sh
+          shell: bash

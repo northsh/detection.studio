@@ -22,14 +22,12 @@ concurrency:
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-    # Builds everything once: the WASM evaluator, the pysigma-node package and
-    # the site. The browser tests and the deploy both use the site built here.
+    # The site build and the checks run side by side. The browser tests only
+    # wait for the site; the deploy waits for all three.
     build:
-        name: Build, type-check & unit tests
+        name: Build the site
         runs-on: ubuntu-latest
         if: github.event.action != 'closed'
-        outputs:
-            playwright: ${{ steps.versions.outputs.playwright }}
 
         steps:
             # Full history: the docs pages show "Updated" dates and the changelog
@@ -39,132 +37,8 @@ jobs:
               with:
                   fetch-depth: 0
 
-            - name: Set up Bun
-              uses: oven-sh/setup-bun@v2
-              with:
-                  bun-version-file: package.json
-
-            - name: Install dependencies
-              run: bun install --frozen-lockfile
-
-            # The rules browser reads this index; the Vite plugin that builds it
-            # locally is off in CI, so generate it before the build.
-            - name: Index the SigmaHQ rules
-              run: |
-                  git clone --depth 1 --single-branch --branch master https://github.com/SigmaHQ/sigma.git .sigma-repo
-                  bun run scripts/generate-sigma-index.ts
-                  bun scripts/generate-lab-rules.ts
-
-            # House style for the docs (.vale.ini): errors such as em dashes and
-            # filler words fail the build; warnings such as long sentences are
-            # shown as annotations on the commit.
-            - name: Lint docs prose
-              run: |
-                  curl -sL https://github.com/errata-ai/vale/releases/download/v3.32.0/vale_3.32.0_Linux_64-bit.tar.gz | tar xz -C /tmp vale
-                  /tmp/vale --output=JSON --no-exit src/docs/pages > /tmp/vale.json
-                  jq -r 'to_entries[] | .key as $f | .value[] | "::\(if .Severity == "error" then "error" else "warning" end) file=\($f),line=\(.Line),col=\(.Span[0]),title=\(.Check)::\(.Message)"' /tmp/vale.json
-                  test "$(jq '[.[][] | select(.Severity == "error")] | length' /tmp/vale.json)" -eq 0
-
-            # The same word-level rules over text Vale cannot read on its own: strings in
-            # Vue components and views, docs/nav.ts and each page's title and description.
-            - name: Lint component and frontmatter prose
-              run: VALE=/tmp/vale bun scripts/lint-ui-prose.ts --github
-
-            # aaazzam/dslop on the running prose of each page (code, tables, lists and
-            # headings are masked by the script). Settings live in dslop.toml.
-            - name: Lint docs prose with dslop
-              run: |
-                  python3 -m venv /tmp/dslop
-                  /tmp/dslop/bin/pip install --quiet dslop==0.2.2
-                  DSLOP=/tmp/dslop/bin/dslop bun scripts/dslop-docs.ts --github
-
-            # Every technique ID in page frontmatter and in the pages' Sigma rules
-            # must exist in the current Enterprise ATT&CK release and not be revoked.
-            - name: Check ATT&CK IDs
-              run: bun scripts/check-attack-ids.ts --github
-
-            # The WASM build only changes with the Rust sources, so most runs
-            # restore it and skip the Rust toolchain, its tests and wasm-pack.
-            - name: Restore the WASM build
-              id: wasm-cache
-              uses: actions/cache@v4
-              with:
-                  path: src/lib/rsigma-wasm/pkg
-                  key: rsigma-wasm-${{ runner.os }}-wasm-pack-0.14.0-${{ hashFiles('rsigma-wasm/Cargo.toml', 'rsigma-wasm/Cargo.lock', 'rsigma-wasm/src/**', 'rsigma-wasm/tests/**') }}
-
-            - name: Set up Rust toolchain
-              if: steps.wasm-cache.outputs.cache-hit != 'true'
-              uses: dtolnay/rust-toolchain@stable
-
-            - name: Cache cargo registry & build artifacts
-              if: steps.wasm-cache.outputs.cache-hit != 'true'
-              uses: Swatinem/rust-cache@v2
-              with:
-                  workspaces: rsigma-wasm
-
-            - name: Run rsigma-wasm Rust unit tests
-              if: steps.wasm-cache.outputs.cache-hit != 'true'
-              run: bun run test:wasm
-
-            - name: Install wasm-pack
-              if: steps.wasm-cache.outputs.cache-hit != 'true'
-              uses: jetli/wasm-pack-action@v0.4.0
-              with:
-                  version: "v0.14.0"
-
-            # pkg/ is not committed: the optimized .wasm is not byte-reproducible
-            # across platforms, so it is built here from source.
-            - name: Build WASM
-              if: steps.wasm-cache.outputs.cache-hit != 'true'
-              run: bun run build:wasm
-
-            # A workspace package whose dist/ is a build artifact the app imports.
-            - name: Build pysigma-node
-              run: bun run build:lib
-
-            # The /lab page's Linux guest (public/lab/vm): an Alpine image built
-            # with Docker, booted once in the emulator and saved as a state file.
-            # It only changes with its recipe, so most runs restore it.
-            # Pinned versions read once: v86 keys the lab image (its saved state
-            # only loads in the emulator that made it), and Playwright picks the
-            # browser tests' container. Keying on all of bun.lock rebuilt the
-            # image, about two minutes, whenever any dependency changed.
-            - name: Read pinned versions
-              id: versions
-              run: |
-                  echo "v86=$(jq -r '.dependencies.v86 // .devDependencies.v86' package.json)" >> "$GITHUB_OUTPUT"
-                  echo "playwright=$(grep -oP '"playwright": \["playwright@\K[0-9.]+' bun.lock)" >> "$GITHUB_OUTPUT"
-
-            - name: Restore the lab guest image
-              id: lab-cache
-              uses: actions/cache@v4
-              with:
-                  path: public/lab/vm
-                  key: lab-vm-${{ hashFiles('lab/vm/**', 'src/lib/lab/vm.ts', 'src/lib/lab/vmConfig.ts') }}-v86-${{ steps.versions.outputs.v86 }}
-
-            - name: Build the lab guest image
-              if: steps.lab-cache.outputs.cache-hit != 'true'
-              run: |
-                  python3 -m venv /tmp/lab-venv
-                  /tmp/lab-venv/bin/pip install --quiet zstandard
-                  PYTHON=/tmp/lab-venv/bin/python lab/vm/build.sh
-
-            # Efficacy tests: each scenario's commands run in the guest, and its
-            # Sigma rule is graded on the syslog and audit records they produce.
-            - name: Run the lab scenarios in the guest
-              run: bun scripts/lab-run.ts
-
-            - name: Type-check the app
-              run: bun run typecheck
-
-            # On a format failure, print what bun fmt would change.
-            - name: Lint and check formatting
-              run: |
-                  bun lint
-                  bun fmt --check || { bun fmt > /dev/null; git --no-pager diff; exit 1; }
-
-            - name: Run unit tests against the real WASM
-              run: bun run test:unit
+            - name: Prepare the workspace
+              uses: ./.github/actions/prepare
 
             # With a SENTRY_AUTH_TOKEN secret, the build uploads its source maps
             # to Sentry and leaves them out of the site. Without one, the maps
@@ -203,19 +77,74 @@ jobs:
                   path: dist
                   retention-days: 7
 
+    checks:
+        name: Type-check, lint & unit tests
+        runs-on: ubuntu-latest
+        if: github.event.action != 'closed'
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Prepare the workspace
+              uses: ./.github/actions/prepare
+
+            # House style for the docs (.vale.ini): errors such as em dashes and
+            # filler words fail the build; warnings such as long sentences are
+            # shown as annotations on the commit.
+            - name: Lint docs prose
+              run: |
+                  curl -sL https://github.com/errata-ai/vale/releases/download/v3.32.0/vale_3.32.0_Linux_64-bit.tar.gz | tar xz -C /tmp vale
+                  /tmp/vale --output=JSON --no-exit src/docs/pages > /tmp/vale.json
+                  jq -r 'to_entries[] | .key as $f | .value[] | "::\(if .Severity == "error" then "error" else "warning" end) file=\($f),line=\(.Line),col=\(.Span[0]),title=\(.Check)::\(.Message)"' /tmp/vale.json
+                  test "$(jq '[.[][] | select(.Severity == "error")] | length' /tmp/vale.json)" -eq 0
+
+            # The same word-level rules over text Vale cannot read on its own: strings in
+            # Vue components and views, docs/nav.ts and each page's title and description.
+            - name: Lint component and frontmatter prose
+              run: VALE=/tmp/vale bun scripts/lint-ui-prose.ts --github
+
+            # aaazzam/dslop on the running prose of each page (code, tables, lists and
+            # headings are masked by the script). Settings live in dslop.toml.
+            - name: Lint docs prose with dslop
+              run: |
+                  python3 -m venv /tmp/dslop
+                  /tmp/dslop/bin/pip install --quiet dslop==0.2.2
+                  DSLOP=/tmp/dslop/bin/dslop bun scripts/dslop-docs.ts --github
+
+            # Every technique ID in page frontmatter and in the pages' Sigma rules
+            # must exist in the current Enterprise ATT&CK release and not be revoked.
+            - name: Check ATT&CK IDs
+              run: bun scripts/check-attack-ids.ts --github
+
+            # Efficacy tests: each scenario's commands run in the guest, and its
+            # Sigma rule is graded on the syslog and audit records they produce.
+            - name: Run the lab scenarios in the guest
+              run: bun scripts/lab-run.ts
+
+            - name: Type-check the app
+              run: bun run typecheck
+
+            # On a format failure, print what bun fmt would change.
+            - name: Lint and check formatting
+              run: |
+                  bun lint
+                  bun fmt --check || { bun fmt > /dev/null; git --no-pager diff; exit 1; }
+
+            - name: Run unit tests against the real WASM
+              run: bun run test:unit
+
     # The tests are CPU-bound (each boots Pyodide), so they are spread over
     # three machines rather than more workers on one.
-    # They run in Playwright's own image, which ships Chromium and its system
-    # libraries for the version in bun.lock: installing those with apt took
-    # anywhere from 30 seconds to 7 minutes.
+    # They use the Google Chrome the runner image already has, so there is no
+    # browser download, no apt install of its libraries and no container.
     e2e:
         name: Browser tests ${{ matrix.shard }} (production build)
         runs-on: ubuntu-latest
         needs: build
         if: github.event.action != 'closed'
-        container:
-            image: mcr.microsoft.com/playwright:v${{ needs.build.outputs.playwright }}-noble
-            options: --ipc=host
         strategy:
             fail-fast: false
             matrix:
@@ -225,10 +154,10 @@ jobs:
             - name: Checkout repository
               uses: actions/checkout@v4
 
-            # The image has Node but not the unzip that setup-bun needs, so
-            # Bun comes from npm at the version package.json pins.
             - name: Set up Bun
-              run: npm install --global "bun@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+              uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version-file: package.json
 
             - name: Install dependencies
               run: bun install --frozen-lockfile
@@ -243,6 +172,7 @@ jobs:
               run: bun run test --project=chromium --shard=${{ matrix.shard }}
               env:
                   PLAYWRIGHT_PREVIEW: "1"
+                  PLAYWRIGHT_CHROMIUM_PATH: /usr/bin/google-chrome
 
             - name: Upload the Playwright report
               if: failure()
@@ -255,7 +185,7 @@ jobs:
     deploy:
         name: Deploy
         runs-on: ubuntu-latest
-        needs: [build, e2e]
+        needs: [build, checks, e2e]
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
         steps:

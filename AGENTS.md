@@ -64,7 +64,8 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **ATT&CK data:** Locally, the ATT&CK download needs `set_url` to raw.githubusercontent.com (the github.com URL returns 403 through the proxy, and pySigma then reports every tag invalid).
 - **The CI example** in `examples/sigma-ci/` runs in Actions through `.github/workflows/sigma-example.yml`. Its steps must stay identical to `examples/sigma-ci/.github/workflows/sigma.yml` and to the workflow shown on `/docs/ci`.
 - **CI speed (2026-12-20):**
-  - The browser tests run in `mcr.microsoft.com/playwright:v<version>-noble`, the version read from `bun.lock` by the build job. Bun is installed there with npm.
+  - `build` (the site) and `checks` (prose lint, ATT&CK IDs, lab scenarios, type-check, lint, unit tests) run in parallel, both set up by `.github/actions/prepare`. The browser tests wait only for `build`; the deploy waits for all three.
+  - The browser tests use the runner's preinstalled Google Chrome (`PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/google-chrome`): no browser download, apt install or container.
   - The lab guest image cache is keyed on `lab/vm/**`, the VM sources and the pinned `v86` version, not on `bun.lock`.
   - Add a `SENTRY_AUTH_TOKEN` repository secret to upload source maps to Sentry from CI and keep them out of the deploy. Without it the maps are deployed, as before.
   - `bun lint` is clean. Name a parameter that a callback needs but ignores with a leading `_` (`bunfig.toml`).
