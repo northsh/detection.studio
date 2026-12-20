@@ -9,6 +9,7 @@ import DocsSearch from "@/components/docs/DocsSearch.vue";
 import DocsNav from "@/components/docs/DocsNav.vue";
 import DocsToc from "@/components/docs/DocsToc.vue";
 import RulePeek from "@/components/docs/RulePeek.vue";
+import PagePlatforms from "@/components/docs/PagePlatforms.vue";
 import IconTile from "@/components/docs/IconTile.vue";
 import LoadingBar from "@/components/docs/LoadingBar.vue";
 import KeyboardShortcuts from "@/components/docs/KeyboardShortcuts.vue";
@@ -154,6 +155,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
               <span v-if="page.frontmatter.minutes && page.url !== '/docs'" class="text-xs text-muted-foreground tabular-nums" data-test-id="docs-minutes"
                 >{{ page.frontmatter.minutes }} min read</span
               >
+              <PagePlatforms v-if="page.section !== 'Platforms'" :targets="page.frontmatter.targets" class="ml-auto" />
             </div>
             <div class="flex items-start justify-between gap-4">
               <h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl" data-test-id="docs-title">{{ page.frontmatter.title }}</h1>

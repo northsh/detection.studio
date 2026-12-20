@@ -50,7 +50,7 @@
   --input: oklch(0.915 0.002 281);
 
   /* Primary — brand violet */
-  --primary: oklch(0.556 0.200 281);
+  --primary: oklch(0.530 0.200 281);
   --primary-foreground: oklch(0.985 0.006 281);
 
   /* Secondary — low-chroma violet surface for secondary buttons */
@@ -137,7 +137,7 @@
   --foreground: oklch(0.980 0.008 281);
 
   --muted: oklch(0.220 0.032 281);
-  --muted-foreground: oklch(0.560 0.035 281);
+  --muted-foreground: oklch(0.660 0.030 281);
 
   --popover: oklch(0.160 0.025 281);
   --popover-foreground: oklch(0.980 0.008 281);

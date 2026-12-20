@@ -691,7 +691,9 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
               <LoaderCircle v-if="visible" class="size-3.5 animate-spin" />
               {{ converterReady ? "Converting" : "Loading pySigma in your browser" }}
             </div>
-            <div v-else-if="outputs[spec]!.error" class="font-mono text-xs text-destructive whitespace-pre-wrap">{{ errorLine(outputs[spec]) }}</div>
+            <div v-else-if="outputs[spec]!.error" class="font-mono text-xs text-destructive whitespace-pre-wrap dark:text-red-400">
+              {{ errorLine(outputs[spec]) }}
+            </div>
             <PrismEditor
               v-else
               :model-value="outputs[spec]!.query"
@@ -742,7 +744,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
                 <LoaderCircle class="size-3.5 animate-spin" />
                 {{ converterReady ? "Installing backend" : "Loading pySigma in your browser" }}
               </div>
-              <div v-else-if="output?.error" class="p-3 font-mono text-xs text-destructive whitespace-pre-wrap" data-test-id="live-error">
+              <div v-else-if="output?.error" class="p-3 font-mono text-xs text-destructive whitespace-pre-wrap dark:text-red-400" data-test-id="live-error">
                 {{ firstErrorLine }}
               </div>
               <PrismEditor
@@ -800,7 +802,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
                     <CircleCheck
                       v-if="!VERDICT[verdict(i, t.expect)].wrong"
                       class="size-3.5"
-                      :class="solved ? 'text-emerald-700/70 dark:text-emerald-400/70' : 'text-muted-foreground'"
+                      :class="solved ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'"
                       aria-hidden="true"
                     />
                     <TriangleAlert v-else class="size-3.5" aria-hidden="true" />
@@ -810,7 +812,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
               </span>
             </template>
           </div>
-          <span v-if="evalError" class="text-[11px] text-destructive truncate">{{ evalError }}</span>
+          <span v-if="evalError" class="text-[11px] text-destructive truncate dark:text-red-400">{{ evalError }}</span>
         </div>
         <ul>
           <li v-for="({ event, expect, note }, i) in tests" :key="i" :data-match="matchByIndex.has(i) ? 'true' : 'false'" :data-verdict="verdict(i, expect)">
@@ -830,7 +832,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
                   VERDICT[verdict(i, expect)].wrong
                     ? 'font-semibold text-orange-700 dark:text-orange-300'
                     : verdict(i, expect) === 'ignored'
-                      ? 'font-normal text-emerald-800/70 dark:text-emerald-300/70'
+                      ? 'font-normal text-emerald-800 dark:text-emerald-300'
                       : 'font-normal text-muted-foreground'
                 "
               >
@@ -882,7 +884,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
     <!-- Further reading: outside the box, quiet, and plainly off-site -->
     <p
       v-if="learn.length"
-      class="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-0.5 text-xs leading-snug text-muted-foreground/60"
+      class="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-0.5 text-xs leading-snug text-muted-foreground"
       data-test-id="live-learn"
     >
       <span>Sigma reference:</span>

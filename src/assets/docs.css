@@ -14,12 +14,17 @@
    primary so they read as part of the text */
   .docs {
     --docs-ink: oklch(0.37 0.035 281);
-    --primary: oklch(0.585 0.165 281);
+    --primary: oklch(0.52 0.165 281);
+    /* A group colour used as text, darkened or lightened to keep 4.5:1 against the page */
+    --docs-accent-text: oklch(from var(--docs-accent, var(--primary)) min(l, 0.5) c h);
   }
   .dark .docs,
   .docs.dark {
     --docs-ink: oklch(0.83 0.03 281);
     --primary: oklch(0.715 0.135 281);
+    /* Buttons on the lighter docs primary take dark text */
+    --primary-foreground: oklch(0.16 0.03 281);
+    --docs-accent-text: oklch(from var(--docs-accent, var(--primary)) max(l, 0.75) c h);
   }
 
   .docs-prose {
@@ -331,7 +336,7 @@
     margin-right: 0.5rem;
     padding-right: 0.5rem;
     border-right: 1px solid var(--callout-border);
-    color: var(--callout-fg);
+    color: var(--callout-text);
     font-weight: 600;
   }
   .docs-prose .callout-field .callout-title {
@@ -346,6 +351,12 @@
     --callout-border: color-mix(in oklab, var(--callout-fg) 45%, var(--border));
     --callout-bg: color-mix(in oklab, var(--callout-fg) 12%, transparent);
   }
+  .docs-prose .callout {
+    --callout-text: oklch(from var(--callout-fg) min(l, 0.5) c h);
+  }
+  .dark .docs-prose .callout {
+    --callout-text: oklch(from var(--callout-fg) max(l, 0.75) c h);
+  }
   /* Tasks: "> [!TASK] Fix the rule", the one thing the reader has to do next */
   .docs-prose .callout-task {
     --callout-fg: var(--docs-accent, var(--primary));
@@ -359,7 +370,7 @@
     margin-right: 0.5rem;
     padding-right: 0.5rem;
     border-right: 1px solid var(--callout-border);
-    color: var(--callout-fg);
+    color: var(--callout-text);
   }
   /* Diffs: YAML highlighted as YAML, the changed lines marked */
   .code-block pre.shiki .line.diff-add {
@@ -418,6 +429,7 @@
   /* The page's group label takes the group's colour (SIEM tracks) */
   .docs-group-label {
     color: var(--docs-accent, var(--primary));
+    color: var(--docs-accent-text);
   }
 
   /* Callout titles */

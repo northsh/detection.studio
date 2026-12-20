@@ -4,7 +4,7 @@ title: Your first detection
 description: Write an AWS CloudTrail rule, prove it with events it must match and ignore, and keep exceptions in a filter file.
 ---
 
-The examples below build two CloudTrail detections end to end: the rule, the events that prove it, and a filter for your own automation. Every rule converts live to SPL, ES|QL and KQL as you edit it. [Anatomy of a detection](/docs/anatomy) explains each part of the rule format.
+The examples below build two CloudTrail detections end to end: the rule, the events that prove it, and a filter for your own automation. Every rule converts live to SPL, ES|QL and KQL as you edit it. [Sigma and native queries](/docs/sigma) explains each part of the rule format.
 
 <StudioCta title="Follow along in the Studio" command="uvx --from sigma-cli --with pysigma-backend-splunk sigma convert -t splunk rules/">Open the Studio next to this page and paste each rule in as you go. It converts with the same pySigma backends as the examples here.</StudioCta>
 

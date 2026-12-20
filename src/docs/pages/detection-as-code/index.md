@@ -123,7 +123,7 @@ A report of `rundll32.exe` loading `comsvcs.dll` against LSASS rarely needs a ne
 
 ## Models and agents
 
-Models draft rules and summarise alerts fast, and they invent field names. The [model-written rule](/docs/anatomy#model-written-rules) converts without an error and matches nothing, so it gets the same CI gate as a person's.
+Models draft rules and summarise alerts fast, and they invent field names. The [model-written rule](/docs/writing#model-written-rules) converts without an error and matches nothing, so it gets the same CI gate as a person's.
 
 | Task | Use a model | Keep a person on it |
 | --- | --- | --- |

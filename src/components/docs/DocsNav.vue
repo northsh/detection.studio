@@ -73,9 +73,12 @@ const linkClass = (url: string) => (url === props.current ? "nav-active font-med
         <!-- Pages straight under the section heading -->
         <ul v-if="group.flat">
           <li v-for="p in group.items" :key="p.url">
-            <router-link :to="p.url" class="block py-[3px] leading-snug transition-colors max-lg:py-1.5" :class="linkClass(p.url)">{{
-              p.frontmatter.title
-            }}</router-link>
+            <router-link
+              :to="p.url"
+              class="flex items-center gap-2 py-[3px] leading-snug transition-colors max-lg:py-1.5"
+              :class="[linkClass(p.url), group.logos && 'my-0.5']"
+              ><IconTile v-if="group.logos" :name="p.frontmatter.icon" size="sm" />{{ p.frontmatter.title }}</router-link
+            >
           </li>
         </ul>
 
@@ -114,13 +117,13 @@ const linkClass = (url: string) => (url === props.current ? "nav-active font-med
             <li v-for="p in group.items" :key="p.url">
               <router-link
                 :to="p.url"
-                class="-ml-px block border-l py-[3px] pl-3 leading-snug transition-colors max-lg:py-1.5"
+                class="-ml-px flex items-center gap-2 border-l py-[3px] pl-3 leading-snug transition-colors max-lg:py-1.5"
                 :class="
                   p.url === current
                     ? 'nav-active border-current font-medium'
                     : 'border-transparent text-muted-foreground hover:border-foreground/30 hover:text-foreground'
                 "
-                >{{ p.frontmatter.title }}</router-link
+                ><IconTile v-if="group.logos" :name="p.frontmatter.icon" size="sm" />{{ p.frontmatter.title }}</router-link
               >
             </li>
           </ul>
@@ -130,8 +133,13 @@ const linkClass = (url: string) => (url === props.current ? "nav-active font-med
   </nav>
 </template>
 
-<style scoped>
-.nav-active {
+<style>
+/* The group colour, darkened or lightened to keep 4.5:1 against the page in either theme */
+.docs-nav .nav-active {
   color: var(--nav-accent, var(--primary));
+  color: oklch(from var(--nav-accent, var(--primary)) min(l, 0.5) c h);
+}
+.dark .docs-nav .nav-active {
+  color: oklch(from var(--nav-accent, var(--primary)) max(l, 0.75) c h);
 }
 </style>

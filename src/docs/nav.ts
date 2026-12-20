@@ -17,6 +17,8 @@ export interface Frontmatter {
   attack?: string[];
   /** Minutes to read the page, worked out from the markdown at build time */
   minutes?: number;
+  /** Target specs of the page's live blocks, read from the markdown at build time */
+  targets?: string[];
   /** The page's h2 and h3, read from the markdown at build time */
   toc?: { id: string; text: string; level: number }[];
 }
@@ -40,10 +42,12 @@ export interface NavGroup {
   accent?: string;
   /** Folded in the nav until the reader opens it or the current page is in it */
   collapsible?: boolean;
+  /** Show each page's frontmatter icon (vendor logos) beside its link */
+  logos?: boolean;
 }
 
 /**
- * Six sections, at most two levels below each (plans/docs-restructure.md).
+ * Six sections, at most two levels below each (plans/docs-restructure.md, with the user's later changes: "Basics" for Detection engineering, Platforms after Digging deeper).
  * Paths with no markdown file yet are left out of the nav until the page exists.
  */
 export const NAV: NavGroup[] = [
@@ -52,35 +56,17 @@ export const NAV: NavGroup[] = [
     title: "Getting started",
     flat: true,
     icon: "start",
-    pages: ["", "methodology", "studio", "first-detection", "anatomy", "changelog"],
+    pages: ["", "methodology", "studio", "first-detection", "sigma", "changelog"],
   },
   {
-    section: "Platforms",
-    title: "Platforms",
-    flat: true,
-    icon: "hunt",
-    accent: "#0ea5e9",
-    pages: ["platforms"],
-  },
-  { title: "Splunk", flat: true, icon: "splunk", brand: true, accent: "#65a637", pages: ["splunk"] },
-  { title: "Elastic", flat: true, icon: "elastic", brand: true, accent: "#00a9a0", pages: ["elastic"] },
-  { title: "Microsoft", flat: true, icon: "defender", brand: true, accent: "#0078d4", pages: ["sentinel", "defender"] },
-  {
-    title: "Platforms",
-    flat: true,
-    icon: "hunt",
-    accent: "#0ea5e9",
-    pages: ["secops", "crowdstrike", "sentinelone", "loki", "datalake", "sqlite", "edge/cloudflare"],
-  },
-  {
-    section: "Detection engineering",
+    section: "Basics",
     title: "Telemetry",
     icon: "onboard",
     accent: "#e11d48",
     pages: ["log-collection", "schemas", "data-quality"],
   },
   {
-    title: "Detection engineering",
+    title: "Basics",
     flat: true,
     icon: "target",
     accent: "#e11d48",
@@ -93,7 +79,7 @@ export const NAV: NavGroup[] = [
     accent: "#e11d48",
     pages: ["detection-as-code/rule-packs", "detection-as-code/deployment"],
   },
-  { title: "Detection engineering", flat: true, icon: "target", accent: "#e11d48", pages: ["health", "scoring"] },
+  { title: "Basics", flat: true, icon: "target", accent: "#e11d48", pages: ["health", "scoring"] },
   {
     section: "Digging deeper",
     title: "Digging deeper",
@@ -103,14 +89,36 @@ export const NAV: NavGroup[] = [
     pages: ["behaviour", "baselining", "thresholds", "correlation", "enrichment", "time", "resilience"],
   },
   {
+    section: "Platforms",
+    title: "Platforms",
+    flat: true,
+    logos: true,
+    icon: "hunt",
+    accent: "#0ea5e9",
+    pages: ["platforms"],
+  },
+  { title: "Splunk", flat: true, logos: true, icon: "splunk", brand: true, accent: "#65a637", pages: ["splunk"] },
+  { title: "Elastic", flat: true, logos: true, icon: "elastic", brand: true, accent: "#00a9a0", pages: ["elastic"] },
+  { title: "Microsoft", flat: true, logos: true, icon: "defender", brand: true, accent: "#0078d4", pages: ["sentinel", "defender"] },
+  {
+    title: "Platforms",
+    flat: true,
+    logos: true,
+    icon: "hunt",
+    accent: "#0ea5e9",
+    pages: ["secops", "crowdstrike", "sentinelone", "loki", "datalake", "sqlite", "edge/cloudflare"],
+  },
+  {
     section: "Log sources",
     title: "Identity providers",
+    logos: true,
     icon: "shield",
     accent: "#0d9488",
     pages: ["sources/okta", "sources/entra-id", "sources/google-workspace"],
   },
   {
     title: "Cloud and code",
+    logos: true,
     icon: "cloud",
     accent: "#0d9488",
     pages: ["sources/aws", "sources/github"],
@@ -331,6 +339,10 @@ export function pageFor(url: string): DocPage | undefined {
  * An "old#anchor" key sends one section of a removed page to where it moved.
  */
 export const REDIRECTS: Record<string, string> = {
+  anatomy: "sigma",
+  "anatomy#model-written-rules": "writing#model-written-rules",
+  "anatomy#catching-it-before-deployment": "writing#catching-it-before-deployment",
+  "anatomy#grounding-the-model": "writing#grounding-the-model",
   "first-rule": "first-detection#root-console-sign-in",
   quirks: "schemas#language-quirks",
   setup: "platforms#platform-setups",
@@ -353,7 +365,7 @@ export const REDIRECTS: Record<string, string> = {
   "setup/managed": "platforms#platform-setups",
   "setup/hybrid": "platforms#platform-setups",
   "setup/self-built": "platforms#platform-setups",
-  "why/ai": "anatomy#model-written-rules",
+  "why/ai": "writing#model-written-rules",
   "pipelines/scope": "schemas#settings-per-rule",
   "packs/sources": "detection-as-code/rule-packs#other-rule-sources",
   "packs/community": "detection-as-code/rule-packs#other-rule-sources",
@@ -365,7 +377,7 @@ export const REDIRECTS: Record<string, string> = {
   "sentinel/tuning": "sentinel#schedule-and-late-events",
   prologue: "",
   introduction: "",
-  why: "anatomy",
+  why: "sigma",
   pipelines: "schemas",
   "pipelines/filters": "filtering",
   principles: "coverage",
@@ -384,10 +396,10 @@ export const REDIRECTS: Record<string, string> = {
   "operating-model#managed-platform": "platforms#managed-platform",
   "operating-model#hybrid-siem": "platforms#hybrid-siem",
   "operating-model#roll-your-own": "platforms#roll-your-own",
-  "introduction#one-rule-five-languages": "anatomy#one-rule-five-languages",
-  "introduction#logsource": "anatomy#logsource",
-  "introduction#selections-and-modifiers": "anatomy#selections-and-modifiers",
-  "introduction#condition-and-metadata": "anatomy#condition",
+  "introduction#one-rule-five-languages": "sigma#one-rule-five-languages",
+  "introduction#logsource": "sigma#logsource",
+  "introduction#selections-and-modifiers": "sigma#selections-and-modifiers",
+  "introduction#condition-and-metadata": "sigma#condition",
   "introduction#your-first-rule": "first-detection#root-console-sign-in",
   "introduction#prove-it-with-events": "first-detection#prove-it-with-events",
   "introduction#exclude-false-positives": "first-detection#exclude-false-positives",
