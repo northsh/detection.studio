@@ -40,7 +40,7 @@ let lastSentRaw: string | undefined;
 
 function initRawWorker() {
   if (rawWorker) return;
-  rawWorker = new Worker(new URL("../workers/rawSearchWorker.ts", import.meta.url), { type: "module" });
+  rawWorker = new Worker(new URL("../../workers/rawSearchWorker.ts", import.meta.url), { type: "module" });
   rawWorker.onmessage = (e) => {
     const msg = e.data;
     // Ignore stale responses
