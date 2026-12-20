@@ -1,5 +1,5 @@
 ---
-icon: tune
+icon: elastic
 title: Hunting and tuning
 description: Hunting with ES|QL and tuning converted rules in Elastic Security.
 badges: ["esql", "exceptions", "look-back", "case"]

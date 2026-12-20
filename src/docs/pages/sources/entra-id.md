@@ -1,5 +1,5 @@
 ---
-icon: onboard
+icon: microsoft
 title: Microsoft Entra ID
 description: Route every Entra ID sign-in and audit log to your SIEM, map the Sentinel and Elastic field names for Sigma, and alert when someone weakens Conditional Access, PIM or consent settings.
 badges: ["azure / auditlogs", "azure / signinlogs", "hardening", "filters"]

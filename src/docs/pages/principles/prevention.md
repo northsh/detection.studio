@@ -4,12 +4,7 @@ title: Prevent where you can
 description: Block a technique outright where a control exists, and keep the rule as the check that the control still holds.
 ---
 
-If a setting can block a technique outright, turn it on before you tune a rule for it. Keep the rule afterwards for the hosts the control misses, the bypasses and the day someone turns it off. A match then means the control failed.
-
-> [!TIP] Do this
-> 1. For every technique you write a rule for, ask whether a setting, a policy or a configuration change blocks it.
-> 2. Ship the control, and keep the rule at the same severity.
-> 3. Add a rule for the control being turned off, and one for the control blocking an attempt, where the product logs it.
+Each technique below has a setting that blocks it. The rule stays, and a match means the control failed on that host or was turned off.
 
 ## Controls next to rules
 
@@ -27,7 +22,14 @@ Each row comes from a technique page, where the control and its limits are sourc
 
 ## The control turned off
 
-A control has its own off switch, and an attacker with administrator rights uses it first. The vulnerable driver blocklist is one registry value, and SigmaHQ's rule catches it being set to zero.
+<Flow :steps="[
+  { label: 'reg.exe', sub: 'blocklist value set to 0', code: true, accent: true },
+  { label: 'Reboot', sub: 'change takes effect', via: 'next boot' },
+  { label: 'Driver load', sub: 'no 3077 or 3023 block', via: 'attacker' },
+  { label: 'Kernel access', sub: 'EDR callbacks removed', via: 'driver' },
+]" caption="The registry write is the one step before the driver load that leaves an event." />
+
+An administrator account turns the vulnerable driver blocklist off with one registry value, and the change applies after the next reboot. SigmaHQ's rule matches the write, before any driver loads.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10"
 title: Windows Vulnerable Driver Blocklist Disabled
@@ -50,17 +52,57 @@ level: high
 ]
 ```
 
-SigmaHQ's description notes the change only takes effect after a reboot. The driver rule sees nothing until the attacker loads a driver. The registry rule warns you before the blocklist is gone.
+## Enforcement state per control
 
-## The check your team runs
+| Control | Enforced when | Read it from |
+| --- | --- | --- |
+| Office child process ASR rule | Action `1` (block) for `D4F940AB-401B-4EFC-AADC-AD5F3C50688A`, where `2` is audit | `Get-MpPreference` |
+| Tamper protection | `IsTamperProtected` is `True` | `Get-MpComputerStatus` |
+| Memory integrity | `SecurityServicesRunning` contains `2` | `Win32_DeviceGuard` |
+| Driver blocklist | `VulnerableDriverBlocklistEnable` is not `0` | `HKLM\SYSTEM\CurrentControlSet\Control\CI\Config` |
+| IMDSv2 | `MetadataOptions.HttpTokens` is `required` | `aws ec2 describe-instances` |
+| AES only, pre-authentication | No rows returned | `Get-ADUser` |
 
-Each quarter, list every control in the table with the share of hosts or accounts where it is enforced. Pair each control with its rules. A control at 100% with a rule that fired means a bypass or a rollback, and that alert outranks any other match of the rule. Rules for blocked techniques still need [tests](/docs/principles/testing), as a quiet rule behind a control looks identical to a broken one.
+A host where a control reads as off produces no blocked-attempt events, so its rule is the only coverage left there. Run this on each Windows host, through Intune remediations or an endpoint detection and response (EDR) live response session, and count the hosts per column.
 
-Collect the control's own logs too, such as the Defender operational log for 5013 and CodeIntegrity for 3077, and on a managed platform check that the policy reports enforcement per host.
+```powershell [Get-ControlState.ps1]
+$asr  = Get-MpPreference
+$i    = [array]::IndexOf($asr.AttackSurfaceReductionRules_Ids, 'D4F940AB-401B-4EFC-AADC-AD5F3C50688A')
+$dg   = Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard
+$bl   = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Config' -ErrorAction SilentlyContinue
+[pscustomobject]@{
+  Host          = $env:COMPUTERNAME
+  OfficeAsr     = if ($i -ge 0) { $asr.AttackSurfaceReductionRules_Actions[$i] } else { 'not set' }
+  TamperProtect = (Get-MpComputerStatus).IsTamperProtected
+  Hvci          = $dg.SecurityServicesRunning -contains 2
+  Blocklist     = $bl.VulnerableDriverBlocklistEnable
+} | ConvertTo-Json -Compress
+```
+
+Run the directory and cloud checks once, from an admin workstation with the ActiveDirectory module and from the AWS CLI. Every row returned is an account or instance the control does not cover.
+
+```powershell
+# Service accounts still allowing RC4 (0x4) or with no AES bits (0x18) set
+Get-ADUser -Filter 'ServicePrincipalName -like "*"' -Properties 'msDS-SupportedEncryptionTypes' |
+  Where-Object { ($_.'msDS-SupportedEncryptionTypes' -band 0x4) -or -not ($_.'msDS-SupportedEncryptionTypes' -band 0x18) } |
+  Select-Object SamAccountName, 'msDS-SupportedEncryptionTypes'
+
+# Accounts with Kerberos pre-authentication turned off
+Get-ADUser -Filter 'DoesNotRequirePreAuth -eq $true' | Select-Object SamAccountName
+```
+
+```bash
+aws ec2 describe-instances \
+  --query "Reservations[].Instances[?MetadataOptions.HttpTokens!='required'].[InstanceId]" \
+  --output text
+```
+
+A control at 100% whose rule fired means a bypass or a rollback, so that alert outranks every other match of the rule. Rules behind a control stay quiet, so they need [tests](/docs/principles/testing) to tell them apart from broken ones.
 
 ## References
 
 - [SigmaHQ: Windows Vulnerable Driver Blocklist Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_vulnerable_driver_blocklist_disable.yml)
 - [SigmaHQ: Microsoft Defender Tamper Protection Trigger](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_tamper_protection_trigger.yml)
 - [Microsoft: Recommended driver block rules](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/design/microsoft-recommended-driver-block-rules)
+- [Microsoft: Attack surface reduction rules reference](https://learn.microsoft.com/en-us/defender-endpoint/attack-surface-reduction-rules-reference)
 - [Hacking the Cloud: Instance metadata service](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md)

@@ -5,22 +5,34 @@ description: Map each ATT&CK technique to the log source that records it, then c
 badges: ["ATT&CK", "data components", "custom log sources"]
 ---
 
-A rule's ATT&CK tag says nothing about whether its log arrives. In the rule set on this page, 53 of 281 rules read auditd, which the estate doesn't ship. List the techniques your logs can observe here, then count what your rules catch with [Test and measure rules](/docs/principles/testing).
+A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 53 of 281 rules read auditd, which the estate doesn't ship. [Test and measure rules](/docs/principles/testing) counts what the rules catch.
 
-> [!TIP] Do this
-> 1. Give every in-house log a Sigma `logsource` and a [pipeline](/docs/pipelines) that points it at its index or table.
-> 2. Map each log source to ATT&CK data components in a `sources.yml` next to your rules.
-> 3. Count the techniques those components can observe, per estate segment.
-
-## Log sources in Sigma's taxonomy
-
-A Sigma `logsource` has up to three values. `product` names the system (`windows`, `aws`), `service` one log of it (`security`, `cloudtrail`), and `category` one kind of event across products, so `process_creation` covers Sysmon event 1 and Security event 4688. None of them names an index or a table, which a pipeline adds, so you can invent values for logs the [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) doesn't list. [Log sources](/docs/sources) covers collection.
+<Flow :steps="[
+  { label: 'rules/', sub: '281 Sigma rules', icon: 'rule' },
+  { label: 'sources.yml', sub: 'logs to ATT&CK data components', via: 'logsource' },
+  { label: 'reach.py', sub: 'joins enterprise-attack.json', via: 'components', icon: 'target' },
+  { label: 'Report', sub: 'techniques seen, rules live', via: 'per tactic', accent: true },
+]" />
 
 ## Defining an in-house log source
 
-Contoso's admin portal, Backstage, issues API tokens and writes one JSON record per admin action. Use `product` for the organisation and `service` for the application, lower case with underscores as the spec asks, so one pipeline condition can match every in-house log. Keep the log's own field names, flattened, and add a `definition` that says which log this is.
+<Flow :steps="[
+  { label: 'Backstage', sub: 'admin portal audit log', icon: 'onboard' },
+  { label: 'Sigma rule', sub: 'contoso / backstage_audit', via: 'logsource', icon: 'rule' },
+  { label: 'Pipeline', sub: 'field names and index', via: 'sigma convert', icon: 'pipeline' },
+  { label: 'Query', via: 'per target', branches: [
+    { label: 'Splunk', sub: 'index=contoso_audit', icon: 'splunk' },
+    { label: 'SQLite', sub: 'a week of the log', icon: 'sqlite' },
+  ] },
+]" />
 
-The rule catches an administrator creating an admin-scoped token for someone else ([T1098](https://attack.mitre.org/techniques/T1098/)). `fieldref` compares two fields of one event, so a token for yourself doesn't match.
+| Key | Names | Example values |
+| --- | --- | --- |
+| `product` | The system, or the organisation for in-house logs | `windows`, `aws`, `contoso` |
+| `service` | One log of that system | `security`, `cloudtrail`, `backstage_audit` |
+| `category` | One kind of event across products | `process_creation` (Sysmon 1 and Security 4688) |
+
+No key names an index or a table, so a value the [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) doesn't list works once a [pipeline](/docs/pipelines) points it at storage. The rule below catches an administrator creating an admin-scoped token for someone else ([T1098](https://attack.mitre.org/techniques/T1098/)), and `fieldref` drops tokens people create for themselves.
 
 ```sigma live targets="splunk" focus="10-21"
 title: Admin API token created for another user in Backstage
@@ -82,16 +94,26 @@ transformations:
         service: backstage_audit
 ```
 
-Splunk's `where` comparison is case-sensitive, which holds only while Backstage writes email addresses in lower case. Before the rule goes live, load a week of the log into SQLite and [hunt it](/docs/sqlite#building-the-case-database) to confirm the values in the rule exist.
+
+Splunk's `where` comparison is case-sensitive, so the rule misses records with a mixed-case email address. Convert it from the repository root, then [hunt a week of the log in SQLite](/docs/sqlite#building-the-case-database) for the values Backstage writes.
+
+```bash
+sigma convert -t splunk -p examples/coverage/pipelines/backstage_splunk.yml examples/coverage/rules/
+```
 
 > [!TASK] Before reading on
-> Change `scopes|contains` to plain `scopes` in the rule above and watch the events bar. Try to say which events stop matching before you look, and why a scope list stored as one string needs `contains`.
+> Change `scopes|contains` to `scopes` above and predict which events stop matching.
 
 ## Mapping log sources to data components
 
-Since ATT&CK v18 each technique's detection strategy lists analytics, and each analytic lists the data components it reads, such as [DC0032 Process Creation](https://attack.mitre.org/datacomponents/DC0032/). Map your log sources to components once and ATT&CK tells you which techniques each can observe.
+<Flow :steps="[
+  { label: 'Sysmon event 1', icon: 'windows' },
+  { label: 'DC0032', sub: 'Process Creation', via: 'sources.yml' },
+  { label: 'Analytic', sub: 'T1059.001 detection strategy', via: 'read by' },
+  { label: 'T1059.001', sub: 'PowerShell', via: 'observes', accent: true },
+]" />
 
-Review the map like code. Each entry carries its ATT&CK platforms, because a Windows analytic says nothing about CloudTrail.
+Since ATT&CK v18 each technique's detection strategy lists analytics, and each analytic lists the [data components](https://attack.mitre.org/datacomponents/) it reads. Listing [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/) for Backstage makes T1621 observable through an analytic written for Okta's `MFAChallengeIssued` event, which is wrong unless Backstage logs MFA prompts.
 
 ```yaml [examples/coverage/sources.yml]
 sources:
@@ -113,16 +135,7 @@ sources:
     components: [DC0067, DC0010, DC0006, DC0038]
 ```
 
-Be stingy with [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/). Listing it for Backstage makes T1621 observable through an analytic written for Okta's `MFAChallengeIssued` event, which holds only if Backstage logs MFA prompts. The Center for Threat-Informed Defense (CTID) [Sensor Mappings to ATT&CK](https://github.com/center-for-threat-informed-defense/sensor-mappings-to-attack) gives a starting map, but it uses ATT&CK v13 data sources, so check each component ID.
-
 ## Techniques your logs can observe
-
-[`examples/coverage/reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) reads ATT&CK's STIX bundle from [mitre/cti](https://github.com/mitre/cti), `sources.yml` and a folder of Sigma rules. A technique is "seen (any)" when an analytic for one of your platforms reads any mapped component, and "seen (all)" when it reads every one. The rules are a SigmaHQ slice plus the Backstage rule.
-
-```bash
-curl -sO https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
-python3 reach.py enterprise-attack.json sources.yml rules/
-```
 
 ```text
 Tactic                 Techniques Seen (any) Seen (all)  Rules  One rule
@@ -142,23 +155,53 @@ Without cloudtrail, 10 techniques go dark: T1082 T1087 T1136.003 T1528 T1555.006
 Without backstage_audit, 9 techniques go dark: T1213.004 T1213.005 T1534 T1621 T1684.001 T1687 T1698 T1699 ...
 ```
 
-Most ATT&CK analytics correlate several components, hence the gap between 486 and 196. The only Windows analytic for [T1003.001](https://attack.mitre.org/techniques/T1003/001/) wants Sysmon events 1, 10, 11 and 13 plus Security event 4673 (DC0013). This estate doesn't map 4673, so the strict count calls LSASS dumping unobservable although 17 rules match Sysmon event 10. Use the strict number as the denominator for proven coverage, and the loose one to find gaps that one more event ID closes.
+A technique is "seen (any)" when an analytic for one of the estate's platforms reads any mapped component, and "seen (all)" when it reads every one. Download the STIX bundle from [mitre/cti](https://github.com/mitre/cti) and run [`reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) from `examples/coverage/`.
 
-The "go dark" lines price a source outage, a better argument for a log pipeline's budget than a heat map. The 53 auditd rules appear on every coverage chart and can't fire. [Source health](/docs/principles/source-health) checks that each source in `sources.yml` arrives with the fields your rules read.
+```bash
+curl -sO https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
+python3 reach.py enterprise-attack.json sources.yml rules/
+```
+
+The "go dark" lines price a source outage in techniques. [Source health](/docs/principles/source-health) checks that each source in `sources.yml` arrives with the fields the rules read.
+
+## Components of one analytic
+
+| Component | Event in the analytic | Mapped in `sources.yml` |
+| --- | --- | --- |
+| DC0035 Process Access | Sysmon 10 | sysmon |
+| DC0032 Process Creation | Sysmon 1 | sysmon |
+| DC0039 File Creation | Sysmon 11 | sysmon |
+| DC0063 Windows Registry Key Modification | Sysmon 13, 14 | sysmon |
+| DC0013 User Account Metadata | Security 4673 | **missing** |
+
+The one Windows analytic for [T1003.001](https://attack.mitre.org/techniques/T1003/001/) reads these five components. The missing row makes the strict count call LSASS dumping unobservable although 17 rules match Sysmon event 10. List any technique's components with `jq`.
+
+```bash
+jq -r --arg t T1003.001 '(.objects | map({key: .id, value: .}) | from_entries) as $by
+  | .objects[] | select(.type == "relationship" and .relationship_type == "detects")
+  | select($by[.target_ref].external_references[0].external_id == $t)
+  | $by[.source_ref].x_mitre_analytic_refs[]? | $by[.] | .x_mitre_log_source_references[]
+  | "\($by[.x_mitre_data_component_ref].external_references[0].external_id)  \(.name)  \(.channel)"' enterprise-attack.json
+```
 
 ## Scoping the matrix by estate
 
-The 706 techniques include Office macros, ESXi and router firmware whether you run them or not. Split the count by estate segment with each technique's `x_mitre_platforms`, so each segment gets a denominator it can reach.
-
-| Segment | ATT&CK platforms | Typical log sources |
+| Segment | ATT&CK platforms (techniques) | Log sources |
 | --- | --- | --- |
-| Laptops | Windows, macOS, Office Suite | Endpoint agent, Sysmon, Microsoft 365 audit |
-| Servers | Linux, Windows, ESXi | auditd, endpoint agent, vCenter events |
-| Cloud | IaaS, SaaS, Identity Provider | CloudTrail, Backstage, Entra ID |
-| Clusters | Containers | Kubernetes audit, runtime sensor |
-| Network | Network Devices | Firewall and router syslog |
+| Laptops | Windows (479), macOS (357), Office Suite (79) | Endpoint agent, Sysmon, Microsoft 365 audit |
+| Servers | Linux (356), Windows, ESXi (117) | auditd, endpoint agent, vCenter events |
+| Cloud | IaaS (104), SaaS (78), Identity Provider (49) | CloudTrail, Backstage, Entra ID |
+| Clusters | Containers (48) | Kubernetes audit, runtime sensor |
+| Network | Network Devices (100) | Firewall and router syslog |
 
-Platform tags are still coarse. ATT&CK lists T1059.005 Visual Basic under Linux, which counts against an Ubuntu database server with no office suite. Describe each segment in a sentence ("No desktop, no office suite, admins log in over SSH"), have a model mark the techniques that can't occur there with a quoted reason, and review every answer.
+Measured against all 706 techniques, an estate without ESXi or an office suite can't reach full coverage. ATT&CK also lists T1059.005 Visual Basic under Linux, which counts against an Ubuntu database server with no office suite. The counts above come from this command.
+
+```bash
+jq -r '.objects[] | select(.type == "attack-pattern" and (.revoked | not) and (.x_mitre_deprecated | not))
+  | .x_mitre_platforms[]' enterprise-attack.json | sort | uniq -c | sort -rn
+```
+
+A model drafts a reason for each technique a segment can't host, a reviewer accepts or rejects it, and the accepted IDs leave that segment's count.
 
 ```yaml [examples/coverage/not-applicable.yml]
 linux_servers:
@@ -169,8 +212,6 @@ linux_servers:
     model: "No desktop, so no user opens attachments"
     review: rejected, admins download and run scripts over SSH
 ```
-
-Drop the accepted IDs from that segment's denominator. Keep the rejected ones with the reviewer's reason so the next run doesn't relitigate them.
 
 ## References
 

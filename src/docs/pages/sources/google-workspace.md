@@ -1,5 +1,5 @@
 ---
-icon: onboard
+icon: google
 title: Google Workspace
 description: Pull the Workspace Reports API into your SIEM with the lag in mind, map its fields for Sigma, and alert when someone weakens 2SV, app access, sharing or mail settings.
 badges: ["google workspace", "Reports API", "hardening", "filters"]

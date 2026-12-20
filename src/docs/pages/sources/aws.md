@@ -1,5 +1,5 @@
 ---
-icon: onboard
+icon: aws
 title: AWS
 description: Collect CloudTrail and the AWS logs around it without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your accounts.
 badges: ["aws", "CloudTrail", "hardening", "filters"]

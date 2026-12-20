@@ -1,5 +1,5 @@
 ---
-icon: onboard
+icon: github
 title: GitHub
 description: Stream the GitHub audit log before you need it, map its fields for Sigma, and alert when someone weakens the controls on your organisation.
 badges: ["github", "audit log", "hardening", "filters"]

@@ -259,7 +259,7 @@ figure {
 .flow-rail {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.375rem;
   min-height: 1.75rem;
   padding: 0.15rem 0 0.15rem 0.75rem;
   color: var(--muted-foreground);
@@ -267,10 +267,11 @@ figure {
 .flow-rail-in {
   padding-left: 0;
 }
+/* The arrow sits under the centre of a 2.5rem tile, and its label starts just right of it */
 .flow-rail-line {
   position: relative;
   flex: none;
-  width: 2.5rem;
+  width: 1.5rem;
   align-self: stretch;
 }
 .flow-rail-line::before {
@@ -278,14 +279,14 @@ figure {
   position: absolute;
   top: 2px;
   bottom: 4px;
-  left: calc(50% - 0.75px);
+  left: calc(1.25rem - 0.75px);
   border-left: 1.5px solid var(--flow-line);
 }
 .flow-rail-line::after {
   content: "";
   position: absolute;
   bottom: 4px;
-  left: calc(50% - 4px);
+  left: calc(1.25rem - 4px);
   width: 8px;
   height: 8px;
   border-right: 1.5px solid var(--flow-line);

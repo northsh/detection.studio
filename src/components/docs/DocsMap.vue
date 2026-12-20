@@ -22,6 +22,7 @@ const FEATURED: Record<string, "rule" | "circles" | "sources"> = {
 };
 const RULE_LINES = ["detection:", "  selection:", "    ParentImage|endswith: '\\w3wp.exe'", "    Image|endswith: '\\whoami.exe'", "  condition: selection"];
 const TARGETS = ["splunk", "esql", "kusto", "loki", "sqlite"];
+const SOURCE_LOGOS = ["okta", "microsoft", "google", "aws", "github"];
 
 /** One line under each section heading, telling the reader when to open it */
 const NOTES: Record<string, string> = {
@@ -147,13 +148,16 @@ const sections = computed(() =>
                 <circle cx="71" cy="109" r="48" fill="none" stroke="currentColor" stroke-width="1.5" />
                 <circle cx="129" cy="109" r="48" fill="none" stroke="currentColor" stroke-width="1.5" />
               </svg>
-              <div v-else class="flex w-full flex-col gap-1.5 font-mono text-[10px] text-muted-foreground">
-                <span
-                  v-for="hop in ['Endpoint agent', 'Forwarder', 'Parser', 'SIEM index']"
-                  :key="hop"
-                  class="rounded-md border bg-background px-2 py-1 text-center"
-                  >{{ hop }}</span
-                >
+              <div v-else class="flex w-full flex-col gap-3">
+                <div class="flex flex-col gap-1.5 font-mono text-[10px] text-muted-foreground">
+                  <span
+                    v-for="hop in ['Endpoint agent', 'Forwarder', 'Parser', 'SIEM index']"
+                    :key="hop"
+                    class="rounded-md border bg-background px-2 py-1 text-center"
+                    >{{ hop }}</span
+                  >
+                </div>
+                <div class="flex justify-center gap-1.5"><IconTile v-for="id in SOURCE_LOGOS" :key="id" :name="id" size="sm" /></div>
               </div>
             </div>
           </RouterLink>

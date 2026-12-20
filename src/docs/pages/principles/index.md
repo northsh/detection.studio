@@ -5,28 +5,60 @@ description: Picture detection coverage as the overlap of attacker techniques, t
 badges: ["coverage", "ATT&CK", "source health"]
 ---
 
-A technique is covered only where three sets overlap, meaning attackers use it, a log source you collect records it, and a rule you run matches that log. Rules for techniques attackers skip cost triage time, unread logs cost licence money, and attacker techniques outside the other two circles go unseen.
-
-> [!TIP] Do this
-> 1. Count coverage as the centre only, and only where a test event proves it.
-> 2. Give each circle's edge its own check, because none of them reports its own shrinkage.
-
-## The model
-
-Turn on each failure below and watch the centre shrink while the error counts stay at zero.
+A technique is covered only where attackers use it, a collected log records it and a rule matches that log. Turn on a failure below and the centre shrinks with no error raised.
 
 <ThreeCirclesExplorer />
 
-| Region | Example | Cost |
+| Region | Example | Check |
 | --- | --- | --- |
-| Logged, no rule | Sysmon event 10 arrives, but nothing alerts on LSASS access | A blind spot you pay to store |
-| Rule, no log | A rule for auditd `execve` on hosts that don't ship auditd | A rule that runs on schedule and cannot fire |
-| No attacker | A rule for a technique absent from the incident reports you track | Tuning work that catches nothing |
-| Real coverage | A tested rule on a received source, for a technique seen in intrusions | The part you can report |
+| Logged, no rule | Sysmon event 10 arrives, and no rule reads LSASS access | [Rules against ATT&CK](#rules-against-attck) |
+| Rule, no log | A rule for auditd `execve` on hosts that don't ship auditd | [Rule log sources received](#rule-log-sources-received) |
+| No attacker | A rule for a technique absent from the intrusions you track | [Rules against ATT&CK](#rules-against-attck) |
+| Real coverage | A rule on a received source, for a technique seen in intrusions, with a test event that fires | [Test and measure rules](/docs/principles/testing) |
 
-## The ten principles
+## Rule log sources received
 
-Each principle grows one of the circles or keeps the centre from shrinking without raising an error. A renamed field, a source arriving later than the rule's look-back and an exclusion grown too wide all leave every system green. Check each one separately.
+`sigma analyze logsource` counts rules per log source. Output for a folder of Windows rules:
+
+```text
+Logsource                 | Overall | Critical | High | Medium | Low | Informational | None
+--------------------------+---------+----------+------+--------+-----+---------------+-----
+file_event                | 167     | 7        | 90   | 61     | 9   | 0             | 0
+process_creation          | 146     | 2        | 67   | 68     | 8   | 1             | 0
+process_access            | 23      | 0        | 18   | 4      | 1   | 0             | 0
+dns_query                 | 23      | 1        | 5    | 13     | 4   | 0             | 0
+```
+
+The 23 `process_access` rules need Sysmon event 10. On hosts without it they deploy, run on schedule and cannot fire. Run the count on the rule folder, then this hand-written Splunk search. A category with rules and a count of zero is the "rule, no log" region.
+
+```bash
+sigma analyze logsource - rules/windows/
+```
+
+```spl [Splunk]
+index=* earliest=-7d
+  ((source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode IN (1, 7, 10, 11, 22))
+  OR (source="XmlWinEventLog:Security" EventCode=4688)
+  OR (source="XmlWinEventLog:Microsoft-Windows-PowerShell/Operational" EventCode=4104))
+| stats dc(host) AS hosts count BY source EventCode
+```
+
+## Rules against ATT&CK
+
+`sigma analyze attack` writes an ATT&CK Navigator layer from the `attack.t*` tags on a rule folder. Export a second layer from Navigator with the groups in your threat reports and compare the two.
+
+```bash
+sigma analyze attack count rules-layer.json rules/
+jq -r '.techniques[].techniqueID' rules-layer.json | sort -u > rules.txt
+jq -r '.techniques[].techniqueID' threat-layer.json | sort -u > threat.txt
+
+comm -13 rules.txt threat.txt   # attacker techniques with no rule
+comm -23 rules.txt threat.txt   # rules for techniques no tracked group uses
+```
+
+A technique in the first `comm` list goes to [Collect on purpose](/docs/principles/collection) if no log records it, or gets a rule if one does. Rules in the second list cost triage time.
+
+## Principles and their pages
 
 | # | Principle | Page |
 | --- | --- | --- |
@@ -44,6 +76,6 @@ Each principle grows one of the circles or keeps the centre from shrinking witho
 ## References
 
 - [MITRE ATT&CK Enterprise matrix](https://attack.mitre.org/matrices/enterprise/)
+- [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/)
+- [sigma-cli](https://github.com/SigmaHQ/sigma-cli)
 - [Palantir: Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework)
-- [Sigma processing pipelines](https://sigmahq.io/docs/digging-deeper/pipelines.html)
-- [Sigma filters](https://sigmahq.io/docs/meta/filters.html)
