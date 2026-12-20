@@ -110,6 +110,15 @@ On Linux the name is weaker still. The kernel's process name (`comm`) holds 15 c
 
 ## Original file name
 
+<Flow title="A renamed rundll32.exe in Sysmon event 1" :steps="[
+  { label: 'copy rundll32.exe C:\\Users\\Public\\svc.exe', sub: 'run by a standard user', icon: 'windows' },
+  { label: 'Fields on the next process event', via: 'svc.exe starts', branches: [
+    { label: 'Image', sub: 'C:\\Users\\Public\\svc.exe, changed' },
+    { label: 'OriginalFileName', sub: 'RUNDLL32.EXE, unchanged', accent: true },
+    { label: 'Hashes', sub: 'unchanged until a byte is appended' },
+  ] },
+]" />
+
 Windows binaries carry a version resource with the name the developer gave the file, and renaming the file leaves it unchanged. `Image|endswith: '\rundll32.exe'` or `OriginalFileName: 'RUNDLL32.EXE'` catches the tool under any name, and [Renamed binaries](/docs/deeper/renamed) builds rules on that pairing. The resource proves nothing about attacker tools, which can copy any version information they like, as the Solorigate loaders did with details taken from real Windows files, so trust it only for a file whose signer you also trust.
 
 ## Signatures

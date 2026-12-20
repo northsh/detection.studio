@@ -10,6 +10,15 @@ How do you know your detections work? Software engineers answer the same questio
 
 A rule that stays silent has several possible explanations.
 
+<Flow title="Silent failure points between host and alert" :steps="[
+  { label: 'Activity on the host', sub: 'may not have happened in the search window', group: 'Endpoint' },
+  { label: 'Sensor', sub: 'source not collected, command line truncated', group: 'Endpoint', etl: ['extract'] },
+  { label: 'Forwarder', sub: 'stopped, or delivers after the search ran', etl: ['buffer'] },
+  { label: 'Parser', sub: 'renamed or retyped a field', etl: ['transform'] },
+  { label: 'Index', sub: 'stores values with their original case', etl: ['load'] },
+  { label: 'Scheduled rule', sub: 'wrong assumption, changed pipeline, broad exclusion', accent: true },
+]" />
+
 - The behaviour did not happen in the window searched.
 - The log source isn't collected, or stopped arriving.
 - A parser update renamed the field the rule reads.

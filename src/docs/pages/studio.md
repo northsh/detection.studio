@@ -6,6 +6,8 @@ description: The Studio editor, workspaces, conversion targets, sample data, sha
 
 The Studio at [detection.studio](/) is where every live block in these docs comes from. It converts Sigma rules with the same pySigma backends you'd run in CI, and evaluates them against sample events in your browser. Other pages link here for the buttons.
 
+<Screenshot capture src="/images/docs/studio/overview.png" alt="The Studio with a workspace holding a filters folder with docs_filter.yml and a rules folder with the domain admin enumeration rule, the rule in the editor, the Splunk query below it with the filter's NOT clause, and a sample data summary of 3 records, 2 matches and 3/3 as expected" caption="The filtering page's first example opened in the Studio. The filter file sits beside the rule, the Splunk query carries its NOT clause, and the sample data panel compares the matches with the page's expected results." />
+
 ## Editor and files
 
 The editor completes Sigma keys as you type: top-level fields, `logsource` categories, products and services, modifiers, condition patterns, levels, statuses, ATT&CK tactics and Windows event IDs. It completes correlation and pipeline keys too, and reports schema errors in pipeline files.
@@ -47,6 +49,8 @@ When a rule carries a SigmaHQ `regression_tests_path`, the Studio fetches that r
 ## Field actions
 
 Click a field in the converted query to open its menu.
+
+<Screenshot capture src="/images/docs/studio/field-actions.png" alt="The field menu open on User in the Splunk query, offering Exclude a value, Rename field, Remove from query and Copy field name" caption="The menu for User in the Splunk query from the example above." />
 
 | Action | Result |
 | --- | --- |

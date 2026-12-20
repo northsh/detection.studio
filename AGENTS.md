@@ -201,6 +201,7 @@ Keep this list current. Remove items only when they are shipped.
      - `microsoft_xdr` keeping `\Debugger` in `RegistryKey` and rejecting `CurrentDirectory`; Kusto refusing `fieldref`.
    - Report upstream: the Kusto `microsoft_xdr` pipeline has no mapping for `SourceFilename` (`file_rename` should map it to `PreviousFileName` and add `ActionType == "FileRenamed"`).
    - Report upstream: Loki 0.17.0 `-f ruler` and `grafana_alerting` write correlation rules as Python dict text. Splunk raises "ORing FieldRef matching is not yet supported".
+   - Interactive components (the user, 2026-12-20: "add interactive components back that you think are useful"): TechniqueIndex back on Scoping ATT&CK; new CommandLineExplorer (command-line-matching), AccessMaskExplorer (field-availability), ScheduleExplorer (time), ProcessTreeExplorer (process-relationships).
    - Build the explorable ideas the writers suggested, where they fit:
      - a GrantedAccess bit explorer;
      - a schedule and look-back gap timeline;

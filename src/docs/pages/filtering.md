@@ -6,6 +6,13 @@ description: Keep exclusions out of the rule in filter files, key them on fields
 
 An exception for your own software belongs to your environment, so keep it out of the rule. An exclusion edited into an upstream rule is lost at the next update, and one scattered across saved searches has no owner. Sigma [filter files](https://sigmahq.io/docs/meta/filters.html) hold exclusions next to the rules, name the rules they apply to by `id`, and are applied at conversion.
 
+<Flow title="Rule and filter joined at conversion" :steps="[
+  { label: 'rules/', sub: 'SigmaHQ rules, updated upstream', group: 'Git repository' },
+  { label: 'filters/', sub: 'your exclusions, keyed by rule id', group: 'Git repository' },
+  { label: 'sigma convert --filter filters/', via: 'CI job' },
+  { label: 'Saved search', sub: 'query with the exclusion applied', accent: true },
+]" />
+
 > [!TIP] Do this
 > 1. Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
 > 2. Convert with `sigma convert -t splunk --filter filters/ rules/`, and fail CI when a filter names a rule ID that does not exist.
