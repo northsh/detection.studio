@@ -6,20 +6,11 @@ export type EtlStage = "extract" | "transform" | "load" | "buffer";
  * What a step is. Each kind has its own shape (shapes.ts), so two different kinds of
  * object, such as a Sigma rule file and the Filebeat service, are never drawn alike.
  */
-export type NodeKind =
-  | "file"
-  | "service"
-  | "process"
-  | "store"
-  | "action"
-  | "event"
-  | "field"
-  | "query"
-  | "decision"
-  | "state"
-  | "account"
-  | "concept"
-  | "host";
+type DataKind = "file" | "store" | "field";
+type SoftwareKind = "service" | "process" | "host";
+type ActivityKind = "action" | "event" | "account";
+type LogicKind = "query" | "decision" | "state" | "concept";
+export type NodeKind = DataKind | SoftwareKind | ActivityKind | LogicKind;
 
 export interface FlowStep {
   label: string;
