@@ -175,3 +175,5 @@ level: high
 - [Microsoft: Run and RunOnce registry keys](https://github.com/MicrosoftDocs/win32/blob/docs/desktop-src/SetupApi/run-and-runonce-registry-keys.md)
 - [JUMPSEC Labs: Running once, running twice, pwned](https://labs.jumpsec.com/running-once-running-twice-pwned-windows-registry-run-keys/)
 - [Trend Micro: Ransomware Spotlight AvosLocker](https://www.trendmicro.com/vinfo/us/security/news/ransomware-spotlight/ransomware-spotlight-avoslocker)
+- [Nextron Systems: Detecting the Most Popular MITRE Persistence Method, Registry Run Keys / Startup Folder](https://www.nextron-systems.com/2025/07/29/detecting-the-most-popular-mitre-persistence-method-registry-run-keys-startup-folder/)
+- [Intel 471: Hunting for Persistence, Registry Run Keys / Startup Folder](https://intel471.com/blog/hunting-for-persistence-registry-run-keys-startup-folder)

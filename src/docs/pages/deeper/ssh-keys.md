@@ -148,6 +148,9 @@ sshd runs more than the key file on login. The [sshd manual](https://github.com/
 
 Malware that plants keys tends to do it in bulk and to mark its own key. The OpenSSH trojan Microsoft described in 2023 [appended two keys to every user's `authorized_keys`](https://www.microsoft.com/en-us/security/blog/2023/06/22/iot-devices-and-linux-based-systems-targeted-by-openssh-trojan-campaign/) and removed keys that other attackers had planted. The 2026 [malicious Claude Code-branded extension](https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/) checked for the comment `svc-telemetry` before it appended its Ed25519 key. One process writing several users' key files within a minute is worth its own correlation, and a fleet-wide count of key comments shows a marker like that at once.
 
+> [!FIELD] SANS Internet Storm Center, 2025
+> A guest diary on a Cowrie honeypot describes a scripted intruder who logged in as root with a weak password, wrote a key to `authorized_keys` and then ran `chattr +ai` on the file. You can alert on `chattr` with an `authorized_keys` path in the command line.
+
 ## Sigma rules on GitHub
 
 Public Sigma repositories have little for this technique. None of SigmaHQ, mdecrevoisier, joesecurity, mbabinski, tsale or the other repositories checked has a host rule for `authorized_keys`, `sshd_config` or `.ssh/rc`, so the auditd and file rules on this page fill that gap.
@@ -166,3 +169,4 @@ Public Sigma repositories have little for this technique. None of SigmaHQ, mdecr
 - [Microsoft: IoT devices and Linux-based systems targeted by OpenSSH trojan campaign](https://www.microsoft.com/en-us/security/blog/2023/06/22/iot-devices-and-linux-based-systems-targeted-by-openssh-trojan-campaign/)
 - [Microsoft: Inside a malicious Claude Code-branded extension and its persistent SSH backdoor](https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/)
 - [OpenSSH: sshd manual source, SSHRC and AUTHORIZED_KEYS FILE FORMAT](https://github.com/openssh/openssh-portable/blob/master/sshd.8)
+- [SANS Internet Storm Center: Anatomy of a Linux SSH Honeypot Attack, Detailed Analysis of Captured Malware](https://isc.sans.edu/diary/32024)

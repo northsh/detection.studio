@@ -158,3 +158,5 @@ The writer can be a server process instead of a shell. Elastic's [RedisRaider ru
 - [Elastic Security Labs: Linux detection engineering, a sequel on persistence mechanisms](https://www.elastic.co/security-labs/sequel-on-persistence-mechanisms)
 - [Datadog Security Labs: RedisRaider, weaponizing misconfigured Redis](https://securitylabs.datadoghq.com/articles/redisraider-weaponizing-misconfigured-redis/)
 - [Elastic: Persistence via Systemd (Timers) hunt](https://github.com/elastic/detection-rules/blob/main/hunting/linux/queries/persistence_via_systemd_timers.toml)
+- [Wazuh: Detecting illegitimate crypto miners on Linux endpoints](https://wazuh.com/blog/detecting-illegitimate-crypto-miners-on-linux-endpoints/)
+- [Censys: Hackers Are Attempting to Turn ComfyUI Servers Into a Cryptomining Proxy Botnet](https://censys.com/blog/comfyui-servers-cryptomining-proxy-botnet/)

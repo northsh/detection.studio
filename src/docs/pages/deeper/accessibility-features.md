@@ -172,3 +172,4 @@ You can also test from outside. Praetorian's write-up on its open-source Brutus 
 - [Elastic: Potential Modification of Accessibility Binaries](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_priv_escalation_via_accessibility_features.toml)
 - [Praetorian: Et Tu, RDP? Detecting sticky keys backdoors with Brutus](https://www.praetorian.com/blog/rdp-sticky-keys-backdoor-brutus/)
 - [Alert Logic: Windows Sticky Keys Utilman Registry cmd.exe Backdoor](https://support.alertlogic.com/hc/en-us/articles/360007307931-Windows-Sticky-Keys-Utilman-Registry-cmd-exe-Backdoor)
+- [Microsoft: Detecting Sticky Key Backdoors](https://learn.microsoft.com/en-us/archive/blogs/jonathantrull/detecting-sticky-key-backdoors)

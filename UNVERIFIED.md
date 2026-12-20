@@ -481,3 +481,10 @@ Files: deeper/clickfix, iso-lnk-delivery, office-child-processes, lolbin-downloa
 - iso-lnk-delivery: the FIELD callout (event ID 12 in `Microsoft-Windows-VHDMP-Operational`, `document.lnk` and a hidden DLL run by `rundll32.exe` in The DFIR Report's Quantum ransomware case) rests on a search snippet.
 - Link titles taken from URL slugs, as the search result showed no title: The DFIR Report "Quantum Ransomware", ConnectWise "Reviewing Qakbot loader sequences, part 4", PowerShell Team "Em dash, en dash, dash dash dash". The Rapid7, MITRE DET and Splunk analytic story titles were shortened.
 - The other seven page groups (persistence, lateral movement, AD credentials, evasion and impact, identity and cloud, network and Linux, agent-driven) are not done: the web search quota ran out.
+
+Files: deeper/run-keys, scheduled-tasks, bits-jobs, dll-sideloading, accessibility-features, cron-persistence, ld-preload, ssh-keys
+
+- The 13 reference links added to these pages were seen in search results and not opened. The Intel 471 title was truncated in the result and the Sophos title came from the URL slug.
+- bits-jobs: the Secureworks account (antivirus removed the files, alerts continued while the jobs stayed queued) and the 90-day default job lifetime rest on a search summary.
+- ssh-keys: the FIELD callout (`chattr +ai` on `authorized_keys` after a weak root password login on a Cowrie honeypot) rests on search snippets. Attributing it to ISC diary 32024 is an inference from the author and date.
+- wmi-subscriptions and com-hijacking got no new links: searches returned only rule catalogues and reposts.

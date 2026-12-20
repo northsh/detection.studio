@@ -153,3 +153,6 @@ When this rule fires, pull the file creation events (Sysmon event 11) for both f
 - [Microsoft: Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
 - [Microsoft: DeviceFileCertificateInfo table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefilecertificateinfo-table)
 - [ATT&CK T1574.001: DLL](https://attack.mitre.org/techniques/T1574/001/)
+- [IBM X-Force: Hunting for evidence of DLL side-loading with PowerShell and Sysmon](https://www.ibm.com/think/x-force/hunting-evidence-dll-side-loading-powershell-sysmon)
+- [Elastic Security Labs: Hunting for Suspicious Windows Libraries for Execution and Defense Evasion](https://www.elastic.co/security-labs/blog/Hunting-for-Suspicious-Windows-Libraries-for-Execution-and-Evasion)
+- [Cybereason: Threat Analysis Report, DLL Side-Loading Widely (Ab)Used](https://www.cybereason.com/blog/threat-analysis-report-dll-side-loading-widely-abused)

@@ -173,3 +173,4 @@ A path rule won't see a payload that sits under `C:\Windows`. In a ransomware ca
 - [Microsoft: Defenders beware, a case for post-ransomware investigations](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/)
 - [Impacket: atexec.py source](https://github.com/fortra/impacket/blob/master/examples/atexec.py)
 - [ATT&CK T1053.005: Scheduled Task](https://attack.mitre.org/techniques/T1053/005/)
+- [Qualys: Defending Against Scheduled Task Attacks in Windows Environments](https://blog.qualys.com/vulnerabilities-threat-research/2022/06/20/defending-against-scheduled-task-attacks-in-windows-environments)
