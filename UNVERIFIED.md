@@ -493,3 +493,10 @@ Files: deeper/remote-services, wmi-execution, named-pipes, rdp-tunnelling, pass-
 
 - The 24 reference links added to these pages were seen in search results and not opened. Titles rebuilt from lowercased result text or URL slugs: Praetorian, TrustedSec (both), Sophos, Netwrix (both), NetWitness, Blumira, CERT-EU and Stephan Wolfert.
 - Body facts from search summaries: the `__<epoch>` file left in `C:\Windows` by an interrupted wmiexec (CrowdStrike), loopback logon types 3 and 7 as tunnel evidence (CYE), the type 9 `seclogo` logon paired with Sysmon event 10 and event 4776 (Netwrix), and SCShell's `OpenServiceA`, `ChangeServiceConfigA` and `StartServiceA` calls (NetWitness).
+
+Files: deeper/kerberoasting, asrep-roasting, dcsync, ntds, hive-dumps, adcs-abuse, shadow-credentials, ldap-recon, honeytokens, spraying
+
+- The 34 reference links added to these pages were seen in search results and not opened. Title casing was rebuilt for Red Canary, NCC Group (both), Semperis, Praetorian, Blumira, Pen Test Partners and Securonix. Huntress parts 2 and 3 carry shortened titles. The Speaker Deck author name (Teymur Kheirkhabarov) comes from the handle.
+- spraying: the Proofpoint FIELD callout (80,000 accounts, about 100 tenants, one AWS region per wave) rests on snippets, and the four to five quiet days come from secondary coverage. The weekly count is this site's advice.
+- ldap-recon: event 1644 showing `[::1]` for ADWS and SOAPHound queries (Huntress part 4, snippet).
+- dcsync: the DRSUAPI bind and `DsGetNCChanges` in separate packets, with NVISO's Suricata flowbit (snippet).

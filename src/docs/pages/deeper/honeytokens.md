@@ -170,3 +170,7 @@ Mint your AWS decoy keys in an account you own. Truffle Security says TruffleHog
 - [ATT&CK T1558.003: Kerberoasting](https://attack.mitre.org/techniques/T1558/003/)
 - [Truffle Security: Canaries](https://trufflesecurity.com/canaries)
 - [mdecrevoisier: Active Directory honeypot rules](https://github.com/mdecrevoisier/SIGMA-detection-rules/tree/main/windows-active_directory)
+- [Microsoft: Deceptive defense, best practices for identity based honeytokens in Microsoft Defender for Identity](https://techcommunity.microsoft.com/t5/microsoft-365-defender-blog/deceptive-defense-best-practices-for-identity-based-honeytokens/ba-p/3851641)
+- [Pen Test Partners: Honeyroasting, how to detect Kerberoast breaches with honeypots](https://www.pentestpartners.com/security-blog/honeyroasting-how-to-detect-kerberoast-breaches-with-honeypots/)
+- [Securonix: Cyber deception series, canary SPNs, Kerberoasting detection](https://connect.securonix.com/threat-research-intelligence-62/cyber-deception-series-canary-spns-kerberoasting-detection-209)
+- [Rapid7: Honey users](https://docs.rapid7.com/insightidr/honey-users/)

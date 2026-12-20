@@ -139,3 +139,5 @@ A copied `ntds.dit` is useless without the boot key in the `SYSTEM` hive, which 
 - [ATT&CK T1003.003: NTDS](https://attack.mitre.org/techniques/T1003/003/)
 - [DSInternals: Get-ADDBAccount](https://github.com/MichaelGrafnetter/DSInternals/blob/master/Documentation/PowerShell/Get-ADDBAccount.md)
 - [Microsoft Security: How cyberattackers exploit domain controllers using ransomware](https://www.microsoft.com/en-us/security/blog/2025/04/09/how-cyberattackers-exploit-domain-controllers-using-ransomware)
+- [Semperis: NTDS.DIT Extraction Explained](https://www.semperis.com/blog/ntds-dit-extraction-explained/)
+- [Karim Ashraf: Hunting for NTDS Database Dumping](https://karim-ashraf.gitbook.io/karim_ashraf_space/writeups/lets-defend/incident-responder-path/hunting-ad-attacks/hunting-for-ntds-database-dumping)

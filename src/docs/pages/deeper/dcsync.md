@@ -109,6 +109,8 @@ Your allow list trusts the sync account, so the server it runs on is a domain co
 
 The 4662 rule depends on a SACL that someone can remove. A network sensor doesn't. DCSync calls `IDL_DRSGetNCChanges` on the MS-DRSR interface `e3514235-4b06-11d1-ab04-00c04fc2dcd2`, and the [MSRPC-to-ATT&CK notes](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md) on that interface treat domain controller to domain controller as the normal path for it. If Zeek watches your domain controller segment, a `DRSGetNCChanges` operation in `dce_rpc.log` from any address outside your domain controller subnets is the same finding, with the source IP included.
 
+Suricata needs two rules for the same job. NVISO's [DCSync and DCShadow traffic post](https://blog.nviso.eu/2021/11/15/detecting-dcsync-and-dcshadow-network-traffic/) notes that the DRSUAPI bind and the `DsGetNCChanges` call arrive in separate packets on one TCP stream, so its rules set a flowbit on the bind and alert on the call. The sensor has to see traffic between your domain controllers and the other hosts.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -128,3 +130,6 @@ The 4662 rule depends on a SACL that someone can remove. A network sensor doesn'
 - [Microsoft: Storm-0501's evolving techniques lead to cloud-based ransomware](https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/)
 - [jsecurity101: MS-DRSR in MSRPC-to-ATT&CK](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md)
 - [ATT&CK T1003.006: DCSync](https://attack.mitre.org/techniques/T1003/006/)
+- [NVISO: Detecting DCSync and DCShadow Network Traffic](https://blog.nviso.eu/2021/11/15/detecting-dcsync-and-dcshadow-network-traffic/)
+- [NCC Group: Defending Your Directory, An Expert Guide to Securing Active Directory Against DCSync Attacks](https://www.nccgroup.com/research/defending-your-directory-an-expert-guide-to-securing-active-directory-against-dcsync-attacks/)
+- [Netwrix: What is a DCSync attack, Detection and prevention](https://netwrix.com/en/resources/blog/what-is-dcsync-an-introduction/)

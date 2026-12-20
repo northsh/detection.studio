@@ -163,6 +163,9 @@ The `timespan` decides how slow an attacker can be. Many spraying tools wait bet
 > [!FIELD] Microsoft, 2024
 > In the [Storm-0940 report](https://www.microsoft.com/en-us/security/blog/2024/10/31/chinese-threat-actor-storm-0940-uses-credentials-from-password-spray-attacks-from-a-covert-network/), the CovertNetwork-1658 botnet made only one sign-in attempt per account per day in about 80 percent of cases, from a rotating set of compromised routers. Microsoft states plainly that watching for repeated failures from one IP address or against one account will not detect it. A window of a day or more, grouped by tenant rather than by source, is the shape that can.
 
+> [!FIELD] Proofpoint, 2025
+> Proofpoint's report on the [UNK_SneakyStrike campaign](https://www.proofpoint.com/us/blog/threat-insight/attackers-unleash-teamfiltration-account-takeover-campaign) describes TeamFiltration sprays against more than 80,000 Entra ID accounts in about 100 tenants. Each wave came from a server in a different AWS region, and coverage of the report says bursts were followed by four to five quiet days. A `timespan` of hours sees one burst, so you'll want a weekly count of failed sign-ins per tenant from AWS address space beside it.
+
 There is one more effect to plan for. The Sigma specification allows backends to count in fixed time buckets, and both queries above do: Splunk uses `bin _time span=30m` and ES|QL uses `date_trunc`. A spray that starts at 10:25 and ends at 10:35 is split across two buckets, and each half may stay under the threshold. Set the threshold for roughly half the activity you want to catch, or use a window twice as long as the attack you expect.
 
 The timeline below shows an hour of failed logons from three addresses. Start with the defaults, which match the converted queries, then switch to a sliding window, lengthen the timespan and lower the threshold to see which sources each choice catches.
@@ -245,3 +248,7 @@ Distributed sprays often share tooling even when they share no address. Peach Sa
 - [Microsoft: Peach Sandstorm password spray campaigns enable intelligence collection](https://www.microsoft.com/en-us/security/blog/2023/09/14/peach-sandstorm-password-spray-campaigns-enable-intelligence-collection-at-high-value-targets/)
 - [ropnop: kerbrute, Kerberos pre-authentication spraying](https://github.com/ropnop/kerbrute)
 - [Microsoft: Entra smart lockout](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md)
+- [Proofpoint: Attackers Unleash TeamFiltration, Account Takeover Campaign (UNK_SneakyStrike) Leverages Popular Pentesting Tool](https://www.proofpoint.com/us/blog/threat-insight/attackers-unleash-teamfiltration-account-takeover-campaign)
+- [Huntress: Password Spraying Attacks in Microsoft 365, Detection, Tools and Defense](https://www.huntress.com/blog/hunting-for-m365-password-spraying)
+- [Huntress: No (Bad) CAP, Inside an Ongoing LSHIY Password Spray Attack](https://www.huntress.com/blog/lshiy-password-spray-attack?setlocale=en)
+- [Huntress: Twist the Nozzle on Password Spraying, A Tradecraft Tuesday Recap](https://www.huntress.com/blog/twist-the-nozzle-on-password-spraying-a-tradecraft-tuesday-recap?setlocale=en)
