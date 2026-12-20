@@ -21,7 +21,11 @@ const stages = computed(() => ETL_GLYPHS.filter((g) => props.step.etl?.includes(
   <div
     role="listitem"
     class="flow-node min-w-0"
-    :class="layout === 'column' ? 'flex flex-1 basis-0 flex-col items-center text-center' : 'flex items-start gap-3 text-left'"
+    :class="[
+      layout === 'column' ? 'flex flex-1 basis-0 flex-col items-center text-center' : 'flex items-start gap-3 text-left',
+      /* Room for the accent ring, so the rail's arrowhead stops short of it */
+      layout === 'row' && step.accent ? 'mt-1.5' : '',
+    ]"
   >
     <span
       class="relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset"
