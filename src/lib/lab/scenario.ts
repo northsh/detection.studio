@@ -166,6 +166,38 @@ export async function runScenario(scenario: Scenario, guest: Guest, evaluate: Ev
   return { scenario, steps, pass: steps.every((s) => s.pass !== false), ruleErrors: [...ruleErrors] };
 }
 
+/**
+ * Grade a finished run again with the scenario's rules as they are now, from
+ * the events each step recorded. The guest is not involved, so an edited rule
+ * gets its verdict in milliseconds.
+ */
+export async function regrade(scenario: Scenario, previous: ScenarioResult, evaluate: EvaluateRules, extraRules: LabRule[] = []): Promise<ScenarioResult> {
+  const ruleErrors = new Set<string>();
+  const own = parseRules(scenario.rule);
+  for (const rule of own) {
+    const problem = lintRule(rule);
+    if (problem) ruleErrors.add(`${rule.title}: ${problem}`);
+  }
+  const rules = [...own, ...extraRules];
+  const steps: StepResult[] = [];
+  for (const before of previous.steps) {
+    const { detections, read, errors } = await detect(rules, before.window, evaluate);
+    for (const e of errors) ruleErrors.add(e);
+    const fired = detections.length > 0;
+    const { step, window } = before;
+    steps.push({
+      step,
+      window,
+      events: read,
+      detections,
+      matched: [...new Set(detections.flatMap((d) => d.events))],
+      fired,
+      pass: step.expect ? fired === (step.expect === "fire") : null,
+    });
+  }
+  return { scenario, steps, pass: steps.every((s) => s.pass !== false), ruleErrors: [...ruleErrors] };
+}
+
 /** Whether a result is the one the scenario describes: no step wrong, or for a `gap` scenario at least one wrong. */
 export function scenarioOutcome(result: ScenarioResult): { ok: boolean; label: string } {
   if (result.error) return { ok: false, label: result.error };

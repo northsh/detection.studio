@@ -9,22 +9,25 @@
  *   --boot     boot the guest instead of restoring the saved state
  *   --verbose  print the terminal and each step's events
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { V86 } from "v86";
 import { evaluate, initSync } from "../src/lib/rsigma-wasm/pkg/rsigma_wasm";
 import { atomicToScenario, atomicUrl } from "../src/lib/lab/atomic.ts";
+import { labExport } from "../src/lib/lab/export.ts";
 import { parseRules, type EvaluateRules, type LabRule } from "../src/lib/lab/rules.ts";
-import { parseScenario, runScenario, scenarioOutcome, type Scenario } from "../src/lib/lab/scenario.ts";
+import { parseScenario, runScenario, scenarioOutcome, type Scenario, type ScenarioResult } from "../src/lib/lab/scenario.ts";
 import { LabVm } from "../src/lib/lab/vm.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
 const atomics = args.flatMap((a, i) => (a === "--atomic" && args[i + 1] ? [args[i + 1]] : []));
-const only = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--atomic");
+const valued = (name: string) => args.flatMap((a, i) => (a === name && args[i + 1] ? [args[i + 1]] : []));
+const exportTo = valued("--export")[0];
+const only = args.filter((a, i) => !a.startsWith("--") && args[i - 1] !== "--atomic" && args[i - 1] !== "--export");
 const verbose = flag("--verbose");
 
 let scenarios: Scenario[] = [];
@@ -76,8 +79,10 @@ await vm.run("");
 console.log(`Guest ready in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 
 let failed = 0;
+const results: ScenarioResult[] = [];
 for (const scenario of scenarios) {
   const result = await runScenario(scenario, vm, evaluateRules, { extraRules: scenario.pack || flag("--pack") ? pack : [] });
+  results.push(result);
   const outcome = scenarioOutcome(result);
   // An imported atomic has no curated expectation: its misses are findings, not failures
   const ok = outcome.ok || scenario.origin === "atomic";
@@ -96,4 +101,12 @@ for (const scenario of scenarios) {
   if (result.error) console.log(`     error: ${result.error}`);
 }
 console.log(`\n${scenarios.length - failed}/${scenarios.length} tests behave as described, ${vm.events().length} events received`);
+if (exportTo) {
+  // The same files the page's Export button downloads: rules, events per step and check.sh for sigma match
+  for (const file of labExport(results)) {
+    mkdirSync(dirname(join(exportTo, file.path)), { recursive: true });
+    writeFileSync(join(exportTo, file.path), file.content);
+  }
+  console.log(`Exported to ${exportTo}`);
+}
 process.exit(failed ? 1 : 0);

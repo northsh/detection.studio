@@ -8,7 +8,8 @@ import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import { ATOMIC_ID, atomicToScenario, atomicUrl } from "@/lib/lab/atomic";
 import type { LabEvent, LabSource } from "@/lib/lab/ingest";
 import { parseRules, type EvaluateRules, type LabRule } from "@/lib/lab/rules";
-import { isMarker, parseScenario, runScenario, validateScenario, type Scenario, type ScenarioResult } from "@/lib/lab/scenario";
+import { labExport, studioSeed } from "@/lib/lab/export";
+import { isMarker, parseScenario, regrade, runScenario, validateScenario, type Scenario, type ScenarioResult } from "@/lib/lab/scenario";
 import type { LogStore, QueryResult } from "@/lib/lab/store";
 import type { LabVm } from "@/lib/lab/vm";
 import { VM_FILES } from "@/lib/lab/vmConfig";
@@ -62,8 +63,16 @@ export function createLab() {
   watch(freshGuest, (on) => localStorage.setItem(STORAGE_FRESH, on ? "1" : "0"));
 
   const events = shallowRef<LabEvent[]>([]);
-  /** Event id to the titles of the rules that matched it. */
-  const matched = shallowRef(new Map<number, string[]>());
+  /** Event id to the titles of the rules that matched it, over every test's last result. */
+  const matched = computed(() => {
+    const map = new Map<number, string[]>();
+    for (const result of Object.values(results))
+      for (const step of result.steps)
+        for (const d of step.detections) for (const e of d.events) map.set(e.id, [...new Set([...(map.get(e.id) ?? []), d.rule.title])]);
+    return map;
+  });
+  /** A rule edit is being graded against the recorded events. */
+  const regrading = ref(false);
   const scope = ref<EventScope>("all");
   const sourceFilter = ref<LabSource | "all">("all");
   const search = ref("");
@@ -176,7 +185,6 @@ export function createLab() {
     vm?.clear();
     store?.clear();
     events.value = [];
-    matched.value = new Map();
     for (const id of Object.keys(results)) delete results[id];
     selectedEventId.value = null;
     scope.value = "all";
@@ -200,14 +208,11 @@ export function createLab() {
       const extraRules = test.pack ? await loadPack() : [];
       const result = await runScenario(test, vm!, evaluateRules, { extraRules, onStep: (step) => (running.value = { id, step }) });
       results[id] = result;
-      const next = new Map(matched.value);
       for (const [index, step] of result.steps.entries()) {
         const first = step.window[0]?.id;
         const last = step.window.at(-1)?.id;
         if (first !== undefined && last !== undefined) store?.tag(id, index + 1, first, last);
-        for (const d of step.detections) for (const e of d.events) next.set(e.id, [...new Set([...(next.get(e.id) ?? []), d.rule.title])]);
       }
-      matched.value = next;
     } catch (e) {
       results[id] = { scenario: test, steps: [], pass: false, ruleErrors: [], error: e instanceof Error ? e.message : String(e) };
     }
@@ -256,12 +261,53 @@ export function createLab() {
   const telemetryCount = computed(() => events.value.reduce((n, e) => n + (isMarker(e) ? 0 : 1), 0));
   const selectedEvent = computed(() => (selectedEventId.value === null ? undefined : events.value.find((e) => e.id === selectedEventId.value)));
 
-  /** Change the selected test's rules, steps or title. Its result no longer describes it, so it is dropped. */
+  let regradeTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Grade the test's recorded events with its rules as they are now. The guest does not run again. */
+  function regradeSoon(id: string) {
+    clearTimeout(regradeTimer);
+    regradeTimer = setTimeout(async () => {
+      const test = tests.value.find((t) => t.id === id);
+      const previous = results[id];
+      if (!test || !previous?.steps.length || !evaluator || running.value?.id === id) return;
+      regrading.value = true;
+      try {
+        const next = await regrade(test, previous, evaluateRules, test.pack ? await loadPack() : []);
+        // A newer edit or a run may have replaced the result meanwhile
+        if (results[id] === previous) results[id] = next;
+      } catch (e) {
+        // A rule that does not parse yet: keep the recorded events and say why nothing is graded
+        if (results[id] === previous)
+          results[id] = {
+            ...previous,
+            steps: previous.steps.map((s) => ({ ...s, detections: [], matched: [], fired: false, pass: null })),
+            ruleErrors: [e instanceof Error ? e.message.split("\n")[0] : String(e)],
+          };
+      }
+      regrading.value = false;
+    }, 250);
+  }
+
+  /**
+   * Change the selected test. New rules are graded against the events its last
+   * run recorded. New steps make that run stale, so its result is dropped.
+   */
   function update(patch: Partial<Scenario>) {
     const test = selected.value;
     if (!test) return;
     Object.assign(test, patch);
-    delete results[test.id];
+    const rulesOnly = Object.keys(patch).every((k) => k === "rule" || k === "pack");
+    if (rulesOnly && results[test.id]?.steps.length) regradeSoon(test.id);
+    else delete results[test.id];
+  }
+
+  /** The tests that have run as files: rules, each step's events and a script that replays them with sigma match. */
+  function exportFiles() {
+    return labExport(tests.value.flatMap((t) => (results[t.id] ? [results[t.id]] : [])));
+  }
+
+  /** The selected test's rules and recorded events as a Studio workspace. */
+  function selectedSeed() {
+    return selectedResult.value ? studioSeed(selectedResult.value) : null;
   }
 
   /** Apply the definition editor's YAML to the selected test. Returns the problem, if it does not parse. */
@@ -369,6 +415,9 @@ export function createLab() {
     freshGuest,
     events,
     matched,
+    regrading,
+    exportFiles,
+    selectedSeed,
     scope,
     sourceFilter,
     search,
