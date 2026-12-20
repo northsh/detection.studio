@@ -111,7 +111,7 @@ const colCentre = (i: number, n: number) => `calc((100% - ${(n - 1) * 8}px) / ${
     <!-- Down a rail: phones, and flows too long for the article -->
     <div class="flex flex-col" :class="fit.rail" role="list">
       <template v-for="(seg, si) in segments" :key="si">
-        <div v-if="si > 0" class="flow-rail" aria-hidden="true">
+        <div v-if="si > 0" class="flow-rail" :class="{ 'flow-rail-via': seg.steps[0].via }" aria-hidden="true">
           <span class="flow-rail-line" /><span v-if="seg.steps[0].via" class="flow-via-rail">{{ seg.steps[0].via }}</span>
         </div>
 
@@ -120,7 +120,7 @@ const colCentre = (i: number, n: number) => `calc((100% - ${(n - 1) * 8}px) / ${
             <component :is="bandIcon(seg.group)" class="size-3.5 shrink-0" aria-hidden="true" />{{ seg.group }}
           </div>
           <template v-for="(step, i) in seg.steps" :key="i">
-            <div v-if="i > 0" class="flow-rail flow-rail-in" aria-hidden="true">
+            <div v-if="i > 0" class="flow-rail flow-rail-in" :class="{ 'flow-rail-via': step.via }" aria-hidden="true">
               <span class="flow-rail-line" /><span v-if="step.via" class="flow-via-rail">{{ step.via }}</span>
             </div>
             <FlowNode :step="step" layout="row" />
@@ -202,6 +202,12 @@ figure {
   transform: rotate(45deg);
   transform-origin: top right;
 }
+/* Arrow captions take the primary colour, so they read apart from the steps' grey sub labels */
+.flow-via,
+.flow-via-rail {
+  color: color-mix(in oklab, var(--primary) 70%, var(--muted-foreground));
+  font-weight: 500;
+}
 .flow-via {
   position: absolute;
   bottom: calc(100% - var(--flow-y) + 5px);
@@ -259,15 +265,21 @@ figure {
 .flow-rail {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  min-height: 1.75rem;
-  padding: 0.15rem 0 0.15rem 0.75rem;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+  padding: 0 0 0 0.75rem;
   color: var(--muted-foreground);
 }
 .flow-rail-in {
   padding-left: 0;
 }
-/* The arrow sits under the centre of a 2.5rem tile, and its label starts just right of it */
+/* An arrow with a caption gets more length, so the caption has room above and below */
+.flow-rail-via {
+  min-height: 3rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+/* One connector from tile to tile, under the centre of the 2.5rem tile, with its label just right of it */
 .flow-rail-line {
   position: relative;
   flex: none;
@@ -277,15 +289,15 @@ figure {
 .flow-rail-line::before {
   content: "";
   position: absolute;
-  top: 2px;
-  bottom: 4px;
+  top: 4px;
+  bottom: 5px;
   left: calc(1.25rem - 0.75px);
   border-left: 1.5px solid var(--flow-line);
 }
 .flow-rail-line::after {
   content: "";
   position: absolute;
-  bottom: 4px;
+  bottom: 5px;
   left: calc(1.25rem - 4px);
   width: 8px;
   height: 8px;
@@ -296,8 +308,8 @@ figure {
 }
 .flow-via-rail {
   min-width: 0;
-  font-size: 11px;
-  line-height: 1.25;
+  font-size: 12px;
+  line-height: 1.3;
   overflow-wrap: break-word;
 }
 .flow-fan {
