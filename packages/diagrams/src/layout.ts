@@ -20,6 +20,9 @@ export const TILE = 40;
 export const RING = 3;
 /** Space between an arrow's ends and the tiles it joins */
 export const GAP = 6;
+/** A step's logo badge hangs off the box's bottom-right corner: its size, and how far it sticks out */
+export const BADGE = 18;
+export const BADGE_OUT = 5;
 export const ETL_ROW = 14;
 
 /** Width buckets: a row scene is valid from its bucket's width up to the next one */
@@ -52,6 +55,8 @@ export function segmentsOf(steps: FlowStep[]): Seg[] {
 }
 
 const tileOuter = (accent: boolean) => (accent ? RING : 0);
+/** How far a step's tile reaches below its box: the accent ring, or the logo badge's overhang */
+const tileBelow = (s: FlowStep) => Math.max(tileOuter(!!s.accent), s.icon ? BADGE_OUT : 0);
 const mid = (a: X, b: X): X => ({ p: (a.p + b.p) / 2, o: (a.o + b.o) / 2 });
 
 /** Text lines placed in [left, right], centred or left-aligned, starting at top */
@@ -211,7 +216,7 @@ export function rowScene(steps: FlowStep[], lo: number, hi: number): Scene | nul
     }
     if (seg.kind === "branches") {
       const wrapW = 1.3 * colLo - BRANCH_TEXT - (si < segs.length - 1 ? BRANCH_TAIL : 0);
-      const rows = seg.steps[0].step.branches!.map((b) => Math.max(TILE + 2 * tileOuter(!!b.accent), textHeight(b, wrapW)));
+      const rows = seg.steps[0].step.branches!.map((b) => Math.max(TILE + tileOuter(!!b.accent) + tileBelow(b), textHeight(b, wrapW)));
       const span = rows.reduce((a, h) => a + h, 0) + BRANCH_GAP * (rows.length - 1) - rows[0] / 2 - rows[rows.length - 1] / 2;
       Y = Math.max(Y, span / 2 + rows[0] / 2);
     }
@@ -293,7 +298,7 @@ export function rowScene(steps: FlowStep[], lo: number, hi: number): Scene | nul
       const hasIn = si > 0;
       const hasOut = si < segs.length - 1;
       const wrapW = 1.3 * colLo - BRANCH_TEXT - (hasOut ? BRANCH_TAIL : 0);
-      const rows = branches.map((b) => Math.max(TILE + 2 * tileOuter(!!b.accent), textHeight(b, wrapW)));
+      const rows = branches.map((b) => Math.max(TILE + tileOuter(!!b.accent) + tileBelow(b), textHeight(b, wrapW)));
       const firstCentre = Y - (rows.reduce((a, h) => a + h, 0) + BRANCH_GAP * (rows.length - 1) - rows[0] / 2 - rows[rows.length - 1] / 2) / 2;
       let top = firstCentre - rows[0] / 2;
       const centres: number[] = [];
@@ -307,7 +312,7 @@ export function rowScene(steps: FlowStep[], lo: number, hi: number): Scene | nul
         const textTop = centre - Math.min(th, rows[bi]) / 2;
         const textLeft = plus(cursor, BRANCH_TEXT);
         const end = stepText(scene, tile, textLeft, plus(right, hasOut ? -BRANCH_TAIL : 0), textTop, wrapW, "left");
-        bottom = Math.max(bottom, end, centre + TILE / 2 + tileOuter(tile.accent));
+        bottom = Math.max(bottom, end, centre + TILE / 2 + tileBelow(b));
         const widest = Math.max(
           ...scene.texts.filter((t) => t.owner === tile.id).flatMap((t) => t.lines.map((l) => l.w)),
           tile.etl ? tile.etl.stages.length * 18 : 0,
@@ -397,7 +402,7 @@ export function railScene(steps: FlowStep[], lo: number, hi: number): Scene {
     const th = textHeight(step, wrapW);
     const textTop = tile.top + Math.max(0, (TILE - th) / 2);
     const end = stepText(scene, tile, px(textLeft), textRight, textTop, wrapW, "left");
-    content = Math.max(content, end, tile.top + TILE + ring);
+    content = Math.max(content, end, tile.top + TILE + tileBelow(step));
     return tile;
   };
 
@@ -480,7 +485,7 @@ export function railScene(steps: FlowStep[], lo: number, hi: number): Scene {
           const tip = px(TREE_TILE - 2);
           scene.segments.push({ x1: px(RAIL_LINE), y1: centre, x2: tip, y2: centre });
           if (hasIn) scene.heads.push({ x: tip, y: centre, dir: "right", to: tile.id });
-          content = Math.max(bottom, tile.top + TILE + ring);
+          content = Math.max(bottom, tile.top + TILE + tileBelow(b));
           top = content + 8;
         }
         const spineTop = hasIn ? end : centres[0];

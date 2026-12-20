@@ -19,8 +19,9 @@ app.use(createDiagrams({ icon: (key) => myIcons[key] }));
 
 Every step names its `kind`. Each node is the same shaded rounded box; the kind sets its
 hue and its icon, no two kinds share an icon, and the key under each figure lists the kinds
-it uses. A step's `icon` (a brand logo where the step names a product) is a badge on the
-box's corner, so the kind stays visible.
+it uses. A step's `icon` (a brand logo where the step names a product) hangs off the
+box's bottom-right corner as a badge, so the kind stays visible. The checker counts the
+overhang as part of the tile.
 
 | Tone | Kinds |
 | --- | --- |

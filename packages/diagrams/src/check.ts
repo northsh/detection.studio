@@ -4,7 +4,7 @@
  * ends holds at every width between them.
  */
 import { sameText } from "./measure";
-import { GAP, RING, TILE, ETL_ROW } from "./layout";
+import { BADGE, BADGE_OUT, GAP, RING, TILE, ETL_ROW } from "./layout";
 import { SHAPES } from "./shapes";
 import { at, type Scene, type Tile } from "./types";
 
@@ -28,9 +28,21 @@ function tileRect(t: Tile, w: number): Rect {
   return { x1: cx - TILE / 2 - r, x2: cx + TILE / 2 + r, y1: t.top - r, y2: t.top + TILE + r, what: `tile ${t.id}`, owner: t.id };
 }
 
-/** Rectangles that must not overlap: tiles, text lines, ETL glyphs and band icons */
+/** The parts of a logo badge that stick out past its tile: a strip to the right and one below */
+function badgeRects(t: Tile, w: number): Rect[] {
+  if (!t.icon) return [];
+  const tile = tileRect(t, w);
+  const cx = at(t.cx, w);
+  const b = { x1: cx + TILE / 2 + BADGE_OUT - BADGE, x2: cx + TILE / 2 + BADGE_OUT, y1: t.top + TILE + BADGE_OUT - BADGE, y2: t.top + TILE + BADGE_OUT };
+  const out: Rect[] = [];
+  if (b.x2 > tile.x2 + EPS) out.push({ x1: tile.x2, x2: b.x2, y1: b.y1, y2: b.y2, what: `badge of ${t.id}`, owner: t.id });
+  if (b.y2 > tile.y2 + EPS) out.push({ x1: b.x1, x2: Math.min(b.x2, tile.x2), y1: tile.y2, y2: b.y2, what: `badge of ${t.id}`, owner: t.id });
+  return out;
+}
+
+/** Rectangles that must not overlap: tiles and their badges, text lines and ETL glyphs */
 function solids(scene: Scene, w: number): Rect[] {
-  const out: Rect[] = scene.tiles.map((t) => tileRect(t, w));
+  const out: Rect[] = scene.tiles.flatMap((t) => [tileRect(t, w), ...badgeRects(t, w)]);
   for (const b of scene.texts)
     for (const l of b.lines) {
       const x = at(l.x, w);

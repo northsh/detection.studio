@@ -39,8 +39,9 @@ const word = fc.oneof({ weight: 4, arbitrary: fc.constantFrom(...WORDS) }, { wei
 const text = (max: number) => fc.array(word, { minLength: 1, maxLength: max }).map((w) => w.join(" "));
 const etl = fc.subarray<EtlStage>(["extract", "transform", "load", "buffer"]);
 const kind = fc.constantFrom(...KINDS);
+const icon = fc.constantFrom("splunk", "elastic", "aws");
 
-const plain = fc.record({ label: text(4), kind, sub: text(9), accent: fc.boolean(), etl }, { requiredKeys: ["label", "kind"] }) as fc.Arbitrary<FlowStep>;
+const plain = fc.record({ label: text(4), kind, sub: text(9), accent: fc.boolean(), etl, icon }, { requiredKeys: ["label", "kind"] }) as fc.Arbitrary<FlowStep>;
 
 const step: fc.Arbitrary<FlowStep> = fc.oneof(
   {
@@ -53,6 +54,7 @@ const step: fc.Arbitrary<FlowStep> = fc.oneof(
         via: text(5),
         accent: fc.boolean(),
         etl,
+        icon,
         group: fc.constantFrom("Windows host", "Production SIEM", "Git repository"),
       },
       { requiredKeys: ["label", "kind"] },

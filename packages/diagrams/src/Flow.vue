@@ -7,7 +7,7 @@
  *
  * In markdown: <Flow title="..." :steps="[{ label: 'rules/', kind: 'file', sub: 'Sigma YAML' }, { label: 'sigma convert', kind: 'process', via: 'CI' }]" />
  * - `kind` picks the box's hue and icon (shapes.ts); no two kinds look alike, and the key lists those used.
- * - `icon` adds a badge, usually a brand logo, to the box's corner.
+ * - `icon` adds a badge, usually a brand logo, hanging off the box's bottom-right corner.
  * - `via` labels the arrow into a step.
  * - `group` puts consecutive steps with the same value in one shaded boundary.
  * - `branches` fans a step out into separate destinations, or in from separate sources.
@@ -15,7 +15,7 @@
  */
 import { computed, inject } from "vue";
 import { ETL_GLYPHS, ICONS, KIND_ICONS, type DiagramIcon, type IconResolver } from "./icons";
-import { layoutFlow, MAX_WIDTH, RAIL_WIDTHS } from "./layout";
+import { BADGE, BADGE_OUT, layoutFlow, MAX_WIDTH, RAIL_WIDTHS } from "./layout";
 import { KINDS, SHAPES, TONES, type Tone } from "./shapes";
 import type { FlowStep, NodeKind, TextRole, Tile, X } from "./types";
 
@@ -123,14 +123,12 @@ const TEXT: Record<TextRole, string> = {
           :data-kind="t.kind"
           :aria-label="[shapeOf(t.kind)?.name, t.step.label, t.step.sub].filter(Boolean).join(', ')"
         >
-          <component
-            :is="KIND_ICONS[t.kind]"
-            v-if="t.kind"
-            class="flow-glyph absolute size-[18px]"
-            :class="badgeOf(t) ? 'left-[7px] top-[7px]' : 'left-[11px] top-[11px]'"
-            aria-hidden="true"
-          />
-          <span v-if="badgeOf(t)" class="flow-badge absolute right-[3px] bottom-[3px] grid size-4 place-items-center rounded-[5px]"
+          <component :is="KIND_ICONS[t.kind]" v-if="t.kind" class="flow-glyph absolute left-[11px] top-[11px] size-[18px]" aria-hidden="true" />
+          <!-- The logo hangs off the bottom-right corner (BADGE, BADGE_OUT in layout.ts; checked as part of the tile) -->
+          <span
+            v-if="badgeOf(t)"
+            class="flow-badge absolute grid place-items-center rounded-md"
+            :style="{ right: `-${BADGE_OUT}px`, bottom: `-${BADGE_OUT}px`, width: `${BADGE}px`, height: `${BADGE}px` }"
             ><component :is="badgeOf(t)!.icon" class="size-3" :class="badgeOf(t)!.logo ? '' : 'text-muted-foreground'" aria-hidden="true"
           /></span>
         </li>
