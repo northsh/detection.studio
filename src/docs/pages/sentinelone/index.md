@@ -76,7 +76,7 @@ The same twenty SigmaHQ rules were converted with both backends, version 0.1.3 f
 | `EventID` | `win_security_susp_rc4_kerberos` |
 | `eventSource` | `aws_iam_backdoor_users_keys` |
 
-The `OriginalFileName` row costs the most. SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`, so the [renamed binary](/docs/deeper/renamed) branch blocks the whole rule. The fix is to delete the `OriginalFileName` item and keep the image check. Keep that edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so a [pack upgrade](/docs/packs/managing) shows the diff instead of undoing the edit.
+The `OriginalFileName` row costs the most. SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`, so the [renamed binary](/docs/deeper/renamed) branch blocks the whole rule. The fix is to delete the `OriginalFileName` item and keep the image check. Keep that edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so a [pack upgrade](/docs/packs#repository-layout) shows the diff instead of undoing the edit.
 
 The refusals are honest failures that CI catches. The anchors from the previous section are not. Of the ten rules that converted for PowerQuery, three depend on an anchor for their meaning. The first is `rundll32_no_params`, the rule from the previous section. Another is the netcat reverse shell rule, whose `endswith '/nc'` becomes `contains "/nc"` and so matches `/usr/bin/ncdu`, a disk usage tool. The third is the Word side-loading rule, whose `startswith` filter on the Office folder now excludes any path that contains it.
 

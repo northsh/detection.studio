@@ -100,7 +100,7 @@ Process logs record arguments after the shell expands them, so `p=iam; curl .../
 > [!NOTE] Do not restrict the image
 > Elastic limits its rule to shells, interpreters and binaries in writable paths. That list misses `busybox wget` renamed into `/usr/local/bin`, and the path is rare enough without it. Match the path from any process and let the filter carry the exceptions.
 
-An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on a command line means someone is setting up an IMDSv2 session by hand. Boot scripts do it too. You're better off using it to hunt or to [raise a risk score](/docs/splunk/tuning#risk-based-alerting), and keeping the credential path as the alert.
+An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on a command line means someone is setting up an IMDSv2 session by hand. Boot scripts do it too. You're better off using it to hunt or to [raise a risk score](/docs/splunk#risk-based-alerting), and keeping the credential path as the alert.
 
 > [!FIELD] Elastic detection rules, 2026
 > Elastic ships a rule for [Bedrock AgentCore code interpreters](https://github.com/elastic/detection-rules/blob/main/rules/integrations/aws_bedrock_agentcore/credential_access_bedrock_agentcore_code_interpreter_instance_metadata_credentials.toml) that flags submitted code containing `/latest/meta-data/iam` or `X-aws-ec2-metadata-token`, or output containing `AccessKeyId`. An AI agent with a code sandbox is one prompt away from this technique, and the same paths catch it.

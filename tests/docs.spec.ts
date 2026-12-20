@@ -40,8 +40,9 @@ test.describe("Docs", () => {
   });
 
   test("an edited live example converts and re-tests its events", async ({ page }) => {
-    await page.goto("/docs/first-rule");
-    const live = page.locator("[data-test-id=live-detection]").nth(1);
+    await page.goto("/docs/introduction");
+    // The stacked whoami block and the root sign-in rule come first
+    const live = page.locator("[data-test-id=live-detection]").nth(2);
     await live.scrollIntoViewIfNeeded();
     await expect(live.locator("[data-test-id=live-output]")).toContainText("AccessKey", { timeout: 120000 });
     await expect(live.locator("[data-test-id=live-match-count]")).toContainText("3 of 3", { timeout: 60000 });

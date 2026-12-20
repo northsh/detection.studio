@@ -178,7 +178,7 @@ A scheduled rule runs every 5 minutes to 14 days (the frequency) and reads up to
 | 1 hour | 2 hours | Late events are caught, but most events alert twice |
 | 1 day | 8 days | A baseline, as in Microsoft's [Excessive Windows Logon Failures](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Windows%20Security%20Events/Analytic%20Rules/ExcessiveLogonFailures.yaml) |
 
-Sentinel delays each run by five minutes, and an event later than that falls behind its window for good. Microsoft's [ingestion delay guide](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay) has you read a wider window by `TimeGenerated` and alert only on rows that arrived since the last run, the same fix [late events](/docs/late-events) describes for every SIEM.
+Sentinel delays each run by five minutes, and an event later than that falls behind its window for good. Microsoft's [ingestion delay guide](https://learn.microsoft.com/en-us/azure/sentinel/ingestion-delay) has you read a wider window by `TimeGenerated` and alert only on rows that arrived since the last run, the same fix [late events](/docs/principles/source-health#late-events) describes for every SIEM.
 
 ```kusto [Hand-written: ingestion-time window]
 let ingestion_delay = 10m;

@@ -206,7 +206,7 @@ filter:
 > [!FIELD] Splunk Threat Research, 2023
 > ESCU's [Windows Common Abused Cmd Shell Risk Behavior](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_common_abused_cmd_shell_risk_behavior.yml) fires on four or more distinct rules per host and notes production may need more.
 
-Sigma has no standard field for the matched rule. Splunk output sets `event_type` to the rule name, so `dc(event_type)` works, and [risk-based alerting](/docs/splunk/tuning#risk-based-alerting) does the same job. ES|QL joins the base rules with `or` and sets no such field, so on Elastic emit each base rule as a building block rule (`generate: true`) and count distinct `kibana.alert.rule.name` per `host.name` in `.alerts-security.alerts-*`.
+Sigma has no standard field for the matched rule. Splunk output sets `event_type` to the rule name, so `dc(event_type)` works, and [risk-based alerting](/docs/splunk#risk-based-alerting) does the same job. ES|QL joins the base rules with `or` and sets no such field, so on Elastic emit each base rule as a building block rule (`generate: true`) and count distinct `kibana.alert.rule.name` per `host.name` in `.alerts-security.alerts-*`.
 
 Take the window from the attacker's tempo ([machine-speed sessions](/docs/deeper/machine-speed)). For the threshold, run the correlation with `gte: 1` for a month and alert one above the busiest legitimate host. Splunk and ES|QL count in fixed buckets, so a burst from 10:28 to 10:33 splits in two unless a second correlation uses a 2-hour window.
 

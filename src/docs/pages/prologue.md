@@ -39,7 +39,7 @@ On your side, models now draft the first version of most rules, from a threat re
 
 ## More logs than anyone reads
 
-Ingest grows faster than SIEM budgets, so many teams keep only alerting data in the SIEM. They send the rest to object storage they query with SQL. [SQL data lakes](/docs/datalake) converts the same rules for Athena, Databricks and ClickHouse. More hops also mean more ways for a rule to go quiet. A parser change, a forwarder that stops sending or [events that arrive late](/docs/late-events) leave a rule silent with no error, and on a dashboard that silent rule looks the same as a quiet network.
+Ingest grows faster than SIEM budgets, so many teams keep only alerting data in the SIEM. They send the rest to object storage they query with SQL. [SQL data lakes](/docs/datalake) converts the same rules for Athena, Databricks and ClickHouse. More hops also mean more ways for a rule to go quiet. A parser change, a forwarder that stops sending or [events that arrive late](/docs/principles/source-health#late-events) leave a rule silent with no error, and on a dashboard that silent rule looks the same as a quiet network.
 
 ## Unchanged since 2013
 

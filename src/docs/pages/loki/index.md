@@ -140,7 +140,7 @@ groups:
       severity: high
 ```
 
-Set the ruler's evaluation interval to the rule's one-minute window. A line Alloy ships two minutes late lands in a window already evaluated, the [late events](/docs/late-events) problem. Loki 3.0 [removed](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml) `ruler_evaluation_delay_duration`, so widen the range to `[10m]` and keep the one-minute interval. The alert then stays firing for ten minutes and Alertmanager sends one notification. Set a `limit:` on each rule group too.
+Set the ruler's evaluation interval to the rule's one-minute window. A line Alloy ships two minutes late lands in a window already evaluated, the [late events](/docs/principles/source-health#late-events) problem. Loki 3.0 [removed](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml) `ruler_evaluation_delay_duration`, so widen the range to `[10m]` and keep the one-minute interval. The alert then stays firing for ten minutes and Alertmanager sends one notification. Set a `limit:` on each rule group too.
 
 Loki fails a metric query when any sample carries an `__error__` label ([query reference](https://github.com/grafana/loki/blob/main/docs/sources/query/query_reference.md)). A plain-text line in the Tetragon stream fails the `json` parser, and a negated filter such as `CommandLine!~` lets it through, so every evaluation fails and real matches go unreported.Add `| __error__=""` after the parser with a `replace` postprocessing step on the default format. In `-f ruler` output, pySigma 2.5 hands that step a dictionary and stops with a `TypeError`, so patch the YAML after conversion.
 

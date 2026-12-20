@@ -70,7 +70,7 @@ jq -r --arg g G1017 '
 - [ ] T1006
 ```
 
-Internal incident reviews go through the same script and table. A finding the SIEM didn't alert on scores relevance 2. On a managed platform the outcome is often a question to the vendor, as [Team setups](/docs/setup) describes.
+Internal incident reviews go through the same script and table. A finding the SIEM didn't alert on scores relevance 2. On a managed platform the outcome is often a question to the vendor, as [Team setups](/docs/operating-model#platform-setups) describes.
 
 ## Rules with no report
 

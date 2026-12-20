@@ -22,7 +22,7 @@ Winding the clock back is a cheap way to hide from scheduled searches. An attack
 | 10:06 | 10:06 yesterday | `Set-Date -Adjust 24:00:00` | 10:06 yesterday or today |
 | 10:15 | 10:15 | Scheduled search over the last 15 minutes of event time | None of the dump events |
 
-No scheduled run ever searches yesterday morning again, so the dump doesn't alert. When you build a timeline sorted by event time, you'll find it filed among last night's quiet hours. Splunk's [late events](/docs/late-events) problem has the same shape, and the [index-time window](/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
+No scheduled run ever searches yesterday morning again, so the dump doesn't alert. When you build a timeline sorted by event time, you'll find it filed among last night's quiet hours. Splunk's [late events](/docs/principles/source-health#late-events) problem has the same shape, and the [index-time window](/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
 
 ## Security event 4616
 

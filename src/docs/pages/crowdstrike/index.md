@@ -171,7 +171,7 @@ You want the heredoc because CQL regexes are full of backslashes, and a heredoc 
 
 You'll want to plan for that guardrail. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so it's best to send guardrail notifications to your detection engineering channel rather than to the security operations centre (SOC).
 
-You should set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/late-events) explains the overlap. If you'd rather use the provider's `use_ingest_time` flag, you can, at the cost of alert timestamps that differ from the host's.
+You should set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](/docs/principles/source-health#late-events) explains the overlap. If you'd rather use the provider's `use_ingest_time` flag, you can, at the cost of alert timestamps that differ from the host's.
 
 ## Falcon Data Replicator exports
 

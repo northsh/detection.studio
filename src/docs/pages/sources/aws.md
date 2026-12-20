@@ -211,7 +211,7 @@ The denied call in the test events is worth its own alert at low severity. An SC
 | Root activity | Any `userIdentity.type: Root` event outside `AwsServiceEvent`. Few tasks need root, so each one should match a ticket |
 | Quiet regions | Management events from regions you don't run workloads in. A multi-region trail records them, and an attacker mining in a spare region shows up there first |
 
-Every rule on this page fires only while the trail delivers. Pair them with a [silent source alert](/docs/deeper/silent-hosts) on CloudTrail volume per account, and plan each rule's look-back from [Late events](/docs/late-events), as a 5-minute delivery delay means a 5-minute schedule misses events.
+Every rule on this page fires only while the trail delivers. Pair them with a [silent source alert](/docs/deeper/silent-hosts) on CloudTrail volume per account, and plan each rule's look-back from [Late events](/docs/principles/source-health#late-events), as a 5-minute delivery delay means a 5-minute schedule misses events.
 
 ## Sigma rules on GitHub
 

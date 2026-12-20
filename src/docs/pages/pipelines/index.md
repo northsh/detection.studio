@@ -220,7 +220,7 @@ postprocessing:
 
 If you edit `max_lag_hours` or delete it, the window follows, as the rule's value wins and the pipeline's `vars` hold the default.
 
-In ES|QL the same idea uses Sigma's standard `fields` key for the triage columns. They arrive already mapped to ECS, and the index comes from the log source. Lag works differently here, because Elastic schedules by arrival time through a rule setting, as [Elastic tuning](/docs/elastic/tuning#interval-and-look-back) shows, so it doesn't belong in the query.
+In ES|QL the same idea uses Sigma's standard `fields` key for the triage columns. They arrive already mapped to ECS, and the index comes from the log source. Lag works differently here, because Elastic schedules by arrival time through a rule setting, as [Elastic tuning](/docs/elastic#interval-and-look-back) shows, so it doesn't belong in the query.
 
 ```sigma live targets="esql@ecs_windows" focus="10-13"
 title: Certutil download
@@ -285,6 +285,20 @@ transformations:
 
 With this pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selection on `Computer|expand: '%domain_controllers%'`, into `NOT (Computer IN ("DC01.contoso.com", "DC02.contoso.com"))` and `User: 'CONTOSO\svc_backup'` into `SubjectUserName="CONTOSO\\svc_backup" OR TargetUserName="CONTOSO\\svc_backup"`. Convert the same rule without the pipeline and you'll get `Attempt to convert unhandled placeholder`, so a rule can't ship with its host list missing.
 
+## Language quirks
+
+A pipeline fixes field names, but it can't change what a converted condition means in the target language, and the converter gives no warning when the meaning shifts. These differences most often turn a correct rule into a silent one.
+
+| Language | Quirk |
+| --- | --- |
+| [Splunk SPL](/docs/principles/source-health#late-events) | Field names are case-sensitive, but values are not. A scheduled search filters on `_time`, so events that arrive late fall outside its window. |
+| [Kusto KQL](/docs/defender) | Used by Sentinel and Defender, and unrelated to Kibana's KQL. `==` is case-sensitive and `=~` is not. `has` uses the term index, while `contains` scans every value. The Sigma backend writes `=~` and `contains`, so converted rules ignore case. |
+| [Elastic ES\|QL, EQL, Lucene](/docs/elastic) | Lucene matches `keyword` fields case-sensitively. EQL's `:` ignores case, and backend 2.3.0 wraps ES\|QL fields in `to_lower`. |
+| [Grafana LogQL](/docs/loki) | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. |
+| [SQLite](/docs/sqlite) | `LIKE` ignores case for ASCII letters only, so `É` and `é` differ. |
+
+Each SIEM guide covers its quirks with live examples.
+
 ## A folder of rules
 
 With the mapping, the checks and the per-rule settings all in YAML, you can convert the whole repository with one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](/), export the workspace, which gives you a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing in CI](/docs/ci#repository) expects.
@@ -314,6 +328,7 @@ Each layer catches a mistake the others let through.
 - [SigmaHQ: Processing pipelines](https://sigmahq.io/docs/digging-deeper/pipelines.html)
 - [pySigma: Transformations](https://github.com/SigmaHQ/pySigma/blob/main/sigma/processing/transformations/__init__.py)
 - [sigma-cli](https://github.com/SigmaHQ/sigma-cli)
+- [pySigma backends](https://sigmahq.io/docs/digging-deeper/backends.html)
 - [pySigma: Query templates](https://github.com/SigmaHQ/pySigma/blob/main/sigma/processing/postprocessing.py)
 - [Sigma taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md)
 - [Elasticsearch: Field capabilities API](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-field-caps)

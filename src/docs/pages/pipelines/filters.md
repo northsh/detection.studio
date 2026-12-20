@@ -210,7 +210,7 @@ grep -H '^review:' filters/*.yml | awk -v today="$(date +%F)" '$2 < today'
 grep -L '^review:' filters/*.yml
 ```
 
-The owner reads the filter beside the rule's recent alerts, then renews it with a new date, narrows it to fields an attacker can't control, or deletes it. Require a second reviewer on `filters/` with `CODEOWNERS`, as [Managing rule packs](/docs/packs/managing#ownership-and-review) shows. Export exclusions kept in a managed platform's console each quarter and track the same three fields in tickets.
+The owner reads the filter beside the rule's recent alerts, then renews it with a new date, narrows it to fields an attacker can't control, or deletes it. Require a second reviewer on `filters/` with `CODEOWNERS`, as [Managing rule packs](/docs/packs#ownership-and-review) shows. Export exclusions kept in a managed platform's console each quarter and track the same three fields in tickets.
 
 ## References
 
