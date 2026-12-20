@@ -178,26 +178,25 @@ const TEXT: Record<TextRole, string> = {
 
 <style scoped>
 /*
- * Colour, after Refactoring UI: one hue per tone, a light tint for the fill, a
- * stronger shade of the same hue for the outline and the icon, greys tinted
- * toward the site's violet, and a shadow rather than a border to lift the step
- * the figure is about.
+ * Colour, after Refactoring UI: one hue per tone. Each box is a light tint of its
+ * hue, shaded slightly toward the bottom, with a ring and icon in a stronger shade
+ * of the same hue. The step the figure is about takes the site's primary.
  */
 figure {
   --flow-line: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
-  --flow-fill-l: 0.96;
-  --flow-fill-c: 0.04;
-  --flow-stroke-l: 0.64;
-  --flow-glyph-l: 0.5;
-  --flow-shine: 0.7;
+  --flow-fill-l: 0.965;
+  --flow-fill-c: 0.03;
+  --flow-shade: 0.025;
+  --flow-ring-l: 0.66;
+  --flow-glyph-l: 0.52;
 }
 :where(.dark) figure {
   --flow-line: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
-  --flow-fill-l: 0.3;
-  --flow-fill-c: 0.06;
-  --flow-stroke-l: 0.68;
-  --flow-glyph-l: 0.82;
-  --flow-shine: 0.06;
+  --flow-fill-l: 0.26;
+  --flow-fill-c: 0.045;
+  --flow-shade: 0.02;
+  --flow-ring-l: 0.62;
+  --flow-glyph-l: 0.8;
 }
 /* Drawn exactly as measured: no kerning, no ligatures, no wrapping */
 .flow-line {
@@ -212,24 +211,21 @@ figure {
 .flow-via {
   color: var(--muted-foreground);
 }
-/* A box shaded top to bottom, with a hairline in the tone's hue and a soft drop shadow */
 .flow-node {
   background: linear-gradient(
     to bottom,
-    oklch(calc(var(--flow-fill-l) + 0.02) calc(var(--flow-fill-c) * 0.6) var(--flow-h)),
-    oklch(calc(var(--flow-fill-l) - 0.035) var(--flow-fill-c) var(--flow-h))
+    oklch(var(--flow-fill-l) var(--flow-fill-c) var(--flow-h)),
+    oklch(calc(var(--flow-fill-l) - var(--flow-shade)) var(--flow-fill-c) var(--flow-h))
   );
   box-shadow:
-    inset 0 0 0 1px oklch(var(--flow-stroke-l) 0.1 var(--flow-h) / 0.45),
-    inset 0 1px 0 oklch(1 0 0 / var(--flow-shine)),
-    0 1px 2px oklch(0.2 0.03 var(--flow-h) / 0.12),
-    0 2px 6px -1px oklch(0.2 0.03 var(--flow-h) / 0.1);
+    inset 0 0 0 1.5px oklch(var(--flow-ring-l) 0.13 var(--flow-h)),
+    0 1px 2px oklch(0.2 0.03 var(--flow-h) / 0.1);
 }
 .flow-key-box {
-  box-shadow: inset 0 0 0 1px oklch(var(--flow-stroke-l) 0.1 var(--flow-h) / 0.45);
+  box-shadow: inset 0 0 0 1.5px oklch(var(--flow-ring-l) 0.13 var(--flow-h));
 }
 .flow-glyph {
-  color: oklch(var(--flow-glyph-l) 0.14 var(--flow-h));
+  color: oklch(var(--flow-glyph-l) 0.15 var(--flow-h));
 }
 .flow-badge {
   background: var(--card);
@@ -237,13 +233,11 @@ figure {
     0 0 0 1px color-mix(in oklab, var(--border) 80%, transparent),
     0 1px 2px oklch(0 0 0 / 0.12);
 }
-/* The step the figure is about: the site's primary, lifted with a stronger shadow */
 .flow-accent {
-  background: linear-gradient(to bottom, color-mix(in oklab, var(--primary) 12%, var(--card)), color-mix(in oklab, var(--primary) 24%, var(--card)));
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--primary) 14%, var(--card)), color-mix(in oklab, var(--primary) 22%, var(--card)));
   box-shadow:
-    inset 0 0 0 1.5px var(--primary),
-    inset 0 1px 0 oklch(1 0 0 / var(--flow-shine)),
-    0 4px 12px -2px color-mix(in oklab, var(--primary) 40%, transparent);
+    inset 0 0 0 2px var(--primary),
+    0 1px 3px color-mix(in oklab, var(--primary) 30%, transparent);
 }
 .flow-accent .flow-glyph {
   color: var(--primary);
@@ -262,105 +256,5 @@ figure {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-/*
- * Theme trials (2026-12-20). Each sets the same parts: box, ring, icon, lines, band.
- * The default above is "tinted".
- */
-/* ink: neutral card boxes, a crisp hairline, ink icons; colour only on the accent and logos */
-figure[data-flow-theme="ink"] .flow-node,
-figure[data-flow-theme="tone"] .flow-node {
-  background: var(--card);
-  box-shadow:
-    0 0 0 1px var(--border),
-    0 1px 2px oklch(0 0 0 / 0.06);
-}
-figure[data-flow-theme="ink"] .flow-glyph {
-  color: color-mix(in oklab, var(--foreground) 75%, transparent);
-}
-figure[data-flow-theme="ink"] .flow-key-box,
-figure[data-flow-theme="tone"] .flow-key-box {
-  box-shadow: 0 0 0 1px var(--border);
-}
-/* tone: as ink, with the tone's hue on the icon only */
-figure[data-flow-theme="tone"] .flow-glyph {
-  color: oklch(var(--flow-glyph-l) 0.15 var(--flow-h));
-}
-/* mono: one hue, the site's primary, at a few strengths */
-figure[data-flow-theme="mono"] {
-  --flow-line: color-mix(in oklab, var(--primary) 45%, transparent);
-}
-figure[data-flow-theme="mono"] .flow-node {
-  background: color-mix(in oklab, var(--primary) 7%, var(--card));
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 30%, transparent);
-}
-figure[data-flow-theme="mono"] .flow-key-box {
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 30%, transparent);
-}
-figure[data-flow-theme="mono"] .flow-glyph {
-  color: var(--primary);
-}
-figure[data-flow-theme="mono"] .flow-band {
-  background: color-mix(in oklab, var(--primary) 5%, transparent);
-}
-/* solid: filled ink boxes with light icons */
-figure[data-flow-theme="solid"] .flow-node {
-  background: var(--foreground);
-  box-shadow: 0 1px 2px oklch(0 0 0 / 0.15);
-}
-figure[data-flow-theme="solid"] .flow-glyph {
-  color: var(--background);
-}
-figure[data-flow-theme="solid"] .flow-key-box {
-  background: var(--foreground);
-  box-shadow: none;
-}
-/* flat: drawn with a pen, a firm outline, no fill change and no shadow */
-figure[data-flow-theme="flat"] {
-  --flow-line: color-mix(in oklab, var(--foreground) 55%, transparent);
-}
-figure[data-flow-theme="flat"] .flow-node {
-  background: var(--card);
-  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--foreground) 70%, transparent);
-  border-radius: 10px;
-}
-figure[data-flow-theme="flat"] .flow-key-box {
-  box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--foreground) 70%, transparent);
-}
-figure[data-flow-theme="flat"] .flow-glyph {
-  color: var(--foreground);
-}
-figure[data-flow-theme="flat"] .flow-band {
-  background: transparent;
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 18%, transparent);
-}
-/* soft: quiet grey boxes with no outline, as in Linear's diagrams */
-figure[data-flow-theme="soft"] .flow-node,
-figure[data-flow-theme="soft"] .flow-key-box {
-  background: var(--muted);
-  box-shadow: none;
-}
-figure[data-flow-theme="soft"] .flow-glyph {
-  color: color-mix(in oklab, var(--foreground) 70%, transparent);
-}
-/* ring: card boxes outlined in the tone's hue, icon in the same hue */
-figure[data-flow-theme="ring"] .flow-node,
-figure[data-flow-theme="ring"] .flow-key-box {
-  background: var(--card);
-  box-shadow: 0 0 0 1.5px oklch(var(--flow-stroke-l) 0.12 var(--flow-h) / 0.8);
-}
-figure[data-flow-theme="ring"] .flow-glyph {
-  color: oklch(var(--flow-glyph-l) 0.15 var(--flow-h));
-}
-/* The accent in every trial theme: solid primary with a light icon, no glow */
-figure[data-flow-theme] .flow-accent {
-  background: var(--primary);
-  box-shadow: 0 1px 2px oklch(0 0 0 / 0.15);
-}
-figure[data-flow-theme] .flow-accent .flow-glyph {
-  color: var(--primary-foreground);
-}
-figure[data-flow-theme="flat"] .flow-accent {
-  box-shadow: 0 0 0 1.5px var(--primary);
 }
 </style>

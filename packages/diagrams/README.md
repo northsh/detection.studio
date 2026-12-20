@@ -29,9 +29,9 @@ box's corner, so the kind stays visible.
 | activity | action, event, account |
 | logic | query, decision, state, concept |
 
-Colour follows Refactoring UI: one hue per tone, a shaded tint for the box and a stronger
-shade for its icon. The `accent` step takes the site's primary colour and a stronger
-shadow. Bands are shaded panels with no outline, so they never read as a step. Arrows have
+Colour follows Refactoring UI: one hue per tone. A box is a light tint of its hue, shaded a
+little toward the bottom, with a ring and icon in a stronger shade of the same hue. The
+`accent` step takes the site's primary colour. Bands are shaded panels with no outline, so they never read as a step. Arrows have
 round caps and rounded heads.
 
 ## Correctness checks
