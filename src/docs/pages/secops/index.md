@@ -93,7 +93,7 @@ The refusals follow the edges of UDM. Process access, image loads and PowerShell
 
 The `yara_l` format gives you a complete rule. Here's the whoami rule converted with sigma-cli, after adding an `id`, `author`, `date` and tags to the Sigma file. If you leave them out, the backend writes `id = "None"` and `author = "None"` into the meta section, so you should make those fields mandatory in CI.
 
-```txt [whoami_all.yaral]
+```yaral [whoami_all.yaral]
 rule whoami_all {
   meta:
     id = "c248c896-e412-4279-8c15-1c558067b6fa"

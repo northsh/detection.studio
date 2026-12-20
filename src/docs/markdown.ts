@@ -28,8 +28,13 @@ import { headingText, parseInfo, slugify } from "./syntax";
 import { extractExamples, type ExampleCatalog } from "../lib/docsExamples";
 import { rawRuleUrl, studioRuleLink } from "../lib/githubRule";
 import { parseReference, type Reference } from "../components/docs/references";
+import { QUERY_SPECS, textmateGrammar } from "../lib/queryLanguages";
 
-const LANGS = ["yaml", "json", "splunk", "kusto", "sql", "bash", "powershell", "xml", "hcl", "text"] as const;
+const LANGS = [
+  ...["yaml", "json", "splunk", "kusto", "sql", "bash", "powershell", "xml", "hcl", "ini", "python", "bat", "ruby", "csv", "text"],
+  // Query languages Shiki doesn't ship, from src/lib/queryLanguages.ts
+  ...Object.keys(QUERY_SPECS),
+];
 
 /** Fence language → Shiki language. Query languages Shiki lacks fall back to close relatives. */
 const ALIASES: Record<string, string> = {
@@ -37,14 +42,17 @@ const ALIASES: Record<string, string> = {
   yml: "yaml",
   spl: "splunk",
   kql: "kusto",
-  esql: "sql",
   sh: "bash",
   ps1: "powershell",
   jsonl: "json",
-  logql: "text",
-  lucene: "text",
-  eql: "text",
   tf: "hcl",
+  txt: "text",
+  "yara-l": "yaral",
+  cql: "logscale",
+  py: "python",
+  cmd: "bat",
+  batch: "bat",
+  conf: "ini",
 };
 
 export const LANGUAGE_LABELS: Record<string, string> = {
@@ -66,10 +74,21 @@ export const LANGUAGE_LABELS: Record<string, string> = {
   xml: "XML",
   hcl: "HCL",
   tf: "Terraform",
+  ini: "INI",
+  python: "Python",
+  bat: "Batch",
+  ruby: "Ruby",
+  csv: "CSV",
+  text: "Text",
+  txt: "Text",
+  ...Object.fromEntries(Object.entries(QUERY_SPECS).map(([id, spec]) => [id, spec.label])),
 };
 
 export function createDocsHighlighter(): Promise<Highlighter> {
-  return createHighlighter({ themes: ["github-light", "github-dark-default"], langs: [...LANGS] });
+  return createHighlighter({
+    themes: ["github-light", "github-dark-default"],
+    langs: [...LANGS.filter((l) => !(l in QUERY_SPECS)), ...Object.entries(QUERY_SPECS).map(([id, spec]) => textmateGrammar(id, spec))],
+  });
 }
 
 const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
@@ -371,7 +390,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
     if (info.lang === "diff") return renderDiff(highlighter, token.content, title, info.attrs.lang);
     const lang = info.lang || "text";
     const mapped = ALIASES[lang] ?? lang;
-    const shikiLang = (LANGS as readonly string[]).includes(mapped) ? mapped : "text";
+    const shikiLang = LANGS.includes(mapped) ? mapped : "text";
     const code = highlighter.codeToHtml(token.content.replace(/\n$/, ""), {
       lang: shikiLang,
       themes: { light: "github-light", dark: "github-dark-default" },
@@ -390,7 +409,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
 function renderDiff(highlighter: Highlighter, content: string, title: string, langAttr?: string): string {
   const ext = /\.(\w+)$/.exec(title)?.[1] ?? "";
   const lang = langAttr ?? ALIASES[ext] ?? ext;
-  const shikiLang = (LANGS as readonly string[]).includes(lang) ? lang : "text";
+  const shikiLang = LANGS.includes(lang) ? lang : "text";
   const lines = content.replace(/\n$/, "").split("\n");
   const marks = lines.map((l) => (l[0] === "+" || l[0] === "-" ? l[0] : " "));
   const code = highlighter.codeToHtml(lines.map((l) => l.slice(1)).join("\n"), {

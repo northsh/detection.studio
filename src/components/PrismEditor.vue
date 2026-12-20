@@ -35,12 +35,17 @@ import "prism-code-editor/prism/languages/json";
 import "prism-code-editor/prism/languages/sql";
 import "prism-code-editor/prism/languages/kusto";
 import "prism-code-editor/prism/languages/ini";
+import { languages } from "prism-code-editor/prism";
+import { prismGrammar, QUERY_SPECS } from "@/lib/queryLanguages";
 import "prism-code-editor/layout.css";
 import "prism-code-editor/scrollbar.css";
 import "prism-code-editor/guides.css";
 import "prism-code-editor/copy-button.css";
 import "prism-code-editor/autocomplete.css";
 import "prism-code-editor/autocomplete-icons.css";
+
+// Query languages Prism doesn't ship: YARA-L, UDM, ES|QL, EQL, Lucene, LogQL, LogScale, S1QL, PowerQuery
+for (const [id, spec] of Object.entries(QUERY_SPECS)) languages[id] ??= prismGrammar(spec);
 
 const { isDark } = useAppColorMode();
 

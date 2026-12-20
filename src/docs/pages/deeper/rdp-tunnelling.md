@@ -132,7 +132,7 @@ An operator can forward a different local port to 3389 with `netsh interface por
 
 Both rules belong at `high`. The logon rule misses a forward to the workstation's own LAN address, and Sigma can't compare `IpAddress` with the host's address because 4624 doesn't record the host's IP. A weekly hunt covers it instead, joining RDP logons to the asset inventory. This hand-written SPL assumes an `asset_ips` lookup with `host` and `ip` columns.
 
-```text
+```spl
 index=wineventlog EventCode=4624 Logon_Type=10
 | lookup asset_ips host AS ComputerName OUTPUT ip AS host_ip
 | where Source_Network_Address=host_ip

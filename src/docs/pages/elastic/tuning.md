@@ -17,7 +17,7 @@ This page starts after the [Elastic guide](/docs/elastic), once you've chosen yo
 
 Explore in Discover's ES|QL mode, then move to Timeline once you have a lead, as its [Correlation tab](https://github.com/elastic/docs-content/blob/main/solutions/security/investigate/timeline.md) runs EQL sequences next to the investigation's alerts and notes. Hunt by stacking: group a behaviour by the field that should be boring and read the rarest values, as this hand-written query does to find unusual parents of `certutil.exe` over two weeks. Parents on one or two hosts are leads, and the common ones are candidate exclusions.
 
-```text [ES|QL: rare certutil parents (hand-written)]
+```esql [ES|QL: rare certutil parents (hand-written)]
 from logs-endpoint.events.process-*, logs-windows.sysmon_operational-*
 | where @timestamp > now() - 14 days
   and event.action in ("start", "Process creation")

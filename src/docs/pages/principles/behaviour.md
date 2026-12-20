@@ -175,7 +175,7 @@ sigma convert -t splunk -p splunk_windows \
   rules/windows/process_access/proc_access_win_lsass_werfault.yml
 ```
 
-```text
+```spl
 TargetImage="*\\lsass.exe" SourceImage="*\\svchost.exe" GrantedAccess="0x14c0" CallTrace="*seclogon.dll*"
 
 SourceImage="*\\WerFault.exe" TargetImage="*\\lsass.exe" GrantedAccess="0x1FFFFF"

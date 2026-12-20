@@ -9,6 +9,7 @@ import BackendOutputControls from "./BackendOutputControls.vue";
 import FieldActionsMenu from "./FieldActionsMenu.vue";
 import type { PrismEditor as PrismEditorInstance } from "prism-code-editor";
 import { FIELD_TOKEN, markFieldTokens, outputNames } from "@/lib/outputFields";
+import { queryLanguageFor } from "@/lib/queryLanguages";
 
 /**
  * Head
@@ -88,7 +89,7 @@ const outputLanguage = computed(() => {
   if (/^(---|[\w-]+:\s)/.test(query) && format !== "default") return "yaml";
   if (SQL_SIEMS.has(siem) || /^SELECT\s/i.test(query)) return "sql";
   if (KUSTO_SIEMS.has(siem)) return "kusto";
-  return "splunk-spl";
+  return queryLanguageFor(siem, format) ?? "splunk-spl";
 });
 
 /**

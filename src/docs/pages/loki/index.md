@@ -156,7 +156,7 @@ postprocessing:
 
 With `labels.yml` and this file, a curl rule with a negated filter converts to the query below.
 
-```text
+```logql
 {service_name=`tetragon`} | json | __error__=`` | process_exec_process_binary=~`(?i).*/curl$` and process_exec_process_arguments!~`(?i).*example\.com.*`
 ```
 
@@ -172,7 +172,7 @@ It returns 1 once the stream has written nothing for 15 minutes, which catches a
 
 Correlation rules convert to a metric query in the default format, and the `group-by` field becomes the `by` clause. Before reading on, look at this conversion of a correlation that groups failed sshd logins by `src` and try to say what Loki will return.
 
-```text
+```logql
 sum by (src) (count_over_time({service_name=`sshd`} |~ `(?i)Failed\ password` [5m])) >= 20
 ```
 

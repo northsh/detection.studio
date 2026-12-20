@@ -33,6 +33,7 @@ import { exampleSeed, formatFor, type DocsExample } from "@/lib/docsExamples";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useRoute, useRouter } from "vue-router";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
+import { queryLanguageFor } from "@/lib/queryLanguages";
 
 const props = withDefaults(
   defineProps<{
@@ -122,7 +123,7 @@ function languageOf(spec: string) {
   if (/ruler|elastalert|yaml/.test(format)) return "yaml";
   if (SQL.has(target)) return "sql";
   if (target === "kusto") return "kusto";
-  return "splunk-spl";
+  return queryLanguageFor(target, format) ?? (/savedsearches/.test(format) ? "ini" : "splunk-spl");
 }
 const outputLanguage = computed(() => languageOf(active.value));
 

@@ -120,7 +120,7 @@ Decide the Kibana rule type first, as a query written for one type rarely moves 
 
 EQL sequences are the type most missed on other platforms, because they catch behaviour whose strings you cannot predict. Five failed logons followed by a success takes three lines.
 
-```text [EQL: failed logons, then a success]
+```eql [EQL: failed logons, then a success]
 sequence by user.name with maxspan=10m
   [authentication where event.outcome == "failure"] with runs=5
   [authentication where event.outcome == "success"]
