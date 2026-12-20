@@ -22,7 +22,7 @@ const stages = computed(() => ETL_GLYPHS.filter((g) => props.step.etl?.includes(
     role="listitem"
     class="flow-node min-w-0"
     :class="[
-      layout === 'column' ? 'flex flex-1 basis-0 flex-col items-center text-center' : 'flex items-start gap-3 text-left',
+      layout === 'column' ? 'flex flex-1 basis-0 flex-col items-center text-center' : 'flex items-center gap-3 text-left',
       /* Room for the accent ring, so the rail's arrowhead stops short of it */
       layout === 'row' && step.accent ? 'mt-1.5' : '',
     ]"
@@ -33,14 +33,20 @@ const stages = computed(() => ETL_GLYPHS.filter((g) => props.step.etl?.includes(
     >
       <component :is="icon.icon" class="size-5" aria-hidden="true" />
     </span>
-    <span class="min-w-0" :class="layout === 'column' ? 'mt-2 block w-full' : 'block pt-0.5'">
+    <span class="min-w-0" :class="layout === 'column' ? 'mt-2 block w-full' : 'block'">
       <span class="flow-text block text-[13px] font-semibold leading-tight text-foreground"
-        ><template v-for="(part, i) in label" :key="i"><wbr v-if="i" />{{ part }}</template></span
+        ><template v-for="(part, i) in label" :key="i"><wbr v-if="i" />{{ part }}</template
+        ><!-- On the rail the stage glyphs ride on the name's line, so a step stays as tall as its tile -->
+        <span v-if="layout === 'row' && stages.length" class="ml-1.5 inline-flex gap-1 align-[-2px] font-normal text-muted-foreground">
+          <span v-for="g in stages" :key="g.stage" :title="g.label" class="inline-flex"
+            ><component :is="g.icon" class="size-3.5" aria-hidden="true" /><span class="sr-only">{{ g.label }}</span></span
+          >
+        </span></span
       >
       <span v-if="sub.length" class="flow-text mt-0.5 block text-xs leading-snug text-muted-foreground"
         ><template v-for="(part, i) in sub" :key="i"><wbr v-if="i" />{{ part }}</template></span
       >
-      <span v-if="stages.length" class="mt-1 flex gap-1 text-muted-foreground" :class="layout === 'column' ? 'justify-center' : ''">
+      <span v-if="layout === 'column' && stages.length" class="mt-1 flex justify-center gap-1 text-muted-foreground">
         <span v-for="g in stages" :key="g.stage" :title="g.label" class="inline-flex"
           ><component :is="g.icon" class="size-3.5" aria-hidden="true" /><span class="sr-only">{{ g.label }}</span></span
         >

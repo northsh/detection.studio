@@ -259,15 +259,15 @@ figure {
 .flow-rail {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  min-height: 1.75rem;
-  padding: 0.15rem 0 0.15rem 0.75rem;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0 0 0 0.75rem;
   color: var(--muted-foreground);
 }
 .flow-rail-in {
   padding-left: 0;
 }
-/* The arrow sits under the centre of a 2.5rem tile, and its label starts just right of it */
+/* One connector from tile to tile, under the centre of the 2.5rem tile, with its label just right of it */
 .flow-rail-line {
   position: relative;
   flex: none;
@@ -277,8 +277,8 @@ figure {
 .flow-rail-line::before {
   content: "";
   position: absolute;
-  top: 2px;
-  bottom: 4px;
+  top: 4px;
+  bottom: 10px;
   left: calc(1.25rem - 0.75px);
   border-left: 1.5px solid var(--flow-line);
 }
@@ -287,17 +287,14 @@ figure {
   position: absolute;
   bottom: 4px;
   left: calc(1.25rem - 4px);
-  width: 8px;
-  height: 8px;
-  border-right: 1.5px solid var(--flow-line);
-  border-bottom: 1.5px solid var(--flow-line);
-  transform: rotate(45deg);
-  transform-origin: center;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 6px solid var(--flow-line);
 }
 .flow-via-rail {
   min-width: 0;
-  font-size: 11px;
-  line-height: 1.25;
+  font-size: 12px;
+  line-height: 1.3;
   overflow-wrap: break-word;
 }
 .flow-fan {
