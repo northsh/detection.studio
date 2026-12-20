@@ -4,7 +4,7 @@ title: Check fields and sources
 description: Confirm each log source arrives on time with the fields your rules name, and alert when one drops, lags or loses a field.
 ---
 
-A rule that names a field the index doesn't hold, or reads a source that stopped arriving, still converts and runs, and matches nothing. The diagram follows one Sysmon event to an Elastic rule and marks the two places it breaks without an error.
+A rule that names a field the index doesn't hold, or reads a source that stopped arriving, still converts and runs. It then matches nothing. The diagram follows one Sysmon event to an Elastic rule and marks the two places it breaks with no error.
 
 <Flow title="One Sysmon event on its way to a rule" :steps="[
   { label: 'Sysmon event 1', sub: 'field User', group: 'Windows host' },
@@ -62,7 +62,7 @@ curl -s -H "Authorization: ApiKey $ES_API_KEY" \
 comm -23 <(echo "$fields") mapped.txt
 ```
 
-A mapped field can still be empty on every event. The empty-share query in the next section catches that, and the [unknown-field guard](/docs/pipelines#failing-on-unknown-fields) stops a rule with an unmapped field at conversion.
+A mapped field can still be empty on every event, which the empty-share query in the next section catches, and the [unknown-field guard](/docs/pipelines#failing-on-unknown-fields) stops a rule with an unmapped field at conversion.
 
 ## A baseline per source
 
@@ -73,7 +73,7 @@ A mapped field can still be empty on every event. The empty-share query in the n
 | CloudTrail, all accounts | 6,000 to 20,000 | 12 min | `userIdentity.arn` | 60 |
 | Okta System Log | 2,000 to 9,000 | 3 min | `actor.alternateId` | 18 |
 
-A CloudTrail delay past 15 minutes blinds 60 rules at once, and a Sysmon parser change that empties `CommandLine` blinds 140. These two hand-written Splunk searches fill the first and fourth columns from a normal week.
+A CloudTrail delay past 15 minutes blinds 60 rules at once. A Sysmon parser change that empties `CommandLine` blinds 140. These two hand-written Splunk searches fill the first and fourth columns from a normal week.
 
 ```spl [Events per hour per source]
 | tstats count WHERE index=* earliest=-7d@h latest=@h BY index, sourcetype, _time span=1h
@@ -124,7 +124,7 @@ Save the second search as a daily alert that fires on any row.
 
 ## A canary on a managed platform
 
-CrowdStrike, Defender and SentinelOne don't expose their pipeline, so the delay is timed from outside. Deploy this rule as a detection.
+CrowdStrike, Defender and SentinelOne don't expose their pipeline. You time the delay from outside. Deploy this rule as a detection.
 
 ```sigma live targets="kusto@microsoft_xdr,log_scale@crowdstrike_falcon,splunk" focus="7-9"
 title: Detection canary command
@@ -146,7 +146,7 @@ level: informational
 ]
 ```
 
-Run this once, as an administrator, on a test host. The time from the 09:00 run to the alert covers collection, ingestion and the rule schedule, the same delay an attacker's command would see.
+Run this once, as an administrator, on a test host. The time from the 09:00 run to the alert covers collection, ingestion and the rule schedule. An attacker's command would see the same delay.
 
 ```bat
 schtasks /create /tn "dstudio-canary" /sc daily /st 09:00 /ru SYSTEM /tr "cmd.exe /c echo dstudio-canary-daily"

@@ -5,7 +5,7 @@ description: Map each ATT&CK technique to the log source that records it, then c
 badges: ["ATT&CK", "data components", "custom log sources"]
 ---
 
-A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 53 of 281 rules read auditd, which the estate doesn't ship. [Test and measure rules](/docs/principles/testing) counts what the rules catch.
+A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 53 of 281 read auditd, which the estate doesn't ship. [Test and measure rules](/docs/principles/testing) counts what the rules catch.
 
 <Flow :steps="[
   { label: 'rules/', sub: '281 Sigma rules', icon: 'rule' },
@@ -32,7 +32,7 @@ A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 
 | `service` | One log of that system | `security`, `cloudtrail`, `backstage_audit` |
 | `category` | One kind of event across products | `process_creation` (Sysmon 1 and Security 4688) |
 
-No key names an index or a table, so a value the [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) doesn't list works once a [pipeline](/docs/pipelines) points it at storage. The rule below catches an administrator creating an admin-scoped token for someone else ([T1098](https://attack.mitre.org/techniques/T1098/)), and `fieldref` drops tokens people create for themselves.
+No key names an index or a table. A value the [taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) doesn't list works once a [pipeline](/docs/pipelines) points it at storage. The rule below catches an administrator creating an admin-scoped token for someone else ([T1098](https://attack.mitre.org/techniques/T1098/)), and `fieldref` drops tokens people create for themselves.
 
 ```sigma live targets="splunk" focus="10-21"
 title: Admin API token created for another user in Backstage
@@ -95,7 +95,7 @@ transformations:
 ```
 
 
-Splunk's `where` comparison is case-sensitive, so the rule misses records with a mixed-case email address. Convert it from the repository root, then [hunt a week of the log in SQLite](/docs/sqlite#building-the-case-database) for the values Backstage writes.
+Splunk's `where` comparison is case-sensitive. The rule misses records with a mixed-case email address. Convert it from the repository root, then [hunt a week of the log in SQLite](/docs/sqlite#building-the-case-database) for the values Backstage writes.
 
 ```bash
 sigma convert -t splunk -p examples/coverage/pipelines/backstage_splunk.yml examples/coverage/rules/
@@ -113,7 +113,7 @@ sigma convert -t splunk -p examples/coverage/pipelines/backstage_splunk.yml exam
   { label: 'T1059.001', sub: 'PowerShell', via: 'observes', accent: true },
 ]" />
 
-Since ATT&CK v18 each technique's detection strategy lists analytics, and each analytic lists the [data components](https://attack.mitre.org/datacomponents/) it reads. Listing [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/) for Backstage makes T1621 observable through an analytic written for Okta's `MFAChallengeIssued` event, which is wrong unless Backstage logs MFA prompts.
+Since ATT&CK v18 each technique's detection strategy lists analytics, and each analytic lists the [data components](https://attack.mitre.org/datacomponents/) it reads. Listing [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/) for Backstage makes T1621 observable through an analytic written for Okta's `MFAChallengeIssued` event. That mapping is wrong unless Backstage logs MFA prompts.
 
 ```yaml [examples/coverage/sources.yml]
 sources:
@@ -155,14 +155,14 @@ Without cloudtrail, 10 techniques go dark: T1082 T1087 T1136.003 T1528 T1555.006
 Without backstage_audit, 9 techniques go dark: T1213.004 T1213.005 T1534 T1621 T1684.001 T1687 T1698 T1699 ...
 ```
 
-A technique is "seen (any)" when an analytic for one of the estate's platforms reads any mapped component, and "seen (all)" when it reads every one. Download the STIX bundle from [mitre/cti](https://github.com/mitre/cti) and run [`reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) from `examples/coverage/`.
+A technique is "seen (any)" when an analytic for one of the estate's platforms reads any mapped component. It is "seen (all)" when it covers every one. Download the STIX bundle from [mitre/cti](https://github.com/mitre/cti) and run [`reach.py`](https://github.com/northsh/detection.studio/blob/main/examples/coverage/reach.py) from `examples/coverage/`.
 
 ```bash
 curl -sO https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json
 python3 reach.py enterprise-attack.json sources.yml rules/
 ```
 
-The "go dark" lines price a source outage in techniques. [Source health](/docs/principles/source-health) checks that each source in `sources.yml` arrives with the fields the rules read.
+The "go dark" lines price a source outage in techniques. [Source health](/docs/principles/source-health) checks that a source listed in `sources.yml` arrives with the fields the rules read.
 
 ## Components of one analytic
 
@@ -174,7 +174,7 @@ The "go dark" lines price a source outage in techniques. [Source health](/docs/p
 | DC0063 Windows Registry Key Modification | Sysmon 13, 14 | sysmon |
 | DC0013 User Account Metadata | Security 4673 | **missing** |
 
-The one Windows analytic for [T1003.001](https://attack.mitre.org/techniques/T1003/001/) reads these five components. The missing row makes the strict count call LSASS dumping unobservable although 17 rules match Sysmon event 10. List any technique's components with `jq`.
+The one Windows analytic for [T1003.001](https://attack.mitre.org/techniques/T1003/001/) maps to these five components, and the missing row makes the strict count call LSASS dumping unobservable although 17 rules match Sysmon event 10. List any technique's components with `jq`.
 
 ```bash
 jq -r --arg t T1003.001 '(.objects | map({key: .id, value: .}) | from_entries) as $by
@@ -194,14 +194,14 @@ jq -r --arg t T1003.001 '(.objects | map({key: .id, value: .}) | from_entries) a
 | Clusters | Containers (48) | Kubernetes audit, runtime sensor |
 | Network | Network Devices (100) | Firewall and router syslog |
 
-Measured against all 706 techniques, an estate without ESXi or an office suite can't reach full coverage. ATT&CK also lists T1059.005 Visual Basic under Linux, which counts against an Ubuntu database server with no office suite. The counts above come from this command.
+Measured against all 706 techniques, an estate without ESXi or an office suite can't reach full coverage. ATT&CK also maps T1059.005 Visual Basic to Linux. That entry lowers the score of an Ubuntu database server with no office suite. The counts above come from this command.
 
 ```bash
 jq -r '.objects[] | select(.type == "attack-pattern" and (.revoked | not) and (.x_mitre_deprecated | not))
   | .x_mitre_platforms[]' enterprise-attack.json | sort | uniq -c | sort -rn
 ```
 
-A model drafts a reason for each technique a segment can't host, a reviewer accepts or rejects it, and the accepted IDs leave that segment's count.
+A model drafts a reason per technique a segment can't host, a reviewer accepts or rejects it, and the accepted IDs leave that segment's count.
 
 ```yaml [examples/coverage/not-applicable.yml]
 linux_servers:

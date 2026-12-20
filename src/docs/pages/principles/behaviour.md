@@ -116,7 +116,7 @@ level: high
 ]
 ```
 
-Sysmon logs event ID 10 only for targets its configuration includes. Run `Sysmon64.exe -c` on a host to print the loaded configuration and look for this include.
+Sysmon logs event ID 10 only for targets its configuration includes, so run `Sysmon64.exe -c` on a host to print the loaded configuration and look for this include.
 
 ```xml [sysmonconfig.xml]
 <RuleGroup name="" groupRelation="or">
@@ -216,7 +216,7 @@ robustness: 4
   { label: 'Alerts', sub: 'everything else', via: 'sigma convert' },
 ]" />
 
-`rundll32.exe` started without arguments loads nothing, and SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too, and a stack count approves whatever already runs, intruders included.
+`rundll32.exe` started without arguments loads nothing, and SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too. A stack count approves whatever already runs, intruders included.
 
 ### Stack-counting the fleet
 
@@ -282,7 +282,7 @@ filter:
   condition: not selection
 ```
 
-Two of four events go wrong, because anyone can name a file `updater.exe`. Before reading on, try to fix the filter so only the approved row is excluded.
+Two of four events go wrong. Anyone can name a file `updater.exe`. Before reading on, try to fix the filter so only the approved row is excluded.
 
 ### Approving by path and account
 
@@ -331,7 +331,7 @@ filter:
   condition: not selection
 ```
 
-In the Kusto tab the account splits into `AccountName` and `AccountDomain`. Where the endpoint detection and response (EDR) agent records the parent's code signer, it makes a third field. Rerun the hunt when the golden image changes and diff it against this file in a pull request.
+In the Kusto tab the account splits into `AccountName` and `AccountDomain`, and where the endpoint detection and response (EDR) agent records the parent's code signer, that signer makes a third field. Rerun the hunt when the golden image changes and diff it against this file in a pull request.
 
 ### Choosing the key
 

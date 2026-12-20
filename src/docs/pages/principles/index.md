@@ -29,7 +29,7 @@ process_access            | 23      | 0        | 18   | 4      | 1   | 0        
 dns_query                 | 23      | 1        | 5    | 13     | 4   | 0             | 0
 ```
 
-The 23 `process_access` rules need Sysmon event 10. On hosts without it they deploy, run on schedule and cannot fire. Run the count on the rule folder, then this hand-written Splunk search. A category with rules and a count of zero is the "rule, no log" region.
+The 23 `process_access` rules need Sysmon event 10. On hosts without it they deploy, run on schedule and cannot fire. Run the count on the rule folder, then this hand-written Splunk search, where a category with rules and a count of zero is the "rule, no log" region.
 
 ```bash
 sigma analyze logsource - rules/windows/
@@ -56,7 +56,7 @@ comm -13 rules.txt threat.txt   # attacker techniques with no rule
 comm -23 rules.txt threat.txt   # rules for techniques no tracked group uses
 ```
 
-A technique in the first `comm` list goes to [Collect on purpose](/docs/principles/collection) if no log records it, or gets a rule if one does. Rules in the second list cost triage time.
+A technique in the first `comm` list goes to [Collect on purpose](/docs/principles/collection) if no log records it. It gets a rule if one does. Rules in the second list cost triage time.
 
 ## Principles and their pages
 

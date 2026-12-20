@@ -74,7 +74,7 @@ tests/
     tp-rc4-ticket.json        no fp- file yet, reported as a warning
 ```
 
-This script fails the build for a rule with no true positive and prints the rules with no false positive. Run it as a CI step before `sigma match`.
+This script fails the build for a rule with no true positive. It also prints the rules with no false positive. Run it as a CI step before `sigma match`.
 
 ```bash [scripts/check-tests.sh]
 status=0
@@ -86,7 +86,7 @@ done
 exit $status
 ```
 
-Vendor-managed rules can't be replayed this way, so they get [canary atomics](#atomics-on-canary-hosts) only.
+Vendor-managed rules can't be replayed this way. They get [canary atomics](#atomics-on-canary-hosts) only.
 
 ## Recorded attacks
 
@@ -149,7 +149,7 @@ index=notable earliest=-30m search_name="*Lsass Memory Dump via Comsvcs DLL*" de
 
 ## Rerunning every week
 
-An ATT&CK release can revoke a technique a rule is tagged with, and `sigma check` starts failing with no commit to `rules/`. This schedule runs the same workflow every Monday at 06:00 UTC.
+An ATT&CK release can revoke a technique a rule is tagged with, and `sigma check` starts failing with no commit to `rules/`, so this schedule runs the same workflow every Monday at 06:00 UTC.
 
 ```diff [.github/workflows/sigma.yml]
  on:
@@ -176,7 +176,7 @@ The SIEM side comes from the [canary atomics](#atomics-on-canary-hosts) and [sou
 | T1003.001 LSASS Memory | None yet | Sysmon arriving | Hoped |
 | T1053.003 Cron | Pass | auditd not shipped | Missing |
 
-The cron rule passes its tests and still counts as Missing, as auditd isn't shipped to the SIEM.
+The cron rule passes its tests and still counts as Missing. The auditd log isn't shipped to the SIEM.
 
 | Week | Proven | Hoped | Missing |
 | --- | --- | --- | --- |
@@ -201,7 +201,7 @@ sigma-cli 4.2.0 writes an [ATT&CK Navigator](https://github.com/mitre-attack/att
 | `test` status or better, `high` level or above | 79 |
 | Rules on a log source the estate ingests ([`reach.py`](/docs/principles/collection)) | 118 |
 
-The layer knows nothing about logs or tests, so every cell in it is Hoped at best. Rules tagged with a revoked technique drop out of the layer without a warning, which [`sigma check`](/docs/ci) catches. In a SigmaHQ clone, `rules-threat-hunting/` and `rules-placeholder/` add more than 140 tagged rules that don't alert, so count `rules/` only.
+The layer knows nothing about logs or tests. Every cell in it is Hoped at best. Rules tagged with a revoked technique drop out of the layer without a warning, which [`sigma check`](/docs/ci) catches. In a SigmaHQ clone, `rules-threat-hunting/` and `rules-placeholder/` add more than 140 tagged rules that don't alert, so count `rules/` only.
 
 ## Reporting to leadership
 

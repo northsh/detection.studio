@@ -4,7 +4,7 @@ title: Real attacker behaviour
 description: Build the rule list from incident write-ups and threat reports, and score each technique they describe before writing a rule.
 ---
 
-A report gives the binary, the flags in the operator's order, the host and the account, and those four facts decide whether a rule fires, where the ATT&CK ID only tags the rule.
+A report gives the binary, the flags in the operator's order, the host and the account. Those four facts decide whether a rule fires. The ATT&CK ID only tags the rule.
 
 <Flow :steps="[
   { label: 'Threat report', sub: 'advisory or incident review' },
@@ -20,7 +20,7 @@ A report gives the binary, the flags in the operator's order, the host and the a
 
 ## One report, scored
 
-CISA advisories AA24-038A and AA23-144A describe Volt Typhoon on domain controllers in US critical infrastructure. The scores below are for a utility with Windows domain controllers behind a Fortinet VPN. Relevance (R), observability (O) and durability (D) are the 0 to 2 scores from the [intake table](/docs/operating-model#cti-intake).
+CISA advisories AA24-038A and AA23-144A describe Volt Typhoon on domain controllers in US critical infrastructure. The scores below are for a utility with Windows domain controllers behind a Fortinet VPN, and relevance (R), observability (O) and durability (D) are the 0 to 2 scores from the [intake table](/docs/operating-model#cti-intake).
 
 | Report detail | R | O | D | Outcome |
 | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ CISA advisories AA24-038A and AA23-144A describe Volt Typhoon on domain controll
 | `Get-EventLog security -instanceid 4624` | 2 | 2 | 2 | New rule in shadow, unless the pack carries SigmaHQ's EventLog recon rule |
 | Selected event logs cleared | 2 | 2 | 2 | Check the [log tampering](/docs/deeper/log-tampering) rules |
 
-A rule that matches `activate instance` misses the short notation `ac i ntds`, and a filter for the AD backup job can exclude the advisory's `ntdsutil` path. The [Volt Typhoon lab](/docs/advanced/volt-typhoon) turns these details into quiet rules and a correlation that pages on the combination.
+A rule that matches `activate instance` misses the short notation `ac i ntds`. A filter for the AD backup job can also exclude the advisory's `ntdsutil` path. The [Volt Typhoon lab](/docs/advanced/volt-typhoon) turns these details into quiet rules and a correlation that pages on the combination.
 
 ## Report techniques as a checklist
 
@@ -70,7 +70,7 @@ jq -r --arg g G1017 '
 - [ ] T1006
 ```
 
-Internal incident reviews go through the same script and table, with relevance 2 for every finding where the SIEM didn't alert. On a managed platform the outcome is often a question to the vendor, as [Team setups](/docs/setup) describes.
+Internal incident reviews go through the same script and table. A finding the SIEM didn't alert on scores relevance 2. On a managed platform the outcome is often a question to the vendor, as [Team setups](/docs/setup) describes.
 
 ## Rules with no report
 
