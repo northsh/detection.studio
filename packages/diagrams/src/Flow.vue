@@ -110,7 +110,7 @@ const TEXT: Record<TextRole, string> = {
         aria-hidden="true"
         :style="h.dir === 'right' ? { left: left(h.x, -8), top: `${h.y - 4}px` } : { left: left(h.x, -4), top: `${h.y - 8}px` }"
       >
-        <path :d="h.dir === 'right' ? 'M2 1L7 4L2 7' : 'M1 2L4 7L7 2'" />
+        <path :d="h.dir === 'right' ? 'M1.5 1.25L7 4L1.5 6.75Z' : 'M1.25 1.5L4 7L6.75 1.5Z'" />
       </svg>
 
       <ul class="contents" :aria-label="title">
@@ -181,7 +181,7 @@ const TEXT: Record<TextRole, string> = {
  * of the same hue. The step the figure is about takes the site's primary.
  */
 figure {
-  --flow-line: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
+  --flow-line: color-mix(in oklab, var(--muted-foreground) 50%, var(--card));
   --flow-fill-l: 0.965;
   --flow-fill-c: 0.03;
   --flow-shade: 0.025;
@@ -189,7 +189,7 @@ figure {
   --flow-glyph-l: 0.52;
 }
 :where(.dark) figure {
-  --flow-line: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  --flow-line: color-mix(in oklab, var(--muted-foreground) 60%, var(--card));
   --flow-fill-l: 0.26;
   --flow-fill-c: 0.045;
   --flow-shade: 0.02;
@@ -247,12 +247,11 @@ figure {
 .flow-stroke {
   background: var(--flow-line);
 }
-/* A rounded chevron whose tip is the head's point */
+/* A small filled triangle with rounded corners, its tip on the head's point */
 .flow-head path {
-  fill: none;
+  fill: var(--flow-line);
   stroke: var(--flow-line);
-  stroke-width: 2;
-  stroke-linecap: round;
+  stroke-width: 1.5;
   stroke-linejoin: round;
 }
 </style>
