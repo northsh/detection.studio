@@ -22,11 +22,11 @@ That warning shapes the rest of the example. The event itself is ordinary, so th
 CloudTrail records every IAM API call as a management event. A new key arrives with `eventSource: iam.amazonaws.com` and `eventName: CreateAccessKey`. The caller is in the nested `userIdentity` object and the user who receives the key is in `requestParameters.userName`, so a key that bob creates for alice shows two different names.
 
 <Flow title="One Stratus run on its way to the test events" :steps="[
-  { label: 'stratus detonate', sub: 'aws.persistence.iam-backdoor-user', group: 'Sandbox AWS account' },
-  { label: 'IAM API', sub: 'CreateAccessKey, run ID in the User-Agent', group: 'Sandbox AWS account' },
-  { label: 'CloudTrail', sub: 'management event, userIdentity nested', etl: ['extract'] },
-  { label: 'SIEM index', sub: 'nesting as your ingest pipeline stores it', etl: ['transform', 'load'] },
-  { label: 'Test events', sub: 'copied beside the rule', accent: true },
+  { label: 'stratus detonate', kind: 'process', sub: 'aws.persistence.iam-backdoor-user', group: 'Sandbox AWS account' },
+  { label: 'IAM API', kind: 'service', sub: 'CreateAccessKey, run ID in the User-Agent', group: 'Sandbox AWS account' },
+  { label: 'CloudTrail', kind: 'event', sub: 'management event, userIdentity nested', etl: ['extract'] },
+  { label: 'SIEM index', kind: 'store', sub: 'nesting as your ingest pipeline stores it', etl: ['transform', 'load'] },
+  { label: 'Test events', kind: 'file', sub: 'copied beside the rule', accent: true },
 ]" />
 
 Don't trust field names from documentation alone. In a sandbox account, `stratus detonate aws.persistence.iam-backdoor-user --cleanup` creates an IAM user and its access key, then removes both. Stratus puts a per-run correlation ID in the User-Agent of every AWS call, so you can find your run's `CreateAccessKey` in CloudTrail by `userAgent` and copy it into the test events with the nesting your SIEM stores in its index. Rules on `requestParameters` usually break on that nesting.

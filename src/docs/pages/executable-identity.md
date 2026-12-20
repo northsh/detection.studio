@@ -111,11 +111,11 @@ On Linux the name is weaker still. The kernel's process name (`comm`) holds 15 c
 ## Original file name
 
 <Flow title="A renamed rundll32.exe in Sysmon event 1" :steps="[
-  { label: 'copy rundll32.exe C:\\Users\\Public\\svc.exe', sub: 'run by a standard user', icon: 'windows' },
-  { label: 'Fields on the next process event', via: 'svc.exe starts', branches: [
-    { label: 'Image', sub: 'C:\\Users\\Public\\svc.exe, changed' },
-    { label: 'OriginalFileName', sub: 'RUNDLL32.EXE, unchanged', accent: true },
-    { label: 'Hashes', sub: 'unchanged until a byte is appended' },
+  { label: 'copy rundll32.exe C:\\Users\\Public\\svc.exe', kind: 'action', sub: 'run by a standard user' },
+  { label: 'Fields on the next process event', kind: 'event', via: 'svc.exe starts', branches: [
+    { label: 'Image', kind: 'field', sub: 'C:\\Users\\Public\\svc.exe, changed' },
+    { label: 'OriginalFileName', kind: 'field', sub: 'RUNDLL32.EXE, unchanged', accent: true },
+    { label: 'Hashes', kind: 'field', sub: 'unchanged until a byte is appended' },
   ] },
 ]" />
 

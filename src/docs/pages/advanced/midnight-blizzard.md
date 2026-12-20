@@ -33,14 +33,14 @@ CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turne
 ## Attack chain
 
 <Flow title="Midnight Blizzard path to corporate mail" :steps="[
-  { label: 'Password spray', sub: 'residential proxies, few tries', icon: 'hunt' },
-  { label: 'Test tenant account', sub: 'legacy, no MFA', group: 'Test tenant', icon: 'onboard' },
-  { label: 'Legacy OAuth app', sub: 'elevated access to corporate', group: 'Test tenant', icon: 'shield' },
-  { label: 'App permissions', via: 'grants in corporate tenant', branches: [
-    { label: 'New OAuth apps', sub: 'consented by new user' },
-    { label: 'full_access_as_app', sub: 'Exchange Online app role' },
+  { label: 'Password spray', kind: 'action', sub: 'residential proxies, few tries' },
+  { label: 'Test tenant account', kind: 'account', sub: 'legacy, no MFA', group: 'Test tenant' },
+  { label: 'Legacy OAuth app', kind: 'service', sub: 'elevated access to corporate', group: 'Test tenant' },
+  { label: 'App permissions', kind: 'concept', via: 'grants in corporate tenant', branches: [
+    { label: 'New OAuth apps', kind: 'service', sub: 'consented by new user' },
+    { label: 'full_access_as_app', kind: 'concept', sub: 'Exchange Online app role' },
   ] },
-  { label: 'Mailbox reads', sub: 'EWS from many IPs', icon: 'cloud', accent: true },
+  { label: 'Mailbox reads', kind: 'action', sub: 'EWS from many IPs', accent: true },
 ]" />
 
 The spray itself is covered on [password spraying](/docs/deeper/spraying), including the distributed case where every attempt comes from a new address. User consent phishing is on [illicit OAuth consent](/docs/deeper/oauth-consent). The rules here cover the app role grant, the credentials and the mail reads.

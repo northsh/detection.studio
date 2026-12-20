@@ -5,30 +5,38 @@
  * show the scene for the figure's width. Nothing here measures or wraps text, so
  * what the tests check is what the page shows.
  *
- * In markdown: <Flow title="..." :steps="[{ label: 'rules/', sub: 'Sigma YAML' }, { label: 'sigma convert', via: 'CI' }]" />
+ * In markdown: <Flow title="..." :steps="[{ label: 'rules/', kind: 'file', sub: 'Sigma YAML' }, { label: 'sigma convert', kind: 'process', via: 'CI' }]" />
+ * - `kind` picks the step's outline (shapes.ts); no two kinds look alike, and the key lists those used.
+ * - `icon` adds a brand logo inside the outline.
  * - `via` labels the arrow into a step.
- * - `group` puts consecutive steps with the same value in one band.
+ * - `group` puts consecutive steps with the same value in one dashed boundary.
  * - `branches` fans a step out into separate destinations, or in from separate sources.
  * - `mode` (push, pull or both) and `caption` add a note; `etl` marks a step's stages.
  */
 import { computed, inject } from "vue";
 import { ETL_GLYPHS, ICONS, type IconResolver } from "./icons";
 import { layoutFlow, MAX_WIDTH, RAIL_WIDTHS } from "./layout";
-import type { FlowStep, TextRole, X } from "./types";
+import { KINDS, SHAPES } from "./shapes";
+import type { FlowStep, NodeKind, TextRole, X } from "./types";
 
 const props = defineProps<{ steps: FlowStep[]; caption?: string; title?: string; mode?: "push" | "pull" | "both" }>();
 
 const MODE = { push: "Push: the source sends", pull: "Pull: a collector polls", both: "Push and pull" };
 
 const resolve = inject(ICONS, (() => undefined) as IconResolver);
-const icon = (key: string) => resolve(key) ?? resolve("pipeline");
+const icon = (key?: string) => (key ? resolve(key) : undefined);
 
 const scenes = computed(() => layoutFlow(props.steps));
 
+const drawn = computed(() => props.steps.flatMap((s) => (s.branches?.length ? s.branches : [s])));
+
+/** The key: each kind of step drawn, then each ETL stage marked */
+const kinds = computed(() => KINDS.filter((k) => drawn.value.some((s) => s.kind === k)));
 const legend = computed(() => {
-  const used = new Set(props.steps.flatMap((s) => [...(s.etl ?? []), ...(s.branches ?? []).flatMap((b) => b.etl ?? [])]));
+  const used = new Set(drawn.value.flatMap((s) => s.etl ?? []));
   return ETL_GLYPHS.filter((g) => used.has(g.stage));
 });
+const shapeOf = (kind?: NodeKind) => (kind ? SHAPES[kind] : undefined);
 
 /* Container-query classes, written out for Tailwind, for each width a scene can start or end at */
 const SHOW: Record<number, string> = {
@@ -74,17 +82,9 @@ const TEXT: Record<TextRole, string> = {
       <div
         v-for="(b, bi) in scene.bands"
         :key="`b${bi}`"
-        class="absolute rounded-2xl bg-muted/50 ring-1 ring-inset ring-border/70"
+        class="flow-band absolute rounded-xl"
         :style="{ left: left(b.left), width: span(b.left, b.right), top: `${b.top}px`, height: `${b.bottom - b.top}px` }"
         data-test-id="flow-group"
-      >
-        <component :is="icon(b.icon)?.icon" class="absolute left-3 top-[9px] size-3.5 text-muted-foreground" aria-hidden="true" />
-      </div>
-      <div
-        v-for="(c, ci) in scene.cells"
-        :key="`c${ci}`"
-        class="absolute rounded-xl bg-muted/40 ring-1 ring-inset ring-border/60"
-        :style="{ left: left(c.left), width: span(c.left, c.right), top: `${c.top}px`, height: `${c.bottom - c.top}px` }"
       />
 
       <!-- Strokes: each one straight, drawn as a thin box centred on its line -->
@@ -112,12 +112,22 @@ const TEXT: Record<TextRole, string> = {
         <li
           v-for="t in scene.tiles"
           :key="t.id"
-          class="absolute inline-flex size-10 items-center justify-center rounded-xl ring-1 ring-inset"
-          :class="[icon(t.icon)?.tint, t.accent ? 'shadow-[0_0_0_3px_var(--background),0_0_0_5px_var(--primary)]' : '']"
+          class="flow-node absolute size-10"
+          :class="{ 'flow-accent': t.accent }"
           :style="{ left: left(t.cx, -20), top: `${t.top}px` }"
-          :aria-label="[t.step.label, t.step.sub].filter(Boolean).join(', ')"
+          :data-kind="t.kind"
+          :aria-label="[shapeOf(t.kind)?.name, t.step.label, t.step.sub].filter(Boolean).join(', ')"
         >
-          <component :is="icon(t.icon)?.icon" class="size-5" aria-hidden="true" />
+          <svg viewBox="0 0 40 40" class="absolute inset-0 size-10 overflow-visible" aria-hidden="true">
+            <path :d="shapeOf(t.kind)?.d" />
+          </svg>
+          <component
+            :is="icon(t.icon)?.icon"
+            v-if="icon(t.icon) && shapeOf(t.kind)?.holdsIcon"
+            class="absolute left-3 top-3 size-4"
+            :class="icon(t.icon)?.logo ? '' : 'text-muted-foreground'"
+            aria-hidden="true"
+          />
         </li>
       </ul>
 
@@ -143,7 +153,14 @@ const TEXT: Record<TextRole, string> = {
       </template>
     </div>
 
-    <div v-if="legend.length || caption" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-[11px] text-muted-foreground">
+    <div
+      v-if="kinds.length || legend.length || caption"
+      class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-[11px] text-muted-foreground"
+      data-test-id="flow-key"
+    >
+      <span v-for="k in kinds" :key="k" class="inline-flex items-center gap-1.5"
+        ><svg viewBox="0 0 40 40" class="flow-key-shape size-3.5 overflow-visible" aria-hidden="true"><path :d="SHAPES[k].d" /></svg>{{ SHAPES[k].name }}</span
+      >
       <span v-for="g in legend" :key="g.stage" class="inline-flex items-center gap-1"
         ><component :is="g.icon" class="size-3.5" aria-hidden="true" />{{ g.label.split(":")[0] }}</span
       >
@@ -167,8 +184,27 @@ figure {
     "calt" 0;
 }
 .flow-via {
-  color: color-mix(in oklab, var(--muted-foreground) 65%, transparent);
-  font-style: italic;
+  color: color-mix(in oklab, var(--muted-foreground) 80%, transparent);
+}
+/* Shapes share one stroke and fill, so only the outline tells kinds apart */
+.flow-node path,
+.flow-key-shape path {
+  fill: var(--card);
+  stroke: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.flow-key-shape path {
+  stroke-width: 3;
+}
+.flow-accent path {
+  fill: color-mix(in oklab, var(--primary) 12%, var(--card));
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+/* A system boundary, as in C4: dashed, never a step's outline */
+.flow-band {
+  border: 1.5px dashed color-mix(in oklab, var(--muted-foreground) 45%, transparent);
 }
 .flow-stroke {
   background: var(--flow-line);

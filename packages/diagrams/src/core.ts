@@ -2,5 +2,5 @@
 export { checkAt, checkScene } from "./check";
 export { layoutFlow, railScene, rowScene, segmentsOf, STYLE } from "./layout";
 export { breakParts, measure, wrapBalanced, wrapGreedy } from "./measure";
-export { guessIcon, groupIcon, stepIcon } from "./icons";
+export { KINDS, SHAPES, type Shape } from "./shapes";
 export type * from "./types";

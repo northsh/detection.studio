@@ -31,7 +31,7 @@ The 2023 advisory adds discovery. In AA23-144A, Volt Typhoon ran `Get-EventLog s
 
 ## Attack chain
 
-<Flow :steps="[{ label: 'Edge appliance', sub: 'Fortinet, Ivanti, Citrix', icon: 'edge' }, { label: 'Valid account', sub: 'VPN, then RDP', icon: 'onboard', via: 'stolen credentials' }, { label: 'Discovery', sub: 'wmic, net, Get-EventLog', icon: 'hunt', group: 'Domain controller' }, { label: 'ntdsutil IFM', sub: 'AD database copy', icon: 'database', group: 'Domain controller', accent: true }, { label: 'Cover and relay', icon: 'stream', branches: [{ label: 'Port proxy', sub: 'netsh portproxy add' }, { label: 'Log clearing', sub: 'selected event logs' }, { label: 'SOHO routers', sub: 'KV botnet exit' }] }]" />
+<Flow :steps="[{ label: 'Edge appliance', kind: 'host', sub: 'Fortinet, Ivanti, Citrix' }, { label: 'Valid account', kind: 'account', sub: 'VPN, then RDP', via: 'stolen credentials' }, { label: 'Discovery', kind: 'action', sub: 'wmic, net, Get-EventLog', group: 'Domain controller' }, { label: 'ntdsutil IFM', kind: 'process', sub: 'AD database copy', group: 'Domain controller', accent: true }, { label: 'Cover and relay', kind: 'action', branches: [{ label: 'Port proxy', kind: 'action', sub: 'netsh portproxy add' }, { label: 'Log clearing', kind: 'action', sub: 'selected event logs' }, { label: 'SOHO routers', kind: 'host', sub: 'KV botnet exit' }] }]" />
 
 Every step after the appliance runs a signed Microsoft binary with an administrator's token. Your endpoint detection and response (EDR) tool sees each one, and almost none of them is malicious alone.
 

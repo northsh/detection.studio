@@ -35,14 +35,14 @@ The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from 
 | `2>/dev/null` on recon | Keeps errors out of the context | Often |
 
 <Flow title="Four habit rules counted per host" :steps="[
-  { label: 'Base rules, level informational', branches: [
-    { label: 'shaping_quoted_heredoc', icon: 'rule' },
-    { label: 'shaping_head_cap', icon: 'rule' },
-    { label: 'shaping_psql_pager_off', icon: 'rule' },
-    { label: 'shaping_quiet_recon', icon: 'rule' },
+  { label: 'Base rules, level informational', kind: 'file', branches: [
+    { label: 'shaping_quoted_heredoc', kind: 'file' },
+    { label: 'shaping_head_cap', kind: 'file' },
+    { label: 'shaping_psql_pager_off', kind: 'file' },
+    { label: 'shaping_quiet_recon', kind: 'file' },
   ] },
-  { label: 'value_count of rule names', sub: 'grouped by Computer, 30 minutes', via: 'matches' },
-  { label: 'agent_shaping_habits', sub: 'level high, 3 or more distinct rules', accent: true },
+  { label: 'value_count of rule names', kind: 'query', sub: 'grouped by Computer, 30 minutes', via: 'matches' },
+  { label: 'agent_shaping_habits', kind: 'event', sub: 'level high, 3 or more distinct rules', accent: true },
 ]" />
 
 ```sigma live targets="splunk,esql" focus="8-12,61-73"

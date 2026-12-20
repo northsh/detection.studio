@@ -2,13 +2,34 @@
 
 export type EtlStage = "extract" | "transform" | "load" | "buffer";
 
+/**
+ * What a step is. Each kind has its own shape (shapes.ts), so two different kinds of
+ * object, such as a Sigma rule file and the Filebeat service, are never drawn alike.
+ */
+export type NodeKind =
+  | "file"
+  | "service"
+  | "process"
+  | "store"
+  | "action"
+  | "event"
+  | "field"
+  | "query"
+  | "decision"
+  | "state"
+  | "account"
+  | "concept"
+  | "host";
+
 export interface FlowStep {
   label: string;
+  /** What the step is; decides its shape. Required on every drawn step. */
+  kind?: NodeKind;
   /** A second, muted line */
   sub?: string;
   /** Kept for old pages: labels are never monospace now */
   code?: boolean;
-  /** An icon key from the site's icon set; guessed from the label when left out */
+  /** An icon key from the site's icon set, such as a vendor logo, drawn inside the shape */
   icon?: string;
   /** Text on the arrow leading into this step */
   via?: string;
@@ -66,7 +87,8 @@ export interface Tile {
   cx: X;
   top: number;
   accent: boolean;
-  icon: string;
+  kind?: NodeKind;
+  icon?: string;
   /** ETL glyphs, a row of 14px squares under the text */
   etl: { stages: EtlStage[]; x: X; y: number } | null;
 }
@@ -90,7 +112,6 @@ export interface Head {
 
 export interface Band {
   name: string;
-  icon: string;
   left: X;
   right: X;
   top: number;
@@ -99,14 +120,6 @@ export interface Band {
   members: string[];
   /** Owners of every tile, text and glyph drawn inside the band */
   parts: string[];
-}
-
-/** A rounded box behind one destination of a side-by-side fan-out on the rail */
-export interface Cell {
-  left: X;
-  right: X;
-  top: number;
-  bottom: number;
 }
 
 export interface Scene {
@@ -119,7 +132,6 @@ export interface Scene {
   segments: Segment[];
   heads: Head[];
   bands: Band[];
-  cells: Cell[];
   /** Pairs of tiles an arrow must join, in reading order */
   links: { from: string; to: string }[];
 }

@@ -46,11 +46,11 @@ Each line names a rule version, a fixture or host, a SIEM, a date and a result. 
 ## Proven, hoped and missing
 
 <Flow title="Checks behind one Proven technique" :steps="[
-  { label: 'Recorded attack', sub: 'tp- events or EVTX', icon: 'test' },
-  { label: 'sigma match', sub: 'rule fires, noise quiet', icon: 'ci', via: 'pull request' },
-  { label: 'Canary atomic', sub: 'alert reaches the SIEM', icon: 'target', via: 'nightly' },
-  { label: 'Source health', sub: 'log arrived this week', icon: 'clock', via: 'weekly' },
-  { label: 'Proven', sub: 'one row per technique', icon: 'shield', via: 'join on tag', accent: true },
+  { label: 'Recorded attack', kind: 'file', sub: 'tp- events or EVTX' },
+  { label: 'sigma match', kind: 'process', sub: 'rule fires, noise quiet', via: 'pull request' },
+  { label: 'Canary atomic', kind: 'action', sub: 'alert reaches the SIEM', via: 'nightly' },
+  { label: 'Source health', kind: 'query', sub: 'log arrived this week', via: 'weekly' },
+  { label: 'Proven', kind: 'state', sub: 'one row per technique', via: 'join on tag', accent: true },
 ]" />
 
 Proven, Hoped and Missing compress the eight states for a weekly report. Proven means Verified and Monitored in the same week. Hoped covers Implemented to Deployed, and Missing is an applicable technique with no rule, or with a rule whose log doesn't arrive. A technique counts as Proven when these checks pass in the same week. A parser update can fail the canary after the first two passed in CI.

@@ -9,11 +9,11 @@ A [behaviour rule](/docs/behaviour) that matches every way of doing something al
 ## Baselining a behaviour rule
 
 <Flow title="Baselining rundll32 without arguments" :steps="[
-  { label: 'Hunt', sub: 'rule as a 35-day search' },
-  { label: 'Stack count', sub: 'by parent and account', via: 'stats' },
-  { label: 'Triage', sub: 'rows under 1% of hosts', via: 'review' },
-  { label: 'Filter file', sub: 'approved rows', via: 'pull request', accent: true },
-  { label: 'Alerts', sub: 'everything else', via: 'sigma convert' },
+  { label: 'Hunt', kind: 'query', sub: 'rule as a 35-day search' },
+  { label: 'Stack count', kind: 'query', sub: 'by parent and account', via: 'stats' },
+  { label: 'Triage', kind: 'action', sub: 'rows under 1% of hosts', via: 'review' },
+  { label: 'Filter file', kind: 'file', sub: 'approved rows', via: 'pull request', accent: true },
+  { label: 'Alerts', kind: 'event', sub: 'everything else', via: 'sigma convert' },
 ]" />
 
 `rundll32.exe` started without arguments loads nothing, and SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too. A stack count approves whatever already runs, intruders included.

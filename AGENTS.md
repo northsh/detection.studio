@@ -30,6 +30,9 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Base path:** production is served from `/`. Pull request previews on GitHub Pages build with `VITE_BASE=/<repo>/pr-<n>/`. Write public asset URLs and fetches as `${import.meta.env.BASE_URL}...`, never as a hard-coded `/...`. Markdown links and `<img src="/...">` in templates get the base at build time.
 - **PR previews:** the `preview` job in `.github/workflows/deploy.yml` pushes each same-repo PR's build to `pr-<n>/` on the `gh-pages` branch and comments the link. `preview-cleanup` deletes it when the PR closes. GitHub Pages must be set to deploy from the `gh-pages` branch (repository Settings, Pages).
 - **Theme:** an inline script in `index.html` sets `dark`/`light` before first paint, from the `settings` key in localStorage. Keep it in step with `SettingsStore`.
+- **Diagrams:** `<Flow>` lives in `packages/diagrams` (`@northsh/diagrams`). `layoutFlow` returns scenes whose positions are linear in the width, `checkScene` proves overlap, fit, stroke and connection rules at both ends of each width range, and `src/lib/__tests__/docsFlows.test.ts` runs it on every `<Flow>` in the docs. Check diagrams with these tests, not screenshots.
+  - Every step needs a `kind` (file, service, process, store, action, event, field, query, decision, state, account, concept, host). Each kind has one outline in `src/shapes.ts`, and the figure's key lists the kinds it uses. Never draw two kinds alike (the user: a Sigma rule is a file, Filebeat is a service), and never give an ETL glyph a node's outline.
+  - Bands (`group`) are dashed system boundaries. Icons are brand logos only (`icon: 'splunk'`). No italics anywhere: the site loads no italic face.
 
 ## Checks
 
@@ -201,7 +204,7 @@ Keep this list current. Remove items only when they are shipped.
      - `microsoft_xdr` keeping `\Debugger` in `RegistryKey` and rejecting `CurrentDirectory`; Kusto refusing `fieldref`.
    - Report upstream: the Kusto `microsoft_xdr` pipeline has no mapping for `SourceFilename` (`file_rename` should map it to `PreviousFileName` and add `ActionType == "FileRenamed"`).
    - Report upstream: Loki 0.17.0 `-f ruler` and `grafana_alerting` write correlation rules as Python dict text. Splunk raises "ORing FieldRef matching is not yet supported".
-   - Diagram library (the user, 2026-12-20: "break it out into its own library so we can add significant visual testing", then "heavily use a faster form than visual inspection, there's a correctness that can be made from other test packages"). Shipped as `packages/diagrams` (see "Diagrams" above). Still open: move `IngestLagDiagram` and the explorables' drawings onto the same scene-and-check model.
+   - Diagram library (the user, 2026-12-20: "break it out into its own library so we can add significant visual testing", then "heavily use a faster form than visual inspection, there's a correctness that can be made from other test packages"). Shipped as `packages/diagrams` (see "Diagrams" above), with a shape per kind (2026-12-20: "Do not ever conflate boxes for different primitives"). Still open: move `IngestLagDiagram` and the explorables' drawings onto the same scene-and-check model.
    - Interactive components (the user, 2026-12-20: "add interactive components back that you think are useful"): TechniqueIndex back on Scoping ATT&CK; new CommandLineExplorer (command-line-matching), AccessMaskExplorer (field-availability), ScheduleExplorer (time), ProcessTreeExplorer (process-relationships).
    - Build the explorable ideas the writers suggested, where they fit:
      - a GrantedAccess bit explorer;

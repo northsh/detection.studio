@@ -4,7 +4,8 @@
  * ends holds at every width between them.
  */
 import { sameText } from "./measure";
-import { GAP, RING, TILE, ETL_ROW, BAND_ICON } from "./layout";
+import { GAP, RING, TILE, ETL_ROW } from "./layout";
+import { SHAPES } from "./shapes";
 import { at, type Scene, type Tile } from "./types";
 
 interface Rect {
@@ -41,10 +42,6 @@ function solids(scene: Scene, w: number): Rect[] {
       const n = t.etl.stages.length;
       out.push({ x1: x, x2: x + n * ETL_ROW + (n - 1) * 4, y1: t.etl.y, y2: t.etl.y + ETL_ROW, what: `etl of ${t.id}`, owner: t.id });
     }
-  for (const b of scene.bands) {
-    const x = at(b.left, w) + 12;
-    out.push({ x1: x, x2: x + BAND_ICON, y1: b.top + 9, y2: b.top + 9 + BAND_ICON, what: `icon of band ${b.name}`, owner: b.parts[b.members.length] });
-  }
   return out;
 }
 
@@ -53,6 +50,9 @@ export function checkAt(scene: Scene, w: number): string[] {
   const errs: string[] = [];
   const canvas: Rect = { x1: 0, y1: 0, x2: w, y2: scene.height, what: "canvas" };
   const rects = solids(scene, w);
+
+  // Every step says what it is, so its shape says the same to the reader
+  for (const t of scene.tiles) if (!t.kind || !SHAPES[t.kind]) errs.push(`step "${t.step.label}" has no kind`);
 
   for (const r of rects) if (!inside(r, canvas)) errs.push(`${r.what} leaves the canvas at ${w}px`);
   for (let i = 0; i < rects.length; i++)
@@ -109,14 +109,6 @@ export function checkAt(scene: Scene, w: number): string[] {
   }
   for (let i = 0; i < scene.bands.length; i++)
     for (let j = i + 1; j < scene.bands.length; j++) if (overlaps(bandRect(scene.bands[i]), bandRect(scene.bands[j]))) errs.push(`bands overlap at ${w}px`);
-
-  // Cells hold their branch, side by side
-  for (let i = 0; i < scene.cells.length; i++)
-    for (let j = i + 1; j < scene.cells.length; j++) {
-      const a = scene.cells[i];
-      const b = scene.cells[j];
-      if (at(a.right, w) > at(b.left, w) + EPS) errs.push(`cells overlap at ${w}px`);
-    }
 
   errs.push(...checkLinks(scene, w));
   return errs;

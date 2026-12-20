@@ -12,21 +12,21 @@ Every pull request to a rule repository should answer five questions. Is every r
 > A workspace export from the [Studio](/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
 
 <Flow :steps="[
-  { label: 'Pull request', sub: 'rules, filters, events' },
-  { label: 'sigma check', sub: 'syntax and conventions', code: true, via: 'lint' },
-  { label: 'sigma match', sub: 'attacks fire, benign quiet', code: true, via: 'test' },
-  { label: 'Engines', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
-  { label: 'sigma convert', sub: 'pipelines and filters', code: true, via: 'build' },
-  { label: 'build/', sub: 'Splunk config to review', code: true, via: 'upload', accent: true },
+  { label: 'Pull request', kind: 'file', sub: 'rules, filters, events' },
+  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', code: true, via: 'lint' },
+  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', code: true, via: 'test' },
+  { label: 'Engines', kind: 'service', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
+  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', code: true, via: 'build' },
+  { label: 'build/', kind: 'file', sub: 'Splunk config to review', code: true, via: 'upload', accent: true },
 ]" />
 
 <Flow :steps="[
-  { label: 'Pull request', sub: 'rules, filters, events' },
-  { label: 'sigma check', sub: 'syntax and conventions', code: true, via: 'lint' },
-  { label: 'sigma match', sub: 'attacks fire, benign quiet', code: true, via: 'test' },
-  { label: 'Engines', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
-  { label: 'sigma convert', sub: 'pipelines and filters', code: true, via: 'build' },
-  { label: 'build/', sub: 'Splunk config to review', code: true, via: 'upload', accent: true },
+  { label: 'Pull request', kind: 'file', sub: 'rules, filters, events' },
+  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', code: true, via: 'lint' },
+  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', code: true, via: 'test' },
+  { label: 'Engines', kind: 'service', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
+  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', code: true, via: 'build' },
+  { label: 'build/', kind: 'file', sub: 'Splunk config to review', code: true, via: 'upload', accent: true },
 ]" />
 
 ## Test layers

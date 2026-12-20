@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import * as fc from "fast-check";
 import { checkScene } from "../check";
 import { layoutFlow, MAX_WIDTH, RAIL_WIDTHS } from "../layout";
+import { KINDS } from "../shapes";
 import type { EtlStage, FlowStep } from "../types";
 
 const WORDS = [
@@ -37,15 +38,24 @@ const WORDS = [
 const word = fc.oneof({ weight: 4, arbitrary: fc.constantFrom(...WORDS) }, { weight: 1, arbitrary: fc.stringMatching(/^[a-z]{1,20}$/) });
 const text = (max: number) => fc.array(word, { minLength: 1, maxLength: max }).map((w) => w.join(" "));
 const etl = fc.subarray<EtlStage>(["extract", "transform", "load", "buffer"]);
+const kind = fc.constantFrom(...KINDS);
 
-const plain = fc.record({ label: text(4), sub: text(9), accent: fc.boolean(), etl }, { requiredKeys: ["label"] }) as fc.Arbitrary<FlowStep>;
+const plain = fc.record({ label: text(4), kind, sub: text(9), accent: fc.boolean(), etl }, { requiredKeys: ["label", "kind"] }) as fc.Arbitrary<FlowStep>;
 
 const step: fc.Arbitrary<FlowStep> = fc.oneof(
   {
     weight: 5,
     arbitrary: fc.record(
-      { label: text(4), sub: text(9), via: text(5), accent: fc.boolean(), etl, group: fc.constantFrom("Windows host", "Production SIEM", "Git repository") },
-      { requiredKeys: ["label"] },
+      {
+        label: text(4),
+        kind,
+        sub: text(9),
+        via: text(5),
+        accent: fc.boolean(),
+        etl,
+        group: fc.constantFrom("Windows host", "Production SIEM", "Git repository"),
+      },
+      { requiredKeys: ["label", "kind"] },
     ) as fc.Arbitrary<FlowStep>,
   },
   {

@@ -35,10 +35,10 @@ Each row comes from a technique page, where the control and its limits are sourc
 ## The control turned off
 
 <Flow :steps="[
-  { label: 'reg.exe', sub: 'blocklist value set to 0', code: true, accent: true },
-  { label: 'Reboot', sub: 'change takes effect', via: 'next boot' },
-  { label: 'Driver load', sub: 'no 3077 or 3023 block', via: 'attacker' },
-  { label: 'Kernel access', sub: 'EDR callbacks removed', via: 'driver' },
+  { label: 'reg.exe', kind: 'process', sub: 'blocklist value set to 0', code: true, accent: true },
+  { label: 'Reboot', kind: 'action', sub: 'change takes effect', via: 'next boot' },
+  { label: 'Driver load', kind: 'action', sub: 'no 3077 or 3023 block', via: 'attacker' },
+  { label: 'Kernel access', kind: 'action', sub: 'EDR callbacks removed', via: 'driver' },
 ]" caption="The registry write is the one step before the driver load that leaves an event." />
 
 An administrator account turns the vulnerable driver blocklist off with one registry value, and the change applies after the next reboot. SigmaHQ's rule matches the write, before any driver loads.

@@ -5,23 +5,8 @@
  * covers a range of widths and is broken into lines for the narrowest of them, so a
  * page can draw every scene and let container queries show the one for its width.
  */
-import { groupIcon, stepIcon } from "./icons";
 import { longestUnbreakable, measure, wrapBalanced, type TextStyle } from "./measure";
-import {
-  at,
-  plus,
-  px,
-  type Band,
-  type Cell,
-  type FlowStep,
-  type Head,
-  type Scene,
-  type Segment,
-  type TextBlock,
-  type TextRole,
-  type Tile,
-  type X,
-} from "./types";
+import { at, plus, px, type Band, type FlowStep, type Head, type Scene, type Segment, type TextBlock, type TextRole, type Tile, type X } from "./types";
 
 export const STYLE: Record<TextRole, TextStyle> = {
   label: { face: "semibold", size: 13, lineHeight: 16.25 },
@@ -32,11 +17,10 @@ export const STYLE: Record<TextRole, TextStyle> = {
 
 export const TILE = 40;
 /** The accent ring's reach outside the tile */
-export const RING = 5;
+export const RING = 3;
 /** Space between an arrow's ends and the tiles it joins */
 export const GAP = 6;
 export const ETL_ROW = 14;
-export const BAND_ICON = 14;
 
 /** Width buckets: a row scene is valid from its bucket's width up to the next one */
 export const ROW_WIDTHS = [460, 580, 684] as const;
@@ -128,7 +112,7 @@ function fitsWidth(step: FlowStep, width: number): boolean {
 }
 
 function newTile(id: string, step: FlowStep, cx: X, top: number): Tile {
-  return { id, step, cx, top, accent: !!step.accent, icon: stepIcon(step), etl: null };
+  return { id, step, cx, top, accent: !!step.accent, kind: step.kind, icon: step.icon, etl: null };
 }
 
 const emptyScene = (layout: Scene["layout"], range: [number, number]): Scene => ({
@@ -140,7 +124,6 @@ const emptyScene = (layout: Scene["layout"], range: [number, number]): Scene => 
   segments: [],
   heads: [],
   bands: [],
-  cells: [],
   links: [],
 });
 
@@ -220,7 +203,7 @@ export function rowScene(steps: FlowStep[], lo: number, hi: number): Scene | nul
     if (si > 0) Y = Math.max(Y, viaH(seg.steps[0].step.via, outerLinks[si]) + 5);
     if (seg.kind === "band") {
       const bandW = seg.steps.length * colLo + innerLinks[si].reduce((a, b) => a + b, 0) + 2 * BAND_PAD;
-      const header = wrapBalanced(seg.group!, bandW - 2 * BAND_PAD - BAND_ICON - 6, STYLE.band).length * STYLE.band.lineHeight;
+      const header = wrapBalanced(seg.group!, bandW - 2 * BAND_PAD, STYLE.band).length * STYLE.band.lineHeight;
       bandHeader.set(si, header);
       const anyAccent = seg.steps.some((s) => s.step.accent);
       Y = Math.max(Y, 8 + header + 16 + TILE / 2 + (anyAccent ? RING : 0));
@@ -296,19 +279,10 @@ export function rowScene(steps: FlowStep[], lo: number, hi: number): Scene | nul
       }
       const right = plus(inner, BAND_PAD);
       const parts = [...members, `band${si}`, ...seg.steps.map((s, i) => (i > 0 && s.step.via ? `link${si}.${i}` : "")).filter(Boolean)];
-      const band: Band = { name: seg.group!, icon: groupIcon(seg.group!), left, right, top: bandTop, bottom: memberBottom + BAND_PAD, members, parts };
+      const band: Band = { name: seg.group!, left, right, top: bandTop, bottom: memberBottom + BAND_PAD, members, parts };
       scene.bands.push(band);
       scene.texts.push(
-        block(
-          "band",
-          `band${si}`,
-          seg.group!,
-          plus(left, BAND_PAD + BAND_ICON + 6),
-          plus(right, -BAND_PAD),
-          bandTop + 8,
-          at(right, lo) - at(left, lo) - 2 * BAND_PAD - BAND_ICON - 6,
-          "left",
-        ),
+        block("band", `band${si}`, seg.group!, plus(left, BAND_PAD), plus(right, -BAND_PAD), bandTop + 8, at(right, lo) - at(left, lo) - 2 * BAND_PAD, "left"),
       );
       bottom = Math.max(bottom, band.bottom);
       cursor = right;
@@ -380,7 +354,7 @@ const TREE_TILE = RAIL_LINE + 16;
 const TREE_TEXT = TREE_TILE + TILE + 12;
 const RIGHT: X = { p: 1, o: 0 };
 
-/** Whether a final fan-out on the rail splits into side-by-side cells at width `lo` */
+/** Whether a final fan-out on the rail splits into side-by-side columns at width `lo` */
 export function railSplits(branches: FlowStep[], lo: number): boolean {
   const n = branches.length;
   if (n < 2 || n > 3) return false;
@@ -440,16 +414,7 @@ export function railScene(steps: FlowStep[], lo: number, hi: number): Scene {
       const end = railLink(firstVia, `link${si}`);
       const bandTop = exit ? end + GAP : 0;
       if (exit) scene.heads.push({ x: px(RAIL_LINE), y: end, dir: "down", to: `s${seg.steps[0].index}` });
-      const header = block(
-        "band",
-        `band${si}`,
-        seg.group!,
-        px(RAIL_X + BAND_ICON + 6),
-        plus(RIGHT, -BAND_PAD),
-        bandTop + 8,
-        lo - RAIL_X - BAND_ICON - 6 - BAND_PAD,
-        "left",
-      );
+      const header = block("band", `band${si}`, seg.group!, px(RAIL_X), plus(RIGHT, -BAND_PAD), bandTop + 8, lo - RAIL_X - BAND_PAD, "left");
       scene.texts.push(header);
       content = bandTop + 8 + blockHeight(header);
       exit = null;
@@ -466,7 +431,7 @@ export function railScene(steps: FlowStep[], lo: number, hi: number): Scene {
         exit = { x: px(RAIL_LINE), y: tile.top + TILE + tileOuter(tile.accent) };
       }
       const parts = [...members, `band${si}`, ...seg.steps.map((s, i) => (i > 0 && s.step.via ? `link${si}.${i}` : "")).filter(Boolean)];
-      const band: Band = { name: seg.group!, icon: groupIcon(seg.group!), left: px(0), right: RIGHT, top: bandTop, bottom: content + BAND_PAD, members, parts };
+      const band: Band = { name: seg.group!, left: px(0), right: RIGHT, top: bandTop, bottom: content + BAND_PAD, members, parts };
       scene.bands.push(band);
       content = band.bottom;
       exit = { x: px(RAIL_LINE), y: band.bottom };
@@ -477,7 +442,7 @@ export function railScene(steps: FlowStep[], lo: number, hi: number): Scene {
       const hasOut = si < segs.length - 1;
       const end = railLink(firstVia, `link${si}`);
       if (hasIn && !hasOut && railSplits(branches, lo)) {
-        // A crossbar, a drop into each cell, and the cells side by side
+        // A crossbar, a drop into each column, and the destinations side by side
         const n = branches.length;
         const cellW: X = { p: 1 / n, o: (-2 * RAIL_X - 8 * (n - 1)) / n };
         const cellLeft = (i: number): X => ({ p: cellW.p * i, o: RAIL_X + i * (cellW.o + 8) });
@@ -485,7 +450,6 @@ export function railScene(steps: FlowStep[], lo: number, hi: number): Scene {
         const bar = end;
         scene.segments.push({ x1: px(RAIL_LINE), y1: bar, x2: centres[n - 1], y2: bar });
         let cellsBottom = 0;
-        const cellTop = bar + 10;
         for (const [bi, b] of branches.entries()) {
           const ring = tileOuter(!!b.accent);
           const tile = newTile(`s${index}.${bi}`, b, centres[bi], bar + 20 + ring);
@@ -495,10 +459,8 @@ export function railScene(steps: FlowStep[], lo: number, hi: number): Scene {
           const left = plus(cellLeft(bi), 6);
           const right: X = { p: cellLeft(bi).p + cellW.p, o: cellLeft(bi).o + cellW.o - 6 };
           const textBottom = stepText(scene, tile, left, right, tile.top + TILE + ring + 8, at(right, lo) - at(left, lo), "center");
-          cellsBottom = Math.max(cellsBottom, textBottom + 10);
+          cellsBottom = Math.max(cellsBottom, textBottom);
         }
-        for (const [bi] of branches.entries())
-          scene.cells.push({ left: cellLeft(bi), right: { p: cellLeft(bi).p + cellW.p, o: cellLeft(bi).o + cellW.o }, top: cellTop, bottom: cellsBottom });
         content = cellsBottom;
         exit = null;
       } else {
@@ -550,4 +512,4 @@ export function layoutFlow(steps: FlowStep[]): Scene[] {
   return [...scenes, ...rows];
 }
 
-export type { Cell, Head, Segment };
+export type { Head, Segment };

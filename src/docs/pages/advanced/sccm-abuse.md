@@ -33,15 +33,15 @@ Mandiant's November 2025 report on UNC1549, an Iran-nexus actor targeting aerosp
 ## Attack chain
 
 <Flow title="Domain user to SYSTEM on every client" :steps="[
-  { label: 'Domain user', sub: 'adds a computer account', icon: 'start' },
-  { label: 'Fake client', sub: 'auto-approved registration', via: 'HTTP', group: 'Management point' },
-  { label: 'NAA policy', sub: 'credentials deobfuscated', group: 'Management point' },
-  { label: 'Client push', sub: 'DDR names relay host', via: 'SharpSCCM', group: 'Site server' },
-  { label: 'NTLM relay', via: 'SMB or HTTP', branches: [
-    { label: 'Push account', sub: 'local admin on clients' },
-    { label: 'Site server account', sub: 'admin on site systems' },
+  { label: 'Domain user', kind: 'account', sub: 'adds a computer account' },
+  { label: 'Fake client', kind: 'action', sub: 'auto-approved registration', via: 'HTTP', group: 'Management point' },
+  { label: 'NAA policy', kind: 'action', sub: 'credentials deobfuscated', group: 'Management point' },
+  { label: 'Client push', kind: 'action', sub: 'DDR names relay host', via: 'SharpSCCM', group: 'Site server' },
+  { label: 'NTLM relay', kind: 'action', via: 'SMB or HTTP', branches: [
+    { label: 'Push account', kind: 'account', sub: 'local admin on clients' },
+    { label: 'Site server account', kind: 'account', sub: 'admin on site systems' },
   ] },
-  { label: 'Deployment', sub: 'app or script as SYSTEM', icon: 'target', accent: true },
+  { label: 'Deployment', kind: 'action', sub: 'app or script as SYSTEM', accent: true },
 ]" />
 
 The relay step is a [coercion](/docs/deeper/coercion) attack that Configuration Manager starts for you. The deployment step is [remote service execution](/docs/deeper/remote-services) with a trusted parent process.

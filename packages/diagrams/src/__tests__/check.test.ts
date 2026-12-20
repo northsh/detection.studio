@@ -5,14 +5,14 @@ import { layoutFlow } from "../layout";
 import type { FlowStep, Scene } from "../types";
 
 const STEPS: FlowStep[] = [
-  { label: "Sysmon event 1", sub: "field User", group: "Windows host" },
-  { label: "Elastic Agent", sub: "reads the event log", group: "Windows host", etl: ["extract"] },
-  { label: "Logstash", sub: "queues during an outage", via: "Beats", etl: ["buffer"] },
+  { label: "Sysmon event 1", kind: "event", sub: "field User", group: "Windows host" },
+  { label: "Elastic Agent", kind: "service", sub: "reads the event log", group: "Windows host", etl: ["extract"] },
+  { label: "Logstash", kind: "service", sub: "queues during an outage", via: "Beats", etl: ["buffer"] },
   {
     label: "Route",
     branches: [
-      { label: "Page", sub: "60 and above" },
-      { label: "Ticket", sub: "30 to 59" },
+      { label: "Page", kind: "action", sub: "60 and above" },
+      { label: "Ticket", kind: "event", sub: "30 to 59" },
     ],
   },
 ];
@@ -74,6 +74,12 @@ describe("checkScene", () => {
     const s = row();
     s.bands[0].bottom = s.tiles[0].top + 10;
     expect(broken(s)).toContain("sticks out of band");
+  });
+
+  it("catches a step with no kind", () => {
+    const s = row();
+    s.tiles[2].kind = undefined;
+    expect(broken(s)).toContain('step "Logstash" has no kind');
   });
 
   it("catches a drawing taller than its canvas", () => {
