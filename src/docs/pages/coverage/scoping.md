@@ -78,21 +78,21 @@ The layer knows nothing about logs or tests. Every cell in it is [Hoped](/docs/c
 A rule's ATT&CK tag doesn't say whether its log arrives. In the rule set below, 53 of 281 rules read auditd, which the estate doesn't ship. [Counting rules with sigma analyze](#counting-rules-with-sigma-analyze) counts what the rules catch, and this section counts what the logs can observe.
 
 <Flow :steps="[
-  { label: 'rules/', sub: '281 Sigma rules', icon: 'rule' },
-  { label: 'sources.yml', sub: 'logs to ATT&CK data components', via: 'logsource' },
-  { label: 'reach.py', sub: 'joins enterprise-attack.json', via: 'components', icon: 'target' },
-  { label: 'Report', sub: 'techniques seen, rules live', via: 'per tactic', accent: true },
+  { label: 'rules/', kind: 'file', sub: '281 Sigma rules', icon: 'rule' },
+  { label: 'sources.yml', kind: 'file', sub: 'logs to ATT&CK data components', via: 'logsource' },
+  { label: 'reach.py', kind: 'process', sub: 'joins enterprise-attack.json', via: 'components' },
+  { label: 'Report', kind: 'file', sub: 'techniques seen, rules live', via: 'per tactic', accent: true },
 ]" />
 
 ### Defining an in-house log source
 
 <Flow :steps="[
-  { label: 'Backstage', sub: 'admin portal audit log', icon: 'onboard' },
-  { label: 'Sigma rule', sub: 'contoso / backstage_audit', via: 'logsource', icon: 'rule' },
-  { label: 'Pipeline', sub: 'field names and index', via: 'sigma convert', icon: 'pipeline' },
-  { label: 'Query', via: 'per target', branches: [
-    { label: 'Splunk', sub: 'index=contoso_audit', icon: 'splunk' },
-    { label: 'SQLite', sub: 'a week of the log', icon: 'sqlite' },
+  { label: 'Backstage', kind: 'service', sub: 'admin portal audit log' },
+  { label: 'Sigma rule', kind: 'file', sub: 'contoso / backstage_audit', via: 'logsource', icon: 'rule' },
+  { label: 'Pipeline', kind: 'file', sub: 'field names and index', via: 'sigma convert' },
+  { label: 'Query', kind: 'query', via: 'per target', branches: [
+    { label: 'Splunk', kind: 'query', sub: 'index=contoso_audit', icon: 'splunk' },
+    { label: 'SQLite', kind: 'query', sub: 'a week of the log', icon: 'sqlite' },
   ] },
 ]" />
 
@@ -176,10 +176,10 @@ sigma convert -t splunk -p examples/coverage/pipelines/backstage_splunk.yml exam
 ### Mapping log sources to data components
 
 <Flow :steps="[
-  { label: 'Sysmon event 1', icon: 'windows' },
-  { label: 'DC0032', sub: 'Process Creation', via: 'sources.yml' },
-  { label: 'Analytic', sub: 'T1059.001 detection strategy', via: 'read by' },
-  { label: 'T1059.001', sub: 'PowerShell', via: 'observes', accent: true },
+  { label: 'Sysmon event 1', kind: 'event', icon: 'microsoft' },
+  { label: 'DC0032', kind: 'concept', sub: 'Process Creation', via: 'sources.yml' },
+  { label: 'Analytic', kind: 'concept', sub: 'T1059.001 detection strategy', via: 'read by' },
+  { label: 'T1059.001', kind: 'concept', sub: 'PowerShell', via: 'observes', accent: true },
 ]" />
 
 Since ATT&CK v18 each technique's detection strategy lists analytics, and each analytic lists the [data components](https://attack.mitre.org/datacomponents/) it reads. Listing [DC0038 Application Log Content](https://attack.mitre.org/datacomponents/DC0038/) for Backstage makes T1621 observable through an analytic written for Okta's `MFAChallengeIssued` event. That mapping is wrong unless Backstage logs MFA prompts.

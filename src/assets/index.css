@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The diagram package's classes */
+@source "../../packages/diagrams/src";
 
 @import "tw-animate-css";
 

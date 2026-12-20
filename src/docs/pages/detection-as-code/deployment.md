@@ -75,10 +75,10 @@ A rule can run and match while the alert still fails to reach an analyst. An Ent
 ## Atomics on canary hosts
 
 <Flow title="Nightly atomic loop" :steps="[
-  { label: 'Scheduler', sub: '02:00 every night', icon: 'clock' },
-  { label: 'Invoke-AtomicTest', sub: 'canary-win-01', icon: 'windows', via: 'tests/atomics.yml' },
-  { label: 'SIEM alert search', sub: 'expected rule, 30 minutes', icon: 'target', via: 'agent, parser, rule' },
-  { label: 'Ticket per miss', sub: 'to the rule owner', icon: 'rule', via: 'no alert', accent: true },
+  { label: 'Scheduler', kind: 'service', sub: '02:00 every night' },
+  { label: 'Invoke-AtomicTest', kind: 'process', sub: 'canary-win-01', via: 'tests/atomics.yml' },
+  { label: 'SIEM alert search', kind: 'query', sub: 'expected rule, 30 minutes', via: 'agent, parser, rule' },
+  { label: 'Ticket per miss', kind: 'event', sub: 'to the rule owner', via: 'no alert', accent: true },
 ]" />
 
 A recording keeps passing in CI after an agent update, a parser change or a disabled saved search has stopped the alert in production.

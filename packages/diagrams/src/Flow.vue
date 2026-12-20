@@ -1,0 +1,257 @@
+<script setup lang="ts">
+/**
+ * A path diagram. layoutFlow() places every tile, line of text and stroke; this
+ * component only draws the scenes, one per range of widths, and container queries
+ * show the scene for the figure's width. Nothing here measures or wraps text, so
+ * what the tests check is what the page shows.
+ *
+ * In markdown: <Flow title="..." :steps="[{ label: 'rules/', kind: 'file', sub: 'Sigma YAML' }, { label: 'sigma convert', kind: 'process', via: 'CI' }]" />
+ * - `kind` picks the box's hue and icon (shapes.ts); no two kinds look alike, and the key lists those used.
+ * - `icon` adds a badge, usually a brand logo, hanging off the box's bottom-right corner.
+ * - `via` labels the arrow into a step.
+ * - `group` puts consecutive steps with the same value in one shaded boundary.
+ * - `branches` fans a step out into separate destinations, or in from separate sources.
+ * - `mode` (push, pull or both) and `caption` add a note; `etl` marks a step's stages.
+ */
+import { computed, inject } from "vue";
+import { ETL_GLYPHS, ICONS, KIND_ICONS, type DiagramIcon, type IconResolver } from "./icons";
+import { BADGE, BADGE_OUT, layoutFlow, MAX_WIDTH, RAIL_WIDTHS } from "./layout";
+import { KINDS, SHAPES, TONES, type Tone } from "./shapes";
+import type { FlowStep, NodeKind, TextRole, Tile, X } from "./types";
+
+const props = defineProps<{ steps: FlowStep[]; caption?: string; title?: string; mode?: "push" | "pull" | "both" }>();
+
+const MODE = { push: "Push: the source sends", pull: "Pull: a collector polls", both: "Push and pull" };
+
+const resolve = inject(ICONS, (() => undefined) as IconResolver);
+/** A step's own icon, drawn as a badge on its box: a brand logo where the step names a product */
+const badgeOf = (t: Tile): DiagramIcon | undefined => (t.icon ? resolve(t.icon) : undefined);
+const hue = (tone: Tone) => ({ "--flow-h": TONES[tone].hue });
+
+const scenes = computed(() => layoutFlow(props.steps));
+
+const drawn = computed(() => props.steps.flatMap((s) => (s.branches?.length ? s.branches : [s])));
+
+/** The key: each kind of step drawn, then each ETL stage marked */
+const kinds = computed(() => KINDS.filter((k) => drawn.value.some((s) => s.kind === k)));
+
+const legend = computed(() => {
+  const used = new Set(drawn.value.flatMap((s) => s.etl ?? []));
+  return ETL_GLYPHS.filter((g) => used.has(g.stage));
+});
+const shapeOf = (kind?: NodeKind) => (kind ? SHAPES[kind] : undefined);
+
+/* Container-query classes, written out for Tailwind, for each width a scene can start or end at */
+const SHOW: Record<number, string> = {
+  320: "@min-[320px]:block",
+  460: "@min-[460px]:block",
+  580: "@min-[580px]:block",
+  684: "@min-[684px]:block",
+};
+const HIDE: Record<number, string> = {
+  320: "@min-[320px]:hidden",
+  460: "@min-[460px]:hidden",
+  580: "@min-[580px]:hidden",
+  684: "@min-[684px]:hidden",
+};
+const shown = ([lo, hi]: [number, number]) => [lo === RAIL_WIDTHS[0] ? "block" : `hidden ${SHOW[lo]}`, hi < MAX_WIDTH ? HIDE[hi] : ""].join(" ");
+
+const left = (x: X, shift = 0) => `calc(${+(x.p * 100).toFixed(4)}% + ${+(x.o + shift).toFixed(2)}px)`;
+const span = (a: X, b: X) => `calc(${+((b.p - a.p) * 100).toFixed(4)}% + ${+(b.o - a.o).toFixed(2)}px)`;
+
+const TEXT: Record<TextRole, string> = {
+  label: "text-[13px] font-semibold leading-[16.25px] text-foreground",
+  sub: "text-xs leading-[16.5px] text-muted-foreground",
+  via: "flow-via text-[11px] leading-[13.75px]",
+  band: "text-[11px] font-semibold uppercase leading-4 tracking-wider text-muted-foreground",
+};
+</script>
+
+<template>
+  <figure class="@container not-prose my-6 rounded-2xl border border-border/70 bg-card p-4 shadow-xs sm:p-5" data-test-id="docs-flow">
+    <figcaption v-if="title || mode" class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <span v-if="title" class="text-sm font-semibold">{{ title }}</span>
+      <span v-if="mode" class="text-xs text-muted-foreground" data-test-id="flow-mode">{{ MODE[mode] }}</span>
+    </figcaption>
+
+    <div
+      v-for="(scene, si) in scenes"
+      :key="si"
+      class="flow-scene relative"
+      :class="shown(scene.range)"
+      :style="{ height: `${scene.height}px` }"
+      :data-layout="scene.layout"
+    >
+      <div
+        v-for="(b, bi) in scene.bands"
+        :key="`b${bi}`"
+        class="flow-band absolute rounded-xl"
+        :style="{ left: left(b.left), width: span(b.left, b.right), top: `${b.top}px`, height: `${b.bottom - b.top}px` }"
+        data-test-id="flow-group"
+      />
+
+      <!-- Strokes: each one straight, drawn as a thin box centred on its line -->
+      <div
+        v-for="(g, gi) in scene.segments"
+        :key="`g${gi}`"
+        class="flow-stroke absolute rounded-full"
+        aria-hidden="true"
+        :style="
+          g.y1 === g.y2
+            ? { left: left(g.x1), width: span(g.x1, g.x2), top: `${g.y1 - 1}px`, height: '2px' }
+            : { left: left(g.x1, -1), width: '2px', top: `${Math.min(g.y1, g.y2)}px`, height: `${Math.abs(g.y2 - g.y1)}px` }
+        "
+      />
+      <svg
+        v-for="(h, hi) in scene.heads"
+        :key="`h${hi}`"
+        class="flow-head absolute size-2 overflow-visible"
+        viewBox="0 0 8 8"
+        aria-hidden="true"
+        :style="h.dir === 'right' ? { left: left(h.x, -8), top: `${h.y - 4}px` } : { left: left(h.x, -4), top: `${h.y - 8}px` }"
+      >
+        <path :d="h.dir === 'right' ? 'M2.6 2.2L6 4L2.6 5.8Z' : 'M2.2 2.6L4 6L5.8 2.6Z'" />
+      </svg>
+
+      <ul class="contents" :aria-label="title">
+        <li
+          v-for="t in scene.tiles"
+          :key="t.id"
+          class="flow-node absolute size-10 rounded-xl"
+          :class="{ 'flow-accent': t.accent }"
+          :style="{ left: left(t.cx, -20), top: `${t.top}px`, ...(t.kind ? hue(SHAPES[t.kind].tone) : {}) }"
+          :data-kind="t.kind"
+          :aria-label="[shapeOf(t.kind)?.name, t.step.label, t.step.sub].filter(Boolean).join(', ')"
+        >
+          <component :is="KIND_ICONS[t.kind]" v-if="t.kind" class="flow-glyph absolute left-[11px] top-[11px] size-[18px]" aria-hidden="true" />
+          <!-- The logo hangs off the bottom-right corner (BADGE, BADGE_OUT in layout.ts; checked as part of the tile) -->
+          <span
+            v-if="badgeOf(t)"
+            class="flow-badge absolute grid place-items-center rounded-md"
+            :style="{ right: `-${BADGE_OUT}px`, bottom: `-${BADGE_OUT}px`, width: `${BADGE}px`, height: `${BADGE}px` }"
+            ><component :is="badgeOf(t)!.icon" class="size-3" :class="badgeOf(t)!.logo ? '' : 'text-muted-foreground'" aria-hidden="true"
+          /></span>
+        </li>
+      </ul>
+
+      <template v-for="(b, bi) in scene.texts" :key="`t${bi}`">
+        <span
+          v-for="(l, li) in b.lines"
+          :key="li"
+          class="flow-line absolute"
+          :class="TEXT[b.role]"
+          :style="{ left: left(l.x), top: `${l.y}px` }"
+          :data-w="l.w.toFixed(2)"
+          :aria-hidden="b.role === 'label' || b.role === 'sub' ? 'true' : undefined"
+          >{{ l.text }}</span
+        >
+      </template>
+
+      <template v-for="t in scene.tiles" :key="`e${t.id}`">
+        <span v-if="t.etl" class="absolute flex gap-1 text-muted-foreground" :style="{ left: left(t.etl.x), top: `${t.etl.y}px` }">
+          <span v-for="g in ETL_GLYPHS.filter((g) => t.etl!.stages.includes(g.stage))" :key="g.stage" :title="g.label" class="inline-flex"
+            ><component :is="g.icon" class="size-3.5" aria-hidden="true" /><span class="sr-only">{{ g.label }}</span></span
+          >
+        </span>
+      </template>
+    </div>
+
+    <div
+      v-if="kinds.length || legend.length || caption"
+      class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/60 pt-3 text-[11px] text-muted-foreground"
+      data-test-id="flow-key"
+    >
+      <span v-for="k in kinds" :key="k" class="inline-flex items-center gap-1.5" :style="hue(SHAPES[k].tone)"
+        ><span class="flow-node flow-key-box grid size-4 place-items-center rounded-[5px]"
+          ><component :is="KIND_ICONS[k]" class="flow-glyph size-3" aria-hidden="true" /></span
+        >{{ SHAPES[k].name }}</span
+      >
+      <span v-for="g in legend" :key="g.stage" class="inline-flex items-center gap-1"
+        ><component :is="g.icon" class="size-3.5" aria-hidden="true" />{{ g.label.split(":")[0] }}</span
+      >
+      <span v-if="caption" class="basis-full text-xs">{{ caption }}</span>
+    </div>
+  </figure>
+</template>
+
+<style scoped>
+/*
+ * Colour, after Refactoring UI: one hue per tone. Each box is a light tint of its
+ * hue, shaded slightly toward the bottom, with a ring and icon in a stronger shade
+ * of the same hue. The step the figure is about takes the site's primary.
+ */
+figure {
+  --flow-line: color-mix(in oklab, var(--muted-foreground) 50%, var(--card));
+  --flow-fill-l: 0.965;
+  --flow-fill-c: 0.03;
+  --flow-shade: 0.025;
+  --flow-ring-l: 0.66;
+  --flow-glyph-l: 0.52;
+}
+:where(.dark) figure {
+  --flow-line: color-mix(in oklab, var(--muted-foreground) 60%, var(--card));
+  --flow-fill-l: 0.26;
+  --flow-fill-c: 0.045;
+  --flow-shade: 0.02;
+  --flow-ring-l: 0.62;
+  --flow-glyph-l: 0.8;
+}
+/* Drawn exactly as measured: no kerning, no ligatures, no wrapping */
+.flow-line {
+  white-space: pre;
+  font-kerning: none;
+  font-variant-ligatures: none;
+  font-feature-settings:
+    "kern" 0,
+    "liga" 0,
+    "calt" 0;
+}
+.flow-via {
+  color: var(--muted-foreground);
+}
+.flow-node {
+  background: linear-gradient(
+    to bottom,
+    oklch(var(--flow-fill-l) var(--flow-fill-c) var(--flow-h)),
+    oklch(calc(var(--flow-fill-l) - var(--flow-shade)) var(--flow-fill-c) var(--flow-h))
+  );
+  box-shadow:
+    inset 0 0 0 1.5px oklch(var(--flow-ring-l) 0.13 var(--flow-h)),
+    0 1px 2px oklch(0.2 0.03 var(--flow-h) / 0.1);
+}
+.flow-key-box {
+  box-shadow: inset 0 0 0 1.5px oklch(var(--flow-ring-l) 0.13 var(--flow-h));
+}
+.flow-glyph {
+  color: oklch(var(--flow-glyph-l) 0.15 var(--flow-h));
+}
+.flow-badge {
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--border) 80%, transparent),
+    0 1px 2px oklch(0 0 0 / 0.12);
+}
+.flow-accent {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--primary) 14%, var(--card)), color-mix(in oklab, var(--primary) 22%, var(--card)));
+  box-shadow:
+    inset 0 0 0 2px var(--primary),
+    0 1px 3px color-mix(in oklab, var(--primary) 30%, transparent);
+}
+.flow-accent .flow-glyph {
+  color: var(--primary);
+}
+/* A system boundary: a quiet panel behind its steps, no outline to mistake for a step */
+.flow-band {
+  background: color-mix(in oklab, var(--muted) 75%, transparent);
+}
+.flow-stroke {
+  background: var(--flow-line);
+}
+/* A small triangle drawn with a thick round-joined stroke, so every corner is round */
+.flow-head path {
+  fill: var(--flow-line);
+  stroke: var(--flow-line);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+</style>

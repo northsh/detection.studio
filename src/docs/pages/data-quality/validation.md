@@ -7,12 +7,12 @@ description: Confirm each log source arrives on time with the fields your rules 
 A rule that reads a source that stopped arriving, or a field the parser stopped filling, still runs on schedule. It then matches nothing, and the SIEM reports no error. The diagram follows one Sysmon event through Elastic Agent, Logstash and an ingest pipeline to a rule, and the ingest pipeline is where a field changes shape while the Logstash queue is where lag builds during an outage.
 
 <Flow title="One Sysmon event on its way to a rule" :steps="[
-  { label: 'Sysmon event 1', sub: 'field User', group: 'Windows host' },
-  { label: 'Elastic Agent', sub: 'reads the event log', group: 'Windows host', etl: ['extract'] },
-  { label: 'Logstash', sub: 'queues during an outage, lag builds here', via: 'Beats', etl: ['buffer'] },
-  { label: 'Ingest pipeline', sub: 'User becomes user.name and user.domain', etl: ['transform'] },
-  { label: 'logs-* index', sub: 'event.ingested stamped', etl: ['load'] },
-  { label: 'Detection rule', sub: 'every 5 minutes', via: 'scheduled search', accent: true },
+  { label: 'Sysmon event 1', kind: 'event', sub: 'field User', group: 'Windows host', icon: 'microsoft' },
+  { label: 'Elastic Agent', kind: 'service', sub: 'reads the event log', group: 'Windows host', etl: ['extract'], icon: 'elastic' },
+  { label: 'Logstash', kind: 'service', sub: 'queues during an outage, lag builds here', via: 'Beats', etl: ['buffer'], icon: 'elastic' },
+  { label: 'Ingest pipeline', kind: 'service', sub: 'User becomes user.name and user.domain', etl: ['transform'], icon: 'elastic' },
+  { label: 'logs-* index', kind: 'store', sub: 'event.ingested stamped', etl: ['load'], icon: 'elastic' },
+  { label: 'Detection rule', kind: 'query', sub: 'every 5 minutes', via: 'scheduled search', accent: true },
 ]" />
 
 A source can fail a rule three ways.

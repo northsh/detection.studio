@@ -28,11 +28,11 @@ A rule names a field, and the query runs whether or not the index holds that fie
 The same field goes by a different name in every schema. [Splunk's CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule does not need to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs on pipelines](https://sigmahq.io/docs/digging-deeper/pipelines.html) cover priorities and every step type, so this page sticks to the ones you will use daily.
 
 <Flow title="Image renamed by one pipeline per SIEM" :steps="[
-  { label: 'Sigma rule', sub: 'Image|endswith' },
-  { label: 'Processing pipeline', via: 'field_name_mapping', etl: ['transform'], branches: [
-    { label: 'Splunk CIM', sub: 'process_path' },
-    { label: 'Elastic ECS', sub: 'process.executable' },
-    { label: 'Defender XDR', sub: 'FolderPath' },
+  { label: 'Sigma rule', kind: 'file', sub: 'Image|endswith', icon: 'rule' },
+  { label: 'Processing pipeline', kind: 'file', via: 'field_name_mapping', etl: ['transform'], branches: [
+    { label: 'Splunk CIM', kind: 'field', sub: 'process_path', icon: 'splunk' },
+    { label: 'Elastic ECS', kind: 'field', sub: 'process.executable', icon: 'elastic' },
+    { label: 'Defender XDR', kind: 'field', sub: 'FolderPath', icon: 'defender' },
   ] },
 ]" />
 

@@ -16,6 +16,14 @@ The same Sigma rule converts for Splunk, Sentinel, Falcon, Loki and Athena. Each
 | Metric-driven | [Loki](/docs/loki) ruler, Grafana alerting | Query time, then counted | Counts zero, which looks healthy |
 | Data lake | [Athena, Databricks, ClickHouse](/docs/datalake), [SQLite](/docs/sqlite) | The table you point the query at | Query error, or no rows |
 
+<Flow title="Stage where each architecture resolves fields" :steps="[
+  { label: 'Sensor', kind: 'service', sub: 'endpoint-native, the vendor event model', icon: 'defender', etl: ['extract'] },
+  { label: 'Ingest', kind: 'service', sub: 'schema-driven, tables, ECS or UDM', icon: 'elastic', etl: ['transform'] },
+  { label: 'Storage', kind: 'store', sub: 'data lake, the table the query names', etl: ['load'] },
+  { label: 'Search', kind: 'query', sub: 'search-driven, fields at search time', icon: 'splunk' },
+  { label: 'Count', kind: 'query', sub: 'metric-driven, after the query runs', icon: 'loki' },
+]" />
+
 Many teams run two of these, such as Defender on laptops and Splunk for firewall and cloud logs. Test each source the way its own architecture fails.
 
 ### Search-driven

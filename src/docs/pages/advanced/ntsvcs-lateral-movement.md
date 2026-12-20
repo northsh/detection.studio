@@ -25,10 +25,10 @@ Jan Kopecký published this lateral movement method on 18 December 2026, without
 The author reports no Defender for Endpoint alert two hours after the run, while the service creation and the `ntsvcs` access were both logged.
 
 <Flow title="Staged copy, rename, then a service over ntsvcs" :steps="[
-  { label: 'Operator host', sub: 'custom RPC client', icon: 'start' },
-  { label: 'File copy', sub: 'WinRTService.abc', via: 'SMB', icon: 'database', group: 'Target host' },
-  { label: 'Rename', sub: 'to checkupdate.exe', via: 'CIM over DCOM', icon: 'windows', group: 'Target host' },
-  { label: 'Service created', sub: 'event 7045', via: 'ntsvcs pipe', icon: 'target', group: 'Target host', accent: true },
+  { label: 'Operator host', kind: 'host', sub: 'custom RPC client' },
+  { label: 'File copy', kind: 'action', sub: 'WinRTService.abc', via: 'SMB', group: 'Target host' },
+  { label: 'Rename', kind: 'action', sub: 'to checkupdate.exe', via: 'CIM over DCOM', group: 'Target host' },
+  { label: 'Service created', kind: 'event', sub: 'event 7045', via: 'ntsvcs pipe', group: 'Target host', accent: true, icon: 'microsoft' },
 ]" />
 
 The service step is [remote service creation](/docs/deeper/remote-services). Read that page first if your 7045 rules aren't in place.

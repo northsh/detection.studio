@@ -11,12 +11,12 @@ How do you know your detections work? Software engineers answer the same questio
 A rule that stays silent can have failed at any stage between the host and the alert.
 
 <Flow title="Silent failure points between host and alert" :steps="[
-  { label: 'Activity on the host', sub: 'may not have happened in the search window', group: 'Endpoint' },
-  { label: 'Sensor', sub: 'source not collected, command line truncated', group: 'Endpoint', etl: ['extract'] },
-  { label: 'Forwarder', sub: 'stopped, or delivers after the search ran', etl: ['buffer'] },
-  { label: 'Parser', sub: 'renamed or retyped a field', etl: ['transform'] },
-  { label: 'Index', sub: 'stores values with their original case', etl: ['load'] },
-  { label: 'Scheduled rule', sub: 'wrong assumption, changed pipeline, broad exclusion', accent: true },
+  { label: 'Activity on the host', kind: 'action', sub: 'may not have happened in the search window', group: 'Endpoint' },
+  { label: 'Sensor', kind: 'service', sub: 'source not collected, command line truncated', group: 'Endpoint', etl: ['extract'] },
+  { label: 'Forwarder', kind: 'service', sub: 'stopped, or delivers after the search ran', etl: ['buffer'] },
+  { label: 'Parser', kind: 'service', sub: 'renamed or retyped a field', etl: ['transform'] },
+  { label: 'Index', kind: 'store', sub: 'stores values with their original case', etl: ['load'] },
+  { label: 'Scheduled rule', kind: 'query', sub: 'wrong assumption, changed pipeline, broad exclusion', accent: true },
 ]" />
 
 Each cause needs different evidence to rule out. [Testing detections](/docs/testing) shows the minimum set of tests: events the rule must match, events it must ignore and near misses.

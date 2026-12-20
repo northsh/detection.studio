@@ -114,11 +114,11 @@ Cloudflare's string operators are case-sensitive, so a plain `contains` would mi
 One rule is easy to paste into the dashboard, but thirty rules with different actions need a deploy that someone can review. The setup below converts a folder of Sigma web rules into one Cloudflare ruleset in a single `sigma convert` run. Terraform shows the change to the zone in every pull request and applies it on merge.
 
 <Flow :steps="[
-  { label: 'rules/', sub: 'action set per rule', code: true },
-  { label: 'sigma convert', sub: '-f terraform', code: true, via: 'with filters/' },
-  { label: 'sigma_rules.tf', sub: 'one cloudflare_ruleset', code: true },
-  { label: 'terraform plan', sub: 'on the pull request', code: true, via: 'reads' },
-  { label: 'Cloudflare', sub: 'custom rules phase', via: 'apply on merge', accent: true },
+  { label: 'rules/', kind: 'file', sub: 'action set per rule', code: true, icon: 'rule' },
+  { label: 'sigma convert', kind: 'process', sub: '-f terraform', code: true, via: 'with filters/', icon: 'rule' },
+  { label: 'sigma_rules.tf', kind: 'file', sub: 'one cloudflare_ruleset', code: true, icon: 'cloudflare' },
+  { label: 'terraform plan', kind: 'process', sub: 'on the pull request', code: true, via: 'reads' },
+  { label: 'Cloudflare', kind: 'service', sub: 'custom rules phase', via: 'apply on merge', accent: true, icon: 'cloudflare' },
 ]" />
 
 ### Actions per rule

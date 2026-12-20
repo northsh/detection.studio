@@ -18,7 +18,14 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..");
-const SOURCES = ["src/components/**/*.vue", "src/views/**/*.vue", "src/docs/nav.ts", "src/lib/explorables/*.ts", "src/docs/pages/**/*.md"];
+const SOURCES = [
+  "src/components/**/*.vue",
+  "packages/diagrams/src/**/*.vue",
+  "src/views/**/*.vue",
+  "src/docs/nav.ts",
+  "src/lib/explorables/*.ts",
+  "src/docs/pages/**/*.md",
+];
 const LABEL_KEYS = "title|label|heading|caption|name|legend|summary";
 const TEXT_KEYS = `${LABEL_KEYS}|description|note|hint|placeholder|alt|aria-label|text|message|tooltip|detail|body`;
 
