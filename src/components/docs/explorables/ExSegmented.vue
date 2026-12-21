@@ -7,14 +7,14 @@ defineProps<{ options: { value: T; label: string }[]; label?: string }>();
 <template>
   <div class="flex items-center gap-2 text-xs">
     <span v-if="label" class="text-muted-foreground">{{ label }}</span>
-    <div class="flex items-center gap-0.5 rounded-lg bg-muted p-0.5 font-medium" role="radiogroup" :aria-label="label">
+    <div class="flex flex-wrap items-center gap-0.5 rounded-lg bg-muted p-0.5 font-medium" role="radiogroup" :aria-label="label">
       <button
         v-for="o in options"
         :key="String(o.value)"
         type="button"
         role="radio"
         :aria-checked="model === o.value"
-        class="rounded-md px-2 py-0.5 font-mono transition-all duration-200"
+        class="rounded-md px-2 py-0.5 font-mono whitespace-nowrap transition-all duration-200"
         :class="model === o.value ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'"
         @click="model = o.value"
       >

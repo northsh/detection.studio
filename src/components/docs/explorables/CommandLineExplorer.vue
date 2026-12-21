@@ -27,18 +27,18 @@ const missed = computed(() => tests.value.filter((t) => runs.value && !t.hit).ma
       <ExSegmented v-model="id" label="typed" :options="PRESETS.map((p) => ({ value: p.id, label: p.label }))" />
     </template>
 
-    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 px-4 py-5 text-xs">
+    <dl class="grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-5 text-xs sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-2.5">
       <dt class="text-muted-foreground">Typed at cmd.exe</dt>
-      <dd class="break-all font-mono">{{ typed }}</dd>
+      <dd class="mb-2 break-all font-mono sm:mb-0">{{ typed }}</dd>
       <dt class="text-muted-foreground">Sysmon CommandLine</dt>
-      <dd class="break-all font-mono">{{ record }}</dd>
+      <dd class="mb-2 break-all font-mono sm:mb-0">{{ record }}</dd>
       <dt class="text-muted-foreground">certutil reads</dt>
-      <dd class="flex flex-wrap gap-1">
-        <code v-for="(a, i) in args" :key="i" class="rounded border px-1.5 py-0.5 font-mono">{{ a }}</code>
+      <dd class="mb-2 flex min-w-0 flex-wrap gap-1 sm:mb-0">
+        <code v-for="(a, i) in args" :key="i" class="break-all rounded border px-1.5 py-0.5 font-mono">{{ a }}</code>
       </dd>
       <template v-for="t in tests" :key="t.label">
         <dt class="font-mono text-muted-foreground">{{ t.label }}</dt>
-        <dd :class="runs && !t.hit ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">
+        <dd class="mb-2 sm:mb-0" :class="runs && !t.hit ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">
           {{ t.hit ? "match" : runs ? "no match, download missed" : "no match" }}
         </dd>
       </template>
