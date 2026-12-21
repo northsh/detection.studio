@@ -40,6 +40,8 @@ One slow source sets the window for the rules that read it. Measure lag before y
 | `aws:cloudtrail` | 12 min | 10 min | **events missed** |
 | `OktaIM2:log` | 3 min | 5 min | covered |
 
+<ScheduleExplorer />
+
 A rule that searches the last 10 minutes of event time misses every CloudTrail event that arrives 12 minutes late. The first search below records the shortest look-back of the scheduled searches that name each sourcetype. The second compares it with the measured lag. Save the second as a daily alert that fires on any row.
 
 ```spl [Shortest look-back per sourcetype]

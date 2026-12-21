@@ -37,6 +37,10 @@ const LiveDetection = defineAsyncComponent(() => import("@/components/docs/LiveD
 const IngestLagDiagram = defineAsyncComponent(() => import("@/components/docs/IngestLagDiagram.vue"));
 const Base64Explorer = defineAsyncComponent(() => import("@/components/docs/explorables/Base64Explorer.vue"));
 const CidrExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CidrExplorer.vue"));
+const AccessMaskExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/AccessMaskExplorer.vue"));
+const CommandLineExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CommandLineExplorer.vue"));
+const ProcessTreeExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/ProcessTreeExplorer.vue"));
+const ScheduleExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/ScheduleExplorer.vue"));
 const CorrelationExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CorrelationExplorer.vue"));
 const PyramidExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/PyramidExplorer.vue"));
 const TechniqueIndex = defineAsyncComponent(() => import("@/components/docs/TechniqueIndex.vue"));
@@ -164,6 +168,10 @@ export const createApp = ViteSSG(
     app.component("SiemIcons", SiemIcons);
     app.component("Base64Explorer", Base64Explorer);
     app.component("CidrExplorer", CidrExplorer);
+    app.component("AccessMaskExplorer", AccessMaskExplorer);
+    app.component("CommandLineExplorer", CommandLineExplorer);
+    app.component("ProcessTreeExplorer", ProcessTreeExplorer);
+    app.component("ScheduleExplorer", ScheduleExplorer);
     app.component("CorrelationExplorer", CorrelationExplorer);
     app.component("PyramidExplorer", PyramidExplorer);
     app.component("Screenshot", Screenshot);

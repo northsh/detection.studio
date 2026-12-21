@@ -98,6 +98,8 @@ level: high
 
 A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.bat` still gets past this rule, because the tool names are inside the batch file. On most IIS servers any shell started by `w3wp.exe` is rare enough to alert on by itself. Measure that on your servers before adding the command-line list. SigmaHQ's [Webshell Detection With Command Line Keywords](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_webshell_recon_commands_and_processes.yml) is the maintained version, and [Process lineage](/docs/deeper/lineage) applies the same shape to Linux servers, notebooks and agents.
 
+<ProcessTreeExplorer />
+
 ## Intermediaries between parent and payload
 
 Windows starts many processes on behalf of another one, and the recorded parent is then the broker instead of the requester. Each route below gives the payload a parent that says nothing about the document, web page or operator that asked for it.
