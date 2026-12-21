@@ -238,10 +238,10 @@ That repeatability only holds while your versions stay put. pySigma-backend-elas
            rules/ -o build/savedsearches.conf
 +
 +      - name: Committed queries are current
-+        run: git diff --exit-code build/
++        run: git add --intent-to-add build/ && git diff --exit-code build/
 ```
 
-With `build/` committed, a pull request that changes a rule, filter, pipeline or backend version fails until its author regenerates the queries. The reviewer then reads the query diff next to the rule diff.
+Plain `git diff` skips files git does not track yet, so `--intent-to-add` makes a newly generated query file count as a change. With `build/` committed, a pull request that changes a rule, filter, pipeline or backend version fails until its author regenerates the queries. The reviewer then reads the query diff next to the rule diff.
 
 ## ATT&CK tags
 
