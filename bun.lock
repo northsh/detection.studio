@@ -57,6 +57,8 @@
       },
       "devDependencies": {
         "@fontsource/dm-sans": "^5.3.1",
+        "@fontsource/geist-mono": "5.3.1",
+        "@fontsource/geist-sans": "5.3.1",
         "@playwright/test": "^1.66.0",
         "@resvg/resvg-js": "^2.6.2",
         "@types/bun": "1.5.0",
@@ -148,6 +150,10 @@
     "@fontsource-variable/dm-sans": ["@fontsource-variable/dm-sans@5.3.1", "", {}, "sha512-0BcrkzE8zG/6tShi1iXIZ2HXRflTtgtKICxRGOOls/+oxrOhDRbDGdmHvRIe4DY6XcDVP6fukIQJGBSmNEygeg=="],
 
     "@fontsource/dm-sans": ["@fontsource/dm-sans@5.3.1", "", {}, "sha512-qe5M3z4+aqz7XsfqUCCNnLDnjb1K/NbejQMdgtEECgT2skQLzFpStZrJFPkNRUoNhZaejt6xba57uA+FRyEzJg=="],
+
+    "@fontsource/geist-mono": ["@fontsource/geist-mono@5.3.1", "", {}, "sha512-Zln23k+Zpo++dJfjTYZ0rJ9fBmWoNBP2b2F60kkeViwTzx1J0EmpEvSMpP4IBrpxJvNTnp3AVCCjgZA4hffS5g=="],
+
+    "@fontsource/geist-sans": ["@fontsource/geist-sans@5.3.1", "", {}, "sha512-uSKsOZOxmOnGwLeliFyzojmLwTrVoi45AzY2bOPUOwQP7dBl14y8ck0TpwX9filu59SjdLUOZMItNxBL1xzRRA=="],
 
     "@internationalized/date": ["@internationalized/date@3.12.4", "", { "dependencies": { "@swc/helpers": "^0.5.0" } }, "sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ=="],
 

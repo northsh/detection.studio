@@ -3,7 +3,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { describe, expect, it } from "bun:test";
 import { ogImageFile, ogImageUrl } from "../ogImage";
-import { collectCards, readableAccent, readNav, renderAllOgImages, renderOgImage } from "../plugins/docsOgPlugin";
+import { collectCards, LOGOS, logosFor, readableAccent, readNav, renderAllOgImages, renderOgImage } from "../plugins/docsOgPlugin";
 
 const nav = readNav(readFileSync("src/docs/nav.ts", "utf8"));
 
@@ -43,6 +43,16 @@ describe("docs social preview images", () => {
 
   it("reads ATT&CK IDs from the frontmatter", () => {
     expect(collectCards("src/docs/pages", nav).find((c) => c.path === "deeper/windash")?.attack).toEqual(["T1027.010"]);
+  });
+
+  it("shows a platform page's own logo, else its live examples' platforms", () => {
+    const cards = collectCards("src/docs/pages", nav);
+    expect(cards.find((c) => c.path === "splunk")?.logos).toEqual(["splunk"]);
+    expect(cards.find((c) => c.path === "deeper/windash")?.logos).toEqual(["splunk", "elastic", "kql"]);
+    expect(cards.flatMap((c) => c.logos ?? []).every((key) => key in LOGOS)).toBe(true);
+    const F = "```";
+    expect(logosFor(`${F}sigma live targets="kusto@sentinel_asim,eql,lucene"\ntitle: x\n${F}\n`, undefined)).toEqual(["kql", "elastic"]);
+    expect(logosFor("no live blocks", "shield")).toEqual([]);
   });
 
   it("reuses cached cards, renders changed ones and prunes the rest", async () => {

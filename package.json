@@ -81,6 +81,8 @@
   },
   "devDependencies": {
     "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/geist-mono": "5.3.1",
+    "@fontsource/geist-sans": "5.3.1",
     "@playwright/test": "^1.66.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/bun": "1.5.0",

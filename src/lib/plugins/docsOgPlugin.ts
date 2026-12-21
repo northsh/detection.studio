@@ -19,6 +19,7 @@ import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import { parse as parseYaml } from "yaml";
 import { OG_IMAGE_DIR, ogImageFile } from "../ogImage.ts";
+import { extractLiveBlocks } from "../docsExamples.ts";
 
 export interface OgCard {
   /** Page path as routed under /docs ("" is the docs home) */
@@ -31,6 +32,69 @@ export interface OgCard {
   accent: string;
   /** ATT&CK technique IDs from the page's `attack:` frontmatter */
   attack?: string[];
+  /** Platform logos (keys of LOGOS): the page's own vendor, or the targets its live examples convert to */
+  logos?: string[];
+}
+
+/** Logo files in src/images, with the colour that replaces currentColor on the dark card */
+export const LOGOS: Record<string, { file: string; color: string; name: string }> = {
+  splunk: { file: "splunk.svg", color: "#74B036", name: "Splunk" },
+  elastic: { file: "elasticsearch.svg", color: "#23BBB1", name: "Elastic" },
+  kql: { file: "kql.svg", color: "#f7f8fe", name: "Microsoft" },
+  microsoft: { file: "microsoft.svg", color: "#f7f8fe", name: "Microsoft" },
+  grafana: { file: "grafana.svg", color: "#F49D2A", name: "Grafana Loki" },
+  sqlite: { file: "sqlite.svg", color: "#f7f8fe", name: "SQLite" },
+  crowdstrike: { file: "crowdstrike.svg", color: "#f7f8fe", name: "CrowdStrike" },
+  secops: { file: "secops.svg", color: "#f7f8fe", name: "Google SecOps" },
+  google: { file: "google.svg", color: "#f7f8fe", name: "Google" },
+  okta: { file: "okta.svg", color: "#f7f8fe", name: "Okta" },
+  aws: { file: "aws.svg", color: "#f7f8fe", name: "AWS" },
+  github: { file: "github.svg", color: "#f7f8fe", name: "GitHub" },
+  cloudflare: { file: "cloudflare-icon.svg", color: "#F38020", name: "Cloudflare" },
+};
+
+/** A page's frontmatter icon (src/docs/icons.ts) → its logo */
+const ICON_LOGO: Record<string, string> = {
+  splunk: "splunk",
+  elastic: "elastic",
+  defender: "kql",
+  microsoft: "microsoft",
+  loki: "grafana",
+  sqlite: "sqlite",
+  crowdstrike: "crowdstrike",
+  secops: "secops",
+  google: "google",
+  okta: "okta",
+  aws: "aws",
+  github: "github",
+  cloudflare: "cloudflare",
+};
+
+/** A live block's target ("kusto@microsoft_xdr") → its platform's logo */
+const TARGET_LOGO: Record<string, string> = {
+  splunk: "splunk",
+  esql: "elastic",
+  lucene: "elastic",
+  eql: "elastic",
+  kusto: "kql",
+  loki: "grafana",
+  sqlite: "sqlite",
+  log_scale: "crowdstrike",
+  secops: "secops",
+  cloudflare: "cloudflare",
+  athena: "aws",
+};
+
+/** The page's logos: its own vendor's, else the platforms its live examples convert to, in first-seen order */
+export function logosFor(markdown: string, icon: string | undefined): string[] {
+  if (icon && ICON_LOGO[icon]) return [ICON_LOGO[icon]];
+  const seen: string[] = [];
+  for (const block of extractLiveBlocks(markdown))
+    for (const target of block.targets) {
+      const logo = TARGET_LOGO[target.split("@")[0]];
+      if (logo && !seen.includes(logo)) seen.push(logo);
+    }
+  return seen;
 }
 
 interface NavGroupLite {
@@ -115,11 +179,20 @@ export function collectCards(pagesDir: string, nav: NavGroupLite[]): OgCard[] {
       if (entry.isDirectory()) walk(full);
       else if (entry.name.endsWith(".md")) {
         const path = pagePathForFile(relative(pagesDir, full));
-        const fm = readFileSync(full, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
-        const data = (fm ? parseYaml(fm[1]) : {}) as { title?: string; description?: string; attack?: unknown };
+        const markdown = readFileSync(full, "utf8");
+        const fm = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+        const data = (fm ? parseYaml(fm[1]) : {}) as { title?: string; description?: string; attack?: unknown; icon?: string };
         const place = where.get(path) ?? { label: "Docs", accent: PRIMARY };
         const attack = Array.isArray(data.attack) ? data.attack.map(String) : [];
-        cards.push({ path, title: plain(data.title ?? path), description: plain(data.description ?? ""), ...place, ...(attack.length ? { attack } : {}) });
+        const logos = logosFor(markdown, data.icon);
+        cards.push({
+          path,
+          title: plain(data.title ?? path),
+          description: plain(data.description ?? ""),
+          ...place,
+          ...(attack.length ? { attack } : {}),
+          ...(logos.length ? { logos } : {}),
+        });
       }
     }
   };
@@ -130,19 +203,28 @@ export function collectCards(pagesDir: string, nav: NavGroupLite[]): OgCard[] {
 type Font = { name: string; data: Buffer; weight: 400 | 500 | 600; style: "normal" };
 let fontCache: Font[] | undefined;
 
-/** DM Sans (latin and latin-ext) from @fontsource/dm-sans: woff, which satori reads. */
+/**
+ * Geist for the card and Geist Mono for its labels, from @fontsource (woff, which
+ * satori reads). Geist has no latin-ext subset, so DM Sans's fills those glyphs.
+ */
 export function loadFonts(): Font[] {
   if (fontCache) return fontCache;
   const require = createRequire(import.meta.url);
-  const dir = join(require.resolve("@fontsource/dm-sans/package.json"), "..", "files");
-  fontCache = (["latin", "latin-ext"] as const).flatMap((subset) =>
-    ([400, 500, 600] as const).map((weight) => ({
-      name: "DM Sans",
-      data: readFileSync(join(dir, `dm-sans-${subset}-${weight}-normal.woff`)),
-      weight,
-      style: "normal" as const,
-    })),
-  );
+  const files = (pkg: string) => join(require.resolve(`${pkg}/package.json`), "..", "files");
+  const font = (name: string, dir: string, prefix: string, weight: 400 | 500 | 600): Font => ({
+    name,
+    data: readFileSync(join(dir, `${prefix}-${weight}-normal.woff`)),
+    weight,
+    style: "normal",
+  });
+  const sans = files("@fontsource/geist-sans");
+  const mono = files("@fontsource/geist-mono");
+  const dm = files("@fontsource/dm-sans");
+  fontCache = [
+    ...([400, 500, 600] as const).map((w) => font("Geist", sans, "geist-sans-latin", w)),
+    ...([400, 500] as const).map((w) => font("Geist Mono", mono, "geist-mono-latin", w)),
+    ...([400, 500, 600] as const).map((w) => font("DM Sans", dm, "dm-sans-latin-ext", w)),
+  ];
   return fontCache;
 }
 
@@ -152,41 +234,103 @@ const h = (type: string, style: Record<string, unknown>, children?: unknown): No
   props: { style, children },
 });
 
-/** Title size steps down with length so titles up to about 70 characters fit on two or three lines. */
 const PAD = 80;
 const INNER = WIDTH - 2 * PAD;
-const titleSize = (title: string) => (title.length <= 28 ? 84 : title.length <= 48 ? 70 : 58);
+/** The logo column on the right, when the page has logos */
+const SIDE = 248;
+/** Title size steps down with length so titles up to about 70 characters fit on two or three lines. */
+const titleSize = (title: string, narrow: boolean) => {
+  const steps = narrow ? [76, 64, 54] : [84, 70, 58];
+  return title.length <= (narrow ? 22 : 28) ? steps[0] : title.length <= (narrow ? 40 : 48) ? steps[1] : steps[2];
+};
+const SANS = "Geist, DM Sans";
+const MONO = "Geist Mono, DM Sans";
+const TILE = "#0d0e1d";
+const TILE_BORDER = "#25273f";
 
-let logoCache: string | undefined;
-/** The logomark as a data URL, from public/images */
-function logo(): string {
-  logoCache ??= `data:image/png;base64,${readFileSync(fileURLToPath(new URL("../../../public/images/logomark_dark.png", import.meta.url))).toString("base64")}`;
-  return logoCache;
+const asset = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)));
+const dataUrl = (type: string, data: Buffer | string) => `data:${type};base64,${Buffer.from(data).toString("base64")}`;
+
+let brandCache: string | undefined;
+/** The detection.studio logomark as a data URL, from public/images */
+function brand(): string {
+  brandCache ??= dataUrl("image/png", asset("../../../public/images/logomark_dark.png"));
+  return brandCache;
+}
+
+const logoCache = new Map<string, string>();
+/** A platform logo from src/images, coloured for the dark card */
+function logoUrl(key: string): string {
+  let url = logoCache.get(key);
+  if (!url) {
+    const { file, color } = LOGOS[key];
+    url = dataUrl(
+      "image/svg+xml",
+      asset(`../../images/${file}`)
+        .toString("utf8")
+        .replace(/currentColor/g, color),
+    );
+    logoCache.set(key, url);
+  }
+  return url;
 }
 
 /**
  * The card's depth, as one SVG: a dot grid that fades in toward the right edge,
- * and a wash of the section's colour from the top right corner.
+ * and a wash of the section's colour rising from the bottom right corner.
  */
 export function backdrop(accent: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
 <defs>
 <pattern id="d" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1.6" fill="#34375a"/></pattern>
-<linearGradient id="f" x1="0" x2="1" y1="0" y2="0"><stop offset="0.35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient>
+<linearGradient id="f" x1="0" x2="1" y1="0" y2="0"><stop offset="0.3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient>
 <mask id="m"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#f)"/></mask>
-<radialGradient id="g" cx="${WIDTH}" cy="0" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${accent}" stop-opacity="0.22"/><stop offset="0.55" stop-color="${accent}" stop-opacity="0.06"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+<radialGradient id="g" cx="${WIDTH}" cy="${HEIGHT}" r="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${accent}" stop-opacity="0.26"/><stop offset="0.5" stop-color="${accent}" stop-opacity="0.07"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
 </defs>
 <rect width="${WIDTH}" height="${HEIGHT}" fill="${BG}"/>
 <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#g)"/>
 <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#d)" mask="url(#m)"/>
 </svg>`;
-  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+  return dataUrl("image/svg+xml", svg);
 }
 
-const img = (src: string, size: number): Node => ({ type: "img", props: { src, width: size, height: size, style: { width: size, height: size } } });
+const img = (src: string, size: number, style: Record<string, unknown> = {}): Node => ({
+  type: "img",
+  props: { src, width: size, height: size, style: { width: size, height: size, ...style } },
+});
+
+/** One logo, large, for a platform's own page; up to four in a grid for a page's targets. */
+function logoColumn(logos: string[]): Node {
+  const one = logos.length === 1;
+  const shown = logos.slice(0, 4);
+  // Two per row, with room to spare: satori wraps a row that fills the width exactly
+  const tile = one ? SIDE : (SIDE - 24) / 2;
+  return h(
+    "div",
+    { display: "flex", flexWrap: "wrap", gap: 16, position: "absolute", right: PAD, top: one ? 168 : 176, width: SIDE },
+    shown.map((key) =>
+      h(
+        "div",
+        {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: tile,
+          height: tile,
+          borderRadius: one ? 36 : 24,
+          backgroundColor: TILE,
+          border: `1px solid ${TILE_BORDER}`,
+        },
+        img(logoUrl(key), one ? 124 : 56),
+      ),
+    ),
+  );
+}
 
 export function cardTree(card: OgCard): Node {
   const url = `detection.studio/docs${card.path ? `/${card.path}` : ""}`;
+  const logos = card.logos ?? [];
+  const text = logos.length ? INNER - SIDE - 56 : INNER - 40;
   return h(
     "div",
     {
@@ -195,8 +339,8 @@ export function cardTree(card: OgCard): Node {
       display: "flex",
       flexDirection: "column",
       backgroundColor: BG,
-      padding: `64px ${PAD}px 0`,
-      fontFamily: "DM Sans",
+      padding: `60px ${PAD}px 0`,
+      fontFamily: SANS,
       color: FG,
     },
     [
@@ -208,14 +352,26 @@ export function cardTree(card: OgCard): Node {
       // The section's colour along the top edge
       h("div", { display: "flex", position: "absolute", left: 0, top: 0, width: WIDTH, height: 6, backgroundColor: card.accent }),
       // Brand, then where the page sits in the handbook
-      h("div", { display: "flex", position: "relative", alignItems: "center", width: INNER, fontSize: 26, fontWeight: 500 }, [
-        img(logo(), 40),
-        h("span", { marginLeft: 16, color: FG, fontWeight: 600, letterSpacing: "-0.01em" }, "detection"),
-        h("span", { color: DIM, fontWeight: 600, letterSpacing: "-0.01em" }, ".studio"),
-        h("span", { marginLeft: 20, paddingLeft: 20, borderLeft: `2px solid ${BORDER}`, color: MUTED }, "Handbook"),
+      h("div", { display: "flex", position: "relative", alignItems: "center", width: INNER, fontSize: 26 }, [
+        img(brand(), 38),
+        h("span", { marginLeft: 14, color: FG, fontWeight: 600, letterSpacing: "-0.02em" }, "detection"),
+        h("span", { color: DIM, fontWeight: 600, letterSpacing: "-0.02em" }, ".studio"),
+        h("span", { marginLeft: 18, paddingLeft: 18, borderLeft: `2px solid ${BORDER}`, color: MUTED, fontWeight: 500 }, "Handbook"),
         h(
           "span",
-          { marginLeft: "auto", color: card.accent, fontWeight: 500, maxWidth: 520, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
+          {
+            marginLeft: "auto",
+            fontFamily: MONO,
+            fontSize: 19,
+            fontWeight: 500,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            color: card.accent,
+            maxWidth: 560,
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+            textOverflow: "ellipsis",
+          },
           card.label === card.title ? "Docs" : card.label,
         ),
       ]),
@@ -224,12 +380,12 @@ export function cardTree(card: OgCard): Node {
         {
           display: "block",
           position: "relative",
-          width: INNER - 40,
-          marginTop: 64,
-          fontSize: titleSize(card.title),
+          width: text,
+          marginTop: 72,
+          fontSize: titleSize(card.title, logos.length > 0),
           fontWeight: 600,
-          lineHeight: 1.06,
-          letterSpacing: "-0.025em",
+          lineHeight: 1.04,
+          letterSpacing: "-0.04em",
           lineClamp: 3,
         },
         card.title,
@@ -237,10 +393,11 @@ export function cardTree(card: OgCard): Node {
       card.description
         ? h(
             "div",
-            { display: "block", position: "relative", width: INNER - 120, marginTop: 28, fontSize: 30, lineHeight: 1.4, color: MUTED, lineClamp: 3 },
+            { display: "block", position: "relative", width: text, marginTop: 26, fontSize: 28, lineHeight: 1.42, color: MUTED, lineClamp: 3 },
             card.description,
           )
         : h("div", { display: "flex" }),
+      logos.length ? logoColumn(logos) : h("div", { display: "flex" }),
       // Pinned to the bottom: a flex spacer pushes it past the edge in satori
       h(
         "div",
@@ -249,21 +406,18 @@ export function cardTree(card: OgCard): Node {
           alignItems: "center",
           position: "absolute",
           left: PAD,
-          bottom: 52,
+          bottom: 50,
           width: INNER,
-          paddingTop: 24,
+          paddingTop: 22,
           borderTop: `1px solid ${BORDER}`,
-          fontSize: 24,
+          fontFamily: MONO,
+          fontSize: 21,
           color: DIM,
         },
         [
           h("span", { display: "flex" }, url),
           card.attack?.length
-            ? h(
-                "span",
-                { display: "flex", marginLeft: "auto", color: MUTED, fontWeight: 500, letterSpacing: "0.02em" },
-                `ATT&CK ${card.attack.slice(0, 3).join(", ")}`,
-              )
+            ? h("span", { display: "flex", marginLeft: "auto", color: MUTED, fontWeight: 500 }, `ATT&CK ${card.attack.slice(0, 3).join(" · ")}`)
             : h("span", { display: "flex" }),
         ],
       ),
@@ -287,7 +441,9 @@ function design(): string {
   if (designCache) return designCache;
   const hash = createHash("sha256").update(readFileSync(fileURLToPath(import.meta.url)));
   for (const font of loadFonts()) hash.update(font.data);
-  designCache = hash.update(logo()).digest("hex");
+  hash.update(brand());
+  for (const key of Object.keys(LOGOS)) hash.update(logoUrl(key));
+  designCache = hash.digest("hex");
   return designCache;
 }
 
