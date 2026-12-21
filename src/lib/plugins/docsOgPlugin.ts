@@ -32,8 +32,10 @@ export interface OgCard {
   accent: string;
   /** ATT&CK technique IDs from the page's `attack:` frontmatter */
   attack?: string[];
-  /** Platform logos (keys of LOGOS): the page's own vendor, or the targets its live examples convert to */
-  logos?: string[];
+  /** A platform guide's own logo (a key of LOGOS) */
+  logo?: string;
+  /** The `detection:` lines of the page's first live rule, for pages that are not a platform's */
+  rule?: string[];
 }
 
 /** Logo files in src/images, with the colour that replaces currentColor on the dark card */
@@ -69,33 +71,6 @@ const ICON_LOGO: Record<string, string> = {
   github: "github",
   cloudflare: "cloudflare",
 };
-
-/** A live block's target ("kusto@microsoft_xdr") → its platform's logo */
-const TARGET_LOGO: Record<string, string> = {
-  splunk: "splunk",
-  esql: "elastic",
-  lucene: "elastic",
-  eql: "elastic",
-  kusto: "kql",
-  loki: "grafana",
-  sqlite: "sqlite",
-  log_scale: "crowdstrike",
-  secops: "secops",
-  cloudflare: "cloudflare",
-  athena: "aws",
-};
-
-/** The page's logos: its own vendor's, else the platforms its live examples convert to, in first-seen order */
-export function logosFor(markdown: string, icon: string | undefined): string[] {
-  if (icon && ICON_LOGO[icon]) return [ICON_LOGO[icon]];
-  const seen: string[] = [];
-  for (const block of extractLiveBlocks(markdown))
-    for (const target of block.targets) {
-      const logo = TARGET_LOGO[target.split("@")[0]];
-      if (logo && !seen.includes(logo)) seen.push(logo);
-    }
-  return seen;
-}
 
 interface NavGroupLite {
   section?: string;
@@ -162,6 +137,23 @@ export function readableAccent(hex: string): string {
   return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** The rule's detection block, as shown on the card: comments dropped, at most RULE_LINES lines */
+const RULE_LINES = 8;
+export function ruleLines(markdown: string): string[] | undefined {
+  const rule = extractLiveBlocks(markdown)[0]?.rule;
+  if (!rule) return undefined;
+  const lines = rule.split("\n");
+  const start = lines.findIndex((l) => /^detection:\s*$/.test(l));
+  if (start < 0) return undefined;
+  const body: string[] = [];
+  for (const line of lines.slice(start)) {
+    if (body.length && /^\S/.test(line)) break;
+    const clean = line.replace(/\s+#.*$/, "");
+    if (clean.trim()) body.push(clean);
+  }
+  return body.length > RULE_LINES ? [...body.slice(0, RULE_LINES - 1), "  …"] : body;
+}
+
 /** One card per markdown page, with its nav section, group and accent. */
 export function collectCards(pagesDir: string, nav: NavGroupLite[]): OgCard[] {
   let section: string | undefined;
@@ -184,14 +176,17 @@ export function collectCards(pagesDir: string, nav: NavGroupLite[]): OgCard[] {
         const data = (fm ? parseYaml(fm[1]) : {}) as { title?: string; description?: string; attack?: unknown; icon?: string };
         const place = where.get(path) ?? { label: "Docs", accent: PRIMARY };
         const attack = Array.isArray(data.attack) ? data.attack.map(String) : [];
-        const logos = logosFor(markdown, data.icon);
+        const logo = data.icon ? ICON_LOGO[data.icon] : undefined;
+        // Only technique pages (those with ATT&CK IDs) show their rule; the rest keep title and description alone
+        const rule = logo || !attack.length ? undefined : ruleLines(markdown);
         cards.push({
           path,
           title: plain(data.title ?? path),
           description: plain(data.description ?? ""),
           ...place,
           ...(attack.length ? { attack } : {}),
-          ...(logos.length ? { logos } : {}),
+          ...(logo ? { logo } : {}),
+          ...(rule ? { rule } : {}),
         });
       }
     }
@@ -222,7 +217,7 @@ export function loadFonts(): Font[] {
   const dm = files("@fontsource/dm-sans");
   fontCache = [
     ...([400, 500, 600] as const).map((w) => font("Geist", sans, "geist-sans-latin", w)),
-    ...([400, 500] as const).map((w) => font("Geist Mono", mono, "geist-mono-latin", w)),
+    ...([400] as const).map((w) => font("Geist Mono", mono, "geist-mono-latin", w)),
     ...([400, 500, 600] as const).map((w) => font("DM Sans", dm, "dm-sans-latin-ext", w)),
   ];
   return fontCache;
@@ -238,15 +233,31 @@ const PAD = 80;
 const INNER = WIDTH - 2 * PAD;
 /** The logo column on the right, when the page has logos */
 const SIDE = 248;
+/** The rule card's width, and a fixed height that fits RULE_LINES lines, so every card's pane is the same size */
+const CODE = 372;
+const CODE_HEIGHT = 288;
+/** Characters of 16px Geist Mono that fit across the rule card, and the height of one line */
+const CODE_CHARS = 32;
+const CODE_LINE = 28;
+/** The band between the header and the footer that the title, description and picture are centred in */
+const BODY_TOP = 112;
+const BODY_HEIGHT = 400;
+const FOOTER = 22;
+/** The footer's URL and ATT&CK IDs share one line: drop IDs until both fit (an overestimate of Geist's average advance) */
+const attackLabel = (url: string, ids: string[]) => {
+  for (let n = Math.min(3, ids.length); n > 0; n--) {
+    const label = `ATT&CK ${ids.slice(0, n).join(" · ")}`;
+    if ((url.length + label.length) * FOOTER * 0.56 + 40 <= INNER) return label;
+  }
+  return undefined;
+};
 /** Title size steps down with length so titles up to about 70 characters fit on two or three lines. */
 const titleSize = (title: string, narrow: boolean) => {
-  const steps = narrow ? [76, 64, 54] : [84, 70, 58];
+  const steps = narrow ? [70, 60, 52] : [84, 70, 58];
   return title.length <= (narrow ? 22 : 28) ? steps[0] : title.length <= (narrow ? 40 : 48) ? steps[1] : steps[2];
 };
 const SANS = "Geist, DM Sans";
 const MONO = "Geist Mono, DM Sans";
-const TILE = "#0d0e1d";
-const TILE_BORDER = "#25273f";
 
 const asset = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)));
 const dataUrl = (type: string, data: Buffer | string) => `data:${type};base64,${Buffer.from(data).toString("base64")}`;
@@ -282,7 +293,7 @@ function logoUrl(key: string): string {
 export function backdrop(accent: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
 <defs>
-<pattern id="d" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1.6" fill="#34375a"/></pattern>
+<pattern id="d" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1.6" fill="${accent}" fill-opacity="0.3"/></pattern>
 <linearGradient id="f" x1="0" x2="1" y1="0" y2="0"><stop offset="0.3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient>
 <mask id="m"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#f)"/></mask>
 <radialGradient id="g" cx="${WIDTH}" cy="${HEIGHT}" r="820" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${accent}" stop-opacity="0.26"/><stop offset="0.5" stop-color="${accent}" stop-opacity="0.07"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
@@ -299,38 +310,82 @@ const img = (src: string, size: number, style: Record<string, unknown> = {}): No
   props: { src, width: size, height: size, style: { width: size, height: size, ...style } },
 });
 
-/** One logo, large, for a platform's own page; up to four in a grid for a page's targets. */
-function logoColumn(logos: string[]): Node {
-  const one = logos.length === 1;
-  const shown = logos.slice(0, 4);
-  // Two per row, with room to spare: satori wraps a row that fills the width exactly
-  const tile = one ? SIDE : (SIDE - 24) / 2;
+/** A hex colour at the given opacity */
+const alpha = (hex: string, a: number) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")}, ${a})`;
+
+/** The panes on the right: see-through, tinted with the section's colour so the wash and dots show behind them */
+const pane = (accent: string) => ({
+  backgroundImage: `linear-gradient(${alpha(accent, 0.03)}, ${alpha(accent, 0.03)}), linear-gradient(160deg, rgba(10, 11, 15, 0.88), rgba(3, 4, 6, 0.94))`,
+  border: `1px solid ${alpha(accent, 0.12)}`,
+});
+
+/** A platform's logo, large, on its own page */
+function logoTile(key: string, accent: string): Node {
   return h(
     "div",
-    { display: "flex", flexWrap: "wrap", gap: 16, position: "absolute", right: PAD, top: one ? 168 : 176, width: SIDE },
-    shown.map((key) =>
-      h(
-        "div",
-        {
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: tile,
-          height: tile,
-          borderRadius: one ? 36 : 24,
-          backgroundColor: TILE,
-          border: `1px solid ${TILE_BORDER}`,
-        },
-        img(logoUrl(key), one ? 124 : 56),
-      ),
-    ),
+    {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+      marginLeft: "auto",
+      width: SIDE,
+      height: SIDE,
+      borderRadius: 36,
+      ...pane(accent),
+    },
+    img(logoUrl(key), 124),
+  );
+}
+
+/** One YAML line, coloured: keys in the section's colour, modifiers dimmer, values bright */
+function yamlLine(line: string, accent: string): Node {
+  const m = /^(\s*)(- )?([^:'"]+?)(\|[\w|]+)?(:)(.*)$/.exec(line);
+  const parts: Node[] = [];
+  const span = (text: string, color: string) => parts.push(h("span", { color, whiteSpace: "pre" }, text));
+  if (!m) {
+    const d = /^(\s*)(- )?(.*)$/.exec(line)!;
+    span(d[1], FG);
+    if (d[2]) span(d[2], DIM);
+    span(d[3], d[3].trim() === "…" ? DIM : FG);
+  } else {
+    span(m[1], FG);
+    if (m[2]) span(m[2], DIM);
+    span(m[3], accent);
+    if (m[4]) span(m[4], MUTED);
+    span(m[5], DIM);
+    if (m[6]) span(m[6], FG);
+  }
+  return h("div", { display: "flex", height: CODE_LINE, overflow: "hidden", whiteSpace: "nowrap" }, parts);
+}
+
+/** The page's rule as a small editor pane: its file name, then the detection block */
+function ruleCard(lines: string[], accent: string): Node {
+  return h(
+    "div",
+    {
+      display: "flex",
+      flexDirection: "column",
+      flexShrink: 0,
+      marginLeft: "auto",
+      width: CODE,
+      height: CODE_HEIGHT,
+      padding: "30px 32px",
+      boxSizing: "border-box",
+      borderRadius: 22,
+      ...pane(accent),
+      fontFamily: MONO,
+      fontSize: 16,
+      overflow: "hidden",
+    },
+    lines.map((line) => yamlLine(line.length > CODE_CHARS ? line.slice(0, CODE_CHARS - 1) + "…" : line, accent)),
   );
 }
 
 export function cardTree(card: OgCard): Node {
   const url = `detection.studio/docs${card.path ? `/${card.path}` : ""}`;
-  const logos = card.logos ?? [];
-  const text = logos.length ? INNER - SIDE - 56 : INNER - 40;
+  const text = card.logo ? INNER - SIDE - 72 : card.rule ? INNER - CODE - 80 : INNER - 40;
+  const attack = card.attack?.length ? attackLabel(url, card.attack) : undefined;
   return h(
     "div",
     {
@@ -361,10 +416,9 @@ export function cardTree(card: OgCard): Node {
           "span",
           {
             marginLeft: "auto",
-            fontFamily: MONO,
             fontSize: 19,
-            fontWeight: 500,
-            letterSpacing: "0.08em",
+            fontWeight: 600,
+            letterSpacing: "0.06em",
             textTransform: "uppercase",
             color: card.accent,
             maxWidth: 560,
@@ -375,29 +429,28 @@ export function cardTree(card: OgCard): Node {
           card.label === card.title ? "Docs" : card.label,
         ),
       ]),
-      h(
-        "div",
-        {
-          display: "block",
-          position: "relative",
-          width: text,
-          marginTop: 72,
-          fontSize: titleSize(card.title, logos.length > 0),
-          fontWeight: 600,
-          lineHeight: 1.04,
-          letterSpacing: "-0.04em",
-          lineClamp: 3,
-        },
-        card.title,
-      ),
-      card.description
-        ? h(
+      // Title and description on the left, the page's logo or rule on the right, centred between header and footer
+      h("div", { display: "flex", alignItems: "center", position: "absolute", left: PAD, top: BODY_TOP, width: INNER, height: BODY_HEIGHT }, [
+        h("div", { display: "flex", flexDirection: "column", width: text }, [
+          h(
             "div",
-            { display: "block", position: "relative", width: text, marginTop: 26, fontSize: 28, lineHeight: 1.42, color: MUTED, lineClamp: 3 },
-            card.description,
-          )
-        : h("div", { display: "flex" }),
-      logos.length ? logoColumn(logos) : h("div", { display: "flex" }),
+            {
+              display: "block",
+              fontSize: titleSize(card.title, !!(card.logo || card.rule)),
+              fontWeight: 600,
+              lineHeight: 1.04,
+              letterSpacing: "-0.04em",
+              lineClamp: 3,
+              textWrap: "balance",
+            },
+            card.title,
+          ),
+          card.description
+            ? h("div", { display: "block", marginTop: 24, fontSize: 28, lineHeight: 1.42, color: MUTED, lineClamp: 3 }, card.description)
+            : h("div", { display: "flex" }),
+        ]),
+        card.logo ? logoTile(card.logo, card.accent) : card.rule ? ruleCard(card.rule, card.accent) : h("div", { display: "flex" }),
+      ]),
       // Pinned to the bottom: a flex spacer pushes it past the edge in satori
       h(
         "div",
@@ -410,14 +463,13 @@ export function cardTree(card: OgCard): Node {
           width: INNER,
           paddingTop: 22,
           borderTop: `1px solid ${BORDER}`,
-          fontFamily: MONO,
-          fontSize: 21,
+          fontSize: FOOTER,
           color: DIM,
         },
         [
-          h("span", { display: "flex" }, url),
-          card.attack?.length
-            ? h("span", { display: "flex", marginLeft: "auto", color: MUTED, fontWeight: 500 }, `ATT&CK ${card.attack.slice(0, 3).join(" · ")}`)
+          h("span", { display: "block", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }, url),
+          attack
+            ? h("span", { display: "flex", flexShrink: 0, marginLeft: "auto", paddingLeft: 40, color: MUTED, fontWeight: 500, whiteSpace: "nowrap" }, attack)
             : h("span", { display: "flex" }),
         ],
       ),

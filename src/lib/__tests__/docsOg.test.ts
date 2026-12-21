@@ -3,7 +3,7 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { describe, expect, it } from "bun:test";
 import { ogImageFile, ogImageUrl } from "../ogImage";
-import { collectCards, LOGOS, logosFor, readableAccent, readNav, renderAllOgImages, renderOgImage } from "../plugins/docsOgPlugin";
+import { collectCards, LOGOS, readableAccent, readNav, ruleLines, renderAllOgImages, renderOgImage } from "../plugins/docsOgPlugin";
 
 const nav = readNav(readFileSync("src/docs/nav.ts", "utf8"));
 
@@ -45,14 +45,27 @@ describe("docs social preview images", () => {
     expect(collectCards("src/docs/pages", nav).find((c) => c.path === "deeper/windash")?.attack).toEqual(["T1027.010"]);
   });
 
-  it("shows a platform page's own logo, else its live examples' platforms", () => {
+  it("shows a platform page's own logo, and a technique page's first rule", () => {
     const cards = collectCards("src/docs/pages", nav);
-    expect(cards.find((c) => c.path === "splunk")?.logos).toEqual(["splunk"]);
-    expect(cards.find((c) => c.path === "deeper/windash")?.logos).toEqual(["splunk", "elastic", "kql"]);
-    expect(cards.flatMap((c) => c.logos ?? []).every((key) => key in LOGOS)).toBe(true);
+    const splunk = cards.find((c) => c.path === "splunk");
+    expect(splunk?.logo).toBe("splunk");
+    expect(splunk?.rule).toBeUndefined();
+    const windash = cards.find((c) => c.path === "deeper/windash");
+    expect(windash?.logo).toBeUndefined();
+    expect(windash?.rule?.[0]).toBe("detection:");
+    expect(windash?.rule).toContain("  selection_cli:");
+    expect(cards.find((c) => c.path === "coverage/scoping")?.rule).toBeUndefined();
+    expect(cards.every((c) => !c.rule || c.attack?.length)).toBe(true);
+    expect(cards.every((c) => !c.logo || c.logo in LOGOS)).toBe(true);
+    expect(cards.every((c) => (c.rule?.length ?? 0) <= 8)).toBe(true);
     const F = "```";
-    expect(logosFor(`${F}sigma live targets="kusto@sentinel_asim,eql,lucene"\ntitle: x\n${F}\n`, undefined)).toEqual(["kql", "elastic"]);
-    expect(logosFor("no live blocks", "shield")).toEqual([]);
+    expect(ruleLines(`${F}sigma live\ntitle: x\ndetection:\n  sel: # why\n    a: 1\n  condition: sel\nlevel: high\n${F}\n`)).toEqual([
+      "detection:",
+      "  sel:",
+      "    a: 1",
+      "  condition: sel",
+    ]);
+    expect(ruleLines("no live blocks")).toBeUndefined();
   });
 
   it("reuses cached cards, renders changed ones and prunes the rest", async () => {
