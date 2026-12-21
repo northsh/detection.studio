@@ -292,11 +292,13 @@ A truncated value still converts and still runs, and a `contains` on a token aft
 
 `CommandLine` is the string the parent passed when it created the process. It is evidence of what was requested, and it can differ from what ran.
 
-- `cmd.exe` strips carets and quotes before starting the child, so the escapes appear only in cmd's own event. [Carets and quotes](/docs/deeper/obfuscation) covers that.
+- `cmd.exe` strips carets before starting the child, so they appear only in cmd's own event. Quotes inside an argument reach the child's command line, and the program's own parser drops them, so `-url"cache"` runs as `-urlcache`. [Carets and quotes](/docs/deeper/obfuscation) covers both.
 - Environment variables such as `%COMSPEC%` stay unexpanded in the parent's command line and appear expanded in the child's.
 - On Linux the shell removes quoting before `execve`, and sensors join `argv` with spaces. `sh -c "curl x | sh"` is recorded as `sh -c curl x | sh`, so the argument boundaries are gone.
 - A process can be created suspended with harmless arguments, then have its command line in the process environment block (PEB) rewritten before it resumes. Cobalt Strike's `argue` command does this, and the creation event records the harmless version.
 - `RunMRU` stores what the user typed plus a `\1` suffix, so the ClickFix events above end in `\1`.
+
+<CommandLineExplorer />
 
 Where you can, confirm a command line with a second source that records what happened, such as the network connection, the file write or PowerShell script block logging. [Behavioural detection](/docs/behaviour) builds rules on those outcomes.
 

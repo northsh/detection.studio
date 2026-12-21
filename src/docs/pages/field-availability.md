@@ -99,7 +99,9 @@ A misread value is present and filled, and the rule compares it as the wrong kin
 | `0x101400` | `SYNCHRONIZE`, `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION` | Clear |
 | `0x14c0` | `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION`, `CREATE_PROCESS`, `DUP_HANDLE` | Clear |
 
-The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so a regex tests that digit.
+The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so a regex tests that digit. Toggle rights below to compare it with a rule written from one tool's mask.
+
+<AccessMaskExplorer />
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="8"
 title: LSASS memory read access

@@ -18,7 +18,7 @@ import {
   SidebarProvider,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { Settings2, FileText } from "lucide-vue-next";
+import { PhGearSix, PhNewspaper } from "@phosphor-icons/vue";
 import IconTile from "@/components/docs/IconTile.vue";
 import { SITE_LINKS } from "@/lib/siteLinks";
 import ExamplePicker from "@/components/ExamplePicker.vue";
@@ -94,7 +94,7 @@ function openChangelog() {
                     class="font-medium text-muted-foreground hover:text-foreground data-[active=true]:text-foreground"
                     @click="navigate"
                   >
-                    <span class="inline-flex size-5 shrink-0 items-center justify-center"><Settings2 class="size-3.5" /></span>
+                    <span class="inline-flex size-5 shrink-0 items-center justify-center"><PhGearSix weight="duotone" class="size-3.5" /></span>
                     <span>Settings</span>
                   </SidebarMenuButton>
                 </router-link>
@@ -107,7 +107,7 @@ function openChangelog() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton class="relative" tooltip="Changelog" @click="openChangelog">
-              <FileText />
+              <PhNewspaper weight="duotone" />
               <span>Changelog</span>
               <div class="relative flex size-3">
                 <div class="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-75"></div>

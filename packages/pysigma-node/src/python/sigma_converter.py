@@ -160,22 +160,20 @@ def convert_rule(
     else:
         rule_collection = SigmaCollection.from_yaml(rule_yaml)
 
-    processing_pipeline = None
-
-    # Resolve built-in pipelines by name.
+    # Built-in pipelines by name and custom YAML pipelines, merged in priority
+    # order (lowest first, stable) as sigma-cli's resolver does.
+    pipelines = []
     if pipeline_names:
         try:
             if isinstance(pipeline_names, str):
                 pipeline_names = [pipeline_names]
-            processing_pipeline = ProcessingPipelineResolver(plugins.pipelines).resolve(
-                pipeline_names
-            )
+            resolver = ProcessingPipelineResolver(plugins.pipelines)
+            pipelines.extend(resolver.resolve_pipeline(name) for name in pipeline_names)
         except Exception as e:
             raise SigmaError(
                 f"Error loading built-in pipelines {pipeline_names}: {str(e)}"
             )
 
-    # Chain any custom YAML pipelines.
     if pipeline_ymls:
         try:
             for pipeline_yml in pipeline_ymls:
@@ -183,13 +181,15 @@ def convert_rule(
                     pipeline_yml, target, target_id
                 ):
                     continue
-                custom_pipeline = ProcessingPipeline.from_yaml(pipeline_yml)
-                if processing_pipeline is None:
-                    processing_pipeline = custom_pipeline
-                else:
-                    processing_pipeline = processing_pipeline + custom_pipeline
+                pipelines.append(ProcessingPipeline.from_yaml(pipeline_yml))
         except Exception as e:
             raise SigmaError(f"Error processing custom pipeline: {str(e)}")
+
+    processing_pipeline = None
+    for pipeline in sorted(pipelines, key=lambda p: p.priority):
+        processing_pipeline = (
+            pipeline if processing_pipeline is None else processing_pipeline + pipeline
+        )
 
     # Resolve and instantiate the backend.
     try:

@@ -1,38 +1,38 @@
 /**
- * Icons for the docs: SIEM logos for the tracks, Lucide icons for everything
- * else. Each has a tint, used for the icon tiles on cards and in the nav.
+ * Icons for the docs: SIEM logos for the tracks, Phosphor duotone icons for
+ * everything else. Each has a tint, used for the icon tiles on cards and in the nav.
  */
 import type { Component } from "vue";
 import {
-  BookOpen,
-  Clock,
-  FlaskConical,
-  Rocket,
-  ScanSearch,
-  MonitorCog,
-  Bot,
-  Database,
-  Shield,
-  Waves,
-  Workflow,
-  Crosshair,
-  Cable,
-  Cloud,
-  GitBranch,
-  Globe,
-  ListFilter,
-  Eye,
-  Sparkles,
-  SlidersHorizontal,
-  Users,
-  Layers,
-  Microscope,
-  Wrench,
-  Server,
-  Swords,
-  Library,
-  SquareCode,
-} from "lucide-vue-next";
+  PhBinoculars,
+  PhBookOpen,
+  PhBooks,
+  PhClock,
+  PhCloud,
+  PhCrosshair,
+  PhDatabase,
+  PhDesktop,
+  PhEye,
+  PhFlask,
+  PhFlowArrow,
+  PhFunnel,
+  PhGitBranch,
+  PhGlobe,
+  PhHardDrives,
+  PhMicroscope,
+  PhPalette,
+  PhPlug,
+  PhRobot,
+  PhRocketLaunch,
+  PhShield,
+  PhSliders,
+  PhSparkle,
+  PhStack,
+  PhSword,
+  PhUsers,
+  PhWaves,
+  PhWrench,
+} from "@phosphor-icons/vue";
 import splunk from "@/images/splunk.svg?component";
 import elastic from "@/images/elasticsearch.svg?component";
 import grafana from "@/images/grafana.svg?component";
@@ -52,28 +52,28 @@ export interface DocsIcon {
   icon: Component;
   /** Tailwind classes for the tile: text colour and a soft background */
   tint: string;
-  /** A logo keeps its own colours; Lucide icons take the tint's text colour */
+  /** A logo keeps its own colours; Phosphor icons take the tint's text colour, in two tones */
   logo?: boolean;
 }
 
 const tile = (hue: string) => `text-${hue}-600 bg-${hue}-500/10 ring-${hue}-500/20 dark:text-${hue}-400`;
 
 export const DOCS_ICONS: Record<string, DocsIcon> = {
-  start: { icon: Rocket, tint: tile("violet") },
-  basics: { icon: Layers, tint: tile("rose") },
-  deeper: { icon: Microscope, tint: tile("indigo") },
-  engineering: { icon: Wrench, tint: tile("teal") },
-  platforms: { icon: Server, tint: tile("sky") },
-  techniques: { icon: Swords, tint: tile("amber") },
-  studio: { icon: SquareCode, tint: tile("violet") },
-  browser: { icon: Library, tint: tile("emerald") },
+  start: { icon: PhRocketLaunch, tint: tile("violet") },
+  basics: { icon: PhStack, tint: tile("rose") },
+  deeper: { icon: PhMicroscope, tint: tile("indigo") },
+  engineering: { icon: PhWrench, tint: tile("teal") },
+  platforms: { icon: PhHardDrives, tint: tile("sky") },
+  techniques: { icon: PhSword, tint: tile("amber") },
+  studio: { icon: PhPalette, tint: tile("violet") },
+  browser: { icon: PhBooks, tint: tile("emerald") },
   rule: { icon: sigma, tint: tile("sky"), logo: true },
-  test: { icon: FlaskConical, tint: tile("emerald") },
+  test: { icon: PhFlask, tint: tile("emerald") },
   splunk: { icon: splunk, tint: tile("lime"), logo: true },
-  windows: { icon: MonitorCog, tint: tile("sky") },
-  clock: { icon: Clock, tint: tile("amber") },
+  windows: { icon: PhDesktop, tint: tile("sky") },
+  clock: { icon: PhClock, tint: tile("amber") },
   elastic: { icon: elastic, tint: tile("teal"), logo: true },
-  agent: { icon: Bot, tint: tile("teal") },
+  agent: { icon: PhRobot, tint: tile("teal") },
   loki: { icon: grafana, tint: tile("orange"), logo: true },
   sqlite: { icon: sqlite, tint: tile("sky"), logo: true },
   crowdstrike: { icon: crowdstrike, tint: tile("rose"), logo: true },
@@ -85,22 +85,22 @@ export const DOCS_ICONS: Record<string, DocsIcon> = {
   aws: { icon: aws, tint: tile("zinc"), logo: true },
   github: { icon: github, tint: tile("zinc"), logo: true },
   cloudflare: { icon: cloudflare, tint: tile("orange"), logo: true },
-  hunt: { icon: ScanSearch, tint: tile("blue") },
-  database: { icon: Database, tint: tile("sky") },
-  shield: { icon: Shield, tint: tile("rose") },
-  stream: { icon: Waves, tint: tile("orange") },
-  book: { icon: BookOpen, tint: tile("violet") },
-  pipeline: { icon: Workflow, tint: tile("violet") },
-  target: { icon: Crosshair, tint: tile("rose") },
-  onboard: { icon: Cable, tint: tile("teal") },
-  cloud: { icon: Cloud, tint: tile("amber") },
-  ci: { icon: GitBranch, tint: tile("emerald") },
-  edge: { icon: Globe, tint: tile("orange") },
-  filter: { icon: ListFilter, tint: tile("violet") },
-  why: { icon: Eye, tint: tile("fuchsia") },
-  ai: { icon: Sparkles, tint: tile("fuchsia") },
-  tune: { icon: SlidersHorizontal, tint: tile("amber") },
-  community: { icon: Users, tint: tile("sky") },
+  hunt: { icon: PhBinoculars, tint: tile("blue") },
+  database: { icon: PhDatabase, tint: tile("sky") },
+  shield: { icon: PhShield, tint: tile("rose") },
+  stream: { icon: PhWaves, tint: tile("orange") },
+  book: { icon: PhBookOpen, tint: tile("violet") },
+  pipeline: { icon: PhFlowArrow, tint: tile("violet") },
+  target: { icon: PhCrosshair, tint: tile("rose") },
+  onboard: { icon: PhPlug, tint: tile("teal") },
+  cloud: { icon: PhCloud, tint: tile("amber") },
+  ci: { icon: PhGitBranch, tint: tile("emerald") },
+  edge: { icon: PhGlobe, tint: tile("orange") },
+  filter: { icon: PhFunnel, tint: tile("violet") },
+  why: { icon: PhEye, tint: tile("fuchsia") },
+  ai: { icon: PhSparkle, tint: tile("fuchsia") },
+  tune: { icon: PhSliders, tint: tile("amber") },
+  community: { icon: PhUsers, tint: tile("sky") },
 };
 
 /** Class names Tailwind must keep, since tile() builds them at runtime. */

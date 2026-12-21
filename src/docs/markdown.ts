@@ -9,6 +9,7 @@
  *   (```yaml filter). `focus` (on the rule, a pipeline or a filter fence) lists
  *   the lines to highlight: "3,5-7". `format` picks the backend's output format,
  *   for every target ("savedsearches") or per target ("splunk:savedsearches,esql:siem_rule_ndjson").
+ *   `open="filter"` or `open="pipeline"` opens that file tab first.
  * - Consecutive fences titled with [Name] become one tabbed CodeGroup.
  * - > [!NOTE] / [!TIP] / [!WARNING] / [!DANGER] blockquotes become callouts;
  *   > [!TASK] Title is an exercise for the reader, styled to stand out;
@@ -155,6 +156,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
           info.attrs.title && `title="${attr(info.attrs.title)}"`,
           info.attrs.focus && `focus="${attr(info.attrs.focus)}"`,
           info.attrs.format && `format="${attr(info.attrs.format)}"`,
+          info.attrs.open && `open="${attr(info.attrs.open)}"`,
           info.flags.has("tutorial") && "tutorial",
           info.flags.has("stacked") && "stacked",
         ].filter(Boolean);
