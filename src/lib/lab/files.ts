@@ -24,7 +24,9 @@ steps:
 export const VM_TEMPLATE = `# The Linux guest that lab tests run in. Restart the VM after changing this file.
 image: ${VM_IMAGE}
 # none, or fetch: the guest's plain HTTP requests are made by this browser
-# tab (subject to CORS, upgraded to HTTPS). No raw TCP, so no TLS, SSH or DNS tools.
+# tab, as HTTPS, and reach only hosts that allow cross-origin requests
+# (raw.githubusercontent.com does, Alpine's package mirror does not, so apk add
+# fails). No raw TCP, so no TLS, SSH or DNS tools.
 network: none
 # Files written into the guest when it starts
 files:
