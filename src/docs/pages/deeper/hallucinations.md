@@ -3,6 +3,7 @@ icon: target
 title: Hallucination tells
 description: Catch attackers who act on guesses, from logons for made-up accounts to queries for missing tables.
 badges: ["0xC0000064", "42P01", "filters", "ai attackers"]
+attack: ["T1110", "T1213.006"]
 ---
 
 > [!TIP] Do this

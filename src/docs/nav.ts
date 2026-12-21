@@ -337,7 +337,7 @@ export const ORDER: DocPage[] = NAV_PAGES.flatMap((g) => (g.parent ? [g.parent, 
 
 export function pageFor(url: string): DocPage | undefined {
   const path = url.replace(/^\/docs\/?/, "").replace(/\/$/, "");
-  return byPath.get(path);
+  return byPath.get(path) ?? byPath.get(REDIRECTS[path]?.split("#")[0] ?? "");
 }
 
 /**

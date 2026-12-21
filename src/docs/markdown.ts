@@ -195,6 +195,9 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
       // "> [!TIP] Title" with more lines below: the first line is a title
       const [first, ...rest] = inline.content.split("\n");
       if (first.trim() && rest.join("").trim()) inline.content = `<span class="callout-title">${first.trim()}</span>\n${rest.join("\n")}`;
+      // "> [!TIP] Title" followed by a list or a blank line: the title is a paragraph of its own
+      else if (first.trim() && !rest.join("").trim() && tokens[i + 4] && tokens[i + 4].type !== "blockquote_close")
+        inline.content = `<span class="callout-title">${first.trim()}</span>`;
       inline.children = [];
       // Re-parse the inline content without the marker
       state.md.inline.parse(inline.content, state.md, state.env, inline.children);

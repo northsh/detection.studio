@@ -3,6 +3,7 @@ icon: hunt
 title: Group by identity
 description: Count cloud API enumeration per credential, as attackers can rotate source addresses on every call.
 badges: ["value_count", "group-by", "aws / cloudtrail", "filter"]
+attack: ["T1580", "T1526"]
 ---
 
 > [!TIP] Do this

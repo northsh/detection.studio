@@ -3,6 +3,7 @@ icon: hunt
 title: Agent output banners
 description: Catch LLM agents by the labels they echo around command output, and count them per host.
 badges: ["re", "filters", "event_count", "linux"]
+attack: ["T1059.004"]
 ---
 
 > [!TIP] Do this

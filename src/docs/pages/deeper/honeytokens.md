@@ -3,6 +3,7 @@ icon: target
 title: Honey credentials and canaries
 description: Plant a decoy service account, key or file, then alert on any use of it with no threshold.
 badges: ["4769", "kerberoasting", "decoys", "filters"]
+attack: ["T1558.003", "T1552.001"]
 ---
 
 > [!TIP] Do this
