@@ -156,7 +156,7 @@ An enabled rule can still fail to run. A search that hits its time limit, a run 
 
 | Platform | Run history |
 | --- | --- |
-| Splunk | `index=_internal sourcetype=scheduler savedsearch_name="<rule>"`, where any `status` other than `success` is a failure |
+| Splunk | `index=_internal sourcetype=scheduler savedsearch_name="<rule>"`, where `status=skipped` or `deferred` means a scheduled run did not happen |
 | Elastic Security | Each rule's last execution status in the rules API and on the rule monitoring tab |
 | Microsoft Sentinel | The `SentinelHealth` table, after health monitoring is turned on, with a `Status` for each analytics rule run |
 

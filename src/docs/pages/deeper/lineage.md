@@ -134,10 +134,12 @@ PHP's `mail()` runs `sendmail` through `sh -c`, and the rule ignores it without 
 
 ## Limits of lineage
 
-- **One hop only.** Most schemas carry the parent and nothing above it. An interactive shell, like the marimo terminal, alerts only if the shell's own command line gives it away. The commands typed into it have `bash` as their parent. Defender's `DeviceProcessEvents` adds `InitiatingProcessParentFileName`, and Elastic Defend records `process.Ext.ancestry`, so on those platforms add a native grandparent rule.
-- **Runtimes are generic.** A bare `/python3`, `/node` or `/java` parent is every script and build job on the box. Name the runtime by its command line, as `selection_parent_runtime` does, and add your own app servers to it.
-- **Coding agents on laptops.** Claude Code, Cursor and similar coding agents exist to run shells. Scope this rule to servers, where an agent or MCP server has no business running `whoami`, and leave laptops to content rules.
-- **Masquerading parents.** A process named `nginx` in `/tmp` passes the parent check. Pair this rule with the location checks on [process masquerading](/docs/deeper/masquerading).
+| Limit | Workaround |
+| --- | --- |
+| Most schemas carry the parent and nothing above it. Commands typed into an interactive shell, like the marimo terminal, have `bash` as their parent | Defender's `DeviceProcessEvents` adds `InitiatingProcessParentFileName`, and Elastic Defend records `process.Ext.ancestry`, so on those platforms add a native grandparent rule |
+| A bare `/python3`, `/node` or `/java` parent is every script and build job on the box | Name the runtime by its command line, as `selection_parent_runtime` does, and add your own app servers to it |
+| Claude Code, Cursor and similar coding agents exist to run shells on laptops | Scope this rule to servers, where an agent or MCP server has no business running `whoami`, and leave laptops to content rules |
+| A process named `nginx` in `/tmp` passes the parent check | Pair this rule with the location checks on [process masquerading](/docs/deeper/masquerading) |
 
 ## Lineage or prompt text
 

@@ -55,7 +55,7 @@ The WebSocket exec gets through. SPDY sent exec as an HTTP `POST`, which maps to
 
 You fix it by matching the subresource with either verb, and adding `attach` and `portforward` covers the two other ways into a running pod. `kubectl debug` adds an ephemeral container to a running pod by sending `update` or `patch` to `pods/ephemeralcontainers`. With `--profile=sysadmin` that container runs privileged, so it gets the same treatment as exec.
 
-You should put privileged workloads in the same rule, since the response and the filter are the same. SigmaHQ's [Privileged Container Deployed](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_privileged_pod_creation.yml) matches a `capabilities` field that real audit events do not have, so this rule reads the spec in `requestObject` instead. It checks pods and the workloads that create them. A pod made by the DaemonSet controller carries the controller's identity, while the `create` on the DaemonSet carries the user who asked for it. The paths cross the `containers` and `volumes` arrays, which the evaluator searches element by element.
+You should put privileged workloads in the same rule, since the response and the filter are the same. SigmaHQ's [Privileged Container Deployed](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_privileged_pod_creation.yml) matches a `capabilities` field that real audit events do not have, so this rule reads the spec in `requestObject` instead. It checks pods and the workloads that create them. A pod made by the DaemonSet controller carries the controller's identity, while the `create` on the DaemonSet carries the user who asked for it. The rule fires on the workload's `create` and skips the pods the controllers make from it, so one DaemonSet raises one alert instead of one per node. The paths cross the `containers` and `volumes` arrays, which the evaluator searches element by element.
 
 ```yaml pipeline target="esql"
 name: Elastic Kubernetes audit request objects
@@ -67,7 +67,7 @@ transformations:
       requestObject.: kubernetes.audit.requestObject.
 ```
 
-```sigma live targets="splunk,esql@ecs_kubernetes" focus="8-49"
+```sigma live targets="splunk,esql@ecs_kubernetes" focus="8-56"
 title: Exec into a pod or privileged workload created
 id: 8f3a1c6d-4e2b-4a97-b5d0-1e6f7a8b9c24
 logsource:
@@ -114,7 +114,14 @@ detection:
     - requestObject.spec.jobTemplate.spec.template.spec.containers.securityContext.privileged: true
     - requestObject.spec.jobTemplate.spec.template.spec.hostPID: true
     - requestObject.spec.jobTemplate.spec.template.spec.volumes.hostPath.path|startswith: '/'
-  condition: selection_exec or selection_debug or (selection_create and selection_privileged)
+  filter_controller_pods:
+    objectRef.resource: pods
+    user.username:
+      - system:serviceaccount:kube-system:daemon-set-controller
+      - system:serviceaccount:kube-system:replicaset-controller
+      - system:serviceaccount:kube-system:statefulset-controller
+      - system:serviceaccount:kube-system:job-controller
+  condition: selection_exec or selection_debug or (selection_create and selection_privileged and not filter_controller_pods)
 level: high
 ```
 ```json events
@@ -134,7 +141,7 @@ Look at the Splunk tab before you deploy it. The converter writes `requestObject
 
 ## Expected exec and privileged pods
 
-Two groups exec into pods for good reasons: your CI or GitOps controller during migrations, and on-call engineers during an incident. DaemonSets for logging, CNI and node monitoring create privileged pods in `kube-system` on every node. The built-in controllers can be excluded, because their pods are copies of a workload whose `create` this rule already saw with the real user's name on it. Excluding by namespace is unsafe, because the attacker's DaemonSet above sits in `kube-system` too.
+Two groups exec into pods for good reasons: your CI or GitOps controller during migrations, and on-call engineers during an incident. DaemonSets for logging, CNI and node monitoring create privileged pods in `kube-system` on every node. The built-in controllers can be excluded, because their pods are copies of a workload whose `create` this rule already saw with the real user's name on it. Excluding by namespace is unsafe, because the attacker's DaemonSet above runs in `kube-system` too.
 
 ```yaml filter focus="8-18"
 title: Contoso cluster operators and workload controllers

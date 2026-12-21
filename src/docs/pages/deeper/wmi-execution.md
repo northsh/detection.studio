@@ -13,7 +13,7 @@ attack: ["T1047"]
 
 ## Events on each side
 
-Remote WMI execution comes down to one call. `Win32_Process.Create`, called over DCOM, starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`. It reads the file back over SMB, so you'll find evidence on both machines, and [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
+Remote WMI execution is one call. `Win32_Process.Create`, called over DCOM, starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`. It reads the file back over SMB, so you'll find evidence on both machines, and [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
 
 | Host | Process | Command line |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ level: high
 ]
 ```
 
-You'll see the SysWOW64 parent and the hyphen switch both slip through, so before reading on, try to fix both with two modifiers.
+You'll see the SysWOW64 parent and the hyphen switch both fail to match, so before reading on, try to fix both with two modifiers.
 
 ## Two modifiers
 
@@ -129,7 +129,7 @@ Remote execution through `Win32_Process` runs once. An operator who wants WMI to
 
 ## Hunting tips
 
-Don't build on the output file name. Mandiant saw UNC3524 run a modified wmiexec that wrote its output to `\\127.0.0.1\ADMIN$\debug\DEBUG.LOG`, which slips past every rule keyed on Impacket's double-underscore files. The redirect itself survived. Microsoft's hunting query from the Prestige ransomware case keys on it, matching `cmd.exe` under `WmiPrvSE.exe` with ` 1> \\127.0.0.1\`, `/Q `, `/c ` and ` 2>&1` all on one line. You can add those tokens to the shell rule as a second, high-confidence selection.
+Don't build on the output file name. Mandiant saw UNC3524 run a modified wmiexec that wrote its output to `\\127.0.0.1\ADMIN$\debug\DEBUG.LOG`, and no rule keyed on Impacket's double-underscore files matches that name. The redirect itself survived. Microsoft's hunting query from the Prestige ransomware case keys on it, matching `cmd.exe` under `WmiPrvSE.exe` with ` 1> \\127.0.0.1\`, `/Q `, `/c ` and ` 2>&1` all on one line. You can add those tokens to the shell rule as a second, high-confidence selection.
 
 Microsoft advised turning on the attack surface reduction (ASR) rule "Block process creations originating from PSExec and WMI commands" after Prestige. Each launch it blocks writes Defender event 1121, and SigmaHQ's rule in the table below alerts when its process is `WmiPrvSE.exe`. Hosts without process telemetry still show the call on the wire, as Zeek's DCE-RPC log records `IWbemServices` and `ExecMethod`, which SigmaHQ's network rule matches.
 

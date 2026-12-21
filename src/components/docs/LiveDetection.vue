@@ -34,6 +34,7 @@ import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useRoute, useRouter } from "vue-router";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import { queryLanguageFor } from "@/lib/queryLanguages";
+import { vEdgeFade } from "@/lib/edgeFade";
 
 const props = withDefaults(
   defineProps<{
@@ -642,7 +643,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
       <div class="grid" :class="stacked ? '' : 'lg:grid-cols-2 lg:divide-x'">
         <!-- Files: the rule and its pipelines -->
         <div class="flex min-w-0 flex-col">
-          <div class="live-tabs flex items-center gap-0.5 overflow-x-auto border-b px-1.5 pt-1.5" role="tablist" data-test-id="live-tabs">
+          <div v-edge-fade class="live-tabs edge-fade flex items-center gap-0.5 overflow-x-auto border-b px-1.5 pt-1.5" role="tablist" data-test-id="live-tabs">
             <button
               v-for="t in tabs"
               :key="t.id"
@@ -674,7 +675,12 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
               </span>
             </template>
           </div>
-          <div class="live-editor live-file" :class="{ 'is-pipeline': current.kind !== 'rule', 'is-stacked': stacked }" :style="{ '--live-h': editorHeight }">
+          <div
+            v-edge-fade
+            class="live-editor live-file edge-fade"
+            :class="{ 'is-pipeline': current.kind !== 'rule', 'is-stacked': stacked }"
+            :style="{ '--live-h': editorHeight }"
+          >
             <div
               v-if="current.kind === 'builtin' && (!currentBuiltIn || currentBuiltIn.loading)"
               class="flex h-full min-h-24 items-center justify-center gap-2 text-xs text-muted-foreground"
@@ -741,7 +747,11 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
                 </SelectItem>
               </SelectContent>
             </Select>
-            <span v-else class="flex items-center gap-1.5 px-1 text-xs font-medium">
+            <span
+              v-else
+              class="flex h-7 items-center gap-1.5 rounded-md border border-input bg-background px-2 text-xs font-medium shadow-xs dark:bg-input/30"
+              data-test-id="live-target"
+            >
               <SiemMark :spec="active" />
               {{ label(active) }}
             </span>
@@ -959,6 +969,25 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
 }
 .live-tabs {
   scrollbar-width: none;
+}
+/* Content past an edge (v-edge-fade): the edge fades out */
+.edge-fade {
+  --fade-start: #000;
+  --fade-end: #000;
+  --fade-bottom: #000;
+  mask-image:
+    linear-gradient(to right, var(--fade-start), #000 1.5rem, #000 calc(100% - 3rem), var(--fade-end)),
+    linear-gradient(to bottom, #000 calc(100% - 2.5rem), var(--fade-bottom));
+  mask-composite: intersect;
+}
+.edge-fade[data-fade~="start"] {
+  --fade-start: transparent;
+}
+.edge-fade[data-fade~="end"] {
+  --fade-end: transparent;
+}
+.edge-fade[data-fade~="bottom"] {
+  --fade-bottom: color-mix(in srgb, #000 15%, transparent);
 }
 /* Stacked: the rule spans the width at its own height */
 @media (min-width: 64rem) {

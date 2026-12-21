@@ -5,7 +5,7 @@ description: Convert rules to Advanced Hunting KQL, avoid the column traps, and 
 badges: ["windows / process_creation", "windows / security", "DeviceProcessEvents"]
 ---
 
-Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/data-quality/field-mapping), but Defender's tables were designed by Microsoft rather than mirrored from Windows event logs, so some converted rules run cleanly while asking the wrong question. This page follows the order you hit those problems: how a row is laid out, what the pipeline drops or refuses, and how a hunt becomes a scheduled custom detection.
+Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/data-quality/field-mapping), but Defender's tables were designed by Microsoft rather than mirrored from Windows event logs, so some converted rules run without an error while asking the wrong question. This page follows the order you hit those problems: how a row is laid out, what the pipeline drops or refuses, and how a hunt becomes a scheduled custom detection.
 
 > [!TIP] Do this
 > 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
@@ -33,7 +33,7 @@ For process rules, Defender and Sentinel's `SecurityEvent` table name the same f
 
 In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents) holds the account that started the activity remotely, so if you write a file rule on a local user, it compares against the wrong column. [Sentinel](/docs/sentinel) uses the same KQL with other tables and pipelines.
 
-The trap bites hardest when you write a rule while looking at a process tree in the portal, because the tree shows parent and child together and the row does not. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters", so you'll want to read which column each condition lands in.
+The trap bites hardest when you write a rule while looking at a process tree in the portal, because the tree shows parent and child together and the row does not. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters", so you'll want to read which column each condition reads.
 
 ```sigma live tutorial targets="kusto@microsoft_xdr" focus="6-10" [Exercise]
 title: Follina from Word
@@ -56,7 +56,7 @@ detection:
 ]
 ```
 
-Both conditions land on the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line does not hold the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. You fix it by describing the process that carries the payload and leaving the parent out, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
+Both conditions test the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line does not hold the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. You fix it by describing the process that carries the payload and leaving the parent out, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="6-11" [Solution]
 title: Follina msdt launch
@@ -112,7 +112,7 @@ detection:
 ]
 ```
 
-"NT AUTHORITY" sits in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so your Sigma tests alone can't catch this, and for rules like it you'll need to write the hunt in Defender's terms by hand.
+"NT AUTHORITY" is in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so your Sigma tests alone can't catch this, and for rules like it you'll need to write the hunt in Defender's terms by hand.
 
 ```kusto [Hand-written: the same hunt in Defender's terms]
 DeviceProcessEvents
@@ -190,7 +190,7 @@ Tested with pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
 In KQL, `=~`, `contains` and `endswith` ignore case, but `==` does not. The backend picks the right operator, and hand edits often do not.
 
 > [!FIELD] Microsoft Threat Intelligence, 2021
-> Microsoft's [HAFNIUM write-up](https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/) shipped a hunting query for children of `UMWorkerProcess.exe` that compared names with `==`, so a differently cased name would slip past.
+> Microsoft's [HAFNIUM write-up](https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/) shipped a hunting query for children of `UMWorkerProcess.exe` that compared names with `==`, so a differently cased name would not match.
 
 Before reading on, switch the target and compare the operators with Microsoft's `==`.
 

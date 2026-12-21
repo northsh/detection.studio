@@ -49,7 +49,7 @@ level: high
 ]
 ```
 
-Three of the four extractions slip through. Before reading on, try to cover the renamed binary, the shadow copy path and esentutl without matching the metadata cleanup.
+Three of the four extractions don't alert. Before reading on, try to cover the renamed binary, the shadow copy path and esentutl without matching the metadata cleanup.
 
 ## How to fix it
 
@@ -101,7 +101,7 @@ filter:
 
 If your team pre-stages new domain controllers or keeps offline AD copies, you run `ntdsutil ifm` on a schedule. The filter allows that job, and it checks both the account and the output folder. The last event shows why the folder matters. An attacker who has stolen the backup account still writes the dump somewhere else, unless they read the filter first. Keep the backup volume's ACLs as tight as the domain controller's.
 
-The account field converts differently per backend. Check it before you deploy. The Kusto tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, which means on Elastic you should write the account without the domain.
+The account field converts differently per backend. Check it before you deploy. The Kusto tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, so on Elastic you should write the account without the domain.
 
 ## Gaps in the rule
 

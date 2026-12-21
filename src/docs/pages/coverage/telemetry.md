@@ -220,11 +220,13 @@ Set `maxMessageSize` on the receiver as well, as rsyslog's default is 8K and any
 
 Syslog fails in a few recurring ways, and each one leaves a trace you can look for.
 
-- **Dropped UDP.** Gaps show up as missing sequence numbers or a drop in volume during busy hours. Move the appliance to TCP, or put a relay next to it.
-- **Truncated messages.** Long proxy URLs and JSON payloads get cut at the size limit, so a rule on the end of the line does not match. Look for events that all end at the same length.
-- **Time zones.** The traditional RFC 3164 timestamp has no year and no time zone, so the relay guesses both. Set appliances to UTC, or send RFC 5424, whose timestamp carries the offset. Check with an event you trigger yourself, and see [timestamps in the future](/docs/time#timestamps-in-the-future) for what a wrong zone does to scheduled rules.
-- **Wrong format.** A parser built for RFC 5424 mangles RFC 3164 headers and the other way round. Pick one format per input and set it on both ends.
-- **Parser drift.** A firmware upgrade changes the message layout and the parser stops extracting fields without any error. Alert when a parsed field goes empty for a source that still sends events, with the [empty-share search](/docs/data-quality/validation#a-baseline-per-source).
+| Failure | Sign | Fix |
+| --- | --- | --- |
+| Dropped UDP | Missing sequence numbers, or a drop in volume during busy hours | Move the appliance to TCP, or put a relay next to it |
+| Truncated messages | Events that all end at the same length, and rules on the end of a long proxy URL or JSON payload that never match | Raise the size limit on the sender, the relay and the receiver |
+| Time zones | Events hours early or late. RFC 3164 timestamps carry no year and no time zone, so the relay guesses both | Set appliances to UTC, or send RFC 5424, whose timestamp carries the offset. Check with an event you trigger yourself, and see [timestamps in the future](/docs/time#timestamps-in-the-future) |
+| Wrong format | Mangled headers, from an RFC 5424 parser reading RFC 3164 or the other way round | Pick one format per input and set it on both ends |
+| Parser drift | A parsed field goes empty after a firmware upgrade, with no error | Alert on empty fields for a source that still sends events, with the [empty-share search](/docs/data-quality/validation#a-baseline-per-source) |
 
 ## API and webhook sources
 
@@ -240,10 +242,12 @@ Polling is the safer default for audit logs, because the API keeps the history a
 
 Polling has its own common failures.
 
-- **Rate limits.** A busy tenant hits the API limit and the collector falls behind. Watch for HTTP 429 in the collector logs, honour `Retry-After`, and give the collector its own API token so other integrations don't eat its quota.
-- **Pagination gaps.** Follow the cursor or `next` link the API returns until it runs out. Building pages from timestamps yourself skips or repeats events that share a timestamp.
-- **Checkpointing.** Store the last cursor or timestamp after each successful write, not before. On restart, poll with a small overlap and drop duplicates by event ID, such as Okta's `uuid`.
-- **Late events.** Some APIs make events visible a little after their timestamp. A five-minute search by event time misses them, so widen the window as [late events](/docs/time#late-events) shows.
+| Failure | Fix |
+| --- | --- |
+| Rate limits: a busy tenant hits the API limit and the collector falls behind | Watch for HTTP 429 in the collector logs, honour `Retry-After`, and give the collector its own API token so other integrations don't use up its quota |
+| Pagination gaps: pages built from timestamps skip or repeat events that share a timestamp | Follow the cursor or `next` link the API returns until it runs out |
+| Checkpointing: a cursor saved before the write loses events after a crash | Store the last cursor after each successful write. On restart, poll with a small overlap and drop duplicates by event ID, such as Okta's `uuid` |
+| Late events: some APIs make events visible a little after their timestamp, so a five-minute search by event time misses them | Widen the window as [late events](/docs/time#late-events) shows |
 
 Check the polling interval before you set a rule's look-back. Elastic's Okta integration polls every 60 seconds by default and its GitHub audit integration every hour, and Google publishes some Workspace reports hours late.
 

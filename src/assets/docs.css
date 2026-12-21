@@ -301,6 +301,15 @@
     margin: 0.2rem 0;
     padding-left: 0.15rem;
   }
+  .docs-prose .callout .callout-title {
+    display: block;
+    font-weight: 600;
+    color: var(--foreground);
+    margin-bottom: 0.15rem;
+  }
+  .docs-prose .callout p:has(> .callout-title:only-child) {
+    margin-bottom: 0;
+  }
   .docs-prose .callout::before {
     content: "";
     position: absolute;
@@ -372,6 +381,7 @@
     padding-right: 0.5rem;
     border-right: 1px solid var(--callout-border);
     color: var(--callout-text);
+    font-weight: 600;
   }
   /* Diffs: YAML highlighted as YAML, the changed lines marked */
   .code-block pre.shiki .line.diff-add {
@@ -431,14 +441,6 @@
   .docs-group-label {
     color: var(--docs-accent, var(--primary));
     color: var(--docs-accent-text);
-  }
-
-  /* Callout titles */
-  .docs-prose .callout .callout-title {
-    display: block;
-    font-weight: 600;
-    color: var(--foreground);
-    margin-bottom: 0.15rem;
   }
 
   /* External links: a small arrow, like Stripe's */

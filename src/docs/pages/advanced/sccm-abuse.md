@@ -122,7 +122,7 @@ filter:
   condition: not selection
 ```
 
-The rule needs logons from every client, as the push account logs on to whichever host the attacker names. Forward 4624 for these two accounts from your workstations as well as your servers, or the relay to a workstation goes unseen.
+The rule needs logons from every client, as the push account logs on to whichever host the attacker names. Forward 4624 for these two accounts from your workstations as well as your servers, or no rule sees the relay to a workstation.
 
 ### Deployments from a share
 

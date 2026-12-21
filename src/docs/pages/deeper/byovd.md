@@ -13,7 +13,7 @@ attack: ["T1068", "T1543.003", "T1685"]
 
 ## Signed drivers with known bugs
 
-Windows only loads kernel drivers that carry a valid signature, so an attacker who wants to run code in the kernel brings a legitimate driver with a known flaw instead of writing their own. `RTCore64.sys` from MSI Afterburner, Dell's `dbutil_2_3.sys` and Gigabyte's `gdrv.sys` all expose read and write access to kernel memory to any process that can open them. Ransomware crews use them to remove EDR (endpoint detection and response) callbacks and terminate the agent before they encrypt, which means this is often the last alert you get from the host.
+Windows only loads kernel drivers that carry a valid signature, so an attacker who wants to run code in the kernel brings a legitimate driver with a known flaw instead of writing their own. `RTCore64.sys` from MSI Afterburner, Dell's `dbutil_2_3.sys` and Gigabyte's `gdrv.sys` all expose read and write access to kernel memory to any process that can open them. Ransomware crews use them to remove EDR (endpoint detection and response) callbacks and terminate the agent before they encrypt, so this is often the last alert you get from the host.
 
 Loading a driver needs administrator rights, so you'll see this technique late in an intrusion. The operator copies the driver to disk, registers it as a kernel service and starts it, and each step leaves something behind:
 
@@ -58,7 +58,7 @@ Renaming the file costs the operator nothing, and the second and third events ge
 
 ## How to fix it
 
-The fixed rule has two selections. The first matches hashes from LOLDrivers, as SigmaHQ's [Vulnerable Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers.yml) does with several thousand of them, and a rename cannot change a hash. The second needs no list at all: a legitimate installer puts drivers in `System32\drivers` or the driver store, so a driver loaded from `Temp`, `ProgramData` or a user profile is worth a look whatever it is.
+The fixed rule has two selections. The first matches hashes from LOLDrivers, as SigmaHQ's [Vulnerable Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers.yml) does with several thousand of them, and a rename cannot change a hash. The second needs no list at all: a legitimate installer puts drivers in `System32\drivers` or the driver store, so a driver loaded from `Temp`, `ProgramData` or a user profile should be investigated whatever it is.
 
 Say your hardware team uses a vendor flashing tool that loads its own driver from `C:\ProgramData\ExampleHW\`. The filter excludes that path only when the signer matches as well, because an attacker can write to `ProgramData` but cannot sign a driver as the vendor.
 

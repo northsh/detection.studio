@@ -284,7 +284,7 @@ Long command lines are where encoded PowerShell and inline scripts hide, and sev
 | Windows `CreateProcess` | 32,767 characters, so longer payloads move into files or environment variables |
 | rsyslog forwarding | 8K messages by default, see [Telemetry requirements](/docs/coverage/telemetry) |
 | Elastic Defend `process.command_line.caseless` | Not indexed past 1,024 characters, see the [Elastic guide](/docs/elastic) |
-| Splunk `TRUNCATE` in `props.conf` | 10,000 bytes per event by default |
+| Splunk `TRUNCATE` in `props.conf` | 10,000 bytes per line by default |
 
 A truncated value still converts and still runs, and a `contains` on a token after the cut-off returns nothing. Put the most distinctive tokens early in the rule's logic, test with a real long event from your fleet, and check the longest `CommandLine` your SIEM holds with a `len()` or `strlen()` query.
 

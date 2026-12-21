@@ -21,9 +21,7 @@ const markdownFiles = (dir: string): string[] =>
   );
 
 /** Blocks known to be wrong, each with the reason, until the page is fixed (keep in the AGENTS.md backlog). */
-const KNOWN_WRONG: Record<string, string> = {
-  "deeper/kubernetes-exec #2": "The fixed rule matches the pod the DaemonSet controller creates, which the page expects it to ignore",
-};
+const KNOWN_WRONG: Record<string, string> = {};
 
 const cases = markdownFiles(PAGES).flatMap((file) => {
   const page = relative(PAGES, file).replace(/\.md$/, "");

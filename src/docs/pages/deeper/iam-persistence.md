@@ -52,7 +52,7 @@ The third event is a false positive, and it's the most common way people create 
 
 ## How to fix it
 
-The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works there. Someone changing their own password on the console's security credentials page calls `ChangePassword` instead, which isn't in the selection. That leaves administrators as the usual source of a self-targeted `UpdateLoginProfile`. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
+The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works there. Someone changing their own password on the console's security credentials page calls `ChangePassword` instead, which isn't in the selection. That leaves administrators as the usual source of a self-targeted `UpdateLoginProfile`. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, should alert.
 
 ```sigma live targets="esql,sqlite" focus="7-24"
 title: IAM user backdoored by another identity
@@ -115,7 +115,7 @@ You should check the tabs, as each backend treats `fieldref` differently. ES|QL 
 
 ## Severity and blind spots
 
-This rule runs at high severity and should fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them. An account where every human signs in through IAM Identity Center has no long-term credentials to backdoor, and any `CreateAccessKey` becomes an alert worth paging on.
+This rule runs at high severity and should fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them. An account where every human signs in through IAM Identity Center has no long-term credentials to backdoor, and any `CreateAccessKey` becomes an alert that pages.
 
 The rule misses persistence that doesn't touch an IAM user. A new role with a trust policy that names the attacker's own AWS account (`CreateRole`, then `UpdateAssumeRolePolicy`) gives the attacker a way back with no credentials at all. An inline `PutUserPolicy` with `"Action": "*"` does the same. Each deserves a separate rule, and the [identity-grouped correlation](/docs/deeper/identity-grouping) catches the enumeration that usually comes earlier.
 

@@ -19,7 +19,7 @@ Device code phishing hands the attacker your user's tokens without a fake login 
 > [!FIELD] Microsoft Threat Intelligence, 2025
 > Storm-2372 ran device code phishing from August 2024 against government, defence, telecoms and energy targets, after first making contact over WhatsApp, Signal or Teams. From February 2025 it requested tokens for the Microsoft Authentication Broker client, used the refresh token to register a device it controlled in Entra ID, and got a Primary Refresh Token (PRT) for that device. It then searched mailboxes through Microsoft Graph for words such as "password" and "admin". Microsoft later assessed Storm-2372 as part of Midnight Blizzard.
 
-The code expires after 15 minutes, which is why these lures arrive minutes before the "meeting". Volexity reported the same flow from other Russian clusters in 2025. Proofpoint reports that financially motivated actors and phishing kits had picked it up by late 2025.
+The code expires after 15 minutes, so these lures arrive minutes before the "meeting". Volexity reported the same flow from other Russian clusters in 2025. Proofpoint reports that financially motivated actors and phishing kits had picked it up by late 2025.
 
 <Screenshot src="/images/docs/device-code-phishing/enter-code.png" alt="Two sign-in cards on login.microsoftonline.com, the first asking for the code KQ7R4XW2N, the second asking amira.haddad@contoso.com whether she is trying to sign in to Microsoft Authentication Broker" caption="Your user sees the real sign-in pages and completes their own MFA. The app named at pin 2 is the client the attacker asked for, and it's the AppDisplayName you'll find on the device code sign-in in SigninLogs." />
 

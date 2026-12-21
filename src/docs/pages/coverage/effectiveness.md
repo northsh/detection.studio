@@ -4,7 +4,7 @@ title: Measuring effectiveness
 description: Record a detection's evidence state from Applicable to Monitored, and report a technique as covered only when its alert reached the SIEM this week.
 ---
 
-A dashboard reports 150 techniques covered. The figure counts `attack.t*` tags on rules in a repository, and says nothing about whether the logs arrive, whether the rules match an attack, or whether an analyst ever sees the alert that a matching event on a production host should raise. Rule counts and ATT&CK mappings describe intent. They are not verified protection.
+A dashboard reports 150 techniques covered. The figure counts `attack.t*` tags on rules in a repository. It says nothing about whether the logs arrive, whether the rules match an attack, or whether an analyst ever sees the alert a matching event on a production host should raise. Rule counts and ATT&CK mappings describe intent. They are not verified protection.
 
 ## Evidence states
 

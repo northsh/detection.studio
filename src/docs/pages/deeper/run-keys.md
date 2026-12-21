@@ -126,7 +126,7 @@ filter:
   condition: not selection
 ```
 
-The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, which is why a dropper borrowing the Spotify value name still alerts. It isn't airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. This trade is acceptable for a rule at high severity, as long as every per-user filter stays as tight as this one and each is reviewed when the vendor ships a machine-wide installer.
+The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, so a dropper borrowing the Spotify value name still alerts. It isn't airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. This trade is acceptable for a rule at high severity, as long as every per-user filter stays as tight as this one and each is reviewed when the vendor ships a machine-wide installer.
 
 Run keys are one of several autostart locations an operator can pick from, and the ones that survive a cleanup of `HKCU` are usually [scheduled tasks](/docs/deeper/scheduled-tasks), [BITS jobs](/docs/deeper/bits-jobs) with a notify command and [WMI event subscriptions](/docs/deeper/wmi-subscriptions). A response that finds a malicious Run value should check all three on the same host.
 

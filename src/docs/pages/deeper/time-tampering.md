@@ -1,7 +1,7 @@
 ---
 icon: clock
 title: Time tampering
-description: Catch an attacker who winds the system clock back so their events land outside every search window.
+description: Catch an attacker who winds the system clock back so their events fall outside every search window.
 badges: ["4616", "T1070.006", "filters"]
 attack: ["T1070.006"]
 ---

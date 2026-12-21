@@ -3,6 +3,7 @@ icon: target
 title: Hallucination tells
 description: Catch attackers who act on guesses, from logons for made-up accounts to queries for missing tables.
 badges: ["0xC0000064", "42P01", "filters", "ai attackers"]
+attack: ["T1110", "T1213.006"]
 ---
 
 > [!TIP] Do this
@@ -140,7 +141,7 @@ level: high
 ]
 ```
 
-Real applications do hit `42P01` during a deployment, before migrations finish, so the rule also needs the credential-shaped names. A second, broader rule on any `42P01` from a `remote_host` outside your application subnet is worth running too, as an analyst with a real schema diagram doesn't produce it.
+Real applications do hit `42P01` during a deployment, before migrations finish, so the rule also needs the credential-shaped names. A second, broader rule on any `42P01` from a `remote_host` outside your application subnet is a second rule to run, as an analyst with a real schema diagram doesn't produce it.
 
 > [!WARNING] The app's own account
 > An agent that has taken over an application host connects with the application's own database role, so `user` looks legitimate. Don't filter on `user`. The guess is in the statement.

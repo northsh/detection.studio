@@ -252,7 +252,7 @@ The pipeline runs after `ecs_windows`, so it checks ECS names rather than Sigma 
 
 ## Settings per rule
 
-So far the pipeline has treated every rule the same way, but some options belong to one rule. pySigma keeps any top-level key it doesn't know as a custom attribute, and a `template` step can read it with Jinja, so a rule can carry options for its SIEM, such as a schedule or a risk score, without a line of Python.
+So far the pipeline has treated every rule the same way, but some options belong to one rule. pySigma keeps any top-level key it doesn't know as a custom attribute, and a `template` step can read it with Jinja. A rule can then carry options for its SIEM, such as a schedule or a risk score, without a line of Python.
 
 In Splunk, `max_lag_hours` says how late this rule's events may arrive (laptops come back after a weekend off the VPN). The template turns it into an index-time window, and the [Splunk guide](/docs/splunk#search-by-index-time) explains why.
 
@@ -328,7 +328,7 @@ postprocessing:
 ```
 
 > [!WARNING] Postprocessing sees the finished output
-> In `-f savedsearches`, the query a template receives is the whole stanza, which is why the Splunk template edits the `search = ` line. In Elastic's `siem_rule` and `siem_rule_ndjson` formats it is a Python dict, and a template turns it into unreadable text. Keep ES|QL templates to the default format, and set Elastic schedules with backend options (`-O schedule_interval=5 -O loopback_time=4`).
+> In `-f savedsearches`, the query a template receives is the whole stanza, so the Splunk template edits the `search = ` line. In Elastic's `siem_rule` and `siem_rule_ndjson` formats it is a Python dict, and a template turns it into unreadable text. Keep ES|QL templates to the default format, and set Elastic schedules with backend options (`-O schedule_interval=5 -O loopback_time=4`).
 
 ## Host lists and many-field mappings
 
@@ -468,7 +468,7 @@ sigma convert -t esql -p ecs_windows -p pipelines/elastic.yml -f siem_rule_ndjso
   -O schedule_interval=5 -O loopback_time=4 rules/ -o build/elastic.ndjson
 ```
 
-Each layer catches a mistake the others let through.
+Each layer catches a mistake the others miss.
 
 | Mistake | Caught by |
 | --- | --- |
@@ -478,7 +478,7 @@ Each layer catches a mistake the others let through.
 | A query that converts and still misses | Test events, in [Testing and deployment](/docs/detection-as-code/deployment) |
 
 > [!DANGER] Convert every rule without `-s` first
-> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and the warning goes unread. You should run one conversion of every rule without `-s` so a broken rule fails your build, and keep `-s` for a status-gated build such as the [production gate](/docs/detection-as-code/rule-packs#build-your-own-gate), where it skips only the rules the gate refused.
+> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and nobody reads the warning. You should run one conversion of every rule without `-s` so a broken rule fails your build, and keep `-s` for a status-gated build such as the [production gate](/docs/detection-as-code/rule-packs#build-your-own-gate), where it skips only the rules the gate refused.
 
 ## References
 
