@@ -24,18 +24,11 @@
  * about no platform in particular, such as the Studio manual.
  */
 
-export type PlatformId =
-  | "splunk"
-  | "elastic"
-  | "sentinel"
-  | "defender"
-  | "secops"
-  | "crowdstrike"
-  | "sentinelone"
-  | "loki"
-  | "datalake"
-  | "sqlite"
-  | "cloudflare";
+/** Kept as short unions: the two Bun formatters in use wrap a long one differently */
+type SiemId = "splunk" | "elastic" | "sentinel" | "secops" | "datalake";
+type EdrId = "defender" | "crowdstrike" | "sentinelone";
+type OtherId = "loki" | "sqlite" | "cloudflare";
+export type PlatformId = SiemId | EdrId | OtherId;
 
 export interface PageApplies {
   /** "all" is every SIEM (every platform but Cloudflare) */
