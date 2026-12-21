@@ -10,7 +10,7 @@ import { ATOMIC_ID, atomicToScenario, atomicUrl } from "@/lib/lab/atomic";
 import { labExport, type ExportFile } from "@/lib/lab/export";
 import { parseVm, scenarioFiles, testScenario, type VmDefinition } from "@/lib/lab/files";
 import type { LabEvent } from "@/lib/lab/ingest";
-import { parseRules, type EvaluateRules, type LabRule } from "@/lib/lab/rules";
+import { parseRules, type CorrelateRules, type EvaluateRules, type LabRule } from "@/lib/lab/rules";
 import { isMarker, parseScenario, regrade, runScenario, type Scenario, type ScenarioResult } from "@/lib/lab/scenario";
 import type { LabVm } from "@/lib/lab/vm";
 import { VM_FILES } from "@/lib/lab/vmConfig";
@@ -67,6 +67,11 @@ let backlog: number[] = [];
 const evaluateRules: EvaluateRules = async (rules, rows) => {
   const result = await evaluator!.evaluate(rules, JSON.stringify(rows));
   return { matches: result.matches.map((m) => ({ index: m.index, titles: m.matched_rules.map((r) => r.rule_title) })), error: result.error };
+};
+
+const correlateRules: CorrelateRules = async (rules, rows) => {
+  const result = await evaluator!.correlate(rules, JSON.stringify(rows));
+  return { fired: result.correlations.map((c) => ({ index: c.index, title: c.rule_title })), error: result.error };
 };
 
 async function loadPack(): Promise<LabRule[]> {
@@ -183,7 +188,11 @@ async function run(file: TestFile, rules: string, vmFile?: string): Promise<Scen
     if (status.value !== "ready" || !vm) return null;
     delete results[file.id];
     const extraRules = usePack.value ? await loadPack() : [];
-    const result = await runScenario(scenario, vm, evaluateRules, { extraRules, onStep: (step) => (running.value = { fileId: file.id, step }) });
+    const result = await runScenario(scenario, vm, evaluateRules, {
+      extraRules,
+      correlate: correlateRules,
+      onStep: (step) => (running.value = { fileId: file.id, step }),
+    });
     results[file.id] = result;
     return result;
   } catch (e) {
@@ -206,7 +215,7 @@ function regradeSoon(files: TestFile[], rules: string) {
       if (!previous?.steps.length || running.value?.fileId === file.id) continue;
       try {
         const scenario = testScenario(file.name, file.content, rules);
-        const next = await regrade(scenario, previous, evaluateRules, usePack.value ? await loadPack() : []);
+        const next = await regrade(scenario, previous, evaluateRules, usePack.value ? await loadPack() : [], correlateRules);
         if (results[file.id] === previous) results[file.id] = next;
         delete problems[file.id];
       } catch (e) {
@@ -220,7 +229,9 @@ function regradeSoon(files: TestFile[], rules: string) {
 function sampleData(result: ScenarioResult): string {
   return result.steps
     .flatMap((step, index) =>
-      step.window.filter((e: LabEvent) => !isMarker(e)).map((e) => JSON.stringify({ lab_step: index + 1, lab_source: e.source, ...e.data })),
+      step.window
+        .filter((e: LabEvent) => !isMarker(e))
+        .map((e) => JSON.stringify({ lab_step: index + 1, lab_source: e.source, "@timestamp": e.time, ...e.data })),
     )
     .join("\n");
 }

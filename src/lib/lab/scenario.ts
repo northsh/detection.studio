@@ -1,7 +1,7 @@
 /** Lab tests (lab/scenarios/*.yml, imported atomics, the user's own): commands run in the guest, and the rules graded on what they logged. */
 import * as yaml from "js-yaml";
 import { MARKER_TAG, type LabEvent } from "./ingest";
-import { detect, lintRule, parseRules, type Detection, type EvaluateRules, type LabRule } from "./rules";
+import { detect, lintRule, parseRules, type Detection, type CorrelateRules, type EvaluateRules, type LabRule } from "./rules";
 
 export interface ScenarioStep {
   /** Shown in place of the command when the command is a script. */
@@ -130,6 +130,8 @@ export interface RunOptions {
   /** Rules evaluated in addition to the test's own (a rule pack). */
   extraRules?: LabRule[];
   onStep?: (index: number) => void;
+  /** Grades the correlation rules among the test's rules. */
+  correlate?: CorrelateRules;
 }
 
 /** Run a test's commands in the guest and grade the rules on each step. */
@@ -150,7 +152,7 @@ export async function runScenario(scenario: Scenario, guest: Guest, evaluate: Ev
       await execute(guest, step.run, step.shell);
       const to = await mark(guest);
       const window = guest.events().filter((e) => e.id > from && e.id <= to && !isMarker(e));
-      const { detections, read, errors } = await detect(rules, window, evaluate);
+      const { detections, read, errors } = await detect(rules, window, evaluate, options.correlate);
       for (const e of errors) ruleErrors.add(e);
       const matched = [...new Set(detections.flatMap((d) => d.events))];
       const fired = detections.length > 0;
@@ -171,7 +173,13 @@ export async function runScenario(scenario: Scenario, guest: Guest, evaluate: Ev
  * the events each step recorded. The guest is not involved, so an edited rule
  * gets its verdict in milliseconds.
  */
-export async function regrade(scenario: Scenario, previous: ScenarioResult, evaluate: EvaluateRules, extraRules: LabRule[] = []): Promise<ScenarioResult> {
+export async function regrade(
+  scenario: Scenario,
+  previous: ScenarioResult,
+  evaluate: EvaluateRules,
+  extraRules: LabRule[] = [],
+  correlate?: CorrelateRules,
+): Promise<ScenarioResult> {
   const ruleErrors = new Set<string>();
   const own = parseRules(scenario.rule);
   for (const rule of own) {
@@ -181,7 +189,7 @@ export async function regrade(scenario: Scenario, previous: ScenarioResult, eval
   const rules = [...own, ...extraRules];
   const steps: StepResult[] = [];
   for (const before of previous.steps) {
-    const { detections, read, errors } = await detect(rules, before.window, evaluate);
+    const { detections, read, errors } = await detect(rules, before.window, evaluate, correlate);
     for (const e of errors) ruleErrors.add(e);
     const fired = detections.length > 0;
     const { step, window } = before;

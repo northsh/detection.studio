@@ -29,11 +29,11 @@ const vmFile = computed(() => fs.value.files.find((f) => f.type === "vm")?.conte
 /** Every rule file of the workspace as one multi-document YAML: what a test is graded with. */
 const rules = computed(() =>
   fs.value.files
-    .filter((f) => f.type === "sigma" && f.content.trim())
+    .filter((f) => (f.type === "sigma" || f.type === "correlation") && f.content.trim())
     .map((f) => f.content.trim())
     .join("\n---\n"),
 );
-const ruleCount = computed(() => fs.value.files.filter((f) => f.type === "sigma" && f.content.trim()).length);
+const ruleCount = computed(() => fs.value.files.filter((f) => (f.type === "sigma" || f.type === "correlation") && f.content.trim()).length);
 
 // The test in view: the open file when it is a test, otherwise the one shown last
 const chosenId = ref("");

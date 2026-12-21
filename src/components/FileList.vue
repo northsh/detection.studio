@@ -110,7 +110,7 @@ function newLabExample(id: string) {
   const example = LAB_EXAMPLES.find((e) => e.id === id);
   if (!example) return;
   const { test, rules } = scenarioFiles(example.scenario);
-  const ruleIds = rules.map((rule) => fs.value.addFile({ name: uniqueName("sigma", rule.name), content: rule.content, type: "sigma" }));
+  const ruleIds = rules.map((rule) => fs.value.addFile({ name: uniqueName(rule.type, rule.name), content: rule.content, type: rule.type }));
   // The rule is the one the query and the sample data pane follow, though the test file is the one in view
   if (ruleIds.length) sigma.value.active_sigma_rule_file_id = ruleIds[0];
   // Added last, so the test is the open file and the lab panel shows

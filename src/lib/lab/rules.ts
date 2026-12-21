@@ -16,10 +16,17 @@ export interface LabRule {
   yaml: string;
   /** Where it came from: the test itself, or a rule pack's file path. */
   origin: string;
+  /** The `name` correlation rules can refer to it by. */
+  name?: string;
+  /** Set on a correlation rule: the ids or names of the rules it counts, and whether those rules also alert alone. */
+  correlation?: { rules: string[]; generate: boolean };
 }
 
 /** One evaluator call: every rule in `rules` (multi-document YAML) against `events`. */
 export type EvaluateRules = (rules: string, events: Record<string, unknown>[]) => Promise<{ matches: { index: number; titles: string[] }[]; error?: string }>;
+
+/** Replays `events` in order through the correlation engine: `rules` holds the correlation and the rules it refers to. */
+export type CorrelateRules = (rules: string, events: Record<string, unknown>[]) => Promise<{ fired: { index: number; title: string }[]; error?: string }>;
 
 export interface Detection {
   rule: LabRule;
@@ -32,7 +39,8 @@ export function parseRules(text: string, origin = "test"): LabRule[] {
   for (const chunk of text.split(/^---\s*$/m)) {
     if (!chunk.trim()) continue;
     const doc = yaml.loadAll(chunk)[0] as Record<string, unknown> | undefined;
-    if (!doc || typeof doc !== "object" || !doc.detection) continue;
+    if (!doc || typeof doc !== "object" || (!doc.detection && !doc.correlation)) continue;
+    const correlation = doc.correlation as { rules?: unknown; generate?: unknown } | undefined;
     out.push({
       title: String(doc.title ?? "Untitled rule"),
       id: typeof doc.id === "string" ? doc.id : undefined,
@@ -41,6 +49,10 @@ export function parseRules(text: string, origin = "test"): LabRule[] {
       logsource: (doc.logsource ?? {}) as LabRule["logsource"],
       yaml: chunk.trim(),
       origin,
+      ...(typeof doc.name === "string" ? { name: doc.name } : {}),
+      ...(correlation && typeof correlation === "object"
+        ? { correlation: { rules: [correlation.rules].flat().filter((r) => typeof r === "string"), generate: correlation.generate === true } }
+        : {}),
     });
   }
   return out;
@@ -59,6 +71,7 @@ const CONDITION_WORDS = new Set(["and", "or", "not", "of", "them", "all"]);
  * condition naming a selection that does not exist, and an unknown modifier.
  */
 export function lintRule(rule: LabRule): string | null {
+  if (rule.correlation) return rule.correlation.rules.length ? null : "the correlation lists no rules";
   const doc = yaml.loadAll(rule.yaml)[0] as { detection?: Record<string, unknown> };
   const detection = doc.detection ?? {};
   const names = Object.keys(detection).filter((k) => k !== "condition" && k !== "timeframe");
@@ -94,9 +107,16 @@ export async function detect(
   rules: LabRule[],
   events: LabEvent[],
   evaluate: EvaluateRules,
+  correlate?: CorrelateRules,
 ): Promise<{ detections: Detection[]; read: LabEvent[]; errors: string[] }> {
+  const correlations = rules.filter((r) => r.correlation);
+  // As in Sigma, a rule a correlation counts does not alert alone, unless the correlation says `generate: true`
+  const counted = new Set(correlations.filter((c) => !c.correlation!.generate).flatMap((c) => c.correlation!.rules));
+  const refersTo = (ref: string, r: LabRule) => !r.correlation && (r.id === ref || r.name === ref);
+  const alone = rules.filter((r) => !r.correlation && ![...counted].some((ref) => refersTo(ref, r)));
+
   const groups = new Map<string, LabRule[]>();
-  for (const rule of rules) groups.set(routeKey(rule), [...(groups.get(routeKey(rule)) ?? []), rule]);
+  for (const rule of alone) groups.set(routeKey(rule), [...(groups.get(routeKey(rule)) ?? []), rule]);
 
   const found = new Map<LabRule, LabEvent[]>();
   const read = new Set<LabEvent>();
@@ -125,6 +145,37 @@ export async function detect(
     const rows = eventsFor(batch[0].logsource, events);
     for (const e of rows) read.add(e);
     if (rows.length) await run(batch, rows);
+  }
+
+  for (const rule of correlations) {
+    const members: LabRule[] = [];
+    const unknown = rule.correlation!.rules.filter((ref) => {
+      const hits = rules.filter((r) => refersTo(ref, r));
+      members.push(...hits);
+      return !hits.length;
+    });
+    if (unknown.length) {
+      errors.push(`${rule.title}: no rule has the id or name "${unknown[0]}"`);
+      continue;
+    }
+    if (!correlate) {
+      errors.push(`${rule.title}: this runner has no correlation engine`);
+      continue;
+    }
+    // The events of every log source the counted rules read, in the order they arrived
+    const rows = [...new Set(members.flatMap((m) => eventsFor(m.logsource, events)))].sort((a, b) => a.id - b.id);
+    for (const e of rows) read.add(e);
+    if (!rows.length) continue;
+    const result = await correlate(
+      [...new Set(members), rule].map((r) => r.yaml).join("\n---\n"),
+      rows.map((e) => ({ "@timestamp": e.time, ...e.data })),
+    );
+    if (result.error) {
+      errors.push(`${rule.title}: ${result.error}`);
+      continue;
+    }
+    const hits = result.fired.filter((f) => f.title === rule.title).map((f) => rows[f.index]);
+    if (hits.length) found.set(rule, hits);
   }
   return {
     detections: rules.filter((r) => found.has(r)).map((rule) => ({ rule, events: found.get(rule)! })),

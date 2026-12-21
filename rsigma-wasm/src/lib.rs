@@ -291,6 +291,162 @@ fn evaluate_inner(rule_yaml: &str, events_json: &str, pipeline_yamls: &str, filt
     }
 }
 
+/// One rule that fired while the events were replayed in order.
+#[derive(Serialize)]
+struct Firing {
+    /// Index of the event the rule fired on. For a correlation this is the
+    /// event that completed the condition.
+    index: usize,
+    rule_title: String,
+    rule_id: Option<String>,
+    level: Option<String>,
+    tags: Vec<String>,
+    /// `event_count`, `value_count`, `temporal`... Absent on a detection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    correlation_type: Option<String>,
+    /// The group-by fields and their values, for a correlation.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    group_key: Vec<(String, String)>,
+    /// The count, sum or average that met the condition, for a correlation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    aggregated_value: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    timespan_secs: Option<u64>,
+    /// The event a correlation fired on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    event: Option<serde_json::Value>,
+}
+
+#[derive(Serialize, Default)]
+struct CorrelateResult {
+    /// Detection rule matches, one per rule and event.
+    detections: Vec<Firing>,
+    /// Correlation rule firings.
+    correlations: Vec<Firing>,
+    total_records: usize,
+    /// Events that carry none of the timestamp fields. They are matched by
+    /// detection rules and left out of every correlation window.
+    no_timestamp: usize,
+    error: Option<String>,
+}
+
+#[derive(serde::Deserialize, Default)]
+struct CorrelateOptions {
+    /// Event fields to read the time from, in order. Empty uses rsigma's
+    /// defaults (`@timestamp`, `timestamp`, `EventTime`, `TimeCreated`, `eventTime`).
+    #[serde(default)]
+    timestamp_fields: Vec<String>,
+}
+
+/// Replay events, in the order given, through rsigma's correlation engine.
+///
+/// `rule_yaml` is multi-document YAML holding the correlation rules and the
+/// detection rules they refer to. `options_json` is a `CorrelateOptions`
+/// object, or an empty string. Returns a JSON `CorrelateResult`.
+#[wasm_bindgen]
+pub fn correlate(
+    rule_yaml: &str,
+    events_json: &str,
+    pipeline_yamls: &str,
+    filter_yamls: &str,
+    options_json: &str,
+) -> String {
+    let result = correlate_inner(rule_yaml, events_json, pipeline_yamls, filter_yamls, options_json)
+        .unwrap_or_else(|e| CorrelateResult { error: Some(e), ..Default::default() });
+    serde_json::to_string(&result)
+        .unwrap_or_else(|e| format!(r#"{{"detections":[],"correlations":[],"total_records":0,"no_timestamp":0,"error":"serialization error: {e}"}}"#))
+}
+
+fn yaml_list(json: &str, what: &str) -> Result<Vec<String>, String> {
+    if json.is_empty() {
+        return Ok(vec![]);
+    }
+    let list: Vec<String> =
+        serde_json::from_str(json).map_err(|e| format!("Failed to parse {what} JSON array: {e}"))?;
+    Ok(list.into_iter().filter(|y| !y.trim().is_empty()).collect())
+}
+
+fn correlate_inner(
+    rule_yaml: &str,
+    events_json: &str,
+    pipeline_yamls: &str,
+    filter_yamls: &str,
+    options_json: &str,
+) -> Result<CorrelateResult, String> {
+    use rsigma_eval::{CorrelationConfig, CorrelationEngine, TimestampFallback};
+
+    let options: CorrelateOptions = if options_json.trim().is_empty() {
+        CorrelateOptions::default()
+    } else {
+        serde_json::from_str(options_json).map_err(|e| format!("Failed to parse options: {e}"))?
+    };
+
+    let mut config = CorrelationConfig {
+        // The clock of a replay is the events' own: an event with no time
+        // stays out of the windows instead of taking the time of the replay.
+        timestamp_fallback: TimestampFallback::Skip,
+        emit_detections: true,
+        ..Default::default()
+    };
+    if !options.timestamp_fields.is_empty() {
+        config.timestamp_fields = options.timestamp_fields;
+    }
+    let timestamp_fields = config.timestamp_fields.clone();
+    let mut engine = CorrelationEngine::new(config);
+
+    let mut pipelines = Vec::new();
+    for (i, yaml) in yaml_list(pipeline_yamls, "pipeline_yamls")?.iter().enumerate() {
+        pipelines.push(parse_pipeline(yaml).map_err(|e| format!("Failed to parse pipeline {}: {e}", i + 1))?);
+    }
+    merge_pipelines(&mut pipelines);
+    for pipeline in pipelines {
+        engine.add_pipeline(pipeline);
+    }
+
+    let mut collection =
+        parse_sigma_yaml(rule_yaml).map_err(|e| format!("Failed to parse Sigma rule: {e}"))?;
+    if let Some(e) = collection.errors.first() {
+        return Err(format!("Failed to parse Sigma rule: {e}"));
+    }
+    for (i, yaml) in yaml_list(filter_yamls, "filter_yamls")?.iter().enumerate() {
+        let filters = parse_sigma_yaml(yaml).map_err(|e| format!("Failed to parse filter {}: {e}", i + 1))?;
+        collection.filters.extend(filters.filters);
+    }
+    engine
+        .add_collection(&collection)
+        .map_err(|e| format!("Failed to compile Sigma rules: {e}"))?;
+
+    let events = parse_events(events_json)?;
+    let mut result = CorrelateResult { total_records: events.len(), ..Default::default() };
+
+    for (index, event_val) in events.iter().enumerate() {
+        if !timestamp_fields.iter().any(|f| event_val.get(f).is_some_and(|v| !v.is_null())) {
+            result.no_timestamp += 1;
+        }
+        for hit in engine.process_event(&JsonEvent::borrow(event_val)) {
+            let correlation = hit.as_correlation();
+            let firing = Firing {
+                index,
+                rule_title: hit.header.rule_title.clone(),
+                rule_id: hit.header.rule_id.clone(),
+                level: hit.header.level.as_ref().map(|l| format!("{l:?}").to_lowercase()),
+                tags: hit.header.tags.clone(),
+                correlation_type: correlation.map(|c| c.correlation_type.as_str().to_string()),
+                group_key: correlation.map(|c| c.group_key.clone()).unwrap_or_default(),
+                aggregated_value: correlation.map(|c| c.aggregated_value),
+                timespan_secs: correlation.map(|c| c.timespan_secs),
+                event: correlation.map(|_| event_val.clone()),
+            };
+            if correlation.is_some() {
+                result.correlations.push(firing);
+            } else {
+                result.detections.push(firing);
+            }
+        }
+    }
+    Ok(result)
+}
+
 /// Parse the user-supplied events text into a vector of JSON values.
 ///
 /// Auto-detects the format by inspecting the first non-empty line:
@@ -716,5 +872,83 @@ level: low
             parsed["matches"][0]["event"]["Image"],
             json!("/usr/bin/whoami.exe")
         );
+    }
+}
+
+#[cfg(test)]
+mod correlate_tests {
+    use super::*;
+
+    const RULES: &str = r#"
+title: Failed SSH login
+id: 0e95725d-7320-415d-80f7-004da920fc11
+name: ssh_failed
+logsource:
+    product: linux
+    service: sshd
+detection:
+    selection:
+        message|contains: 'Failed password'
+    condition: selection
+---
+title: Many failed SSH logins from one address
+id: 5c8a3f0e-6f43-4c5e-9d0e-0d6f3a6f7b21
+correlation:
+    type: event_count
+    rules:
+        - ssh_failed
+    group-by:
+        - src_ip
+    timespan: 1m
+    condition:
+        gte: 3
+level: high
+"#;
+
+    fn event(second: u32, ip: &str) -> String {
+        format!(r#"{{"@timestamp":"2026-01-01T00:00:{second:02}Z","message":"Failed password for root","src_ip":"{ip}"}}"#)
+    }
+
+    fn run(events: &[String]) -> serde_json::Value {
+        serde_json::from_str(&correlate(RULES, &events.join("\n"), "", "", "")).unwrap()
+    }
+
+    #[test]
+    fn fires_on_the_event_that_meets_the_threshold() {
+        let out = run(&[event(1, "192.0.2.7"), event(2, "192.0.2.7"), event(3, "198.51.100.9"), event(4, "192.0.2.7")]);
+        assert_eq!(out["error"], serde_json::Value::Null);
+        assert_eq!(out["detections"].as_array().unwrap().len(), 4);
+        let fired = out["correlations"].as_array().unwrap();
+        assert_eq!(fired.len(), 1);
+        assert_eq!(fired[0]["index"], 3);
+        assert_eq!(fired[0]["correlation_type"], "event_count");
+        assert_eq!(fired[0]["aggregated_value"], 3.0);
+        assert_eq!(fired[0]["group_key"][0][1], "192.0.2.7");
+    }
+
+    #[test]
+    fn stays_silent_under_the_threshold_and_outside_the_window() {
+        let spread = vec![
+            event(1, "192.0.2.7"),
+            event(2, "192.0.2.7"),
+            r#"{"@timestamp":"2026-01-01T00:05:00Z","message":"Failed password for root","src_ip":"192.0.2.7"}"#.to_string(),
+        ];
+        assert_eq!(run(&spread)["correlations"].as_array().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn events_without_a_time_stay_out_of_the_windows() {
+        let untimed = r#"{"message":"Failed password for root","src_ip":"192.0.2.7"}"#.to_string();
+        let out = run(&[untimed.clone(), untimed.clone(), untimed]);
+        assert_eq!(out["no_timestamp"], 3);
+        assert_eq!(out["detections"].as_array().unwrap().len(), 3);
+        assert_eq!(out["correlations"].as_array().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn a_correlation_naming_an_unknown_rule_is_an_error() {
+        let rules = RULES.replace("- ssh_failed", "- ssh_typo");
+        let out: serde_json::Value = serde_json::from_str(&correlate(&rules, &event(1, "192.0.2.7"), "", "", "")).unwrap();
+        assert!(out["error"].as_str().unwrap().contains("ssh_typo"), "{out}");
     }
 }

@@ -3,13 +3,13 @@ import { beforeAll, describe, expect, it } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { evaluate, initSync } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";
+import { correlate, evaluate, initSync } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";
 import { parseAuditLine, ProcessAssembler } from "@/lib/lab/audit";
 import { Ingest, eventsFor, type LabEvent } from "@/lib/lab/ingest";
 import { atomicToScenario } from "@/lib/lab/atomic";
 import { labExport } from "@/lib/lab/export";
 import { VM_IMAGE, VM_TEMPLATE, parseVm, scenarioFiles, testScenario } from "@/lib/lab/files";
-import { detect, lintRule, parseRules, type EvaluateRules } from "@/lib/lab/rules";
+import { detect, lintRule, parseRules, type CorrelateRules, type EvaluateRules } from "@/lib/lab/rules";
 import { parseScenario, runScenario, scenarioOutcome, type Guest } from "@/lib/lab/scenario";
 import { LineBuffer, parseSyslogLine } from "@/lib/lab/syslog";
 
@@ -176,6 +176,42 @@ describe("scenarios", () => {
     ]);
     expect(result.steps[0].detections.map((d) => [d.rule.title, d.events.length])).toEqual([["SSH Login Attempt With An Unknown User", 1]]);
     expect(scenarioOutcome(result).ok).toBe(true);
+  });
+
+  const correlateRule: CorrelateRules = async (rules, rows) => {
+    const result = JSON.parse(correlate(rules, JSON.stringify(rows), "[]", "[]", "")) as {
+      correlations?: { index: number; rule_title: string }[];
+      error?: string;
+    };
+    return { fired: (result.correlations ?? []).map((c) => ({ index: c.index, title: c.rule_title })), error: result.error ?? undefined };
+  };
+
+  it("grades a correlation rule, and keeps the rule it counts from alerting alone", async () => {
+    const shipped = scenarios.find((s) => s.id === "ssh-guessing")!;
+    // The loop is a script in the guest: the fake guest answers a one-line command
+    const scenario = { ...shipped, steps: [shipped.steps[0], { ...shipped.steps[1], run: "guess five names" }] };
+    const invalid = (user: string) => syslog("sshd-session", `Invalid user ${user} from 127.0.0.1 port 33064`);
+    const guest = fakeGuest({
+      [scenario.steps[0].run]: [invalid("oracle")],
+      [scenario.steps[1].run]: ["admin", "test", "deploy", "postgres", "ubuntu"].map(invalid),
+    });
+    const result = await runScenario(scenario, guest, evaluateRule, { correlate: correlateRule });
+    expect(result.ruleErrors).toEqual([]);
+    expect(result.steps.map((s) => [s.fired, s.pass])).toEqual([
+      [false, true],
+      [true, true],
+    ]);
+    expect(result.steps[1].detections.map((d) => d.rule.title)).toEqual(["SSH User Name Guessing"]);
+
+    // The export checks the correlation on the counted rule's events, without that rule's own matches
+    const check = labExport([result]).find((f) => f.path === "check.sh")!.content;
+    expect(check).toContain(`skip='"name": "ssh_unknown_user"' check silent tests/ssh-guessing/step-1.sshd.ndjson rules/ssh-guessing --service sshd`);
+    expect(check).toContain(`check fire   tests/ssh-guessing/step-2.sshd.ndjson`);
+    expect(scenarioFiles(scenario).rules.map((r) => r.type)).toEqual(["sigma", "correlation"]);
+
+    const unknown = { ...scenario, rule: scenario.rule.replace("- ssh_unknown_user", "- ssh_typo") };
+    const broken = await runScenario(unknown, guest, evaluateRule, { correlate: correlateRule });
+    expect(broken.ruleErrors).toEqual([`SSH User Name Guessing: no rule has the id or name "ssh_typo"`]);
   });
 
   it("fails a scenario whose rule stays silent, and a gap scenario that passes", async () => {

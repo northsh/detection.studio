@@ -34,6 +34,7 @@ export class Ingest {
   private serial = -1;
   private current: LabEvent[] = [];
   private markerSerial = false;
+  private lastTime = "";
   private processes = new ProcessAssembler();
   /** Lines that were not syslog (boot noise, a truncated line). */
   dropped = 0;
@@ -69,6 +70,7 @@ export class Ingest {
       return [];
     }
     const time = new Date(record.time * 1000).toISOString();
+    this.lastTime = time;
     const out: LabEvent[] = [];
     let previousWasMarker = false;
     if (record.serial !== this.serial) {
@@ -113,7 +115,9 @@ export class Ingest {
   /** Close the execve still being collected (call once the stream is quiet). */
   flush(): LabEvent[] {
     const closed = this.processes.flush();
-    return closed ? [{ id: this.nextId++, time: new Date().toISOString(), source: "process_creation", app: AUDIT_TAG, raw: "", data: { ...closed } }] : [];
+    return closed
+      ? [{ id: this.nextId++, time: this.lastTime || new Date().toISOString(), source: "process_creation", app: AUDIT_TAG, raw: "", data: { ...closed } }]
+      : [];
   }
 }
 

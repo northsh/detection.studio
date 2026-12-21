@@ -3,12 +3,13 @@
  *
  * Messages:
  *   -> { type: "evaluate", id, ruleYaml, eventsJson, pipelineYamls }
+ *   -> { type: "correlate", id, ruleYaml, eventsJson, pipelineYamls, filterYamls, options }
  *   <- { type: "result",   id, data: EvalResult }
  *   <- { type: "error",    id, error: string }
  *   <- { type: "ready" }
  */
 
-import init, { evaluate } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";
+import init, { correlate, evaluate } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";
 
 let wasmReady = false;
 
@@ -27,9 +28,9 @@ async function initWasm() {
 }
 
 self.onmessage = async (event: MessageEvent) => {
-  const { type, id, ruleYaml, eventsJson, pipelineYamls, filterYamls } = event.data;
+  const { type, id, ruleYaml, eventsJson, pipelineYamls, filterYamls, options } = event.data;
 
-  if (type === "evaluate") {
+  if (type === "evaluate" || type === "correlate") {
     if (!wasmReady) {
       self.postMessage({
         type: "error",
@@ -41,7 +42,10 @@ self.onmessage = async (event: MessageEvent) => {
 
     try {
       // pipelineYamls and filterYamls are JSON-encoded string[] from the evaluator
-      const resultJson = evaluate(ruleYaml, eventsJson, pipelineYamls || "[]", filterYamls || "[]");
+      const resultJson =
+        type === "correlate"
+          ? correlate(ruleYaml, eventsJson, pipelineYamls || "[]", filterYamls || "[]", options || "")
+          : evaluate(ruleYaml, eventsJson, pipelineYamls || "[]", filterYamls || "[]");
       const data = JSON.parse(resultJson);
       self.postMessage({ type: "result", id, data });
     } catch (e) {

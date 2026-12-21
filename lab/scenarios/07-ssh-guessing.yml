@@ -1,0 +1,38 @@
+id: ssh-guessing
+title: SSH user name guessing
+attack: T1110.001
+summary: One mistyped account name is noise. Five unknown names inside a minute is a correlation rule counting the single-event rule.
+steps:
+  - run: ssh -o BatchMode=yes -o StrictHostKeyChecking=no oracle@127.0.0.1
+    expect: silent
+    note: One unknown user, under the threshold
+  - run: |
+      for user in admin test deploy postgres ubuntu; do
+        ssh -o BatchMode=yes -o StrictHostKeyChecking=no "$user@127.0.0.1"
+      done
+    expect: fire
+rule: |
+  title: SSH Login Attempt With An Unknown User
+  name: ssh_unknown_user
+  status: experimental
+  logsource:
+      product: linux
+      service: sshd
+  detection:
+      selection:
+          message|startswith: 'Invalid user'
+      condition: selection
+  level: low
+  ---
+  title: SSH User Name Guessing
+  status: experimental
+  correlation:
+      type: event_count
+      rules:
+          - ssh_unknown_user
+      group-by:
+          - hostname
+      timespan: 1m
+      condition:
+          gte: 5
+  level: medium

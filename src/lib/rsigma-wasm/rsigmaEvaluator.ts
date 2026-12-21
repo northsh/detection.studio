@@ -40,6 +40,36 @@ export interface RsigmaRuleMatch {
   matched_fields: { field: string; value: unknown }[];
 }
 
+/** A rule that fired during a replay through the correlation engine. */
+export interface RsigmaFiring {
+  /** Index of the event it fired on. A correlation fires on the event that completes its condition. */
+  index: number;
+  rule_title: string;
+  rule_id: string | null;
+  level: string | null;
+  tags: string[];
+  correlation_type?: string;
+  /** Group-by fields and their values. */
+  group_key?: [string, string][];
+  /** The count, sum or average that met the condition. */
+  aggregated_value?: number;
+  timespan_secs?: number;
+  /** The event a correlation fired on. */
+  event?: Record<string, unknown>;
+}
+
+export interface RsigmaCorrelateResult {
+  /** Matches of the detection rules, one per rule and event. */
+  detections: RsigmaFiring[];
+  correlations: RsigmaFiring[];
+  totalRecords: number;
+  /** Events with none of the timestamp fields: detection rules read them, correlation windows leave them out. */
+  noTimestamp: number;
+  error?: string;
+}
+
+const correlateError = (error: string): RsigmaCorrelateResult => ({ detections: [], correlations: [], totalRecords: 0, noTimestamp: 0, error });
+
 type ReadinessListener = (ready: boolean) => void;
 
 let nextRequestId = 0;
@@ -47,6 +77,7 @@ let nextRequestId = 0;
 export class RsigmaEvaluator {
   private worker: Worker | null = null;
   private pending = new Map<number, { resolve: (v: RsigmaEvalResult) => void; reject: (e: Error) => void }>();
+  private pendingCorrelate = new Map<number, (v: RsigmaCorrelateResult) => void>();
   private ready = false;
   /** Why the engine cannot run (the WASM module or the worker failed to load). */
   private fatalError: string | null = null;
@@ -86,6 +117,8 @@ export class RsigmaEvaluator {
     this.fatalError = error;
     for (const [, { resolve }] of this.pending) resolve(RsigmaEvaluator.errorResult(error));
     this.pending.clear();
+    for (const [, resolve] of this.pendingCorrelate) resolve(correlateError(error));
+    this.pendingCorrelate.clear();
     for (const listener of this.readinessListeners) listener(true);
   }
 
@@ -101,6 +134,24 @@ export class RsigmaEvaluator {
     // The worker reports a failed WASM initialisation with id -1
     if (msg.type === "error" && msg.id === -1) {
       this.fail(msg.error ?? "rsigma failed to initialise");
+      return;
+    }
+
+    const correlated = this.pendingCorrelate.get(msg.id);
+    if (correlated) {
+      this.pendingCorrelate.delete(msg.id);
+      const raw = msg.data ?? {};
+      correlated(
+        msg.type === "error"
+          ? correlateError(msg.error)
+          : {
+              detections: raw.detections ?? [],
+              correlations: raw.correlations ?? [],
+              totalRecords: raw.total_records ?? 0,
+              noTimestamp: raw.no_timestamp ?? 0,
+              error: raw.error ?? undefined,
+            },
+      );
       return;
     }
 
@@ -197,6 +248,36 @@ export class RsigmaEvaluator {
     });
   }
 
+  /**
+   * Replay events, in the order given, through rsigma's correlation engine.
+   *
+   * @param ruleYaml         The correlation rules and the rules they refer to, as multi-document YAML.
+   * @param timestampFields  Event fields to read the time from. Empty uses `@timestamp`, `timestamp`, `EventTime`, `TimeCreated` and `eventTime`.
+   */
+  async correlate(
+    ruleYaml: string,
+    eventsJson: string,
+    pipelineYamls: string[] = [],
+    filterYamls: string[] = [],
+    timestampFields: string[] = [],
+  ): Promise<RsigmaCorrelateResult> {
+    if (!this.worker) return correlateError("Worker not available (SSR environment)");
+    if (this.fatalError) return correlateError(this.fatalError);
+    const id = nextRequestId++;
+    return new Promise((resolve) => {
+      this.pendingCorrelate.set(id, resolve);
+      this.worker!.postMessage({
+        type: "correlate",
+        id,
+        ruleYaml,
+        eventsJson,
+        pipelineYamls: JSON.stringify(pipelineYamls),
+        filterYamls: JSON.stringify(filterYamls),
+        options: JSON.stringify({ timestamp_fields: timestampFields }),
+      });
+    });
+  }
+
   /** Terminate the worker and release resources. */
   dispose() {
     if (this.worker) {
@@ -210,5 +291,7 @@ export class RsigmaEvaluator {
       reject(new Error("Evaluator disposed"));
     }
     this.pending.clear();
+    for (const [, resolve] of this.pendingCorrelate) resolve(correlateError("Evaluator disposed"));
+    this.pendingCorrelate.clear();
   }
 }

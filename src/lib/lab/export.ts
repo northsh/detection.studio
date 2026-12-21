@@ -29,7 +29,8 @@ const slug = (text: string) =>
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "") || "rule";
 
-const ndjson = (events: LabEvent[]) => events.map((e) => JSON.stringify(e.data)).join("\n") + "\n";
+/** Each event with the guest's time on it: correlation rules count inside a time window. */
+const ndjson = (events: LabEvent[]) => events.map((e) => JSON.stringify({ "@timestamp": e.time, ...e.data })).join("\n") + "\n";
 
 /** The rules a result was graded with that belong in an export: the test's own, and pack rules that fired. */
 export function exportedRules(result: ScenarioResult): LabRule[] {
@@ -70,12 +71,24 @@ export function labExport(results: ScenarioResult[], options: { sharedRules?: bo
       });
     }
 
+    // sigma match also prints the matches of a rule a correlation counts: those lines are left out of the count
+    const counted = new Set(rules.filter((r) => r.correlation && !r.correlation.generate).flatMap((r) => r.correlation!.rules));
+    const skip = rules
+      .filter((r) => !r.correlation && ((r.id && counted.has(r.id)) || (r.name && counted.has(r.name))))
+      .map((r) => (r.id ? `"id": "${r.id}"` : `"name": "${r.name}"`));
+    const prefix = skip.length ? `skip='${skip.join("\n")}' ` : "";
     const routes = new Map<string, { logsource: Logsource; args: string; titles: Set<string> }>();
     for (const rule of rules) {
-      const { key, args } = route(rule.logsource);
-      const entry = routes.get(key) ?? { logsource: rule.logsource, args, titles: new Set<string>() };
-      entry.titles.add(rule.title);
-      routes.set(key, entry);
+      // A correlation rule has no log source of its own: it is checked on the events of the rules it counts
+      const sources = rule.correlation
+        ? rules.filter((r) => !r.correlation && rule.correlation!.rules.some((ref) => r.id === ref || r.name === ref)).map((r) => r.logsource)
+        : [rule.logsource];
+      for (const logsource of sources) {
+        const { key, args } = route(logsource);
+        const entry = routes.get(key) ?? { logsource, args, titles: new Set<string>() };
+        entry.titles.add(rule.title);
+        routes.set(key, entry);
+      }
     }
     for (const [index, step] of result.steps.entries()) {
       for (const [key, { logsource, args, titles }] of routes) {
@@ -88,7 +101,7 @@ export function labExport(results: ScenarioResult[], options: { sharedRules?: bo
           step.step.expect && (step.step.expect === "fire") !== step.fired
             ? `  # the test expects this step to ${step.step.expect === "fire" ? "fire" : "stay silent"}`
             : "";
-        checks.push(`check ${fired ? "fire  " : "silent"} ${path} ${rulesDir} ${args}`.trimEnd() + note);
+        checks.push(`${prefix}check ${fired ? "fire  " : "silent"} ${path} ${rulesDir} ${args}`.trimEnd() + note);
       }
     }
   }
@@ -106,7 +119,7 @@ function checkScript(checks: string[], pattern: string): string {
 fail=0
 check() {
   want=$1; events=$2; rules=$3; shift 3
-  n=$(sigma match -q -F jsonl -P '${pattern}' --product linux "$@" -e "$events" "$rules" | wc -l)
+  n=$(sigma match -q -F jsonl -P '${pattern}' --product linux "$@" -e "$events" "$rules" | grep -vF "\${skip:-no rule is skipped}" | wc -l)
   if { [ "$want" = fire ] && [ "$n" -gt 0 ]; } || { [ "$want" = silent ] && [ "$n" -eq 0 ]; }; then
     echo "ok   $events: $want ($n matches)"
   else

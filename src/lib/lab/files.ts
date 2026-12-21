@@ -77,12 +77,19 @@ const slug = (text: string) =>
     .replace(/^_+|_+$/g, "") || "rule";
 
 /** A scenario (a built-in one, or an imported atomic) as workspace files: the test, and one file per rule it carries. */
-export function scenarioFiles(scenario: Scenario): { test: { name: string; content: string }; rules: { name: string; content: string }[] } {
+export function scenarioFiles(scenario: Scenario): {
+  test: { name: string; content: string };
+  rules: { name: string; content: string; type: "sigma" | "correlation" }[];
+} {
   const { title, attack, summary, setup, steps, gap } = scenario;
   const content = yaml.dump(
     { title, ...(attack ? { attack } : {}), ...(summary ? { summary } : {}), ...(setup?.length ? { setup } : {}), steps, ...(gap ? { gap } : {}) },
     { lineWidth: -1, indent: 4 },
   );
-  const rules = parseRules(scenario.rule ?? "").map((rule) => ({ name: slug(rule.title), content: `${rule.yaml}\n` }));
+  const rules = parseRules(scenario.rule ?? "").map((rule) => ({
+    name: slug(rule.title),
+    content: `${rule.yaml}\n`,
+    type: rule.correlation ? ("correlation" as const) : ("sigma" as const),
+  }));
   return { test: { name: slug(scenario.id), content }, rules };
 }

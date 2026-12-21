@@ -13,6 +13,7 @@ import { dropFieldPipeline, exclusionFilter, ruleInfo, withRuleId, type Exclusio
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { DEFAULT_OUTPUT_FORMATS, SIGMA_TARGETS } from "@/types/SIEMs";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
+import { parseRules } from "@/lib/lab/rules";
 import { createFileStore } from "@/stores/CreateFileStore";
 import { createDataStore } from "@/stores/CreateDataStore";
 
@@ -107,6 +108,14 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         );
       });
 
+      // A correlation rule is evaluated with the rule files it counts, so their edits re-run it
+      const rule_files_text = computed(() =>
+        (fs.value?.files ?? [])
+          .filter((f: FileItem) => f.type === "sigma")
+          .map((f: FileItem) => f.content)
+          .join("\0"),
+      );
+
       // Track rsigma WASM readiness
       const rsigmaReady = ref(false);
       const removeRsigmaReadinessListener = rsigmaEvaluator.addReadinessListener((ready) => {
@@ -118,7 +127,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
       // Re-evaluate whenever the Sigma rule YAML, sample data, pipelines, or filters change
       watch(
-        [file_content, current_data, pipeline_yamls, filter_yamls, rsigmaReady],
+        [file_content, current_data, pipeline_yamls, filter_yamls, rsigmaReady, rule_files_text],
         () => {
           if (evalTimeout) clearTimeout(evalTimeout);
           evalTimeout = setTimeout(() => runEvaluation(), 300);
@@ -154,6 +163,14 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
         try {
           const pipelines = pipeline_files.value;
+          if (/^correlation:/m.test(ruleYaml)) {
+            const result = await evaluateCorrelation(ruleYaml, eventsJson);
+            if (isStale()) return;
+            unsupported_pipelines.value = [];
+            search_results.value = result;
+            if (result.error) search_error.value = result.error;
+            return;
+          }
           let result = await rsigmaEvaluator.evaluate(
             ruleYaml,
             eventsJson,
@@ -195,6 +212,67 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         } finally {
           if (!isStale()) is_searching.value = false;
         }
+      }
+
+      /**
+       * A correlation rule counts other rules, so it is replayed together with
+       * the workspace's rules it names. A match is the event that completed
+       * the condition, with the group's values as its matched fields.
+       */
+      async function evaluateCorrelation(ruleYaml: string, eventsJson: string): Promise<RsigmaEvalResult> {
+        const empty = { matches: [], stats: { totalMatches: 0, totalRecords: 0 }, fieldAnalysis: { ruleFields: [], dataFields: [], missingFields: [] } };
+        let refs: string[];
+        try {
+          refs = parseRules(ruleYaml).flatMap((r) => r.correlation?.rules ?? []);
+        } catch (e) {
+          return { ...empty, error: e instanceof Error ? e.message.split("\n")[0] : String(e) };
+        }
+        const counted = (fs.value?.files ?? [])
+          .filter((f: FileItem) => f.type === "sigma" && f.content.trim())
+          .flatMap((f: FileItem) => {
+            try {
+              return parseRules(f.content);
+            } catch {
+              return [];
+            }
+          })
+          .filter((r) => !r.correlation && refs.some((ref) => r.id === ref || r.name === ref));
+        const missing = refs.find((ref) => !counted.some((r) => r.id === ref || r.name === ref));
+        if (missing) return { ...empty, error: `The correlation counts "${missing}", and no rule file in this workspace has that id or name.` };
+
+        const result = await rsigmaEvaluator.correlate(
+          [...counted.map((r) => r.yaml), ruleYaml].join("\n---\n"),
+          eventsJson,
+          pipeline_files.value.map((f) => f.content),
+          filter_yamls.value,
+        );
+        if (result.error) return { ...empty, error: result.error };
+        const stats = { totalMatches: result.correlations.length, totalRecords: result.totalRecords };
+        if (result.totalRecords && result.noTimestamp === result.totalRecords)
+          return {
+            ...empty,
+            stats,
+            error:
+              "These events carry no time (@timestamp, timestamp, EventTime, TimeCreated or eventTime), so the correlation's time window cannot be applied.",
+          };
+        return {
+          ...empty,
+          stats,
+          matches: result.correlations.map((c) => ({
+            event: c.event ?? {},
+            index: c.index,
+            matched_rules: [
+              {
+                rule_title: c.rule_title,
+                rule_id: c.rule_id,
+                level: c.level,
+                tags: c.tags,
+                matched_selections: [],
+                matched_fields: (c.group_key ?? []).map(([field, value]) => ({ field, value })),
+              },
+            ],
+          })),
+        };
       }
 
       // ── Auto-load SigmaHQ validation / regression test data ────────
