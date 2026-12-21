@@ -375,7 +375,7 @@ All three events now behave as expected. The Lucene version compares the parent 
 
 ## Alert suppression
 
-A script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) groups matches by up to five fields (three before 9.2) and keeps one alert with a count per group, on each run or per time window, so prefer it to an exception for a noisy but correct rule. `host.name` and `user.name` make a sensible default for process rules. It needs a paid subscription, so on Basic use a narrow Sigma filter. Non-aggregating ES|QL rules should sort by `@timestamp` ascending so suppression still works when a run hits **Max alerts per run**.
+A script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) keeps one alert with a count per group of up to five fields (three before 9.2), per run or per time window, so prefer it to an exception for a noisy but correct rule. Group process rules by `host.name` and `user.name`. Suppression needs a paid subscription, so on Basic use a narrow Sigma filter. Sort non-aggregating ES|QL rules by `@timestamp` ascending, so suppression still works when a run hits **Max alerts per run**.
 
 ## Building block rules
 
