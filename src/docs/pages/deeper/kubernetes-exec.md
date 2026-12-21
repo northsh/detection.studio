@@ -141,7 +141,7 @@ Look at the Splunk tab before you deploy it. The converter writes `requestObject
 
 ## Expected exec and privileged pods
 
-Two groups exec into pods for good reasons: your CI or GitOps controller during migrations, and on-call engineers during an incident. DaemonSets for logging, CNI and node monitoring create privileged pods in `kube-system` on every node. The built-in controllers can be excluded, because their pods are copies of a workload whose `create` this rule already saw with the real user's name on it. Excluding by namespace is unsafe, because the attacker's DaemonSet above sits in `kube-system` too.
+Two groups exec into pods for good reasons: your CI or GitOps controller during migrations, and on-call engineers during an incident. DaemonSets for logging, CNI and node monitoring create privileged pods in `kube-system` on every node. The built-in controllers can be excluded, because their pods are copies of a workload whose `create` this rule already saw with the real user's name on it. Excluding by namespace is unsafe, because the attacker's DaemonSet above runs in `kube-system` too.
 
 ```yaml filter focus="8-18"
 title: Contoso cluster operators and workload controllers

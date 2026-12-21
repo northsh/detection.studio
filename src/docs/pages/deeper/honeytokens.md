@@ -53,7 +53,7 @@ The rule also needs no tuning, since there is no ticket encryption to reason abo
 
 ## The broken version
 
-To see why the decoy is worth your effort, compare it with the usual [Kerberoasting](/docs/deeper/kerberoasting) rule, which keys on RC4 tickets because cracking tools prefer them. The [SigmaHQ rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml) and [Splunk's version](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberoasting_spn_request_with_rc4_encryption.yml) both match event 4769 with `TicketEncryptionType` `0x17` and exclude machine accounts ending in `$`. The version below adds a [filter file](/docs/filtering) for two legacy services that still use RC4.
+To see what the decoy adds, compare it with the usual [Kerberoasting](/docs/deeper/kerberoasting) rule, which keys on RC4 tickets because cracking tools prefer them. The [SigmaHQ rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml) and [Splunk's version](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberoasting_spn_request_with_rc4_encryption.yml) both match event 4769 with `TicketEncryptionType` `0x17` and exclude machine accounts ending in `$`. The version below adds a [filter file](/docs/filtering) for two legacy services that still use RC4.
 
 ```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-12"
 title: Kerberoasting with RC4 tickets
@@ -153,7 +153,7 @@ Pay attention to the second event. A decoy key has no permissions, so every call
 
 Put a decoy object in Active Directory as well as a decoy account. Give a fake user or group a SACL that audits reads, then alert on event 4662 whose `ObjectName` is that object's GUID. BloodHound and other LDAP collectors read every object, so the decoy fires during enumeration, hours before anyone requests a ticket. mdecrevoisier's rules below show both halves, the 4662 read and any 4624, 4768, 4769 or 5145 that names the decoy account.
 
-Mint your AWS decoy keys in an account you own. Truffle Security says TruffleHog decodes the account ID inside an access key offline and flags keys that belong to known canarytokens.org accounts, which means a careful intruder can spot a free canary key without calling AWS. A key from your own empty account looks like any other leaked key.
+Mint your AWS decoy keys in an account you own. Truffle Security says TruffleHog decodes the account ID inside an access key offline and flags keys that belong to known canarytokens.org accounts, so a careful intruder can spot a free canary key without calling AWS. A key from your own empty account looks like any other leaked key.
 
 ## Sigma rules on GitHub
 

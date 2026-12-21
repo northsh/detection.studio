@@ -27,3 +27,6 @@ tokens:
   - ', which means'
   - ', meaning (it|that|the|you)'
   - and nothing else
+  # Evasion idioms repeated across pages (2026-12-21 sweep): say what fails to match
+  - slips? (through|past|by)
+  - goes unseen

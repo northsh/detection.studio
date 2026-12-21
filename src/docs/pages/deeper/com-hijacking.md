@@ -63,7 +63,7 @@ Both attacks get through and the MSI install alerts. Before reading on, try to w
 
 ## How to fix it
 
-Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and mounts it as `HKEY_USERS\<SID>_Classes`. Sysmon reports that hive as `HKU\<SID>_Classes\CLSID\...`, the form you'll see in the comments of SigmaHQ's TreatAs rules, so `\Software\Classes\` isn't in the event at all. The same string does appear in `HKLM\SOFTWARE\Classes`, which is why each installer matched.
+Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and mounts it as `HKEY_USERS\<SID>_Classes`. Sysmon reports that hive as `HKU\<SID>_Classes\CLSID\...`, the form you'll see in the comments of SigmaHQ's TreatAs rules, so `\Software\Classes\` isn't in the event at all. The same string does appear in `HKLM\SOFTWARE\Classes`, so each installer matched.
 
 The fixed rule matches on `_Classes\`, which only the per-user hive carries, and checks `\CLSID\{` separately so the 32-bit `WOW6432Node\CLSID` view matches too. It adds the `TreatAs` and `ScriptletURL` variants. It ignores the folder in `Details`. Per-user installers put their DLLs in `AppData` as attackers do. Matching the folder adds nothing here, and the exclusions belong in a filter.
 
@@ -141,14 +141,14 @@ Get-ChildItem 'HKCU:\Software\Classes\CLSID' -ErrorAction SilentlyContinue |
   }
 ```
 
-A few more angles are worth a scheduled hunt:
+These angles suit a scheduled hunt:
 
 - Elastic's rule also watches `DelegateExecute` and `TypeLib` keys in the user hive. ATT&CK now lists the `TypeLib` variant, which points a type library at a remote script through the `script:` moniker, so add `\TypeLib\` with `script:` in `Details` once your noise is under control.
 - COM appends ` -Embedding` to the command line when it starts a `LocalServer32` program. A process in `AppData`, `Temp` or `Users\Public` whose command line ends in `-Embedding` is a hijacked local server running, and you can catch it in process creation even on hosts whose registry events you don't collect.
 - Microsoft documents that an administrator process on a host with UAC turned off ignores the per-user store. Under UAC, a hijack in `HKCU` reaches the user's own processes, so look for the DLL loading into `explorer.exe`, Office and browsers more than into services.
 - `rundll32.exe -sta {CLSID}` and `rundll32.exe -localserver {CLSID}` start a class by its CLSID, and Atomic Red Team uses both to fire a hijack on demand. SigmaHQ's [Rundll32 Registered COM Objects](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_registered_com_objects.yml) covers it in process creation.
 - A hijack of the AMSI class `{fdb00e52-a214-4aa1-8fba-4357bb0072ec}` breaks script scanning instead of adding persistence. Treat it like the other [Defender tampering](/docs/deeper/defender-tampering) signals.
-- If your EDR records the writer's signature, as Elastic Defend does with `process.code_signature`, exclude by signer there. Sysmon event 13 has no signer field, which is why the filter above pairs paths.
+- If your EDR records the writer's signature, as Elastic Defend does with `process.code_signature`, exclude by signer there. Sysmon event 13 has no signer field, so the filter above pairs paths.
 
 COM hijacks sit beside [Run keys](/docs/deeper/run-keys), [scheduled tasks](/docs/deeper/scheduled-tasks) and [WMI subscriptions](/docs/deeper/wmi-subscriptions) as user-level autostarts. When this alert fires, check the host for the others too.
 

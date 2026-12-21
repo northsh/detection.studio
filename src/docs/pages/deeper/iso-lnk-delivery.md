@@ -13,7 +13,7 @@ attack: ["T1553.005", "T1204.002", "T1566.001"]
 
 ## Images, shortcuts and Mark of the Web
 
-Windows tags a downloaded file with a `Zone.Identifier` alternate data stream, the Mark of the Web, and SmartScreen, Office's macro block and the "are you sure" prompt all read it. Files inside a disk image historically did not inherit the mark when the image was mounted, so an operator who wrapped a DLL and a shortcut in an ISO got past every one of those checks with one double-click from the user. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.
+Windows tags a downloaded file with a `Zone.Identifier` alternate data stream, the Mark of the Web, and SmartScreen, Office's macro block and the "are you sure" prompt all read it. Files inside a disk image historically did not inherit the mark when the image was mounted. An operator who wrapped a DLL and a shortcut in an ISO got past every one of those checks with one double-click from the user. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.
 
 The chain on the endpoint looks the same whatever the loader:
 
@@ -170,7 +170,7 @@ Images often carry a document as a decoy next to the shortcut. Some still carry 
 
 Images rarely arrive as plain attachments. Mandiant's write-up of APT29's 2022 phishing describes ROOTSAW, an HTML attachment whose JavaScript decodes an embedded ISO or IMG and writes it to disk. So the process that creates the `.iso` is often your browser, saving into Downloads, a minute after the user opened an `.html` file from Outlook's attachment cache. SigmaHQ's temp-folder ISO rule below watches the Outlook cache and ZIP paths only, so you'll want a hunt for browser processes writing `.iso` or `.img` files next to it.
 
-The shortcut itself is good threat intelligence. Mandiant found that APT29's LNK files reused the same icon location, machine ID and MAC address across campaigns a year apart. If your mail gateway or sandbox parses shortcut metadata, keep those fields and pivot on them. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, which is why a shortcut with a PDF icon fools users who check extensions.
+The shortcut itself is good threat intelligence. Mandiant found that APT29's LNK files reused the same icon location, machine ID and MAC address across campaigns a year apart. If your mail gateway or sandbox parses shortcut metadata, keep those fields and pivot on them. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, so a shortcut with a PDF icon fools users who check extensions.
 
 ## Sigma rules on GitHub
 

@@ -127,7 +127,7 @@ PsExec-style tools talk to the new service over a named pipe, and Cobalt Strike'
 
 ## Hunting tips
 
-Count 7045 events per host when you see `smbexec.py`. Its source creates a service, starts it and deletes it again for every command the operator types, so one interactive session writes a burst of 7045 events on the target, each with a new image path and a `del %SYSTEMROOT%\<8 letters>.bat` at the end. A single 7045 with that shape is worth an alert, and ten in a minute tell you someone is typing.
+Count 7045 events per host when you see `smbexec.py`. Its source creates a service, starts it and deletes it again for every command the operator types, so one interactive session writes a burst of 7045 events on the target, each with a new image path and a `del %SYSTEMROOT%\<8 letters>.bat` at the end. A single 7045 with that shape should alert, and ten in a minute tell you someone is typing.
 
 Event 7045 doesn't record where the request came from. If you audit detailed file share access, event 5145 on `\\*\ADMIN$` carries the source `IpAddress` and the file written, which gives you the operator's host for the timeline. mdecrevoisier's rules below key on `PSEXESVC` and on shells written to `ADMIN$`.
 

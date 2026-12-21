@@ -11,7 +11,7 @@ attack: ["T1685.002", "T1685"]
 > 2. Exclude your infrastructure-as-code role by its role ARN in a [filter file](/docs/filtering), not by session name or user agent.
 > 3. Run the rule from a second account that owns an organization trail, because a member account can't stop that trail.
 
-An attacker who lands with administrator keys in an AWS account usually wants two things before they start mining or copying S3 buckets: no CloudTrail record of what comes next, and no GuardDuty findings about it. Both are a single API call away. Stratus Red Team ships each one as a ready-made technique (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`). You should assume any red team or commodity tooling tries them in its first minutes.
+An attacker who arrives with administrator keys in an AWS account usually wants two things before they start mining or copying S3 buckets: no CloudTrail record of what comes next, and no GuardDuty findings about it. Both are a single API call away. Stratus Red Team ships each one as a ready-made technique (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`). You should assume any red team or commodity tooling tries them in its first minutes.
 
 Every one of these calls is itself a management event, and CloudTrail records the call that stops it. The 90 days of management events in CloudTrail Event history can't be switched off either, so even a fully silenced trail leaves the evidence in `LookupEvents`.
 

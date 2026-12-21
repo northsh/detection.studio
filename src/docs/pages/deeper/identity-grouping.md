@@ -72,7 +72,7 @@ level: high
 
 The test events check the base rule, and it matches the four enumeration calls as it should. The test events cannot show the correlation's problem, because the evaluator checks single events and leaves the threshold to the converted query. Read the `stats` line of the Splunk output: one group per `sourceIPAddress`, so four calls from four addresses make four groups of one.
 
-Before reading on, try to change one line so the four calls land in one group. Pick a field the attacker cannot change between requests.
+Before reading on, try to change one line so the four calls fall in one group. Pick a field the attacker cannot change between requests.
 
 ## How to fix it
 

@@ -124,7 +124,7 @@ filter:
   condition: not all of selection_*
 ```
 
-The browser list in the rule matches on `endswith` because browsers install to several places, which means a beacon named `chrome.exe` in `Temp` would slip past the mojo check. If that worries you, move the browsers into the filter file with full paths too, at the cost of a longer list to maintain.
+The browser list in the rule matches on `endswith` because browsers install to several places, so a beacon named `chrome.exe` in `Temp` would pass the mojo check. If that worries you, move the browsers into the filter file with full paths too, at the cost of a longer list to maintain.
 
 ## Red team variations
 
@@ -143,7 +143,7 @@ The default names stay at critical. No legitimate software uses them, and a hit 
 
 ## Hunting tips
 
-An operator who starts from a public malleable profile inherits its pipe names, so the names in those profiles are worth a rule. The [threatexpress profile walkthrough](https://github.com/threatexpress/malleable-c2/blob/master/MalleableExplained.md) sets the post-exploitation pipe to `Winsock2\CatalogChangeListener-###-0,`, a copy of a real Windows pipe name with a trailing comma. SigmaHQ's [CobaltStrike Named Pipe Patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_susp_pipe_patterns.yml) rule keys on that `-0,` ending, which the pipes Windows creates don't have. You should grep the public profile collections for other names that differ from a real pipe by one character, as each one is a selection with almost no false positives.
+An operator who starts from a public malleable profile inherits its pipe names, so the names in those profiles belong in a rule. The [threatexpress profile walkthrough](https://github.com/threatexpress/malleable-c2/blob/master/MalleableExplained.md) sets the post-exploitation pipe to `Winsock2\CatalogChangeListener-###-0,`, a copy of a real Windows pipe name with a trailing comma. SigmaHQ's [CobaltStrike Named Pipe Patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_susp_pipe_patterns.yml) rule keys on that `-0,` ending, which the pipes Windows creates don't have. You should grep the public profile collections for other names that differ from a real pipe by one character, as each one is a selection with almost no false positives.
 
 The PowerShell runtime creates a pipe whose name starts with `\PSHost` in whichever process hosts it. SigmaHQ's [Alternate PowerShell Hosts Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_powershell_alternate_host_pipe.yml) alerts when that process isn't `powershell.exe`, `pwsh.exe` or one of a short list of Microsoft hosts, which is how unmanaged PowerShell inside a sacrificial `rundll32.exe` shows up. A State Farm red team write-up reports that the pipe name also carries the host's process ID and name, so you can tie the pipe back to its process even where event 17 is enriched poorly.
 

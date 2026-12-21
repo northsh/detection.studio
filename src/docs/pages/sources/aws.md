@@ -52,7 +52,7 @@ Every SIEM reads the trail's bucket the same way: S3 sends an event notification
 | [Sentinel](/docs/sentinel) | Amazon Web Services S3 connector | The `AWSCloudTrail` table, with its own column names |
 | Amazon Security Lake | Native source | OCSF in Parquet, queried with Athena, see [Data lakes](/docs/datalake) |
 
-GuardDuty findings arrive through EventBridge or Security Hub, so collect them separately and keep them even if a CloudTrail pipeline breaks. GuardDuty only reads CloudTrail, VPC Flow Logs and DNS logs from AWS's own feeds, which means its findings keep coming when you've turned your own flow logs off.
+GuardDuty findings arrive through EventBridge or Security Hub, so collect them separately and keep them even if a CloudTrail pipeline breaks. GuardDuty only reads CloudTrail, VPC Flow Logs and DNS logs from AWS's own feeds, so its findings keep coming when you've turned your own flow logs off.
 
 ## Fields and the Sigma logsource
 
@@ -103,7 +103,7 @@ Start with the AWS Security Reference Architecture. It decides which account hol
 <Card title="AWS: SRA examples on GitHub" icon="shield" href="https://github.com/aws-samples/aws-security-reference-architecture-examples">CloudFormation and Terraform that deploy the reference architecture across an organization. Read it to see which delegated administrator each service gets.</Card>
 </Cards>
 
-These settings go beyond the table above, and each one adds CloudTrail events worth a rule.
+These settings go beyond the table above, and each one adds CloudTrail events to write rules for.
 
 - Attach resource control policies that deny access to S3 buckets, KMS keys and STS roles from principals outside your organization. They cap what a resource policy can grant, so a careless bucket policy can't open data to an outside account. See [AWS: Resource control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html).
 - Set the EC2 IMDS defaults with a declarative policy from the management account. Account administrators can't change the value, which closes the `ModifyInstanceMetadataDefaults` path in the table. See [AWS: Declarative policy syntax and examples](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative_syntax.html).
@@ -198,7 +198,7 @@ filter:
   condition: not terraform
 ```
 
-The denied call in the test events is worth its own alert at low severity. An SCP that blocks a weakening call is working, but the caller who tried it is still someone you'll want to look at.
+The denied call in the test events gets its own alert at low severity. An SCP that blocks a weakening call is working, but the caller who tried it is still someone you'll want to look at.
 
 ## Hunting tips
 

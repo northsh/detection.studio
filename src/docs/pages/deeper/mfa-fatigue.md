@@ -28,7 +28,7 @@ The Okta System Log records each step under its own `eventType`. The field names
 
 ## Counting denials
 
-Counting rejected pushes looks like the right rule, because a user who rejects five pushes is clearly being harassed.
+Counting rejected pushes looks like the right rule, because a user who rejects five pushes is being harassed.
 
 ```sigma live exercise targets="splunk,esql,loki@loki_okta_system_log" focus="7-10"
 title: Okta Verify push rejected
@@ -125,7 +125,7 @@ filter:
   condition: not selection
 ```
 
-Keep that range tight. An attacker on the service desk's network is exactly who you want this rule to see. Tuning the threshold up for the desk's users beats excluding a whole office.
+Keep that range tight. An attacker on the service desk's network is who you want this rule to see. Tuning the threshold up for the desk's users beats excluding a whole office.
 
 ## The factor reset that follows
 

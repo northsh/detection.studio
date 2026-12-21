@@ -221,7 +221,7 @@ This rule only fires if the event reaches you before the stream stops. Poll the 
 
 | Hunt | Search |
 | --- | --- |
-| Secrets handed to a job | `workflows.prepared_workflow_job` lists the secrets given to each job. A workflow that starts receiving a deploy secret it didn't get last month is worth a look, and it's the event you'd search after a compromised action |
+| Secrets handed to a job | `workflows.prepared_workflow_job` lists the secrets given to each job. A workflow that starts receiving a deploy secret it didn't get last month should be investigated, and it's the event you'd search after a compromised action |
 | Push protection bypasses | `secret_scanning_push_protection.bypass` carries `push_protection_bypass_reason` and `secret_type`. Count bypasses per actor, and read every one marked as a false positive |
 | Private repositories made public | `repo.access` where `previous_visibility` is `private` or `internal` and `visibility` is `public` |
 | Mass clones | Count distinct `repo` values per `hashed_token` in `git.clone` events over an hour. Seven days in GitHub makes this a streaming-only hunt. [Credential sweeps](/docs/deeper/secrets-sweeps) shows the same distinct-count shape |

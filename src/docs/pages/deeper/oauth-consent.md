@@ -99,7 +99,7 @@ level: medium
 ]
 ```
 
-`Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, and `Files.Read` matches every `Files.Read*` and `Files.ReadWrite*` scope, which is the intent. `EWS.AccessAsUser.All` and `IMAP.AccessAsUser.All` give the same mailbox access through older protocols, so they belong in the list too. The Splunk and ES|QL tabs keep the dotted path, so map it in a pipeline for your own ingest: Splunk's JSON extraction names array members with `{}`, and Elastic's Azure integration stores the audit log under `azure.auditlogs.properties`. The blocked consent is worth its own low-severity rule, SigmaHQ's [End User Consent Blocked](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_end_user_consent_blocked.yml), because it shows who received the phishing link.
+`Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, and `Files.Read` matches every `Files.Read*` and `Files.ReadWrite*` scope, which is the intent. `EWS.AccessAsUser.All` and `IMAP.AccessAsUser.All` give the same mailbox access through older protocols, so they belong in the list too. The Splunk and ES|QL tabs keep the dotted path, so map it in a pipeline for your own ingest: Splunk's JSON extraction names array members with `{}`, and Elastic's Azure integration stores the audit log under `azure.auditlogs.properties`. The blocked consent gets its own low-severity rule, SigmaHQ's [End User Consent Blocked](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_end_user_consent_blocked.yml), because it shows who received the phishing link.
 
 ## Approved apps
 

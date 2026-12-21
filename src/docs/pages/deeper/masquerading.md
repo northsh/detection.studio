@@ -48,7 +48,7 @@ level: high
 ]
 ```
 
-So the legitimate `SysWOW64` copy alerts. The fake `System32` folder slips through. Before reading on, try to fix the filter so that it excludes only the two real folders.
+So the legitimate `SysWOW64` copy alerts. The fake `System32` folder does not alert. Before reading on, try to fix the filter so that it excludes only the two real folders.
 
 ## Anchoring the path
 
@@ -156,7 +156,7 @@ filter:
   condition: not selection
 ```
 
-The decision left to you is what to do with an empty `ParentImage`, which some sources produce and this rule alerts on. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. Keeping the alert is the better default. A parentless `svchost.exe` is rare enough to be worth a look, so add the filter only for a log source you know drops the parent.
+The decision left to you is what to do with an empty `ParentImage`, which some sources produce and this rule alerts on. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. Keeping the alert is the better default. A parentless `svchost.exe` is rare enough to investigate each one, so add the filter only for a log source you know drops the parent.
 
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the attackers [replaced a legitimate utility](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor) with their own, ran it, and restored the original. Their tool had the right name in the right folder, so name and path checks saw nothing. Mandiant's suggested detection looked for SMB sessions that delete, create, execute, delete and create a file in quick succession.

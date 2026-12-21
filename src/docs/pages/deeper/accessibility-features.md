@@ -142,7 +142,7 @@ The copy itself is also visible, because `takeown` and `icacls` on a System32 bi
 
 ## Severity
 
-You should run both rules at critical with no filter file. Setting the registry value or replacing the binary needs administrator rights, and using the backdoor hands an unauthenticated user a SYSTEM shell, so every hit is either an intrusion or a red team that should have told the security operations centre first. If either fires, isolate the host first and read the logon events afterwards, because the backdoor works for anyone who can reach the logon screen.
+You should run both rules at critical with no filter file. Setting the registry value or replacing the binary needs administrator rights, and using the backdoor hands an unauthenticated user a SYSTEM shell. Every hit is either an intrusion or a red team that should have told the security operations centre first. If either fires, isolate the host first and read the logon events afterwards, because the backdoor works for anyone who can reach the logon screen.
 
 The backdoor needs a logon screen to reach, and on a host behind NAT the operator often gets one through a reverse SSH tunnel to port 3389, which [RDP tunnelling](/docs/deeper/rdp-tunnelling) detects.
 

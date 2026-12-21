@@ -116,7 +116,7 @@ The pipe rule has a blind spot. EFSRPC answers on more than `lsarpc` and `efsrpc
 
 ### The relayed logon on AD CS
 
-Whatever coercion method the attacker uses, the domain controller's NTLM authentication ends up on the relay target. On an AD CS server that's event 4624 for `DC01$` with `AuthenticationPackageName` set to `NTLM`, and `IpAddress` set to the relay box, not the domain controller. Domain controllers talk Kerberos to member servers, so an NTLM network logon by one is worth an alert.
+Whatever coercion method the attacker uses, the domain controller's NTLM authentication ends up on the relay target. On an AD CS server that's event 4624 for `DC01$` with `AuthenticationPackageName` set to `NTLM`, and `IpAddress` set to the relay box, not the domain controller. Domain controllers talk Kerberos to member servers, so an NTLM network logon by one should alert.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
 title: Domain controller account logs on with NTLM
@@ -152,7 +152,7 @@ Generate the domain controller list the way the [DCSync page](/docs/deeper/dcsyn
 - A coerced domain controller opens SMB (445) or, through the WebClient service, HTTP (80) to the listener. Domain controllers rarely start SMB sessions to workstation subnets, so a firewall or Sysmon event 3 rule for that direction catches coercion methods you haven't heard of yet.
 - Zeek's `dce_rpc.log` records the operation name, so `operation` starting with `efs` against a domain controller names the call even when it came over `lsarpc`.
 - After an ESC8 relay (NTLM relayed to AD CS web enrollment) the attacker asks for a TGT with the stolen certificate, which shows up as event 4768 for a computer account with a `CertThumbprint`. SigmaHQ's PetitPotam TGT rule below covers that step. See [AS-REP roasting](/docs/deeper/asrep-roasting) for more on reading 4768.
-- Harden the relay targets. Microsoft's KB5005413 covers AD CS with Extended Protection for Authentication and HTTPS on web enrollment, and SpecterOps' Certified Pre-Owned paper suggests removing the web enrollment role if you don't use it. Enforce LDAP signing and channel binding and SMB signing for the other relay targets. Once those are in place, a coercion alert means someone tried and failed, which is still worth an incident.
+- Harden the relay targets. Microsoft's KB5005413 covers AD CS with Extended Protection for Authentication and HTTPS on web enrollment, and SpecterOps' Certified Pre-Owned paper suggests removing the web enrollment role if you don't use it. Enforce LDAP signing and channel binding and SMB signing for the other relay targets. Once those are in place, a coercion alert means someone tried and failed, and that still needs an incident.
 
 > [!WARNING] Patching leaves the methods open
 > The 2021 fix targeted the anonymous EFSRPC call. Coercer still lists authenticated methods for all four protocols in the table, so plan on them working for any domain user until you block them with RPC filters or turn off the service.

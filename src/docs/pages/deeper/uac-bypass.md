@@ -13,7 +13,7 @@ attack: ["T1548.002"]
 
 ## Auto-elevation and the user's classes
 
-User Account Control (UAC) gives a member of the local Administrators group two tokens and runs programs with the filtered one until a consent prompt says otherwise. A few signed Windows binaries carry the `autoElevate` flag in their manifest, which means they get the full token with no prompt. `fodhelper.exe` and `ComputerDefaults.exe` are two of them, and when they start they open the `ms-settings:` protocol through the shell.
+User Account Control (UAC) gives a member of the local Administrators group two tokens and runs programs with the filtered one until a consent prompt says otherwise. A few signed Windows binaries carry the `autoElevate` flag in their manifest, so they get the full token with no prompt. `fodhelper.exe` and `ComputerDefaults.exe` are two of them, and when they start they open the `ms-settings:` protocol through the shell.
 
 The shell looks up a protocol handler in `HKCU\Software\Classes` before `HKLM`, and a standard user can write to `HKCU`. So the operator writes their payload as the `ms-settings\shell\open\command` default value, adds an empty `DelegateExecute` value so the shell runs the command instead of the COM handler, and starts `fodhelper.exe`. The payload starts as a child of `fodhelper.exe` with a high integrity token, and the operator deletes the key a second later.
 
@@ -54,7 +54,7 @@ CurVer gets through. `CurVer` tells the shell to use another ProgID's handler, s
 
 ## How to fix it
 
-The `CurVer` value sits under `ms-settings`, so it's the write to match, and SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`. The ProgID it points to can be any name, which is why the fourth event stays a non-match here and is left to the process rule below.
+The `CurVer` value sits under `ms-settings`, so it's the write to match, and SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`. The ProgID it points to can be any name, so the fourth event stays a non-match here and is left to the process rule below.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
 title: ms-settings protocol handler hijack

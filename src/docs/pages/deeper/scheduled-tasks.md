@@ -13,7 +13,7 @@ attack: ["T1053.005"]
 
 ## Tasks without schtasks
 
-You'll probably start your scheduled task rule from `schtasks.exe /create`, which is fine for commodity loaders and useless against an operator who has read the same rules. `Register-ScheduledTask` in PowerShell, the `Schedule.Service` COM object in a VBScript, and every C2 framework's built-in task module all talk to the Task Scheduler service directly, so no `schtasks.exe` process is ever created. The quieter operators go one step further and edit the action of a task that already exists, such as a Microsoft maintenance task. That leaves no new task name to spot in a listing either.
+You'll probably start your scheduled task rule from `schtasks.exe /create`, which is fine for commodity loaders and useless against an operator who has read the same rules. `Register-ScheduledTask` in PowerShell, the `Schedule.Service` COM object in a VBScript, and every C2 framework's built-in task module all talk to the Task Scheduler service directly, so no `schtasks.exe` process is ever created. The quieter operators edit the action of a task that already exists, such as a Microsoft maintenance task. That leaves no new task name to spot in a listing either.
 
 The Security log sees all of these. The Task Scheduler service writes the events itself, whichever API made the change. Event 4698 records a new task and 4702 an updated one, and both carry the full task XML, in `TaskContent` and `TaskContentNew` respectively. They need the advanced audit setting "Audit Other Object Access Events", which SigmaHQ's [Suspicious Scheduled Task Creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_creation.yml) rule calls out in its `definition`.
 
@@ -134,7 +134,7 @@ filter:
   condition: not selection
 ```
 
-The filter needs the task name and the exact command to agree, which is why the borrowed name still alerts. It still trusts a path the user can write to, so a payload saved as `OneDriveStandaloneUpdater.exe` in that folder would pass, which is the same trade-off as the Spotify filter on [Run keys](/docs/deeper/run-keys).
+The filter needs the task name and the exact command to agree, so the borrowed name still alerts. It still trusts a path the user can write to, so a payload saved as `OneDriveStandaloneUpdater.exe` in that folder would pass, which is the same trade-off as the Spotify filter on [Run keys](/docs/deeper/run-keys).
 
 ## Hijacked and hidden tasks
 
