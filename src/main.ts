@@ -41,6 +41,9 @@ const AccessMaskExplorer = defineAsyncComponent(() => import("@/components/docs/
 const CommandLineExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CommandLineExplorer.vue"));
 const ProcessTreeExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/ProcessTreeExplorer.vue"));
 const ScheduleExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/ScheduleExplorer.vue"));
+const SprayShapeExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/SprayShapeExplorer.vue"));
+const RiskExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/RiskExplorer.vue"));
+const LokiLabelExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/LokiLabelExplorer.vue"));
 const CorrelationExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CorrelationExplorer.vue"));
 const PyramidExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/PyramidExplorer.vue"));
 const TechniqueIndex = defineAsyncComponent(() => import("@/components/docs/TechniqueIndex.vue"));
@@ -172,6 +175,9 @@ export const createApp = ViteSSG(
     app.component("CommandLineExplorer", CommandLineExplorer);
     app.component("ProcessTreeExplorer", ProcessTreeExplorer);
     app.component("ScheduleExplorer", ScheduleExplorer);
+    app.component("SprayShapeExplorer", SprayShapeExplorer);
+    app.component("RiskExplorer", RiskExplorer);
+    app.component("LokiLabelExplorer", LokiLabelExplorer);
     app.component("CorrelationExplorer", CorrelationExplorer);
     app.component("PyramidExplorer", PyramidExplorer);
     app.component("Screenshot", Screenshot);

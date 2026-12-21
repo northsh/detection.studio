@@ -151,6 +151,8 @@ It fires when one account reaches 10 failures within 5 minutes. Run it next to t
 
 `group-by` decides what counts as one attacker. `IpAddress` catches a spray from one machine and misses one spread across cloud hosts or residential proxies. Grouping by the logging host, or not at all, catches distributed sprays but mixes unrelated users. Run two correlations on the same base rule, one per source with a low threshold and one across the domain with a higher one.
 
+<SprayShapeExplorer />
+
 > [!FIELD] Microsoft, 2020
 > Microsoft's analysis of [STRONTIUM credential harvesting](https://www.microsoft.com/en-us/security/blog/2020/09/10/strontium-detecting-new-patters-credential-harvesting/) described a spray tool that made about four attempts per hour per account for days or weeks. It rotated through a pool of about 1,100 IP addresses, mostly Tor, so nearly every attempt came from a new source. Grouping by `IpAddress` sees one failure per address and does not fire.
 

@@ -367,6 +367,8 @@ action.risk.param._risk = [{"risk_object_field": "dest", "risk_object_type": "sy
 
 One rule firing a hundred times can still cross the threshold alone. Adopt the RBA community's [score stacking limit](https://github.com/splunk/rba/blob/main/docs/searches/limit_score_stacking.md), or count distinct rules instead of summing scores.
 
+<RiskExplorer />
+
 > [!TIP] Stop the sliding-window repeats
 > A rolling window fires the same host again as risk events arrive and age out. The RBA community's [deduplication method](https://github.com/splunk/rba/blob/main/docs/searches/deduplicate_notables.md) records `alert=yes` or `alert=no` per entity in a lookup and lets a finding through only when something about that entity changed.
 

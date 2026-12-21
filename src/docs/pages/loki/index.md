@@ -26,6 +26,8 @@ Only the stream selector in braces uses the index. A rule on one stream of `sshd
 
 Don't promote a field to a label to speed up a slow rule. Every distinct value creates a new stream, so a `user` or `src_ip` label turns one stream into thousands and slows every query on the tenant.
 
+<LokiLabelExplorer />
+
 > [!FIELD] Grafana Loki docs, 2020
 > Loki 1.6.0 added `logcli series --analyze-labels` to find this mistake. The [label best practices](https://github.com/grafana/loki/blob/main/docs/sources/get-started/labels/bp-labels.md) show it on a `requestId` label with 24,653 values across 24,979 streams, and advise keeping dynamic labels to tens of values. A process ID breaks that limit on a single busy host.
 
