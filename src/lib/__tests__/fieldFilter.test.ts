@@ -319,3 +319,15 @@ describe("sampleValues", () => {
     expect(sampleValues(many, "F", 5)).toHaveLength(5);
   });
 });
+
+describe("an exclusion of several fields", () => {
+  it("is one entry, so an event must meet them all to be dropped", () => {
+    const text = exclusionFilter({ id: "r1", logsource: { product: "linux" } }, [
+      { field: "User", modifier: "equals", value: "backup" },
+      { field: "CommandLine", modifier: "endswith", value: "| sh" },
+    ]);
+    const doc = yaml.load(text) as { filter: { selection: unknown[]; condition: string } };
+    expect(doc.filter.selection).toEqual([{ User: "backup", "CommandLine|endswith": "| sh" }]);
+    expect(doc.filter.condition).toBe("not selection");
+  });
+});

@@ -15,6 +15,8 @@ export function addDeferredIntegrations() {
   addIntegration(
     feedbackIntegration({
       colorScheme: "dark",
+      // On a phone the floating button covers the Studio's panes and the docs text
+      autoInject: !window.matchMedia("(max-width: 639px)").matches,
     }),
   );
 }

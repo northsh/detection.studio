@@ -5,6 +5,7 @@
  * steps, and the events a run records become the workspace's sample data.
  */
 import { computed, ref, watch } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import { Check, CircleAlert, LoaderCircle, Play, RotateCcw, X } from "lucide-vue-next";
 import LabTerminal from "@/components/lab/LabTerminal.vue";
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,9 @@ const guest = computed(() => {
       return lab.failure.value;
   }
 });
+// Side by side needs width: on a phone the steps and the terminal take turns
+const isPhone = useMediaQuery("(max-width: 639px)");
+const phonePane = ref<"steps" | "terminal">("steps");
 const firstLine = (text: string) => text.split("\n")[0];
 const lineCount = (text: string) => text.trim().split("\n").length;
 </script>
@@ -99,7 +103,7 @@ const lineCount = (text: string) => text.trim().split("\n").length;
           <SelectItem v-for="t in tests" :key="t.id" :value="t.id" class="text-xs">{{ t.name }}</SelectItem>
         </SelectContent>
       </Select>
-      <span v-else-if="test" class="min-w-0 truncate font-mono text-xs">{{ test.name }}</span>
+      <span v-else-if="test" class="min-w-0 truncate font-mono text-xs max-sm:hidden">{{ test.name }}</span>
 
       <p class="flex min-w-0 items-center gap-x-3 truncate text-xs text-muted-foreground" data-test-id="lab-status">
         <span v-if="result" class="font-medium" :class="verdict(result).wrong ? 'text-destructive' : 'text-foreground'" data-test-id="lab-verdict">
@@ -131,7 +135,7 @@ const lineCount = (text: string) => text.trim().split("\n").length;
           title="Restore the guest from its saved state and apply the VM file"
           @click="lab.restart(vmFile)"
         >
-          <RotateCcw class="size-3.5" />Restart VM
+          <RotateCcw class="size-3.5" /><span class="max-sm:sr-only">Restart VM</span>
         </Button>
         <Button size="sm" class="h-7 gap-1.5 px-2.5 text-xs" :disabled="busy || !test || !!parsed.problem" data-test-id="lab-run" @click="run">
           <LoaderCircle v-if="runningStep > -2" class="size-3.5 animate-spin" /><Play v-else class="size-3.5" />Run test
@@ -139,8 +143,27 @@ const lineCount = (text: string) => text.trim().split("\n").length;
       </div>
     </div>
 
-    <ResizablePanelGroup auto-save-id="studio-lab" direction="horizontal" class="min-h-0 flex-1">
-      <ResizablePanel :default-size="55" :min-size="25" class="min-w-0">
+    <div v-if="isPhone" class="flex shrink-0 border-b text-xs" role="tablist">
+      <button
+        v-for="pane in ['steps', 'terminal'] as const"
+        :key="pane"
+        role="tab"
+        :aria-selected="phonePane === pane"
+        class="h-8 flex-1 border-b-2"
+        :class="phonePane === pane ? 'border-primary font-medium' : 'border-transparent text-muted-foreground'"
+        @click="phonePane = pane"
+      >
+        {{ pane === "steps" ? "Steps" : "Terminal" }}
+      </button>
+    </div>
+    <ResizablePanelGroup :key="isPhone ? 'phone' : 'wide'" :auto-save-id="isPhone ? undefined : 'studio-lab'" direction="horizontal" class="min-h-0 flex-1">
+      <ResizablePanel
+        v-show="!isPhone || phonePane === 'steps'"
+        :default-size="55"
+        :min-size="isPhone ? 0 : 25"
+        class="min-w-0"
+        :class="isPhone ? 'flex-none! basis-full!' : ''"
+      >
         <div class="h-full overflow-auto [&>[data-slot=table-container]]:overflow-visible">
           <p v-if="!test" class="px-3 py-4 text-sm text-muted-foreground">
             The workspace has no test file. Add one from the + menu above the file list: a blank test, an example, or an Atomic Red Team technique.
@@ -163,9 +186,9 @@ const lineCount = (text: string) => text.trim().split("\n").length;
                 <TableRow class="border-0 hover:bg-transparent">
                   <TableHead class="h-7 w-px px-3 text-[11px] font-normal text-muted-foreground">#</TableHead>
                   <TableHead class="h-7 px-2 text-[11px] font-normal text-muted-foreground">Step</TableHead>
-                  <TableHead class="h-7 px-2 text-[11px] font-normal text-muted-foreground">Expected</TableHead>
+                  <TableHead class="h-7 px-2 text-[11px] font-normal text-muted-foreground max-sm:hidden">Expected</TableHead>
                   <TableHead class="h-7 px-2 text-[11px] font-normal text-muted-foreground">Result</TableHead>
-                  <TableHead class="h-7 px-2 text-right text-[11px] font-normal text-muted-foreground">Events</TableHead>
+                  <TableHead class="h-7 px-2 text-right text-[11px] font-normal text-muted-foreground max-sm:hidden">Events</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -187,7 +210,7 @@ const lineCount = (text: string) => text.trim().split("\n").length;
                       </li>
                     </ul>
                   </TableCell>
-                  <TableCell class="px-2 py-1.5 text-muted-foreground">{{
+                  <TableCell class="px-2 py-1.5 align-top text-muted-foreground max-sm:hidden">{{
                     step.expect === "fire" ? "Fire" : step.expect === "silent" ? "Silent" : ""
                   }}</TableCell>
                   <TableCell class="px-2 py-1.5 align-top">
@@ -202,9 +225,12 @@ const lineCount = (text: string) => text.trim().split("\n").length;
                       <X v-if="result.steps[i].pass === false" class="size-3.5" />
                       <Check v-else-if="result.steps[i].pass" class="size-3.5 text-muted-foreground" />
                       {{ result.steps[i].fired ? "Fired" : "Silent" }}
+                      <span v-if="result.steps[i].pass === false" class="font-normal sm:hidden">(expected {{ step.expect }})</span>
                     </span>
                   </TableCell>
-                  <TableCell class="px-2 py-1.5 text-right align-top text-muted-foreground tabular-nums">{{ result?.steps[i]?.window.length ?? "" }}</TableCell>
+                  <TableCell class="px-2 py-1.5 text-right align-top text-muted-foreground tabular-nums max-sm:hidden">{{
+                    result?.steps[i]?.window.length ?? ""
+                  }}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
@@ -215,8 +241,14 @@ const lineCount = (text: string) => text.trim().split("\n").length;
           </template>
         </div>
       </ResizablePanel>
-      <ResizableHandle />
-      <ResizablePanel :default-size="45" :min-size="20" class="min-w-0">
+      <ResizableHandle v-show="!isPhone" />
+      <ResizablePanel
+        v-show="!isPhone || phonePane === 'terminal'"
+        :default-size="45"
+        :min-size="isPhone ? 0 : 20"
+        class="min-w-0"
+        :class="isPhone ? 'flex-none! basis-full!' : ''"
+      >
         <LabTerminal v-if="lab.status.value !== 'idle'" />
         <div v-else class="flex h-full flex-col items-start justify-center gap-2 bg-[#0b0d10] px-4 text-xs text-white/60">
           <p>A 32-bit Alpine Linux guest runs in this tab. It restores from a saved state in about a second after a 27 MB download.</p>

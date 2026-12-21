@@ -28,7 +28,7 @@ export interface SigmaStore {
   convertWithCurrentSettings: (rule: string) => Promise<{ query?: string; error?: string }>;
   /** Fields of the converted rule and their names in the output. */
   siem_fields: Ref<FieldMapping[]>;
-  addExclusion: (exclusion: Exclusion) => { success: boolean; fileName?: string; fileId?: string; error?: string };
+  addExclusion: (exclusion: Exclusion | Exclusion[]) => { success: boolean; fileName?: string; fileId?: string; error?: string };
   removeField: (fields: string[]) => { success: boolean; fileName?: string; fileId?: string; error?: string };
   renameField: (field: string, output: string) => { kind: "existing" | "update" | "create"; fileId: string; fileName: string; key: string; scope: string };
   ejectPipeline: (name: string) => Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }>;

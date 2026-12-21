@@ -15,12 +15,56 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { handleDataFile } from "@/lib/dataFileHandler";
 import { gradeExpectations } from "@/lib/docsExamples";
 import { fieldStats, parseSample } from "@/lib/sampleData";
+import { SigmaRule, detectionKey, type Condition } from "@/lib/sigmaEdit";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
+import { toast } from "vue-sonner";
 
 const workspace = useWorkspaceStore();
 const data = computed(() => workspace.currentWorkspace?.dataStore());
 const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
 const activeTab = ref("events");
+
+// Conditions built from an event in the table become an edit of the open rule, an entry in its filter file, or a new rule
+const files = computed(() => workspace.currentWorkspace?.fileStore());
+const activeRule = computed(() => {
+  const file = files.value?.getFile(sigma.value?.active_sigma_rule_file_id ?? null);
+  return file?.type === "sigma" ? file : undefined;
+});
+const words = (conditions: Condition[]) => conditions.map((c) => `${detectionKey(c)}: ${c.value}`).join(", ");
+function craft(action: "require" | "exclude" | "new", conditions: Condition[]) {
+  const fs = files.value;
+  if (!fs || !sigma.value) return;
+  try {
+    if (action === "new") {
+      const source = activeRule.value ? SigmaRule.parse(activeRule.value.content).logsource : {};
+      const rule = SigmaRule.create({ title: `Events where ${words(conditions)}`.slice(0, 80), logsource: source, conditions });
+      const taken = new Set(fs.files.filter((f) => f.type === "sigma").map((f) => f.name));
+      let name = `rule_from_${conditions[0].field.toLowerCase().replace(/\W+/g, "_")}`;
+      for (let n = 2; taken.has(name); n++) name = name.replace(/(_\d+)?$/, `_${n}`);
+      fs.addFile({ name, content: rule.toString(), type: "sigma" });
+      toast(`New rule ${name}`, { description: "Set its title and logsource before you ship it." });
+      return;
+    }
+    const file = activeRule.value;
+    if (!file) return void toast.error("Open a Sigma rule first");
+    if (action === "require") {
+      const rule = SigmaRule.parse(file.content);
+      const selection = rule.require(conditions);
+      fs.updateFile(file.id, rule.toString());
+      toast(`Added to ${selection} in ${file.name}`, { description: words(conditions) });
+      return;
+    }
+    // One entry: an event is dropped when it meets every condition
+    const result = sigma.value.addExclusion(
+      conditions.map((c) => ({ field: c.field, modifier: c.modifier, value: c.value === null ? "null" : String(c.value) })),
+    );
+    if (!result.success) return void toast.error("Could not add the exclusion", { description: result.error });
+    const fileName = result.fileName ?? "";
+    toast(`Excluding events where ${words(conditions)}`, { description: `Added to ${fileName}.` });
+  } catch (e) {
+    toast.error("The rule was not changed", { description: e instanceof Error ? e.message : String(e) });
+  }
+}
 
 const { open: openFileUpload, onChange: onFileChange } = useFileDialog({
   accept: "text/csv,.csv,application/x-evtx,.evtx,application/json,.ndjson,.jsonl",
@@ -194,6 +238,8 @@ const expectationGrade = computed(() => {
           :expectations="expectations"
           :wrong="expectationGrade?.wrong ?? []"
           :searching="!!sigma?.is_searching || !sigma?.is_data_loaded"
+          :has-rule="!!activeRule"
+          @craft="craft"
         />
       </TabsContent>
       <TabsContent value="fields" class="mt-0 min-h-0 min-w-0 flex-1">

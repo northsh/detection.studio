@@ -10,7 +10,7 @@ import ShareButton from "@/components/ShareWorkspaceButton.vue";
 import DataView from "@/components/DataView.vue";
 import SIEMSelector from "@/components/SIEMSelector.vue";
 import PipelineSelector from "@/components/PipelineSelector.vue";
-import { useFileDialog } from "@vueuse/core";
+import { useFileDialog, useMediaQuery } from "@vueuse/core";
 import { useOverflowItems } from "@/composables/useOverflowItems";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -109,6 +109,14 @@ const labSeen = ref(false);
 watch(labOpen, (open) => open && (labSeen.value = true), { immediate: true });
 // With sample data or the lab the lower half holds tables, so it opens taller
 const tall = computed(() => hasData.value || labSeen.value);
+
+// A phone has room for one pane under the editor: the query (or the lab) and the data take turns
+const isPhone = useMediaQuery("(max-width: 639px)");
+const phonePane = ref<"output" | "data">("output");
+// New data comes to the front, but a lab run's events wait behind its verdict
+watch(hasData, (has) => (phonePane.value = has && !labOpen.value ? "data" : "output"), { immediate: true });
+// Opening a test or VM file is a request for the lab
+watch(labOpen, (open) => open && (phonePane.value = "output"));
 
 // File dialog for the upload-sample-data button (shown when no data is loaded).
 // Accepts JSON / NDJSON / JSONL and CSV — the WASM evaluator auto-detects the
@@ -372,8 +380,32 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
 
         <!-- Bottom Section - Takes ~40% of the space -->
         <ResizablePanel :default-size="tall ? (labSeen ? 60 : 50) : 30" :min-size="10" class="p-1 min-h-0 flex flex-col">
+          <div v-if="isPhone" class="flex h-full min-h-0 w-full flex-col gap-1" data-test-id="studio-phone-panes">
+            <div v-if="hasData" class="flex shrink-0 gap-1 rounded-md bg-muted p-0.5 text-xs" role="tablist">
+              <button
+                v-for="pane in ['output', 'data'] as const"
+                :key="pane"
+                role="tab"
+                :aria-selected="phonePane === pane"
+                class="h-7 flex-1 rounded px-2"
+                :class="phonePane === pane ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'"
+                @click="phonePane = pane"
+              >
+                {{ pane === "data" ? "Sample data" : labOpen ? "Lab" : "Query" }}
+              </button>
+            </div>
+            <div v-show="!hasData || phonePane === 'output'" class="flex min-h-0 flex-1 flex-col">
+              <SiemOutputQuery v-show="!labOpen" class="border" />
+              <LabPanel v-if="labSeen" v-show="labOpen" />
+            </div>
+            <DataView v-if="hasData" v-show="phonePane === 'data'" class="min-h-0 w-full flex-1 border" />
+            <Button v-else variant="outline" size="sm" class="shrink-0 text-xs" @click="openDataUpload()"
+              ><PlusIcon class="size-3.5" />Upload sample data</Button
+            >
+          </div>
+
           <!-- Nested ResizablePanelGroup for the bottom section -->
-          <ResizablePanelGroup auto-save-id="studio-output-data" class="h-full min-h-0 w-full" direction="vertical">
+          <ResizablePanelGroup v-else auto-save-id="studio-output-data" class="h-full min-h-0 w-full" direction="vertical">
             <!-- SIEM Query Output - Compact - Takes only 35% -->
             <ResizablePanel :default-size="labSeen ? 50 : 30" :max-size="labOpen ? 90 : 50" :min-size="15" class="min-h-0 flex flex-col">
               <SiemOutputQuery v-show="!labOpen" class="border" />

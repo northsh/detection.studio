@@ -65,6 +65,15 @@ watch(revealRequest, async (request) => {
   }
 });
 
+// On a phone the file list and the editor cannot share the width: opening a file hands it to the editor
+watch(
+  () => [fs.value.currentlyOpenFileId, fileStorePanelRef.value] as const,
+  ([open, panel]) => {
+    if (open && panel && !isDesktop.value) panel.collapse();
+  },
+  { flush: "post" },
+);
+
 const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
 </script>
 

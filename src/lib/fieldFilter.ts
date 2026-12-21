@@ -73,10 +73,15 @@ export function sigmaLiteral(value: string): string {
   return out;
 }
 
-function entry(exclusion: Exclusion): Mapping {
-  const key = exclusion.modifier === "equals" ? exclusion.field : `${exclusion.field}|${exclusion.modifier}`;
-  const value = typed(exclusion.value);
-  return { [key]: typeof value === "string" && exclusion.modifier !== "re" ? sigmaLiteral(value) : value };
+/** One entry of the exclusions list. Several exclusions make one entry: an event is dropped when it meets them all. */
+function entry(exclusion: Exclusion | Exclusion[]): Mapping {
+  const map: Mapping = {};
+  for (const one of [exclusion].flat()) {
+    const key = one.modifier === "equals" ? one.field : `${one.field}|${one.modifier}`;
+    const value = typed(one.value);
+    map[key] = typeof value === "string" && one.modifier !== "re" ? sigmaLiteral(value) : value;
+  }
+  return map;
 }
 
 /** The rule's id, title and logsource, or null if it doesn't parse. */
@@ -156,7 +161,7 @@ function exclusionKey(condition: string): string | null {
  * the rule's. A condition edited by hand is kept and the exclusions are
  * and-ed to it.
  */
-export function exclusionFilter(rule: { id: string; title?: string; logsource: Mapping }, exclusion: Exclusion, existing?: string): string {
+export function exclusionFilter(rule: { id: string; title?: string; logsource: Mapping }, exclusion: Exclusion | Exclusion[], existing?: string): string {
   const doc = existingDocument(existing, "filter");
   const filter = doc && isMapping(doc.filter) ? doc.filter : null;
   if (doc && filter && typeof filter.condition === "string" && filter.condition.trim()) {

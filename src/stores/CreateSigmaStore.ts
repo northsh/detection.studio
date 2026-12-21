@@ -584,7 +584,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       }
 
       /** Exclude events by a field's value, in the rule's exclusions filter. */
-      function addExclusion(exclusion: Exclusion) {
+      function addExclusion(exclusion: Exclusion | Exclusion[]) {
         return writeRuleFile("exclusions", "filter", (rule, existing) => exclusionFilter(rule, exclusion, existing));
       }
 
