@@ -6,13 +6,11 @@ badges: ["value_count", "group-by", "timespan", "cidr"]
 attack: ["T1110.003"]
 ---
 
-A password spray tries one or two common passwords against many accounts, instead of many passwords against one account. Each account sees only one or two failures, which stays under any lockout threshold. With a large enough list of accounts the attacker usually finds one person who chose `Spring2026!`. ATT&CK tracks this as [T1110.003 Password Spraying](https://attack.mitre.org/techniques/T1110/003/), next to classic guessing as [T1110.001](https://attack.mitre.org/techniques/T1110/001/).
-
-A single failed logon says nothing. The spray shows as one source failing against many accounts in a short time, which a Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) counts on top of a base rule. This page builds the base rule, then the count, a scanner exclusion and a follow-up rule for a successful logon.
+A password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)) tries one or two common passwords against many accounts, so each account stays under the lockout threshold. One failed logon says nothing. The spray shows as one source failing against many accounts in a short time, which a Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) counts on top of a base rule.
 
 ## A spray in the logs
 
-A failed network logon writes event 4625 to the Security log of the host that refused it. Domain controllers also log failed Kerberos pre-authentication as 4771 and failed NTLM validation as 4776 (see [Hunting tips](#hunting-tips)). This page uses 4625 because it has the clearest fields.
+A failed network logon writes event 4625 on the host that refused it. Kerberos and NTLM failures on domain controllers are 4771 and 4776, covered in [Hunting tips](#hunting-tips).
 
 | Field | Meaning | Spray value |
 | --- | --- | --- |
@@ -21,14 +19,14 @@ A failed network logon writes event 4625 to the Security log of the host that re
 | `LogonType` | `3` for network, `10` for remote interactive, `2` for console | Usually `3` |
 | `SubStatus` | Why it failed | `0xC000006A` (wrong password) or `0xC0000064` (no such account) |
 
-The ratio of the two `SubStatus` values is useful during triage. Mostly `0xC0000064` means the attacker is guessing account names as well as passwords. Mostly `0xC000006A` means they already have a valid list of accounts, which tells you something about what they have already collected.
+In triage, mostly `0xC0000064` means the attacker is guessing account names too. Mostly `0xC000006A` means they already hold a valid account list.
 
 > [!WARNING] Cloud sprays do not reach event 4625
-> The sprays in the field notes below targeted Microsoft cloud accounts, and their failures appear in the Entra ID sign-in logs, not in any Windows Security log. The same correlation works there with a different base rule, so write one for each identity provider that faces the internet.
+> Sprays against Microsoft cloud accounts, such as those in the field notes below, fail in the Entra ID sign-in logs. Write a base rule for each identity provider that faces the internet and feed it to the same correlation.
 
 ## The base rule
 
-The first rule describes a single failed logon. It is tempting to match event 4625 and nothing else, and let the correlation do the work. The test events show why that is a mistake. Two of them are real spray attempts from a remote address. The other three are local failures: a user mistyping their password at the console, a service starting with an expired password, and a local tool that authenticates over the loopback address.
+The base rule describes one failed logon, and matching event 4625 alone looks enough. The test events hold spray attempts from a remote address and local failures from a console typo, a service with an expired password and a local tool on the loopback address.
 
 ```sigma live exercise targets="splunk,esql,esql@ecs_windows" focus="7-9"
 title: Failed logon
@@ -56,15 +54,13 @@ The rule matches all five events. Every console typo on every workstation shares
 Before reading on, try to fix the base rule so that only failures with a remote source match. Exclude the `-` placeholder, and use the `cidr` modifier for the IPv4 and IPv6 loopback ranges.
 
 > [!WARNING] IPv6 ranges in Splunk
-> [Splunk](/docs/splunk)'s `search` command matches IPv4 ranges written as `IpAddress="127.0.0.0/8"`, but community reports say it does not do the same for IPv6 ranges. If your Splunk data contains IPv6 sources, check that `::1` is excluded, and add the literal value next to the range if it is not. The [network egress](/docs/deeper/egress) page compares `cidr` across backends.
+> [Splunk](/docs/splunk)'s `search` command matches IPv4 ranges such as `IpAddress="127.0.0.0/8"`, and community reports say IPv6 ranges don't match. Check that `::1` is excluded, and add the literal value if it isn't. The [network egress](/docs/deeper/egress) page compares `cidr` across backends.
 
 ## Counting distinct accounts
 
-The file below holds two YAML documents. The first is the fixed base rule, now with a `name`. The second is the correlation, which refers to the base rule by that name.
+The fixed base rule now has a `name`, and the correlation document below it refers to that name. `value_count` counts distinct `TargetUserName` values per `IpAddress` in each 30-minute window and fires at 10.
 
-`value_count` counts distinct `TargetUserName` values per `IpAddress` in each 30-minute window, and fires at 10. `event_count` counts failures regardless of account and suits [guessing one account](#guessing-one-account).
-
-The vulnerability scanner at `192.0.2.10` fails logons as `svc_vulnscan` on hosts it can't reach. The filter excludes it only when both the address and the account match. A spray from a hijacked scanner names other accounts and still counts.
+The vulnerability scanner at `192.0.2.10` fails logons as `svc_vulnscan` on hosts it can't reach. The filter excludes it only when both the address and the account match, so a spray from a hijacked scanner still counts.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="8-15,18-29"
 title: Failed network logon
@@ -123,14 +119,14 @@ filter:
   condition: not selection
 ```
 
-The test events check which failures reach the count. The converted query applies the threshold: Splunk's `stats dc(TargetUserName) ... by _time IpAddress` counts distinct accounts per source and bucket, and the filter is the second `NOT` clause on the first line, applied before counting.
+Splunk's `stats dc(TargetUserName) ... by _time IpAddress` counts distinct accounts per source and bucket. The filter is the second `NOT` clause on the first line, applied before counting.
 
 > [!NOTE] Not every backend supports correlations
-> Splunk and [ES|QL](/docs/elastic) convert this rule, and the [Microsoft Defender](/docs/defender) KQL backend refuses it with "Backend does not support correlation rules". On a backend without correlation support, convert the base rule and do the counting in that platform's own scheduled query or analytics rule. Keep the Sigma correlation as the documented intent.
+> Splunk and [ES|QL](/docs/elastic) convert this rule. The [Microsoft Defender](/docs/defender) KQL backend refuses it with "Backend does not support correlation rules", so convert the base rule there and count in the platform's own scheduled query.
 
 ## Guessing one account
 
-Classic guessing has the opposite shape: many failures against one account. An `event_count` correlation on the same base rule counts matches per account, so a second document in the file covers it.
+Classic guessing ([T1110.001](https://attack.mitre.org/techniques/T1110/001/)) is many failures against one account. An `event_count` correlation on the same base rule counts them per account.
 
 ```yaml [brute-force.yml]
 title: Many failed logons for one account
@@ -146,35 +142,35 @@ correlation:
 level: medium
 ```
 
-It fires when a single account reaches 10 failures within 5 minutes. You'll want to run it next to the spray rule, as a patient attacker stays under a per-account threshold.
+It fires when one account reaches 10 failures within 5 minutes. Run it next to the spray rule.
 
 > [!WARNING] Spell it group-by
 > The key is `group-by`, with a hyphen. A rule that says `group_by` still loads without an error. It counts every account together, so ten failures spread across ten different users raise the same alert as ten failures for one.
 
 ## Choosing group-by and timespan
 
-The `group-by` field decides what "one attacker" means, and each choice misses something. Grouping by `IpAddress` catches a spray from one machine, but not a spray distributed across many addresses. That is common when attackers use cloud hosts or residential proxies. Grouping by the host that logged the event, or not grouping at all, catches distributed sprays but also mixes unrelated users together. A practical setup runs two correlations on the same base rule: one per source with a low threshold, and one across the whole domain with a higher one.
+`group-by` decides what counts as one attacker. `IpAddress` catches a spray from one machine and misses one spread across cloud hosts or residential proxies. Grouping by the logging host, or not at all, catches distributed sprays but mixes unrelated users. Run two correlations on the same base rule, one per source with a low threshold and one across the domain with a higher one.
 
 > [!FIELD] Microsoft, 2020
 > Microsoft's analysis of [STRONTIUM credential harvesting](https://www.microsoft.com/en-us/security/blog/2020/09/10/strontium-detecting-new-patters-credential-harvesting/) described a spray tool that made about four attempts per hour per account for days or weeks. It rotated through a pool of about 1,100 IP addresses, mostly Tor, so nearly every attempt came from a new source. Grouping by `IpAddress` sees one failure per address and does not fire.
 
-The `timespan` decides how slow an attacker can be. Many spraying tools wait between rounds so that each account's failure counter resets before the next attempt. That wait is long enough to defeat a short window. A 30-minute window catches a fast spray. A second rule with a window of several hours and a higher threshold catches a patient one. Longer windows cost more to run, so schedule them less often.
+`timespan` decides how slow an attacker can be. Spraying tools wait between rounds so each account's failure counter resets. A 30-minute window catches a fast spray, and a second rule over several hours with a higher threshold, scheduled less often, catches a patient one.
 
 > [!FIELD] Microsoft, 2024
 > In the [Storm-0940 report](https://www.microsoft.com/en-us/security/blog/2024/10/31/chinese-threat-actor-storm-0940-uses-credentials-from-password-spray-attacks-from-a-covert-network/), the CovertNetwork-1658 botnet made only one sign-in attempt per account per day in about 80 percent of cases, from a rotating set of compromised routers. Microsoft states plainly that watching for repeated failures from one IP address or against one account will not detect it. A window of a day or more, grouped by tenant rather than by source, is the shape that can.
 
-There is one more effect to plan for. The Sigma specification allows backends to count in fixed time buckets, and both queries above do: Splunk uses `bin _time span=30m` and ES|QL uses `date_trunc`. A spray that starts at 10:25 and ends at 10:35 is split across two buckets. Each half may stay under the threshold. Set the threshold for roughly half the activity you want to catch, or use a window twice as long as the attack you expect.
+Both queries count in fixed buckets, Splunk with `bin _time span=30m` and ES|QL with `date_trunc`. A spray from 10:25 to 10:35 splits across two buckets, and each half may stay under the threshold. Set the threshold to about half the activity you want to catch, or double the window.
 
-The timeline below shows an hour of failed logons from three addresses. Start with the defaults, which match the converted queries, then switch to a sliding window, lengthen the timespan and lower the threshold to see which sources each choice catches.
+The timeline shows an hour of failed logons from three addresses with the converted queries' settings. Switch to a sliding window, lengthen the timespan or lower the threshold to see which sources each choice catches.
 
 <CorrelationExplorer />
 
 ## Spray followed by a success
 
-A spray where every attempt fails is an attempted intrusion, and you can review it the next morning. A spray followed by a successful logon from the same source is a likely compromise, and it should page someone.
+A spray where every attempt fails can wait for the morning review. A spray followed by a successful logon from the same source is a likely compromise and should page someone.
 
 > [!FIELD] Microsoft, 2024
-> The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor used a low number of attempts from residential proxies. One success on a forgotten account was enough, which is why the success should weigh more than the failures in triage.
+> The Midnight Blizzard intrusion that Microsoft disclosed in January 2024 began with a [password spray](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that compromised a legacy, non-production test tenant account without multifactor authentication. The actor made few attempts, from residential proxies.
 
 Sigma's `temporal_ordered` correlation type expresses this sequence. The listed rules must match in order, within the timespan, for the same `group-by` values.
 
@@ -202,17 +198,17 @@ correlation:
 level: critical
 ```
 
-The first entry in `rules` is the spray correlation from earlier on this page, referred to by its `name`, `password_spray_from_one_source`. Correlations can build on other correlations. Backend support for ordered correlations is patchier than for counts, so check yours before you plan around this rule. In this build, Splunk converts the whole chain into one search: a `multisearch` runs the spray count and the successful logon search side by side, and a final `where` clause checks that the spray came first. ES|QL refuses `temporal_ordered` as unsupported, and KQL refuses all correlations. Test the conversion for your backend before you depend on it.
+The first entry in `rules` is the spray correlation, referred to by its `name`, so correlations can build on other correlations. Splunk converts the chain into one `multisearch` with a final `where` that checks the spray came first. ES|QL refuses `temporal_ordered`, and KQL refuses all correlations.
 
 ## Keeping the count in Sigma
 
-Keep the correlation in Sigma even where the backend counts natively. The base rule decides which events count, the correlation holds the grouping and window, and the filter holds the exclusions. A scanner change then touches only the filter, and a window change is one line.
+Keep the correlation in Sigma even where the backend counts natively. A scanner change then touches only the filter, and a window change is one line.
 
-A spray that finds a valid password often runs into MFA next. The attacker's answer is to send pushes until the user approves one. [MFA fatigue](/docs/deeper/mfa-fatigue) counts those pushes with the same correlation approach.
+Once a spray finds a password, the attacker often meets MFA next. [MFA fatigue](/docs/deeper/mfa-fatigue) counts the pushes that follow with the same correlation approach.
 
 ## Hunting tips
 
-Kerberos sprays skip event 4625. The [kerbrute README](https://github.com/ropnop/kerbrute) says its pre-authentication guesses don't trigger 4625 and generate 4771 on the domain controller instead, while still counting towards lockout. If your base rule reads only 4625, a kerbrute spray from a workstation inside your network is invisible to it. You should write a second base rule on 4771 with `Status` `0x18`, the wrong-password code, and feed it to the same `value_count` correlation on `TargetUserName`.
+Kerberos sprays skip event 4625. The [kerbrute README](https://github.com/ropnop/kerbrute) says its pre-authentication guesses don't trigger 4625 and generate 4771 on the domain controller instead, while still counting towards lockout. A base rule on 4625 alone misses a kerbrute spray from inside the network. Write a second base rule on 4771 with `Status` `0x18`, the wrong-password code, and feed it to the same `value_count` correlation on `TargetUserName`.
 
 Entra ID's smart lockout [ignores repeats of the last three bad password hashes](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md), so a phone retrying an old password fills the sign-in log without moving the lockout counter. Raw failure counts per account overstate those phones, which is one more reason to count distinct accounts. Entra returns error 50053 for a locked account and also for sign-ins it blocks on IP and behaviour signals. A burst of `ResultType` 50053 across many accounts deserves its own rule.
 

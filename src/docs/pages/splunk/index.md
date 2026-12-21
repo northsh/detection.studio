@@ -186,7 +186,7 @@ A rule whose category has no macro fails with an unknown macro error on its firs
 
 ## Search by index time
 
-Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it. A scheduled search over `_time` misses an event that arrives after its window was searched, as [Late events](/docs/time#late-events) shows. The `_index_earliest` and `_index_latest` modifiers pick the window by arrival, so each run sees every event that arrived since the previous run, however old its timestamp. The pipeline below adds them to every converted search, with an `index_lag_seconds` field that tells you how late the event was.
+Every event has `_time`, when it happened, and `_indextime`, when Splunk indexed it. A scheduled search over `_time` misses an event that arrives after its window was searched ([late events](/docs/time#late-events)). The `_index_earliest` and `_index_latest` modifiers pick the window by arrival, so each run sees every event that arrived since the previous one. The pipeline below adds them to every converted search, with an `index_lag_seconds` field that shows how late the event was.
 
 ```sigma live targets="splunk"
 title: Certutil download
@@ -337,7 +337,7 @@ Run the script in the same job as the [CI](/docs/detection-as-code/deployment) c
 
 ## Throttle per host
 
-The `alert.suppress` defaults in `splunk.yml` make Splunk raise one alert per `dest` and `user` pair, then stay silent about that pair for an hour. Per-result throttling needs `alert.digest_mode = 0`, as digest mode treats each run as one alert. An empty `alert.suppress.fields` throttles the whole search, so the first host to match silences every other compromised host during an outbreak. With [risk-based alerting](#risk-based-alerting), throttle the risk incident rule and leave the rules that feed it alone.
+The `alert.suppress` defaults in `splunk.yml` raise one alert per `dest` and `user` pair, then hold that pair for an hour. Per-result throttling needs `alert.digest_mode = 0`, as digest mode treats each run as one alert. An empty `alert.suppress.fields` throttles the whole search, so during an outbreak the first host to match silences every other. With [risk-based alerting](#risk-based-alerting), throttle the risk incident rule and leave the rules that feed it alone.
 
 ## Risk-based alerting
 
