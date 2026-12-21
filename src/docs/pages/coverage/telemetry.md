@@ -223,7 +223,7 @@ Syslog fails in a few recurring ways, and each one leaves a trace you can look f
 | Failure | Sign | Fix |
 | --- | --- | --- |
 | Dropped UDP | Missing sequence numbers, or a drop in volume during busy hours | Move the appliance to TCP, or put a relay next to it |
-| Truncated messages | Events that all end at the same length, and rules on the end of a long proxy URL or JSON payload that never match | Raise the size limit on the sender, the relay and the receiver |
+| Truncated messages | Events that all end at the same length, and rules on the end of a long proxy URL or JSON payload that stop matching | Raise the size limit on the sender, the relay and the receiver |
 | Time zones | Events hours early or late. RFC 3164 timestamps carry no year and no time zone, so the relay guesses both | Set appliances to UTC, or send RFC 5424, whose timestamp carries the offset. Check with an event you trigger yourself, and see [timestamps in the future](/docs/time#timestamps-in-the-future) |
 | Wrong format | Mangled headers, from an RFC 5424 parser reading RFC 3164 or the other way round | Pick one format per input and set it on both ends |
 | Parser drift | A parsed field goes empty after a firmware upgrade, with no error | Alert on empty fields for a source that still sends events, with the [empty-share search](/docs/data-quality/validation#a-baseline-per-source) |

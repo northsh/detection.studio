@@ -176,7 +176,7 @@ Expect some noise from browser-launched `cmd.exe` on developer machines and from
 - Hunt for long runs of spaces or Unicode spaces before a `#` in `RunMRU` and in command lines. SigmaHQ ships rules for both, and padding has no benign use there.
 - Check `TypedPaths\url1` under the same Explorer key for FileFix on hosts with registry logging. SigmaHQ's FileFix rule reads it.
 - Watch for deletes of the `RunMRU` key. SigmaHQ's rule for it cites Zscaler's write-up on a COLDRIVER chain that used a ClickFix lure.
-- Follow the child process outward. The first stage is usually a [LOLBin download](/docs/deeper/lolbin-downloads), often [encoded](/docs/deeper/encoded) or [obfuscated](/docs/deeper/obfuscation), so those rules are your second chance when no rule matches the paste itself.
+- Follow the child process outward. The first stage is usually a [LOLBin download](/docs/deeper/lolbin-downloads), often [encoded](/docs/deeper/encoded) or [obfuscated](/docs/deeper/obfuscation), so those rules are your second chance when the paste itself doesn't match.
 - Lures that tell you to open Windows Terminal or PowerShell first and paste there leave neither trace above. Only script block logging (event 4104) and the network connection catch those, so turn script block logging on before you need it.
 
 ## Sigma rules on GitHub
