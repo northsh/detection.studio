@@ -7,22 +7,15 @@
 import { computed, ref } from "vue";
 import Explorable from "./Explorable.vue";
 import ExSlider from "./ExSlider.vue";
-import { SAMPLE, runThatFinds, safeLookback } from "@/lib/explorables/schedule";
+import { SAMPLE, SCENE, safeLookback, scheduleScene } from "@/lib/explorables/schedule";
 
 const interval = ref(5);
 const lookback = ref(5);
 
-const SPAN = 90;
-const W = 600;
-const ROW = 16;
-const TOP = 22;
-const x = (m: number) => (m / SPAN) * W;
-
-const runs = computed(() => Array.from({ length: Math.floor(SPAN / interval.value) + 1 }, (_, i) => i * interval.value));
-const rows = computed(() => SAMPLE.map((e, i) => ({ ...e, y: TOP + i * ROW, run: runThatFinds(e, interval.value, lookback.value) })));
+const scene = computed(() => scheduleScene(interval.value, lookback.value));
+const rows = computed(() => scene.value.rows);
 const missed = computed(() => rows.value.filter((r) => r.run === null).length);
 const safe = computed(() => safeLookback(SAMPLE, interval.value));
-const H = TOP + SAMPLE.length * ROW + 6;
 const min = (v: number) => `${v} min`;
 </script>
 
@@ -34,25 +27,27 @@ const min = (v: number) => `${v} min`;
     </template>
 
     <div class="overflow-x-auto px-4 py-4">
-      <svg :viewBox="`0 0 ${W} ${H}`" class="w-full min-w-[480px]" role="img" :aria-label="`${missed} of ${SAMPLE.length} events missed`">
-        <g class="text-muted-foreground">
-          <line v-for="r in runs" :key="r" :x1="x(r)" :x2="x(r)" :y1="TOP - 8" :y2="H" stroke="currentColor" stroke-opacity="0.18" />
-          <text
-            v-for="t in [0, 30, 60, 90]"
-            :key="t"
-            :x="Math.min(x(t), W - 2)"
-            y="10"
-            font-size="10"
-            fill="currentColor"
-            :text-anchor="t === 90 ? 'end' : 'start'"
-          >
-            {{ t }} min
-          </text>
-        </g>
+      <svg
+        :viewBox="`0 0 ${scene.width} ${scene.height}`"
+        class="w-full min-w-[480px] [font-kerning:none]"
+        role="img"
+        :aria-label="`${missed} of ${SAMPLE.length} events missed`"
+      >
+        <line
+          v-for="r in scene.runs"
+          :key="r"
+          :x1="r"
+          :x2="r"
+          :y1="SCENE.top - 8"
+          :y2="scene.height"
+          class="text-muted-foreground"
+          stroke="currentColor"
+          stroke-opacity="0.18"
+        />
         <g v-for="(r, i) in rows" :key="i" :class="r.run === null ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'">
           <line
-            :x1="x(r.at)"
-            :x2="x(r.at + r.lag)"
+            :x1="r.x1"
+            :x2="r.x2"
             :y1="r.y"
             :y2="r.y"
             stroke="currentColor"
@@ -60,22 +55,32 @@ const min = (v: number) => `${v} min`;
             stroke-linecap="round"
             :stroke-opacity="r.run === null ? 1 : 0.35"
           />
-          <circle :cx="x(r.at)" :cy="r.y" r="3.5" fill="currentColor" />
+          <circle :cx="r.x1" :cy="r.y" r="3.5" fill="currentColor" />
           <template v-if="r.run !== null">
-            <line :x1="x(r.run - lookback)" :x2="x(r.run)" :y1="r.y + 5" :y2="r.y + 5" class="text-primary" stroke="currentColor" stroke-opacity="0.5" />
-            <circle :cx="x(r.run)" :cy="r.y" r="2.5" class="text-primary" fill="currentColor" />
+            <line
+              :x1="scene.x(r.run - lookback)"
+              :x2="scene.x(r.run)"
+              :y1="r.y + 5"
+              :y2="r.y + 5"
+              class="text-primary"
+              stroke="currentColor"
+              stroke-opacity="0.5"
+            />
+            <circle :cx="scene.x(r.run)" :cy="r.y" r="2.5" class="text-primary" fill="currentColor" />
           </template>
-          <text
-            v-else
-            :x="Math.min(x(r.at + r.lag) + 6, W - 2)"
-            :y="r.y + 3.5"
-            font-size="10"
-            fill="currentColor"
-            :text-anchor="x(r.at + r.lag) + 60 > W ? 'end' : 'start'"
-          >
-            missed, {{ r.lag }} min late
-          </text>
         </g>
+        <text
+          v-for="(t, i) in scene.texts"
+          :key="`t${i}`"
+          :x="t.x"
+          :y="t.y"
+          :text-anchor="t.anchor"
+          :font-size="t.size"
+          fill="currentColor"
+          :class="t.role === 'axis' ? 'text-muted-foreground' : 'text-rose-600 dark:text-rose-400'"
+        >
+          {{ t.text }}
+        </text>
       </svg>
     </div>
 
