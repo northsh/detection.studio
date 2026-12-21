@@ -502,16 +502,6 @@ export function readingMinutes(source: string): number {
   return Math.max(1, Math.round(words / 220 + codeLines / 60));
 }
 
-/** The target specs of a page's live blocks, in order of first use ("splunk", "kusto@microsoft_xdr") */
-export function pageTargets(source: string): string[] {
-  const out = new Set<string>();
-  for (const m of source.matchAll(/^\s*```+sigma\s+live\b([^\n]*)$/gm)) {
-    const listed = /\btargets="([^"]+)"/.exec(m[1])?.[1];
-    for (const spec of listed ? listed.split(",") : ["splunk", "esql", "kusto@microsoft_xdr"]) if (spec.trim()) out.add(spec.trim());
-  }
-  return [...out];
-}
-
 const FRONTMATTER_ID = "virtual:docs-frontmatter";
 const EXAMPLES_ID = "virtual:docs-examples";
 
@@ -563,7 +553,6 @@ export function docsFrontmatterPlugin(pagesDir: string): Plugin {
               ...(match ? parseYaml(match[1]) : {}),
               toc: pageToc(source),
               minutes: readingMinutes(source),
-              targets: pageTargets(source),
             };
           }
         }

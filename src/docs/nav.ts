@@ -17,8 +17,6 @@ export interface Frontmatter {
   attack?: string[];
   /** Minutes to read the page, worked out from the markdown at build time */
   minutes?: number;
-  /** Target specs of the page's live blocks, read from the markdown at build time */
-  targets?: string[];
   /** The page's h2 and h3, read from the markdown at build time */
   toc?: { id: string; text: string; level: number }[];
 }

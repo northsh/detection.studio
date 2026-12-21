@@ -1,10 +1,11 @@
 /**
- * The platforms a docs page applies to, from the targets of its live blocks: the
- * page header shows their logos, each linking to the platform guide. Query
- * languages fold into their platform (ES|QL, EQL and Lucene are Elastic), and
- * KQL splits by pipeline between Defender and Sentinel.
+ * The platforms of the docs: the page header shows the logos of those a page
+ * applies to (src/docs/pagePlatforms.ts), each linking to the platform guide.
+ * Query languages fold into their platform (ES|QL, EQL and Lucene are Elastic),
+ * and KQL splits by pipeline between Defender and Sentinel.
  */
 import { parseTarget } from "@/lib/docsTarget";
+import { PAGE_PLATFORMS } from "@/docs/pagePlatforms";
 
 export interface DocsPlatform {
   id: string;
@@ -14,7 +15,7 @@ export interface DocsPlatform {
   url: string;
 }
 
-const PLATFORMS: DocsPlatform[] = [
+export const PLATFORMS: DocsPlatform[] = [
   { id: "splunk", name: "Splunk", icon: "splunk", url: "/docs/splunk" },
   { id: "elastic", name: "Elastic", icon: "elastic", url: "/docs/elastic" },
   { id: "sentinel", name: "Microsoft Sentinel", icon: "microsoft", url: "/docs/sentinel" },
@@ -52,8 +53,18 @@ export function platformOf(spec: string): DocsPlatform | undefined {
   return PLATFORMS.find((p) => p.id === id);
 }
 
-/** The platforms of a page's target specs, once each, in sidebar order */
-export function platformsFor(specs: string[] = []): DocsPlatform[] {
-  const ids = new Set(specs.map((s) => platformOf(s)?.id).filter(Boolean));
-  return PLATFORMS.filter((p) => ids.has(p.id));
+export interface PageApplicability {
+  platforms: DocsPlatform[];
+  /** True when the page applies to every SIEM, which the header says in words */
+  every: boolean;
+  why: string;
+}
+
+/** The platforms a docs page applies to, or undefined for a page about none in particular */
+export function applicabilityOf(path: string): PageApplicability | undefined {
+  const entry = PAGE_PLATFORMS[path];
+  if (!entry) return undefined;
+  const every = entry.platforms === "all";
+  const ids = new Set<string>(every ? PLATFORMS.map((p) => p.id).filter((id) => id !== "cloudflare") : entry.platforms);
+  return { platforms: PLATFORMS.filter((p) => ids.has(p.id)), every, why: entry.why };
 }
