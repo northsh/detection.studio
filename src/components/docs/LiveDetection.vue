@@ -55,8 +55,21 @@ const props = withDefaults(
     stacked?: boolean;
     /** Output format: "savedsearches" for every target, or "splunk:savedsearches,esql:siem_rule_ndjson" */
     format?: string;
+    /** The file tab to open first: "filter" or "pipeline" (the rule by default) */
+    open?: string;
   }>(),
-  { events: "", pipelines: "", filters: "", targets: "splunk,esql,kusto@microsoft_xdr", title: "", focus: "", tutorial: false, stacked: false, format: "" },
+  {
+    events: "",
+    pipelines: "",
+    filters: "",
+    targets: "splunk,esql,kusto@microsoft_xdr",
+    title: "",
+    focus: "",
+    tutorial: false,
+    stacked: false,
+    format: "",
+    open: "",
+  },
 );
 
 const slug = (s: string) =>
@@ -171,7 +184,12 @@ const tabs = computed<Tab[]>(() => {
   if (!list.some((t) => t.kind === "page" || t.kind === "builtin")) list.push({ id: "scratch", label: "pipeline.yml", kind: "scratch" });
   return list;
 });
-const tab = ref("rule");
+/** The first tab of the kind the fence asks to open, or the rule */
+function initialTab(list: Tab[]) {
+  const kinds = props.open === "filter" ? ["filter"] : props.open === "pipeline" ? ["page", "builtin"] : [];
+  return list.find((t) => kinds.includes(t.kind))?.id ?? "rule";
+}
+const tab = ref(initialTab(tabs.value));
 watch(tabs, (list) => {
   if (!list.some((t) => t.id === tab.value)) tab.value = "rule";
 });

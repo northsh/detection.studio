@@ -378,6 +378,28 @@ describe("integration: custom pipelines", () => {
   );
 
   it.each([
+    [5, "process.executable"],
+    [100, "winlog.event_data.ExePath"],
+  ])(
+    "merges a custom pipeline at priority %i in priority order with the built-in ones",
+    async (priority, field) => {
+      const rule = SIGMA_RULE.replace(/detection:[\s\S]*$/, "detection:\n  sel:\n    ExePath|endswith: '\\\\evil.exe'\n  condition: sel\n");
+      const premap = [
+        "name: Pre-map",
+        `priority: ${priority}`,
+        "transformations:",
+        "  - type: field_name_mapping",
+        "    mapping:",
+        "      ExePath: Image",
+      ].join("\n");
+      const result = await engine.convert({ rule, target: "esql", pipelines: ["ecs_windows"], pipelineYmls: [premap] });
+      expect(result.error).toBeUndefined();
+      expect(result.result).toContain(`\`${field}\``);
+    },
+    CONVERT_TIMEOUT,
+  );
+
+  it.each([
     ["kusto", "v1"],
     ["openobserve", "legacy"],
   ])(

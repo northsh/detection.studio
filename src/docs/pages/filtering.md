@@ -22,7 +22,7 @@ An exception for your own software belongs to your environment, so keep it out o
 
 Your inventory agent runs `net group "domain admins"` nightly as `svc_inventory`, tripping the SigmaHQ enumeration rule. Open the filter tab first. It matches the agent's path and its account, for the reasons in [Choosing the key](/docs/executable-identity#choosing-the-key).
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr"
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" open="filter"
 title: Domain admin group enumeration
 id: 6d1e2a4b-0c3f-4e8a-9b7d-1f2e3a4b5c6d
 logsource:

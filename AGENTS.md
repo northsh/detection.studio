@@ -87,7 +87,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - ` ```json events ` gives test events. Each can carry `"_expect": true|false` and `"_note"`. The bar shows "N/M as expected".
   - ` ```yaml pipeline [target=x] [focus=] ` is a page pipeline. With no target it applies to every target and to the event evaluation. A pipeline with `allowed_backends` is skipped for other targets.
   - ` ```yaml filter [focus=] ` is a Sigma filter file applied to the rule.
-  - Live fence flags: `tutorial` (no Open in Studio, not graded), `stacked` (every target's query below the rule) and `exercise` (broken on purpose before a "Before reading on, try to..." prompt: at least one event must behave wrongly). `src/lib/__tests__/docsEvents.test.ts` grades every block's `_expect` events with the rsigma WASM in `bun test`, so a wrong verdict on any other block fails CI. Known wrong blocks go in its `KNOWN_WRONG` list and in the backlog.
+  - Live fence flags: `tutorial` (no Open in Studio, not graded), `stacked` (every target's query below the rule) and `exercise` (broken on purpose before a "Before reading on, try to..." prompt: at least one event must behave wrongly). `open="filter"` or `open="pipeline"` opens that file tab first. `src/lib/__tests__/docsEvents.test.ts` grades every block's `_expect` events with the rsigma WASM in `bun test`, so a wrong verdict on any other block fails CI. Known wrong blocks go in its `KNOWN_WRONG` list and in the backlog.
   - `format="savedsearches"` (every target) or `format="splunk:savedsearches,esql:siem_rule_ndjson"` (per target) converts in that backend output format, live and in Open in Studio.
   - ```` ```diff [file.yml] ```` highlights the file's language and marks changed lines.
   - Callouts: `> [!NOTE|TIP|WARNING|DANGER|TASK] Title` and `> [!FIELD] Source, year` (a sourced field note).
@@ -98,7 +98,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Per-rule settings:** pySigma keeps unknown top-level rule keys as `custom_attributes`; a `template` postprocessing step reads them with Jinja (`rule.custom_attributes.get(...)`, `pipeline.vars`). Postprocessing runs after the output format: in Splunk `savedsearches` it sees the whole stanza, in Elastic `siem_rule*` a dict (templates break it).
 - **Cloudflare deploys with Terraform.** The Studio opens the Cloudflare target in the backend's `terraform` format (`DEFAULT_OUTPUT_FORMATS` in `src/types/SIEMs.ts`). Backend 0.2.0 takes each rule's action from a `cloudflare_action` key (default `rule_action`, `log`) and writes one grouped `cloudflare_ruleset`; it has no `skip`, so `/docs/edge/cloudflare` excludes the uptime monitor with a `rules: any` filter. Rules are emitted in input order, so pass `rules/*.yml` for a stable order. Provider 5.30's plan runs a `dry_run=true` API call, so the plan token needs WAF edit rights. `registry.terraform.io` is allowed here, api.cloudflare.com is not, so only `terraform validate` can run in the container.
 - **E2E network cache** (`tests/test.ts`) keeps Pyodide and wheels only. It used to cache pypi.org's index too, which hid newly published backend versions.
-- **Known limitation:** `LiveDetection` appends page pipelines after built-in ones and ignores `priority`. A page pipeline therefore cannot pre-map fields before a built-in pipeline runs.
+- **Pipeline order:** the converter merges built-in and page pipelines by `priority`, lowest first and stable, as sigma-cli does (2026-12-21). Built-ins run at 10 to 20, so a page pipeline at 100 runs after them and one at 5 can pre-map fields before them.
 - **Header platform logos** come from `src/docs/pagePlatforms.ts`, one judged entry per page with a reason (the user's request, 2026-12-21). They show where a page applies, never which targets its live blocks convert to. Sigma-level content (modifiers such as windash, filters, testing) applies to every SIEM; field mapping, collection and source health leave out Defender, CrowdStrike and SentinelOne, whose vendors fix the schema; logs EDR sensors don't collect (domain controller Security log, CloudTrail, Okta, auditd) leave them out too. A unit test fails when a new page has no entry.
 - **Studio links to docs examples:** `/?example=<page>&section=<heading-id>` opens a docs live block as a new workspace (rule, page pipelines and filters, test events). The Studio's "Start from a docs example" picker lists them all (`src/lib/docsExamples.ts`, `virtual:docs-examples`).
 - **Tests that pin docs behaviour:** `tests/docs.spec.ts` checks live blocks on the introduction, pipelines/filters and pipelines/index (strict mapping, and the per-rule custom attribute template). Read it before changing a live block it covers.
@@ -168,7 +168,6 @@ Keep this list current. Remove items only when they are shipped.
 0a. **Voice memos 3 to 5 (2026-12-18), still open.** Shipped: pipelines, filters, log sources and Pyramid of Pain rewrites; Scoring rules merged into the Pyramid; baselines rework; Flow without monospace, with icons; mobile Studio arrow; unfinished ping; acronym test; Vale bans semicolons and two-word sentences.
    - System diagrams on pages other than Log sources (CI, Cloudflare): use `<Flow>` `group` for steps on one system and `branches` for separate destinations.
    - Cards out to the Sigma docs where pages explain Sigma itself. More casual, natural English site-wide.
-   - `LiveDetection` option to open on a given tab (the filters page wants the filter tab first).
    - Sources page facts from memory: RFC 3164 time zones, the S3 CLI lifecycle JSON and `GLACIER_IR`, rsyslog `StreamDriverAuthMode` values.
    - An ASD or NIST detection-governance citation for Scoring rules (cyber.gov.au was blocked).
    - fixlinks flags `/docs/pipelines/filters#checking-filter-ids` because the id sits on a `<details>` element. The anchor works in the browser.
@@ -213,7 +212,6 @@ Keep this list current. Remove items only when they are shipped.
 5. **Pending follow-ups:**
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`, `group` for one system, `branches` for fan-out) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
-   - Sort page pipelines by priority in `LiveDetection` and the converter.
    - Report the Kusto backend bugs upstream:
      - `RunMRU*` with a trailing backslash;
      - `sentinel_asim` `OriginalFileName` and "Dvc fields";
