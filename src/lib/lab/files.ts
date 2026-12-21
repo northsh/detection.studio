@@ -32,7 +32,9 @@ network: none
 files:
     /etc/motd: |
         Detection Studio lab guest
-# Commands run as root once the files are written
+# Commands run as root once the files are written. apk add works with no
+# network for the packages cached in the image (ls /var/cache/apk): gcc, perl,
+# git, socat, ncat, gdb, strace and others.
 setup: []
 `;
 

@@ -17,6 +17,23 @@ RUN --mount=type=secret,id=ca,required=false \
        util-linux pciutils dmidecode iproute2 file ed openldap-clients procps-ng coreutils attr net-tools busybox-extras \
     && cat /tmp/cert.pem > /etc/ssl/cert.pem && rm /tmp/cert.pem
 
+# Packages a test can add with no network: `apk add socat` installs from this
+# cache, since the index and the package files are already on disk. Installing
+# and removing them here is what fills the cache. A browser cannot fetch from
+# Alpine's mirror (it sends no CORS header), and the site has no server to
+# proxy through, so what is not baked in or cached here cannot be installed.
+RUN --mount=type=secret,id=ca,required=false \
+    cp /etc/ssl/cert.pem /tmp/cert.pem \
+    && if [ -f /run/secrets/ca ]; then cat /run/secrets/ca >> /etc/ssl/cert.pem; fi \
+    && mkdir -p /var/cache/apk && ln -s /var/cache/apk /etc/apk/cache \
+    && apk update \
+    && apk add --virtual .lab-cache \
+       gcc musl-dev binutils perl ruby php83 lua5.4 git jq vim nano tmux screen strace ltrace gdb \
+       socat nmap-ncat nmap-scripts netcat-openbsd proxychains-ng tor dnsmasq iodine hydra masscan \
+       samba-client cifs-utils nfs-utils e2fsprogs-extra cronie doas unzip xz p7zip \
+    && apk del .lab-cache \
+    && cat /tmp/cert.pem > /etc/ssl/cert.pem && rm /tmp/cert.pem
+
 # Root logs in on the first serial port with no password and a fixed prompt
 # (the page and the headless runner wait for it after each command)
 RUN sed -i 's/getty 38400 tty1/agetty --autologin root tty1 linux/' /etc/inittab \
