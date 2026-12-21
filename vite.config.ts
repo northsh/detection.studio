@@ -65,7 +65,12 @@ export default defineConfig({
     // Markdown copies of each page, llms.txt and llms-full.txt
     docsMarkdownPlugin({ pagesDir: path.resolve(__dirname, "src/docs/pages"), navFile: path.resolve(__dirname, "src/docs/nav.ts") }),
     // A social preview image per docs page
-    docsOgPlugin({ pagesDir: path.resolve(__dirname, "src/docs/pages"), navFile: path.resolve(__dirname, "src/docs/nav.ts") }),
+    docsOgPlugin({
+      pagesDir: path.resolve(__dirname, "src/docs/pages"),
+      navFile: path.resolve(__dirname, "src/docs/nav.ts"),
+      // Kept between CI runs by actions/cache (deploy.yml)
+      cacheDir: path.resolve(__dirname, "node_modules/.cache/docs-og"),
+    }),
     tailwindcss(),
     sigmaRepoPlugin(),
     svgLoader(),

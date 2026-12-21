@@ -1,7 +1,9 @@
-import { readFileSync } from "fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
 import { describe, expect, it } from "bun:test";
 import { ogImageFile, ogImageUrl } from "../ogImage";
-import { collectCards, readableAccent, readNav, renderOgImage } from "../plugins/docsOgPlugin";
+import { collectCards, readableAccent, readNav, renderAllOgImages, renderOgImage } from "../plugins/docsOgPlugin";
 
 const nav = readNav(readFileSync("src/docs/nav.ts", "utf8"));
 
@@ -37,5 +39,31 @@ describe("docs social preview images", () => {
     expect(png.subarray(1, 4).toString()).toBe("PNG");
     expect(png.readUInt32BE(16)).toBe(1200);
     expect(png.readUInt32BE(20)).toBe(630);
+  });
+
+  it("reads ATT&CK IDs from the frontmatter", () => {
+    expect(collectCards("src/docs/pages", nav).find((c) => c.path === "deeper/windash")?.attack).toEqual(["T1027.010"]);
+  });
+
+  it("reuses cached cards, renders changed ones and prunes the rest", async () => {
+    const root = mkdtempSync(join(tmpdir(), "docs-og-"));
+    const pages = join(root, "pages");
+    const cache = join(root, "cache");
+    mkdirSync(pages);
+    const navFile = join(root, "nav.ts");
+    writeFileSync(navFile, 'export const NAV = [\n  { title: "Basics", pages: ["a", "b"] },\n];\n');
+    writeFileSync(join(pages, "a.md"), "---\ntitle: Page A\n---\n");
+    writeFileSync(join(pages, "b.md"), "---\ntitle: Page B\n---\n");
+    try {
+      expect((await renderAllOgImages(pages, navFile, cache)).rendered).toBe(2);
+      const second = await renderAllOgImages(pages, navFile, cache);
+      expect(second.rendered).toBe(0);
+      expect(second.files.map(([f]) => f).sort()).toEqual(["images/og/docs/a.png", "images/og/docs/b.png"]);
+      writeFileSync(join(pages, "b.md"), "---\ntitle: Page B, renamed\n---\n");
+      expect((await renderAllOgImages(pages, navFile, cache)).rendered).toBe(1);
+      expect(readdirSync(cache)).toHaveLength(2);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

@@ -4,8 +4,14 @@
  * (see src/lib/ogImage.ts for the URL). Rendered in Node with satori (layout
  * to SVG) and resvg (SVG to PNG), from fonts in node_modules, so the build
  * makes no network requests. In dev the same paths are rendered on request.
+ *
+ * Rendered cards are cached by content: a PNG is reused while the card's text,
+ * this file, the fonts and the logo are unchanged. CI keeps the cache folder
+ * between runs (actions/cache in .github/workflows/deploy.yml).
  */
-import { readdirSync, readFileSync } from "fs";
+import { createHash } from "crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { fileURLToPath } from "url";
 import { createRequire } from "module";
 import { join, relative, sep } from "path";
 import type { Plugin } from "vite";
@@ -23,6 +29,8 @@ export interface OgCard {
   label: string;
   /** The group's accent colour, as a hex colour */
   accent: string;
+  /** ATT&CK technique IDs from the page's `attack:` frontmatter */
+  attack?: string[];
 }
 
 interface NavGroupLite {
@@ -108,9 +116,10 @@ export function collectCards(pagesDir: string, nav: NavGroupLite[]): OgCard[] {
       else if (entry.name.endsWith(".md")) {
         const path = pagePathForFile(relative(pagesDir, full));
         const fm = readFileSync(full, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
-        const data = (fm ? parseYaml(fm[1]) : {}) as { title?: string; description?: string };
+        const data = (fm ? parseYaml(fm[1]) : {}) as { title?: string; description?: string; attack?: unknown };
         const place = where.get(path) ?? { label: "Docs", accent: PRIMARY };
-        cards.push({ path, title: plain(data.title ?? path), description: plain(data.description ?? ""), ...place });
+        const attack = Array.isArray(data.attack) ? data.attack.map(String) : [];
+        cards.push({ path, title: plain(data.title ?? path), description: plain(data.description ?? ""), ...place, ...(attack.length ? { attack } : {}) });
       }
     }
   };
@@ -144,10 +153,40 @@ const h = (type: string, style: Record<string, unknown>, children?: unknown): No
 });
 
 /** Title size steps down with length so titles up to about 70 characters fit on two or three lines. */
-const INNER = WIDTH - 160;
-const titleSize = (title: string) => (title.length <= 28 ? 80 : title.length <= 48 ? 68 : 58);
+const PAD = 80;
+const INNER = WIDTH - 2 * PAD;
+const titleSize = (title: string) => (title.length <= 28 ? 84 : title.length <= 48 ? 70 : 58);
+
+let logoCache: string | undefined;
+/** The logomark as a data URL, from public/images */
+function logo(): string {
+  logoCache ??= `data:image/png;base64,${readFileSync(fileURLToPath(new URL("../../../public/images/logomark_dark.png", import.meta.url))).toString("base64")}`;
+  return logoCache;
+}
+
+/**
+ * The card's depth, as one SVG: a dot grid that fades in toward the right edge,
+ * and a wash of the section's colour from the top right corner.
+ */
+export function backdrop(accent: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+<defs>
+<pattern id="d" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1.6" fill="#34375a"/></pattern>
+<linearGradient id="f" x1="0" x2="1" y1="0" y2="0"><stop offset="0.35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="1"/></linearGradient>
+<mask id="m"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#f)"/></mask>
+<radialGradient id="g" cx="${WIDTH}" cy="0" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${accent}" stop-opacity="0.22"/><stop offset="0.55" stop-color="${accent}" stop-opacity="0.06"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="${WIDTH}" height="${HEIGHT}" fill="${BG}"/>
+<rect width="${WIDTH}" height="${HEIGHT}" fill="url(#g)"/>
+<rect width="${WIDTH}" height="${HEIGHT}" fill="url(#d)" mask="url(#m)"/>
+</svg>`;
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
+}
+
+const img = (src: string, size: number): Node => ({ type: "img", props: { src, width: size, height: size, style: { width: size, height: size } } });
 
 export function cardTree(card: OgCard): Node {
+  const url = `detection.studio/docs${card.path ? `/${card.path}` : ""}`;
   return h(
     "div",
     {
@@ -156,45 +195,77 @@ export function cardTree(card: OgCard): Node {
       display: "flex",
       flexDirection: "column",
       backgroundColor: BG,
-      padding: "72px 80px 0",
+      padding: `64px ${PAD}px 0`,
       fontFamily: "DM Sans",
       color: FG,
     },
     [
-      h("div", { display: "flex", width: INNER, fontSize: 28, fontWeight: 500, color: card.accent }, card.label === card.title ? "Docs" : card.label),
+      // Positioned elements paint above in-flow ones, so the text below is positioned too
+      {
+        type: "img",
+        props: { src: backdrop(card.accent), width: WIDTH, height: HEIGHT, style: { position: "absolute", left: 0, top: 0, width: WIDTH, height: HEIGHT } },
+      },
+      // The section's colour along the top edge
+      h("div", { display: "flex", position: "absolute", left: 0, top: 0, width: WIDTH, height: 6, backgroundColor: card.accent }),
+      // Brand, then where the page sits in the handbook
+      h("div", { display: "flex", position: "relative", alignItems: "center", width: INNER, fontSize: 26, fontWeight: 500 }, [
+        img(logo(), 40),
+        h("span", { marginLeft: 16, color: FG, fontWeight: 600, letterSpacing: "-0.01em" }, "detection"),
+        h("span", { color: DIM, fontWeight: 600, letterSpacing: "-0.01em" }, ".studio"),
+        h("span", { marginLeft: 20, paddingLeft: 20, borderLeft: `2px solid ${BORDER}`, color: MUTED }, "Handbook"),
+        h(
+          "span",
+          { marginLeft: "auto", color: card.accent, fontWeight: 500, maxWidth: 520, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
+          card.label === card.title ? "Docs" : card.label,
+        ),
+      ]),
       h(
         "div",
         {
           display: "block",
-          width: INNER,
-          marginTop: 28,
+          position: "relative",
+          width: INNER - 40,
+          marginTop: 64,
           fontSize: titleSize(card.title),
           fontWeight: 600,
-          lineHeight: 1.08,
-          letterSpacing: "-0.02em",
+          lineHeight: 1.06,
+          letterSpacing: "-0.025em",
           lineClamp: 3,
         },
         card.title,
       ),
       card.description
-        ? h("div", { display: "block", width: INNER, marginTop: 28, fontSize: 30, lineHeight: 1.4, color: MUTED, lineClamp: 3 }, card.description)
+        ? h(
+            "div",
+            { display: "block", position: "relative", width: INNER - 120, marginTop: 28, fontSize: 30, lineHeight: 1.4, color: MUTED, lineClamp: 3 },
+            card.description,
+          )
         : h("div", { display: "flex" }),
       // Pinned to the bottom: a flex spacer pushes it past the edge in satori
       h(
         "div",
         {
           display: "flex",
+          alignItems: "center",
           position: "absolute",
-          left: 80,
-          bottom: 56,
+          left: PAD,
+          bottom: 52,
           width: INNER,
-          paddingTop: 28,
+          paddingTop: 24,
           borderTop: `1px solid ${BORDER}`,
-          fontSize: 30,
-          fontWeight: 600,
-          letterSpacing: "-0.01em",
+          fontSize: 24,
+          color: DIM,
         },
-        [h("span", { color: FG }, "detection"), h("span", { color: DIM }, ".studio")],
+        [
+          h("span", { display: "flex" }, url),
+          card.attack?.length
+            ? h(
+                "span",
+                { display: "flex", marginLeft: "auto", color: MUTED, fontWeight: 500, letterSpacing: "0.02em" },
+                `ATT&CK ${card.attack.slice(0, 3).join(", ")}`,
+              )
+            : h("span", { display: "flex" }),
+        ],
       ),
     ],
   );
@@ -210,25 +281,56 @@ export async function renderOgImage(card: OgCard, fonts = loadFonts()): Promise<
   return new Resvg(svg, { fitTo: { mode: "width", value: WIDTH } }).render().asPng();
 }
 
-/** Renders every page's card, a few at a time. Returns the files as [output path, PNG]. */
-export async function renderAllOgImages(pagesDir: string, navFile: string, concurrency = 8) {
+let designCache: string | undefined;
+/** Everything besides the card's text that changes the picture: this file, the fonts and the logo. */
+function design(): string {
+  if (designCache) return designCache;
+  const hash = createHash("sha256").update(readFileSync(fileURLToPath(import.meta.url)));
+  for (const font of loadFonts()) hash.update(font.data);
+  designCache = hash.update(logo()).digest("hex");
+  return designCache;
+}
+
+/** The cache file name for a card: a hash of its content and the design. */
+export const cacheKey = (card: OgCard) => createHash("sha256").update(design()).update(JSON.stringify(card)).digest("hex").slice(0, 24) + ".png";
+
+/**
+ * Renders every page's card, a few at a time, reusing cached PNGs from cacheDir.
+ * Returns the files as [output path, PNG] and how many were rendered afresh.
+ * Cache files no card uses any more are deleted, so the folder stays the site's size.
+ */
+export async function renderAllOgImages(pagesDir: string, navFile: string, cacheDir?: string, concurrency = 8) {
   const cards = collectCards(pagesDir, readNav(readFileSync(navFile, "utf8")));
   const fonts = loadFonts();
+  if (cacheDir) mkdirSync(cacheDir, { recursive: true });
   const out: [string, Buffer][] = [];
+  const used = new Set<string>();
+  let rendered = 0;
   let next = 0;
   await Promise.all(
     Array.from({ length: concurrency }, async () => {
       while (next < cards.length) {
         const card = cards[next++];
-        out.push([ogImageFile(card.path), await renderOgImage(card, fonts)]);
+        const key = cacheKey(card);
+        used.add(key);
+        const cached = cacheDir && join(cacheDir, key);
+        let png: Buffer;
+        if (cached && existsSync(cached)) png = readFileSync(cached);
+        else {
+          png = await renderOgImage(card, fonts);
+          rendered++;
+          if (cached) writeFileSync(cached, png);
+        }
+        out.push([ogImageFile(card.path), png]);
       }
     }),
   );
-  return out;
+  if (cacheDir) for (const file of readdirSync(cacheDir)) if (!used.has(file)) rmSync(join(cacheDir, file), { force: true });
+  return { files: out, rendered };
 }
 
 /** Vite plugin: emits the PNGs into the client build, and renders them on request in dev. */
-export default function docsOgPlugin(opts: { pagesDir: string; navFile: string }): Plugin {
+export default function docsOgPlugin(opts: { pagesDir: string; navFile: string; cacheDir?: string }): Plugin {
   let ssr = false;
   return {
     name: "docs-og-images",
@@ -238,9 +340,11 @@ export default function docsOgPlugin(opts: { pagesDir: string; navFile: string }
     async generateBundle() {
       if (ssr) return;
       const started = performance.now();
-      const files = await renderAllOgImages(opts.pagesDir, opts.navFile);
+      const { files, rendered } = await renderAllOgImages(opts.pagesDir, opts.navFile, opts.cacheDir);
       for (const [fileName, source] of files) this.emitFile({ type: "asset", fileName, source });
-      this.info(`${files.length} social preview images in ${Math.round(performance.now() - started)} ms`);
+      this.info(
+        `${files.length} social preview images (${rendered} rendered, ${files.length - rendered} cached) in ${Math.round(performance.now() - started)} ms`,
+      );
     },
     configureServer(server) {
       const prefix = `/${OG_IMAGE_DIR}/`;

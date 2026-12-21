@@ -40,6 +40,16 @@ jobs:
             - name: Prepare the workspace
               uses: ./.github/actions/prepare
 
+            # Social preview PNGs, one per docs page, cached by content: a card is
+            # rendered again only when its text or the renderer changes
+            # (src/lib/plugins/docsOgPlugin.ts). The build prunes unused files.
+            - name: Restore the social preview cache
+              uses: actions/cache@v4
+              with:
+                  path: node_modules/.cache/docs-og
+                  key: docs-og-${{ hashFiles('src/docs/pages/**/*.md', 'src/docs/nav.ts', 'src/lib/plugins/docsOgPlugin.ts') }}
+                  restore-keys: docs-og-
+
             # With a SENTRY_AUTH_TOKEN secret, the build uploads its source maps
             # to Sentry and leaves them out of the site. Without one, the maps
             # are deployed and Sentry fetches them from the site.
