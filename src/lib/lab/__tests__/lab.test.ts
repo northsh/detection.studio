@@ -1,4 +1,5 @@
 /** The lab's parsers and scenario grading, on lines captured from the guest (lab/vm). */
+import * as yaml from "js-yaml";
 import { beforeAll, describe, expect, it } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -6,11 +7,12 @@ import { fileURLToPath } from "node:url";
 import { correlate, evaluate, initSync } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";
 import { parseAuditLine, ProcessAssembler } from "@/lib/lab/audit";
 import { Ingest, eventsFor, type LabEvent } from "@/lib/lab/ingest";
+import { extractLiveBlocks } from "@/lib/docsExamples";
 import { atomicToScenario } from "@/lib/lab/atomic";
 import { labExport } from "@/lib/lab/export";
 import { VM_IMAGE, VM_TEMPLATE, parseVm, scenarioFiles, testScenario } from "@/lib/lab/files";
 import { detect, lintRule, parseRules, type CorrelateRules, type EvaluateRules } from "@/lib/lab/rules";
-import { parseScenario, runScenario, scenarioOutcome, type Guest } from "@/lib/lab/scenario";
+import { missingCommands, parseScenario, regrade, runScenario, scenarioOutcome, type Guest } from "@/lib/lab/scenario";
 import { LineBuffer, parseSyslogLine } from "@/lib/lab/syslog";
 
 const syslog = (app: string, msg: string, pri = 38) => `<${pri}>1 2026-12-20T16:31:44.120+00:00 lab ${app} 1610 - - ${msg}`;
@@ -138,7 +140,7 @@ describe("scenarios", () => {
   });
 
   /** A guest that answers each command with canned lines, and the runner's markers as the real one does. */
-  function fakeGuest(replies: Record<string, string[]>, files: Record<string, string> = {}): Guest {
+  function fakeGuest(replies: Record<string, string[]>, printed: Record<string, string> = {}, files: Record<string, string> = {}): Guest {
     const ingest = new Ingest();
     const log: LabEvent[] = [];
     let serial = 100;
@@ -155,6 +157,7 @@ describe("scenarios", () => {
         for (const l of exec(command)) log.push(...ingest.line(audit(l)));
         if (command.startsWith("logger -t lab-marker ")) log.push(...ingest.line(syslog("lab-marker", command.split(" ")[3], 13)));
         for (const l of replies[command] ?? []) log.push(...ingest.line(l));
+        return printed[command] ?? "";
       },
       async writeFile(path, content) {
         files[path] = content;
@@ -165,6 +168,20 @@ describe("scenarios", () => {
       },
     };
   }
+
+  it("runs the docs page's own rule where a test names a page", () => {
+    const linked = scenarios.filter((s) => s.page);
+    expect(linked.length).toBeGreaterThan(2);
+    for (const s of linked) {
+      const [page, section] = s.page!.split("#");
+      const markdown = readFileSync(fileURLToPath(new URL(`../../../docs/pages/${page}.md`, import.meta.url)), "utf8");
+      const block = extractLiveBlocks(markdown).find((b) => b.section?.id === section);
+      expect(block, `${s.id}: ${s.page} has no live block`).toBeDefined();
+      expect(yaml.load(s.rule), `${s.id}: the rule differs from ${s.page}`).toEqual(yaml.load(block!.rule));
+      // The page links back to the test
+      expect(markdown, `${page} has no link to /?lab=${s.id}`).toContain(`(/?lab=${s.id})`);
+    }
+  });
 
   it("grades each step on the events its command produced", async () => {
     const scenario = scenarios.find((s) => s.id === "ssh-invalid-user")!;
@@ -212,6 +229,24 @@ describe("scenarios", () => {
     const unknown = { ...scenario, rule: scenario.rule.replace("- ssh_unknown_user", "- ssh_typo") };
     const broken = await runScenario(unknown, guest, evaluateRule, { correlate: correlateRule });
     expect(broken.ruleErrors).toEqual([`SSH User Name Guessing: no rule has the id or name "ssh_typo"`]);
+  });
+
+  it("reads the commands a shell did not find", () => {
+    expect(missingCommands("sh: pw: not found\r\n")).toEqual(["pw"]);
+    expect(missingCommands("/var/lab/step3-abc.sh: line 2: systemctl: not found\r\nok\r\n-sh: sysrc: not found\r\n")).toEqual(["systemctl", "sysrc"]);
+    expect(missingCommands("bash: line 1: ufw: command not found\nbash: ufw: command not found\n")).toEqual(["ufw"]);
+    expect(missingCommands("cat: can't open 'x': No such file or directory\nuser not found\n")).toEqual([]);
+  });
+
+  it("does not grade a silent step whose command the guest does not have, and keeps a prerequisite's events out", async () => {
+    const scenario = scenarios.find((s) => s.id === "ssh-invalid-user")!;
+    const first = { ...scenario.steps[0], run: "pw useradd x", prereq: "make ready" };
+    const invalid = syslog("sshd-session", "Invalid user oracle from 127.0.0.1 port 33064");
+    const guest = fakeGuest({ "make ready": [invalid] }, { "pw useradd x": "sh: pw: not found\r\n" });
+    const result = await runScenario({ ...scenario, steps: [first, scenario.steps[1]] }, guest, evaluateRule);
+    expect(result.steps[0]).toMatchObject({ fired: false, pass: null, missing: ["pw"] });
+    expect(scenarioOutcome(result).ok).toBe(true);
+    expect((await regrade(scenario, result, evaluateRule)).steps[0]).toMatchObject({ pass: null, missing: ["pw"] });
   });
 
   it("fails a scenario whose rule stays silent, and a gap scenario that passes", async () => {
@@ -368,6 +403,39 @@ atomic_tests:
         cleanup: "crontab /tmp/notevil",
       },
     ]);
+  });
+
+  it("turns a test's dependencies into a script that runs before the step", () => {
+    const { scenario } = atomicToScenario(`attack_technique: T1053.002
+display_name: At
+atomic_tests:
+  - name: At job
+    supported_platforms: [linux]
+    input_arguments:
+      spec: { default: now + 1 minute }
+    dependency_executor_name: sh
+    dependencies:
+      - description: at is installed
+        prereq_command: which at
+        get_prereq_command: echo 'install at'
+    executor:
+      name: sh
+      command: 'echo id | at #{spec}'
+  - name: PowerShell dependency
+    supported_platforms: [linux]
+    dependency_executor_name: powershell
+    dependencies:
+      - description: a module
+        prereq_command: Get-Module x
+        get_prereq_command: Install-Module x
+    executor:
+      name: bash
+      command: id
+`);
+    expect(scenario!.steps[0].prereq).toBe("if ! (\nwhich at\n) >/dev/null 2>&1; then\necho 'install at'\nfi");
+    expect(scenario!.steps[0].run).toBe("echo id | at now + 1 minute");
+    expect(scenario!.steps[1].prereq).toBeUndefined();
+    expect(scenario!.steps[1].note).toBe("Has prerequisites for powershell, which the lab does not run");
   });
 
   it("rejects a file that is not a technique", () => {

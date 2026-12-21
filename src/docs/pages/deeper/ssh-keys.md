@@ -71,6 +71,8 @@ filter:
 
 The filter needs both the Puppet binary and an `auid` of `4294967295`, which auditd writes for processes that no login session started. An administrator who runs Puppet's `ruby` by hand from an SSH session keeps their own `auid`, so that write still alerts.
 
+You can watch this rule fire on real audit records. [The SSH key test in the lab](/?lab=ssh-authorized-keys) boots a Linux guest in your browser, writes a new line into `/root/.ssh/authorized_keys` and grades the rule on the `SYSCALL` records auditd writes.
+
 ## The broken file rule
 
 Hosts with Sysmon for Linux or Elastic Defend but no auditd rules need a `file_event` version. The rule below is the one you'd probably write first. Before reading on, try to find the two events it misses, then fix it.

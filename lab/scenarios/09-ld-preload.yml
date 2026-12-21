@@ -1,0 +1,32 @@
+id: ld-preload
+title: ld.so.preload written
+attack: T1574.006
+summary: A watch on /etc/ld.so.preload tags the write however the path is spelled. The guest's loader (musl) does not read the file, so the write changes nothing here.
+page: deeper/ld-preload#the-fixed-auditd-rule
+steps:
+  - run: echo /dev/shm/libsystem.so > /etc/ld.so.preload
+    expect: fire
+    cleanup: ': > /etc/ld.so.preload'
+  - run: cd /etc && echo /dev/shm/libntp.so > ld.so.preload
+    expect: fire
+    note: A relative path
+    cleanup: 'cd /root && : > /etc/ld.so.preload'
+  - run: cat /etc/ld.so.preload
+    expect: silent
+rule: |
+  title: ld.so.preload written
+  id: 6d2f8b41-3c7a-4e95-b1d6-8a0e4c2f7b39
+  logsource:
+    product: linux
+    service: auditd
+  detection:
+    selection_key:
+      type: 'SYSCALL'
+      key:
+        - 'ld_preload'
+        - 'systemwide_preloads'
+    selection_path:
+      type: 'PATH'
+      name|endswith: 'ld.so.preload'
+    condition: 1 of selection_*
+  level: high

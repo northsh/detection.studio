@@ -15,6 +15,7 @@ export const TEST_TEMPLATE = `title: New test
 summary: What the steps do and what the rules should see.
 steps:
     # run is one command, or a script of several lines. expect is fire or silent.
+    # prereq runs before the step and cleanup after it. Their events are not graded.
     - run: id
       expect: silent
       note: Harmless, so the rules should stay quiet

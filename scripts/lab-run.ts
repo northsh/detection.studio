@@ -97,11 +97,12 @@ for (const scenario of scenarios) {
   if (!ok) failed++;
   console.log(`\n${ok ? "ok  " : "FAIL"} ${scenario.id}: ${outcome.label}`);
   for (const s of result.steps) {
-    const verdict = s.pass === null ? "observed   " : s.pass ? "as expected" : "WRONG      ";
+    const verdict = s.missing && !s.fired ? "did not run" : s.pass === null ? "observed   " : s.pass ? "as expected" : "WRONG      ";
     const label = (s.step.name ?? s.step.run).split("\n")[0];
     console.log(
       `     ${verdict}  ${s.fired ? "fired " : "silent"}${s.step.expect ? ` (expected ${s.step.expect})` : ""}, ${s.window.length} events  ${s.step.name ? "" : "$ "}${label}`,
     );
+    if (s.missing) console.log(`                    the guest has no ${s.missing.join(", ")}`);
     for (const d of s.detections) console.log(`                    ${d.rule.level ?? "-"}: ${d.rule.title} (${d.events.length})`);
     if (verbose) for (const e of s.window) console.log(`        ${s.matched.includes(e) ? "*" : " "} ${e.source} ${JSON.stringify(e.data).slice(0, 300)}`);
   }

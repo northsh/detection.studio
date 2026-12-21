@@ -92,6 +92,8 @@ filter:
 
 Some APM and monitoring agents install themselves through this file, which is why Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. You'll find yours in a week of audit logs, and you should put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. The filter can only remove `SYSCALL` records. The `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. It's better to accept one extra alert per agent upgrade.
 
+[The ld.so.preload test in the lab](/?lab=ld-preload) writes the file through an absolute and a relative path in a Linux guest in your browser, then grades this rule on the records auditd writes. The guest's loader is musl, which doesn't read `/etc/ld.so.preload`, so the write is harmless there.
+
 ## LD_PRELOAD on the command line
 
 The environment variable does the same thing for one process and its children. An attacker uses it to hook a process they start, such as a second `sshd` that logs passwords, without touching `/etc`. It does nothing to a setuid binary run by an ordinary user, because the loader ignores `LD_PRELOAD` in secure-execution mode, so `LD_PRELOAD=/tmp/x.so sudo -l` gains nothing. The privilege escalation that works goes through `sudo` itself: if `sudoers` carries `env_keep+=LD_PRELOAD`, then `sudo LD_PRELOAD=/tmp/x.so find` loads the library into a root process.

@@ -26,3 +26,5 @@
 -w /root/.ssh -p wa -k ssh_keys
 -w /etc/crontabs -p wa -k cron
 -w /etc/periodic -p wa -k cron
+# musl does not read this file, so writing it in a test changes nothing in the guest
+-w /etc/ld.so.preload -p wa -k ld_preload

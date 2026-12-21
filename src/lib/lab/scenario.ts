@@ -15,6 +15,8 @@ export interface ScenarioStep {
   note?: string;
   /** Run after the step is graded; its events are not. */
   cleanup?: string;
+  /** Run before the step, to install or create what it needs; its events are not graded. */
+  prereq?: string;
 }
 
 export interface Scenario {
@@ -36,6 +38,8 @@ export interface Scenario {
    * that closes (a new image, a changed rule) is noticed.
    */
   gap?: string;
+  /** The docs page and section whose rule this test runs, e.g. `deeper/ssh-keys#the-auditd-rule`. The rule here is a copy of that block's. */
+  page?: string;
   /** Where the test came from. */
   origin?: "builtin" | "atomic" | "custom";
 }
@@ -57,7 +61,7 @@ export function parseScenario(text: string): Scenario {
 /** What the runner needs from the guest. */
 export interface Guest {
   /** Type a command at the root shell and wait for the prompt. `hidden` keeps it off the terminal. */
-  run(command: string, hidden?: boolean): Promise<void>;
+  run(command: string, hidden?: boolean): Promise<string | void>;
   /** Write a file into the guest's file system. */
   writeFile(path: string, content: string): Promise<void>;
   /** Every event received so far, in order of arrival. */
@@ -77,8 +81,10 @@ export interface StepResult {
   /** Events any rule matched. */
   matched: LabEvent[];
   fired: boolean;
-  /** Whether the outcome is the expected one. Null for a step with no expectation. */
+  /** Whether the outcome is the expected one. Null for a step with no expectation, and for one that could not run. */
   pass: boolean | null;
+  /** Commands the step called that the guest does not have. A silent step with one of these did not run, so it is not graded. */
+  missing?: string[];
 }
 
 export interface ScenarioResult {
@@ -118,12 +124,24 @@ async function mark(guest: Guest): Promise<number> {
 export const SCRIPT_DIR = "/var/lab";
 
 /** One line goes to the prompt as typed. A script of several lines is written to a file and run from it, so shell prompts for continuation lines cannot stall the runner. */
-async function execute(guest: Guest, command: string, shell: "sh" | "bash" = "sh") {
+async function execute(guest: Guest, command: string, shell: "sh" | "bash" = "sh"): Promise<string> {
   const text = command.trim();
-  if (!text.includes("\n")) return guest.run(text);
+  if (!text.includes("\n")) return (await guest.run(text)) ?? "";
   const path = `${SCRIPT_DIR}/${token("step")}.sh`;
   await guest.writeFile(path, text + "\n");
-  return guest.run(`${shell} ${path}`);
+  return (await guest.run(`${shell} ${path}`)) ?? "";
+}
+
+/** The commands a shell reported as not found, from what it printed: `sh: pw: not found`, `x.sh: line 3: pw: not found`, `bash: pw: command not found`. */
+export function missingCommands(output: string): string[] {
+  const names = [...output.matchAll(/^(?:-?(?:ba)?sh|\S+\.sh): (?:line \d+: )?(\S+): (?:command )?not found\s*$/gm)].map((m) => m[1]);
+  return [...new Set(names)];
+}
+
+/** A step's verdict. One that stayed silent because its command is not in the guest says nothing about the rule. */
+function grade(step: ScenarioStep, fired: boolean, missing: string[] | undefined): boolean | null {
+  if (!step.expect || (missing?.length && !fired)) return null;
+  return fired === (step.expect === "fire");
 }
 
 export interface RunOptions {
@@ -149,14 +167,18 @@ export async function runScenario(scenario: Scenario, guest: Guest, evaluate: Ev
     let from = await mark(guest);
     for (const [index, step] of scenario.steps.entries()) {
       options.onStep?.(index);
-      await execute(guest, step.run, step.shell);
+      if (step.prereq) {
+        await execute(guest, step.prereq, step.shell);
+        from = await mark(guest);
+      }
+      const missing = missingCommands(await execute(guest, step.run, step.shell));
       const to = await mark(guest);
       const window = guest.events().filter((e) => e.id > from && e.id <= to && !isMarker(e));
       const { detections, read, errors } = await detect(rules, window, evaluate, options.correlate);
       for (const e of errors) ruleErrors.add(e);
       const matched = [...new Set(detections.flatMap((d) => d.events))];
       const fired = detections.length > 0;
-      steps.push({ step, window, events: read, detections, matched, fired, pass: step.expect ? fired === (step.expect === "fire") : null });
+      steps.push({ step, window, events: read, detections, matched, fired, pass: grade(step, fired, missing), ...(missing.length ? { missing } : {}) });
       if (step.cleanup) {
         await execute(guest, step.cleanup, step.shell);
         from = await mark(guest);
@@ -192,7 +214,7 @@ export async function regrade(
     const { detections, read, errors } = await detect(rules, before.window, evaluate, correlate);
     for (const e of errors) ruleErrors.add(e);
     const fired = detections.length > 0;
-    const { step, window } = before;
+    const { step, window, missing } = before;
     steps.push({
       step,
       window,
@@ -200,7 +222,8 @@ export async function regrade(
       detections,
       matched: [...new Set(detections.flatMap((d) => d.events))],
       fired,
-      pass: step.expect ? fired === (step.expect === "fire") : null,
+      pass: grade(step, fired, missing),
+      ...(missing ? { missing } : {}),
     });
   }
   return { scenario, steps, pass: steps.every((s) => s.pass !== false), ruleErrors: [...ruleErrors] };

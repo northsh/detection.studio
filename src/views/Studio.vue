@@ -22,7 +22,8 @@ import BulkConvertDialog from "@/components/BulkConvertDialog.vue";
 import { exportWorkspace } from "@/lib/exportWorkspace";
 import SiemOutputQuery from "@/components/SiemOutputQuery.vue";
 import { defineAsyncComponent } from "vue";
-import { labFiles } from "@/composables/useStudioLab";
+import { LAB_EXAMPLES, labFiles } from "@/composables/useStudioLab";
+import { scenarioFiles } from "@/lib/lab/files";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,6 +73,42 @@ watch(
       console.error(e);
       toast.error("The docs examples did not load. Reload the page and try again.");
     }
+  },
+  { immediate: true },
+);
+
+// /?lab=<test id> opens one of the lab's shipped tests with its rules in a new
+// workspace, from the "run it in the lab" links on technique pages. A
+// workspace an earlier visit opened for the same test is reused.
+watch(
+  () => route.query.lab,
+  (lab) => {
+    if (typeof lab !== "string" || !lab) return;
+    const { lab: _l, ...rest } = route.query;
+    router.replace({ query: rest, hash: route.hash });
+    const example = LAB_EXAMPLES.find((e) => e.id === lab);
+    if (!example) {
+      toast.error(`The lab has no test named "${lab}".`);
+      return;
+    }
+    const origin = `lab/${example.id}`;
+    const opened = workspaceStore.availableWorkspaces.find((w) => w.origin === origin);
+    if (opened) {
+      workspaceStore.setCurrentWorkspace(opened);
+      return;
+    }
+    const workspace = workspaceStore.newWorkspace(`Lab: ${example.title}`, "free");
+    const { test, rules } = scenarioFiles(example.scenario);
+    const files = [...rules, { ...test, type: "test" as const }].map((f) => ({ ...f, id: crypto.randomUUID(), active: false }));
+    const testId = files[files.length - 1].id;
+    workspace.fileStore().$patch((state) => {
+      // The test is the open file, so the lab panel shows; the first rule is the one the query follows
+      state.files = files.map((f) => ({ ...f, active: f.id === testId }));
+      state.openFiles = [testId];
+      state.currentlyOpenFileId = testId;
+    });
+    workspace.sigmaStore().active_sigma_rule_file_id = files[0].id;
+    workspace.origin = origin;
   },
   { immediate: true },
 );

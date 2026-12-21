@@ -46,6 +46,9 @@ export function vmOptions(assets: VmAssets) {
   };
 }
 
+/** How much of a command's output is kept for the runner to read. */
+const OUTPUT_LIMIT = 64_000;
+
 type Waiter = { predicate: (events: LabEvent[]) => boolean; resolve: () => void };
 
 export class LabVm implements Guest {
@@ -55,6 +58,8 @@ export class LabVm implements Guest {
   private log: LabEvent[] = [];
   private waiters: Waiter[] = [];
   private tail = "";
+  /** What the shell printed since the running command was typed. */
+  private output = "";
   private promptWaiters: (() => void)[] = [];
   private queue: Promise<void> = Promise.resolve();
   private encoder = new TextEncoder();
@@ -71,6 +76,7 @@ export class LabVm implements Guest {
     this.emulator.add_listener("serial1-output-byte", (byte: number) => lines.push(byte));
     this.emulator.add_listener("serial0-output-byte", (byte: number) => {
       if (!this.muted) this.onTerminal(byte);
+      if (this.output.length < OUTPUT_LIMIT) this.output += String.fromCharCode(byte);
       this.tail = (this.tail + String.fromCharCode(byte)).slice(-VM_PROMPT.length);
       if (this.tail !== VM_PROMPT) return;
       // A hidden command's echo, output and closing prompt stay off the terminal, which still shows the prompt before it
@@ -100,15 +106,20 @@ export class LabVm implements Guest {
     this.emulator.serial_send_bytes(0, this.encoder.encode(text));
   }
 
-  /** Type a command and wait for the prompt. Commands queue behind one another. `hidden` keeps it off the terminal. */
-  run(command: string, hidden = false): Promise<void> {
+  /** Type a command and wait for the prompt; resolves with what the shell printed. Commands queue behind one another. `hidden` keeps it off the terminal. */
+  run(command: string, hidden = false): Promise<string> {
     const next = this.queue.then(async () => {
       const done = this.prompt();
       this.muted = hidden;
+      this.output = "";
       this.type(command + "\n");
       await done;
+      return this.output;
     });
-    this.queue = next.catch(() => {});
+    this.queue = next.then(
+      () => {},
+      () => {},
+    );
     return next;
   }
 

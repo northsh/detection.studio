@@ -224,8 +224,11 @@ const lineCount = (text: string) => text.trim().split("\n").length;
                     >
                       <X v-if="result.steps[i].pass === false" class="size-3.5" />
                       <Check v-else-if="result.steps[i].pass" class="size-3.5 text-muted-foreground" />
-                      {{ result.steps[i].fired ? "Fired" : "Silent" }}
+                      {{ result.steps[i].fired ? "Fired" : result.steps[i].missing ? "Did not run" : "Silent" }}
                       <span v-if="result.steps[i].pass === false" class="font-normal sm:hidden">(expected {{ step.expect }})</span>
+                    </span>
+                    <span v-if="result?.steps[i]?.missing && runningStep !== i" class="block text-muted-foreground" data-test-id="lab-step-missing">
+                      The guest has no <code class="font-mono">{{ result.steps[i].missing!.join(", ") }}</code>
                     </span>
                   </TableCell>
                   <TableCell class="px-2 py-1.5 text-right align-top text-muted-foreground tabular-nums max-sm:hidden">{{

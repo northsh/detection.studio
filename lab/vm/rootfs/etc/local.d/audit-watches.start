@@ -1,0 +1,10 @@
+#!/bin/sh
+# A watch on the /root/.ssh that comes with the image records nothing in this
+# guest, at boot or added later, while a watch on a directory made at run time
+# does (the cause is not known). So the directory is made again here, and the
+# watch from /etc/audit/audit.rules is moved to it.
+auditctl -W /root/.ssh -p wa -k ssh_keys 2>/dev/null
+rm -rf /root/.ssh
+mkdir -m 700 /root/.ssh
+auditctl -w /root/.ssh -p wa -k ssh_keys 2>/dev/null
+exit 0

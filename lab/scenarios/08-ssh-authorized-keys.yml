@@ -1,0 +1,26 @@
+id: ssh-authorized-keys
+title: SSH key added to authorized_keys
+attack: T1098.004
+summary: An audit watch on /root/.ssh puts its key on the SYSCALL record of every write, whichever program writes the file.
+page: deeper/ssh-keys#the-auditd-rule
+steps:
+  - run: echo 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEexampleexampleexampleexampleexampleexample attacker@example.com' >> /root/.ssh/authorized_keys
+    expect: fire
+    cleanup: ': > /root/.ssh/authorized_keys'
+  - run: cat /root/.ssh/authorized_keys
+    expect: silent
+    note: The watch records writes and attribute changes, and a read is neither
+rule: |
+  title: SSH key or sshd configuration written
+  id: 2c7e9a14-6f3b-4d58-a1e2-9b0d7c4f6e38
+  logsource:
+    product: linux
+    service: auditd
+  detection:
+    selection:
+      type: 'SYSCALL'
+      key:
+        - 'ssh_keys'
+        - 'sshd_config'
+    condition: selection
+  level: high

@@ -8,7 +8,8 @@ interface AtomicTest {
   description?: string;
   supported_platforms?: string[];
   input_arguments?: Record<string, { default?: unknown }>;
-  dependencies?: unknown[];
+  dependency_executor_name?: string;
+  dependencies?: { description?: string; prereq_command?: string; get_prereq_command?: string }[];
   executor?: { name?: string; command?: string; cleanup_command?: string; elevation_required?: boolean };
 }
 
@@ -27,6 +28,26 @@ function fill(text: string, args: AtomicTest["input_arguments"]): string {
   return text.replace(/#\{([^}]+)\}/g, (whole, name: string) => (args?.[name]?.default !== undefined ? String(args[name].default) : whole));
 }
 
+/**
+ * A test's dependencies as one script: each check runs, and its "get" command
+ * only when the check fails. Dependencies written for another shell
+ * (PowerShell) are left out, with a note.
+ */
+function prerequisites(test: AtomicTest): { prereq?: string; note?: string } {
+  const deps = (test.dependencies ?? []).filter((d) => d.get_prereq_command?.trim());
+  if (!deps.length) return {};
+  const shell = test.dependency_executor_name ?? test.executor?.name;
+  if (shell !== "sh" && shell !== "bash") return { note: `Has prerequisites for ${shell ?? "another shell"}, which the lab does not run` };
+  const script = deps
+    .map((d) => {
+      const get = fill(d.get_prereq_command!, test.input_arguments).trim();
+      const check = fill(d.prereq_command ?? "", test.input_arguments).trim();
+      return check ? `if ! (\n${check}\n) >/dev/null 2>&1; then\n${get}\nfi` : get;
+    })
+    .join("\n");
+  return { prereq: script };
+}
+
 export interface AtomicImport {
   scenario: Scenario | null;
   /** Tests left out, each with the reason. */
@@ -34,9 +55,9 @@ export interface AtomicImport {
 }
 
 /**
- * The technique's Linux tests with a sh or bash executor, one step each. The
- * guest has no network and a small Alpine userland, so a test that downloads
- * a tool or needs a package still runs and logs what it can.
+ * The technique's Linux tests with a sh or bash executor, one step each, with
+ * their prerequisites. The guest is Alpine: a test that calls a tool it does
+ * not have (systemctl, apt) still runs, and the runner reports the tool.
  */
 export function atomicToScenario(text: string): AtomicImport {
   const doc = yaml.load(text) as AtomicTechnique;
@@ -55,7 +76,7 @@ export function atomicToScenario(text: string): AtomicImport {
         run: fill(test.executor.command, test.input_arguments).trim(),
         shell,
         expect: "fire",
-        ...(test.dependencies?.length ? { note: "Has prerequisites, which the lab does not install" } : {}),
+        ...prerequisites(test),
         ...(test.executor.cleanup_command?.trim() ? { cleanup: fill(test.executor.cleanup_command, test.input_arguments).trim() } : {}),
       });
   }
