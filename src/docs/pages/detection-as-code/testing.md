@@ -11,22 +11,15 @@ Every pull request to a rule repository should answer five questions. Is every r
 >
 > A workspace export from the [Studio](/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
 
-<Flow :steps="[
+<Flow title="Tests on every pull request" :steps="[
   { label: 'Pull request', kind: 'file', sub: 'rules, filters, events', icon: 'github' },
-  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', code: true, via: 'lint', icon: 'rule' },
-  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', code: true, via: 'test', icon: 'rule' },
-  { label: 'Engines', kind: 'service', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
-  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', code: true, via: 'build', icon: 'rule' },
-  { label: 'build/', kind: 'file', sub: 'Splunk config to review', code: true, via: 'upload', accent: true, icon: 'splunk' },
-]" />
-
-<Flow :steps="[
-  { label: 'Pull request', kind: 'file', sub: 'rules, filters, events', icon: 'github' },
-  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', code: true, via: 'lint', icon: 'rule' },
-  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', code: true, via: 'test', icon: 'rule' },
-  { label: 'Engines', kind: 'service', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
-  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', code: true, via: 'build', icon: 'rule' },
-  { label: 'build/', kind: 'file', sub: 'Splunk config to review', code: true, via: 'upload', accent: true, icon: 'splunk' },
+  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', via: 'lint', icon: 'rule', group: 'CI runner' },
+  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', via: 'test', icon: 'rule', group: 'CI runner' },
+  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', via: 'build', icon: 'rule', group: 'CI runner' },
+  { label: 'Converted queries', via: 'one per backend', branches: [
+    { label: 'Engine containers', kind: 'service', sub: 'Elastic, Loki and SQLite run each query' },
+    { label: 'build/', kind: 'file', sub: 'Splunk config to review', accent: true, icon: 'splunk' },
+  ] },
 ]" />
 
 ## Test layers

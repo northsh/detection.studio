@@ -113,12 +113,16 @@ Cloudflare's string operators are case-sensitive. The backend wraps the field in
 
 Thirty rules with different actions need a deploy someone can review. The setup below converts a folder of Sigma web rules into one Cloudflare ruleset with one `sigma convert`, and Terraform shows the zone change in every pull request and applies it on merge.
 
-<Flow :steps="[
-  { label: 'rules/', kind: 'file', sub: 'action set per rule', code: true, icon: 'rule' },
-  { label: 'sigma convert', kind: 'process', sub: '-f terraform', code: true, via: 'with filters/', icon: 'rule' },
-  { label: 'sigma_rules.tf', kind: 'file', sub: 'one cloudflare_ruleset', code: true, icon: 'cloudflare' },
-  { label: 'terraform plan', kind: 'process', sub: 'on the pull request', code: true, via: 'reads' },
-  { label: 'Cloudflare', kind: 'service', sub: 'custom rules phase', via: 'apply on merge', accent: true, icon: 'cloudflare' },
+<Flow title="Sigma rules to a Cloudflare zone" :steps="[
+  { label: 'rules/', kind: 'file', sub: 'action set per rule', icon: 'rule' },
+  { label: 'sigma convert', kind: 'process', sub: '-f terraform, with filters/', via: 'checkout', icon: 'rule', group: 'GitHub Actions job' },
+  { label: 'sigma_rules.tf', kind: 'file', sub: 'one cloudflare_ruleset', icon: 'cloudflare', group: 'GitHub Actions job' },
+  { label: 'terraform plan', kind: 'process', sub: 'saved as tfplan', via: 'with main.tf', group: 'GitHub Actions job' },
+  { label: 'Plan', via: 'tfplan', branches: [
+    { label: 'Pull request', kind: 'event', sub: 'plan in the job log to review', icon: 'github' },
+    { label: 'Cloudflare zone', kind: 'service', sub: 'apply on push to main', accent: true, icon: 'cloudflare' },
+    { label: 'S3 bucket', kind: 'store', sub: 'Terraform state' },
+  ] },
 ]" />
 
 ### Actions per rule
