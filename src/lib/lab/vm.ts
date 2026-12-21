@@ -27,8 +27,8 @@ export function vmOptions(assets: VmAssets) {
   const rev = assets.rev ? `?v=${assets.rev}` : "";
   return {
     wasm_path: assets.wasm,
-    bios: { url: assets.base + VM_FILES.bios },
-    vga_bios: { url: assets.base + VM_FILES.vgaBios },
+    bios: { url: assets.base + VM_FILES.bios + rev },
+    vga_bios: { url: assets.base + VM_FILES.vgaBios + rev },
     autostart: true,
     memory_size: VM_MEMORY,
     vga_memory_size: VM_VGA_MEMORY,

@@ -6,6 +6,7 @@ import svgLoader from "vite-svg-loader";
 import path from "path";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
 
 import sigmaRepoPlugin from "./src/lib/plugins/sigmaRepoPlugin.ts";
 import docsMarkdownPlugin from "./src/lib/plugins/docsMarkdownPlugin.ts";
@@ -30,8 +31,21 @@ const base = process.env.VITE_BASE || "/";
 const labState = path.resolve(__dirname, "public/lab/vm/state.bin.zst");
 const labVmRev = existsSync(labState) ? createHash("sha256").update(readFileSync(labState)).digest("hex").slice(0, 12) : "";
 
+// The commit a build was made from. Files fetched by a fixed name (the rule index, the changelogs, the lab's rule
+// pack) carry it as ?v=, so a browser that cached the last build's copy asks again after a deploy.
+function buildRev(): string {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 12);
+  try {
+    return execSync("git rev-parse --short=12 HEAD", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] })
+      .toString()
+      .trim();
+  } catch {
+    return String(Date.now());
+  }
+}
+
 export default defineConfig({
-  define: { __LAB_VM_REV__: JSON.stringify(labVmRev) },
+  define: { __LAB_VM_REV__: JSON.stringify(labVmRev), __BUILD_REV__: JSON.stringify(buildRev()) },
   plugins: [
     vue({ include: [/\.vue$/, /\.md$/] }),
     // Docs pages: markdown compiled to Vue components (see src/docs/markdown.ts)

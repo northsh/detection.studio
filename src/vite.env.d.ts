@@ -40,3 +40,5 @@ declare module "virtual:app-releases" {
 
 /** A short hash of the lab guest saved state, set in vite.config.ts. Empty when the guest was not built. */
 declare const __LAB_VM_REV__: string;
+/** The commit the build was made from, set in vite.config.ts. See `versioned` in src/lib/versioned.ts. */
+declare const __BUILD_REV__: string;

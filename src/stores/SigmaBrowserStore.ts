@@ -1,3 +1,4 @@
+import { versioned } from "@/lib/versioned";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { useSearchWorker } from "../composables/useSearchWorker";
@@ -55,7 +56,7 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     try {
       console.log("SigmaRulesStore: Loading rules via worker...");
 
-      await searchWorker.fetchAndInitialize(`${import.meta.env.BASE_URL}sigma-rules-index.json`, (loadedRules) => {
+      await searchWorker.fetchAndInitialize(versioned(`${import.meta.env.BASE_URL}sigma-rules-index.json`), (loadedRules) => {
         // Called when the worker has parsed the JSON — the structured
         // clone transfer is unavoidable but much cheaper than
         // JSON.parse(JSON.stringify(...)) that was here before.

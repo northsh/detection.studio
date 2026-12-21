@@ -3,6 +3,7 @@
  * workspace's test files and grades each step with the workspace's rules.
  * A module singleton, as the guest outlives the panes that show it.
  */
+import { versioned } from "@/lib/versioned";
 import { captureException } from "@sentry/vue";
 import { computed, reactive, ref, shallowRef } from "vue";
 import { ATOMIC_ID, atomicToScenario, atomicUrl } from "@/lib/lab/atomic";
@@ -71,7 +72,7 @@ const evaluateRules: EvaluateRules = async (rules, rows) => {
 async function loadPack(): Promise<LabRule[]> {
   if (pack.value) return pack.value;
   try {
-    const response = await fetch(`${base}${PACK_ID}.json`);
+    const response = await fetch(versioned(`${base}${PACK_ID}.json`));
     if (!response.ok) throw new Error(`${response.status}`);
     const file = (await response.json()) as { rules: { path: string; yaml: string }[] };
     pack.value = file.rules.flatMap((r) => parseRules(r.yaml, r.path));

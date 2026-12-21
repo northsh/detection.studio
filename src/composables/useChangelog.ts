@@ -1,3 +1,4 @@
+import { versioned } from "@/lib/versioned";
 import { ref, computed } from "vue";
 import { useStorage } from "@vueuse/core";
 
@@ -78,7 +79,7 @@ export function useChangelog() {
       loading.value = true;
       error.value = null;
 
-      const response = await fetch(`${CHANGELOG_BASE_URL}/manifest.json`);
+      const response = await fetch(versioned(`${CHANGELOG_BASE_URL}/manifest.json`));
       if (!response.ok) {
         throw new Error("Failed to load changelog manifest");
       }
@@ -104,7 +105,7 @@ export function useChangelog() {
         throw new Error(`Release ${version} not found`);
       }
 
-      const response = await fetch(`${CHANGELOG_BASE_URL}/${release.file}`);
+      const response = await fetch(versioned(`${CHANGELOG_BASE_URL}/${release.file}`));
       if (!response.ok) {
         throw new Error(`Failed to load changelog for version ${version}`);
       }
