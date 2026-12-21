@@ -212,14 +212,14 @@ Keep this list current. Remove items only when they are shipped.
 5. **Pending follow-ups:**
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`, `group` for one system, `branches` for fan-out) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
-   - Report the Kusto backend bugs upstream:
+   - Known backend bugs. The user declined upstream reports on 2026-12-21: don't file them or offer to again unless the user asks. Kusto:
      - `RunMRU*` with a trailing backslash;
      - `sentinel_asim` `OriginalFileName` and "Dvc fields";
      - `Initiated` mapped to `NetworkDirection =~ "true"`;
      - azure_monitor sending Sysmon events to `SecurityEvent`;
      - `microsoft_xdr` keeping `\Debugger` in `RegistryKey` and rejecting `CurrentDirectory`; Kusto refusing `fieldref`.
-   - Report upstream: the Kusto `microsoft_xdr` pipeline has no mapping for `SourceFilename` (`file_rename` should map it to `PreviousFileName` and add `ActionType == "FileRenamed"`).
-   - Report upstream: Loki 0.17.0 `-f ruler` and `grafana_alerting` write correlation rules as Python dict text. Splunk raises "ORing FieldRef matching is not yet supported".
+   - The Kusto `microsoft_xdr` pipeline has no mapping for `SourceFilename` (`file_rename` should map it to `PreviousFileName` and add `ActionType == "FileRenamed"`).
+   - Loki 0.17.0 `-f ruler` and `grafana_alerting` write correlation rules as Python dict text. Splunk raises "ORing FieldRef matching is not yet supported".
    - Diagram library (the user, 2026-12-20: "break it out into its own library so we can add significant visual testing", then "heavily use a faster form than visual inspection, there's a correctness that can be made from other test packages"). Shipped as `packages/diagrams` (see "Diagrams" above), with a shape per kind (2026-12-20: "Do not ever conflate boxes for different primitives"). Still open: move `IngestLagDiagram` and the explorables' drawings onto the same scene-and-check model.
    - Build the explorable ideas the writers suggested, where they fit (the GrantedAccess, schedule, command-line and process tree explorers shipped 2026-12-21):
      - a spray shape explorer;
