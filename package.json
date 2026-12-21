@@ -32,6 +32,7 @@
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@northsh/diagrams": "workspace:*",
     "@northsh/pysigma-node": "workspace:*",
+    "@phosphor-icons/vue": "^2.2.1",
     "@pinia/colada": "^2.0.3",
     "@radix-icons/vue": "^1.0.0",
     "@sentry/vite-plugin": "^11.27.0",

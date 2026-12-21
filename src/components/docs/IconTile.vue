@@ -26,6 +26,6 @@ const accentStyle = computed(() =>
     :class="[accent ? '' : entry.tint, size === 'sm' ? 'size-5 rounded-md' : 'size-8']"
     :style="accentStyle"
   >
-    <component :is="entry.icon" :class="size === 'sm' ? 'size-3' : 'size-4'" />
+    <component :is="entry.icon" v-bind="entry.logo ? {} : { weight: 'duotone' }" :class="size === 'sm' ? 'size-3.5' : 'size-[18px]'" />
   </span>
 </template>
