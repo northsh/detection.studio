@@ -4,7 +4,7 @@ title: Deployment validation
 description: Prove the SIEM runs what CI tested, by running converted queries in the real engine and checking that each rule is enabled, executed and raised an alert.
 ---
 
-[Automated testing](/docs/detection-as-code/testing) proves the rule in the repository. The SIEM runs something else, a converted query on its own parsed fields, under a schedule, as an object anyone with console access can edit or disable. Deployment validation checks each link between a merged rule and an alert in the queue an analyst reads.
+[Automated testing](/docs/detection-as-code/testing) proves the rule in the repository. The SIEM runs something else, a converted query on the platform's parsed fields, under a schedule, as an object anyone with console access can edit or disable. [Ship each rule](#ship-to-each-siem) in the format its platform loads, then check each link between the merged rule and an alert in the queue an analyst reads.
 
 | Check | Fails when | Section |
 | --- | --- | --- |
@@ -12,6 +12,100 @@ description: Prove the SIEM runs what CI tested, by running converted queries in
 | Deployed rule matches `main` and is enabled | A console edit, a content pack update or an incident disabled or changed it | [Rule enabled](#rule-enabled) |
 | Rule ran on schedule | A run was skipped, timed out or lost its permissions | [Rule executed](#rule-executed) |
 | Alert reached a person | Routing, a notable index or a webhook dropped it | [Alert arrived](#alert-arrived) |
+
+## Ship to each SIEM
+
+<Flow title="One rules folder to five platforms" mode="push" :steps="[
+  { label: 'rules/', kind: 'file', sub: 'merged to main', icon: 'rule' },
+  { label: 'sigma convert', kind: 'process', sub: 'one format per platform', via: 'CI on merge', icon: 'rule' },
+  { label: 'Deploy', kind: 'service', via: 'files in build/', branches: [
+    { label: 'Splunk app', kind: 'file', sub: 'savedsearches.conf', icon: 'splunk' },
+    { label: 'Kibana rules API', kind: 'service', sub: 'rules.ndjson', icon: 'elastic' },
+    { label: 'Sentinel', kind: 'service', sub: 'Terraform', icon: 'microsoft' },
+    { label: 'Defender', kind: 'service', sub: 'Graph API', icon: 'defender' },
+    { label: 'Cloudflare', kind: 'service', sub: 'Terraform', icon: 'cloudflare' },
+  ] },
+]" />
+
+Ship from the CI job that runs on merge to `main`, in the format each platform loads. Each platform guide shows the full output and the settings a backend can't write for you, such as schedules, throttling and entity mapping.
+
+| Platform | Convert | Ship | Guide |
+| --- | --- | --- | --- |
+| Splunk | `sigma convert -t splunk -p splunk_windows -f savedsearches rules/` | Package `savedsearches.conf` in an app and run `splunk install app sigma_rules.tgz -update 1` | [Ship as savedsearches.conf](/docs/splunk#ship-as-savedsearchesconf) |
+| Elastic Security | `sigma convert -t esql -p ecs_windows -f siem_rule_ndjson rules/` | `POST /api/detection_engine/rules/_import?overwrite=true` | [Elastic](/docs/elastic#converted-rule-fixes) |
+| Microsoft Sentinel | `sigma convert -t kusto -p azure_monitor -p sentinel-tf.yml rules/` | `terraform apply` | [Deploy with Terraform](/docs/sentinel#deploy-with-terraform) |
+| Microsoft Defender | `sigma convert -t kusto -p microsoft_xdr -p defender-graph.yml <rule>` | `POST /beta/security/rules/detectionRules` on Microsoft Graph | [Promote](/docs/defender#promote) |
+| Cloudflare | `sigma convert -t cloudflare -f terraform rules/*.yml` | `terraform apply` | [Deploy with Terraform](/docs/edge/cloudflare#deploy-with-terraform) |
+
+Defender's custom detections have no file format to import, so a `template` postprocessing step writes the [Graph request body](https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/main/api-reference/beta/api/security-rulesroot-post-detectionrules.md) for each rule. The API takes a client-chosen `id`, so the Sigma rule ID becomes the Defender rule ID, and the next deploy updates the same rule with `PATCH /beta/security/rules/detectionRules/{id}`.
+
+```yaml [defender-graph.yml]
+name: Defender custom detection
+priority: 100
+postprocessing:
+  - id: defender_graph_rule
+    type: template
+    template: |-
+      {{ {
+        "id": rule.id | string,
+        "displayName": rule.title,
+        "status": "enabled",
+        "queryCondition": {"queryText": query ~ "\n| project Timestamp, DeviceId, ReportId, DeviceName, AccountName, FolderPath, ProcessCommandLine"},
+        "schedule": {"frequency": "PT1H"},
+        "detectionAction": {"alertTemplate": {
+          "title": rule.title,
+          "description": rule.description,
+          "severity": rule.level.name | lower,
+          "entityMappings": {"hosts": [{"deviceIdColumn": "DeviceId", "fullNameColumn": "DeviceName"}]}
+        }}
+      } | tojson(indent=2) }}
+```
+
+For the certutil rule on the [Defender](/docs/defender#promote) page, pysigma-backend-kusto 1.0.1 writes this body. The `project` keeps `Timestamp`, `DeviceId` and `ReportId`, which every custom detection must return.
+
+```json [sigma-cli output]
+{
+  "detectionAction": {
+    "alertTemplate": {
+      "description": "Certutil fetching a file from a URL.",
+      "entityMappings": {
+        "hosts": [
+          {
+            "deviceIdColumn": "DeviceId",
+            "fullNameColumn": "DeviceName"
+          }
+        ]
+      },
+      "severity": "medium",
+      "title": "Certutil download"
+    }
+  },
+  "displayName": "Certutil download",
+  "id": "0b7c9d4e-2f1a-4c3b-8e5d-6a7f8b9c0d1e",
+  "queryCondition": {
+    "queryText": "DeviceProcessEvents\n| where (FolderPath endswith \"\\\\certutil.exe\" or ProcessVersionInfoOriginalFileName =~ \"CertUtil.exe\") and (ProcessCommandLine contains \"-urlcache\" or ProcessCommandLine contains \"/urlcache\" or ProcessCommandLine contains \"\u2013urlcache\" or ProcessCommandLine contains \"\u2014urlcache\" or ProcessCommandLine contains \"\u2015urlcache\")\n| project Timestamp, DeviceId, ReportId, DeviceName, AccountName, FolderPath, ProcessCommandLine"
+  },
+  "schedule": {
+    "frequency": "PT1H"
+  },
+  "status": "enabled"
+}
+```
+
+The CI step converts one rule at a time, so each body is a separate request. `id` isn't one of the properties an [update](https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/main/api-reference/beta/api/security-detectionrule-update.md) accepts, so the `PATCH` sends the body without it. The token needs the `CustomDetection.ReadWrite.All` permission.
+
+```bash [deploy-defender.sh]
+for rule in rules/windows/*.yml; do
+  id=$(yq '.id' "$rule")
+  sigma convert -t kusto -p microsoft_xdr -p defender-graph.yml "$rule" > body.json
+  url="https://graph.microsoft.com/beta/security/rules/detectionRules"
+  if curl -sf -H "Authorization: Bearer $GRAPH_TOKEN" "$url/$id" > /dev/null; then
+    jq 'del(.id)' body.json | curl -sf -X PATCH -H "Authorization: Bearer $GRAPH_TOKEN" -H "Content-Type: application/json" -d @- "$url/$id"
+  else
+    curl -sf -X POST -H "Authorization: Bearer $GRAPH_TOKEN" -H "Content-Type: application/json" -d @body.json "$url"
+  fi
+done
+```
 
 ## Run it in the SIEM
 
@@ -39,7 +133,7 @@ Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the 
 2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
 ```
 
-Every check before this job passed, so only the real engine found the miss. That event belongs in the attack file for good, because it pins the backend behaviour you depend on. A backend upgrade that regresses it will fail the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
+Every check before this job passed, so only the real engine found the miss. That event stays in the attack file, because it pins the backend behaviour you depend on. A backend upgrade that regresses it will fail the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
 
 > [!NOTE] Splunk and KQL
 > The matrix covers engines with small public images. Splunk's image runs too, but it takes minutes to start and needs a licence acceptance. Run it on a schedule rather than on every pull request. For KQL, test in a Log Analytics workspace or with the Kusto emulator on a schedule as well.
@@ -133,6 +227,8 @@ CI proves the logic at merge time. A parser change can still break a rule a week
 
 ## References
 
+- [Microsoft Graph: Create detectionRule](https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/main/api-reference/beta/api/security-rulesroot-post-detectionrules.md)
+- [Microsoft Graph: Update detectionRule](https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/main/api-reference/beta/api/security-detectionrule-update.md)
 - [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team)
 - [Invoke-AtomicRedTeam](https://github.com/redcanaryco/invoke-atomicredteam)
 - [The example repository](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci)
