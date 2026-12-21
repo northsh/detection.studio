@@ -80,7 +80,8 @@ The rule catches the textbook RSS Feeds rule and pages the finance clerk, and it
 
 ## How to fix it
 
-The finance words describe the attacker's interest, and the actions describe the attack. The fixed rule ignores the condition and looks at what the rule does with the mail. It matches rules that delete, forward or redirect mail, or move it to a folder the user won't open. It covers `Set-InboxRule` as well, since editing a rule the user already trusts draws less attention than adding one, and it adds mailbox-level forwarding through `Set-Mailbox`.
+> [!SUCCESS]- Show the answer
+> The finance words describe the attacker's interest, and the actions describe the attack. The fixed rule ignores the condition and looks at what the rule does with the mail. It matches rules that delete, forward or redirect mail, or move it to a folder the user won't open. It covers `Set-InboxRule` as well, since editing a rule the user already trusts draws less attention than adding one, and it adds mailbox-level forwarding through `Set-Mailbox`.
 
 ```sigma live targets="splunk,esql" focus="7-30"
 title: Inbox rule or mailbox forwarding that hides or exports mail

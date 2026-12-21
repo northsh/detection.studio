@@ -50,7 +50,8 @@ Four of the five escapes get through, because the rule names one flag and one bi
 
 ## How to fix it
 
-The fixed rule takes any of the three container CLIs with any flag that hands over the host: privilege, the host PID namespace, the `SYS_ADMIN` capability or a bind mount of `/`. Matching `run` is unnecessary, because these flags mean the same thing on `docker create`. Two more selections catch `nsenter` targeting PID 1, which is the host's init when the container shares the host PID namespace, and `curl` speaking to the Docker API over its socket.
+> [!SUCCESS]- Show the answer
+> The fixed rule takes any of the three container CLIs with any flag that hands over the host: privilege, the host PID namespace, the `SYS_ADMIN` capability or a bind mount of `/`. Matching `run` is unnecessary, because these flags mean the same thing on `docker create`. Two more selections catch `nsenter` targeting PID 1, which is the host's init when the container shares the host PID namespace, and `curl` speaking to the Docker API over its socket.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-44"
 title: Container started with access to the host

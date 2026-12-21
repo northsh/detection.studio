@@ -56,9 +56,10 @@ Nothing alerts, not even ADFSDump. Before reading on, try to work out what the d
 
 ## How to fix it
 
-Event 4662 records a directory object by its GUID, as `%{3f6b...}`, so a distinguished name in `ObjectName` won't match. The GUID of your DKM contact is unique to your domain, which makes it a poor thing to ship in a shared rule. Microsoft's Sentinel rule pins two schema GUIDs instead, which are the same in every forest: the contact class `5cb41ed0-0e4c-11d0-a286-00aa003049e2` in `ObjectType` and the `thumbnailPhoto` attribute `8d3bca50-1d7e-11d0-a081-00aa006c33ed` in `Properties`. The class pin keeps photo reads on user objects out.
-
-Your AD FS service account reads the same attribute to decrypt its certificate, so allow it by exact name in a [filter file](/docs/filtering). Don't exclude every account that ends in `$`. Your AD FS service most likely runs as a group managed service account, and a computer account that an attacker controls ends in `$` too. The [DCSync page](/docs/deeper/dcsync) makes the same case for replication rights.
+> [!SUCCESS]- Show the answer
+> Event 4662 records a directory object by its GUID, as `%{3f6b...}`, so a distinguished name in `ObjectName` won't match. The GUID of your DKM contact is unique to your domain, which makes it a poor thing to ship in a shared rule. Microsoft's Sentinel rule pins two schema GUIDs instead, which are the same in every forest: the contact class `5cb41ed0-0e4c-11d0-a286-00aa003049e2` in `ObjectType` and the `thumbnailPhoto` attribute `8d3bca50-1d7e-11d0-a081-00aa006c33ed` in `Properties`. The class pin keeps photo reads on user objects out.
+>
+> Your AD FS service account reads the same attribute to decrypt its certificate, so allow it by exact name in a [filter file](/docs/filtering). Don't exclude every account that ends in `$`. Your AD FS service most likely runs as a group managed service account, and a computer account that an attacker controls ends in `$` too. The [DCSync page](/docs/deeper/dcsync) makes the same case for replication rights.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-11"
 title: AD FS DKM secret read

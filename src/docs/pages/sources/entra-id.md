@@ -184,9 +184,10 @@ Before reading on, try to make all three attacker events alert. Look at the Kust
 
 ## How to fix it
 
-Match on `OperationName`, and cover deletions, named locations and Security Defaults in one rule. In KQL, `'properties.message'` is a string literal, so the shipped rule compares two constant strings and matches nothing even in a workspace that had the field. Keep dotted field names out of rules you convert to Kusto, or check the output before you deploy.
-
-Your policy-as-code pipeline, such as Terraform or Microsoft365DSC running as a service principal, will make most of the changes. Exclude its `servicePrincipalId` in a [filter file](/docs/filtering), so a person who signs in with the same admin role still alerts.
+> [!SUCCESS]- Show the answer
+> Match on `OperationName`, and cover deletions, named locations and Security Defaults in one rule. In KQL, `'properties.message'` is a string literal, so the shipped rule compares two constant strings and matches nothing even in a workspace that had the field. Keep dotted field names out of rules you convert to Kusto, or check the output before you deploy.
+>
+> Your policy-as-code pipeline, such as Terraform or Microsoft365DSC running as a service principal, will make most of the changes. Exclude its `servicePrincipalId` in a [filter file](/docs/filtering), so a person who signs in with the same admin role still alerts.
 
 ```sigma live targets="splunk,esql" focus="7-16"
 title: Conditional Access policy or security defaults changed

@@ -261,7 +261,8 @@ The renamed rclone event is still **Missed**, even though the new selections des
 
 ## The fixed fork
 
-The condition doesn't reference the new selections, and unused selections don't appear in the converted query. `sigma check` reports this as a `DanglingDetectionIssue`. Adding `or all of selection_renamed_*` fixes it, and requiring a copy verb plus a tuning flag keeps a generic `copy` from matching.
+> [!SUCCESS]- Show the answer
+> The condition doesn't reference the new selections, and unused selections don't appear in the converted query. `sigma check` reports this as a `DanglingDetectionIssue`. Adding `or all of selection_renamed_*` fixes it, and requiring a copy verb plus a tuning flag keeps a generic `copy` from matching.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="41"
 title: Rclone execution, including renamed binaries

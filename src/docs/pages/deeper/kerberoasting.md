@@ -54,9 +54,10 @@ You'll see three events come out wrong. Two noise tickets alert, and you miss th
 
 ## Filter on the service
 
-The noise comes from tickets for machine accounts. The account whose password is at risk is the service, so the exclusion belongs on `ServiceName`. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account, so a filter on `TargetUserName` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well, and you're better off dropping that part.
-
-Your domain probably has at least one legacy client that still needs RC4. Here it's an old ERP middleware host talking to `svc_erplegacy`. The filter file allows that service from that one host only. A roast of the same account from any other machine still alerts.
+> [!SUCCESS]- Show the answer
+> The noise comes from tickets for machine accounts. The account whose password is at risk is the service, so the exclusion belongs on `ServiceName`. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account, so a filter on `TargetUserName` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well, and you're better off dropping that part.
+>
+> Your domain probably has at least one legacy client that still needs RC4. Here it's an old ERP middleware host talking to `svc_erplegacy`. The filter file allows that service from that one host only. A roast of the same account from any other machine still alerts.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="11-15"
 title: Kerberoasting with RC4 tickets

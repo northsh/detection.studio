@@ -52,7 +52,8 @@ The rule matches none of the events, so you get the quiet of a dead rule. Before
 
 ## How to fix it
 
-Match `AuthenticationProtocol: deviceCode` and keep only successful sign-ins, where `ResultType` is the string `0`. The meeting room device is a known, legitimate user of the flow, so it goes in a filter file with its account prefix and office range together. A phished user signing in from the office still alerts, and a stolen meeting room account used from a VPS still alerts.
+> [!SUCCESS]- Show the answer
+> Match `AuthenticationProtocol: deviceCode` and keep only successful sign-ins, where `ResultType` is the string `0`. The meeting room device is a known, legitimate user of the flow, so it goes in a filter file with its account prefix and office range together. A phished user signing in from the office still alerts, and a stolen meeting room account used from a VPS still alerts.
 
 ```sigma live targets="kusto,splunk,esql" focus="7-10"
 title: Device code sign-in to Entra ID

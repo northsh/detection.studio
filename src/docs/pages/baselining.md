@@ -86,7 +86,8 @@ Two of four events go wrong. Anyone can name a file `updater.exe`. Before readin
 
 ## Approving by path and account
 
-`C:\Program Files` needs administrator rights and `SYSTEM` needs elevation, while any user can write to `C:\ProgramData`, so that row stays an alert.
+> [!SUCCESS]- Show the answer
+> `C:\Program Files` needs administrator rights and `SYSTEM` needs elevation, while any user can write to `C:\ProgramData`, so that row stays an alert.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="2"
 title: Rundll32 without arguments

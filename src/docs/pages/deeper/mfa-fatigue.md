@@ -69,7 +69,8 @@ The two pushes get through, and they are most of the attack. A push that the use
 
 ## Counting pushes sent
 
-Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it. Adding them would let five pushes with three refusals score eight.
+> [!SUCCESS]- Show the answer
+> Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it. Adding them would let five pushes with three refusals score eight.
 
 ```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="7-9"
 title: Okta Verify push sent

@@ -66,9 +66,10 @@ Two of the attacks get through. Before reading on, try to change the rule so tha
 
 ## How to fix it
 
-Outlook belongs in the parent list, along with OneNote. OneNote became a favourite carrier in early 2023, after Microsoft started blocking macros in files from the internet in 2022. `OriginalFileName` catches the renamed binary. It comes from the file's version resource and survives a rename. The [renamed binaries](/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
-
-Contoso's finance team has one workbook whose macro runs a month-end PowerShell script installed under `C:\Program Files\Contoso\Finance`. The filter excludes that exact command line. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
+> [!SUCCESS]- Show the answer
+> Outlook belongs in the parent list, along with OneNote. OneNote became a favourite carrier in early 2023, after Microsoft started blocking macros in files from the internet in 2022. `OriginalFileName` catches the renamed binary. It comes from the file's version resource and survives a rename. The [renamed binaries](/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
+>
+> Contoso's finance team has one workbook whose macro runs a month-end PowerShell script installed under `C:\Program Files\Contoso\Finance`. The filter excludes that exact command line. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-14,16-34"
 title: Office application starts a script host or LOLBin

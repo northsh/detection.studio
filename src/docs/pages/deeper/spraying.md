@@ -58,9 +58,10 @@ Before reading on, try to fix the base rule so that only failures with a remote 
 
 ## Counting distinct accounts
 
-The fixed base rule now has a `name`, and the correlation document below it refers to that name. `value_count` counts distinct `TargetUserName` values per `IpAddress` in each 30-minute window and fires at 10.
-
-The vulnerability scanner at `192.0.2.10` fails logons as `svc_vulnscan` on hosts it can't reach. The filter excludes it only when both the address and the account match, so a spray from a hijacked scanner still counts.
+> [!SUCCESS]- Show the answer
+> The fixed base rule now has a `name`, and the correlation document below it refers to that name. `value_count` counts distinct `TargetUserName` values per `IpAddress` in each 30-minute window and fires at 10.
+>
+> The vulnerability scanner at `192.0.2.10` fails logons as `svc_vulnscan` on hosts it can't reach. The filter excludes it only when both the address and the account match, so a spray from a hijacked scanner still counts.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="8-15,18-29"
 title: Failed network logon

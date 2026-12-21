@@ -53,9 +53,10 @@ Only the first event alerts. Before reading on, try to catch the renamed binary,
 
 ## How to fix it
 
-AdFind's shortcuts such as `-sc trustdmp` and `-sc admincountdmp` are its own vocabulary, so matching them catches the tool under any name. A bare `objectcategory=` is plain LDAP filter syntax that `dsquery`, PowerShell and every admin script use too, so the rule only takes it after AdFind's `-f` switch. The list below is a short slice of SigmaHQ's [PUA - AdFind Suspicious Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_adfind_susp_usage.yml) and [HackTool - Bloodhound/Sharphound Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_bloodhound_sharphound.yml). SharpHound accepts `-c All` as well as `--CollectionMethods All`, so the rule lists both spellings.
-
-Contoso's identity team runs a nightly AdFind report from a scheduled job, which the filter file allows by its parent path.
+> [!SUCCESS]- Show the answer
+> AdFind's shortcuts such as `-sc trustdmp` and `-sc admincountdmp` are its own vocabulary, so matching them catches the tool under any name. A bare `objectcategory=` is plain LDAP filter syntax that `dsquery`, PowerShell and every admin script use too, so the rule only takes it after AdFind's `-f` switch. The list below is a short slice of SigmaHQ's [PUA - AdFind Suspicious Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_adfind_susp_usage.yml) and [HackTool - Bloodhound/Sharphound Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_bloodhound_sharphound.yml). SharpHound accepts `-c All` as well as `--CollectionMethods All`, so the rule lists both spellings.
+>
+> Contoso's identity team runs a nightly AdFind report from a scheduled job, which the filter file allows by its parent path.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-25"
 title: AD enumeration with AdFind or SharpHound

@@ -137,7 +137,8 @@ Before reading on, try to make the two attacker events alert. Okta logs turning 
 
 ## How to fix it
 
-Add the two `deactivate` types. The fixed rule also catches every manual change, and your Terraform or Okta Workflows automation will make the most noise. Exclude it in a [filter file](/docs/filtering) by account and API token, so a person who signs in to the console as the automation account still alerts.
+> [!SUCCESS]- Show the answer
+> Add the two `deactivate` types. The fixed rule also catches every manual change, and your Terraform or Okta Workflows automation will make the most noise. Exclude it in a [filter file](/docs/filtering) by account and API token, so a person who signs in to the console as the automation account still alerts.
 
 ```sigma live targets="splunk,esql" focus="7-14"
 title: Okta policy or policy rule weakened

@@ -87,7 +87,8 @@ Nothing matches, because the operation name is in `OperationName`. Rename the fi
 
 ## How to fix it
 
-The fixed rule keys on `OperationName` and looks for the role inside `TargetResources.modifiedProperties`, where Entra ID writes `AppRole.Value`. `Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, which is the intent. The Kusto pipeline maps the array path to the whole `TargetResources` column, the same trick as on [illicit OAuth consent](/docs/deeper/oauth-consent#how-to-fix-it).
+> [!SUCCESS]- Show the answer
+> The fixed rule keys on `OperationName` and looks for the role inside `TargetResources.modifiedProperties`, where Entra ID writes `AppRole.Value`. `Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, which is the intent. The Kusto pipeline maps the array path to the whole `TargetResources` column, the same trick as on [illicit OAuth consent](/docs/deeper/oauth-consent#how-to-fix-it).
 
 ```sigma live targets="kusto,splunk,esql" focus="7-18"
 title: App granted mailbox-wide app permission

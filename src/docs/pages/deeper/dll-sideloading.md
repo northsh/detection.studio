@@ -61,7 +61,8 @@ This version misses the PlugX loader, as `cnmpaui.dll` belongs to a Canon tool a
 
 ## How to fix it
 
-Stop keying on the DLL name and key on where the two files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed, so the fixed version asks for a process in a user-writable folder that loads an unsigned DLL from one.
+> [!SUCCESS]- Show the answer
+> Stop keying on the DLL name and key on where the two files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed, so the fixed version asks for a process in a user-writable folder that loads an unsigned DLL from one.
 
 ```sigma live targets="splunk,esql" focus="7-21"
 title: Unsigned DLL loaded by a process in a user-writable folder

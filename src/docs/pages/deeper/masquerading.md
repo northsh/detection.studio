@@ -52,7 +52,8 @@ So the legitimate `SysWOW64` copy alerts. The fake `System32` folder does not al
 
 ## Anchoring the path
 
-You fix it by anchoring the exclusion with `startswith` and listing each real folder in full. An attacker who wants to pass the check now has to write to `C:\Windows\System32`, and that needs administrator rights, which is a much bigger ask than a directory in `%TEMP%`. SigmaHQ's [Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml) goes further and compares against the two full paths. When you know every legitimate path, that's the version you should run.
+> [!SUCCESS]- Show the answer
+> You fix it by anchoring the exclusion with `startswith` and listing each real folder in full. An attacker who wants to pass the check now has to write to `C:\Windows\System32`, and that needs administrator rights, which is a much bigger ask than a directory in `%TEMP%`. SigmaHQ's [Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml) goes further and compares against the two full paths. When you know every legitimate path, that's the version you should run.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-12"
 title: Svchost outside the system folders
@@ -115,7 +116,8 @@ Sure enough, a fake Defender parent in `C:\Users\Public` gets through. Before re
 
 ## Moving Defender to a filter
 
-Once the Defender exception is right, it should move out of the rule altogether. It describes your security product rather than the technique, and it will trip your other parent-child rules too. Put it in a filter file those rules share. The filter anchors the platform path with `startswith`, which lets the version folder change with each platform update, and checks the file name with `endswith`. Both conditions are in one selection, so both have to hold.
+> [!SUCCESS]- Show the answer
+> Once the Defender exception is right, it should move out of the rule altogether. It describes your security product rather than the technique, and it will trip your other parent-child rules too. Put it in a filter file those rules share. The filter anchors the platform path with `startswith`, so the version folder can change with each platform update, and checks the file name with `endswith`. Both conditions are in one selection, so both have to hold.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2,8-9"
 title: Svchost with an unexpected parent

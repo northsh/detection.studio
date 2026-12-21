@@ -54,7 +54,8 @@ CurVer gets through. `CurVer` tells the shell to use another ProgID's handler, s
 
 ## How to fix it
 
-The `CurVer` value sits under `ms-settings`, so it's the write to match, and SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`. The ProgID it points to can be any name, so the fourth event stays a non-match here and is left to the process rule below.
+> [!SUCCESS]- Show the answer
+> The `CurVer` value sits under `ms-settings`, so it's the write to match, and SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`. The ProgID it points to can be any name, so the fourth event stays a non-match here and is left to the process rule below.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
 title: ms-settings protocol handler hijack

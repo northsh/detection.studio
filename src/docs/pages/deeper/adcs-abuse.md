@@ -66,7 +66,8 @@ The rule catches Certipy, since Certipy writes the SAN as a `SAN:upn=` request a
 
 ## How to fix it
 
-Event 4887 can't show a CSR extension SAN. Watch the logon instead. The stolen certificate is only useful once the attacker trades it for a ticket, and the domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only, and you'll want users too, as ESC1 targets `administrator`.
+> [!SUCCESS]- Show the answer
+> Event 4887 can't show a CSR extension SAN. Watch the logon instead. The stolen certificate is only useful once the attacker trades it for a ticket, and the domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only, and you'll want users too, as ESC1 targets `administrator`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
 title: Kerberos TGT requested with a certificate

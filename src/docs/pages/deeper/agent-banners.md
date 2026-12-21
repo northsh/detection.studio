@@ -49,11 +49,12 @@ The rule fires on every build log and conflict search, and it misses the task id
 
 ## How to fix it
 
-Three properties separate an agent banner from a build header. The label sits flush against the fences, so `=== Running tests ===` with its spaces fails. The label is an upper-case token, the way a framework names a slot. The banner is chained to another command with `;`, `&&` or `||`. The agent sends the whole step in one shell call. Bare `---` lines appear in too many scripts to be worth matching alone.
-
-The task identifier regex requires a non-word character or the start of the line before the `i`, and four to six digits after it. That keeps `i18n_extract` and paths like `/api20250_v2` out.
-
-The CI runner is a harder case, because it prints `===BUILD===` exactly the way an agent would. The [filter file](/docs/filtering) excludes it only when the user is `gitlab-runner` and the parent is the runner binary. An attacker who steals the runner account and drives a shell through `su` or SSH has a different parent. That session still alerts.
+> [!SUCCESS]- Show the answer
+> Three properties separate an agent banner from a build header. The label sits flush against the fences, so `=== Running tests ===` with its spaces fails. The label is an upper-case token, the way a framework names a slot. The banner is chained to another command with `;`, `&&` or `||`. The agent sends the whole step in one shell call. Bare `---` lines appear in too many scripts to be worth matching alone.
+>
+> The task identifier regex requires a non-word character or the start of the line before the `i`, and four to six digits after it. That keeps `i18n_extract` and paths like `/api20250_v2` out.
+>
+> The CI runner is a harder case, because it prints `===BUILD===` exactly the way an agent would. The [filter file](/docs/filtering) excludes it only when the user is `gitlab-runner` and the parent is the runner binary. An attacker who steals the runner account and drives a shell through `su` or SSH has a different parent. That session still alerts.
 
 ```sigma live targets="splunk,esql" focus="8-12,15-26"
 title: Agent output banners on the command line

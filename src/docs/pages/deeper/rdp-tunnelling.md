@@ -46,9 +46,10 @@ The rule misses the IPv6 tunnel and alerts on a console logon. Before reading on
 
 ## How to fix it
 
-Interactive console logons also report `127.0.0.1`, so the rule needs `LogonType` `10` to mean RDP. The `cidr` modifier covers the whole `127.0.0.0/8` range, because a tunnel can target `127.0.0.2` as easily as `127.0.0.1`, and a second value covers `::1`. The `kusto@azure_monitor` tab shows the range becoming `ipv4_is_in_range`, which you should check in your own backend. Some convert it to a `127.*` wildcard instead.
-
-Contoso's platform team reaches the payroll servers through an SSH bastion and forwards RDP to the OpenSSH server running on each one. Those sessions also arrive from loopback. The filter file allows that pattern on those hosts for the admin accounts only.
+> [!SUCCESS]- Show the answer
+> Interactive console logons also report `127.0.0.1`, so the rule needs `LogonType` `10` to mean RDP. The `cidr` modifier covers the whole `127.0.0.0/8` range, because a tunnel can target `127.0.0.2` as easily as `127.0.0.1`, and a second value covers `::1`. The `kusto@azure_monitor` tab shows the range becoming `ipv4_is_in_range`, which you should check in your own backend. Some convert it to a `127.*` wildcard instead.
+>
+> Contoso's platform team reaches the payroll servers through an SSH bastion and forwards RDP to the OpenSSH server running on each one. Those sessions also arrive from loopback. The filter file allows that pattern on those hosts for the admin accounts only.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="7-14"
 title: RDP logon from loopback

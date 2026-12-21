@@ -77,7 +77,8 @@ The rule matches none of them. It names fields that `shell.log` doesn't have, an
 
 ## How to fix it
 
-Give the ESXi shell its own logsource, `product: vmware` and `service: esxi_shell`, and write the rule against the fields your parser produces. The page pipelines below point it at an index in Splunk and a data stream in Elastic, the same way [coverage](/docs/coverage/scoping#defining-an-in-house-log-source) does for an audit log SigmaHQ has not heard of.
+> [!SUCCESS]- Show the answer
+> Give the ESXi shell its own logsource, `product: vmware` and `service: esxi_shell`, and write the rule against the fields your parser produces. The page pipelines below point it at an index in Splunk and a data stream in Elastic, the same way [coverage](/docs/coverage/scoping#defining-an-in-house-log-source) does for an audit log SigmaHQ has not heard of.
 
 ```sigma live targets="splunk,esql" focus="3-17"
 title: VM power off or kernel guard change in the ESXi shell

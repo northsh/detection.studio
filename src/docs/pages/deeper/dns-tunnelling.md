@@ -50,9 +50,10 @@ Two of the three tunnel queries pass unseen. Before reading on, try to change th
 
 ## Any long label
 
-There are two problems. The anchor `^` ties the match to the first label, so the encoder only needs one short label in front to step past it, and the class `[a-z0-9]` misses uppercase base32, because the `re` modifier is case-sensitive unless you add `|i`. Both go away with a simpler pattern. A run of 50 characters that are not dots is one label of 50 or more, wherever it is in the name and whatever alphabet it uses.
-
-Long labels have a few legitimate users. Some security products look up file reputation by encoding a hash into a DNS name, and the filter uses `reputation.example.net` as a stand-in for one, so you should take the real domain from your product's documentation. The filter anchors on the end of the name, so an attacker who copies the vendor's domain into the middle of their own name still alerts.
+> [!SUCCESS]- Show the answer
+> There are two problems. The anchor `^` ties the match to the first label, so the encoder only needs one short label in front to step past it, and the class `[a-z0-9]` misses uppercase base32, because the `re` modifier is case-sensitive unless you add `|i`. Both go away with a simpler pattern. A run of 50 characters that are not dots is one label of 50 or more, wherever it is in the name and whatever alphabet it uses.
+>
+> Long labels have a few legitimate users. Some security products look up file reputation by encoding a hash into a DNS name, and the filter uses `reputation.example.net` as a stand-in for one, so you should take the real domain from your product's documentation. The filter anchors on the end of the name, so an attacker who copies the vendor's domain into the middle of their own name still alerts.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-8"
 title: DNS query with a long label

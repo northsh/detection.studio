@@ -26,8 +26,16 @@ const blankRun = (s: string) => s.replace(/[^\n]/g, " ");
 export function proseOnly(md: string): string {
   let text = md;
   text = text.replace(/^---\n[\s\S]*?\n---\n/, blankRun);
+  // A folded answer ("> [!SUCCESS]- Show the fixed rule") is the page's own prose, moved into a
+  // callout so it stays hidden: read it as plain paragraphs, without the quote markers
+  text = text.replace(/^>[ \t]*\[![A-Z]+\][-+].*(?:\n>.*)*/gm, (block) =>
+    block
+      .split("\n")
+      .map((line, i) => (i === 0 ? blankRun(line) : line.replace(/^>[ \t]?/, (m) => " ".repeat(m.length))))
+      .join("\n"),
+  );
   text = text.replace(/<!--\s*vale off\s*-->[\s\S]*?(<!--\s*vale on\s*-->|$)/g, blankRun);
-  text = text.replace(/^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*$/gm, blankRun);
+  text = text.replace(/^([ \t]*(?:>[ \t]*)*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*$/gm, blankRun);
   text = text.replace(/<!--[\s\S]*?-->/g, blankRun);
   text = text.replace(/^[ \t]*\|.*$/gm, blankRun);
   // List items are steps, not paragraphs: short "Do this" steps are allowed, and Vale

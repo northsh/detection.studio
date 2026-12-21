@@ -55,9 +55,10 @@ One of five dumps alerts. Before reading on, try to catch the SYSTEM and SECURIT
 
 ## How to fix it
 
-The fix follows SigmaHQ's [Dumping of Sensitive Hives Via Reg.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reg_dumping_sensitive_hives.yml) and [Sensitive File Access Via Volume Shadow Copy Backup](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml). It splits the binary, the verb and the hive into separate selections, so the order of words and the root's spelling stop mattering. Matching `OriginalFileName` catches the renamed copy, because Windows reads that name from the file's version resource and renaming the file does not change it.
-
-The hive values end without a trailing backslash on purpose, so `HKLM\SAM` matches whether it is followed by a space, a quote or the end of the line. In exchange, saving a subkey such as `HKLM\SYSTEM\CurrentControlSet` also alerts, which SigmaHQ avoids with a regular expression. The extra alert is acceptable, because saving a SYSTEM subkey to disk is rare in a normal week.
+> [!SUCCESS]- Show the answer
+> The fix follows SigmaHQ's [Dumping of Sensitive Hives Via Reg.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reg_dumping_sensitive_hives.yml) and [Sensitive File Access Via Volume Shadow Copy Backup](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml). It splits the binary, the verb and the hive into separate selections, so the order of words and the root's spelling stop mattering. Matching `OriginalFileName` catches the renamed copy, because Windows reads that name from the file's version resource and renaming the file does not change it.
+>
+> The hive values end without a trailing backslash on purpose, so `HKLM\SAM` matches whether it is followed by a space, a quote or the end of the line. In exchange, saving a subkey such as `HKLM\SYSTEM\CurrentControlSet` also alerts, which SigmaHQ avoids with a regular expression. The extra alert is acceptable, because saving a SYSTEM subkey to disk is rare in a normal week.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-34"
 title: Sensitive registry hive dumped

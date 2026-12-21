@@ -50,7 +50,8 @@ The on-screen keyboard and the display switcher get through. Before reading on, 
 
 ## How to fix it
 
-SigmaHQ's [Sticky Key Like Backdoor Usage](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_stickykey_like_backdoor.yml) lists eight names, adding `Magnify.exe`, `Narrator.exe`, `AtBroker.exe` and `HelpPane.exe`. Matching from `\Image File Execution Options\` onwards, without the `SOFTWARE\Microsoft` prefix, also catches the same value under `WOW6432Node`.
+> [!SUCCESS]- Show the answer
+> SigmaHQ's [Sticky Key Like Backdoor Usage](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_stickykey_like_backdoor.yml) lists eight names, adding `Magnify.exe`, `Narrator.exe`, `AtBroker.exe` and `HelpPane.exe`. Matching from `\Image File Execution Options\` onwards, without the `SOFTWARE\Microsoft` prefix, also catches the same value under `WOW6432Node`.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-16"
 title: Accessibility binary debugger set

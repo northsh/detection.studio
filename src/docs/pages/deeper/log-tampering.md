@@ -110,9 +110,10 @@ The long verb alerts, but the short one gets through, and the short one is what 
 
 ## Short verbs and renamed copies
 
-`wevtutil` accepts every verb in both a long and a short form, so the fixed rule lists `' cl '` as well, with a space on each side the way SigmaHQ writes it. The spaces keep it from matching inside a log name or a path that happens to contain `cl`, and the fix also picks up `OriginalFileName`, so a [renamed copy](/docs/deeper/renamed) of `wevtutil.exe` still counts.
-
-The Contoso image build wipes every log before it seals a golden image. The filter keys on the build tool's full parent path, since the last test event is an attacker who pastes that path into their own command line.
+> [!SUCCESS]- Show the answer
+> `wevtutil` accepts every verb in both a long and a short form, so the fixed rule lists `' cl '` as well, with a space on each side the way SigmaHQ writes it. The spaces keep it from matching inside a log name or a path that happens to contain `cl`, and the fix also picks up `OriginalFileName`, so a [renamed copy](/docs/deeper/renamed) of `wevtutil.exe` still counts.
+>
+> The Contoso image build wipes every log before it seals a golden image. The filter keys on the build tool's full parent path, since the last test event is an attacker who pastes that path into their own command line.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-13"
 title: Event log cleared or audit policy disabled

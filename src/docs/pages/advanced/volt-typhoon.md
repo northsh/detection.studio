@@ -67,7 +67,8 @@ It pages on the firewall check and the Configuration Manager schedule, and it mi
 
 ## How to fix it
 
-Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](/docs/correlation#chaining-weak-signals), and the [scoring rules](/docs/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out, and a 24-hour window suits an operator who types a few commands an hour.
+> [!SUCCESS]- Show the answer
+> Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](/docs/correlation#chaining-weak-signals), and the [scoring rules](/docs/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out, and a 24-hour window suits an operator who types a few commands an hour.
 
 ```sigma live targets="splunk,esql" focus="90-107"
 title: ntdsutil install-from-media snapshot

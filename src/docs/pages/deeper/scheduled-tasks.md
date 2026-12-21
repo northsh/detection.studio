@@ -71,9 +71,10 @@ Two of the four attacks get through. Before reading on, look at the `<Command>` 
 
 ## How to fix it
 
-`schtasks /tr` runs inside `cmd.exe`, which expands `%LocalAppData%` before the task is saved, so most rules only ever see the expanded path. PowerShell's `New-ScheduledTaskAction` and the COM API store the string as the operator typed it, and Task Scheduler expands it at run time. The XML holds `%LocalAppData%` and `%ComSpec%` instead of the folder and binary names. The fix adds those forms, the same way SigmaHQ's [schtasks environment folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_schtasks_env_folder.yml) rule lists `%AppData%` and `%Public%`.
-
-Per-user updaters are the main source of noise. OneDrive registers one task per user that runs from `%LocalAppData%`, which the fixed rule now matches, so the filter below lets it through by task name and full command together. The last event is an operator who borrowed the OneDrive task name for their own payload.
+> [!SUCCESS]- Show the answer
+> `schtasks /tr` runs inside `cmd.exe`, which expands `%LocalAppData%` before the task is saved, so most rules only ever see the expanded path. PowerShell's `New-ScheduledTaskAction` and the COM API store the string as the operator typed it, and Task Scheduler expands it at run time. The XML holds `%LocalAppData%` and `%ComSpec%` instead of the folder and binary names. The fix adds those forms, the same way SigmaHQ's [schtasks environment folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_schtasks_env_folder.yml) rule lists `%AppData%` and `%Public%`.
+>
+> Per-user updaters are the main source of noise. OneDrive registers one task per user that runs from `%LocalAppData%`, which the fixed rule now matches, so the filter below lets it through by task name and full command together. The last event is an operator who borrowed the OneDrive task name for their own payload.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="14-19,30"
 title: Scheduled task runs from a user folder or script host

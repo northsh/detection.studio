@@ -48,7 +48,8 @@ Jane's `runas` still alerts, because `TargetUserName` holds `jdoe`, not the admi
 
 ## How to fix it
 
-The filter moves to the borrowed account and pins it to the one workstation where its owner sits. An attacker who passes `adm_jdoe`'s hash anywhere else still alerts, and that includes the most likely case, where the hash came from a server Jane logged on to.
+> [!SUCCESS]- Show the answer
+> The filter moves to the borrowed account and pins it to the one workstation where its owner sits. An attacker who passes `adm_jdoe`'s hash anywhere else still alerts, and that includes the most likely case, where the hash came from a server Jane logged on to.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="7-10"
 title: NewCredentials logon with seclogo

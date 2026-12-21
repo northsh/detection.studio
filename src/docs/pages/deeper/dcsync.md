@@ -52,9 +52,10 @@ The attack from a user account alerts and the harmless read stays quiet, but the
 
 ## Allow named accounts
 
-A trailing `$` tells you the account is a computer, and nothing stops a computer account from holding replication rights. Attackers end up with one either by compromising a server that was granted the rights years ago, or by adding the rights to a machine account they created themselves. SigmaHQ handles this with a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml). You're better off with one rule that allows exact names. The list of accounts that may replicate is short and only changes when you add a domain controller.
-
-So the fixed rule drops the `$` filter, and a filter file allows the two domain controllers and the Entra Connect sync account by name. SigmaHQ excludes every name that starts with `MSOL_` for the sync account. The safer choice is to pin the single name your sync server uses instead. An attacker who can grant an account replication rights can also name it `MSOL_something`.
+> [!SUCCESS]- Show the answer
+> A trailing `$` tells you the account is a computer, and nothing stops a computer account from holding replication rights. Attackers end up with one either by compromising a server that was granted the rights years ago, or by adding the rights to a machine account they created themselves. SigmaHQ handles this with a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml). You're better off with one rule that allows exact names. The list of accounts that may replicate is short and only changes when you add a domain controller.
+>
+> So the fixed rule drops the `$` filter, and a filter file allows the two domain controllers and the Entra Connect sync account by name. SigmaHQ excludes every name that starts with `MSOL_` for the sync account. The safer choice is to pin the single name your sync server uses instead. An attacker who can grant an account replication rights can also name it `MSOL_something`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
 title: DCSync by an account that is not a domain controller

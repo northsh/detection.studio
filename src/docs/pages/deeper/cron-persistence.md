@@ -62,7 +62,8 @@ The Red Hat crontab and the user timer both get through. The `dpkg` upgrade aler
 
 ## How to fix it
 
-Red Hat keeps user crontabs one level higher than Debian, directly in `/var/spool/cron/`, so matching that prefix covers both layouts and every user, root included. The systemd selection pairs a directory with a unit suffix, because `/etc/systemd/system/` also holds drop-in directories and symlinks that `systemctl enable` creates all day. Matching on `/systemd/user/` rather than a home directory matters because service accounts such as `postgres` have homes outside `/home`.
+> [!SUCCESS]- Show the answer
+> Red Hat keeps user crontabs one level higher than Debian, directly in `/var/spool/cron/`, so matching that prefix covers both layouts and every user, root included. The systemd selection pairs a directory with a unit suffix, because `/etc/systemd/system/` also holds drop-in directories and symlinks that `systemctl enable` creates all day. Matching on `/systemd/user/` rather than a home directory matters because service accounts such as `postgres` have homes outside `/home`.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-23"
 title: Cron file or systemd timer created

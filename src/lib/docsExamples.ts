@@ -40,22 +40,32 @@ interface Fence {
   /** Only blank lines separate it from the fence before */
   adjacent: boolean;
   section?: { id: string; text: string };
+  /** Its section's prose asks the reader to do something (ASKS) */
+  asks: boolean;
 }
+
+/** Prose that asks the reader to change something: an exercise prompt or a task callout */
+export const ASKS = /Before reading on|\[!TASK\]/i;
 
 /** The page's fences, each with the heading it sits under. */
 function fences(markdown: string): Fence[] {
   const body = markdown.replace(/^---\r?\n[\s\S]*?\r?\n---/, "");
-  const out: Fence[] = [];
+  const out: (Fence & { part: number })[] = [];
+  // Whether each part of the page (the text between two h2 or h3 headings) asks the reader
+  const asking: boolean[] = [false];
   const seen = new Map<string, number>();
   let section: Fence["section"];
-  let open: { marker: string; info: string; lines: string[] } | null = null;
+  let open: { marker: string; info: string; lines: string[]; quoted: boolean } | null = null;
   // Whether anything but blank lines came since the last fence closed
   let gap = true;
-  for (const line of body.split("\n")) {
+  for (const raw of body.split("\n")) {
+    // Fences inside a callout (a folded answer: "> ```sigma live") read like any other
+    const quoted = raw.startsWith(">");
+    const line = open && !open.quoted ? raw : raw.replace(/^>[ ]?/, "");
     if (open) {
       const close = /^\s*(`{3,}|~{3,})\s*$/.exec(line);
       if (close && close[1][0] === open.marker[0] && close[1].length >= open.marker.length) {
-        out.push({ info: open.info, content: open.lines.join("\n") + "\n", adjacent: !gap, section });
+        out.push({ info: open.info, content: open.lines.join("\n") + "\n", adjacent: !gap, section, asks: false, part: asking.length - 1 });
         open = null;
         gap = false;
       } else open.lines.push(line);
@@ -63,10 +73,11 @@ function fences(markdown: string): Fence[] {
     }
     const start = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
     if (start) {
-      open = { marker: start[1], info: start[2].trim(), lines: [] };
+      open = { marker: start[1], info: start[2].trim(), lines: [], quoted };
       continue;
     }
     if (line.trim()) gap = true;
+    if (ASKS.test(line)) asking[asking.length - 1] = true;
     // Heading ids follow markdown-it-anchor: the slug, then "-1", "-2" for repeats
     const h = /^(#{2,3})\s+(.+?)\s*#*\s*$/.exec(line);
     if (h) {
@@ -76,9 +87,10 @@ function fences(markdown: string): Fence[] {
       seen.set(id, (n ?? 0) + 1);
       if (n) id = `${id}-${n}`;
       section = { id, text };
+      asking.push(false);
     }
   }
-  return out;
+  return out.map(({ part, ...fence }) => ({ ...fence, asks: asking[part] }));
 }
 
 /**
@@ -95,6 +107,8 @@ export type LiveBlock = DocsExample & {
   tutorial: boolean;
   /** Broken on purpose: some of its events must behave wrongly until the reader fixes the rule */
   exercise: boolean;
+  /** The block's section asks the reader to change something, so its events bar says when it is not finished */
+  asks: boolean;
 };
 
 /** Every live block on the page, tutorials included. */
@@ -107,6 +121,7 @@ export function extractLiveBlocks(markdown: string): LiveBlock[] {
     const example: LiveBlock = {
       tutorial: info.flags.has("tutorial"),
       exercise: info.flags.has("exercise"),
+      asks: list[i].asks,
       section: list[i].section,
       title: info.attrs.title || /^title:\s*(.+)$/m.exec(list[i].content)?.[1]?.trim() || "Detection",
       rule: list[i].content,

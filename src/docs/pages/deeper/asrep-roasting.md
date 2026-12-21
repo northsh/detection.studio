@@ -49,9 +49,10 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 
 ## How to fix it
 
-`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
-
-Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address, and a roast of the same account from a workstation still alerts. An attacker would make that same request, because the account shows up in any query for roastable users.
+> [!SUCCESS]- Show the answer
+> `PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
+>
+> Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address, and a roast of the same account from a workstation still alerts. An attacker would make that same request, because the account shows up in any query for roastable users.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
 title: AS-REP roasting

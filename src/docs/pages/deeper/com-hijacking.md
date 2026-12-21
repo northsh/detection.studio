@@ -63,9 +63,10 @@ Both attacks get through and the MSI install alerts. Before reading on, try to w
 
 ## How to fix it
 
-Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and mounts it as `HKEY_USERS\<SID>_Classes`. Sysmon reports that hive as `HKU\<SID>_Classes\CLSID\...`, the form you'll see in the comments of SigmaHQ's TreatAs rules, so `\Software\Classes\` isn't in the event at all. The same string does appear in `HKLM\SOFTWARE\Classes`, so each installer matched.
-
-The fixed rule matches on `_Classes\`, which only the per-user hive carries, and checks `\CLSID\{` separately so the 32-bit `WOW6432Node\CLSID` view matches too. It adds the `TreatAs` and `ScriptletURL` variants. It ignores the folder in `Details`. Per-user installers put their DLLs in `AppData` as attackers do. Matching the folder adds nothing here, and the exclusions belong in a filter.
+> [!SUCCESS]- Show the answer
+> Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and mounts it as `HKEY_USERS\<SID>_Classes`. Sysmon reports that hive as `HKU\<SID>_Classes\CLSID\...`, the form you'll see in the comments of SigmaHQ's TreatAs rules, so `\Software\Classes\` isn't in the event at all. The same string does appear in `HKLM\SOFTWARE\Classes`, so each installer matched.
+>
+> The fixed rule matches on `_Classes\`, which only the per-user hive carries, and checks `\CLSID\{` separately so the 32-bit `WOW6432Node\CLSID` view matches too. It adds the `TreatAs` and `ScriptletURL` variants. It ignores the folder in `Details`. Per-user installers put their DLLs in `AppData` as attackers do. Matching the folder adds nothing here, and the exclusions belong in a filter.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-18"
 title: COM server registered in the user class hive

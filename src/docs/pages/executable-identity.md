@@ -36,7 +36,8 @@ The renamed Mimikatz shows as **Missed**. Before reading on, try to change the f
 
 ## Excluding by full path
 
-The fix compares the whole path. Writing to `C:\Program Files` needs administrator rights. An attacker with those rights on the host has easier ways past this rule than a rename.
+> [!SUCCESS]- Show the answer
+> The fix compares the whole path. Writing to `C:\Program Files` needs administrator rights. An attacker with those rights on the host has easier ways past this rule than a rename.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-11"
 title: LSASS opened for memory read

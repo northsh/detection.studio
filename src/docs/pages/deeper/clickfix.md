@@ -67,7 +67,8 @@ It misses the mshta and WebDAV lures and fires on every admin who types `powersh
 
 ## How to fix it
 
-The fixed rule asks for three things at once: Explorer wrote the value, the value names a script host or downloader, and it carries something remote or hidden. A bare `powershell` or `cmd` has no URL, `iex` or `#`, so it stays quiet. The key match stops at `RunMRU` with no trailing backslash, which is what lets the Kusto conversion match `RegistryKey`. The [run keys](/docs/deeper/run-keys) page covers the same split for persistence.
+> [!SUCCESS]- Show the answer
+> The fixed rule asks for three things at once: Explorer wrote the value, the value names a script host or downloader, and it carries something remote or hidden. A bare `powershell` or `cmd` has no URL, `iex` or `#`, so it stays quiet. The key match stops at `RunMRU` with no trailing backslash, which is what lets the Kusto conversion match `RegistryKey`. The [run keys](/docs/deeper/run-keys) page covers the same split for persistence.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-27"
 title: Download command pasted into the Run dialog

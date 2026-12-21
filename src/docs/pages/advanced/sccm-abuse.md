@@ -80,7 +80,8 @@ The rule misses the relayed computer account and fires on a Kerberos logon from 
 
 ## How to fix it
 
-NTLM puts the client's workstation name inside the authentication message, and a relay forwards that message untouched. The DETECT-1 example shows `Workstation Name: SCCM` with the attacker's address in `Source Network Address`. The source IP comes from the TCP connection, so you should key on `IpAddress` and keep the site server's addresses in a filter file.
+> [!SUCCESS]- Show the answer
+> NTLM puts the client's workstation name inside the authentication message, and a relay forwards that message untouched. The DETECT-1 example shows `Workstation Name: SCCM` with the attacker's address in `Source Network Address`. The source IP comes from the TCP connection, so you should key on `IpAddress` and keep the site server's addresses in a filter file.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="7-14"
 title: Site server accounts log on from a new address

@@ -144,7 +144,8 @@ Before reading on, try to make the first two events alert. Any repository admin 
 
 ## How to fix it
 
-Add `repository_secret_scanning_push_protection.disable` and the two bypass list actions. The fixed rule now fires on your platform team's GitHub App too, if it manages security settings across repositories. Exclude it in a [filter file](/docs/filtering) by app name and `actor_is_bot`, so a person who signs in with a look-alike username still alerts.
+> [!SUCCESS]- Show the answer
+> Add `repository_secret_scanning_push_protection.disable` and the two bypass list actions. The fixed rule now fires on your platform team's GitHub App too, if it manages security settings across repositories. Exclude it in a [filter file](/docs/filtering) by app name and `actor_is_bot`, so a person who signs in with a look-alike username still alerts.
 
 ```sigma live targets="splunk,esql" focus="7-18"
 title: GitHub push protection weakened

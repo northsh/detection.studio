@@ -145,7 +145,8 @@ Before reading on, try to make the second and third events alert. Removing the s
 
 ## How to fix it
 
-Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
+> [!SUCCESS]- Show the answer
+> Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
 
 ```sigma live targets="splunk,esql" focus="7-24"
 title: AWS S3 Block Public Access weakened or removed

@@ -55,7 +55,8 @@ Only the `bitsadmin` job alerts. You could keep adding `powershell.exe` and `pws
 
 ## How to fix it
 
-The set of programs that create BITS jobs on a managed workstation is small and changes slowly, so an allowlist holds up far better than a list of bad tools. The rule now matches every event 3, and the filter below names the known clients by their full path, which a standard user can't write to. The last event is the same implant renamed to `GoogleUpdate.exe`, which still alerts because it runs from `AppData`.
+> [!SUCCESS]- Show the answer
+> The set of programs that create BITS jobs on a managed workstation is small and changes slowly, so an allowlist holds up far better than a list of bad tools. The rule now matches every event 3, and the filter below names the known clients by their full path, which a standard user can't write to. The last event is the same implant renamed to `GoogleUpdate.exe`, which still alerts because it runs from `AppData`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-8"
 title: BITS job created by an unexpected process

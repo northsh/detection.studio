@@ -52,7 +52,8 @@ The third event is a false positive, and it's the most common way people create 
 
 ## How to fix it
 
-The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works there. Someone changing their own password on the console's security credentials page calls `ChangePassword` instead, which isn't in the selection. That leaves administrators as the usual source of a self-targeted `UpdateLoginProfile`. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, should alert.
+> [!SUCCESS]- Show the answer
+> The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works there. Someone changing their own password on the console's security credentials page calls `ChangePassword` instead, which isn't in the selection. That leaves administrators as the usual source of a self-targeted `UpdateLoginProfile`. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, should alert.
 
 ```sigma live targets="esql,sqlite" focus="7-24"
 title: IAM user backdoored by another identity

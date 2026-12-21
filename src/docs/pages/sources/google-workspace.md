@@ -142,7 +142,8 @@ Before reading on, try to make the two `ASSIGN_ROLE` events alert. Assigning a r
 
 ## How to fix it
 
-Add `ASSIGN_ROLE` to the list. Your provisioning tool will then alert each time it gives a help desk hire the User Management Admin role. Exclude that account in a [filter file](/docs/filtering). Keep super admin out of the exclusion, as CISA's baseline caps super admins at eight, and every new one should page you, whoever made the change.
+> [!SUCCESS]- Show the answer
+> Add `ASSIGN_ROLE` to the list. Your provisioning tool will then alert each time it gives a help desk hire the User Management Admin role. Exclude that account in a [filter file](/docs/filtering). Keep super admin out of the exclusion, as CISA's baseline caps super admins at eight, and every new one should page you, whoever made the change.
 
 ```sigma live targets="splunk,esql" focus="8-12"
 title: Google Workspace admin role granted

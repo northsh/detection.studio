@@ -336,6 +336,46 @@
     --callout-fg: oklch(0.62 0.2 25);
     --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6M9 9l6 6'/%3E%3C/svg%3E");
   }
+  .docs-prose .callout-success {
+    --callout-fg: oklch(0.6 0.15 150);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+  }
+  /* Folded callouts: "> [!TIP]- Title", a <details> that hides an answer until the reader opens it */
+  /* The body runs the callout's full width, so a live block inside keeps its room on phones */
+  .docs-prose .callout-fold {
+    padding: 0.75rem 1rem;
+  }
+  /* The summary takes the site's details chevron (above), after the callout's icon */
+  .docs-prose .callout-fold > summary {
+    padding-left: 1.6rem;
+    border-radius: 0.25rem;
+  }
+  .docs-prose .callout-fold > summary .callout-title {
+    margin-bottom: 0;
+  }
+  .docs-prose .callout-fold > summary:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .docs-prose .callout-fold[open] > summary {
+    margin-bottom: 0.35rem;
+  }
+  /* Opening slides the answer down where the browser can animate to auto height */
+  @media (prefers-reduced-motion: no-preference) {
+    .docs-prose .callout-fold {
+      interpolate-size: allow-keywords;
+    }
+    .docs-prose .callout-fold::details-content {
+      height: 0;
+      overflow: clip;
+      transition:
+        height 220ms cubic-bezier(0.2, 0, 0, 1),
+        content-visibility 220ms allow-discrete;
+    }
+    .docs-prose .callout-fold[open]::details-content {
+      height: auto;
+    }
+  }
   /* Field notes: "> [!FIELD] Red Canary, 2023", a lesson credited to its source */
   .docs-prose .callout-field {
     --callout-fg: oklch(0.55 0.09 58);
@@ -570,6 +610,37 @@
       transition: none !important;
       animation: none !important;
     }
+  }
+}
+
+/* Motion when something changes: short, small and skipped under reduced motion.
+   Elements with these classes animate when Vue mounts them, so key them by the value that changed */
+@media (prefers-reduced-motion: no-preference) {
+  .motion-enter {
+    animation: motion-enter 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .motion-pop {
+    animation: motion-pop 220ms cubic-bezier(0.2, 0, 0, 1.2);
+  }
+  .motion-fade {
+    animation: motion-fade 180ms ease-out;
+  }
+}
+@keyframes motion-enter {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes motion-fade {
+  from {
+    opacity: 0.35;
   }
 }
 

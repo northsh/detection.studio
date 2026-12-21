@@ -3,7 +3,9 @@
  *
  * - ```sigma live targets="splunk,esql" focus="5-7"   an editable rule, converted live in
  *   the page (LiveDetection). Flags: `tutorial` (an exercise: no Open in Studio button),
- *   `stacked` (every target's query below the rule, in place of a target picker). Fences straight after it add the events it is
+ *   `stacked` (every target's query below the rule, in place of a target picker),
+ *   `exercise` (broken on purpose: a unit test checks some event goes wrong). A block whose section asks the reader to
+ *   change something ("Before reading on", a TASK callout) shows when its events are not finished yet. Fences straight after it add the events it is
  *   tested against (```json events) and pipelines (```yaml pipeline, or
  *   ```yaml pipeline target="kusto" for one target only) and Sigma filters
  *   (```yaml filter). `focus` (on the rule, a pipeline or a filter fence) lists
@@ -11,7 +13,9 @@
  *   for every target ("savedsearches") or per target ("splunk:savedsearches,esql:siem_rule_ndjson").
  *   `open="filter"` or `open="pipeline"` opens that file tab first.
  * - Consecutive fences titled with [Name] become one tabbed CodeGroup.
- * - > [!NOTE] / [!TIP] / [!WARNING] / [!DANGER] blockquotes become callouts;
+ * - > [!NOTE] / [!TIP] / [!SUCCESS] / [!WARNING] / [!DANGER] blockquotes become callouts;
+ *   > [!TIP]- Title folds the callout into a <details> under its title (an exercise's answer),
+ *   > [!TIP]+ Title the same, open;
  *   > [!TASK] Title is an exercise for the reader, styled to stand out;
  *   > [!FIELD] Source, year is a field note: a lesson attributed to where it came from;
  *   text on the marker line, with more lines below, is the callout's title.
@@ -26,7 +30,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { headingText, parseInfo, slugify } from "./syntax";
-import { extractExamples, type ExampleCatalog } from "../lib/docsExamples";
+import { ASKS, extractExamples, type ExampleCatalog } from "../lib/docsExamples";
 import { rawRuleUrl, studioRuleLink } from "../lib/githubRule";
 import { parseReference, type Reference } from "../components/docs/references";
 import { QUERY_SPECS, textmateGrammar } from "../lib/queryLanguages";
@@ -125,6 +129,14 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
   md.core.ruler.push("docs_blocks", (state) => {
     const out: Token[] = [];
     const tokens = state.tokens;
+    // Each token's part of the page (between two h2 or h3 headings), and whether that part asks the reader to change something
+    const partOf: number[] = [];
+    const asking: boolean[] = [false];
+    for (const t of tokens) {
+      if (t.type === "heading_open" && (t.tag === "h2" || t.tag === "h3")) asking.push(false);
+      if (t.type === "inline" && ASKS.test(t.content)) asking[asking.length - 1] = true;
+      partOf.push(asking.length - 1);
+    }
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i];
       if (token.type !== "fence") {
@@ -159,6 +171,8 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
           info.attrs.open && `open="${attr(info.attrs.open)}"`,
           info.flags.has("tutorial") && "tutorial",
           info.flags.has("stacked") && "stacked",
+          // The events bar says "not finished" only where the page asks the reader to fix something
+          (info.flags.has("exercise") || asking[partOf[i]]) && "asks",
         ].filter(Boolean);
         out.push(html(state, `<LiveDetection ${props.join(" ")} />`));
         continue;
@@ -182,18 +196,36 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
     state.tokens = out;
   });
 
-  // Callouts: > [!TIP] ...
+  // Callouts: > [!TIP] ..., and folded ones: > [!TIP]- Title (closed) or > [!TIP]+ Title (open)
   md.core.ruler.push("docs_callouts", (state) => {
     const tokens = state.tokens;
     for (let i = 0; i < tokens.length; i++) {
       if (tokens[i].type !== "blockquote_open") continue;
       const inline = tokens[i + 2];
-      const match = inline?.type === "inline" ? /^\[!(NOTE|TIP|WARNING|DANGER|FIELD|TASK)\]\s*/i.exec(inline.content) : null;
+      const match = inline?.type === "inline" ? /^\[!(NOTE|TIP|SUCCESS|WARNING|DANGER|FIELD|TASK)\]([+-]?)[ \t]*/i.exec(inline.content) : null;
       if (!match) continue;
       const kind = match[1].toLowerCase();
+      const fold = match[2];
       inline.content = inline.content.slice(match[0].length);
-      // "> [!TIP] Title" with more lines below: the first line is a title
       const [first, ...rest] = inline.content.split("\n");
+      if (fold) {
+        // A <details> whose summary is the title line; the answer stays hidden until the reader opens it
+        const title: Token[] = [];
+        state.md.inline.parse(first.trim() || "Show the answer", state.md, state.env, title);
+        const close = tokens.findIndex((t, j) => j > i && t.type === "blockquote_close" && t.level === tokens[i].level);
+        tokens[close] = html(state, "</details>");
+        tokens[i] = html(
+          state,
+          `<details class="callout callout-${kind} callout-fold" data-callout="${kind}"${fold === "+" ? " open" : ""}>\n<summary><span class="callout-title">${md.renderer.renderInline(title, md.options, state.env)}</span></summary>`,
+        );
+        if (rest.join("").trim()) {
+          inline.content = rest.join("\n");
+          inline.children = [];
+          state.md.inline.parse(inline.content, state.md, state.env, inline.children);
+        } else tokens.splice(i + 1, 3);
+        continue;
+      }
+      // "> [!TIP] Title" with more lines below: the first line is a title
       if (first.trim() && rest.join("").trim()) inline.content = `<span class="callout-title">${first.trim()}</span>\n${rest.join("\n")}`;
       // "> [!TIP] Title" followed by a list or a blank line: the title is a paragraph of its own
       else if (first.trim() && !rest.join("").trim() && tokens[i + 4] && tokens[i + 4].type !== "blockquote_close")

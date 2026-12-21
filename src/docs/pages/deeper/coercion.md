@@ -59,7 +59,8 @@ The rule catches the 2021 proof of concept and misses the other three attacks, w
 
 ## How to fix it
 
-Domain members open `lsarpc` on a domain controller all day, so you can't alert on that pipe for authenticated users. The other coercion pipes are quiet on a domain controller: clients have little reason to call EFS, DFS namespace management, the print spooler or the VSS agent there. So the fixed rule keeps anonymous `lsarpc` and adds the other four pipes for any account. Put it on your AD CS servers too, as an attacker who coerces the CA's own computer account can relay that elsewhere.
+> [!SUCCESS]- Show the answer
+> Domain members open `lsarpc` on a domain controller all day, so you can't alert on that pipe for authenticated users. The other coercion pipes are quiet on a domain controller: clients have little reason to call EFS, DFS namespace management, the print spooler or the VSS agent there. So the fixed rule keeps anonymous `lsarpc` and adds the other four pipes for any account. Put it on your AD CS servers too, as an attacker who coerces the CA's own computer account can relay that elsewhere.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-21"
 title: Authentication coercion pipe opened

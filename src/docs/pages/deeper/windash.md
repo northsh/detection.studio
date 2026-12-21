@@ -56,7 +56,8 @@ Only the hyphen version and the harmless dump come out right. Before reading on,
 
 ## The `windash` fix
 
-`CommandLine|windash|contains` writes each value once per switch character, so the two values in the rule become ten patterns in the converted query. That catches the attacks, and it also flags a deployment agent that runs `certutil -urlcache` against an internal server. You might be tempted to exclude the internal host name, but the last test event is an attacker who appends that name to their own command, so you should key the exclusion on the parent process in a filter file instead.
+> [!SUCCESS]- Show the answer
+> `CommandLine|windash|contains` writes each value once per switch character, so the two values in the rule become ten patterns in the converted query. That catches the attacks, and it also flags a deployment agent that runs `certutil -urlcache` against an internal server. You might be tempted to exclude the internal host name, but the last test event is an attacker who appends that name to their own command, so you should key the exclusion on the parent process in a filter file instead.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
 title: Certutil downloads a file

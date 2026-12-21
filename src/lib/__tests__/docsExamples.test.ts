@@ -8,6 +8,7 @@ import {
   exampleLink,
   exampleSeed,
   extractExamples,
+  extractLiveBlocks,
   filterPickerPages,
   formatFor,
   gradeExpectations,
@@ -273,5 +274,47 @@ describe("the docs pages", () => {
       if (example.section) expect(ids, example.title).toContain(example.section.id);
       if (example.events) expect(eventsToNdjson(example.events), `${example.title} events`).not.toBeNull();
     }
+  });
+});
+
+describe("live blocks in a folded answer", () => {
+  const page = `## Exercise
+
+${F}sigma live exercise
+title: Broken
+${F}
+
+Before reading on, try to fix it.
+
+## The fix
+
+> [!SUCCESS]- Show the fixed rule
+> The modifier does it.
+>
+> ${F}sigma live
+> title: Fixed
+> detection:
+>   selection:
+>     CommandLine|windash|contains: '-urlcache'
+> ${F}
+> ${F}json events
+> [{"_expect": true, "CommandLine": "x"}]
+> ${F}
+
+${F}bash
+> not a quote
+${F}
+`;
+  const blocks = extractLiveBlocks(page);
+
+  it("reads a fence inside a callout, with its events", () => {
+    expect(blocks.map((b) => b.title)).toEqual(["Broken", "Fixed"]);
+    expect(blocks[1].rule).toBe("title: Fixed\ndetection:\n  selection:\n    CommandLine|windash|contains: '-urlcache'\n");
+    expect(blocks[1].events).toContain('"_expect": true');
+    expect(blocks[1].section?.id).toBe("the-fix");
+  });
+
+  it("marks the exercise's section as asking the reader, and the answer's as not", () => {
+    expect(blocks.map((b) => b.asks)).toEqual([true, false]);
   });
 });

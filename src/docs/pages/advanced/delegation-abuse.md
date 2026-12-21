@@ -77,7 +77,8 @@ The rule misses KrbRelayUp, fires on the planned change and raises a second aler
 
 ## How to fix it
 
-Match the attribute and "Value Added" (`%%14674`, the same code the [shadow credentials](/docs/deeper/shadow-credentials) rule uses), keep every writer, and move the planned link into a filter file pinned to both the admin and the target object. A writer name alone would let that admin's stolen session add RBCD anywhere.
+> [!SUCCESS]- Show the answer
+> Match the attribute and "Value Added" (`%%14674`, the same code the [shadow credentials](/docs/deeper/shadow-credentials) rule uses), keep every writer, and move the planned link into a filter file pinned to both the admin and the target object. A writer name alone would let that admin's stolen session add RBCD anywhere.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="7-11"
 title: RBCD attribute added to a computer

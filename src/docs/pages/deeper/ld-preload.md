@@ -46,7 +46,8 @@ auditd writes the path as the program passed it to the system call, and puts the
 
 ## The fixed auditd rule
 
-A suffix match on `name` handles relative paths, but you'll get a sturdier fix from the watch key. auditd attaches the watch to the file itself, so the key is written on the `SYSCALL` record however the attacker spells the path. That record also carries `exe` and `auid`. The `PATH` selection stays beside it for hosts that run Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules), whose key for this file is `systemwide_preloads`.
+> [!SUCCESS]- Show the answer
+> A suffix match on `name` handles relative paths, but you'll get a sturdier fix from the watch key. auditd attaches the watch to the file itself, so the key is written on the `SYSCALL` record however the attacker spells the path. That record also carries `exe` and `auid`. The `PATH` selection stays beside it for hosts that run Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules), whose key for this file is `systemwide_preloads`.
 
 ```sigma live targets="splunk,esql" focus="7-15"
 title: ld.so.preload written
@@ -92,7 +93,8 @@ filter:
 
 Some APM and monitoring agents install themselves through this file, so Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. You'll find yours in a week of audit logs, and you should put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. The filter can only remove `SYSCALL` records. The `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. It's better to accept one extra alert per agent upgrade.
 
-[The ld.so.preload test in the lab](/?lab=ld-preload) writes the file through an absolute and a relative path in a Linux guest in your browser, then grades this rule on the records auditd writes, and the write is harmless there because the guest's loader is musl, which doesn't read `/etc/ld.so.preload`.
+> [!TIP] Run it in the lab
+> [The ld.so.preload test in the lab](/?lab=ld-preload) writes the file through an absolute and a relative path in a Linux guest in your browser, then grades this rule on the records auditd writes, and the write is harmless there because the guest's loader is musl, which doesn't read `/etc/ld.so.preload`.
 
 ## LD_PRELOAD on the command line
 
@@ -134,7 +136,8 @@ level: medium
 
 This one stays at medium. Sanitizers, `faketime` and some game launchers set `LD_PRELOAD` on purpose, so it needs a week of tuning before it pages anyone. The `/etc/ld.so.preload` rule can page from day one.
 
-If you run Elastic Defend, you can see the variable even when a shell set it. The agent records chosen environment variables on every `exec`, which is off by default. Elastic's [Unusual Preload Environment Variable Process Execution](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_unusual_preload_env_vars.toml) rule asks you to set `linux.advanced.capture_env_vars` to `LD_PRELOAD,LD_LIBRARY_PATH` in the policy's advanced settings. The values then appear in `process.env_vars`, which catches the plain `LD_PRELOAD=/tmp/x.so ./tool` that a command-line rule misses.
+> [!TIP]
+> If you run Elastic Defend, you can see the variable even when a shell set it. The agent records chosen environment variables on every `exec`, which is off by default. Elastic's [Unusual Preload Environment Variable Process Execution](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_unusual_preload_env_vars.toml) rule asks you to set `linux.advanced.capture_env_vars` to `LD_PRELOAD,LD_LIBRARY_PATH` in the policy's advanced settings. The values then appear in `process.env_vars`, which catches the plain `LD_PRELOAD=/tmp/x.so ./tool` that a command-line rule misses.
 
 ## Patched dynamic loaders
 

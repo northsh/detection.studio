@@ -66,11 +66,12 @@ Two of the four attacks get through. Before reading on, try to find the one char
 
 ## Matching every Run variant
 
-The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a separator straight after `Run`, so a path like `RunOnce\Setup` doesn't match. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule points out that the shorter value covers `RunOnce` and `RunOnceEx` too.
-
-The backslash causes a worse problem on the `kusto@microsoft_xdr` tab, where the broken rule matches nothing at all. Defender keeps the value name in a separate `RegistryValueName` column, so the pipeline rewrites the value to `RegistryKey endswith "\CurrentVersion\Run*"`, and Kusto's `endswith` treats the `*` as a literal character. Without the backslash the pipeline writes `RegistryKey contains "\CurrentVersion\Run"`, which works. If you run Defender, grep your registry rules for a `contains` value that ends in `\'`.
-
-The fixed rule also picks up two things SigmaHQ lists. One is the Group Policy key `Policies\Explorer\Run`, and the other is the unexpanded `%AppData%` and `%Temp%` forms, because `REG_EXPAND_SZ` values are stored before expansion. The 32-bit `WOW6432Node` view needs nothing extra, since it already matches the first `TargetObject` value.
+> [!SUCCESS]- Show the answer
+> The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a separator straight after `Run`, so a path like `RunOnce\Setup` doesn't match. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule points out that the shorter value covers `RunOnce` and `RunOnceEx` too.
+>
+> The backslash causes a worse problem on the `kusto@microsoft_xdr` tab, where the broken rule matches nothing at all. Defender keeps the value name in a separate `RegistryValueName` column, so the pipeline rewrites the value to `RegistryKey endswith "\CurrentVersion\Run*"`, and Kusto's `endswith` treats the `*` as a literal character. Without the backslash the pipeline writes `RegistryKey contains "\CurrentVersion\Run"`, which works. If you run Defender, grep your registry rules for a `contains` value that ends in `\'`.
+>
+> The fixed rule also picks up two things SigmaHQ lists. One is the Group Policy key `Policies\Explorer\Run`, and the other is the unexpanded `%AppData%` and `%Temp%` forms, because `REG_EXPAND_SZ` values are stored before expansion. The 32-bit `WOW6432Node` view needs nothing extra, since it already matches the first `TargetObject` value.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10,17-18"
 title: Run key points at a user folder or script host

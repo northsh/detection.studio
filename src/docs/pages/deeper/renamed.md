@@ -66,7 +66,8 @@ Both variations get through. Before reading on, try to close both gaps in the ed
 
 ## Matching the original name
 
-The fix for the rename is to write `selection_img` as a list of maps. A list matches when any one map does, so the selection now accepts either the path or the original name. The command line needs a little more structure. `contains|all` insists on both `comsvcs` and `full`, and a second `contains` list accepts the function name or any of the ordinal forms collected in SigmaHQ's [Process Memory Dump Via Comsvcs.DLL](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_process_dump_via_comsvcs.yml). The odd-looking `#65560` is in that list because it wraps around the 16-bit ordinal space back to 24.
+> [!SUCCESS]- Show the answer
+> The fix for the rename is to write `selection_img` as a list of maps. A list matches when any one map does, so the selection now accepts either the path or the original name. The command line needs a little more structure. `contains|all` insists on both `comsvcs` and `full`, and a second `contains` list accepts the function name or any of the ordinal forms collected in SigmaHQ's [Process Memory Dump Via Comsvcs.DLL](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_process_dump_via_comsvcs.yml). The odd-looking `#65560` is in that list because it wraps around the 16-bit ordinal space back to 24.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-19"
 title: LSASS dump via comsvcs.dll

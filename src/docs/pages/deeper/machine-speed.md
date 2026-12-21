@@ -71,7 +71,8 @@ Before reading on, try to fix the correlation. Decide what one actor is on a Lin
 
 ## Count per session
 
-The fixed rule changes three things. It groups by `Computer`, `User` and `LogonId`, so each shell session gets its own count. It shrinks the window to 30 seconds, which is long enough to hold a burst and too short for a human to type eight commands. The filter removes the automation before counting.
+> [!SUCCESS]- Show the answer
+> The fixed rule changes three things. It groups by `Computer`, `User` and `LogonId`, so each shell session gets its own count. It shrinks the window to 30 seconds, which is long enough to hold a burst and too short for a human to type eight commands. The filter removes the automation before counting.
 
 ```sigma live targets="splunk,esql" focus="30-36"
 title: Interactive recon command

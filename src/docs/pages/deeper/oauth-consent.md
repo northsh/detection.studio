@@ -66,7 +66,8 @@ Nothing matches, the phishing consent included, because the events have no field
 
 ## How to fix it
 
-The fixed rule keys on `OperationName`, which is a real column, and looks for risky scopes inside the modified property values. The path `TargetResources.modifiedProperties.newValue` crosses two arrays, which the in-browser evaluator follows by checking every element. Kusto cannot index into a dynamic array by path, so the page pipeline maps that path to the whole `TargetResources` column, and KQL's `contains` searches its text.
+> [!SUCCESS]- Show the answer
+> The fixed rule keys on `OperationName`, which is a real column, and looks for risky scopes inside the modified property values. The path `TargetResources.modifiedProperties.newValue` crosses two arrays, which the in-browser evaluator follows by checking every element. Kusto cannot index into a dynamic array by path, so the page pipeline maps that path to the whole `TargetResources` column, and KQL's `contains` searches its text.
 
 ```sigma live targets="kusto,splunk,esql" focus="7-18"
 title: User consented to an app with mail or file access

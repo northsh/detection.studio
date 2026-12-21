@@ -135,7 +135,8 @@ Both attacks show as **Missed**. Before reading on, try to find the bug and fix 
 
 ## Fixing the modifier
 
-`ParentImage: 'winword.exe'` asks for a whole value equal to `winword.exe`, but events record the full path. Use `|endswith` with a leading backslash, as the `Image` list already does, so `excel.exe` doesn't match `notexcel.exe`.
+> [!SUCCESS]- Show the answer
+> `ParentImage: 'winword.exe'` asks for a whole value equal to `winword.exe`, but events record the full path. Use `|endswith` with a leading backslash, as the `Image` list already does, so `excel.exe` doesn't match `notexcel.exe`.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-11"
 title: Office application spawns script host
@@ -228,7 +229,8 @@ Typing `cmd` fires it, and so do an intranet link and an installer that writes o
 
 ## Fixing the condition
 
-`1 of selection_*` lets any selection match alone, when you want all three: a `RunMRU` entry that starts an interpreter and fetches from the web.
+> [!SUCCESS]- Show the answer
+> `1 of selection_*` lets any selection match alone, when you want all three: a `RunMRU` entry that starts an interpreter and fetches from the web.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10,21"
 title: ClickFix command pasted into Run dialog

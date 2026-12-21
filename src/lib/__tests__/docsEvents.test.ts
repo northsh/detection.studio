@@ -54,6 +54,7 @@ describe("docs test events", () => {
     const wrong = wrongEvents(tests, new Set((result.matches ?? []).map((m) => m.index)));
     expect(result.error ?? null).toBeNull();
     if (block.tutorial) return;
+    if (block.exercise) expect(block.asks, "an exercise whose section never asks the reader to fix it (no 'Before reading on' or TASK)").toBe(true);
     if (block.exercise) expect(wrong.length, "an exercise the rule already passes: drop the exercise flag or the prompt").toBeGreaterThan(0);
     else expect(wrong).toEqual([]);
   });

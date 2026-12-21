@@ -59,7 +59,8 @@ Only PsExec and the driver behave as expected, and every other tool in the table
 
 ## Matching the image path
 
-The fixed rule has one selection for each shape in the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
+> [!SUCCESS]- Show the answer
+> The fixed rule has one selection for each shape in the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="10-25"
 title: Remote service runs a shell or an ADMIN$ binary

@@ -61,11 +61,15 @@ const SHAPE_TEXT: Record<string, string> = {
         <span class="truncate font-mono" :class="g.attacker ? 'text-foreground' : 'text-muted-foreground'" :title="g.key">{{ g.key }}</span>
         <div class="relative h-4 rounded-sm bg-muted">
           <div
-            class="h-full rounded-sm"
+            class="h-full rounded-sm transition-[width,background-color] duration-300 ease-out"
             :class="g.fires ? 'bg-rose-500/80' : g.attacker ? 'bg-foreground/40' : 'bg-foreground/15'"
             :style="{ width: pct(g.count) }"
           ></div>
-          <div class="absolute inset-y-[-3px] w-px bg-foreground/70" :style="{ left: pct(rule.threshold) }" aria-hidden="true"></div>
+          <div
+            class="absolute inset-y-[-3px] w-px bg-foreground/70 transition-[left] duration-300 ease-out"
+            :style="{ left: pct(rule.threshold) }"
+            aria-hidden="true"
+          ></div>
         </div>
         <span class="text-right font-mono tabular-nums" :class="g.fires ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">{{ g.count }}</span>
       </div>

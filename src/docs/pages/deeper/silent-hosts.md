@@ -91,9 +91,10 @@ You'll see two attacks get through. The port block doesn't name the address, and
 
 ## Matching block actions and names
 
-The fixed rule has two branches. Any outbound block rule created with `netsh` or `New-NetFirewallRule` fires, whatever it blocks, because that action is rare enough to review. Any command line that names the collector by address or hostname also fires, whatever the process, which covers `route`, the hosts file and tools not listed here. If you matched on the port alone, you'd get noise, and the rule fails outright if your collector listens on 443.
-
-System Center Configuration Manager (SCCM) opens the forwarder port on every build, so its commands name the collector too. The last event is an attacker who puts the SCCM client's path in the command line.
+> [!SUCCESS]- Show the answer
+> The fixed rule has two branches. Any outbound block rule created with `netsh` or `New-NetFirewallRule` fires, whatever it blocks, because that action is rare enough to review. Any command line that names the collector by address or hostname also fires, whatever the process, which covers `route`, the hosts file and tools not listed here. If you matched on the port alone, you'd get noise, and the rule fails outright if your collector listens on 443.
+>
+> System Center Configuration Manager (SCCM) opens the forwarder port on every build, so its commands name the collector too. The last event is an attacker who puts the SCCM client's path in the command line.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-21"
 title: Log collector blocked from the command line

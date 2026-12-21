@@ -53,7 +53,8 @@ Three of the four extractions don't alert. Before reading on, try to cover the r
 
 ## How to fix it
 
-The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](/docs/deeper/renamed). It also keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, you're better off skipping the chase after each copy tool. Add a second selection that matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike, because every one of them has to name the source file.
+> [!SUCCESS]- Show the answer
+> The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](/docs/deeper/renamed). It also keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, you're better off skipping the chase after each copy tool. Add a second selection that matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike, because every one of them has to name the source file.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-16"
 title: NTDS.dit copied from a domain controller

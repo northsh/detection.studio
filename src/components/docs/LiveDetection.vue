@@ -34,6 +34,7 @@ import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useRoute, useRouter } from "vue-router";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import { queryLanguageFor } from "@/lib/queryLanguages";
+import { settle } from "@/lib/motion";
 import { vEdgeFade } from "@/lib/edgeFade";
 
 const props = withDefaults(
@@ -52,6 +53,8 @@ const props = withDefaults(
     focus?: string;
     /** A teaching exercise: no Open in Studio button */
     tutorial?: boolean;
+    /** The page asks the reader to fix this block: the events bar says when it is not finished */
+    asks?: boolean;
     /** Every target's query at once, below the rule, instead of a target picker */
     stacked?: boolean;
     /** Output format: "savedsearches" for every target, or "splunk:savedsearches,esql:siem_rule_ndjson" */
@@ -67,6 +70,7 @@ const props = withDefaults(
     title: "",
     focus: "",
     tutorial: false,
+    asks: false,
     stacked: false,
     format: "",
     open: "",
@@ -314,7 +318,22 @@ function updateOutputFade() {
   outputMore.value = !!el && el.scrollHeight - el.scrollTop - el.clientHeight > 4;
 }
 // The editor lays its text out after Vue renders it, so measure once it has
-watch(outputText, () => nextTick(() => setTimeout(updateOutputFade, 100)));
+let targetSwitched = false;
+watch(outputText, (now, before) => {
+  nextTick(() => setTimeout(updateOutputFade, 100));
+  // A new query for the same target settles in; the first one and a target switch just appear
+  if (before && now && now !== before && !targetSwitched) settle(outputScroller.value);
+  targetSwitched = false;
+});
+watch(active, () => (targetSwitched = true), { flush: "sync" });
+// Stacked: each target's query settles in when a rule edit changes it
+watch(
+  () => specs.value.map((spec) => outputs[spec]?.query),
+  (now, before) =>
+    now.forEach((query, i) => {
+      if (query && before?.[i] && query !== before[i]) settle(root.value?.querySelector(`[data-spec="${CSS.escape(specs.value[i])}"] .live-stacked-output`));
+    }),
+);
 
 // ── Evaluation against the events ─────────────────────────────
 interface TestEvent {
@@ -610,6 +629,8 @@ function openInStudio() {
 }
 
 const wrongCount = computed(() => gradedCount.value - passing.value);
+/** An exercise the reader hasn't solved yet. Blocks the page doesn't ask to be fixed never say so */
+const unfinished = computed(() => props.asks && graded.value && !!evaluation.value && !evalError.value && !solved.value);
 const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").length, 8), 24) * 1.5 + 1.5}rem`);
 </script>
 
@@ -693,7 +714,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
               v-model="fileText"
               language="yaml"
               :enable-autocompletion="false"
-              class="h-full"
+              class="motion-fade h-full"
               @ready="onEditorReady"
             />
           </div>
@@ -704,10 +725,11 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
           <div
             v-for="spec in specs"
             :key="spec"
-            class="min-w-0 border-b px-3 py-2 sm:odd:border-r sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:border-r-0"
+            :data-spec="spec"
+            class="min-w-0 border-b px-3 pt-2 pb-2.5 sm:odd:border-r sm:[&:last-child:nth-child(odd)]:col-span-2 sm:[&:last-child:nth-child(odd)]:border-r-0"
             data-test-id="live-output"
           >
-            <div class="mb-1 flex items-center gap-1.5 text-xs font-medium">
+            <div class="mb-1.5 flex items-center gap-1.5 text-xs font-medium">
               <SiemMark :spec="spec" />
               {{ label(spec) }}
             </div>
@@ -801,7 +823,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
           <ListChecks class="size-3.5 text-muted-foreground" />
           <span class="shrink-0 whitespace-nowrap text-xs font-medium">Test events</span>
           <!-- An unfinished exercise: a quiet ping that something is left to do -->
-          <span v-if="graded && evaluation && !evalError && !solved" class="relative flex size-2" aria-hidden="true">
+          <span v-if="unfinished" class="relative flex size-2" aria-hidden="true">
             <span class="absolute inline-flex size-full animate-ping rounded-full bg-orange-400 opacity-60 motion-reduce:animate-none"></span>
             <span class="relative inline-flex size-2 rounded-full bg-orange-500"></span>
           </span>
@@ -829,11 +851,11 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
                   <template v-if="t.expect !== undefined">
                     <CircleCheck
                       v-if="!VERDICT[verdict(i, t.expect)].wrong"
-                      class="size-3.5"
+                      class="motion-pop size-3.5"
                       :class="solved ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'"
                       aria-hidden="true"
                     />
-                    <TriangleAlert v-else class="size-3.5" aria-hidden="true" />
+                    <TriangleAlert v-else class="motion-pop size-3.5" aria-hidden="true" />
                   </template>
                 </template>
                 <span class="sr-only">{{ passing }}/{{ gradedCount }} correct, as expected</span>
@@ -852,27 +874,31 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
               @click="toggleRow(i)"
             >
               <ChevronRight class="mt-0.5 size-3 shrink-0 text-muted-foreground transition-transform" :class="openRows.has(i) ? 'rotate-90' : ''" />
-              <!-- Verdict: a shape and a word, so it reads without colour -->
-              <span
-                v-if="verdict(i, expect) !== 'pending'"
-                class="inline-flex w-[6.5rem] shrink-0 items-center gap-1"
-                :class="
-                  VERDICT[verdict(i, expect)].wrong
-                    ? 'font-semibold text-orange-700 dark:text-orange-300'
-                    : verdict(i, expect) === 'ignored'
-                      ? 'font-normal text-emerald-800 dark:text-emerald-300'
-                      : 'font-normal text-muted-foreground'
-                "
-              >
-                <TriangleAlert v-if="VERDICT[verdict(i, expect)].wrong" class="size-3.5 shrink-0" />
-                {{ VERDICT[verdict(i, expect)].label }}
-              </span>
-              <!-- What happens, in plain words, then the raw command it comes from -->
-              <span class="flex min-w-0 flex-1 flex-col">
-                <span v-if="note" class="text-[11.5px] text-foreground/90">{{ note }}</span>
-                <code class="truncate bg-transparent p-0 font-mono text-[11px] text-muted-foreground group-hover/row:text-foreground/80">{{
-                  summary(event)
-                }}</code>
+              <!-- Phones put the verdict above the note, wider screens in a column of its own -->
+              <span class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:gap-2">
+                <!-- Verdict: a shape and a word, so it reads without colour -->
+                <span
+                  v-if="verdict(i, expect) !== 'pending'"
+                  :key="verdict(i, expect)"
+                  class="motion-enter inline-flex shrink-0 items-center gap-1 sm:w-[6.5rem]"
+                  :class="
+                    VERDICT[verdict(i, expect)].wrong
+                      ? 'font-semibold text-orange-700 dark:text-orange-300'
+                      : verdict(i, expect) === 'ignored'
+                        ? 'font-normal text-emerald-800 dark:text-emerald-300'
+                        : 'font-normal text-muted-foreground'
+                  "
+                >
+                  <TriangleAlert v-if="VERDICT[verdict(i, expect)].wrong" class="size-3.5 shrink-0" />
+                  {{ VERDICT[verdict(i, expect)].label }}
+                </span>
+                <!-- What happens, in plain words, then the raw command it comes from -->
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span v-if="note" class="text-[11.5px] text-foreground/90">{{ note }}</span>
+                  <code class="truncate bg-transparent p-0 font-mono text-[11px] text-muted-foreground group-hover/row:text-foreground/80">{{
+                    summary(event)
+                  }}</code>
+                </span>
               </span>
             </button>
             <div v-if="openRows.has(i)" class="mx-3 mb-2 ml-8 rounded-md border bg-muted/30 px-3 py-2 text-xs" data-test-id="live-event-detail">
@@ -898,14 +924,16 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             </div>
           </li>
         </ul>
-        <p
-          v-if="graded && evaluation && !evalError && !solved"
-          class="flex items-center gap-1.5 border-t bg-orange-500/[0.06] px-3 py-1.5 text-xs font-medium text-orange-800 dark:text-orange-200"
-          data-test-id="live-unfinished"
-        >
-          <TriangleAlert class="size-3.5 shrink-0" />
-          Not finished: {{ wrongCount }} {{ wrongCount === 1 ? "event does" : "events do" }} not behave as expected yet.
-        </p>
+        <Transition enter-active-class="motion-enter" leave-active-class="transition-opacity duration-150" leave-to-class="opacity-0">
+          <p
+            v-if="unfinished"
+            class="flex items-center gap-1.5 border-t bg-orange-500/[0.06] px-3 py-1.5 text-xs font-medium text-orange-800 dark:text-orange-200"
+            data-test-id="live-unfinished"
+          >
+            <TriangleAlert class="size-3.5 shrink-0" />
+            Not finished: {{ wrongCount }} {{ wrongCount === 1 ? "event does" : "events do" }} not behave as expected yet.
+          </p>
+        </Transition>
       </div>
     </div>
 
@@ -995,9 +1023,14 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
     height: auto;
   }
 }
-.live-output :deep(.prism-code-editor),
-.live-stacked-output :deep(.prism-code-editor) {
-  padding-block: 5px;
+/* The editor's own 0.5em wrapper margin plus panel padding left a blank line
+   under short queries: keep one small gap, from the wrapper alone */
+.live-editor :deep(.pce-wrapper),
+.live-output :deep(.pce-wrapper) {
+  margin-block: 0.4em;
+}
+.live-stacked-output :deep(.pce-wrapper) {
+  margin-block: 0;
 }
 /* Editors sit on the block's own panels: the theme paints its background
    through --pce-bg, so clearing the variable lets the panel show edge to edge */

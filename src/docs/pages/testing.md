@@ -152,7 +152,8 @@ Defender XDR refuses to convert, because the `microsoft_xdr` pipeline checks eve
 
 ## Catching it before deployment
 
-You fix it with `CommandLine`, which is the [taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) name for the command line in process creation events.
+> [!SUCCESS]- Show the answer
+> You fix it with `CommandLine`, which is the [taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) name for the command line in process creation events.
 
 ```sigma live targets="kusto@microsoft_xdr,splunk,esql" focus="9-12"
 title: Certutil downloads a file

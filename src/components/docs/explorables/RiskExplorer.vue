@@ -90,8 +90,16 @@ const caption = computed(() => {
       <div class="grid grid-cols-[minmax(0,7rem)_1fr_3.5rem] sm:grid-cols-[minmax(0,10rem)_1fr_4.5rem] items-center gap-3 pt-2">
         <span class="font-medium">Total</span>
         <div class="relative h-4 rounded-sm bg-muted">
-          <div class="h-full rounded-sm" :class="fired !== null ? 'bg-rose-500/80' : 'bg-foreground/25'" :style="{ width: pct(sum) }"></div>
-          <div class="absolute inset-y-[-3px] w-px bg-foreground/70" :style="{ left: pct(threshold) }" aria-hidden="true"></div>
+          <div
+            class="h-full rounded-sm transition-[width,background-color] duration-300 ease-out"
+            :class="fired !== null ? 'bg-rose-500/80' : 'bg-foreground/25'"
+            :style="{ width: pct(sum) }"
+          ></div>
+          <div
+            class="absolute inset-y-[-3px] w-px bg-foreground/70 transition-[left] duration-300 ease-out"
+            :style="{ left: pct(threshold) }"
+            aria-hidden="true"
+          ></div>
         </div>
         <span class="text-right font-mono tabular-nums" :class="fired !== null ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">
           {{ sum }} {{ unit === "rules" ? (sum === 1 ? "rule" : "rules") : "" }}

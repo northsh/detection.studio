@@ -61,7 +61,8 @@ An allowlist of `exe` values handles the CLI. It cannot handle Python, because `
 
 ## Count distinct stores
 
-A sweep reads many stores, and a working engineer reads one or two through the tools that own them. So the base rule matches a read of any store, a filter removes each owning tool reading its own store, and a `value_count` correlation counts distinct keys per identity and host. The [password spraying](/docs/deeper/spraying) page explains `value_count`, `group-by` and the bucket effect of `timespan`.
+> [!SUCCESS]- Show the answer
+> A sweep reads many stores, and a working engineer reads one or two through the tools that own them. So the base rule matches a read of any store, a filter removes each owning tool reading its own store, and a `value_count` correlation counts distinct keys per identity and host. The [password spraying](/docs/deeper/spraying) page explains `value_count`, `group-by` and the bucket effect of `timespan`.
 
 ```sigma live targets="splunk,esql" focus="7-10,13-24"
 title: Credential store read

@@ -71,7 +71,8 @@ filter:
 
 The filter needs both the Puppet binary and an `auid` of `4294967295`, which auditd writes for processes that no login session started. An administrator who runs Puppet's `ruby` by hand from an SSH session keeps their own `auid`, so that write still alerts.
 
-You can watch this rule fire on real audit records, as [the SSH key test in the lab](/?lab=ssh-authorized-keys) boots a Linux guest in your browser, writes a new line into `/root/.ssh/authorized_keys` and grades the rule on the `SYSCALL` records auditd writes.
+> [!TIP] Run it in the lab
+> [The SSH key test](/?lab=ssh-authorized-keys) boots a Linux guest in your browser, writes a new line into `/root/.ssh/authorized_keys` and grades this rule on the `SYSCALL` records auditd writes.
 
 ## The broken file rule
 

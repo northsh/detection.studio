@@ -57,7 +57,8 @@ The `B:828:` prefix is the length field of the DN-binary value, in hex character
 
 ## How to fix it
 
-Match the attribute and the "Value Added" operation (`%%14674`, per the SigmaHQ rule's comments), drop the length prefix and both writer filters, and move the exclusions into a filter file with exact names. The relayed `WS042$` write stays an alert. FalconForce's [FalconFriday rule](https://github.com/FalconForceTeam/FalconFriday/blob/main/0xFF-0275-Shadow_Credentials_Added_to_Account-Win.md) excludes computers writing their own key, as enrollment does that, and lists the NTLM relay as the blind spot it accepts. You're better off keeping self-writes in and resolving each one by its `SubjectLogonId`. A relayed logon comes from the attacker's address while an enrollment write comes from the computer itself.
+> [!SUCCESS]- Show the answer
+> Match the attribute and the "Value Added" operation (`%%14674`, per the SigmaHQ rule's comments), drop the length prefix and both writer filters, and move the exclusions into a filter file with exact names. The relayed `WS042$` write stays an alert. FalconForce's [FalconFriday rule](https://github.com/FalconForceTeam/FalconFriday/blob/main/0xFF-0275-Shadow_Credentials_Added_to_Account-Win.md) excludes computers writing their own key, as enrollment does that, and lists the NTLM relay as the blind spot it accepts. You're better off keeping self-writes in and resolving each one by its `SubjectLogonId`. A relayed logon comes from the attacker's address while an enrollment write comes from the computer itself.
 
 ```sigma live targets="splunk,esql@ecs_windows" focus="8-12"
 title: Key credential added to an AD object

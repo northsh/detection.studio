@@ -28,3 +28,34 @@ describe("heading links and zoomable images", () => {
     expect(html).toMatch(/<img [^>]*data-zoom=""[^>]*tabindex="0"/);
   });
 });
+
+describe("callouts", () => {
+  let render: (src: string) => string;
+  beforeAll(async () => {
+    const md = createMarkdownExit({ html: true, linkify: true });
+    docsMarkdown(md, await createDocsHighlighter());
+    render = (src) => md.render(src) as string;
+  });
+
+  it("renders a success callout with its title", () => {
+    const html = render("> [!SUCCESS] Every event passes\n> The rule is done.\n");
+    expect(html).toContain('class="callout callout-success"');
+    expect(html).toContain('<span class="callout-title">Every event passes</span>');
+  });
+
+  it("folds a callout marked with a minus into a closed details element", () => {
+    const html = render("> [!TIP]- Show the `windash` fix\n> Add the modifier.\n>\n> - one\n\nAfter.\n");
+    expect(html).toMatch(
+      /<details class="callout callout-tip callout-fold" data-callout="tip">\s*<summary><span class="callout-title">Show the <code[^>]*>windash<\/code> fix<\/span><\/summary>/,
+    );
+    expect(html).toContain("<p>Add the modifier.</p>");
+    expect(html).toContain("<li>one</li>");
+    expect(html.indexOf("</details>")).toBeLessThan(html.indexOf("After."));
+    expect(html).not.toContain("blockquote");
+  });
+
+  it("opens a callout marked with a plus, and titles one with no title line", () => {
+    expect(render("> [!NOTE]+ More\n> Text.\n")).toMatch(/<details [^>]*data-callout="note" open>/);
+    expect(render("> [!TIP]-\n> The answer.\n")).toContain("Show the answer");
+  });
+});

@@ -48,7 +48,11 @@ const HOME: Record<string, string> = { label: "stream label", metadata: "structu
           <span class="text-muted-foreground tabular-nums">{{ fmt(perStream) }} lines per stream an hour</span>
         </div>
         <div class="relative h-4 rounded-sm bg-muted">
-          <div class="h-full rounded-sm" :class="over ? 'bg-rose-500/80' : 'bg-foreground/25'" :style="{ width: pos(count) }"></div>
+          <div
+            class="h-full rounded-sm transition-[width,background-color] duration-300 ease-out"
+            :class="over ? 'bg-rose-500/80' : 'bg-foreground/25'"
+            :style="{ width: pos(count) }"
+          ></div>
           <div class="absolute inset-y-[-3px] w-px bg-foreground/70" :style="{ left: pos(STREAM_LIMIT) }" aria-hidden="true"></div>
         </div>
         <div class="relative mt-1 h-4 font-mono text-[10px] text-muted-foreground">

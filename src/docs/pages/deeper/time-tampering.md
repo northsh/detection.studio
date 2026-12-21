@@ -105,7 +105,8 @@ Scripts print the date with `date /t` all day, and this rule alerts on every one
 
 ## Excluding date /t
 
-The cmd built-ins only set the clock when called without `/t`, so the fixed rule moves them into their own selection and excludes `/t` there. `net time` gets a separate selection that requires `/set`, so the `/t` exclusion can't reach it.
+> [!SUCCESS]- Show the answer
+> The cmd built-ins only set the clock when called without `/t`, so the fixed rule moves them into their own selection and excludes `/t` there. `net time` gets a separate selection that requires `/set`, so the `/t` exclusion can't reach it.
 
 ```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-20"
 title: System clock set from the command line

@@ -60,7 +60,8 @@ The new subkey alerts, but Atomic Red Team's second test for T1547.003 overwrite
 
 ## How to fix it
 
-The key name says nothing about the DLL that loads, so the fixed rule excludes on `Details`, the registry data, using the exact values SigmaHQ allows. `%systemroot%\system32\w32time.dll` is the stock value, and `C:\Windows\SYSTEM32\w32time.DLL` is the form Atomic Red Team's cleanup writes back. Match the whole value, so `C:\Users\Public\w32time.dll` still alerts.
+> [!SUCCESS]- Show the answer
+> The key name says nothing about the DLL that loads, so the fixed rule excludes on `Details`, the registry data, using the exact values SigmaHQ allows. `%systemroot%\system32\w32time.dll` is the stock value, and `C:\Windows\SYSTEM32\w32time.DLL` is the form Atomic Red Team's cleanup writes back. Match the whole value, so `C:\Users\Public\w32time.dll` still alerts.
 
 ```sigma live targets="splunk,esql" focus="10-15"
 title: Time provider DLL set to an unknown path
