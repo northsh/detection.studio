@@ -92,7 +92,7 @@ filter:
 
 Some APM and monitoring agents install themselves through this file, so Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. You'll find yours in a week of audit logs, and you should put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. The filter can only remove `SYSCALL` records. The `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. It's better to accept one extra alert per agent upgrade.
 
-[The ld.so.preload test in the lab](/?lab=ld-preload) writes the file through an absolute and a relative path in a Linux guest in your browser, then grades this rule on the records auditd writes. The guest's loader is musl, which doesn't read `/etc/ld.so.preload`, so the write is harmless there.
+[The ld.so.preload test in the lab](/?lab=ld-preload) writes the file through an absolute and a relative path in a Linux guest in your browser, then grades this rule on the records auditd writes, and the write is harmless there because the guest's loader is musl, which doesn't read `/etc/ld.so.preload`.
 
 ## LD_PRELOAD on the command line
 
