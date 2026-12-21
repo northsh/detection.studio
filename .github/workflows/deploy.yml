@@ -205,8 +205,25 @@ jobs:
                   accessKey: "${{ secrets.STORAGE_KEY }}"
                   pullZoneId: "${{ secrets.ZONE_ID }}"
                   upload: "true"
-                  remove: "true"
+                  # Not deleted first: a cached page or an open tab still asks for the last build's chunks
+                  remove: "false"
                   purgePullZone: "true"
+
+            - name: Get the cleanup script
+              uses: actions/checkout@v4
+              with:
+                  path: repo
+                  sparse-checkout: scripts/bunny-prune.mjs
+                  sparse-checkout-cone-mode: false
+
+            # Deletes pages this build no longer has, and chunks of older builds after 14 days
+            - name: Remove stale files from BunnyCDN
+              run: node repo/scripts/bunny-prune.mjs dist
+              env:
+                  STORAGE_NAME: ${{ secrets.STORAGE_NAME }}
+                  STORAGE_PASSWORD: ${{ secrets.STORAGE_PASSWORD }}
+                  STORAGE_KEY: ${{ secrets.STORAGE_KEY }}
+                  ZONE_ID: ${{ secrets.ZONE_ID }}
 
     # Every pull request from this repository gets a preview at
     # https://<owner>.github.io/<repo>/pr-<number>/, published to the gh-pages
