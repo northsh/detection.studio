@@ -212,7 +212,7 @@ Keep this list current. Remove items only when they are shipped.
 5. **Pending follow-ups:**
    - Use `<Flow>` (title, `mode` push/pull, per-step `etl`, `group` for one system, `branches` for fan-out) for path diagrams on other pages, such as CI and deploying.
    - Ask the user before adding an ElastAlert target. The Elasticsearch backend has an `elastalert` output.
-   - Known backend bugs. The user declined upstream reports on 2026-12-21: don't file them or offer to again unless the user asks. Kusto:
+   - Known backend bugs, tracked for the user's triage in issue #129. The user declined upstream reports on 2026-12-21: don't file them upstream or offer to again unless the user asks. Kusto:
      - `RunMRU*` with a trailing backslash;
      - `sentinel_asim` `OriginalFileName` and "Dvc fields";
      - `Initiated` mapped to `NetworkDirection =~ "true"`;
