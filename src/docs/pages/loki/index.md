@@ -16,7 +16,7 @@ Use Loki for detection on the Linux, Kubernetes and application logs Grafana All
 
 ## Label design comes first
 
-The stream selector in braces is the only part of a LogQL query that uses the index. A rule on one stream of `sshd` logs reads megabytes, and the same rule with `{job=~".+"}` reads every stream you store. Labels should name where a line came from and leave what it says to the parser.
+Only the stream selector in braces uses the index. A rule on one stream of `sshd` logs reads megabytes, and the same rule with `{job=~".+"}` reads every stream you store, so labels should name where a line came from and leave what it says to the parser.
 
 | Put it in | Examples | Reason |
 |---|---|---|
@@ -140,7 +140,7 @@ groups:
       severity: high
 ```
 
-A line Alloy ships two minutes late falls in a one-minute window the ruler already evaluated ([late events](/docs/time#late-events)). Loki 3.0 [removed](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml) `ruler_evaluation_delay_duration`, so widen the range to `[10m]` and keep a one-minute interval. The alert stays firing for ten minutes and Alertmanager sends one notification. Set a `limit:` on each rule group too.
+The ruler has no evaluation delay. A line Alloy ships two minutes late falls in a one-minute window the ruler has already evaluated, as [late events](/docs/time#late-events) shows. Loki 3.0 [removed](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml) the old `ruler_evaluation_delay_duration`, so widen the range to `[10m]` and keep a one-minute interval. The alert stays firing for ten minutes and Alertmanager sends one notification. Set a `limit:` on each rule group too.
 
 Loki fails a metric query when any sample carries an `__error__` label ([query reference](https://github.com/grafana/loki/blob/main/docs/sources/query/query_reference.md)). A plain-text line in the Tetragon stream fails the `json` parser, and a negated filter such as `CommandLine!~` keeps that line, so every evaluation fails and sends no alert, real matches included. Add `| __error__=""` after the parser with a `replace` postprocessing step on the default format. In `-f ruler` output, pySigma 2.5 hands that step a dictionary and stops with a `TypeError`, so patch the YAML after conversion.
 
@@ -176,7 +176,7 @@ Correlation rules convert to a metric query in the default format, and the `grou
 sum by (src) (count_over_time({service_name=`sshd`} |~ `(?i)Failed\ password` [5m])) >= 20
 ```
 
-The base rule is a keyword search, so the query has no parser to extract `src`. Loki groups every line under one empty `src` and counts all sources together. Group by a stream label such as `host` instead.
+The base rule is a keyword search, so the query has no parser to extract `src`, and Loki groups every line under one empty `src` and counts all sources together. Group by a stream label such as `host`.
 
 In backend 0.17.0, `-f ruler` and `-f grafana_alerting` write the base rule into the correlation's `expr` as a Python dictionary, which neither Loki nor Grafana parses. Write correlation alerts by hand from the sshd query above, and keep the Sigma correlation in the repository as the intent.
 
