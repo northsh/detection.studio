@@ -478,7 +478,7 @@ Each layer catches a mistake the others miss.
 | A query that converts and still misses | Test events, in [Testing and deployment](/docs/detection-as-code/deployment) |
 
 > [!DANGER] Convert every rule without `-s` first
-> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and nobody reads the warning. You should run one conversion of every rule without `-s` so a broken rule fails your build, and keep `-s` for a status-gated build such as the [production gate](/docs/detection-as-code/rule-packs#build-your-own-gate), where it skips only the rules the gate refused.
+> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and the warning scrolls past in the CI log. You should run one conversion of every rule without `-s` so a broken rule fails your build, and keep `-s` for a status-gated build such as the [production gate](/docs/detection-as-code/rule-packs#build-your-own-gate), where it skips only the rules the gate refused.
 
 ## References
 
