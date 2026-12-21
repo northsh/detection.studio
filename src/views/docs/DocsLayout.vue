@@ -91,7 +91,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
         >
           <Search class="size-3.5" />
           <span>Search</span>
-          <kbd class="ml-auto hidden rounded border bg-background px-1.5 font-mono text-[10px] sm:inline">{{ isMac ? "⌘" : "Ctrl " }}K</kbd>
+          <kbd class="ml-auto hidden rounded border bg-background px-1.5 text-[10px] sm:inline">{{ isMac ? "⌘" : "Ctrl " }}K</kbd>
         </button>
 
         <div class="flex items-center gap-1 md:ml-auto">

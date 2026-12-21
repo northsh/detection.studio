@@ -45,6 +45,7 @@ const SHAPE_TEXT: Record<string, string> = {
       <ExSegmented
         v-model="by"
         label="group-by"
+        mono
         :options="[
           { value: 'ip', label: 'IpAddress' },
           { value: 'user', label: 'TargetUserName' },
@@ -71,7 +72,7 @@ const SHAPE_TEXT: Record<string, string> = {
             aria-hidden="true"
           ></div>
         </div>
-        <span class="text-right font-mono tabular-nums" :class="g.fires ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">{{ g.count }}</span>
+        <span class="text-right tabular-nums" :class="g.fires ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">{{ g.count }}</span>
       </div>
       <p v-if="hidden.length" class="pt-1 text-muted-foreground">
         and {{ hidden.length }} more {{ by === "ip" ? "addresses" : "accounts" }} at {{ hidden[0].count

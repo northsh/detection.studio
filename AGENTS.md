@@ -113,7 +113,7 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 
 - **Cross-link.** Link a topic at its first mention on a page when another page covers it.
 - **No AI-isms in design either.** No pastel multi-colour chips, rounded-full pill badges, tinted row backgrounds, glows or an icon on every line. Use type, weight and plain words; keep colour and icons for what is wrong or needs action.
-- **Monospace only for code.** Use a monospaced font only inside code boxes (rule panes, query output, inline code). Labels, URLs, IDs, footers and captions use the sans font (the user, 2026-12-21). `font-mono` outside code in components is still to be swept.
+- **Monospace only for code.** Use a monospaced font for code: code boxes, inline code, commands, field names and log values, hex masks and anything you would write in backticks. Never use it to make text look technical: ATT&CK IDs, test names, counts, scores, times on an axis, keyboard hints, URLs and labels use the sans font, with `tabular-nums` where digits must line up (the user, 2026-12-21). `ExSegmented` takes `mono` for options that are code (masks, CIDR ranges, field names).
 - **Respect the reader's time, always.** Say each thing once, on one page, and link to it everywhere else. Cut any sentence a senior engineer would skip.
 
 - **Write for people using the docs, not a textbook.** Less prose overall. Lead with the example, the command or the diagram. Use tables and short lists where a paragraph would only enumerate.

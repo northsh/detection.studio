@@ -55,7 +55,7 @@ async function load(id = technique.value) {
       </DialogHeader>
 
       <form class="flex gap-2" @submit.prevent="load()">
-        <Input v-model="technique" placeholder="T1053.003" aria-label="Technique ID" class="font-mono" data-test-id="lab-atomic-id" />
+        <Input v-model="technique" placeholder="T1053.003" aria-label="Technique ID" data-test-id="lab-atomic-id" />
         <Button type="submit" :disabled="busy || !technique.trim()">{{ busy ? "Fetching" : "Import" }}</Button>
       </form>
 
@@ -79,7 +79,7 @@ async function load(id = technique.value) {
             :disabled="busy"
             @click="load(s.id)"
           >
-            <span class="font-mono text-xs text-muted-foreground">{{ s.id }}</span>
+            <span class="text-xs text-muted-foreground tabular-nums">{{ s.id }}</span>
             <span class="truncate">{{ s.name }}</span>
           </button>
         </div>

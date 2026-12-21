@@ -292,7 +292,7 @@ const groupedFiles = computed(function () {
                       @click="newLabExample(example.id)"
                     >
                       <span class="truncate">{{ example.title }}</span>
-                      <span class="shrink-0 font-mono text-xs text-muted-foreground">{{ example.attack }}</span>
+                      <span class="shrink-0 text-xs text-muted-foreground tabular-nums">{{ example.attack }}</span>
                     </DropdownMenuItem>
                   </DropdownMenuSubContent>
                 </DropdownMenuPortal>

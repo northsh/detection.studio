@@ -54,11 +54,11 @@ export function ingestLagScene(mode: Mode, layout: Layout): IngestLagScene {
     const LANE = { time: 64, index: 138 };
     texts.push({ text: "_time", x: 8, y: LANE.time + 4, anchor: "start", size: 11, mono: true, role: "lane" });
     texts.push({ text: "_indextime", x: 8, y: LANE.index + 4, anchor: "start", size: 11, mono: true, role: "lane" });
-    for (const m of [0, 15, 30, 45]) texts.push({ text: clock(m), x: x(m), y: 22, anchor: "middle", size: 10, mono: true, role: "axis" });
+    for (const m of [0, 15, 30, 45]) texts.push({ text: clock(m), x: x(m), y: 22, anchor: "middle", size: 10, role: "axis" });
     const lane = mode === "time" ? LANE.time : LANE.index;
     const windows = RUNS.map((run) => ({ x: x(run - 15) + 2, y: lane - 16, w: 15 * PX - 4, h: 32 }));
     marks.push(...windows.map((w, i) => ({ ...w, role: `window of run ${i + 1}` })));
-    for (const run of RUNS) texts.push({ text: `run ${clock(run)}`, x: x(run), y: 206, anchor: "middle", size: 11, mono: true, role: "run" });
+    for (const run of RUNS) texts.push({ text: `run ${clock(run)}`, x: x(run), y: 206, anchor: "middle", size: 11, role: "run" });
     const events = outcome.map((e) => {
       const from = { x: x(e.time), y: LANE.time };
       const to = { x: x(e.index), y: LANE.index };
@@ -87,11 +87,11 @@ export function ingestLagScene(mode: Mode, layout: Layout): IngestLagScene {
   const W = 340;
   texts.push({ text: "_time", x: COL.time, y: 24, anchor: "middle", size: 12, mono: true, role: "lane" });
   texts.push({ text: "_indextime", x: COL.index, y: 24, anchor: "middle", size: 12, mono: true, role: "lane" });
-  for (const m of [0, 15, 30, 45]) texts.push({ text: clock(m), x: 8, y: y(m) + 4, anchor: "start", size: 11, mono: true, role: "axis" });
+  for (const m of [0, 15, 30, 45]) texts.push({ text: clock(m), x: 8, y: y(m) + 4, anchor: "start", size: 11, role: "axis" });
   const col = mode === "time" ? COL.time : COL.index;
   const windows = RUNS.map((run) => ({ x: col - 24, y: y(run - 15) + 2, w: 48, h: 15 * PY - 4 }));
   marks.push(...windows.map((w, i) => ({ ...w, role: `window of run ${i + 1}` })));
-  for (const run of RUNS) texts.push({ text: `run ${clock(run)}`, x: W - 8, y: y(run) - 6, anchor: "end", size: 11, mono: true, role: "run" });
+  for (const run of RUNS) texts.push({ text: `run ${clock(run)}`, x: W - 8, y: y(run) - 6, anchor: "end", size: 11, role: "run" });
   const events = outcome.map((e) => {
     const from = { x: COL.time, y: y(e.time) };
     const to = { x: COL.index, y: y(e.index) };

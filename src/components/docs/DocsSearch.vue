@@ -121,7 +121,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", shortcut));
           data-test-id="docs-search-input"
           @keydown="onKey"
         />
-        <kbd class="rounded border px-1.5 font-mono text-[10px] text-muted-foreground">esc</kbd>
+        <kbd class="rounded border px-1.5 text-[10px] text-muted-foreground">esc</kbd>
       </div>
       <ul class="max-h-[60vh] overflow-y-auto p-2" role="listbox">
         <li v-for="(r, i) in results" :key="r.url" role="option" :aria-selected="i === selected">

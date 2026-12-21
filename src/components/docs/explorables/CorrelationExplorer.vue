@@ -65,7 +65,7 @@ const burst = computed(() => lanes.value[0]);
     <div ref="box" class="px-2 py-3 sm:px-4">
       <svg :viewBox="`0 0 ${W} ${H}`" class="h-auto w-full" role="img" aria-label="Failed logons over an hour from three source addresses">
         <!-- Time axis -->
-        <g class="fill-muted-foreground" font-size="11" font-family="ui-monospace, monospace">
+        <g class="fill-muted-foreground" font-size="11">
           <text v-for="t in [0, 15, 30, 45, 60]" :key="t" :x="x(t)" y="14" :text-anchor="t === 0 ? 'start' : t === 60 ? 'end' : 'middle'">
             {{ t === 60 ? "11:00" : clock(t) }}
           </text>
@@ -120,12 +120,7 @@ const burst = computed(() => lanes.value[0]);
 
           <!-- Verdict -->
           <g :transform="`translate(${X1}, ${laneY(lane.i) + 10})`">
-            <text
-              text-anchor="end"
-              font-size="11"
-              font-family="ui-monospace, monospace"
-              :class="lane.fires ? 'fill-rose-600 dark:fill-rose-400' : 'fill-muted-foreground'"
-            >
+            <text text-anchor="end" font-size="11" :class="lane.fires ? 'fill-rose-600 dark:fill-rose-400' : 'fill-muted-foreground'">
               {{ lane.best.count }} account{{ lane.best.count === 1 ? "" : "s" }} {{ lane.fires ? `≥ ${threshold}, alert` : `< ${threshold}` }}
             </text>
           </g>

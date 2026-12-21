@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends string | number">
 /** A small segmented control: one of a few options. */
 const model = defineModel<T>({ required: true });
-defineProps<{ options: { value: T; label: string }[]; label?: string }>();
+defineProps<{ options: { value: T; label: string }[]; label?: string; /** Options are code, such as field names or masks */ mono?: boolean }>();
 </script>
 
 <template>
@@ -14,8 +14,8 @@ defineProps<{ options: { value: T; label: string }[]; label?: string }>();
         type="button"
         role="radio"
         :aria-checked="model === o.value"
-        class="rounded-md px-2 py-0.5 font-mono whitespace-nowrap transition-all duration-200"
-        :class="model === o.value ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'"
+        class="rounded-md px-2 py-0.5 whitespace-nowrap transition-all duration-200"
+        :class="[mono ? 'font-mono' : '', model === o.value ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground']"
         @click="model = o.value"
       >
         {{ o.label }}

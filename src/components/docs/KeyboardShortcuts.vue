@@ -82,7 +82,7 @@ useDocsKeys({ onAction: run });
     data-test-id="docs-shortcuts-hint"
     @click="helpOpen = true"
   >
-    Press <kbd class="rounded border bg-muted/40 px-1 font-mono text-[10px]">?</kbd> for keyboard shortcuts
+    Press <kbd class="rounded border bg-muted/40 px-1 text-[10px]">?</kbd> for keyboard shortcuts
   </button>
 
   <Dialog v-model:open="helpOpen">
@@ -97,7 +97,7 @@ useDocsKeys({ onAction: run });
           <dd class="flex items-center gap-1">
             <template v-for="(k, i) in s.keys" :key="k">
               <span v-if="i > 0" class="text-xs text-muted-foreground">then</span>
-              <kbd class="min-w-5 rounded border bg-muted/40 px-1.5 text-center font-mono text-xs">{{ k }}</kbd>
+              <kbd class="min-w-5 rounded border bg-muted/40 px-1.5 text-center text-xs">{{ k }}</kbd>
             </template>
           </dd>
         </template>

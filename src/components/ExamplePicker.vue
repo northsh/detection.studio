@@ -74,7 +74,7 @@ function choose(page: PickerPage, example: DocsExample) {
           <div class="flex items-baseline gap-2">
             <h3 class="text-sm font-semibold">{{ page.title }}</h3>
             <span class="text-xs text-muted-foreground">{{ page.group }}</span>
-            <span v-if="page.attack.length" class="ml-auto font-mono text-xs text-muted-foreground">{{ page.attack.join(" ") }}</span>
+            <span v-if="page.attack.length" class="ml-auto text-xs text-muted-foreground tabular-nums">{{ page.attack.join(" ") }}</span>
           </div>
           <ul class="mt-1.5">
             <li v-for="(example, i) in page.examples" :key="i">

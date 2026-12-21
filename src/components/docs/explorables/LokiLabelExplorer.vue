@@ -55,7 +55,7 @@ const HOME: Record<string, string> = { label: "stream label", metadata: "structu
           ></div>
           <div class="absolute inset-y-[-3px] w-px bg-foreground/70" :style="{ left: pos(STREAM_LIMIT) }" aria-hidden="true"></div>
         </div>
-        <div class="relative mt-1 h-4 font-mono text-[10px] text-muted-foreground">
+        <div class="relative mt-1 h-4 text-[10px] text-muted-foreground">
           <span class="absolute -translate-x-1/2" :style="{ left: pos(STREAM_LIMIT) }">5,000 default limit</span>
         </div>
       </div>

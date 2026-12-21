@@ -157,7 +157,7 @@ const surviving = computed(() => LEVELS.length - step.value);
         </dl>
         <ol class="space-y-1 border-t pt-3 text-xs">
           <li v-for="k in step" :key="k" class="flex gap-2 text-muted-foreground">
-            <span class="font-mono tabular-nums text-foreground">{{ k }}.</span>
+            <span class="tabular-nums text-foreground">{{ k }}.</span>
             {{ LEVELS[k - 1].move }}, {{ LEVELS[k - 1].cost }}
           </li>
           <li v-if="step === 0" class="text-muted-foreground">Every rule fires on the first run. Press the button to let the attacker respond.</li>

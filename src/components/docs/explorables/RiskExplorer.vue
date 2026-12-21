@@ -60,7 +60,7 @@ const caption = computed(() => {
     <div class="space-y-2 px-4 py-4 text-xs">
       <div class="grid grid-cols-[minmax(0,7rem)_1fr_3.5rem] sm:grid-cols-[minmax(0,10rem)_1fr_4.5rem] items-end gap-3 text-[11px] text-muted-foreground">
         <span class="font-mono">{{ host.host }}</span>
-        <div class="flex justify-between font-mono tabular-nums"><span>00:00</span><span class="max-sm:hidden">12:00</span><span>24:00</span></div>
+        <div class="flex justify-between tabular-nums"><span>00:00</span><span class="max-sm:hidden">12:00</span><span>24:00</span></div>
         <span class="text-right">counts</span>
       </div>
       <div
@@ -79,7 +79,7 @@ const caption = computed(() => {
             :title="`${at(e.hour)}, score ${e.score}`"
           ></span>
         </div>
-        <span class="text-right font-mono tabular-nums">
+        <span class="text-right tabular-nums">
           <template v-if="mode === 'distinct'">1</template>
           <template v-else-if="r.counted < r.raw"
             ><s class="text-muted-foreground">{{ r.raw }}</s> {{ r.counted }}</template
@@ -101,7 +101,7 @@ const caption = computed(() => {
             aria-hidden="true"
           ></div>
         </div>
-        <span class="text-right font-mono tabular-nums" :class="fired !== null ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">
+        <span class="text-right tabular-nums" :class="fired !== null ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">
           {{ sum }} {{ unit === "rules" ? (sum === 1 ? "rule" : "rules") : "" }}
         </span>
       </div>

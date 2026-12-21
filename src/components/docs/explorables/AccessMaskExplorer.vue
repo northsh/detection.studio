@@ -31,7 +31,7 @@ const wrong = computed(() => tests.value.filter((t) => t.hit !== truth.value).le
 <template>
   <Explorable title="Which masks include VM_READ" test-id="access-mask-explorer">
     <template #controls>
-      <ExSegmented v-model="preset" label="mask" :options="PRESETS.map((p) => ({ value: p.label, label: p.label }))" />
+      <ExSegmented v-model="preset" label="mask" mono :options="PRESETS.map((p) => ({ value: p.label, label: p.label }))" />
     </template>
 
     <div class="space-y-5 px-4 py-5">

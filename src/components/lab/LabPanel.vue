@@ -103,7 +103,7 @@ const lineCount = (text: string) => text.trim().split("\n").length;
           <SelectItem v-for="t in tests" :key="t.id" :value="t.id" class="text-xs">{{ t.name }}</SelectItem>
         </SelectContent>
       </Select>
-      <span v-else-if="test" class="min-w-0 truncate font-mono text-xs max-sm:hidden">{{ test.name }}</span>
+      <span v-else-if="test" class="min-w-0 truncate text-xs max-sm:hidden">{{ test.name }}</span>
 
       <p class="flex min-w-0 items-center gap-x-3 truncate text-xs text-muted-foreground" data-test-id="lab-status">
         <span v-if="result" class="font-medium" :class="verdict(result).wrong ? 'text-destructive' : 'text-foreground'" data-test-id="lab-verdict">

@@ -68,6 +68,7 @@ const fmt = (n: number) => n.toLocaleString("en");
       <ExSegmented
         v-model="preset"
         label="range"
+        mono
         :options="[
           { value: '10', label: '10/8' },
           { value: '172', label: '172.16/12' },

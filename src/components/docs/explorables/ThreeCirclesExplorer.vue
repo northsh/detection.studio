@@ -134,11 +134,11 @@ const regionKeys = Object.keys(REGION_LABELS) as Region[];
 
         <dl class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t pt-3 text-xs">
           <dt class="text-muted-foreground">Rule errors</dt>
-          <dd class="font-mono tabular-nums">0</dd>
+          <dd class="tabular-nums">0</dd>
           <dt class="text-muted-foreground">Ingestion errors</dt>
-          <dd class="font-mono tabular-nums">0</dd>
+          <dd class="tabular-nums">0</dd>
           <dt class="text-muted-foreground">Real coverage</dt>
-          <dd class="font-mono tabular-nums" :class="percent < 100 ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">{{ percent }}%</dd>
+          <dd class="tabular-nums" :class="percent < 100 ? 'font-semibold text-rose-600 dark:text-rose-400' : ''">{{ percent }}%</dd>
         </dl>
       </div>
     </div>
