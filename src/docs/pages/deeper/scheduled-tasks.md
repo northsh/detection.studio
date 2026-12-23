@@ -153,12 +153,14 @@ A path rule won't see a payload that sits under `C:\Windows`. In a ransomware ca
 
 ## Testing with Atomic Red Team
 
-The first test registers a task that decodes a PowerShell command from the registry, and the fixed rule should alert on its event 4698. The second shouldn't alert. It registers `calc.exe` through the PowerShell cmdlets, and the rule judges what a task runs. If neither one produces a 4698 at all, turn on the Other Object Access Events audit subcategory on that host.
+The first [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers a task that decodes a PowerShell command from the registry, and the fixed rule should alert on its event 4698. The second shouldn't alert. It registers `calc.exe` through the PowerShell cmdlets, and the rule judges what a task runs. If neither one produces a 4698 at all, turn on the Other Object Access Events audit subcategory on that host.
 
 ```powershell
-Invoke-AtomicTest T1053.005 -TestGuids e895677d-4f06-49ab-91b6-ae3742d0a2ba
-Invoke-AtomicTest T1053.005 -TestGuids af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd
-Invoke-AtomicTest T1053.005 -TestGuids e895677d-4f06-49ab-91b6-ae3742d0a2ba,af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd -Cleanup
+$encoded = 'e895677d-4f06-49ab-91b6-ae3742d0a2ba'
+$calc = 'af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd'
+Invoke-AtomicTest T1053.005 -TestGuids $encoded
+Invoke-AtomicTest T1053.005 -TestGuids $calc
+Invoke-AtomicTest T1053.005 -TestGuids $encoded, $calc -Cleanup
 ```
 
 ## Sigma rules on GitHub

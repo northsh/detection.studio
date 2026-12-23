@@ -133,12 +133,13 @@ SigmaHQ's rule pins `ServiceName` to `krbtgt`, so it can skip these requests. Th
 
 ## Testing with Atomic Red Team
 
-Turn pre-authentication off for one lab account, and the second rule should alert on event 4738. Then run the test, which uses Rubeus to request a ticket for each account like it, and the first rule should alert on event 4768.
+Turn pre-authentication off for one lab account, and the second rule should alert on event 4738. Then run the [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand), which uses Rubeus to request a ticket for each account like it, and the first rule should alert on event 4768.
 
 ```powershell
+$guid = '615bd568-2859-41b5-9aed-61f6a88e48dd'
 Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $true
-Invoke-AtomicTest T1558.004 -TestGuids 615bd568-2859-41b5-9aed-61f6a88e48dd -GetPrereqs
-Invoke-AtomicTest T1558.004 -TestGuids 615bd568-2859-41b5-9aed-61f6a88e48dd
+Invoke-AtomicTest T1558.004 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1558.004 -TestGuids $guid
 Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
 ```
 

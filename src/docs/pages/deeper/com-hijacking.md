@@ -157,12 +157,13 @@ COM hijacks sit beside [Run keys](/docs/deeper/run-keys), [scheduled tasks](/doc
 
 ATT&CK lists no mitigation for this technique, because users are supposed to be able to write to their own class hive. An App Control for Business policy that covers DLLs is the closest you'll get. The hijacked key still exists, but the process refuses to load an unapproved library from it.
 
-The test registers a DLL for the same MSAA class as the first event above, so the fixed rule should alert on the `InprocServer32` write.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers a DLL for the same MSAA class as the first event above, so the fixed rule should alert on the `InprocServer32` write.
 
 ```powershell
-Invoke-AtomicTest T1546.015 -TestGuids 48117158-d7be-441b-bc6a-d9e36e47b52b -GetPrereqs
-Invoke-AtomicTest T1546.015 -TestGuids 48117158-d7be-441b-bc6a-d9e36e47b52b
-Invoke-AtomicTest T1546.015 -TestGuids 48117158-d7be-441b-bc6a-d9e36e47b52b -Cleanup
+$guid = '48117158-d7be-441b-bc6a-d9e36e47b52b'
+Invoke-AtomicTest T1546.015 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1546.015 -TestGuids $guid
+Invoke-AtomicTest T1546.015 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

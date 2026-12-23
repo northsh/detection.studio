@@ -123,14 +123,17 @@ A consumer also leaves a trace each time it fires. `WmiPrvSE.exe` loads `wbemcon
 Defender has an attack surface reduction (ASR) rule called "Block persistence through WMI event subscription". Start in audit mode, as monitoring agents create subscriptions too, then switch the action to `Enabled`. The CIS benchmark notes that the rule doesn't apply on hosts with the Configuration Manager client.
 
 ```powershell
-Add-MpPreference -AttackSurfaceReductionRules_Ids e6db77e5-3df2-4cf1-b95a-636979351e5b -AttackSurfaceReductionRules_Actions AuditMode
+$rule = 'e6db77e5-3df2-4cf1-b95a-636979351e5b'
+Add-MpPreference -AttackSurfaceReductionRules_Ids $rule `
+  -AttackSurfaceReductionRules_Actions AuditMode
 ```
 
-The test creates a filter, a command line consumer and the binding between them. The fixed rule should alert on the consumer.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates a filter, a command line consumer and the binding between them. The fixed rule should alert on the consumer.
 
 ```powershell
-Invoke-AtomicTest T1546.003 -TestGuids 3c64f177-28e2-49eb-a799-d767b24dd1e0
-Invoke-AtomicTest T1546.003 -TestGuids 3c64f177-28e2-49eb-a799-d767b24dd1e0 -Cleanup
+$guid = '3c64f177-28e2-49eb-a799-d767b24dd1e0'
+Invoke-AtomicTest T1546.003 -TestGuids $guid
+Invoke-AtomicTest T1546.003 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

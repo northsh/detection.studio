@@ -230,11 +230,13 @@ Your web proxy sees these downloads too, and the user agent gives the tool away.
 
 ## Testing with Atomic Red Team
 
-The first test downloads a DLL from GitHub with `curl.exe`, and the second fetches a text file with `certutil.exe`. The network connection rule should alert on both. Without Sysmon event 3 or an equivalent, neither one shows up.
+The first [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) downloads a DLL from GitHub with `curl.exe`, and the second fetches a text file with `certutil.exe`. The network connection rule should alert on both. Without Sysmon event 3 or an equivalent, neither one shows up.
 
 ```powershell
-Invoke-AtomicTest T1105 -TestGuids 2b080b99-0deb-4d51-af0f-833d37c4ca6a,dd3b61dd-7bbc-48cd-ab51-49ad1a776df0
-Invoke-AtomicTest T1105 -TestGuids 2b080b99-0deb-4d51-af0f-833d37c4ca6a,dd3b61dd-7bbc-48cd-ab51-49ad1a776df0 -Cleanup
+$guid = '2b080b99-0deb-4d51-af0f-833d37c4ca6a',
+         'dd3b61dd-7bbc-48cd-ab51-49ad1a776df0'
+Invoke-AtomicTest T1105 -TestGuids $guid
+Invoke-AtomicTest T1105 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

@@ -189,11 +189,12 @@ Long scripts split across several 4104 records, and token-level obfuscation surv
 
 ## Testing with Atomic Red Team
 
-The test encodes a PowerShell command and runs it with `-EncodedCommand`. Its default command holds no URL, so pass one that does. The command below only prints the address, and the Windows rule should still find it.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) encodes a PowerShell command and runs it with `-EncodedCommand`. Its default command holds no URL, so pass one that does. The command below only prints the address, and the Windows rule should still find it.
 
 ```powershell
+$guid = 'a50d5a97-2531-499e-a1de-5544c74432c6'
 $url = @{ powershell_command = 'Write-Host https://example.com' }
-Invoke-AtomicTest T1027 -TestGuids a50d5a97-2531-499e-a1de-5544c74432c6 -InputArgs $url
+Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 ```
 
 ## Sigma rules on GitHub

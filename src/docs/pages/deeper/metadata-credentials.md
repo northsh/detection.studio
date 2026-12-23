@@ -149,11 +149,12 @@ SigmaHQ's IMDS rule below matches only sessions whose role name starts with `aws
 
 ## Testing with Atomic Red Team
 
-Run this on a Linux EC2 instance that has a role. It asks for a token and then the role's credentials with `curl`, which the command line rule should catch. The credentials land in a file under `/tmp`, so run the cleanup.
+Run this [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) on a Linux EC2 instance that has a role. It asks for a token and then the role's credentials with `curl`, which the command line rule should catch. The credentials land in a file under `/tmp`, so run the cleanup.
 
 ```powershell
-Invoke-AtomicTest T1552.005 -TestGuids c9aa1ca4-04df-4623-adac-1f199ca5ce42
-Invoke-AtomicTest T1552.005 -TestGuids c9aa1ca4-04df-4623-adac-1f199ca5ce42 -Cleanup
+$guid = 'c9aa1ca4-04df-4623-adac-1f199ca5ce42'
+Invoke-AtomicTest T1552.005 -TestGuids $guid
+Invoke-AtomicTest T1552.005 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

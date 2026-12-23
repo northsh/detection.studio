@@ -460,7 +460,8 @@ describe("Atomic Red Team tests on the technique pages", () => {
     const graded = new Set(CASES.map(([page, , guid]) => `${page} ${guid}`));
     for (const file of readdirSync(PAGES)) {
       const page = file.replace(/\.md$/, "");
-      const named = [...readFileSync(join(PAGES, file), "utf8").matchAll(/-TestGuids ([\w,-]+)/g)].flatMap((m) => m[1].split(","));
+      const fences = readFileSync(join(PAGES, file), "utf8").match(/```powershell\n[\s\S]*?```/g) ?? [];
+      const named = fences.filter((f) => f.includes("-TestGuids")).flatMap((f) => f.match(/[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}/g) ?? []);
       for (const guid of named) if (!NOT_GRADED.has(guid)) expect(graded, `${page} names ${guid}`).toContain(`${page} ${guid}`);
     }
   });

@@ -163,11 +163,12 @@ SharpHound's session collection touches each computer it targets as well as the 
 
 ## Testing with Atomic Red Team
 
-The test runs AdFind with `-f (objectcategory=person)`, and the fixed rule should alert on the command line. It needs a domain-joined host for the search itself to return anything.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) runs AdFind with `-f (objectcategory=person)`, and the fixed rule should alert on the command line. It needs a domain-joined host for the search itself to return anything.
 
 ```powershell
-Invoke-AtomicTest T1087.002 -TestGuids e1ec8d20-509a-4b9a-b820-06c9b2da8eb7 -GetPrereqs
-Invoke-AtomicTest T1087.002 -TestGuids e1ec8d20-509a-4b9a-b820-06c9b2da8eb7
+$guid = 'e1ec8d20-509a-4b9a-b820-06c9b2da8eb7'
+Invoke-AtomicTest T1087.002 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1087.002 -TestGuids $guid
 ```
 
 ## Sigma rules on GitHub

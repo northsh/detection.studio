@@ -122,7 +122,7 @@ $rights = '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2', '1131f6ad-9c07-11d1-f79f-00c04
   Select-Object IdentityReference, ObjectType
 ```
 
-The test runs Mimikatz against the `krbtgt` account and prints its hash, so use a lab domain. Run it from an account that holds the rights, or the request fails and the rule has nothing to match.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) runs Mimikatz against the `krbtgt` account and prints its hash, so use a lab domain. Run it from an account that holds the rights, or the request fails and the rule has nothing to match.
 
 ```powershell
 Invoke-AtomicTest T1003.006 -TestGuids 129efd28-8497-4c87-a1b0-73b9a870ca3e

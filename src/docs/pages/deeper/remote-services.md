@@ -136,11 +136,12 @@ You can also turn on the Defender attack surface reduction rule "Block process c
 
 ## Testing with Atomic Red Team
 
-This test creates a service named `ARTService` that starts PowerShell through `%COMSPEC%`, runs it and deletes it. The fixed rule should alert on the service installation, event 7045. It runs locally, so it proves the rule and not your network path.
+This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates a service named `ARTService` that starts PowerShell through `%COMSPEC%`, runs it and deletes it. The fixed rule should alert on the service installation, event 7045. It runs locally, so it proves the rule and not your network path.
 
 ```powershell
-Invoke-AtomicTest T1569.002 -TestGuids 2382dee2-a75f-49aa-9378-f52df6ed3fb1
-Invoke-AtomicTest T1569.002 -TestGuids 2382dee2-a75f-49aa-9378-f52df6ed3fb1 -Cleanup
+$guid = '2382dee2-a75f-49aa-9378-f52df6ed3fb1'
+Invoke-AtomicTest T1569.002 -TestGuids $guid
+Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

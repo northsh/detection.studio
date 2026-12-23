@@ -145,12 +145,14 @@ dnscat2 has a direct mode for operators without their own domain. The client sen
 
 ## Testing with Atomic Red Team
 
-The first test sends TXT queries with labels that grow to 63 characters, and the label rule should alert once they reach 50. The second looks up about a thousand short random names under one domain, which only the distinct-name count should catch. Both use `nip.io`, a public DNS service, so expect the queries to leave your network.
+The first [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) sends TXT queries with labels that grow to 63 characters, and the label rule should alert once they reach 50. The second looks up about a thousand short random names under one domain, which only the distinct-name count should catch. Both use `nip.io`, a public DNS service, so expect the queries to leave your network.
 
 ```powershell
-Invoke-AtomicTest T1071.004 -TestGuids fef31710-223a-40ee-8462-a396d6b66978 -GetPrereqs
-Invoke-AtomicTest T1071.004 -TestGuids fef31710-223a-40ee-8462-a396d6b66978
-Invoke-AtomicTest T1071.004 -TestGuids 1700f5d6-5a44-487b-84de-bc66f507b0a6
+$longLabels = 'fef31710-223a-40ee-8462-a396d6b66978'
+$manyNames = '1700f5d6-5a44-487b-84de-bc66f507b0a6'
+Invoke-AtomicTest T1071.004 -TestGuids $longLabels -GetPrereqs
+Invoke-AtomicTest T1071.004 -TestGuids $longLabels
+Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 ```
 
 ## Sigma rules on GitHub

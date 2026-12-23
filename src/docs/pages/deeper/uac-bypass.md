@@ -138,11 +138,12 @@ The same user-hive trick works on environment variables. SilentCleanup is an aut
 
 ## Testing with Atomic Red Team
 
-The test writes the `ms-settings` handler and starts `fodhelper.exe`, so expect an alert from the registry rule. An alert from the child process rule as well means the UAC setting on that host let the bypass through.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) writes the `ms-settings` handler and starts `fodhelper.exe`. The registry rule should alert. The child process rule joins it only if `fodhelper.exe` went on to start an elevated `cmd.exe`, so an alert from both rules means the UAC setting on that host let the bypass through and should be raised to `Always notify` before you run the test again.
 
 ```powershell
-Invoke-AtomicTest T1548.002 -TestGuids 58f641ea-12e3-499a-b684-44dee46bd182
-Invoke-AtomicTest T1548.002 -TestGuids 58f641ea-12e3-499a-b684-44dee46bd182 -Cleanup
+$guid = '58f641ea-12e3-499a-b684-44dee46bd182'
+Invoke-AtomicTest T1548.002 -TestGuids $guid
+Invoke-AtomicTest T1548.002 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

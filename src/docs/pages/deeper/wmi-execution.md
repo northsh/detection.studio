@@ -135,13 +135,14 @@ Microsoft advised turning on the attack surface reduction (ASR) rule "Block proc
 
 ## Testing the rule
 
-The rule should alert on this. A local call through WMI makes `WmiPrvSE.exe` start `cmd.exe`, the same parent and child a remote call leaves on its target, so you can test that half of the rule on one host with no second machine and no remote credentials.
+The rule should alert on the command below. A local call through WMI makes `WmiPrvSE.exe` start `cmd.exe`, the same parent and child a remote call leaves on its target, so you can test that half of the rule on one host with no second machine and no remote credentials.
 
 ```powershell
-Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c whoami' }
+$command = @{ CommandLine = 'cmd.exe /c whoami' }
+Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 ```
 
-Atomic Red Team's T1047 tests start `notepad.exe` by default, which the rule ignores.
+[Atomic Red Team](/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s T1047 tests start `notepad.exe` by default, which the rule ignores.
 
 ## Sigma rules on GitHub
 

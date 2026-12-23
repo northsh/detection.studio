@@ -182,11 +182,12 @@ You'll also catch payloads your LOLBin list doesn't name if you add a second sel
 
 ## Testing with Atomic Red Team
 
-This one needs Word on the host. It runs a macro that writes a batch file to the temp folder and starts it with `cmd.exe`, so the rule should alert on Word as the parent. If the ASR rule is in block mode, Defender stops `cmd.exe` and logs its own event in place of the alert.
+This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) needs Word on the host. It runs a macro that writes a batch file to the temp folder and starts it with `cmd.exe`, so the rule should alert on Word as the parent. If the ASR rule is in block mode, Defender stops `cmd.exe` and logs its own event in place of the alert.
 
 ```powershell
-Invoke-AtomicTest T1204.002 -TestGuids 9215ea92-1ded-41b7-9cd6-79f9a78397aa
-Invoke-AtomicTest T1204.002 -TestGuids 9215ea92-1ded-41b7-9cd6-79f9a78397aa -Cleanup
+$guid = '9215ea92-1ded-41b7-9cd6-79f9a78397aa'
+Invoke-AtomicTest T1204.002 -TestGuids $guid
+Invoke-AtomicTest T1204.002 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

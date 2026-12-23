@@ -244,7 +244,7 @@ Press Windows+R and enter this command. Nothing answers on that port, so `mshta.
 mshta http://localhost/test.hta
 ```
 
-Atomic Red Team's RunMRU test writes the registry value from PowerShell. The registry rule expects Explorer to write it, so that test won't alert.
+[Atomic Red Team](/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s RunMRU test writes the registry value from PowerShell. The registry rule expects Explorer to write it, so that test won't alert.
 
 ## Sigma rules on GitHub
 

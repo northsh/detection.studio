@@ -161,11 +161,12 @@ Require Network Level Authentication on every host that accepts Remote Desktop. 
 Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name UserAuthentication
 ```
 
-The atomic test below sets a `Debugger` value for `osk.exe`, `sethc.exe`, `utilman.exe` and four more, so expect the registry rule to alert for each one. Anyone at that logon screen has a SYSTEM shell until you clean up, so run it on an isolated test host.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) below sets a `Debugger` value for `osk.exe`, `sethc.exe`, `utilman.exe` and four more, so expect the registry rule to alert for each one. Anyone at that logon screen has a SYSTEM shell until you clean up, so run it on an isolated test host.
 
 ```powershell
-Invoke-AtomicTest T1546.008 -TestGuids 3309f53e-b22b-4eb6-8fd2-a6cf58b355a9
-Invoke-AtomicTest T1546.008 -TestGuids 3309f53e-b22b-4eb6-8fd2-a6cf58b355a9 -Cleanup
+$guid = '3309f53e-b22b-4eb6-8fd2-a6cf58b355a9'
+Invoke-AtomicTest T1546.008 -TestGuids $guid
+Invoke-AtomicTest T1546.008 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

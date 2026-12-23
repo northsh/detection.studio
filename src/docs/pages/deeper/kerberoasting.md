@@ -123,7 +123,7 @@ Updated domain controllers on Windows Server 2019, 2022 and 2025 add three field
 
 Move services to group Managed Service Accounts, where Windows generates and changes the password. For services that can't use one, set a random password of 25 characters or more and turn on AES for the account.
 
-The test requests a ticket for every service principal name in the domain, as an ordinary user. This rule alerts only for the accounts that still answer with RC4, so the alerts you get are your list of accounts to fix.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) requests a ticket for every service principal name in the domain, as an ordinary user. This rule alerts only for the accounts that still answer with RC4, so the alerts you get are your list of accounts to fix.
 
 ```powershell
 Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da

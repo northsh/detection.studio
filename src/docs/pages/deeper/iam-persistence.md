@@ -139,7 +139,7 @@ Key revocation didn't end it. The attacker had deployed a Lambda function behind
 
 ## Prevention and testing
 
-A service control policy (SCP) can deny these three calls to every identity in your member accounts, administrators included, except the roles that manage users. The management account is exempt from SCPs. Keep the rule running there.
+A service control policy (SCP) can deny the three calls below to every identity in your member accounts, administrators included, except the roles that manage users. The management account is exempt from SCPs. Keep the rule running there.
 
 ```json
 {
@@ -148,11 +148,18 @@ A service control policy (SCP) can deny these three calls to every identity in y
     {
       "Sid": "OnlyOnboardingManagesUserCredentials",
       "Effect": "Deny",
-      "Action": ["iam:CreateAccessKey", "iam:CreateLoginProfile", "iam:UpdateLoginProfile"],
+      "Action": [
+        "iam:CreateAccessKey",
+        "iam:CreateLoginProfile",
+        "iam:UpdateLoginProfile"
+      ],
       "Resource": "*",
       "Condition": {
         "ArnNotLike": {
-          "aws:PrincipalArn": ["arn:aws:iam::*:role/ExampleOnboarding", "arn:aws:iam::*:role/ExampleKeyRotation"]
+          "aws:PrincipalArn": [
+            "arn:aws:iam::*:role/ExampleOnboarding",
+            "arn:aws:iam::*:role/ExampleKeyRotation"
+          ]
         }
       }
     }
@@ -160,12 +167,13 @@ A service control policy (SCP) can deny these three calls to every identity in y
 }
 ```
 
-The test creates an access key for a user named `atomicredteam` with your own credentials. The fixed rule should alert, because the caller and the target differ.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates an access key for a user named `atomicredteam` with your own credentials. The fixed rule should alert, because the caller and the target differ.
 
 ```powershell
-Invoke-AtomicTest T1098.001 -TestGuids 8822c3b0-d9f9-4daf-a043-491160a31122 -GetPrereqs
-Invoke-AtomicTest T1098.001 -TestGuids 8822c3b0-d9f9-4daf-a043-491160a31122
-Invoke-AtomicTest T1098.001 -TestGuids 8822c3b0-d9f9-4daf-a043-491160a31122 -Cleanup
+$guid = '8822c3b0-d9f9-4daf-a043-491160a31122'
+Invoke-AtomicTest T1098.001 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1098.001 -TestGuids $guid
+Invoke-AtomicTest T1098.001 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

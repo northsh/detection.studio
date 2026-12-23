@@ -150,11 +150,12 @@ The PowerShell runtime creates a pipe whose name starts with `\PSHost` in whiche
 
 ## Testing with Atomic Red Team
 
-Atomic Red Team ships a small program that creates pipes with Cobalt Strike's default names, so you can test without a beacon. This one creates the `postex_` pipe used from version 4.2, and the fixed rule should alert. No alert usually means Sysmon isn't configured to log pipe creation.
+[Atomic Red Team](/docs/detection-as-code/deployment#run-one-atomic-by-hand) ships a small program that creates pipes with Cobalt Strike's default names, so you can test without a beacon. This one creates the `postex_` pipe used from version 4.2, and the fixed rule should alert. No alert usually means Sysmon isn't configured to log pipe creation.
 
 ```powershell
-Invoke-AtomicTest T1559 -TestGuids 7a48f482-246f-4aeb-9837-21c271ebf244 -GetPrereqs
-Invoke-AtomicTest T1559 -TestGuids 7a48f482-246f-4aeb-9837-21c271ebf244
+$guid = '7a48f482-246f-4aeb-9837-21c271ebf244'
+Invoke-AtomicTest T1559 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1559 -TestGuids $guid
 ```
 
 ## Sigma rules on GitHub

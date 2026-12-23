@@ -158,12 +158,13 @@ level: high
 
 ## Testing with Atomic Red Team
 
-By default the test points its Run value at `C:\Path\AtomicRedTeam.exe`, which the fixed rule ignores because that isn't a user folder. Give it a path under `C:\Users\Public` and the rule should alert. The file doesn't have to exist.
+By default the [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) points its Run value at `C:\Path\AtomicRedTeam.exe`, which the fixed rule ignores because that isn't a user folder. Give it a path under `C:\Users\Public` and the rule should alert. The file doesn't have to exist.
 
 ```powershell
+$guid = 'e55be3fd-3521-4610-9d1a-e210e42dcf05'
 $run = @{ command_to_execute = 'C:\Users\Public\AtomicRedTeam.exe' }
-Invoke-AtomicTest T1547.001 -TestGuids e55be3fd-3521-4610-9d1a-e210e42dcf05 -InputArgs $run
-Invoke-AtomicTest T1547.001 -TestGuids e55be3fd-3521-4610-9d1a-e210e42dcf05 -Cleanup
+Invoke-AtomicTest T1547.001 -TestGuids $guid -InputArgs $run
+Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

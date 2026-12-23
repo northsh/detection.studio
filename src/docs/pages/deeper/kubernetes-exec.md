@@ -188,11 +188,12 @@ kubectl label namespace shop pod-security.kubernetes.io/enforce=baseline
 kubectl auth can-i create pods/exec --namespace shop --as system:serviceaccount:shop:default
 ```
 
-The test starts a `busybox` pod in the `default` namespace and runs `uname` in it, which the fixed rule should catch as an exec.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) starts a `busybox` pod in the `default` namespace and runs `uname` in it, which the fixed rule should catch as an exec.
 
 ```powershell
-Invoke-AtomicTest T1609 -TestGuids d03bfcd3-ed87-49c8-8880-44bb772dea4b
-Invoke-AtomicTest T1609 -TestGuids d03bfcd3-ed87-49c8-8880-44bb772dea4b -Cleanup
+$guid = 'd03bfcd3-ed87-49c8-8880-44bb772dea4b'
+Invoke-AtomicTest T1609 -TestGuids $guid
+Invoke-AtomicTest T1609 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

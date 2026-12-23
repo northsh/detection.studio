@@ -157,12 +157,13 @@ Treat CloudTrail as a record of the APIs AWS chose to log. Datadog found that th
 
 ## Testing with Atomic Red Team
 
-The test creates its own trail with Terraform, then updates, stops and deletes it. Your real trail isn't touched. Expect the fixed rule to alert once for each of `UpdateTrail`, `StopLogging` and `DeleteTrail`.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates its own trail with Terraform, then updates, stops and deletes it. Your real trail isn't touched. Expect the fixed rule to alert once for each of `UpdateTrail`, `StopLogging` and `DeleteTrail`.
 
 ```powershell
-Invoke-AtomicTest T1685.002 -TestGuids 9c10dc6b-20bd-403a-8e67-50ef7d07ed4e -GetPrereqs
-Invoke-AtomicTest T1685.002 -TestGuids 9c10dc6b-20bd-403a-8e67-50ef7d07ed4e
-Invoke-AtomicTest T1685.002 -TestGuids 9c10dc6b-20bd-403a-8e67-50ef7d07ed4e -Cleanup
+$guid = '9c10dc6b-20bd-403a-8e67-50ef7d07ed4e'
+Invoke-AtomicTest T1685.002 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1685.002 -TestGuids $guid
+Invoke-AtomicTest T1685.002 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

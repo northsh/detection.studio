@@ -166,12 +166,14 @@ If a fleet logs only event 4688, you can't see `OriginalFileName`, so key on arg
 
 ## Testing with Atomic Red Team
 
-The first test copies `cmd.exe` to `C:\Windows\Temp\lsass.exe` and runs it, and the rename rule should alert. The second runs `wscript.exe` as `svchost.exe`, which the rule misses because its list holds four programs. Add `wscript.exe` and `cscript.exe` to both halves of the rule and run it again.
+The first [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) copies `cmd.exe` to `C:\Windows\Temp\lsass.exe` and runs it, and the rename rule should alert. The second runs `wscript.exe` as `svchost.exe`, which the rule misses because its list holds four programs. Add `wscript.exe` and `cscript.exe` to both halves of the rule and run it again.
 
 ```powershell
-Invoke-AtomicTest T1036.003 -TestGuids 5ba5a3d1-cf3c-4499-968a-a93155d1f717
-Invoke-AtomicTest T1036.003 -TestGuids 24136435-c91a-4ede-9da1-8b284a1c1a23 -GetPrereqs
-Invoke-AtomicTest T1036.003 -TestGuids 24136435-c91a-4ede-9da1-8b284a1c1a23
+$cmd = '5ba5a3d1-cf3c-4499-968a-a93155d1f717'
+$wscript = '24136435-c91a-4ede-9da1-8b284a1c1a23'
+Invoke-AtomicTest T1036.003 -TestGuids $cmd
+Invoke-AtomicTest T1036.003 -TestGuids $wscript -GetPrereqs
+Invoke-AtomicTest T1036.003 -TestGuids $wscript
 ```
 
 ## Sigma rules on GitHub

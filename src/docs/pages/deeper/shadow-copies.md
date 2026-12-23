@@ -164,11 +164,13 @@ The COM route is harder. ATT&CK lists Diavol deleting snapshots through the `IVs
 
 Any administrator can delete the shadow copies on a host. Keep a backup that the domain's administrators can't reach, on immutable storage or under a separate identity, and test a restore from it.
 
-These tests delete every shadow copy on the host through `vssadmin` and through WMI in PowerShell. Run them on a virtual machine you can throw away. The fixed rule should alert on both.
+These [Atomic Red Team tests](/docs/detection-as-code/deployment#run-one-atomic-by-hand) delete every shadow copy on the host through `vssadmin` and through WMI in PowerShell. Run them on a virtual machine you can throw away. The fixed rule should alert on both.
 
 ```powershell
-Invoke-AtomicTest T1490 -TestGuids 43819286-91a9-4369-90ed-d31fb4da2c01 -GetPrereqs
-Invoke-AtomicTest T1490 -TestGuids 43819286-91a9-4369-90ed-d31fb4da2c01,39a295ca-7059-4a88-86f6-09556c1211e7
+$vssadmin = '43819286-91a9-4369-90ed-d31fb4da2c01'
+$wmi = '39a295ca-7059-4a88-86f6-09556c1211e7'
+Invoke-AtomicTest T1490 -TestGuids $vssadmin -GetPrereqs
+Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
 ```
 
 ## Sigma rules on GitHub

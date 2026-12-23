@@ -120,12 +120,14 @@ A copied `ntds.dit` is useless without the boot key in the `SYSTEM` hive, which 
 
 Protect backup servers, hypervisor administrators and the storage that holds virtual machine snapshots like the domain controllers they copy. Each of them can read `ntds.dit` without running a command this rule detects.
 
-Run both tests on a lab domain controller. The first dumps the database with `ntdsutil`, and the fixed rule should alert. The second only creates a shadow copy with `vssadmin`. The rule ignores that on purpose, because backups do the same.
+Run both [Atomic Red Team tests](/docs/detection-as-code/deployment#run-one-atomic-by-hand) on a lab domain controller. The first dumps the database with `ntdsutil`, and the fixed rule should alert. The second only creates a shadow copy with `vssadmin`. The rule ignores that on purpose, because backups do the same.
 
 ```powershell
-Invoke-AtomicTest T1003.003 -TestGuids 2364e33d-ceab-4641-8468-bfb1d7cc2723
-Invoke-AtomicTest T1003.003 -TestGuids dcebead7-6c28-4b4b-bf3c-79deb1b1fc7f
-Invoke-AtomicTest T1003.003 -TestGuids 2364e33d-ceab-4641-8468-bfb1d7cc2723 -Cleanup
+$ntdsutil = '2364e33d-ceab-4641-8468-bfb1d7cc2723'
+$vssadmin = 'dcebead7-6c28-4b4b-bf3c-79deb1b1fc7f'
+Invoke-AtomicTest T1003.003 -TestGuids $ntdsutil
+Invoke-AtomicTest T1003.003 -TestGuids $vssadmin
+Invoke-AtomicTest T1003.003 -TestGuids $ntdsutil -Cleanup
 ```
 
 ## Sigma rules on GitHub

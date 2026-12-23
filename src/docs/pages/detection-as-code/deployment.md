@@ -166,6 +166,24 @@ A run that succeeds can still miss events that arrived after its look-back windo
 
 A rule can run and match while the alert still fails to reach an analyst. An Enterprise Security correlation search with no notable action, a Sentinel rule that creates alerts but no incident, or an expired webhook token each drop the result after the rule has done its part. Search for the alert in the triage queue analysts read, instead of in the rule's own output. The canary loop below does this for real techniques on real hosts.
 
+## Run one atomic by hand
+
+Install the runner and the test definitions on a test host. The definitions contain payloads that antivirus quarantines, so exclude `C:\AtomicRedTeam` there and nowhere else.
+
+```powershell
+IEX (IWR 'https://raw.githubusercontent.com/redcanaryco/invoke-atomicredteam/master/install-atomicredteam.ps1' -UseBasicParsing)
+Install-AtomicRedTeam -getAtomics
+```
+
+The technique pages name each test by GUID, which stays the same when the project renumbers its tests. Read what one does with `-ShowDetails`, fetch what it needs with `-GetPrereqs`, run it, then undo it with `-Cleanup`. On Linux and macOS, install PowerShell first.
+
+```powershell
+$guid = '5c2571d0-1572-416d-9676-812e64ca9f44'
+Invoke-AtomicTest T1003.002 -TestGuids $guid -ShowDetails
+Invoke-AtomicTest T1003.002 -TestGuids $guid
+Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
+```
+
 ## Atomics on canary hosts
 
 <Flow title="Nightly atomic loop" :steps="[

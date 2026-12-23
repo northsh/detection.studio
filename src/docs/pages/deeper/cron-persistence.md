@@ -145,7 +145,7 @@ Few service accounts need a crontab. List the ones that do in `/etc/cron.allow`,
 echo root | sudo tee -a /etc/cron.allow
 ```
 
-Atomic Red Team runs on Linux through PowerShell. These two tests write `/etc/cron.d/persistevil` and a systemd service with its timer, and the fixed rule should alert on both.
+[Atomic Red Team](/docs/detection-as-code/deployment#run-one-atomic-by-hand) runs on Linux through PowerShell. These two tests write `/etc/cron.d/persistevil` and a systemd service with its timer, and the fixed rule should alert on both.
 
 ```powershell
 Invoke-AtomicTest T1053.003 -TestGuids 078e69eb-d9fb-450e-b9d0-2e118217c846

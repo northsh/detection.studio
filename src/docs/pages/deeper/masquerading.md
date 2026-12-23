@@ -229,11 +229,12 @@ A folder named `C:\Windows \System32\`, with a space after `Windows`, reads as t
 
 ## Testing with Atomic Red Team
 
-This test compiles a harmless program, writes it to `C:\Windows\Temp\svchost.exe` and starts it from PowerShell. The path rule and the parent rule should both alert. If only one does, check that your process events carry the parent.
+This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) compiles a harmless program, writes it to `C:\Windows\Temp\svchost.exe` and starts it from PowerShell. The path rule and the parent rule should both alert. If only one does, check that your process events carry the parent.
 
 ```powershell
-Invoke-AtomicTest T1036.005 -TestGuids 35eb8d16-9820-4423-a2a1-90c4f5edd9ca
-Invoke-AtomicTest T1036.005 -TestGuids 35eb8d16-9820-4423-a2a1-90c4f5edd9ca -Cleanup
+$guid = '35eb8d16-9820-4423-a2a1-90c4f5edd9ca'
+Invoke-AtomicTest T1036.005 -TestGuids $guid
+Invoke-AtomicTest T1036.005 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

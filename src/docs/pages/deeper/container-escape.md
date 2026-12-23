@@ -153,12 +153,13 @@ This starts a privileged container that exits at once, and the fixed rule should
 docker run --rm --privileged alpine true
 ```
 
-Atomic Red Team's first T1611 test does the same through Kubernetes, then runs `nsenter --mount=/proc/1/ns/mnt` in the pod. It builds its own `kind` cluster, and the rule should alert on the `nsenter` process on the node.
+[Atomic Red Team](/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s first T1611 test does the same through Kubernetes, then runs `nsenter --mount=/proc/1/ns/mnt` in the pod. It builds its own `kind` cluster, and the rule should alert on the `nsenter` process on the node.
 
 ```powershell
-Invoke-AtomicTest T1611 -TestGuids 0b2f9520-a17a-4671-9dba-3bd034099fff -GetPrereqs
-Invoke-AtomicTest T1611 -TestGuids 0b2f9520-a17a-4671-9dba-3bd034099fff
-Invoke-AtomicTest T1611 -TestGuids 0b2f9520-a17a-4671-9dba-3bd034099fff -Cleanup
+$guid = '0b2f9520-a17a-4671-9dba-3bd034099fff'
+Invoke-AtomicTest T1611 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1611 -TestGuids $guid
+Invoke-AtomicTest T1611 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub

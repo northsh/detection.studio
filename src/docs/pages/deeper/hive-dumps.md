@@ -194,11 +194,12 @@ A hive save run through Impacket's `wmiexec.py` carries its own fingerprint, as 
 
 Any administrator can save a hive. Limit what is in it instead, with Windows LAPS setting a different local administrator password on each host so that a stolen SAM hash opens one machine, and a lower `CachedLogonsCount` on servers so that the SECURITY hive holds fewer domain logons.
 
-The test saves all three hives to `%TEMP%` with `reg save`, so expect three alerts.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) saves all three hives to `%TEMP%` with `reg save`, so expect three alerts.
 
 ```powershell
-Invoke-AtomicTest T1003.002 -TestGuids 5c2571d0-1572-416d-9676-812e64ca9f44
-Invoke-AtomicTest T1003.002 -TestGuids 5c2571d0-1572-416d-9676-812e64ca9f44 -Cleanup
+$guid = '5c2571d0-1572-416d-9676-812e64ca9f44'
+Invoke-AtomicTest T1003.002 -TestGuids $guid
+Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
 ```
 
 ## Sigma rules on GitHub
