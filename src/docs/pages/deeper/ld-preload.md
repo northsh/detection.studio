@@ -21,7 +21,7 @@ The dynamic loader reads `/etc/ld.so.preload` before it starts any dynamically l
 
 So the detection has to come from below userland. auditd records the write in the kernel before the rootkit is active, and the record leaves the host before the library can tamper with anything. An endpoint detection and response (EDR) agent that reads files through libc on an infected host sees what the rootkit allows it to see, so the kernel's record of the write is the evidence to trust.
 
-## The broken auditd rule
+## Matching the PATH record
 
 SigmaHQ's [Modification of ld.so.preload](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/path/lnx_auditd_ld_so_preload_mod.yml) matches the `PATH` record that auditd writes for the file. The test events are three ways an attacker with root writes the file.
 

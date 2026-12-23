@@ -55,7 +55,7 @@ That makes decoys a good fit for you against automated and AI-driven intrusions,
 
 The rule also needs no tuning, since there is no ticket encryption to reason about, no request rate and no baseline. The rule above has no `filter_*` block, and adding one would only hide attackers.
 
-## The broken version
+## Compared with an RC4 rule
 
 To see what the decoy adds, compare it with the usual [Kerberoasting](/docs/deeper/kerberoasting) rule, which keys on RC4 tickets because cracking tools prefer them. The [SigmaHQ rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml) and [Splunk's version](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberoasting_spn_request_with_rc4_encryption.yml) both match event 4769 with `TicketEncryptionType` `0x17` and exclude machine accounts ending in `$`. The version below adds a [filter file](/docs/filtering) for two legacy services that still use RC4.
 

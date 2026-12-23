@@ -456,7 +456,7 @@ export const REDIRECTS: Record<string, string> = {
   "sigma#one-rule": "platforms#one-rule",
   "sigma#exclusions": "platforms#exclusions",
   "sigma#a-threshold": "platforms#a-threshold",
-  "sigma#query-size-per-step": "platforms#query-size-per-step",
+  "sigma#query-size-per-step": "platforms#upkeep-compared",
   "sigma#native-queries-for-hunting": "platforms#native-queries-for-hunting",
   "log-collection": "coverage/telemetry",
   schemas: "data-quality/field-mapping",

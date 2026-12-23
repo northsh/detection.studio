@@ -31,7 +31,7 @@ An intruder who wants to run a payload on a host with Microsoft Defender has two
 
 SigmaHQ has a rule for each row, namely [Powershell Defender Disable Scan Feature](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_disable_feature.yml), [Powershell Defender Exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_exclusion.yml), [Real-time Protection Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_real_time_protection_disabled.yml) and [Exclusions Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_config_change_exclusion_added.yml). This is [T1685](https://attack.mitre.org/techniques/T1685/).
 
-### The obvious rule
+### Matching the cmdlet by name
 
 ```sigma live exercise focus="6-10"
 title: Defender real-time monitoring disabled

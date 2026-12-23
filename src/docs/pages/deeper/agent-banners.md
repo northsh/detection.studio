@@ -21,7 +21,7 @@ Elastic Security Labs used exactly these artifacts in [36 hours, no isolation](h
 
 <LogsToCollect />
 
-## The obvious rule
+## Matching the separator
 
 The first attempt looks for the separator itself. The test events hold three agent commands and five ordinary ones, including a CI job that prints a section header, a `grep` for merge-conflict markers and a script whose name starts with `i18n`.
 

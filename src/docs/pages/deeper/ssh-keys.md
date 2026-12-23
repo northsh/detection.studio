@@ -78,7 +78,7 @@ The filter needs both the Puppet binary and an `auid` of `4294967295`, which aud
 > [!TIP] Run it in the lab
 > [The SSH key test](/?lab=ssh-authorized-keys) boots a Linux guest in your browser, writes a new line into `/root/.ssh/authorized_keys` and grades this rule on the `SYSCALL` records auditd writes.
 
-## The broken file rule
+## File events without auditd
 
 Hosts with Sysmon for Linux or Elastic Defend but no auditd rules need a `file_event` version. The rule below is the one you'd probably write first. Before reading on, try to find the two events it misses, then fix it.
 

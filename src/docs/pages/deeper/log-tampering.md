@@ -86,7 +86,7 @@ level: high
 
 SigmaHQ's 104 rule excludes the Security, System, PowerShell and Sysmon channels, because a separate SigmaHQ rule covers those. If you deploy only the two rules above, drop that exclusion and run them unfiltered. Each event is written after the clear has finished, so the clear itself cannot erase it from the logs you forward.
 
-### The broken process rule
+### Clearing from the command line
 
 The cleared-log events only help where you forward the log. You should add a process rule for hosts that don't ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
 
