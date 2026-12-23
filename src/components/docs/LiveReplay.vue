@@ -22,7 +22,7 @@ const props = defineProps<{
   active: boolean;
 }>();
 /** How many runs behave unlike the page expects, once they have run */
-const emit = defineEmits<{ graded: [wrong: number] }>();
+const emit = defineEmits<{ graded: [wrong: number, failed: boolean] }>();
 
 const runs = parseReplay(props.replay);
 const results = ref<(RsigmaCorrelateResult | null)[]>([]);
@@ -59,7 +59,7 @@ const rows = computed<Row[]>(() =>
   }),
 );
 const wrong = computed(() => rows.value.filter((r) => r.wrong).length);
-watch(wrong, (n) => emit("graded", n), { immediate: true });
+watch([wrong, error], ([n, message]) => emit("graded", n, !!message), { immediate: true });
 
 const open = reactive(new Set<number>());
 const toggle = (i: number) => (open.has(i) ? open.delete(i) : open.add(i));

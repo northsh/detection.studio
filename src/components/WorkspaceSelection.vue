@@ -99,7 +99,10 @@ function handleKeydown(e: KeyboardEvent) {
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <SidebarMenuButton class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground" size="lg">
+      <SidebarMenuButton
+        class="border group-data-[collapsible=icon]:border-0 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+        size="lg"
+      >
         <div class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary/10 text-primary border-2 border-primary">
           <component
             :is="supportedSiems.find((s) => s.id === workStore.currentWorkspace.sigmaStore().selected_siem)?.icon"

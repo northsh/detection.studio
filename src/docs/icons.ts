@@ -90,6 +90,7 @@ export const DOCS_ICONS: Record<string, DocsIcon> = {
   shield: { icon: PhShield, tint: tile("rose") },
   stream: { icon: PhWaves, tint: tile("orange") },
   book: { icon: PhBookOpen, tint: tile("violet") },
+  handbook: { icon: PhBookOpen, tint: tile("blue") },
   pipeline: { icon: PhFlowArrow, tint: tile("violet") },
   target: { icon: PhCrosshair, tint: tile("rose") },
   onboard: { icon: PhPlug, tint: tile("teal") },

@@ -21,6 +21,7 @@ import {
 import { PhGearSix, PhNewspaper } from "@phosphor-icons/vue";
 import IconTile from "@/components/docs/IconTile.vue";
 import { SITE_LINKS } from "@/lib/siteLinks";
+import ReportBugButton from "@/components/ReportBugButton.vue";
 import ExamplePicker from "@/components/ExamplePicker.vue";
 
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
@@ -105,6 +106,9 @@ function openChangelog() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
+          <SidebarMenuItem>
+            <ReportBugButton />
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton class="relative" tooltip="Changelog" @click="openChangelog">
               <PhNewspaper weight="duotone" />

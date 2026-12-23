@@ -22,6 +22,7 @@ import { useDocsHead, type Crumb } from "@/lib/useDocsHead";
 import { prefetchWhenIdle, useDocsPrefetch } from "@/lib/prefetch";
 import { ORDER, pageFor } from "@/docs/nav";
 import { useAppColorMode } from "@/composables/useAppColorMode";
+import { reportBug } from "@/lib/reportBug";
 
 const route = useRoute();
 const page = computed(() => pageFor(route.path));
@@ -61,6 +62,12 @@ watch(
 
 const { colorMode, isDark } = useAppColorMode();
 const toggleTheme = () => (colorMode.value = isDark.value ? "light" : "dark");
+
+function report() {
+  // The nav sheet is modal, and would block the form
+  navOpen.value = false;
+  reportBug();
+}
 
 const content = useTemplateRef<HTMLElement>("content");
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -129,6 +136,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
       <aside class="sticky top-14 -ml-2 hidden h-[calc(100vh-3.5rem)] w-62 shrink-0 overflow-y-auto py-6 pr-5 pl-2 lg:block" data-test-id="docs-nav">
         <DocsNav :current="page?.url" />
         <router-link to="/docs/changelog" class="mt-6 block border-t pt-4 text-[13px] text-muted-foreground hover:text-foreground">Changelog</router-link>
+        <button type="button" class="mt-2 block text-[13px] text-muted-foreground hover:text-foreground" @click="report">Report a bug</button>
         <KeyboardShortcuts class="mt-3" :container="content" :prev="prev?.url" :next="next?.url" @search="searchOpen = true" />
       </aside>
 
@@ -137,6 +145,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
           <SheetTitle class="sr-only">Navigation</SheetTitle>
           <DocsNav :current="page?.url" />
           <router-link to="/docs/changelog" class="mt-5 block border-t pt-4 text-[13px] text-muted-foreground hover:text-foreground">Changelog</router-link>
+          <button type="button" class="mt-2 block text-[13px] text-muted-foreground hover:text-foreground" @click="report">Report a bug</button>
         </SheetContent>
       </Sheet>
 

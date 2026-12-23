@@ -37,6 +37,7 @@ import { useRoute, useRouter } from "vue-router";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import { queryLanguageFor } from "@/lib/queryLanguages";
 import { settle } from "@/lib/motion";
+import { celebrate } from "@/lib/celebrate";
 import { preferredSpec } from "@/lib/docsLanguage";
 import { useDocsLanguage } from "@/composables/useDocsLanguage";
 import { vEdgeFade } from "@/lib/edgeFade";
@@ -656,6 +657,27 @@ const unfinished = computed(
 );
 /** Replayed runs where the correlation alerts, or stays quiet, against the page's word */
 const wrongRuns = ref(0);
+const replayFailed = ref(false);
+function onReplayGraded(wrong: number, failed: boolean) {
+  wrongRuns.value = wrong;
+  replayFailed.value = failed;
+}
+// Celebrate once per solve, when the reader's edit finishes an exercise. A rule
+// that does not parse is not "unfinished" either, so errors are ruled out, and
+// the delay lets the events and the replayed runs both catch up with the edit
+let toSolve = false;
+const celebrateIfSolved = useDebounceFn(() => {
+  if (!toSolve || unfinished.value || !edited.value || evalError.value || replayFailed.value) return;
+  toSolve = false;
+  celebrate();
+}, 700);
+watch(
+  () => [unfinished.value, evalError.value, replayFailed.value, evaluation.value],
+  () => {
+    if (unfinished.value) toSolve = true;
+    else if (toSolve) celebrateIfSolved();
+  },
+);
 const unfinishedText = computed(() => {
   const parts: string[] = [];
   if (graded.value && wrongCount.value) parts.push(`${wrongCount.value} event${wrongCount.value === 1 ? "" : "s"}`);
@@ -972,7 +994,7 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
         :pipelines="sharedPipelines"
         :filters="filtersInUse"
         :active="visible"
-        @graded="wrongRuns = $event"
+        @graded="onReplayGraded"
       />
       <Transition enter-active-class="motion-enter" leave-active-class="transition-opacity duration-150" leave-to-class="opacity-0">
         <p
