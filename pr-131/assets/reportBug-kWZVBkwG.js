@@ -1,0 +1,3 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/sentryLazy-DbDXVXDn.js","assets/app-CCj4PKLS.js","assets/app-W7H0xZJy.css","assets/feedback-DUqdidyg.js"])))=>i.map(i=>d[i]);
+import{_n as e}from"./app-CCj4PKLS.js";var t=`/detection.studio/pr-131/images/logomark_light_64.webp`,n=`/detection.studio/pr-131/images/logomark_dark_64.webp`,r=[{to:`/`,label:`Studio`,icon:`studio`},{to:`/docs`,label:`Detection Handbook`,icon:`handbook`},{to:`/browser`,label:`Rule browser`,icon:`browser`}];async function i(){let{openFeedback:t}=await e(async()=>{let{openFeedback:e}=await import(`./sentryLazy-DbDXVXDn.js`);return{openFeedback:e}},__vite__mapDeps([0,1,2,3]));await t()}export{t as i,r as n,n as r,i as t};
+//# sourceMappingURL=reportBug-kWZVBkwG.js.map

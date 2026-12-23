@@ -1,0 +1,2 @@
+import{L as e,Zn as t,ii as n,ni as r,nr as i,wr as a,xr as o}from"./app-CCj4PKLS.js";var s=i({__name:`Card`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(i){let s=i;return(i,c)=>(o(),t(`div`,{class:n(r(e)(`rounded-lg bg-card text-card-foreground flex flex-col gap-6 border py-6 overflow-hidden dark:shadow-sm`,s.class))},[a(i.$slots,`default`)],2))}});export{s as t};
+//# sourceMappingURL=Card-CZe2V78D.js.map

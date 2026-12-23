@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://detection.studio/detection.studio/pr-131/sitemap.xml
