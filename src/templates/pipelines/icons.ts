@@ -19,7 +19,6 @@ import {
   Clock,
   ChartColumn,
   Columns3,
-  Slash,
   Database,
   Filter,
   Group,
@@ -74,7 +73,6 @@ export const PIPELINE_EXAMPLE_ICONS: Record<string, Component> = {
   "loki-line-format": AlignLeft,
   // SQL
   "sql-table": TableProperties,
-  "athena-backslashes": Slash,
   "sql-columns": Columns3,
   "sql-group-by": Group,
   // Kusto

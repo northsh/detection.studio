@@ -124,31 +124,9 @@ You'd waste your time rewriting every rule for ClickHouse. Most plain equalities
 
 ## Backslashes on Athena
 
-Athena's backend writes every backslash twice. Inside `LIKE ... ESCAPE '\'` a pair means one backslash, so `endswith` and `contains` work. A plain string has no such escape, so `= 'c:\\windows\\system32\\svchost.exe'` asks for a path with doubled separators and `\\d` in a regex looks for a backslash followed by a `d`, and Athena raises no error for either.
+The Athena queries on this site are ready to run, but `sigma convert` writes every backslash twice, up to backend 0.3.0. Inside `LIKE ... ESCAPE '\'` a pair means one backslash, so `endswith` and `contains` work. Elsewhere Athena reads both characters, so `= 'c:\\windows\\system32\\svchost.exe'` and `\\d` in a regex match nothing, and it raises no error for either. Pass this pipeline to `sigma convert -p`, and leave it out of the Studio.
 
-Filters suffer most, because they name full paths. The one below should drop the Windows Time service. The pipeline splits the query at its quotes and turns each pair into a single backslash, except in a string that `ESCAPE` follows. Without it, each small clock correction comes back as an alert. The same file works with `sigma convert`.
-
-```sigma live targets="athena" focus="9-10" [System time changed]
-title: System time changed
-logsource:
-  product: windows
-  service: security
-detection:
-  selection:
-    EventID: 4616
-  filter_main_time_service:
-    ProcessName: 'C:\Windows\System32\svchost.exe'
-    SubjectUserSid: S-1-5-19
-  condition: selection and not 1 of filter_main_*
-level: medium
-```
-```json events
-[
-  {"_expect": true, "_note": "Someone sets the clock back from PowerShell", "EventID": 4616, "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "SubjectUserSid": "S-1-5-21-1004336348-1177238915-682003330-1104"},
-  {"_expect": false, "_note": "The Windows Time service corrects a small drift", "EventID": 4616, "ProcessName": "C:\\Windows\\System32\\svchost.exe", "SubjectUserSid": "S-1-5-19"}
-]
-```
-```yaml pipeline target="athena" focus="7-13"
+```yaml [athena_backslashes.yml]
 name: Athena single backslashes
 priority: 100
 allowed_backends: [athena]
@@ -164,7 +142,7 @@ postprocessing:
       {%- endfor -%}
 ```
 
-Live blocks on other pages leave Athena out when its query has this problem. Athena also drops an event whose filter field is null, which [Field availability](/docs/field-availability#engine-behaviour-by-state) compares across engines.
+Filters suffer most, because they name full paths. Athena also drops an event whose filter field is null, which [Field availability](/docs/field-availability#engine-behaviour-by-state) compares across engines.
 
 ## Security Lake tables
 

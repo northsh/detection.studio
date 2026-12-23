@@ -470,6 +470,24 @@ describe("integration: output formats and backend description", () => {
     CONVERT_TIMEOUT,
   );
 
+  // The backend escapes with backslashes, which Athena reads as text outside LIKE.
+  it.each([
+    ["an exact path", String.raw`Image: 'C:\Windows\a.exe'`, String.raw`LOWER(Image) = 'c:\windows\a.exe'`],
+    ["a list", String.raw`Image: ['C:\a.exe', '50%']`, String.raw`LOWER(Image) IN ('c:\a.exe', '50%')`],
+    ["a cased value", String.raw`Image|cased: 'C:\A'`, String.raw`Image = 'C:\A'`],
+    ["a regex", String.raw`Image|re: "l'x \\d+"`, String.raw`REGEXP_LIKE(Image, 'l''x \d+')`],
+    ["a LIKE pattern", String.raw`Image|endswith: "\\it's_a"`, String.raw`LOWER(Image) LIKE '%\\it''s\_a' ESCAPE '\'`],
+  ])(
+    "writes %s as Athena reads it",
+    async (_name, selection, expected) => {
+      const rule = SIGMA_RULE.replace(/selection:\n[^]*?(?=\n\s*condition:)/, `selection:\n        ${selection}`);
+      const result = await engine.convert({ rule, target: "athena" });
+      expect(result.error).toBeUndefined();
+      expect(result.result).toEndWith(` WHERE ${expected}`);
+    },
+    CONVERT_TIMEOUT,
+  );
+
   it.each([
     ["splunk", ["default", "savedsearches", "data_model"], "min_time"],
     ["loki", ["default", "ruler", "grafana_alerting"], "add_line_filters"],

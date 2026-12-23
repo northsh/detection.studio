@@ -120,6 +120,47 @@ def pipeline_allows_target(
     return target in allowed or (target_id is not None and target_id in allowed)
 
 
+def _correct_athena_literals(backend_class: type) -> type:
+    r"""Write string literals the way Athena reads them.
+
+    pysigma-backend-athena (0.2.0 and 0.3.0) escapes backslashes and quotes with
+    a backslash everywhere. Athena only reads a backslash as an escape in a
+    ``LIKE ... ESCAPE '\'`` pattern, and it writes a quote as ``''``. Exact paths,
+    ``IN`` lists and regexes such as ``\d`` therefore matched nothing, and a value
+    with a quote in it was a syntax error. Remove this once a release fixes it:
+    https://github.com/northsh/detection.studio/issues/130
+    """
+    from sigma.types import SigmaCasedString
+
+    class CorrectedAthenaBackend(backend_class):
+        def _match(self, cond, field: str, cased: bool) -> str:
+            if not cond.value.contains_special():
+                return f"{field} = {self._literal(cond.value, cased)}"
+            pattern = cond.value.convert("\\", "%", "_", "\\")
+            pattern = (pattern if cased else pattern.casefold()).replace("'", "''")
+            return f"{field} LIKE '{pattern}' ESCAPE '\\'"
+
+        def _literal(self, value, cased: bool) -> str:
+            text = value.convert(None, "", "")
+            return "'" + (text if cased else text.casefold()).replace("'", "''") + "'"
+
+        def convert_condition_field_eq_val_str(self, cond, state):
+            field = self.escape_and_quote_field(cond.field)
+            return self._match(cond, f"LOWER({field})", False)
+
+        def convert_condition_field_eq_val_str_case_sensitive(self, cond, state):
+            return self._match(cond, self.escape_and_quote_field(cond.field), True)
+
+        # Used by IN lists, whose values have no wildcards.
+        def convert_value_str(self, s, state):
+            return self._literal(s, isinstance(s, SigmaCasedString))
+
+        def convert_value_re(self, r, state):
+            return str(r.regexp).replace("'", "''")
+
+    return CorrectedAthenaBackend
+
+
 def convert_rule(
     rule_yaml: str,
     target: str,
@@ -196,6 +237,9 @@ def convert_rule(
         backend_class = backends[target]
     except KeyError:
         raise SigmaError(f"Backend '{target}' is not installed or does not exist.")
+
+    if target == "athena":
+        backend_class = _correct_athena_literals(backend_class)
 
     try:
         backend: Backend = backend_class(

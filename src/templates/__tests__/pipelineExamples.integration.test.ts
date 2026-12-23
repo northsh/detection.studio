@@ -37,9 +37,6 @@ detection:
   condition: selection
 `;
 
-// An exact path, which Athena's backend writes with doubled backslashes
-const PATH_RULE = RULE.replace("Image|endswith: '\\powershell.exe'", "Image: 'C:\\Windows\\powershell.exe'");
-
 // What each SIEM-specific example must visibly do to the query.
 const EXPECTED: Record<string, RegExp> = {
   "splunk-index": /^index=windows sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon\/Operational" /,
@@ -58,7 +55,6 @@ const EXPECTED: Record<string, RegExp> = {
   "loki-stream": /^\{job="windows_process_creation", env="prod"\} \| json /,
   "loki-metric": /^sum by \(host\) \(count_over_time\(\{.*\[5m\]\)\) > 0$/,
   "sql-table": /FROM (security_lake\.)?windows_process_creation WHERE/,
-  "athena-backslashes": /LOWER\(Image\) = 'c:\\windows\\powershell\.exe' AND LOWER\(CommandLine\) LIKE '% -enc %' ESCAPE '\\'/,
   "sql-columns": /^SELECT timestamp, Image, CommandLine FROM .* ORDER BY timestamp DESC LIMIT 100$/,
   "kusto-defender": /^DeviceProcessEvents\n\| where FolderPath .*ProcessCommandLine/,
   "kusto-custom-log": /^WindowsProcessCreation_CL\n\| where Image_s .*CommandLine_s/,
@@ -120,7 +116,7 @@ integration("pipeline examples convert with real backends", () => {
     async (id, siem) => {
       const example = findExample(id)!;
       const result = await engine.convert({
-        rule: id === "athena-backslashes" ? PATH_RULE : RULE,
+        rule: RULE,
         target: siem,
         pipelineYmls: [renderPipelineExample(example, RULE, siem)],
       });

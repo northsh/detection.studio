@@ -61,9 +61,6 @@ describe("live block targets", () => {
     expect(unusable("kusto@microsoft_xdr", 'DeviceProcessEvents | where ProcessCommandLine contains "a*b"')).toBeUndefined();
     expect(unusable("kusto", `AuditLogs | where 'properties.message' =~ "Update policy"`)).toBeDefined();
     expect(unusable("kusto", 'AuditLogs | where OperationName =~ "Update policy"')).toBeUndefined();
-    expect(unusable("athena", String.raw`SELECT * FROM t WHERE LOWER(Image) = 'c:\\windows\\a.exe'`)).toBeDefined();
-    expect(unusable("athena", String.raw`SELECT * FROM t WHERE REGEXP_LIKE(CommandLine, ' -R \\d+')`)).toBeDefined();
-    expect(unusable("athena", String.raw`SELECT * FROM t WHERE LOWER(Image) LIKE '%\\a.exe' ESCAPE '\' AND x = 'y'`)).toBeUndefined();
     expect(unusable("log_scale@crowdstrike_falcon", "EventID=4625")).toBeDefined();
     expect(unusable("secops@secops_udm", "() AND (type = 1)")).toBeDefined();
     expect(unusable("splunk", 'a="b"')).toBeUndefined();
