@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://detection.studio/detection.studio/branch/claude-trusting-ramanujan-gxhrrs/sitemap.xml

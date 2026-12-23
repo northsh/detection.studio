@@ -1,0 +1,2 @@
+import{Jr as e,_n as t,m as n,v as r}from"./app-C0kjosy5.js";import{n as i}from"./WorkspaceStore-DC2bahKP.js";var a;function o(){return a??=t(()=>import(`./_virtual_docs-examples-pYdqk-Nw.js`).then(e=>e.default),[])}var s=e(!1);function c(e,t){return i().workspaceFromExample(n(t,e))}async function l(e,t){let n=e.replace(/^\/?(docs\/)?/,``).replace(/\/$/,``),i=r((await o())[n]??[],t);return i?c(n,i):null}export{l as i,o as n,c as r,s as t};
+//# sourceMappingURL=openDocsExample-BKvUB86s.js.map
