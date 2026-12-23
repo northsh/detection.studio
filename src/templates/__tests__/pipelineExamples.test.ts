@@ -151,6 +151,12 @@ describe("pipeline examples catalogue", () => {
     expect(examplesFor("kusto").generic.map((e) => e.id)).toContain("lowercase-values");
   });
 
+  it("offers Cloudflare no example that needs host log fields", () => {
+    const ids = examplesFor("cloudflare").generic.map((e) => e.id);
+    expect(ids).not.toContain("sysmon-logsource");
+    expect(ids).toContain("placeholders");
+  });
+
   it("drops a field the rule uses unless it is a selection on its own", () => {
     const example = PIPELINE_EXAMPLES.find((e) => e.id === "unsupported-fields")!;
     const dropped = (rule: string) => (yaml.load(renderPipelineExample(example, rule, "splunk")) as any).transformations[0].field_name_conditions[0].fields[0];

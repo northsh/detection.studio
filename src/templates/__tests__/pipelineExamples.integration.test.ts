@@ -25,6 +25,18 @@ detection:
   condition: selection
 `;
 
+// Cloudflare matches HTTP requests, so its generic examples run on a web rule
+const WEB_RULE = `title: Path traversal in a request
+id: 5f3c1c2a-1111-4222-8333-944455556667
+level: high
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-uri-query|contains: '../../'
+  condition: selection
+`;
+
 // What each SIEM-specific example must visibly do to the query.
 const EXPECTED: Record<string, RegExp> = {
   "splunk-index": /^index=windows sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon\/Operational" /,
@@ -123,12 +135,13 @@ integration("pipeline examples convert with real backends", () => {
   it.each(order.map((t) => [t.id]))(
     "every generic example converts on %s",
     async (target) => {
+      const rule = target === "cloudflare" ? WEB_RULE : RULE;
       const failures: string[] = [];
       for (const example of examplesFor(target).generic) {
         const result = await engine.convert({
-          rule: RULE,
+          rule,
           target,
-          pipelineYmls: [renderPipelineExample(example, RULE, target)],
+          pipelineYmls: [renderPipelineExample(example, rule, target)],
         });
         if (result.error) {
           failures.push(`${example.id}: ${result.error.split("\n").filter(Boolean).slice(-1)[0]}`);

@@ -58,6 +58,8 @@ export interface PipelineExample {
   siems?: readonly string[];
   /** Uses a transformation the legacy pySigma 0.11 stack lacks. */
   modernOnly?: boolean;
+  /** Names host log fields (EventID, Computer) or new ones, which a backend with a fixed field list rejects. */
+  hostFields?: boolean;
   build(ctx: RuleContext, siem: string): PipelineDocument;
 }
 
@@ -239,6 +241,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     id: "rename-fields",
     title: "Rename fields",
     description: "Map the rule's field names onto your own schema",
+    hostFields: true,
     build: (ctx) => ({
       name: "Rename fields",
       priority: 100,
@@ -256,6 +259,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     id: "prefix-fields",
     title: "Prefix fields",
     description: "Nest every field under a common path, e.g. winlog.event_data.",
+    hostFields: true,
     build: (ctx) => ({
       name: "Prefix fields",
       priority: 100,
@@ -273,6 +277,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     id: "sysmon-logsource",
     title: "Sysmon log source",
     description: "Turn a generic category into Sysmon events with an EventID filter",
+    hostFields: true,
     build: (ctx) => {
       const category = ctx.logsource.category && SYSMON_EVENT_IDS[ctx.logsource.category] !== undefined ? ctx.logsource.category : "process_creation";
       return {
@@ -300,6 +305,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     id: "exclude-hosts",
     title: "Exclude noisy hosts",
     description: "Append a negated condition so known hosts never match",
+    hostFields: true,
     build: (ctx) => ({
       name: "Exclude noisy hosts",
       priority: 100,
@@ -318,6 +324,7 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     id: "any-drive",
     title: "Match any drive letter",
     description: "Rewrite C:\\ paths so they match on every drive",
+    hostFields: true,
     build: (ctx) => ({
       name: "Match any drive letter",
       priority: 100,
@@ -1184,10 +1191,12 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
 
 /** Examples to offer for a SIEM: its own first, then the generic ones. */
 export function examplesFor(siem: string | undefined): { specific: PipelineExample[]; generic: PipelineExample[] } {
+  // Cloudflare rules read the HTTP request, so the backend knows only http.*, ip.* and the like
+  const httpOnly = siem === "cloudflare";
   const legacy = !!siem && DEFAULT_SIGMA_TARGETS.get(siem)?.stack === "legacy";
   return {
     specific: PIPELINE_EXAMPLES.filter((e) => siem && e.siems?.includes(siem)),
-    generic: PIPELINE_EXAMPLES.filter((e) => !e.siems && !(legacy && e.modernOnly)),
+    generic: PIPELINE_EXAMPLES.filter((e) => !e.siems && !(legacy && e.modernOnly) && !(httpOnly && e.hostFields)),
   };
 }
 
