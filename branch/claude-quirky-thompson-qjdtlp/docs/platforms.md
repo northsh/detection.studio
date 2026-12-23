@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/platforms
 
-The same Sigma rule converts for Splunk, Sentinel, Falcon, Loki and Athena. Each platform resolves field names at a different stage and runs the query on a different scheduler. Those two choices decide whether a broken rule fails at conversion or deploys and returns nothing. The platforms below are grouped by architecture, with a link to each platform guide.
+Each platform resolves field names at a different stage and runs the query on a different scheduler. Those two choices decide whether a broken rule fails at conversion or deploys and returns nothing.
 
 ## Five architectures
 
@@ -52,7 +52,7 @@ Defender, CrowdStrike Falcon and SentinelOne own the agent, the event model and 
 | --- | --- | --- |
 | Defender XDR | The pipeline drops `EventID` from Security log rules without a warning. Correlation rules fail to convert. | Every Security log rule for a dropped event ID |
 | CrowdStrike Falcon | Process events carry only the parent's file name. Three of twenty SigmaHQ rules converted and matched nothing. | Any query without `#event_simpleName` |
-| SentinelOne | Both backends refuse `OriginalFileName`. PowerQuery turns `endswith` into `contains`. | Every `contains` in a rule that used an anchor |
+| SentinelOne | Both backends refuse `OriginalFileName`. In PowerQuery, `=` and `in` compare case and `contains` ignores it. | Brackets around every negated condition, if you convert with `sigma-cli` |
 
 Retention and limits come from the vendor too. Advanced Hunting holds 30 days, a query returns at most 100,000 rows, and FalconForce found DLL load events sampled heavily. Neither SentinelOne backend writes a deployable rule, so each guide shows the deployment step, from custom detections to the `crowdstrike_correlation_rule` Terraform resource.
 
@@ -105,11 +105,11 @@ In a [data lake](https://detection.studio/docs/datalake), [Loki](https://detecti
 
 ## Sigma and native queries
 
-Most detections start out readable. Then production adds index names, exclusions and a threshold to the same query string. After a few months you can't tell which part is the detection. Some of it is plumbing, and some is an exclusion someone added at 3 a.m. during an incident.
+Production adds index names, exclusions and a threshold to the same query string, and after a few months you can't tell which part is the detection.
 
 ### One rule
 
-This section builds one detection in three steps, showing the real converted output at each. It starts with a rule that matches seven Windows discovery tools by process path. The target pipelines map its field names to each SIEM's schema, so the rule itself only uses Sigma's names.
+This section builds one detection in three steps. The first rule matches seven Windows discovery tools by process path. The target pipelines map its field names to each SIEM's schema, so the rule itself only uses Sigma's names.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
 title: Windows discovery command
@@ -140,7 +140,7 @@ level: informational
 ]
 ```
 
-At this point you can still read every target at a glance. The Splunk query is one `IN` list of 128 characters, ES|QL spells out seven `ends_with(to_lower(...))` calls, and Defender's KQL names its table. `Image` becomes `process.executable` in Elastic and `FolderPath` in Defender, but those names belong to the pipeline, so they stay out of the rule.
+The Splunk query is one `IN` list, ES|QL spells out seven `ends_with(to_lower(...))` calls, and Defender's KQL names its table. `Image` becomes `process.executable` in Elastic and `FolderPath` in Defender, but those names belong to the pipeline, so they stay out of the rule.
 
 ### Exclusions
 
@@ -192,7 +192,8 @@ filter:
   condition: not 1 of selection_*
 ```
 
-The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. You fix it by pairing the account with something the attacker doesn't control, which [Filtering false positives](https://detection.studio/docs/filtering) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
+> [!SUCCESS]- Show the answer
+> The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. Pair the account with something the attacker doesn't control, which [Filtering false positives](https://detection.studio/docs/filtering) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
 title: Windows discovery command
@@ -249,7 +250,7 @@ transformations:
       sourcetype: 'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational'
 ```
 
-You'll see the Splunk tab now carries the index and sourcetype from a site pipeline as well, and that changes the output a lot. The index, the detection, the admin exclusion and the inventory exclusion all share one line of 333 characters, and nothing in it says which part is which. In Sigma they stay three files, each with a title, an owner and its own history.
+The Splunk tab now carries the index and sourcetype from a site pipeline as well. The index, the detection and both exclusions share one line, and nothing in it says which part is which. In Sigma they stay three files, each with a title, an owner and its own history.
 
 > [!FIELD] Splunk Threat Research Team, 2021
 > Splunk's own detections separate exclusions the same way. The [whoami discovery detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/system_user_discovery_with_whoami.yml) in ESCU ends with a `system_user_discovery_with_whoami_filter` macro, a placeholder where each customer adds exclusions without editing the detection. Sigma filters apply the same idea across every rule and every backend.
@@ -320,20 +321,29 @@ transformations:
       index: sysmon
       sourcetype: 'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational'
 ```
+```json replay
+[
+  {"note": "Four different discovery tools in two minutes", "alert": true, "every": "30s", "events": [
+    {"Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\whoami.exe"},
+    {"Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\ipconfig.exe"},
+    {"Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\net.exe"},
+    {"Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\nltest.exe"}
+  ]},
+  {"note": "A login script runs ipconfig.exe twenty times", "alert": false, "every": "10s", "events": [
+    {"_times": 20, "Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\ipconfig.exe"}
+  ]},
+  {"note": "An admin runs the same four tools from their admin workstation", "alert": false, "every": "30s", "events": [
+    {"Computer": "PAW-07.corp.example", "User": "CONTOSO\\adm-lee", "Image": "C:\\Windows\\System32\\whoami.exe"},
+    {"Computer": "PAW-07.corp.example", "User": "CONTOSO\\adm-lee", "Image": "C:\\Windows\\System32\\ipconfig.exe"},
+    {"Computer": "PAW-07.corp.example", "User": "CONTOSO\\adm-lee", "Image": "C:\\Windows\\System32\\net.exe"},
+    {"Computer": "PAW-07.corp.example", "User": "CONTOSO\\adm-lee", "Image": "C:\\Windows\\System32\\nltest.exe"}
+  ]}
+]
+```
 
-Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still in the middle of the first. This block has no test events because the evaluator doesn't count across events. [Password spraying](https://detection.studio/docs/deeper/spraying) has an explorer for correlation windows if you want to see the counting at work.
+Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still in the middle of the first. The replayed runs under the rule show the count at work: twenty `ipconfig.exe` launches are one distinct tool. [Password spraying](https://detection.studio/docs/deeper/spraying) has an explorer for correlation windows.
 
-### Query size per step
-
-Here are the character counts of the real converted queries at each step. The Splunk column counts every row with the site's index pipeline, which the first discovery block, under One rule, doesn't apply, so its first row is longer than the 128 characters shown there.
-
-| Step | Sigma | Splunk | ES&#124;QL |
-| --- | --- | --- | --- |
-| One rule | 19 lines, 1 file | 210 characters | 469 characters |
-| Exclusions | + 13 lines, 1 new file | 333 characters | 700 characters |
-| A threshold | + 13 lines, 1 new file | 438 characters | 891 characters |
-
-At 891 characters the ES|QL query is still short. It mixes one author's intent with decisions from three other teams, none of them labelled, so the next reviewer has to work out who wanted what.
+### Upkeep compared
 
 | Task | Sigma | Native query |
 | --- | --- | --- |
@@ -342,7 +352,7 @@ At 891 characters the ES|QL query is still short. It mixes one author's intent w
 | Add a new agent exclusion | One line in one filter that names every rule | Find and edit every search that mentions it |
 | Move SIEMs | Change the pipeline once | Rewrite every detection |
 
-The generated queries belong in the repository too, regenerated by CI, so a reviewer sees both the intent and the exact query in one pull request.
+Commit the generated queries too, regenerated by CI, so a pull request shows the rule and the exact query it becomes.
 
 ## Native queries for hunting
 

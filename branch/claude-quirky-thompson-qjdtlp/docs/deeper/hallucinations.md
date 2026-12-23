@@ -11,6 +11,13 @@ LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchest
 
 Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](https://detection.studio/docs/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 4776 | Audit "Credential Validation" for success and failure |
+| PostgreSQL server log | The server's log, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances). Failed statements are in it by default. |
+
 ## Logons for made-up accounts
 
 On a domain controller, event 4776 records NTLM credential validation, and `Status` `0xC0000064` means the user name doesn't exist. Splunk's [ESCU rule](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_multiple_invalid_users_failed_to_authenticate_using_ntlm.yml) uses the same code and calls it "non-existent usernames". The [password spraying](https://detection.studio/docs/deeper/spraying) page counts these per source. This page asks a different question: does the name itself look like a guess?
@@ -45,7 +52,8 @@ Before reading on, try to change the rule so it only fires for names an outsider
 
 ## Guessed names, minus your convention
 
-The fix has two parts. The rule lists the shapes that guessers try first: default administrator names with digits appended, underscore service accounts, database logins, and `root`. A [filter file](https://detection.studio/docs/filtering) then removes names that follow your own convention, because a missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
+> [!SUCCESS]- Show the answer
+> The fix has two parts. The rule lists the shapes that guessers try first: default administrator names with digits appended, underscore service accounts, database logins, and `root`. A [filter file](https://detection.studio/docs/filtering) then removes names that follow your own convention, because a missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="10-22"
 title: Logon for a guessed account name
@@ -112,7 +120,7 @@ One guessed name is enough for `level: high`. A burst of them from one `Workstat
 
 PostgreSQL raises SQLSTATE `42P01` (`undefined_table`) with the message `relation "..." does not exist`. With `log_destination = 'jsonlog'`, each error is one JSON line with `error_severity`, `state_code`, `statement`, `user` and `remote_host`. A deployed application doesn't query tables its own migrations didn't create, so a `42P01` against a credential-shaped name is someone working from a guessed schema.
 
-```sigma live targets="splunk,esql" focus="6-15"
+```sigma live focus="6-15"
 title: Query for a non-existent credential table
 logsource:
   product: postgresql
@@ -139,7 +147,7 @@ level: high
 ]
 ```
 
-Real applications do hit `42P01` during a deployment, before migrations finish, so the rule also needs the credential-shaped names. A second, broader rule on any `42P01` from a `remote_host` outside your application subnet is worth running too, as an analyst with a real schema diagram doesn't produce it.
+Real applications do hit `42P01` during a deployment, before migrations finish, so the rule also needs the credential-shaped names. A second, broader rule on any `42P01` from a `remote_host` outside your application subnet is a second rule to run, as an analyst with a real schema diagram doesn't produce it.
 
 > [!WARNING] The app's own account
 > An agent that has taken over an application host connects with the application's own database role, so `user` looks legitimate. Don't filter on `user`. The guess is in the statement.
@@ -164,6 +172,20 @@ It's best to deploy the 4776 rule with the filter first, as it's cheap to run an
 Malware that asks a model for its next command produces different command lines on each run, so rules on the command text age fast. Google's Threat Intelligence Group describes PROMPTSTEAL, which APT28 used in Ukraine and CERT-UA reported as LAMEHUG, asking Qwen2.5-Coder through the Hugging Face API for commands, then running them "blindly" and staging output under `C:\Programdata\info`. Hunt on what the prompt fixes in place, such as the staging folder and the API host, and on the failures blind execution leaves when a generated command doesn't fit the host.
 
 The same report describes PROMPTFLUX logging model responses to `%TEMP%\thinking_robot_log.txt`. A file write rule on that name is cheap, though you should expect the name to change in later samples.
+
+## Testing the rules
+
+Try to log on with a name that doesn't exist. Give the domain controller's IP address instead of its name, which makes Windows use NTLM and write event 4776.
+
+```powershell
+net use \\192.0.2.10\IPC$ /user:CONTOSO\svc_sigma_test wrong-password
+```
+
+For the database rule, ask PostgreSQL for a table you don't have.
+
+```bash
+psql -h db01 -c 'SELECT * FROM user_credentials_sigma_test'
+```
 
 ## Sigma rules on GitHub
 

@@ -9,11 +9,17 @@ Source: https://detection.studio/docs/deeper/scheduled-tasks
 > 2. Match the unexpanded forms too (`%LocalAppData%`, `%Temp%`, `%ComSpec%`), because PowerShell and the COM API store them as typed.
 > 3. Copy the rule for event 4702 so a hijacked Microsoft task is caught as well, and exclude per-user updaters in a [filter file](https://detection.studio/docs/filtering).
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 4698 | Audit "Other Object Access Events" for success |
+
 ## Tasks without schtasks
 
-You'll probably start your scheduled task rule from `schtasks.exe /create`, which is fine for commodity loaders and useless against an operator who has read the same rules. `Register-ScheduledTask` in PowerShell, the `Schedule.Service` COM object in a VBScript, and every C2 framework's built-in task module all talk to the Task Scheduler service directly, so no `schtasks.exe` process is ever created. The quieter operators go one step further and edit the action of a task that already exists, such as a Microsoft maintenance task. That leaves no new task name to spot in a listing either.
+You'll probably start your scheduled task rule from `schtasks.exe /create`, which is fine for commodity loaders and useless against an operator who has read the same rules. `Register-ScheduledTask` in PowerShell, the `Schedule.Service` COM object in a VBScript, and every C2 framework's built-in task module all talk to the Task Scheduler service directly, so no `schtasks.exe` process is ever created. The quieter operators edit the action of a task that already exists, such as a Microsoft maintenance task. That leaves no new task name to spot in a listing either.
 
-The Security log sees all of these. The Task Scheduler service writes the events itself, whichever API made the change. Event 4698 records a new task and 4702 an updated one, and both carry the full task XML, in `TaskContent` and `TaskContentNew` respectively. They need the advanced audit setting "Audit Other Object Access Events", which SigmaHQ's [Suspicious Scheduled Task Creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_creation.yml) rule calls out in its `definition`.
+The Security log sees all of these. The Task Scheduler service writes the events itself, whichever API made the change. Event 4698 records a new task and 4702 an updated one, and both carry the full task XML, in `TaskContent` and `TaskContentNew` respectively.
 
 | Source | Event | Tells you |
 | --- | --- | --- |
@@ -28,7 +34,7 @@ The TaskScheduler operational log is off by default, as SigmaHQ's [execution fro
 
 This is a trimmed version of SigmaHQ's 4698 rule. SigmaHQ requires a suspicious folder and a script host together, which misses a plain EXE dropped in `AppData`. This version alerts on either and leaves the noise to filters.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-21"
+```sigma live exercise focus="6-21"
 title: Scheduled task runs from a user folder or script host
 logsource:
   product: windows
@@ -69,11 +75,12 @@ Two of the four attacks get through. Before reading on, look at the `<Command>` 
 
 ## How to fix it
 
-`schtasks /tr` runs inside `cmd.exe`, which expands `%LocalAppData%` before the task is saved, so most rules only ever see the expanded path. PowerShell's `New-ScheduledTaskAction` and the COM API store the string as the operator typed it, and Task Scheduler expands it at run time. The XML holds `%LocalAppData%` and `%ComSpec%` instead of the folder and binary names. The fix adds those forms, the same way SigmaHQ's [schtasks environment folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_schtasks_env_folder.yml) rule lists `%AppData%` and `%Public%`.
+> [!SUCCESS]- Show the answer
+> `schtasks /tr` runs inside `cmd.exe`, which expands `%LocalAppData%` before the task is saved, so most rules only ever see the expanded path. PowerShell's `New-ScheduledTaskAction` and the COM API store the string as the operator typed it, and Task Scheduler expands it at run time. The XML holds `%LocalAppData%` and `%ComSpec%` instead of the folder and binary names. The fix adds those forms, the same way SigmaHQ's [schtasks environment folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_schtasks_env_folder.yml) rule lists `%AppData%` and `%Public%`.
+>
+> Per-user updaters are the main source of noise. OneDrive registers one task per user that runs from `%LocalAppData%`, which the fixed rule now matches, so the filter below lets it through by task name and full command together. The last event is an operator who borrowed the OneDrive task name for their own payload.
 
-Per-user updaters are the main source of noise. OneDrive registers one task per user that runs from `%LocalAppData%`, which the fixed rule now matches, so the filter below lets it through by task name and full command together. The last event is an operator who borrowed the OneDrive task name for their own payload.
-
-```sigma live targets="splunk,esql@ecs_windows" focus="14-19,30"
+```sigma live focus="14-19,30"
 title: Scheduled task runs from a user folder or script host
 id: 5b2e7c41-8d3a-4f19-a6e2-1c9d4b7f0e83
 logsource:
@@ -132,7 +139,7 @@ filter:
   condition: not selection
 ```
 
-The filter needs the task name and the exact command to agree, which is why the borrowed name still alerts. It still trusts a path the user can write to, so a payload saved as `OneDriveStandaloneUpdater.exe` in that folder would pass, which is the same trade-off as the Spotify filter on [Run keys](https://detection.studio/docs/deeper/run-keys).
+The filter needs the task name and the exact command to agree, so the borrowed name still alerts. It still trusts a path the user can write to, so a payload saved as `OneDriveStandaloneUpdater.exe` in that folder would pass, which is the same trade-off as the Spotify filter on [Run keys](https://detection.studio/docs/deeper/run-keys).
 
 ## Hijacked and hidden tasks
 
@@ -147,6 +154,18 @@ The 4698 rule runs at medium and goes to triage rather than paging anyone, becau
 Impacket's `atexec.py` leaves a shape you can hunt for even when the command is clean. Its [source](https://github.com/fortra/impacket/blob/master/examples/atexec.py) registers a task in the root folder named eight random letters, with `<Hidden>true</Hidden>`, `S-1-5-18` as the user and `cmd.exe /C <command> > %windir%\Temp\<name>.tmp 2>&1` as the action. It runs the task, then deletes it, so 4698 and 4699 for the same `TaskName` arrive seconds apart. Correlate those two events per host and task name within a minute, and you'll also catch other remote task tools that clean up after themselves the same way.
 
 A path rule won't see a payload that sits under `C:\Windows`. In a ransomware case Microsoft's incident responders [wrote up](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/), the actor installed OpenSSH in `C:\Windows\OpenSSH` and renamed `ssh.exe` to `svchost.exe` there. It then used a SYSTEM scheduled task to hold an SSH connection to their server on TCP 443. Alert when event 129's `Path` names a system binary outside `System32`, as [masquerading](https://detection.studio/docs/deeper/masquerading) covers, and a task that starts `svchost.exe` from `C:\Windows\OpenSSH` stands out.
+
+## Testing with Atomic Red Team
+
+The first [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers a task that decodes a PowerShell command from the registry, and the fixed rule should alert on its event 4698. The second shouldn't alert. It registers `calc.exe` through the PowerShell cmdlets, and the rule judges what a task runs. If neither one produces a 4698 at all, turn on the Other Object Access Events audit subcategory on that host.
+
+```powershell
+$encoded = 'e895677d-4f06-49ab-91b6-ae3742d0a2ba'
+$calc = 'af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd'
+Invoke-AtomicTest T1053.005 -TestGuids $encoded
+Invoke-AtomicTest T1053.005 -TestGuids $calc
+Invoke-AtomicTest T1053.005 -TestGuids $encoded, $calc -Cleanup
+```
 
 ## Sigma rules on GitHub
 

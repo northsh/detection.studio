@@ -94,7 +94,7 @@ Start with GitHub's own supply chain guides. They use the same setting names as 
 
 SigmaHQ's push protection rule lists the enterprise and organisation switches and the custom pattern events. The rule below is its detection as it ships.
 
-```sigma live exercise targets="splunk,esql" focus="6-14"
+```sigma live exercise focus="6-14"
 title: GitHub push protection disabled
 logsource:
   product: github
@@ -143,9 +143,10 @@ Before reading on, try to make the first two events alert. Any repository admin 
 
 ## How to fix it
 
-Add `repository_secret_scanning_push_protection.disable` and the two bypass list actions. The fixed rule now fires on your platform team's GitHub App too, if it manages security settings across repositories. Exclude it in a [filter file](https://detection.studio/docs/filtering) by app name and `actor_is_bot`, so a person who signs in with a look-alike username still alerts.
+> [!SUCCESS]- Show the answer
+> Add `repository_secret_scanning_push_protection.disable` and the two bypass list actions. The fixed rule now fires on your platform team's GitHub App too, if it manages security settings across repositories. Exclude it in a [filter file](https://detection.studio/docs/filtering) by app name and `actor_is_bot`, so a person who signs in with a look-alike username still alerts.
 
-```sigma live targets="splunk,esql" focus="7-18"
+```sigma live focus="7-18"
 title: GitHub push protection weakened
 id: 3f7d2a8e-5b1c-4e9a-9c61-2d4b8f0a7e15
 logsource:
@@ -192,7 +193,7 @@ filter:
 
 Your stream needs the same treatment. An enterprise owner can pause or delete it before doing anything else, and GitHub logs a pause as `audit_log_streaming.update`.
 
-```sigma live targets="splunk,esql" focus="7-10"
+```sigma live focus="7-10"
 title: GitHub audit log stream changed or deleted
 id: 8c2e4b91-7a3d-4f06-b5e8-1d9c6a2f4b73
 logsource:
@@ -220,7 +221,7 @@ This rule only fires if the event reaches you before the stream stops. Poll the 
 
 | Hunt | Search |
 | --- | --- |
-| Secrets handed to a job | `workflows.prepared_workflow_job` lists the secrets given to each job. A workflow that starts receiving a deploy secret it didn't get last month is worth a look, and it's the event you'd search after a compromised action |
+| Secrets handed to a job | `workflows.prepared_workflow_job` lists the secrets given to each job. A workflow that starts receiving a deploy secret it didn't get last month should be investigated, and it's the event you'd search after a compromised action |
 | Push protection bypasses | `secret_scanning_push_protection.bypass` carries `push_protection_bypass_reason` and `secret_type`. Count bypasses per actor, and read every one marked as a false positive |
 | Private repositories made public | `repo.access` where `previous_visibility` is `private` or `internal` and `visibility` is `public` |
 | Mass clones | Count distinct `repo` values per `hashed_token` in `git.clone` events over an hour. Seven days in GitHub makes this a streaming-only hunt. [Credential sweeps](https://detection.studio/docs/deeper/secrets-sweeps) shows the same distinct-count shape |

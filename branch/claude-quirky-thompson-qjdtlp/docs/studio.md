@@ -42,7 +42,7 @@ Load events into the sample data panel to see which ones a rule matches. The pan
 Evaluation runs in the browser on rsigma, compiled to WebAssembly, and shows records, matches and the match rate. A regex box filters the raw lines. Check two limits before you trust a result.
 
 - rsigma supports fewer pipeline features than pySigma. Pipelines it can't run are listed under "Pipelines not supported for sample data". They still apply to the converted query.
-- rsigma does not evaluate correlation thresholds, so a correlation rule's count is not tested here. Test it in the SIEM, as [Testing detections](https://detection.studio/docs/testing) describes.
+- A correlation rule counts events in a sliding window and reads their time from `@timestamp`, `timestamp`, `EventTime`, `TimeCreated` or `eventTime`. Splunk and ES|QL count in fixed buckets, so a burst that alerts here can split across two of theirs.
 
 When a rule carries a SigmaHQ `regression_tests_path`, the Studio fetches that rule's regression events from the SigmaHQ repository and compares the match count with the expected one.
 

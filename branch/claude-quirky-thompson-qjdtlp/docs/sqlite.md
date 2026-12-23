@@ -1,6 +1,6 @@
 # SQLite
 
-> Hunt through exported logs on a laptop with Sigma rules and plain SQL, no server needed.
+> Hunt through exported logs on a laptop with Sigma rules and plain SQL.
 
 Source: https://detection.studio/docs/sqlite
 
@@ -10,7 +10,7 @@ Source: https://detection.studio/docs/sqlite
 > 3. Sweep SigmaHQ over the case, filter the management agent noise, then stack, first-seen and walk the tree by hand.
 > 4. Move the queries that found something into Sigma rules for the SIEM.
 
-Use SQLite on the first day of an incident, when you have a zip of exported logs and the SIEM is out of reach or belongs to the client. `sqlite3` ships with macOS and most Linux distributions, and the [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns a Sigma rule into one `SELECT`. It has no scheduler or alerting, so continuous detection belongs in your SIEM.
+Use SQLite on the first day of an incident, when you have a zip of exported logs and the SIEM is unavailable or belongs to the client. `sqlite3` ships with macOS and most Linux distributions, and the [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns a Sigma rule into one `SELECT`. It has no scheduler or alerting, so continuous detection belongs in your SIEM.
 
 ## The table comes first
 
@@ -57,7 +57,7 @@ transformations:
 ]
 ```
 
-Sysmon and the Security log share almost no fields, so a combined table is mostly empty cells and every stacking query has to filter by channel. Every column a rule names must exist, or the query fails to prepare, so build each schema from the event type's full field list, as the example below does for Sysmon event 1 and Security events 4624 and 4625.
+Sysmon and the Security log share almost no fields, so one combined table is mostly empty cells. A query fails to prepare when a column it names doesn't exist, so build each table from the event type's full field list.
 
 ## Building the case database
 
@@ -74,7 +74,7 @@ process_creation: 335 rows
 security: 93 rows
 ```
 
-The backend writes `contains`, `startswith` and `endswith` as `LIKE`, which ignores ASCII case, but `OriginalFileName: 'whoami.exe'` becomes `OriginalFileName='whoami.exe'`, which misses `WHOAMI.EXE` without `COLLATE NOCASE`, so if you can't control the schema, convert with `-O collate_nocase=true`.
+The backend writes `contains`, `startswith` and `endswith` as `LIKE`, which ignores ASCII case. An equality such as `OriginalFileName='whoami.exe'` misses `WHOAMI.EXE` without `COLLATE NOCASE`, so convert with `-O collate_nocase=true` when you can't control the schema.
 
 Check the time range first. A busy domain controller's Security log can roll over in hours, and an empty result over two hours proves little.
 
@@ -103,11 +103,11 @@ FROM raw
 WHERE doc->>'$.Event.System.EventID' = 1;
 ```
 
-The backend's `SELECT * FROM process_creation` runs against the view unchanged, and a new field is one more line in the view instead of a reload of the case.
+The converted `SELECT * FROM process_creation` runs against the view unchanged, and a new field is one more line in the view.
 
 ## Sweeping SigmaHQ first
 
-Run all of SigmaHQ's rules for the log sources you hold first. The `zircolite` output format writes every converted rule into one JSON file with its title and level, and [`sweep.py`](https://github.com/northsh/detection.studio/blob/main/examples/sqlite-hunt/sweep.py) runs each query and prints the matches, with its own `regexp` function, as SQLite parses `REGEXP` but ships no implementation.
+Run all of SigmaHQ's rules for the log sources you hold first. The `zircolite` output format writes every converted rule into one JSON file with its title and level, and [`sweep.py`](https://github.com/northsh/detection.studio/blob/main/examples/sqlite-hunt/sweep.py) runs each query and prints the matches, with its own `regexp` function, as SQLite parses `REGEXP` but leaves the function to the application.
 
 ```bash
 git clone --depth 1 https://github.com/SigmaHQ/sigma
@@ -139,7 +139,7 @@ low             57  Non Interactive PowerShell Process Spawned
   failed: Uncommon Child Process Of Conhost.EXE: no such column: Provider_Name
 ```
 
-Read the counts before the titles. Two rules account for 113 of the hits, the signature of a management agent. The rest matched once or twice and cluster around certutil, an encoded PowerShell command and a `svchost.exe` outside `System32`, so start there. The one failure needs a field from another event type.
+Read the counts before the titles. Two rules account for 113 of the hits, the signature of a management agent. Start with the rest, which matched once or twice around certutil, an encoded PowerShell command and a `svchost.exe` outside `System32`.
 
 ### Removing the agent noise
 
@@ -156,7 +156,8 @@ C:\Windows\CCM\CcmExec.exe   56  -NoLogo -NonInteractive -ExecutionPolicy Bypass
 C:\Windows\System32\cmd.exe  1   -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABO
 ```
 
-The filter pins both the parent and the script folder, so an attacker driving the Configuration Manager client still alerts, and it applies only to the two rules by ID. The remaining hit on "Non Interactive PowerShell Process Spawned" is the attacker's encoded command.
+> [!SUCCESS]- Show the answer
+> The filter pins both the parent and the script folder, so an attacker driving the Configuration Manager client still alerts, and it applies only to the two rules by ID. The remaining hit on "Non Interactive PowerShell Process Spawned" is the attacker's encoded command.
 
 ```yaml [filters.yml]
 title: Configuration Manager compliance scripts
@@ -205,7 +206,7 @@ medium          23  Failed Logon From Public IP
   ...
 ```
 
-The 116 failures are rules for event IDs this export doesn't hold, such as 4662, 4663 and 4648, whose columns `build.py` didn't create. Each failure names a part of the Security log the case is missing. The three hits all point at `203.0.113.45`, which sprayed 23 names and then logged on to the jump host twice, and the [spray section](#spray-followed-by-a-success) below follows that address.
+The 116 failures are rules for event IDs this export doesn't hold, such as 4662, 4663 and 4648, so each names a part of the Security log the case is missing. The three hits all point at `203.0.113.45`, which sprayed 23 names and then logged on to the jump host twice, and the [spray section](#spray-followed-by-a-success) below follows that address.
 
 ## Reading one rule's hits
 
@@ -223,7 +224,7 @@ timestamp                 Computer              User                 CommandLine
 2026-11-06T01:57:09.114Z  JUMP01.contoso.local  CONTOSO\m.okafor     whoami /all
 ```
 
-One row is an administrator during working hours, the other `m.okafor` at two in the morning, the account to follow. Leave the administrator unfiltered, as one match a week is cheap to triage and a jump host filter would hide the next intruder. Pass `-o` instead of redirecting standard output, so only SQL reaches the file.
+One row is an administrator during working hours, the other `m.okafor` at two in the morning, the account to follow. Leave the administrator unfiltered, as one match a week is cheap to triage. Pass `-o` instead of redirecting standard output, so only SQL reaches the file.
 
 ## Stacking parent and child
 
@@ -257,7 +258,7 @@ code.exe      python.exe         5       1
 explorer.exe  mmc.exe            5       1
 ```
 
-A shell started `svchost.exe`, which the Service Control Manager should own ([masquerading](https://detection.studio/docs/deeper/masquerading)), alongside certutil, nltest and PowerShell on one host. The Zoom installer and the Python run are the ordinary rare things you'll spend most of a real case ruling out. Stack by full path instead of file name when you hunt for [renamed binaries](https://detection.studio/docs/deeper/renamed), and by `CommandLine` with the numbers stripped when you hunt for scripts.
+A shell started `svchost.exe`, which the Service Control Manager should own ([masquerading](https://detection.studio/docs/deeper/masquerading)), alongside certutil, nltest and PowerShell on one host. The Zoom installer and the Python run are the ordinary rare things that fill most of a real case. Stack by full path instead of file name when you hunt for [renamed binaries](https://detection.studio/docs/deeper/renamed), and by `CommandLine` with the numbers stripped when you hunt for scripts.
 
 ## Finding first-seen activity
 
@@ -292,7 +293,7 @@ m.okafor  FS01.contoso.local    3          2026-11-06T02:09:12.114Z  1
 
 `m.okafor` had not touched the jump host or the file server before, and the file server logon arrives one second after the fake `svchost.exe` started copying `\\FS01\Finance`.
 
-## Walking the process tree
+## Process tree from a recursive query
 
 A recursive common table expression on `ProcessId` and `ParentProcessId` walks from the RDP session's `explorer.exe` down through each process it spawned. Ordering the recursion by depth, descending, makes SQLite go depth first.
 
@@ -402,7 +403,7 @@ Twenty-three failures against 23 different names, 12 of which don't exist (`0xc0
 
 ### Spray as a correlation rule
 
-SQLite is the cheapest place to test a correlation threshold, as backend 2.3.0 converts every correlation type into one SQL statement with window functions, and the Studio's evaluator ignores thresholds. This rule counts distinct user names per source address over ten minutes.
+SQLite is the cheapest place to try a correlation threshold on your own logs, as backend 2.3.0 converts every correlation type into one SQL statement with window functions. This rule counts distinct user names per source address over ten minutes.
 
 ```sigma live targets="sqlite" [spray-correlation.yml]
 title: Failed logon
@@ -440,6 +441,16 @@ transformations:
       - type: logsource
         service: security
 ```
+```json replay
+[
+  {"note": "One address tries ten accounts in five minutes", "alert": true, "every": "30s", "events": [
+    {"_times": 10, "EventID": 4625, "LogonType": 3, "TargetUserName": "user{n}", "IpAddress": "203.0.113.5"}
+  ]},
+  {"note": "One address tries the same account ten times", "alert": false, "every": "30s", "events": [
+    {"_times": 10, "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5"}
+  ]}
+]
+```
 
 Save it as `spray-correlation.yml` and run the generated SQL. It returns one row per window over the threshold, so group the output to get one alert per source.
 
@@ -458,11 +469,11 @@ The rule would have fired 94 seconds before the successful logon, which is the n
 
 ## Other offline tools
 
-When you only want SigmaHQ's verdict over a folder of EVTX files, these tools skip the loading step. Run one in parallel on the first day.
+For SigmaHQ's verdict over a folder of EVTX files without the loading step, run one of these in parallel on the first day.
 
 | Tool | Use it for |
 |---|---|
-| [Zircolite](https://github.com/wagga40/Zircolite) | The same backend over EVTX, JSON or a saved database. `--dbfile case.db` keeps the database so you can query it with the SQL on this page. |
+| [Zircolite](https://github.com/wagga40/Zircolite) | The same backend over EVTX, JSON or a saved database. `--dbfile case.db` keeps the database so you can query it with the SQL above. |
 | [Chainsaw](https://github.com/WithSecureLabs/chainsaw) | Fast keyword search and Sigma hunting across EVTX, with a mapping file such as `mappings/sigma-event-logs-all.yml`. |
 | [Hayabusa](https://github.com/Yamato-Security/hayabusa) | A timeline of the incident, with noisy rules off by default. Add `--scan-all-evtx-files` for exports that merge channels. |
 

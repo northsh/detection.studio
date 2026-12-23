@@ -18,11 +18,18 @@ Every cloud VM can ask a link-local metadata service for the temporary credentia
 | GCP | `GET /computeMetadata/v1/instance/service-accounts/default/token` | `Metadata-Flavor: Google` |
 | Azure | `GET /metadata/identity/oauth2/token?resource=...` | `Metadata: true` |
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+| Web server access log | The access log with full query strings, from the server or the proxy in front of it |
+
 ## The naive rule
 
 The obvious rule you'd write looks for the metadata address. Run it against a morning on a web server fleet.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-7"
+```sigma live exercise focus="6-7"
 title: Metadata service request
 logsource:
   product: linux
@@ -44,9 +51,11 @@ level: high
 
 It alerts on a boot script reading its instance ID and misses two credential thefts. GCP's metadata server is usually reached by name, and `2852039166` is `169.254.169.254` written as one decimal number, which curl and wget accept. Before reading on, try to change the rule so that all four events behave as expected.
 
-The address is the wrong indicator. Every SDK, the SSM agent and the guest agents connect to it, so on [network connection](https://detection.studio/docs/deeper/egress) logs you'd get an alert from every host, every few minutes. The request the attacker needs is fixed by the cloud provider: the credential path. It stays the same whatever hostname, encoding or IPv6 form (`fd00:ec2::254`) carries it.
-
 ## How to fix it
+
+> [!SUCCESS]- Show the answer
+> The address is the wrong indicator. Every SDK, the SSM agent and the guest agents connect to it, so on [network connection](https://detection.studio/docs/deeper/egress) logs you'd get an alert from every host, every few minutes. The request the attacker needs is fixed by the cloud provider: the credential path. It stays the same whatever hostname, encoding or IPv6 form (`fd00:ec2::254`) carries it.
+
 
 ```sigma live targets="splunk,esql,eql" focus="8-11"
 title: Instance role credentials requested from a command line
@@ -107,7 +116,7 @@ An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on 
 
 With SSRF the server makes the request, so the attack starts no process and leaves no command line. You'll find the evidence in the access log: the attacker hands the metadata URL to the application as a parameter. Here you can use the address as the indicator, as no legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded beyond recognition.
 
-```sigma live targets="splunk,esql" focus="6-11"
+```sigma live focus="6-11"
 title: Metadata address in a web request
 logsource:
   category: webserver
@@ -133,17 +142,27 @@ level: high
 
 The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6. A hit tells you someone tried. You'll see whether it worked on the process side only if the app shelled out, and on the cloud side if the keys are used elsewhere.
 
-IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service. It does nothing against an attacker who already runs code on the instance, which is why you keep the process rule above.
+IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service. It does nothing against an attacker who already runs code on the instance, so you keep the process rule above.
 
 If someone steals your instance credentials, they'll usually spend them quickly on something that lasts longer than the session token. [IAM persistence](https://detection.studio/docs/deeper/iam-persistence) covers new access keys and users created with them, and [SSH keys](https://detection.studio/docs/deeper/ssh-keys) covers keys pushed to instances through the metadata service and EC2 Instance Connect.
 
 ## Cloud-side tips
 
-CloudTrail marks how an instance got its role credentials. Datadog Security Labs shows `userIdentity.sessionContext.ec2RoleDelivery` set to `2.0` on a call made with credentials fetched over IMDSv2, and uses the field to find the roles that still fetch over IMDSv1. Group your role sessions by that field before you enforce IMDSv2, and treat any other value from a role that should be on IMDSv2 as worth a look.
+CloudTrail marks how an instance got its role credentials. Datadog Security Labs shows `userIdentity.sessionContext.ec2RoleDelivery` set to `2.0` on a call made with credentials fetched over IMDSv2, and uses the field to find the roles that still fetch over IMDSv1. Group your role sessions by that field before you enforce IMDSv2, and treat any other value from a role that should be on IMDSv2 as a lead to investigate.
 
 GuardDuty's `InstanceCredentialExfiltration.OutsideAWS` and `.InsideAWS` findings fire when instance credentials turn up away from their account, but Hacking the Cloud documents two gaps. Calls routed through VPC endpoints in the attacker's own account skipped the finding, which GuardDuty started closing in October 2024 for services that log network activity events. Credentials stolen from a second instance and used from the first instance in the same account don't trigger it at all, so keep the process rule for lateral moves inside one account.
 
 SigmaHQ's IMDS rule below matches only sessions whose role name starts with `aws:`, which its description ties to the EC2 instance identity role. Keys from the instance profile role you attach, such as `web-prod`, fall outside it.
+
+## Testing with Atomic Red Team
+
+Run this [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) on a Linux EC2 instance that has a role. It asks for a token and then the role's credentials with `curl`, which the command line rule should catch. The credentials land in a file under `/tmp`, so run the cleanup.
+
+```powershell
+$guid = 'c9aa1ca4-04df-4623-adac-1f199ca5ce42'
+Invoke-AtomicTest T1552.005 -TestGuids $guid
+Invoke-AtomicTest T1552.005 -TestGuids $guid -Cleanup
+```
 
 ## Sigma rules on GitHub
 

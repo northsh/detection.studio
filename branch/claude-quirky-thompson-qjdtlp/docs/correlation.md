@@ -10,6 +10,7 @@ One failed logon or one `| head -n 30` says little. A pattern across events sepa
 | --- | --- | --- |
 | `event_count` | Matches per group reach the condition | [Many failures against one account](https://detection.studio/docs/deeper/spraying) |
 | `value_count` | Distinct values of a field per group reach the condition | [Accounts per source address](https://detection.studio/docs/deeper/spraying), [habits per host](#chaining-weak-signals) |
+| `value_sum`, `value_avg`, `value_percentile` | A number added up or averaged per group reaches the condition | [Bytes downloaded per role](https://detection.studio/docs/thresholds#volume-and-the-group-field) |
 | `temporal` | Every listed rule matches within the timespan, in any order | None yet |
 | `temporal_ordered` | Every listed rule matches within the timespan, in the listed order | [A spray followed by a success](https://detection.studio/docs/deeper/spraying#spray-followed-by-a-success) |
 
@@ -45,7 +46,7 @@ The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from 
   { label: 'agent_shaping_habits', kind: 'event', sub: 'level high, 3 or more distinct rules', accent: true },
 ]" />
 
-```sigma live targets="splunk,esql" focus="8-12,61-73"
+```sigma live focus="8-12,61-73"
 title: Quoted heredoc in a command line
 id: 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a01
 name: shaping_quoted_heredoc
@@ -146,6 +147,18 @@ filter:
     Computer|startswith: 'build-'
   condition: not selection
 ```
+```json replay
+[
+  {"note": "An agent shows three of the habits in one minute", "alert": true, "every": "30s", "events": [
+    {"Computer": "app-01", "User": "www-data", "CommandLine": "find / -name '*.env' 2>/dev/null | head -n 30"},
+    {"Computer": "app-01", "User": "www-data", "CommandLine": "cat ~/.pgpass 2>/dev/null"},
+    {"Computer": "app-01", "User": "www-data", "CommandLine": "psql -h db.contoso.local -U app -P pager=off -c 'SELECT 1'"}
+  ]},
+  {"note": "An admin reads logs through head twenty times", "alert": false, "every": "30s", "events": [
+    {"_times": 20, "Computer": "app-02", "User": "alice", "CommandLine": "journalctl -u nginx | head -n 50"}
+  ]}
+]
+```
 
 `app-02` shows one habit and stays below 3. The [filter](https://detection.studio/docs/filtering) needs both the service account and a build host, so a stolen `svc_ansible` password used on `app-01` still counts.
 
@@ -160,16 +173,21 @@ Take the window from the attacker's tempo ([machine-speed sessions](https://dete
 
 Correlation support differs from one backend to the next. The table records what these docs reproduced with the backend versions the Studio pins. The Kusto backends fail with "Backend does not support correlation rules". On a target that refuses a type, convert the base rule and do the counting in the platform's own scheduled query, such as a KQL `summarize` by the group field in a Sentinel analytics rule.
 
-| Target | Counts (`event_count`, `value_count`) | Sequences (`temporal`, `temporal_ordered`) | Notes |
-| --- | --- | --- | --- |
-| Splunk | Converts | `temporal_ordered` converts to a `multisearch` with a final `where` | [Spraying](https://detection.studio/docs/deeper/spraying#spray-followed-by-a-success) shows the chain |
-| ES\|QL | Converts | `temporal_ordered` refused | Sets no field for the matched rule, so chain with [building block rules](#chaining-weak-signals) |
-| ElastAlert | One base rule only, no `lt` or `lte` | `temporal` refused | [Elastic guide](https://detection.studio/docs/elastic#converting-for-elastalert) |
-| Kusto (Sentinel and Defender) | Refused | Refused | [Sentinel limits](https://detection.studio/docs/sentinel#known-limits), [Defender guide](https://detection.studio/docs/defender) |
-| Grafana Loki | Converts to a metric query | Untested | `-f ruler` output is broken in backend 0.17.0, see [Loki](https://detection.studio/docs/loki#correlation-rules) |
-| SQLite | Converts | Converts | Backend 2.3.0 writes every type as one statement with window functions, see [SQLite](https://detection.studio/docs/sqlite#spray-as-a-correlation-rule) |
+| Target | Counts (`event_count`, `value_count`) | [Volume](https://detection.studio/docs/thresholds) (`value_sum`, `value_avg`, `value_percentile`) | `temporal` | `temporal_ordered` |
+| --- | --- | --- | --- | --- |
+| [Splunk](https://detection.studio/docs/deeper/spraying#spray-followed-by-a-success) | Converts | Refused | Converts | Converts |
+| ES\|QL | Converts | Refused | Converts | Refused |
+| [ElastAlert](https://detection.studio/docs/elastic#converting-for-elastalert) | One base rule only, no `lt` or `lte` | Refused | Refused | Refused |
+| [CrowdStrike LogScale](https://detection.studio/docs/crowdstrike) | Converts | Converts | Converts | Refused |
+| [Grafana Loki](https://detection.studio/docs/loki#correlation-rules) | Converts to a metric query, though `-f ruler` output is broken in backend 0.17.0 | Converts | Converts | Refused |
+| [SQLite](https://detection.studio/docs/sqlite#spray-as-a-correlation-rule) | Converts | Converts | Converts | Converts |
+| [ClickHouse](https://detection.studio/docs/datalake) | Converts without the `timespan` | Converts without the `timespan` | Converts | Converts without checking the order |
+| [Athena](https://detection.studio/docs/datalake) | `event_count` only | Refused | Refused | Refused |
+| [Sentinel](https://detection.studio/docs/sentinel#known-limits), [Defender](https://detection.studio/docs/defender), [Google SecOps](https://detection.studio/docs/secops), Databricks | Refused | Refused | Refused | Refused |
 
-The Studio's event evaluator matches the base rules but does not evaluate correlation thresholds, so test a threshold against real data on the target, or in [SQLite](https://detection.studio/docs/sqlite) with exported events loaded into one table.
+ClickHouse's converted counts cover every row in the table. Add a time filter that matches the `timespan` before you schedule one, and compare `first_event` between the two rules yourself where the order matters.
+
+The [Studio](https://detection.studio/docs/studio#sample-data-and-evaluation) counts events in a sliding window, so it alerts on a burst that Splunk's and ES|QL's fixed buckets split in two. Before you set a threshold, run it over your own logs on the target, or in [SQLite](https://detection.studio/docs/sqlite) with exported events loaded into one table.
 
 ## References
 

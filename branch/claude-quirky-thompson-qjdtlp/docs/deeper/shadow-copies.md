@@ -9,6 +9,12 @@ Source: https://detection.studio/docs/deeper/shadow-copies
 > 2. Add `wbadmin delete catalog` and `bcdedit ... recoveryenabled no` to the same rule, and page on it at `high`.
 > 3. Exclude your backup agent by parent path and by single-snapshot deletes in a [filter file](https://detection.studio/docs/filtering).
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+
 ## The ransomware precursor
 
 Before encrypting, most ransomware deletes local snapshots, the backup catalog and the recovery environment, so the victim cannot roll back. These commands run on every host the payload reaches, often from a script pushed out in the same minute, before the encryption does. That ordering makes this rule one of your last reliable chances to isolate hosts while there is still something to save. The commands below come from [Atomic Red Team T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml).
@@ -26,7 +32,7 @@ Before encrypting, most ransomware deletes local snapshots, the backup catalog a
 
 If you're writing this rule for the first time, you'll probably take the famous `vssadmin` line from a ransomware report and stop there.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
+```sigma live exercise focus="6-10"
 title: Shadow copies deleted
 logsource:
   product: windows
@@ -52,9 +58,10 @@ Three of the four wipes pass unseen. Ransomware families use whichever tool thei
 
 ## How to fix it
 
-The fix follows SigmaHQ's [Shadow Copies Deletion Using Operating Systems Utilities](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_deletion.yml) and adds the `bcdedit` half of [Boot Configuration Tampering](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_boot_conf_tamper.yml). It matches two words, `shadow` and `delete`, in any order, because `delete shadows`, `shadowcopy delete` and `Win32_Shadowcopy ... Delete()` all contain both. The values carry no switch character, so `/all`, `-all` and the dash variants on the [windash page](https://detection.studio/docs/deeper/windash) all match without the modifier.
+> [!SUCCESS]- Show the answer
+> The fix follows SigmaHQ's [Shadow Copies Deletion Using Operating Systems Utilities](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_deletion.yml) and adds the `bcdedit` half of [Boot Configuration Tampering](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_boot_conf_tamper.yml). It matches two words, `shadow` and `delete`, in any order, because `delete shadows`, `shadowcopy delete` and `Win32_Shadowcopy ... Delete()` all contain both. The values carry no switch character, so `/all`, `-all` and the dash variants on the [windash page](https://detection.studio/docs/deeper/windash) all match without the modifier.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-41"
+```sigma live focus="7-41"
 title: Shadow copies or recovery deleted
 id: ddee1b4a-97df-419e-b018-cc4c4f2254bc
 logsource:
@@ -156,6 +163,19 @@ The fix needs both `shadow` and `delete`, and PowerShell's removal cmdlets conta
 ```
 
 The COM route is harder. ATT&CK lists Diavol deleting snapshots through the `IVssBackupComponents` COM object and its `DeleteSnapshots` method, from inside the ransomware's own process. That leaves no command line, but the process has to load the VSS client library. SigmaHQ's image-load rules for [`vssapi.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vssapi_susp_load.yml) and [`vss_ps.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vss_ps_susp_load.yml) alert when a binary outside `System32` and `Program Files` loads them. They need Sysmon event 7, which many configurations trim for volume, so check that yours keeps loads of those DLLs.
+
+## Prevention and testing
+
+Any administrator can delete the shadow copies on a host. Keep a backup that the domain's administrators can't reach, on immutable storage or under a separate identity, and test a restore from it.
+
+These [Atomic Red Team tests](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) delete every shadow copy on the host through `vssadmin` and through WMI in PowerShell. Run them on a virtual machine you can throw away. The fixed rule should alert on both.
+
+```powershell
+$vssadmin = '43819286-91a9-4369-90ed-d31fb4da2c01'
+$wmi = '39a295ca-7059-4a88-86f6-09556c1211e7'
+Invoke-AtomicTest T1490 -TestGuids $vssadmin -GetPrereqs
+Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
+```
 
 ## Sigma rules on GitHub
 

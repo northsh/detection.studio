@@ -10,6 +10,14 @@ Source: https://detection.studio/docs/advanced/esxi-ransomware
 > 3. Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
 > 4. Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so the shell commands above fail and leave a louder event.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+| ESXi `shell.log` | The host's logs, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
+| vCenter events | vCenter's own log, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
+
 ## The campaign
 
 Scattered Spider (UNC3944, Octo Tempest) doesn't need an exploit for vSphere. The actor phones your help desk as an employee, gets a password reset, and finds the name of a vSphere admin on SharePoint or a wiki. Then it calls again as that admin. With those rights it adds an account to `ESX Admins`, logs in to vCenter, enables SSH on each ESXi host and resets root. The hypervisor has no EDR (endpoint detection and response) agent. The last steps run where your Windows telemetry can't see them.
@@ -48,7 +56,7 @@ Each step leaves a record, if you collect it:
 
 SigmaHQ ships nine `esxcli` rules, all on `product: linux` and `category: process_creation`. ESXi runs no auditd and no EDR, so those events don't exist. The attacker's commands arrive as lines in `shell.log`. The events below are `shell.log` lines your syslog parser has split into `host`, `user` and `command`.
 
-```sigma live exercise targets="splunk,esql"
+```sigma live exercise
 title: ESXi VM kill via esxcli
 logsource:
   product: linux
@@ -75,9 +83,10 @@ The rule matches none of them. It names fields that `shell.log` doesn't have, an
 
 ## How to fix it
 
-Give the ESXi shell its own logsource, `product: vmware` and `service: esxi_shell`, and write the rule against the fields your parser produces. The page pipelines below point it at an index in Splunk and a data stream in Elastic, the same way [coverage](https://detection.studio/docs/coverage/scoping#defining-an-in-house-log-source) does for an audit log SigmaHQ has not heard of.
+> [!SUCCESS]- Show the answer
+> Give the ESXi shell its own logsource, `product: vmware` and `service: esxi_shell`, and write the rule against the fields your parser produces. The page pipelines below point it at an index in Splunk and a data stream in Elastic, the same way [coverage](https://detection.studio/docs/coverage/scoping#defining-an-in-house-log-source) does for an audit log SigmaHQ has not heard of.
 
-```sigma live targets="splunk,esql" focus="3-17"
+```sigma live focus="3-17"
 title: VM power off or kernel guard change in the ESXi shell
 id: 9d2f4c61-3b7a-4e15-8c0d-6a1e5f2b7c93
 logsource:
@@ -181,7 +190,7 @@ The filter lets your patch account run graceful shutdowns and nothing else, so a
 
 Catch the step before the shell. The vCenter rule below uses a second in-house service, and the two pipelines above already route it.
 
-```sigma live targets="splunk,esql"
+```sigma live
 title: SSH started on an ESXi host from vCenter
 logsource:
   product: vmware

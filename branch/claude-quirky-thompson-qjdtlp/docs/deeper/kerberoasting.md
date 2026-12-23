@@ -9,6 +9,12 @@ Source: https://detection.studio/docs/deeper/kerberoasting
 > 2. Allow each legacy RC4 client in a [filter file](https://detection.studio/docs/filtering) by service name and source IP, then set AES on that account.
 > 3. Plant a [honey SPN](https://detection.studio/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 4769, on domain controllers | Audit "Kerberos Service Ticket Operations" for success |
+
 ## Event 4769 during a roast
 
 Kerberoasting works because Kerberos lets any domain user request a service ticket for any account with an SPN. Part of that ticket is encrypted with the service account's password hash. The attacker takes the ticket home and cracks it offline, where a lockout policy cannot stop them. Cracking tools ask for RC4 (`0x17`) when they can. An RC4 key is an unsalted NT hash and cracks far faster than AES. You'll see it only in event 4769 on the domain controller, and these are the fields you'll read.
@@ -23,7 +29,7 @@ Kerberoasting works because Kerberos lets any domain user request a service tick
 
 Most RC4 tickets in a real domain are for computer accounts and `krbtgt`, whose passwords are long and random. Attackers don't bother cracking them, so the tickets are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-13"
+```sigma live exercise focus="6-13"
 title: Kerberoasting with RC4 tickets
 logsource:
   product: windows
@@ -52,11 +58,12 @@ You'll see three events come out wrong. Two noise tickets alert, and you miss th
 
 ## Filter on the service
 
-The noise comes from tickets for machine accounts. The account whose password is at risk is the service, so the exclusion belongs on `ServiceName`. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account, so a filter on `TargetUserName` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well, and you're better off dropping that part.
+> [!SUCCESS]- Show the answer
+> The noise comes from tickets for machine accounts. The account whose password is at risk is the service, so the exclusion belongs on `ServiceName`. Filtering the requester is worse than noisy. An attacker running as SYSTEM on a compromised host authenticates with the computer account, so a filter on `TargetUserName` hides the roast you most want to see. [SigmaHQ's Kerberoasting Activity rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberoasting_activity.yml) excludes `$@` in `TargetUserName` as well, and you're better off dropping that part.
+>
+> Your domain probably has at least one legacy client that still needs RC4. Here it's an old ERP middleware host talking to `svc_erplegacy`. The filter file allows that service from that one host only. A roast of the same account from any other machine still alerts.
 
-Your domain probably has at least one legacy client that still needs RC4. Here it's an old ERP middleware host talking to `svc_erplegacy`. The filter file allows that service from that one host only. A roast of the same account from any other machine still alerts.
-
-```sigma live targets="splunk,esql@ecs_windows" focus="11-15"
+```sigma live focus="11-15"
 title: Kerberoasting with RC4 tickets
 id: f82e82a4-3f99-4218-918c-fb310f88a757
 logsource:
@@ -115,6 +122,16 @@ Leave `TicketOptions` out of the rule. TrustedSec's write-up on Orpheus describe
 Rubeus chooses its targets around this rule. Its README says `/rc4opsec` filters out AES-enabled accounts, and `/usetgtdeleg` "requests RC4 for AES accounts". Every RC4-only account in your filter file is the account an operator using `/rc4opsec` roasts, so setting AES on it beats any exclusion. `/nopreauth` roasts through an account without Kerberos preauthentication by sending AS-REQs, so you shouldn't count on a 4769 for it. Removing that flag from every account, as the [AS-REP roasting](https://detection.studio/docs/deeper/asrep-roasting) page says, closes the path.
 
 Updated domain controllers on Windows Server 2019, 2022 and 2025 add three fields to events 4768 and 4769: the account's `msds-SupportedEncryptionTypes`, its available keys and the session encryption type. An RC4 ticket for a service whose available keys include AES is a client asking for a downgrade, the `/usetgtdeleg` case. It alerts with less noise than the plain RC4 rule. In [December 2025](https://www.microsoft.com/en-us/windows-server/blog/2025/12/03/beyond-rc4-for-windows-authentication/) Microsoft announced a change to the domain controller's default encryption types for accounts with no `msds-SupportedEncryptionTypes` value, and it recommends AES for that default. Check which of your domain controllers have the update, as your RC4 baseline shrinks on each one that does.
+
+## Prevention and testing
+
+Move services to group Managed Service Accounts, where Windows generates and changes the password. For services that can't use one, set a random password of 25 characters or more and turn on AES for the account.
+
+The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) requests a ticket for every service principal name in the domain, as an ordinary user. This rule alerts only for the accounts that still answer with RC4, so the alerts you get are your list of accounts to fix.
+
+```powershell
+Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da
+```
 
 ## Sigma rules on GitHub
 

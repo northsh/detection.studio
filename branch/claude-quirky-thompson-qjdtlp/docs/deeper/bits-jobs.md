@@ -9,6 +9,13 @@ Source: https://detection.studio/docs/deeper/bits-jobs
 > 2. Keep that allowlist in a [filter file](https://detection.studio/docs/filtering) with full paths, built from a week of your own event 3 data.
 > 3. Treat any `bitsadmin /SetNotifyCmdLine` as high severity, whatever program it names.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| BITS client | The `Microsoft-Windows-Bits-Client/Operational` channel, written by default |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `ParentCommandLine`. |
+
 ## Downloads that outlive the process
 
 The Background Intelligent Transfer Service (BITS) is the Windows service that Windows Update, Edge, Chrome and Office use to download files in the background. Operators like it for two reasons. The download is made by `svchost.exe` on behalf of the requester, so a proxy log shows Microsoft's BITS user agent from a system service instead of a loader. A job also survives reboots and keeps retrying. With `/SetNotifyCmdLine` it becomes a persistence mechanism that runs a program each time the job completes or fails.
@@ -27,7 +34,7 @@ SigmaHQ splits these into several rules, such as [New BITS Job Created Via Bitsa
 
 This rule follows SigmaHQ's `bitsadmin` rule, and the events are one of each way to create a job.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-8"
+```sigma live exercise focus="6-8"
 title: BITS job created by an unexpected process
 logsource:
   product: windows
@@ -53,9 +60,10 @@ Only the `bitsadmin` job alerts. You could keep adding `powershell.exe` and `pws
 
 ## How to fix it
 
-The set of programs that create BITS jobs on a managed workstation is small and changes slowly, so an allowlist holds up far better than a list of bad tools. The rule now matches every event 3, and the filter below names the known clients by their full path, which a standard user can't write to. The last event is the same implant renamed to `GoogleUpdate.exe`, which still alerts because it runs from `AppData`.
+> [!SUCCESS]- Show the answer
+> The set of programs that create BITS jobs on a managed workstation is small and changes slowly, so an allowlist holds up far better than a list of bad tools. The rule now matches every event 3, and the filter below names the known clients by their full path, which a standard user can't write to. The last event is the same implant renamed to `GoogleUpdate.exe`, which still alerts because it runs from `AppData`.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-8"
+```sigma live focus="7-8"
 title: BITS job created by an unexpected process
 id: 3e8a1f64-7c2b-4d95-b0a3-9f1e6d2c5a77
 logsource:
@@ -115,7 +123,7 @@ The transfer doesn't have to succeed. In a 2020 Ryuk intrusion, Mandiant found a
 
 Whichever way the notify command was set, BITS starts it from its own service host, `svchost.exe -k netsvcs -p -s BITS`, so the payload shows up as a child of that process. Elastic's [Persistence via BITS Job Notify Cmdline](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_via_bits_job_notify_command.toml) is built on that parent, and it catches the COM route that leaves no `bitsadmin` command line. The only children Elastic excludes are the Windows Error Reporting binaries and the DirectX database updater.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-16"
+```sigma live focus="6-16"
 title: Program started by a BITS job notification
 logsource:
   product: windows
@@ -152,6 +160,16 @@ The job rule belongs at medium on workstations, where the allowlist stays short.
 The COM route also leaves a trace in the client process, as a program that drives BITS through its COM interfaces loads `BitsProxy.dll`. SigmaHQ's hunting rule in the table below lists the few Windows binaries that load it in a normal build. An implant in `AppData` loading that DLL is the same signal as the event 3 allowlist, from Sysmon event 7 instead of the BITS log, which helps on hosts where the BITS client channel isn't collected.
 
 Jobs disappear from `bitsadmin /list` once they complete or are cancelled, but their records often survive in the queue manager database, `%ALLUSERSPROFILE%\Microsoft\Network\Downloader\qmgr.db` on Windows 10 and later. Mandiant's BitsParser reads that file and carves deleted jobs with `--carvedb` or `--carveall`. Stop the BITS service before you copy the file, as the service opens it without sharing.
+
+## Prevention and testing
+
+Windows Update depends on BITS, so you can't turn the service off. You can shorten how long a planted job survives. ATT&CK suggests lowering `JobInactivityTimeout` and `MaxDownloadTime` under `HKLM\Software\Policies\Microsoft\Windows\BITS`, which Group Policy also sets.
+
+This [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates a job with `bitsadmin`, downloads a file and names `notepad.exe` as the notify command. Both rules on this page should alert, the first on event 3 and the second when BITS starts Notepad.
+
+```powershell
+Invoke-AtomicTest T1197 -TestGuids 62a06ec5-5754-47d2-bcfc-123d8314c6ae
+```
 
 ## Sigma rules on GitHub
 

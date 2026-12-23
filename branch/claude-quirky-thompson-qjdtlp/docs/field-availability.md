@@ -24,7 +24,7 @@ A rule names a field and assumes the event holds a usable value in it. Any of th
 
 Contoso's software agent loads DLLs from `C:\Users\Public` with `rundll32.exe`, so the rule excludes it by parent. Some hosts still run Windows Server 2012 R2, whose 4688 events have no parent name.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr,sqlite" focus="9-10"
+```sigma live focus="9-10"
 title: Rundll32 loads a DLL from the Public folder
 logsource:
   product: windows
@@ -47,7 +47,7 @@ level: high
 ]
 ```
 
-Sigma's meaning is clear: the filter doesn't match an event without `ParentImage`, so `not` lets the event through and the 2012 R2 loader alerts. The Splunk query, `NOT ParentImage="..."`, keeps that meaning. Convert to ES|QL and SQLite and read the exclusion. Both engines read a missing field as null. A comparison with null is neither true nor false, and `WHERE` drops the row, so the loader on the old server produces no alert while the same rule fires for it in Splunk.
+Sigma's meaning is clear: the filter doesn't match an event without `ParentImage`, so `not` lets the event through and the 2012 R2 loader alerts. The Splunk query, `NOT ParentImage="..."`, keeps that meaning. Convert to ES|QL and Athena and read the exclusion. Both engines read a missing field as null. A comparison with null is neither true nor false, and `WHERE` drops the row, so the loader on the old server produces no alert while the same rule fires for it in Splunk. SQLite would do the same, but its backend wraps each exclusion in `COALESCE(..., 0)`, which turns the null into false and keeps the event.
 
 The fix depends on intent. If an event without a parent should alert, it needs to stay in the results. Add the null case to the exclusion's negation in the target query, or keep that host group on a separate rule. If the field is required, say so with a `ParentImage|exists: true` selection, and let [Source and field validation](https://detection.studio/docs/data-quality/validation) alert when the share of events without it rises.
 
@@ -59,11 +59,11 @@ Three questions decide whether a rule fails loudly or matches nothing. The table
 | --- | --- | --- | --- |
 | Splunk SPL | Runs, matches nothing | No match | Kept with `NOT field="x"`, dropped with `field!="x"` |
 | Elastic Lucene | Runs, matches nothing | No match | Kept |
-| Elastic ES\|QL | Fails with `Unknown column` when no queried index maps it | Null when another index maps it | Dropped |
+| Elastic ES\|QL | Fails with `Unknown column` when no queried index maps it, unless the query sets `SET unmapped_fields = "nullify"` | Null when another index maps it | Dropped |
 | Kusto (Sentinel, Defender) | Fails to resolve the column | Empty string in a string column, null in a missing `dynamic` key | Kept for string columns |
 | YARA-L (Google SecOps) | Fails to compile against the UDM schema | Reads as the field type's default, such as `""` or `0` | Kept |
 | LogQL (Loki) | Runs, the label is empty | Empty label after the parser stage | Kept |
-| SQL (SQLite, Athena, data lakes) | Fails for a missing column, runs for a missing JSON key | Null | Dropped |
+| SQL (SQLite, Athena, data lakes) | Fails for a missing column, runs for a missing JSON key | Null | Dropped, except where the backend adds `COALESCE`, as SQLite's does |
 
 The engines that fail on an unknown field turn a typo into a rule error your [detection health](https://detection.studio/docs/health) checks can see. The engines that run and match nothing hide it until a test event or a missed incident shows it. Kusto's `column_ifexists()` and Splunk's `fillnull` exist to make a query tolerate absent fields, and both hide the same mistakes they tolerate.
 
@@ -74,7 +74,7 @@ An unmapped field exists in the stored event but not in the form the query reads
 | Engine | The field becomes queryable through | A rule that misses it |
 | --- | --- | --- |
 | Splunk | An index-time or search-time extraction for the sourcetype | A Sysmon rule run against a sourcetype without the Sysmon add-on finds no `OriginalFileName`, though a raw-text search would |
-| Elastic | The index mapping, set by the index template | A field kept in `_source` under `dynamic: false` or past a mapping limit can't be searched by Lucene, EQL or ES\|QL |
+| Elastic | The index mapping, set by the index template | A field kept in `_source` under `dynamic: false` or past a mapping limit can't be searched by Lucene or EQL. ES\|QL reads it only after `SET unmapped_fields = "load"` (GA in 9.5) |
 | Loki | A parser stage such as `\| json` or `\| logfmt` after the stream selector | The `json` parser flattens nested keys with underscores, so `process.command_line` becomes `process_command_line` |
 | Kusto | An explicit path into a `dynamic` column such as `AdditionalFields` | A misspelled key returns null without an error |
 
@@ -98,9 +98,11 @@ A misread value is present and filled, and the rule compares it as the wrong kin
 | `0x101400` | `SYNCHRONIZE`, `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION` | Clear |
 | `0x14c0` | `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION`, `CREATE_PROCESS`, `DUP_HANDLE` | Clear |
 
-The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so a regex tests that digit.
+The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so a regex tests that digit. Toggle rights below to compare it with a rule written from one tool's mask.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="8"
+<AccessMaskExplorer />
+
+```sigma live focus="8"
 title: LSASS memory read access
 logsource:
   product: windows
@@ -152,7 +154,8 @@ Each state needs its own test event, because each one changes the result of a di
 ## References
 
 - [Splunk: Difference between NOT and !=](https://docs.splunk.com/Documentation/Splunk/latest/Search/NOTexpressions)
-- [Elastic: ES|QL null handling](https://www.elastic.co/docs/reference/query-languages/esql/esql-functions-operators#esql-operators)
+- [Elastic: Working with NULL values in ES|QL](https://www.elastic.co/docs/reference/query-languages/esql/esql-null-values)
+- [Elastic: ES|QL unmapped fields](https://www.elastic.co/docs/reference/query-languages/esql/esql-unmapped-fields)
 - [Microsoft: column_ifexists()](https://learn.microsoft.com/en-us/kusto/query/column-ifexists-function)
 - [Google SecOps: YARA-L 2.0 language syntax](https://cloud.google.com/chronicle/docs/detection/yara-l-2-0-syntax)
 - [Grafana Loki: Log queries](https://grafana.com/docs/loki/latest/query/log_queries/)

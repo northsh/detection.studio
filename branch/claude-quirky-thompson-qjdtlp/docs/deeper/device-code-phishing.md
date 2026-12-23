@@ -17,16 +17,22 @@ Device code phishing hands the attacker your user's tokens without a fake login 
 > [!FIELD] Microsoft Threat Intelligence, 2025
 > Storm-2372 ran device code phishing from August 2024 against government, defence, telecoms and energy targets, after first making contact over WhatsApp, Signal or Teams. From February 2025 it requested tokens for the Microsoft Authentication Broker client, used the refresh token to register a device it controlled in Entra ID, and got a Primary Refresh Token (PRT) for that device. It then searched mailboxes through Microsoft Graph for words such as "password" and "admin". Microsoft later assessed Storm-2372 as part of Midnight Blizzard.
 
-The code expires after 15 minutes, which is why these lures arrive minutes before the "meeting". Volexity reported the same flow from other Russian clusters in 2025. Proofpoint reports that financially motivated actors and phishing kits had picked it up by late 2025.
+The code expires after 15 minutes, so these lures arrive minutes before the "meeting". Volexity reported the same flow from other Russian clusters in 2025. Proofpoint reports that financially motivated actors and phishing kits had picked it up by late 2025.
 
 <Screenshot src="https://detection.studio/images/docs/device-code-phishing/enter-code.png" alt="Two sign-in cards on login.microsoftonline.com, the first asking for the code KQ7R4XW2N, the second asking amira.haddad@contoso.com whether she is trying to sign in to Microsoft Authentication Broker" caption="Your user sees the real sign-in pages and completes their own MFA. The app named at pin 2 is the client the attacker asked for, and it's the AppDisplayName you'll find on the device code sign-in in SigninLogs." />
 
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Entra ID sign-in log | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `SignInLogs` |
 
 ## Common rule failures
 
 SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) is the first rule most teams copy. It matches `properties.message: Device Code`. [Sentinel's](https://detection.studio/docs/sentinel) `SigninLogs` table has no column by that name. The table stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.
 
-```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
+```sigma live exercise focus="6-7"
 title: Device code sign-in
 logsource:
   product: azure
@@ -50,9 +56,10 @@ The rule matches none of the events, so you get the quiet of a dead rule. Before
 
 ## How to fix it
 
-Match `AuthenticationProtocol: deviceCode` and keep only successful sign-ins, where `ResultType` is the string `0`. The meeting room device is a known, legitimate user of the flow, so it goes in a filter file with its account prefix and office range together. A phished user signing in from the office still alerts, and a stolen meeting room account used from a VPS still alerts.
+> [!SUCCESS]- Show the answer
+> Match `AuthenticationProtocol: deviceCode` and keep only successful sign-ins, where `ResultType` is the string `0`. The meeting room device is a known, legitimate user of the flow, so it goes in a filter file with its account prefix and office range together. A phished user signing in from the office still alerts, and a stolen meeting room account used from a VPS still alerts.
 
-```sigma live targets="kusto,splunk,esql" focus="7-10"
+```sigma live focus="7-10"
 title: Device code sign-in to Entra ID
 id: 0d7c4e1a-6b52-4f3e-9a8d-2c51e7f0b934
 logsource:
@@ -94,7 +101,7 @@ Device code alerts are rare in a tenant that doesn't run Azure CLI logins or sha
 
 The Storm-2372 step that turns a phished session into lasting access is the device registration. A refresh token issued to the Microsoft Authentication Broker (`29d9ed98-a469-4536-ade2-f981bc1d605e`) can request a token for the Device Registration Service, and the device it registers gets a PRT. Entra ID keeps marking a session that started with a device code. The Graph schema exposes that mark as `originalTransferMethod` with the value `deviceCodeFlow`. The rule below matches the broker reaching device registration on either field, so it also catches the refresh made after the first sign-in.
 
-```sigma live targets="kusto,splunk,esql" focus="6-12"
+```sigma live focus="6-12"
 title: Device code token used to register a device
 logsource:
   product: azure
@@ -128,6 +135,17 @@ Refresh-token redemptions are non-interactive, and Sentinel writes those to `AAD
 - Compare the IP and autonomous system of the first device code sign-in with the later non-interactive sign-ins. Storm-2372 used proxies near the target, so compare autonomous systems per user, as the country often matches.
 - Check the Entra audit log for `Register device` with a default `DESKTOP-` name right after a broker sign-in. [Elastic's chain rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/azure/persistence_entra_id_device_registration_to_prt_chain.toml) correlates the three steps.
 - When you respond, delete the rogue device before you call `revokeSignInSessions`, as a device-bound PRT survives the revocation. The same advice applies to [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent) grants, which outlive a password reset too.
+
+## Testing the rule
+
+Sign in to the Azure CLI with a test account and type the code into the page it prints.
+
+```bash
+az login --use-device-code
+az logout
+```
+
+Do this before you turn on the blocking policy. Afterwards the sign-in fails, `ResultType` holds an error code instead of 0, and the rule stays quiet, so the same command then tests the policy. The device registration rule needs a tool such as ROADtools and a tenant you can throw away.
 
 ## Sigma rules on GitHub
 

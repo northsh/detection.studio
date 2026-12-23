@@ -10,9 +10,16 @@ Base64-encoding a command is the cheapest obfuscation there is. The command stil
 > 1. Search encoded text with `CommandLine|base64offset|contains`, and add `wide` for PowerShell: `CommandLine|wide|base64offset|contains`.
 > 2. Exclude by parent process or path in a [filter file](https://detection.studio/docs/filtering), not by text the attacker writes inside the encoded blob.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+
 ## Base64 bit groups
 
-Base64 reads its input three bytes at a time, splits those 24 bits into four groups of six, and maps each group to one character of `A-Z`, `a-z`, `0-9`, `+` and `/`. For `htt`, the bytes `0x68 0x74 0x74` become the groups 26, 7, 17 and 52, which encode as `aHR0`. The trailing `p` starts a new group that gets padded with `=`, which is why `http` encodes to `aHR0cA==`. Hover a character in the explorer to trace its bits.
+Base64 reads its input three bytes at a time, splits those 24 bits into four groups of six, and maps each group to one character of `A-Z`, `a-z`, `0-9`, `+` and `/`. For `htt`, the bytes `0x68 0x74 0x74` become the groups 26, 7, 17 and 52, which encode as `aHR0`. The trailing `p` starts a new group that gets padded with `=`, so `http` encodes to `aHR0cA==`. Hover a character in the explorer to trace its bits.
 
 <Base64Explorer text="http" :offsets="false" />
 
@@ -22,7 +29,7 @@ Two things fall out of this that matter for detection. The encoded text shares n
 
 You can start with the rule most people write first. It looks for URLs on Linux command lines. Each test event decodes a script and pipes it straight into a shell, the way a dropper or a copy-pasted install one-liner would.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-10"
+```sigma live exercise focus="7-10"
 title: URL hidden in Base64
 logsource:
   product: linux
@@ -62,7 +69,7 @@ Move `http://` along by one or two bytes in the explorer below to see it happen.
 
 Change `|base64` to `|base64offset` in the editor and all four events pass. Here is the fixed rule.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-10"
+```sigma live focus="7-10"
 title: URL hidden in Base64
 logsource:
   product: linux
@@ -92,7 +99,7 @@ PowerShell adds a twist. Its [`-EncodedCommand`](https://learn.microsoft.com/en-
 
 False positives come next. In this example a monitoring agent runs an encoded command against `http://127.0.0.1` every few minutes. The obvious first attempt excludes it by that local URL.
 
-```sigma live exercise targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="15-19"
+```sigma live exercise focus="15-19"
 title: Encoded PowerShell fetches a URL
 id: 0f6e7d33-6b0e-4c5e-9a57-3f1d2c8b9a10
 logsource:
@@ -128,9 +135,10 @@ The last event shows the problem. It requests `http://127.0.0.1/` first and then
 
 ## Excluding by parent
 
-You're better off anchoring on the parent process, as the attacker doesn't get to write it into the command line. You should also move the exclusion out of the rule and into a filter file. The monitoring agent is a fact about your environment rather than about the technique. It will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
+> [!SUCCESS]- Show the answer
+> You're better off anchoring on the parent process, as the attacker doesn't get to write it into the command line. You should also move the exclusion out of the rule and into a filter file. The monitoring agent is a fact about your environment rather than about the technique. It will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
 
-```sigma live targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="2"
+```sigma live focus="2"
 title: Encoded PowerShell fetches a URL
 id: 0f6e7d33-6b0e-4c5e-9a57-3f1d2c8b9a10
 logsource:
@@ -183,6 +191,16 @@ You should collect PowerShell event 4104 alongside the command line, as script b
 `base64offset` only finds text that the Base64 carries unchanged. Gzip it first and the URL is gone, but the gzip header (`1f 8b 08`) encodes to `H4sI` at the start of the blob, which SigmaHQ's gzip rule pairs with `FromBase64String` and `MemoryStream`. Reversed strings beat it too, and mdecrevoisier's service rule looks for `gnirtS46esaBmorF` in new services for that reason.
 
 Long scripts split across several 4104 records, and token-level obfuscation survives script block logging. Daniel Bohannon's Revoke-Obfuscation reassembles the blocks with `Get-RvoScriptBlock` and scores each script for obfuscation, which suits a weekly hunt better than a rule.
+
+## Testing with Atomic Red Team
+
+The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) encodes a PowerShell command and runs it with `-EncodedCommand`. Its default command holds no URL, so pass one that does. The command below only prints the address, and the Windows rule should still find it.
+
+```powershell
+$guid = 'a50d5a97-2531-499e-a1de-5544c74432c6'
+$url = @{ powershell_command = 'Write-Host https://example.com' }
+Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
+```
 
 ## Sigma rules on GitHub
 

@@ -15,11 +15,17 @@ An LLM agent that drives a shell has to parse what comes back. Agent frameworks 
 
 Elastic Security Labs used exactly these artifacts in [36 hours, no isolation](https://www.elastic.co/security-labs/threat-command/agentic-attack-endpoint-telemetry-detection). Task identifiers and echo banners tied thousands of behaviour alerts, out of more than 15,000 on the affected hosts, to four suspected agentic sessions, and an ES|QL rule with thresholds caught them. This page builds the same idea as a portable Sigma rule on Linux `process_creation`.
 
-## The obvious rule
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+
+## Matching the separator
 
 The first attempt looks for the separator itself. The test events hold three agent commands and five ordinary ones, including a CI job that prints a section header, a `grep` for merge-conflict markers and a script whose name starts with `i18n`.
 
-```sigma live exercise targets="splunk,esql" focus="7-9"
+```sigma live exercise focus="7-9"
 title: Agent output banners (broken)
 logsource:
   product: linux
@@ -47,13 +53,14 @@ The rule fires on every build log and conflict search, and it misses the task id
 
 ## How to fix it
 
-Three properties separate an agent banner from a build header. The label sits flush against the fences, so `=== Running tests ===` with its spaces fails. The label is an upper-case token, the way a framework names a slot. The banner is chained to another command with `;`, `&&` or `||`. The agent sends the whole step in one shell call. Bare `---` lines appear in too many scripts to be worth matching alone.
+> [!SUCCESS]- Show the answer
+> Three properties separate an agent banner from a build header. The label sits flush against the fences, so `=== Running tests ===` with its spaces fails. The label is an upper-case token, the way a framework names a slot. The banner is chained to another command with `;`, `&&` or `||`. The agent sends the whole step in one shell call. Bare `---` lines appear in too many scripts to be worth matching alone.
+>
+> The task identifier regex requires a non-word character or the start of the line before the `i`, and four to six digits after it. That keeps `i18n_extract` and paths like `/api20250_v2` out.
+>
+> The CI runner is a harder case, because it prints `===BUILD===` exactly the way an agent would. The [filter file](https://detection.studio/docs/filtering) excludes it only when the user is `gitlab-runner` and the parent is the runner binary. An attacker who steals the runner account and drives a shell through `su` or SSH has a different parent. That session still alerts.
 
-The task identifier regex requires a non-word character or the start of the line before the `i`, and four to six digits after it. That keeps `i18n_extract` and paths like `/api20250_v2` out.
-
-The CI runner is a harder case, because it prints `===BUILD===` exactly the way an agent would. The [filter file](https://detection.studio/docs/filtering) excludes it only when the user is `gitlab-runner` and the parent is the runner binary. An attacker who steals the runner account and drives a shell through `su` or SSH has a different parent. That session still alerts.
-
-```sigma live targets="splunk,esql" focus="8-12,15-26"
+```sigma live focus="8-12,15-26"
 title: Agent output banners on the command line
 id: 6f2c9a41-8d3e-4b7a-9c15-2e4d7a8b9c01
 name: agent_output_banner
@@ -106,8 +113,21 @@ filter:
     ParentImage: '/usr/bin/gitlab-runner'
   condition: not selection
 ```
+```json replay
+[
+  {"note": "An agent echoes five banners in two minutes", "alert": true, "every": "30s", "events": [
+    {"_times": 5, "Computer": "web01.contoso.com", "User": "www-data", "ParentImage": "/usr/sbin/apache2", "CommandLine": "bash -c \"echo '===STEP_{n}==='; id; echo '===END==='\""}
+  ]},
+  {"note": "A build echoes twenty banners from the GitLab runner", "alert": false, "every": "5s", "events": [
+    {"_times": 20, "Computer": "web01.contoso.com", "User": "gitlab-runner", "ParentImage": "/usr/bin/gitlab-runner", "CommandLine": "bash -c \"echo '===BUILD==='; make all\""}
+  ]},
+  {"note": "An admin echoes one banner", "alert": false, "every": "1s", "events": [
+    {"Computer": "web01.contoso.com", "User": "alice", "ParentImage": "/usr/bin/bash", "CommandLine": "bash -c \"echo '===DISK==='; df -h\""}
+  ]}
+]
+```
 
-The test events check the base rule and the filter. The correlation's threshold of five banners per host in ten minutes runs only in the converted query, as on the [password spraying](https://detection.studio/docs/deeper/spraying) page. One banner can be a curious admin. Five in ten minutes is a loop. You should keep the base rule at `medium` so single hits still reach triage.
+One banner can be a curious admin. Five in ten minutes is a loop. You should keep the base rule at `medium` so single hits still reach triage.
 
 The regexes use literal spaces and explicit character classes so that they keep one meaning in every backend's regex engine. Compare the outputs: Splunk extracts each pattern with `rex`, and ES|QL wraps each in `.*` for `rlike`, which matches the whole value.
 
@@ -127,6 +147,14 @@ It's best to ship it at `medium` rather than as an automatic containment trigger
 Anthropic's report on the [first AI-orchestrated espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage) it disrupted says the agent made thousands of requests, often several per second, and occasionally hallucinated credentials. On your hosts, a hallucinated credential is a failed login for an account or password that was not issued. When the banner rule fires, pull authentication failures from the same host and window, as a burst of them for accounts that don't exist in your directory is a second agent tell.
 
 Google's [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) from November 2026 says these frameworks trade stealth for velocity and rely on recognizable identifiers, and names CyberStrikeAI, HexStrike AI and PentAGI among them. It also lists one credential reused from many IP addresses that share a user agent as an LLMJacking sign. If the banner host holds cloud keys, run the per-identity count from [group by identity](https://detection.studio/docs/deeper/identity-grouping) against them.
+
+## Testing the rule
+
+Print five banners from separate shells. That reaches the correlation's threshold on one host.
+
+```bash
+for i in 1 2 3 4 5; do bash -c 'echo "===SIGMA_TEST==="; id'; done
+```
 
 ## Sigma rules on GitHub
 

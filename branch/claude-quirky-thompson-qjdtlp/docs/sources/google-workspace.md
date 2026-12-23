@@ -91,7 +91,7 @@ These settings aren't in the table above, and each one changes what your Workspa
 
 SigmaHQ's "Google Workspace User Granted Admin Privileges" rule looks for the two older privilege events. The rule below is that rule as it ships.
 
-```sigma live exercise targets="splunk,esql" focus="6-10"
+```sigma live exercise focus="6-10"
 title: Google Workspace user granted admin privileges
 logsource:
   product: gcp
@@ -141,9 +141,10 @@ Before reading on, try to make the two `ASSIGN_ROLE` events alert. Assigning a r
 
 ## How to fix it
 
-Add `ASSIGN_ROLE` to the list. Your provisioning tool will then alert each time it gives a help desk hire the User Management Admin role. Exclude that account in a [filter file](https://detection.studio/docs/filtering). Keep super admin out of the exclusion, as CISA's baseline caps super admins at eight, and every new one should page you, whoever made the change.
+> [!SUCCESS]- Show the answer
+> Add `ASSIGN_ROLE` to the list. Your provisioning tool will then alert each time it gives a help desk hire the User Management Admin role. Exclude that account in a [filter file](https://detection.studio/docs/filtering). Keep super admin out of the exclusion, as CISA's baseline caps super admins at eight, and every new one should page you, whoever made the change.
 
-```sigma live targets="splunk,esql" focus="8-12"
+```sigma live focus="8-12"
 title: Google Workspace admin role granted
 id: 3f6f0f5e-8c1d-4b8e-9a43-2d6b7c0e5a11
 logsource:
@@ -215,7 +216,7 @@ SigmaHQ's "Google Workspace MFA Disabled" rule has a quieter gap. It matches `ne
 | OAuth grants with mail scopes | `token` application `authorize` events whose scopes include `https://mail.google.com/` or `gmail.`, grouped by `client_id`. A client seen for one or two users is the one to read first |
 | Admin activity from a new network | Group `admin` events by `actor.email` and `ipAddress`. An admin who signs in from a new AS number and then changes a role or 2SV setting in the same hour is the pattern behind most tenant takeovers |
 | Forwarding after a suspicious sign-in | `suspicious_login` or `login_challenge` failures followed by `email_forwarding_out_of_domain` for the same user. [Malicious inbox rules](https://detection.studio/docs/deeper/inbox-rules) covers the same pattern in Microsoft 365 |
-| Government-backed attack warnings | `gov_attack_warning` in `login`. It's rare, so every one is worth a call to the user |
+| Government-backed attack warnings | `gov_attack_warning` in `login`. It's rare, so call the user about every one |
 | Silent collection | No `admin` or `login` events for longer than your lag allowance. Pair it with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts), and don't set the threshold below Google's lag or it'll page you every day |
 
 ## Sigma rules on GitHub

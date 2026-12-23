@@ -23,6 +23,7 @@
 ## Digging deeper
 
 - [Behavioural detection](https://detection.studio/docs/behaviour.md): Match what the attacker has to do on the host, so a recompiled or renamed tool still fires the rule, and pick the behaviours to cover from real intrusion reports.
+- [Thresholds and aggregation](https://detection.studio/docs/thresholds.md): Pick what a rule counts, which field it groups by and the number it alerts on, with event counts, distinct values, volume and ratios.
 - [Baselining and rarity](https://detection.studio/docs/baselining.md): Stack-count a behaviour rule across the fleet, approve what belongs with a filter keyed on fields an attacker can't produce, and score tempo where a query can't.
 - [Correlation and sequencing](https://detection.studio/docs/correlation.md): Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
 - [Time and missing events](https://detection.studio/docs/time.md): Pick the time field a scheduled rule filters on, size its look-back against measured lag, and catch events stamped in the future or not sent at all.
@@ -71,10 +72,10 @@
 
 - [Google SecOps](https://detection.studio/docs/secops.md): Convert Sigma to UDM search and YARA-L 2.0 rules, check what the UDM pipeline refuses, and deploy with Google's Content Manager.
 - [CrowdStrike Falcon](https://detection.studio/docs/crowdstrike.md): Convert Sigma to CrowdStrike Query Language for Falcon telemetry, and ship it as Next-Gen SIEM correlation rules with Terraform.
-- [SentinelOne](https://detection.studio/docs/sentinelone.md): Convert Sigma to Deep Visibility and PowerQuery, and know which SigmaHQ rules the two SentinelOne backends refuse, and which conditions PowerQuery widens from endswith to contains.
+- [SentinelOne](https://detection.studio/docs/sentinelone.md): Convert Sigma to PowerQuery, read the operators SentinelOne treats differently, and post the result as a custom detection rule.
 - [Grafana Loki](https://detection.studio/docs/loki.md): Design labels for detection, map Sigma log sources onto streams and alert from the Loki ruler.
 - [SQL data lakes](https://detection.studio/docs/datalake.md): Convert Sigma to Athena, Databricks and ClickHouse SQL, point it at the right table, and decide which hunts belong in the lake instead of the SIEM.
-- [SQLite](https://detection.studio/docs/sqlite.md): Hunt through exported logs on a laptop with Sigma rules and plain SQL, no server needed.
+- [SQLite](https://detection.studio/docs/sqlite.md): Hunt through exported logs on a laptop with Sigma rules and plain SQL.
 - [Cloudflare WAF](https://detection.studio/docs/edge/cloudflare.md): Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 
 ## Log sources
@@ -89,14 +90,14 @@
 
 - [Office child processes](https://detection.studio/docs/deeper/office-child-processes.md): Catch Word, Excel and Outlook starting script hosts and LOLBins, and the indirect launches red teams use to hide the parent.
 - [ISO and LNK delivery](https://detection.studio/docs/deeper/iso-lnk-delivery.md): Catch disk images and shortcut files that deliver a payload around Mark of the Web, from the mount to the LOLBin the shortcut starts.
-- [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix.md): Catch the paste-and-run lure that gets a user to start PowerShell or mshta from the Run dialog, File Explorer or a browser upload dialog.
+- [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix.md): Catch the paste-and-run lure that gets a user to start PowerShell or mshta from the Run dialog, File Explorer or a browser upload dialog, or paste a command into Terminal on a Mac.
 
 ## Execution
 
-- [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads.md): Catch curl, mshta, certutil and BITS fetching payloads, by the connection they make as well as the command line an operator controls.
+- [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads.md): Catch curl, mshta, certutil and BITS fetching payloads on Windows, and curl and wget on Linux and macOS.
 - [Carets and quotes](https://detection.studio/docs/deeper/obfuscation.md): Match program names that cmd.exe escapes with carets and quotes, using case-insensitive regular expressions.
 - [Renamed binaries](https://detection.studio/docs/deeper/renamed.md): Catch renamed system tools by the original file name compiled into them.
-- [Fake system processes](https://detection.studio/docs/deeper/masquerading.md): Catch malware named like a system process by its folder and its parent.
+- [Fake system processes](https://detection.studio/docs/deeper/masquerading.md): Catch malware named like a Windows system process or a Linux kernel thread, by its folder, its parent and its command line.
 - [Suspicious process lineage](https://detection.studio/docs/deeper/lineage.md): Alert when a process that serves requests starts a shell or a recon tool.
 - [DLL sideloading](https://detection.studio/docs/deeper/dll-sideloading.md): Catch a trusted executable copied into a user-writable folder that loads an unsigned DLL dropped beside it.
 
@@ -136,12 +137,12 @@
 
 ## Evasion and impact
 
-- [Log tampering](https://detection.studio/docs/deeper/log-tampering.md): Catch cleared event logs and disabled audit policy from the command line and from the logs themselves.
-- [Time tampering](https://detection.studio/docs/deeper/time-tampering.md): Catch an attacker who winds the system clock back so their events land outside every search window.
+- [Log tampering](https://detection.studio/docs/deeper/log-tampering.md): Catch cleared logs and disabled auditing on Windows, Linux and macOS, from the command line and from the logs themselves.
+- [Time tampering](https://detection.studio/docs/deeper/time-tampering.md): Catch an attacker who winds the system clock back so their events fall outside every search window.
 - [NTP hijacking and time providers](https://detection.studio/docs/deeper/ntp-hijacking.md): Catch an attacker who points a host at a rogue time source or loads a DLL through the Windows Time service.
 - [Silent hosts](https://detection.studio/docs/deeper/silent-hosts.md): Catch a host that stops sending logs, whether it went offline or someone blocked the path to your collector.
 - [EDR silencing with WFP](https://detection.studio/docs/deeper/edr-silencing.md): Catch an attacker who leaves the EDR sensor running and blocks its outbound traffic with Windows Filtering Platform filters.
-- [Defender tampering](https://detection.studio/docs/deeper/defender-tampering.md): Catch Set-MpPreference switches, exclusions and the Defender events that record the change whatever route made it.
+- [Defender tampering](https://detection.studio/docs/deeper/defender-tampering.md): Catch Set-MpPreference switches, exclusions and the Defender events that record the change on Windows, and the mdatp command on Linux and macOS.
 - [Vulnerable driver loads](https://detection.studio/docs/deeper/byovd.md): Catch an attacker who installs a signed but vulnerable kernel driver to kill EDR or read protected memory.
 - [Shadow copy deletion](https://detection.studio/docs/deeper/shadow-copies.md): Catch the recovery wipe that ransomware runs minutes before it encrypts, whichever tool it uses.
 

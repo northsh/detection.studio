@@ -9,6 +9,13 @@ Source: https://detection.studio/docs/deeper/ldap-recon
 > 2. Where you collect LDAP client traces, alert on the search filters that only attack tooling sends, such as `DONT_REQ_PREAUTH` and LAPS password reads.
 > 3. Turn on event 1644 on domain controllers with a high threshold and hunt in it weekly, because it is the only one of the three that sees a collector running from outside your endpoints.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+| LDAP client traces, event 30 | An EDR sensor or SilkETW reading the `Microsoft-Windows-LDAP-Client` provider |
+
 ## The attack
 
 Within an hour of landing, most intrusions ask the directory who the domain admins are, the hosts they log on to, the accounts that can be roasted and the trusts that lead elsewhere. AdFind answers each of those with one command line, and SharpHound collects the whole graph into a zip that BloodHound turns into attack paths. Any domain user may run these queries, so the question for a detection is whether the query looks like an administrator's or a collector's.
@@ -25,7 +32,7 @@ An operator has three ways to make that question harder, and the first is to ren
 
 This rule keys on the binary's name and one filter that AdFind examples often show.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
+```sigma live exercise focus="6-9"
 title: AdFind enumeration
 logsource:
   product: windows
@@ -51,11 +58,12 @@ Only the first event alerts. Before reading on, try to catch the renamed binary,
 
 ## How to fix it
 
-AdFind's shortcuts such as `-sc trustdmp` and `-sc admincountdmp` are its own vocabulary, so matching them catches the tool under any name. A bare `objectcategory=` is plain LDAP filter syntax that `dsquery`, PowerShell and every admin script use too, so the rule only takes it after AdFind's `-f` switch. The list below is a short slice of SigmaHQ's [PUA - AdFind Suspicious Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_adfind_susp_usage.yml) and [HackTool - Bloodhound/Sharphound Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_bloodhound_sharphound.yml). SharpHound accepts `-c All` as well as `--CollectionMethods All`, so the rule lists both spellings.
+> [!SUCCESS]- Show the answer
+> AdFind's shortcuts such as `-sc trustdmp` and `-sc admincountdmp` are its own vocabulary, so matching them catches the tool under any name. A bare `objectcategory=` is plain LDAP filter syntax that `dsquery`, PowerShell and every admin script use too, so the rule only takes it after AdFind's `-f` switch. LDAP filters are usually written in brackets, so each spelling appears with and without one. The list below is a short slice of SigmaHQ's [PUA - AdFind Suspicious Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_pua_adfind_susp_usage.yml) and [HackTool - Bloodhound/Sharphound Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_bloodhound_sharphound.yml). SharpHound accepts `-c All` as well as `--CollectionMethods All`, so the rule lists both spellings.
+>
+> Contoso's identity team runs a nightly AdFind report from a scheduled job, which the filter file allows by its parent path.
 
-Contoso's identity team runs a nightly AdFind report from a scheduled job, which the filter file allows by its parent path.
-
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-25"
+```sigma live focus="7-27"
 title: AD enumeration with AdFind or SharpHound
 id: 6b2d9f41-3e7c-4a58-9c0d-8e1f5a7b2c63
 logsource:
@@ -66,6 +74,8 @@ detection:
     CommandLine|contains:
       - '-f "objectcategory='
       - '-f objectcategory='
+      - '-f "(objectcategory='
+      - '-f (objectcategory='
       - '-sc trustdmp'
       - '-sc dclist'
       - '-sc admincountdmp'
@@ -86,6 +96,7 @@ level: high
 ```json events
 [
   {"_expect": true, "_note": "An attacker lists every computer object with AdFind", "Image": "C:\\Users\\Public\\AdFind.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "AdFind.exe -f \"objectcategory=computer\" -csv name operatingSystem"},
+  {"_expect": true, "_note": "An attacker lists every user, with the filter in brackets", "Image": "C:\\Users\\Public\\AdFind.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "AdFind.exe -f (objectcategory=person)"},
   {"_expect": true, "_note": "The same attacker renames AdFind and dumps domain trusts", "Image": "C:\\ProgramData\\af.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "af.exe -gcb -sc trustdmp"},
   {"_expect": true, "_note": "The attacker lists accounts with adminCount set", "Image": "C:\\ProgramData\\af.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "af.exe -sc admincountdmp"},
   {"_expect": true, "_note": "An attacker runs SharpHound with every collection method", "Image": "C:\\Users\\jsmith\\AppData\\Local\\Temp\\sh.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "sh.exe -c All --zipfilename ws05.zip"},
@@ -112,7 +123,7 @@ SharpHound started with no arguments runs its `Default` collection, which covers
 
 SharpHound loaded in memory sends the same LDAP searches as the binary on disk, and Windows can record each search in the `Microsoft-Windows-LDAP-Client/Debug` ETW channel as event 30, with the filter in `SearchFilter`. That channel is not a normal event log, so you need an endpoint detection and response (EDR) agent that exposes it or a collector such as SilkETW. Busy workstations log heavily. Where you have it, the cheapest rule matches the filters that only attack tooling sends, and the values below come from SigmaHQ's [Potential Active Directory Reconnaissance/Enumeration Via LDAP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/ldap/win_ldap_recon.yml).
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-14"
+```sigma live focus="7-14"
 title: LDAP search for roastable or privileged accounts
 logsource:
   product: windows
@@ -147,13 +158,23 @@ The event's fields arrive as positional data, so their names depend on your forw
 
 ## Severity and blind spots
 
-You can run the process rule at `high`, as AdFind and SharpHound have no business on a user's workstation, and the LDAP client rule at `medium`, since some administration tools send the delegation searches too. Neither rule sees a collector that runs off your endpoints, which is why the 1644 hunt sits beside them. A [honey account](https://detection.studio/docs/deeper/honeytokens) with `adminCount=1` and an SPN catches the next step, when the attacker acts on what the collector found.
+You can run the process rule at `high`, as AdFind and SharpHound have no business on a user's workstation, and the LDAP client rule at `medium`, since some administration tools send the delegation searches too. Neither rule sees a collector that runs off your endpoints, so the 1644 hunt sits beside them. A [honey account](https://detection.studio/docs/deeper/honeytokens) with `adminCount=1` and an SPN catches the next step, when the attacker acts on what the collector found.
 
 ## Hunting tips
 
 A decoy user with an audit entry turns any bulk read into event 4662 on the domain controller. Audit "Read all properties" for the `Everyone` principal on that one object, the requirement SigmaHQ's AD user enumeration rule states. A collector that dumps users reads it, while an administrator looking up a named colleague rarely does. The event carries the reader's `SubjectLogonId`, and mdecrevoisier's honeypot rule joins it to `TargetLogonId` in event 4624 on the same domain controller to recover the source address. That also covers `bloodhound.py` from a laptop. SigmaHQ's rule excludes machine accounts and accounts starting `MSOL_`, as the Entra Connect sync account reads every user. Your backup and identity governance accounts need the same exclusion in a filter file.
 
 SharpHound's session collection touches each computer it targets as well as the directory, and SigmaHQ's SharpHound Recon Sessions rule catches the RPC call to the server service interface `4b324fc8-1670-01d3-1278-5a47bf6ee188`, opnum 12, where RPC Firewall is deployed. Without it, mdecrevoisier's Kerberos rule looks for one client asking for service tickets (event 4769) to many computer accounts within minutes. That needs only the domain controller logs you already collect.
+
+## Testing with Atomic Red Team
+
+The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) runs AdFind with `-f (objectcategory=person)`, and the fixed rule should alert on the command line. It needs a domain-joined host for the search itself to return anything.
+
+```powershell
+$guid = 'e1ec8d20-509a-4b9a-b820-06c9b2da8eb7'
+Invoke-AtomicTest T1087.002 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1087.002 -TestGuids $guid
+```
 
 ## Sigma rules on GitHub
 

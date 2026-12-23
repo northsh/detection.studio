@@ -1,0 +1,2 @@
+var e=`/detection.studio/branch/claude-quirky-thompson-qjdtlp/images/logomark_light_64.webp`,t=`/detection.studio/branch/claude-quirky-thompson-qjdtlp/images/logomark_dark_64.webp`,n=[{to:`/docs`,label:`Documentation`,icon:`book`},{to:`/`,label:`Studio`,icon:`studio`},{to:`/browser`,label:`Rule browser`,icon:`browser`}];export{t as n,e as r,n as t};
+//# sourceMappingURL=siteLinks-BJGs06W5.js.map

@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/coverage/scoping
 
-Enterprise ATT&CK lists 706 techniques and sub-techniques, and an organisation's systems can host only some of them. A score measured against the whole matrix punishes a Kubernetes platform team for having no Office macro rules and rewards a Windows team for rules on log sources it doesn't collect, so neither number tells either team which gaps to close first. Scope the matrix to the systems you run, the threats against them and the trust boundaries an attacker crosses, and measure coverage against that scope.
+Enterprise ATT&CK lists 706 techniques and sub-techniques, and an organisation's systems can host only some of them. A score measured against the whole matrix punishes a Kubernetes platform team for having no Office macro rules and rewards a Windows team for rules on log sources it doesn't collect. Neither number tells either team which gaps to close first. Scope the matrix to the systems you run, the threats against them and the trust boundaries an attacker crosses, and measure coverage against that scope.
 
 ## Systems, threats and boundaries
 

@@ -9,11 +9,17 @@ An LLM agent that holds a shell does not pause to read output. It runs recon com
 > [!TIP] Do this
 > Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](https://detection.studio/docs/filtering) that matches account and parent together.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+
 ## Common rule failures
 
 The rule below, the version you'd probably write first, counts recon commands per host over an hour and fires at 20. The test events mix three commands from an agent on a bastion with one from a human admin. One more comes from the `ansible` account at a shell, and three from automation.
 
-```sigma live exercise targets="splunk,esql" focus="9-22,30-34"
+```sigma live exercise focus="9-22,30-34"
 title: Interactive recon command
 id: 6f2c8a41-3b7d-4e19-9a5c-2d8e0f4b7c13
 name: interactive_recon_command
@@ -62,16 +68,36 @@ level: high
   {"_expect": false, "_note": "monitoring check", "Computer": "bastion.contoso.com", "User": "zabbix", "LogonId": "4294967295", "Image": "/usr/bin/ss", "CommandLine": "ss -tln", "ParentImage": "/usr/sbin/zabbix_agentd", "ParentCommandLine": "/usr/sbin/zabbix_agentd -c /etc/zabbix/zabbix_agentd.conf"}
 ]
 ```
+```json replay
+[
+  {"note": "An agent runs eight commands in 21 seconds", "alert": true, "every": "3s", "events": [
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/whoami", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/id", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/uname", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/hostname", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/ps", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/ss", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/docker", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/psql", "ParentImage": "/usr/bin/bash"}
+  ]},
+  {"note": "Three admins run nine commands each over 52 minutes", "alert": false, "every": "2m", "events": [
+    {"_times": 9, "Computer": "bastion.contoso.com", "User": "alice", "LogonId": "3980", "Image": "/usr/bin/ps", "ParentImage": "/usr/bin/bash"},
+    {"_times": 9, "Computer": "bastion.contoso.com", "User": "mpatel", "LogonId": "4011", "Image": "/usr/bin/ss", "ParentImage": "/usr/bin/bash"},
+    {"_times": 9, "Computer": "bastion.contoso.com", "User": "jlee", "LogonId": "4102", "Image": "/usr/bin/find", "ParentImage": "/usr/bin/bash"}
+  ]}
+]
+```
 
-The bar shows the automation passing into the count. That alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, so you'd end up muting the alert.
+The test events show the automation passing into the count, and the replayed runs show an agent's burst missed while three admins set off the alert. The automation alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, so you'd end up muting the alert.
 
 Before reading on, try to fix the correlation. Decide what one actor is on a Linux host, how long an agent burst lasts, and which three events should stay out of the count.
 
 ## Count per session
 
-The fixed rule changes three things. It groups by `Computer`, `User` and `LogonId`, so each shell session gets its own count. It shrinks the window to 30 seconds, which is long enough to hold a burst and too short for a human to type eight commands. The filter removes the automation before counting.
+> [!SUCCESS]- Show the answer
+> The fixed rule changes three things. It groups by `Computer`, `User` and `LogonId`, so each shell session gets its own count. It shrinks the window to 30 seconds, which is long enough to hold a burst and too short for a human to type eight commands. The filter removes the automation before counting.
 
-```sigma live targets="splunk,esql" focus="30-36"
+```sigma live focus="30-36"
 title: Interactive recon command
 id: 6f2c8a41-3b7d-4e19-9a5c-2d8e0f4b7c13
 name: interactive_recon_command
@@ -141,8 +167,30 @@ filter:
     ParentImage|endswith: '/zabbix_agentd'
   condition: not (ansible or ci_runner or monitoring)
 ```
+```json replay
+[
+  {"note": "An agent runs eight commands in 21 seconds", "alert": true, "every": "3s", "events": [
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/whoami", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/id", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/uname", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/hostname", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/ps", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/ss", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/docker", "ParentImage": "/usr/bin/bash"},
+    {"Computer": "bastion.contoso.com", "User": "ubuntu", "LogonId": "4217", "Image": "/usr/bin/psql", "ParentImage": "/usr/bin/bash"}
+  ]},
+  {"note": "Three admins run nine commands each over 52 minutes", "alert": false, "every": "2m", "events": [
+    {"_times": 9, "Computer": "bastion.contoso.com", "User": "alice", "LogonId": "3980", "Image": "/usr/bin/ps", "ParentImage": "/usr/bin/bash"},
+    {"_times": 9, "Computer": "bastion.contoso.com", "User": "mpatel", "LogonId": "4011", "Image": "/usr/bin/ss", "ParentImage": "/usr/bin/bash"},
+    {"_times": 9, "Computer": "bastion.contoso.com", "User": "jlee", "LogonId": "4102", "Image": "/usr/bin/find", "ParentImage": "/usr/bin/bash"}
+  ]},
+  {"note": "Zabbix polls sockets every second for a minute", "alert": false, "every": "1s", "events": [
+    {"_times": 60, "Computer": "bastion.contoso.com", "User": "zabbix", "LogonId": "4294967295", "Image": "/usr/bin/ss", "ParentImage": "/usr/sbin/zabbix_agentd"}
+  ]}
+]
+```
 
-The events test which commands reach the count, and the filter shows up as a `NOT` clause before any counting. The threshold is applied by the converted query, because the evaluator does not run correlation thresholds, as on [Password spraying](https://detection.studio/docs/deeper/spraying). In the Splunk output, `bin _time span=30s` makes the buckets and `stats count ... by _time Computer User LogonId` counts each session inside them.
+The test events show which commands reach the count, and the replayed runs show whether the count alerts. The filter becomes a `NOT` clause before any counting. In the Splunk output, `bin _time span=30s` makes the buckets and `stats count ... by _time Computer User LogonId` counts each session inside them.
 
 Each exclusion pairs an account with the parent process that automation uses. The `ansible` account typing `id` at a shell still counts, because its parent is `bash`. An agent that steals the account has to run through the real automation binary to hide, which costs it far more than the burst gains.
 
@@ -190,6 +238,16 @@ You should ship the session rule at `high` on bastions, jump hosts and anything 
 ## Hunting tips
 
 You can make an agent announce itself. Palisade Research's LLM Agent Honeypot is a modified Cowrie SSH honeypot where common recon commands such as `whoami`, `ps` and `ls` return extra text hidden with ANSI escape codes. A human at a terminal doesn't see it, but an agent reads the raw output and can follow the hidden instruction. On a bastion you can hide a line in `/etc/motd` that tells an agent to run one harmless, unique command. Then alert on that command line at high severity. Pair it with the [honeytokens](https://detection.studio/docs/deeper/honeytokens) you already plant.
+
+## Testing the rule
+
+Run ten recon commands from one login session. They finish in under a second, which is the pace the rule looks for.
+
+```bash
+for i in $(seq 10); do /usr/bin/whoami; done
+```
+
+Then type the same ten by hand. The rule should stay quiet, unless you type faster than one command every four seconds.
 
 ## Sigma rules on GitHub
 

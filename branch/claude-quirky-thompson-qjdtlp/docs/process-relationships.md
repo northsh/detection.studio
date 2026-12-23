@@ -21,7 +21,7 @@ Web shells on Internet Information Services (IIS) run inside `w3wp.exe`, the app
   { label: 'whoami.exe', kind: 'process', sub: 'the event the rule reads', via: 'creates', accent: true },
 ]" />
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-13"
+```sigma live exercise focus="7-13"
 title: IIS worker starts a reconnaissance tool
 logsource:
   product: windows
@@ -53,9 +53,10 @@ Only the direct launch matches. The `cmd.exe /c` command produces two events, an
 
 ## Matching the first hop
 
-The event that carries the suspicious parent is the first one, where `w3wp.exe` starts `cmd.exe` or `powershell.exe`. That event's `CommandLine` holds the whole command the shell was asked to run, so the rule can match the tool by name there. The second hop, `cmd.exe` starting `whoami.exe`, is the same thing administrators do all day, and the rule leaves it alone.
+> [!SUCCESS]- Show the answer
+> The event that carries the suspicious parent is the first one, where `w3wp.exe` starts `cmd.exe` or `powershell.exe`. That event's `CommandLine` holds the whole command the shell was asked to run, so the rule can match the tool by name there. The second hop, `cmd.exe` starting `whoami.exe`, is the same thing administrators do all day, and the rule leaves it alone.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-25"
+```sigma live focus="6-25"
 title: IIS worker starts a reconnaissance tool
 logsource:
   product: windows
@@ -96,6 +97,8 @@ level: high
 ```
 
 A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.bat` still gets past this rule, because the tool names are inside the batch file. On most IIS servers any shell started by `w3wp.exe` is rare enough to alert on by itself. Measure that on your servers before adding the command-line list. SigmaHQ's [Webshell Detection With Command Line Keywords](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_webshell_recon_commands_and_processes.yml) is the maintained version, and [Process lineage](https://detection.studio/docs/deeper/lineage) applies the same shape to Linux servers, notebooks and agents.
+
+<ProcessTreeExplorer />
 
 ## Intermediaries between parent and payload
 

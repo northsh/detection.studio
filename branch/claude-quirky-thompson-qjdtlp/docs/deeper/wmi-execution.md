@@ -9,9 +9,15 @@ Source: https://detection.studio/docs/deeper/wmi-execution
 > 2. Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
 > 3. Exclude your management agent by its service account and script path in a [filter file](https://detection.studio/docs/filtering).
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+
 ## Events on each side
 
-Remote WMI execution comes down to one call. `Win32_Process.Create`, called over DCOM, starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`. It reads the file back over SMB, so you'll find evidence on both machines, and [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
+Remote WMI execution is one call. `Win32_Process.Create`, called over DCOM, starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`. It reads the file back over SMB, so you'll find evidence on both machines, and [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.
 
 | Host | Process | Command line |
 | --- | --- | --- |
@@ -25,7 +31,7 @@ The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral mo
 
 The first version below matches the parent by its full 64-bit path and writes the `wmic` switch with a slash only.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="5-17"
+```sigma live exercise focus="5-17"
 title: Remote WMI process creation
 logsource:
   product: windows
@@ -54,13 +60,13 @@ level: high
 ]
 ```
 
-You'll see the SysWOW64 parent and the hyphen switch both slip through, so before reading on, try to fix both with two modifiers.
+You'll see the SysWOW64 parent and the hyphen switch both fail to match, so before reading on, try to fix both with two modifiers.
 
 ## Two modifiers
 
 `ParentImage|endswith` covers both provider hosts, and `windash` expands `-node:` into the hyphen, slash and three Unicode dash forms, as on the [windash page](https://detection.studio/docs/deeper/windash). The rule adds `pwsh.exe` and `OriginalFileName` for renamed copies of `wmic`, and keeps SigmaHQ's [localhost exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_remote_execution.yml).
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-28"
+```sigma live focus="7-28"
 title: Remote WMI process creation
 id: 9c4a7e21-5d8b-4f36-b2a0-1e7f3c9d6a58
 logsource:
@@ -127,9 +133,20 @@ Remote execution through `Win32_Process` runs once. An operator who wants WMI to
 
 ## Hunting tips
 
-Don't build on the output file name. Mandiant saw UNC3524 run a modified wmiexec that wrote its output to `\\127.0.0.1\ADMIN$\debug\DEBUG.LOG`, which slips past every rule keyed on Impacket's double-underscore files. The redirect itself survived. Microsoft's hunting query from the Prestige ransomware case keys on it, matching `cmd.exe` under `WmiPrvSE.exe` with ` 1> \\127.0.0.1\`, `/Q `, `/c ` and ` 2>&1` all on one line. You can add those tokens to the shell rule as a second, high-confidence selection.
+Don't build on the output file name. Mandiant saw UNC3524 run a modified wmiexec that wrote its output to `\\127.0.0.1\ADMIN$\debug\DEBUG.LOG`, and no rule keyed on Impacket's double-underscore files matches that name. The redirect itself survived. Microsoft's hunting query from the Prestige ransomware case keys on it, matching `cmd.exe` under `WmiPrvSE.exe` with ` 1> \\127.0.0.1\`, `/Q `, `/c ` and ` 2>&1` all on one line. You can add those tokens to the shell rule as a second, high-confidence selection.
 
 Microsoft advised turning on the attack surface reduction (ASR) rule "Block process creations originating from PSExec and WMI commands" after Prestige. Each launch it blocks writes Defender event 1121, and SigmaHQ's rule in the table below alerts when its process is `WmiPrvSE.exe`. Hosts without process telemetry still show the call on the wire, as Zeek's DCE-RPC log records `IWbemServices` and `ExecMethod`, which SigmaHQ's network rule matches.
+
+## Testing the rule
+
+The rule should alert on the command below. A local call through WMI makes `WmiPrvSE.exe` start `cmd.exe`, the same parent and child a remote call leaves on its target, so you can test that half of the rule on one host with no second machine and no remote credentials.
+
+```powershell
+$command = @{ CommandLine = 'cmd.exe /c whoami' }
+Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
+```
+
+[Atomic Red Team](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s T1047 tests start `notepad.exe` by default, which the rule ignores.
 
 ## Sigma rules on GitHub
 

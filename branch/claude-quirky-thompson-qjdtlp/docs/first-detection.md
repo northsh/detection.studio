@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/first-detection
 
-The sections below build one AWS CloudTrail detection in the order you would build any other. You choose the activity, find its evidence, write the logic, convert it, test it with events it must match and ignore, then break it and fix it. Every rule converts live to SPL, ES|QL and KQL as you edit it.
+The sections below build one AWS CloudTrail detection in the order you would build any other. You choose the activity, find its evidence, write the logic, convert it, test it with events it must match and ignore, then break it and fix it. Every rule converts live to SPL, ES|QL, KQL and SQL as you edit it.
 
 <StudioCta title="Follow along in the Studio" command="uvx --from sigma-cli --with pysigma-backend-splunk sigma convert -t splunk rules/">Open the Studio next to this page and paste each rule in as you go. It converts with the same pySigma backends as the examples here.</StudioCta>
 
@@ -72,7 +72,7 @@ Keys in one map must all match, and the items of a list match if any one does. I
 
 A dot reaches into a nested field, so `userIdentity.type` reads `type` inside `userIdentity`, as CloudTrail writes it. This rule catches a successful console sign-in as the AWS root user, and leaves the failed attempt and the IAM user alone.
 
-```sigma live tutorial targets="splunk,esql,kusto" focus="8-13"
+```sigma live tutorial focus="8-13"
 title: AWS root console sign-in
 id: 78c75835-1ae6-4570-94f1-8949d29a8b00
 status: experimental
@@ -111,7 +111,7 @@ A rule that converts can still match the wrong events. Test events show you in s
 > [!TASK] Fix the rule
 > The list and delete events are false positives. Before reading on, change one line of the rule until every event behaves as expected.
 
-```sigma live tutorial targets="splunk,esql,kusto" focus="7"
+```sigma live tutorial focus="7"
 title: AWS access key created
 id: b267c62c-42d9-4f1b-8f64-e98c63485918
 logsource:
@@ -131,10 +131,27 @@ level: medium
   {"_expect": false, "_note": "An administrator deletes an old access key", "eventSource": "iam.amazonaws.com", "eventName": "DeleteAccessKey", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/carol"}, "requestParameters": {"userName": "alice"}, "sourceIPAddress": "203.0.113.10"}
 ]
 ```
+```yaml pipeline target="kusto" focus="7-9"
+name: CloudTrail in Sentinel
+priority: 100
+transformations:
+  - id: cloudtrail_columns
+    type: field_name_mapping
+    mapping:
+      eventSource: EventSource
+      eventName: EventName
+      userIdentity.arn: UserIdentityArn
+postprocessing:
+  - id: cloudtrail_table
+    type: simple_template
+    template: |-
+      AWSCloudTrail
+      | where {query}
+```
 
 ### Converted queries
 
-The tabs show the rule as SPL, ES|QL and KQL. Each backend spells `contains` in its own syntax, but all three ask the same question. A conversion that succeeds proves the syntax. The events below test whether the question is the right one.
+The menu above the query shows the rule in the language of each SIEM. Every backend spells `contains` in its own syntax, but they all ask the same question. A conversion that succeeds proves the syntax. The events below test whether the question is the right one.
 
 ### A positive event
 
@@ -142,11 +159,14 @@ The first event is the attack, bob's stolen session creating a key for alice. It
 
 ### Negative events
 
-`contains` also matches `ListAccessKeys` and `DeleteAccessKey`, which administrators call every day, so the bar shows 1/3 as expected. Match the exact event name instead.
+`contains` also matches `ListAccessKeys` and `DeleteAccessKey`, which administrators call every day, so the bar shows 1/3 as expected.
 
-```yaml
-eventName: CreateAccessKey
-```
+> [!SUCCESS]- Show the answer
+> Match the exact event name.
+>
+> ```yaml
+> eventName: CreateAccessKey
+> ```
 
 ## Exclude false positives
 
@@ -155,7 +175,7 @@ The fixed rule then fails in production in a quieter way. Your own automation cr
 > [!TASK] Finish the filter
 > The filter covers the key rotation role, but an onboarding role also creates keys. Before reading on, add it in the filter tab.
 
-```sigma live tutorial targets="splunk,esql,kusto" focus="2"
+```sigma live tutorial focus="2"
 title: AWS access key created
 id: b267c62c-42d9-4f1b-8f64-e98c63485918
 logsource:
@@ -175,6 +195,23 @@ level: medium
   {"_expect": false, "_note": "The ExampleOnboarding role gives a new user their first key", "eventSource": "iam.amazonaws.com", "eventName": "CreateAccessKey", "userIdentity": {"type": "AssumedRole", "arn": "arn:aws:sts::111122223333:assumed-role/ExampleOnboarding/new-dave"}, "requestParameters": {"userName": "dave"}, "sourceIPAddress": "203.0.113.80"}
 ]
 ```
+```yaml pipeline target="kusto" focus="7-9"
+name: CloudTrail in Sentinel
+priority: 100
+transformations:
+  - id: cloudtrail_columns
+    type: field_name_mapping
+    mapping:
+      eventSource: EventSource
+      eventName: EventName
+      userIdentity.arn: UserIdentityArn
+postprocessing:
+  - id: cloudtrail_table
+    type: simple_template
+    template: |-
+      AWSCloudTrail
+      | where {query}
+```
 ```yaml filter focus="6-10"
 title: Our key automation
 logsource:
@@ -190,15 +227,16 @@ filter:
 
 ## Fix and retest
 
-Add the onboarding role as a second value, then check that the bar shows 3/3 again. Every rule in the filter's `rules:` list picks up the change.
-
-```diff [filters/our-automation.yml]
-   selection:
--    userIdentity.arn|startswith: 'arn:aws:sts::111122223333:assumed-role/ExampleKeyRotation/'
-+    userIdentity.arn|startswith:
-+      - 'arn:aws:sts::111122223333:assumed-role/ExampleKeyRotation/'
-+      - 'arn:aws:sts::111122223333:assumed-role/ExampleOnboarding/'
-```
+> [!SUCCESS]- Show the answer
+> Add the onboarding role as a second value, then check that the bar shows 3/3 again. Every rule in the filter's `rules:` list picks up the change.
+>
+> ```diff [filters/our-automation.yml]
+>    selection:
+> -    userIdentity.arn|startswith: 'arn:aws:sts::111122223333:assumed-role/ExampleKeyRotation/'
+> +    userIdentity.arn|startswith:
+> +      - 'arn:aws:sts::111122223333:assumed-role/ExampleKeyRotation/'
+> +      - 'arn:aws:sts::111122223333:assumed-role/ExampleOnboarding/'
+> ```
 
 > [!WARNING] Pin the whole role
 > `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Filtering false positives](https://detection.studio/docs/filtering) for other fields.

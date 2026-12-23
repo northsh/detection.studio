@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/data-quality/field-mapping
 
-A Sigma rule uses generic field names, and your SIEM stores events under its own. Normalising one into the other is a mapping problem. Each rule also needs an index, a schedule and triage columns before it runs, and a processing pipeline holds all of these as YAML outside the rules. A few pipeline files then convert every rule in the repository and fail the build when a rule doesn't fit your data.
+A Sigma rule uses generic field names, and your SIEM stores events under its own. Normalising one into the other is a mapping problem. Each rule also needs an index, a schedule and triage columns before it runs, and a processing pipeline holds all of these as YAML outside the rules.
 
 > [!TIP] Do this
 > 1. Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
@@ -24,7 +24,7 @@ A rule names a field, and the query runs whether or not the index holds that fie
 
 ## Mapping fields
 
-The same field goes by a different name in every schema. [Splunk's CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule does not need to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs on pipelines](https://sigmahq.io/docs/digging-deeper/pipelines.html) cover priorities and every step type, so this page sticks to the ones you will use daily.
+The same field goes by a different name in every schema. [Splunk's CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule does not need to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs](https://sigmahq.io/docs/digging-deeper/pipelines.html) list every step type.
 
 <Flow title="Image renamed by one pipeline per SIEM" :steps="[
   { label: 'Sigma rule', kind: 'file', sub: 'Image|endswith', icon: 'rule' },
@@ -38,7 +38,7 @@ The same field goes by a different name in every schema. [Splunk's CIM](https://
 > [!TASK] Map one more field
 > Add `User: user` to the Splunk mapping and `User: user.name` to the Elasticsearch one, then add `User|contains: svc_` to the rule. Both queries should pick up the new field under their own name.
 
-```sigma live targets="splunk,esql" focus="6-8"
+```sigma live focus="6-8"
 title: Certutil download
 logsource:
   product: windows
@@ -142,11 +142,9 @@ curl -s -H "Authorization: ApiKey $ES_API_KEY" \
 comm -23 <(echo "$fields") mapped.txt
 ```
 
-A mapped field can still be empty on every event, which the [empty-share search](https://detection.studio/docs/data-quality/validation#a-baseline-per-source) catches. The [unknown-field guard](#failing-on-unknown-fields) stops a rule with an unmapped field at conversion.
-
 ## Mappings from your field list
 
-A mapping written from the vendor's schema goes wrong wherever your parsers differ from it. A rule only matches fields that exist in your SIEM under those exact names. Build the mapping from the fields your data holds. Export them for one log source and turn the list into a pipeline you fill in.
+A mapping written from the vendor's schema goes wrong wherever your parsers differ from it, so build it from the fields your data holds. Export them for one log source and turn the list into a pipeline you fill in.
 
 ```spl [Splunk]
 index=sysmon EventCode=1 earliest=-24h
@@ -198,7 +196,10 @@ transformations:
     type: strict_field_mapping_failure
 ```
 
-The mapping knows `CommandLine` but not `CmdLine`, so the step refuses. Fix the name in the rule and the query comes back with CIM field names. In CI the same error fails the pull request, which is where you want to find it.
+> [!SUCCESS]- Show the answer
+> The mapping knows `CommandLine` but not `CmdLine`, so the step refuses. Fix the name in the rule and the query comes back with CIM field names.
+
+In CI the same error fails the pull request.
 
 ```bash
 sigma convert -t splunk -p pipelines/splunk_cim.yml rules/
@@ -251,7 +252,7 @@ The pipeline runs after `ecs_windows`, so it checks ECS names rather than Sigma 
 
 ## Settings per rule
 
-So far the pipeline has treated every rule the same way, but some options belong to one rule. pySigma keeps any top-level key it doesn't know as a custom attribute, and a `template` step can read it with Jinja, so a rule can carry options for its SIEM, such as a schedule or a risk score, without a line of Python.
+Some options, such as a schedule or a risk score, belong to one rule. pySigma keeps any top-level key it doesn't know as a custom attribute, and a `template` step can read it with Jinja.
 
 In Splunk, `max_lag_hours` says how late this rule's events may arrive (laptops come back after a weekend off the VPN). The template turns it into an index-time window, and the [Splunk guide](https://detection.studio/docs/splunk#search-by-index-time) explains why.
 
@@ -327,7 +328,7 @@ postprocessing:
 ```
 
 > [!WARNING] Postprocessing sees the finished output
-> In `-f savedsearches`, the query a template receives is the whole stanza, which is why the Splunk template edits the `search = ` line. In Elastic's `siem_rule` and `siem_rule_ndjson` formats it is a Python dict, and a template turns it into unreadable text. Keep ES|QL templates to the default format, and set Elastic schedules with backend options (`-O schedule_interval=5 -O loopback_time=4`).
+> In `-f savedsearches`, the query a template receives is the whole stanza, so the Splunk template edits the `search = ` line. In Elastic's `siem_rule` and `siem_rule_ndjson` formats it is a Python dict, and a template turns it into unreadable text. Keep ES|QL templates to the default format, and set Elastic schedules with backend options (`-O schedule_interval=5 -O loopback_time=4`).
 
 ## Host lists and many-field mappings
 
@@ -357,7 +358,7 @@ With this pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selectio
 
 Each SIEM stores CloudTrail's fields under different names, so the root sign-in rule from [Your first detection](https://detection.studio/docs/first-detection) needs one pipeline per SIEM. Switch tabs to see each one.
 
-```sigma live targets="splunk,esql,kusto,loki" focus="5-9"
+```sigma live focus="5-9"
 title: AWS root console login
 logsource:
   product: aws
@@ -443,7 +444,7 @@ transformations:
 
 ## Language quirks
 
-A pipeline fixes field names, but it can't change what a converted condition means in the target language, and the converter gives no warning when the meaning shifts. These differences most often turn a correct rule into a silent one.
+A pipeline fixes field names, but it can't change what a converted condition means in the target language, and the converter gives no warning when the meaning shifts.
 
 | Language | Quirk |
 | --- | --- |
@@ -453,11 +454,9 @@ A pipeline fixes field names, but it can't change what a converted condition mea
 | [Grafana LogQL](https://detection.studio/docs/loki) | The stream selector decides how much data Loki reads. Line filters before the parser are cheap, and label filters after it are not. |
 | [SQLite](https://detection.studio/docs/sqlite) | `LIKE` ignores case for ASCII letters only, so `É` and `é` differ. |
 
-Each SIEM guide covers its quirks with live examples.
-
 ## A folder of rules
 
-With the mapping, the checks and the per-rule settings all in YAML, you can convert the whole repository with one command per SIEM. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](https://detection.studio/), export the workspace. The export is a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing and deployment](https://detection.studio/docs/detection-as-code/deployment) expects.
+One command per SIEM converts the whole repository. Every check in the pipelines runs on every rule, and the first failure stops the run with exit code 1 and no output file. If you built the pipeline in the [Studio](https://detection.studio/), export the workspace. The export is a ZIP with `rules/`, `pipelines/` and `filters/` laid out the way [Testing and deployment](https://detection.studio/docs/detection-as-code/deployment) expects.
 
 ```bash
 sigma check --fail-on-error --fail-on-issues rules/
@@ -467,17 +466,10 @@ sigma convert -t esql -p ecs_windows -p pipelines/elastic.yml -f siem_rule_ndjso
   -O schedule_interval=5 -O loopback_time=4 rules/ -o build/elastic.ndjson
 ```
 
-Each layer catches a mistake the others let through.
-
-| Mistake | Caught by |
-| --- | --- |
-| A rule with no `id`, which Elastic imports as `"None"` | `sigma check` |
-| A field your mapping does not know | `strict_field_mapping_failure` in the pipeline |
-| A mapped field your index does not hold | The `detection_item_failure` allow-list in the pipeline |
-| A query that converts and still misses | Test events, in [Testing and deployment](https://detection.studio/docs/detection-as-code/deployment) |
+`sigma check` runs first because it catches what the pipelines cannot, such as a rule with no `id`, which Elastic imports as `"None"`. A query that converts and still misses needs test events, as in [Testing and deployment](https://detection.studio/docs/detection-as-code/deployment).
 
 > [!DANGER] Convert every rule without `-s` first
-> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and the warning goes unread. You should run one conversion of every rule without `-s` so a broken rule fails your build, and keep `-s` for a status-gated build such as the [production gate](https://detection.studio/docs/detection-as-code/rule-packs#build-your-own-gate), where it skips only the rules the gate refused.
+> `--skip-unsupported` reports the failing rules under "Ignored errors", writes the rest and exits 0. The build passes while rules drop out of your SIEM, and the warning scrolls past in the CI log. Keep `-s` for a status-gated build such as the [production gate](https://detection.studio/docs/detection-as-code/rule-packs#build-your-own-gate), where it skips only the rules the gate refused.
 
 ## References
 

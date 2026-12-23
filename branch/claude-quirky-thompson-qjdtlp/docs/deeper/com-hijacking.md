@@ -9,6 +9,12 @@ Source: https://detection.studio/docs/deeper/com-hijacking
 > 2. Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
 > 3. Exclude OneDrive, Teams and browser updates in a [filter file](https://detection.studio/docs/filtering) that pairs the writing process with the DLL's folder.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows registry values | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
+
 ## Per-user classes win
 
 Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so an attacker registers a DLL for a CLSID that `explorer.exe` or Office loads at every logon. Their code then runs inside a signed Microsoft process without administrator rights or a new autostart entry. The machine-wide key stays as it was. A check of `HKLM` finds nothing wrong.
@@ -34,7 +40,7 @@ Review your Sysmon config before you trust a rule on these registry paths. Swift
 
 The rule below looks for a COM server registered under a `Classes\CLSID` key. It was written from the `HKCU\Software\Classes` path you see in documentation and in `reg add` commands.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-11"
+```sigma live exercise focus="6-11"
 title: Per-user COM server registered
 logsource:
   product: windows
@@ -61,11 +67,12 @@ Both attacks get through and the MSI install alerts. Before reading on, try to w
 
 ## How to fix it
 
-Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and mounts it as `HKEY_USERS\<SID>_Classes`. Sysmon reports that hive as `HKU\<SID>_Classes\CLSID\...`, the form you'll see in the comments of SigmaHQ's TreatAs rules, so `\Software\Classes\` isn't in the event at all. The same string does appear in `HKLM\SOFTWARE\Classes`, which is why each installer matched.
+> [!SUCCESS]- Show the answer
+> Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and mounts it as `HKEY_USERS\<SID>_Classes`. Sysmon reports that hive as `HKU\<SID>_Classes\CLSID\...`, the form you'll see in the comments of SigmaHQ's TreatAs rules, so `\Software\Classes\` isn't in the event at all. The same string does appear in `HKLM\SOFTWARE\Classes`, so each installer matched.
+>
+> The fixed rule matches on `_Classes\`, which only the per-user hive carries, and checks `\CLSID\{` separately so the 32-bit `WOW6432Node\CLSID` view matches too. It adds the `TreatAs` and `ScriptletURL` variants. It ignores the folder in `Details`. Per-user installers put their DLLs in `AppData` as attackers do. Matching the folder adds nothing here, and the exclusions belong in a filter.
 
-The fixed rule matches on `_Classes\`, which only the per-user hive carries, and checks `\CLSID\{` separately so the 32-bit `WOW6432Node\CLSID` view matches too. It adds the `TreatAs` and `ScriptletURL` variants. It ignores the folder in `Details`. Per-user installers put their DLLs in `AppData` as attackers do. Matching the folder adds nothing here, and the exclusions belong in a filter.
-
-```sigma live targets="splunk,esql@ecs_windows" focus="7-18"
+```sigma live focus="7-18"
 title: COM server registered in the user class hive
 id: 7c3e9a14-52d8-4b6f-a0e1-9d84c2f6b351
 logsource:
@@ -139,16 +146,29 @@ Get-ChildItem 'HKCU:\Software\Classes\CLSID' -ErrorAction SilentlyContinue |
   }
 ```
 
-A few more angles are worth a scheduled hunt:
+These angles suit a scheduled hunt:
 
 - Elastic's rule also watches `DelegateExecute` and `TypeLib` keys in the user hive. ATT&CK now lists the `TypeLib` variant, which points a type library at a remote script through the `script:` moniker, so add `\TypeLib\` with `script:` in `Details` once your noise is under control.
 - COM appends ` -Embedding` to the command line when it starts a `LocalServer32` program. A process in `AppData`, `Temp` or `Users\Public` whose command line ends in `-Embedding` is a hijacked local server running, and you can catch it in process creation even on hosts whose registry events you don't collect.
 - Microsoft documents that an administrator process on a host with UAC turned off ignores the per-user store. Under UAC, a hijack in `HKCU` reaches the user's own processes, so look for the DLL loading into `explorer.exe`, Office and browsers more than into services.
 - `rundll32.exe -sta {CLSID}` and `rundll32.exe -localserver {CLSID}` start a class by its CLSID, and Atomic Red Team uses both to fire a hijack on demand. SigmaHQ's [Rundll32 Registered COM Objects](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_registered_com_objects.yml) covers it in process creation.
 - A hijack of the AMSI class `{fdb00e52-a214-4aa1-8fba-4357bb0072ec}` breaks script scanning instead of adding persistence. Treat it like the other [Defender tampering](https://detection.studio/docs/deeper/defender-tampering) signals.
-- If your EDR records the writer's signature, as Elastic Defend does with `process.code_signature`, exclude by signer there. Sysmon event 13 has no signer field, which is why the filter above pairs paths.
+- If your EDR records the writer's signature, as Elastic Defend does with `process.code_signature`, exclude by signer there. Sysmon event 13 has no signer field, so the filter above pairs paths.
 
 COM hijacks sit beside [Run keys](https://detection.studio/docs/deeper/run-keys), [scheduled tasks](https://detection.studio/docs/deeper/scheduled-tasks) and [WMI subscriptions](https://detection.studio/docs/deeper/wmi-subscriptions) as user-level autostarts. When this alert fires, check the host for the others too.
+
+## Prevention and testing
+
+ATT&CK lists no mitigation for this technique, because users are supposed to be able to write to their own class hive. An App Control for Business policy that covers DLLs is the closest you'll get. The hijacked key still exists, but the process refuses to load an unapproved library from it.
+
+The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers a DLL for the same MSAA class as the first event above, so the fixed rule should alert on the `InprocServer32` write.
+
+```powershell
+$guid = '48117158-d7be-441b-bc6a-d9e36e47b52b'
+Invoke-AtomicTest T1546.015 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1546.015 -TestGuids $guid
+Invoke-AtomicTest T1546.015 -TestGuids $guid -Cleanup
+```
 
 ## Sigma rules on GitHub
 

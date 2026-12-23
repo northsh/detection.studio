@@ -12,11 +12,17 @@ A web shell, a notebook exploit and a prompt-injected agent all end the same way
 > [!FIELD] Sysdig, 2026
 > Sysdig reported that [CVE-2026-39987](https://www.sysdig.com/blog/marimo-oss-python-notebook-rce-from-disclosure-to-exploitation-in-under-10-hours), a pre-authentication flaw in the marimo notebook's terminal WebSocket, was exploited about ten hours after disclosure. The attacker got an interactive shell whose parent was the marimo server. No signature existed that early. The stable fact was the process tree: a shell whose parent was a notebook server.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+
 ## The naive rule
 
 The rule you'd write first alerts on recon tools wherever they run. The test events are seven process starts from Linux servers. Four are attacks through a web server, an app server, a Jupyter kernel and an MCP server. Three are routine.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-11"
+```sigma live exercise focus="6-11"
 title: Recon commands
 logsource:
   product: linux
@@ -46,11 +52,12 @@ Three of seven behave as expected. The rule pages on every administrator who typ
 
 ## Parent and child together
 
-The fix has two halves, and the parent selections name the processes that serve requests. Web servers match by image, and Java, Python or Node runtimes by what their command line says they're running, such as `catalina` for Tomcat. The child selections accept either a recon tool, or a shell whose command line contains one. `1 of selection_parent_*` and `1 of selection_child_*` keep the halves independent, so adding a parent does not weaken the child check.
+> [!SUCCESS]- Show the answer
+> The fix has two halves, and the parent selections name the processes that serve requests. Web servers match by image, and Java, Python or Node runtimes by what their command line says they're running, such as `catalina` for Tomcat. The child selections accept either a recon tool, or a shell whose command line contains one. `1 of selection_parent_*` and `1 of selection_child_*` keep the halves independent, so adding a parent does not weaken the child check.
+>
+> The health check is the one routine pair left. You move it to a filter file, and the filter matches the exact command line with no wildcards. An attacker who wants that exclusion can only run that one harmless `curl`.
 
-The health check is the one routine pair left. You move it to a filter file, and the filter matches the exact command line with no wildcards. An attacker who wants that exclusion can only run that one harmless `curl`.
-
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-46"
+```sigma live focus="7-46"
 title: Request-serving process starts recon
 id: 5d0c9a8e-2f4b-4e61-9c3a-7b1e8f6d2a40
 logsource:
@@ -132,10 +139,12 @@ PHP's `mail()` runs `sendmail` through `sh -c`, and the rule ignores it without 
 
 ## Limits of lineage
 
-- **One hop only.** Most schemas carry the parent and nothing above it. An interactive shell, like the marimo terminal, alerts only if the shell's own command line gives it away. The commands typed into it have `bash` as their parent. Defender's `DeviceProcessEvents` adds `InitiatingProcessParentFileName`, and Elastic Defend records `process.Ext.ancestry`, so on those platforms add a native grandparent rule.
-- **Runtimes are generic.** A bare `/python3`, `/node` or `/java` parent is every script and build job on the box. Name the runtime by its command line, as `selection_parent_runtime` does, and add your own app servers to it.
-- **Coding agents on laptops.** Claude Code, Cursor and similar coding agents exist to run shells. Scope this rule to servers, where an agent or MCP server has no business running `whoami`, and leave laptops to content rules.
-- **Masquerading parents.** A process named `nginx` in `/tmp` passes the parent check. Pair this rule with the location checks on [process masquerading](https://detection.studio/docs/deeper/masquerading).
+| Limit | Workaround |
+| --- | --- |
+| Most schemas carry the parent and nothing above it. Commands typed into an interactive shell, like the marimo terminal, have `bash` as their parent | Defender's `DeviceProcessEvents` adds `InitiatingProcessParentFileName`, and Elastic Defend records `process.Ext.ancestry`, so on those platforms add a native grandparent rule |
+| A bare `/python3`, `/node` or `/java` parent is every script and build job on the box | Name the runtime by its command line, as `selection_parent_runtime` does, and add your own app servers to it |
+| Claude Code, Cursor and similar coding agents exist to run shells on laptops | Scope this rule to servers, where an agent or MCP server has no business running `whoami`, and leave laptops to content rules |
+| A process named `nginx` in `/tmp` passes the parent check | Pair this rule with the location checks on [process masquerading](https://detection.studio/docs/deeper/masquerading) |
 
 ## Lineage or prompt text
 
@@ -148,6 +157,18 @@ It also depends on wording the attacker writes and can rephrase, and on the prom
 If auditd is your Linux process source, you get a `ppid` on each `execve` record but no parent path to match. NSA and ASD's web shell guidance, and SigmaHQ's Webshell Remote Command Execution rule, solve that by auditing `execve` for the web server's user ID instead. Find the user with `apachectl -S` (`www-data` is uid 33 on Debian and Ubuntu) and add `-a always,exit -F arch=b64 -S execve -F euid=33 -k detect_execve_www`. Every program the web server runs carries that key, whatever its parent.
 
 On IIS, expect `w3wp.exe` to start the C# and Visual Basic compilers when ASP.NET compiles pages. Microsoft's own web shell hunting queries exclude those compilers and `php-cgi.exe` by name. They treat `w3wp.exe` running `whoami`, `net` or `query` as "typically a strong early indicator of web shell activity". Copy that split into a Windows version of this rule: exclude `csc.exe` and `vbc.exe` under `w3wp.exe` in a filter file, and keep the recon tools in the child selection.
+
+## Prevention and testing
+
+Run each web server under its own account, with no write access to the folder it serves, so an upload bug can't leave a script behind. Keep notebooks, MCP servers and admin consoles off public addresses and behind a login.
+
+You don't need a web server to test the rule. This starts a shell whose command line reads like a Jupyter kernel, and the shell runs `whoami`.
+
+```bash
+bash -c 'exec -a "python3 -m ipykernel_launcher" bash -c "whoami; true"'
+```
+
+The rule should alert on `/usr/bin/whoami` under a parent whose command line contains `ipykernel_launcher`. The same trick works for an attacker, so a filter should pin `ParentImage`, as the one above does.
 
 ## Sigma rules on GitHub
 

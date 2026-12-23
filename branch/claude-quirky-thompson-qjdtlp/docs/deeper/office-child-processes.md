@@ -9,6 +9,13 @@ Source: https://detection.studio/docs/deeper/office-child-processes
 > 2. Exclude the few macros your business depends on with an exact command line in a [filter file](https://detection.studio/docs/filtering) instead of `contains`.
 > 3. Turn on the Defender attack surface reduction rule that blocks Office child processes, and keep this rule for the hosts where it only audits.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| Windows image loads | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 7, which is off by default, or an EDR sensor |
+
 ## Office as a parent process
 
 A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is one of the few process trees that rarely happens on a normal working day. That rarity justifies a high severity for this rule on most estates. Red teams put a lot of effort into breaking the parent link.
@@ -27,7 +34,7 @@ The first two rows are the ones a commodity loader uses, and they are what this 
 
 This is a cut-down [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), with the parent list trimmed to the three apps you'd think of first.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-11"
+```sigma live exercise focus="7-11"
 title: Office application starts a script host or LOLBin
 logsource:
   product: windows
@@ -64,11 +71,12 @@ Two of the attacks get through. Before reading on, try to change the rule so tha
 
 ## How to fix it
 
-Outlook belongs in the parent list, along with OneNote. OneNote became a favourite carrier in early 2023, after Microsoft started blocking macros in files from the internet in 2022. `OriginalFileName` catches the renamed binary. It comes from the file's version resource and survives a rename. The [renamed binaries](https://detection.studio/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
+> [!SUCCESS]- Show the answer
+> Outlook belongs in the parent list, along with OneNote. OneNote became a favourite carrier in early 2023, after Microsoft started blocking macros in files from the internet in 2022. `OriginalFileName` catches the renamed binary. It comes from the file's version resource and survives a rename. The [renamed binaries](https://detection.studio/docs/deeper/renamed) page covers why that field is worth adding to every LOLBin rule.
+>
+> Contoso's finance team has one workbook whose macro runs a month-end PowerShell script installed under `C:\Program Files\Contoso\Finance`. The filter excludes that exact command line. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
 
-Contoso's finance team has one workbook whose macro runs a month-end PowerShell script installed under `C:\Program Files\Contoso\Finance`. The filter excludes that exact command line. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
-
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-14,16-34"
+```sigma live focus="8-14,16-34"
 title: Office application starts a script host or LOLBin
 id: 4c1e8a2f-6b3d-4e7a-9f05-8d2c7b6a1e93
 logsource:
@@ -140,7 +148,7 @@ A red team that has been caught by this rule once will move the launch into WMI.
 
 To tie the launch back to the document, hunt for Office loading the WMI scripting library. SigmaHQ deprecated its rule for this, [Windows Management Instrumentation DLL Loaded Via Microsoft Word](https://github.com/SigmaHQ/sigma/blob/master/deprecated/windows/image_load_susp_winword_wmidll_load.yml), because add-ins and Office telemetry load these DLLs too. Run it as a weekly hunt over `wbemdisp.dll`, the scripting interface a macro needs for `GetObject("winmgmts:")`, and join the hits to `WmiPrvSE.exe` children on the same host within a minute.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
+```sigma live focus="7-13"
 title: Office loads the WMI scripting library
 logsource:
   product: windows
@@ -176,6 +184,16 @@ Since Microsoft blocked macros in files from the internet, many phishing campaig
 Add `EQNEDT32.EXE` to your parent list on estates that still carry old Office builds. Equation Editor exploits such as CVE-2017-11882 run inside `EQNEDT32.EXE`, which Office starts as its own process, so a rule keyed on `WINWORD.EXE` as the parent misses the payload it launches. SigmaHQ lists it as a parent in its [user directory rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_spawn_exe_from_users_directory.yml) and alerts on any [network connection from it](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_eqnedt.yml).
 
 You'll also catch payloads your LOLBin list doesn't name if you add a second selection for any `.exe` under `C:\Users\` started by an Office app. Dropped loaders get random or harmless-looking names, but they tend to be written to the user profile, the folder an unelevated Office process can write to. SigmaHQ's rule leaves `OUTLOOK.EXE` out because of false positives, so test Outlook separately before you add it.
+
+## Testing with Atomic Red Team
+
+This [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) needs Word on the host. It runs a macro that writes a batch file to the temp folder and starts it with `cmd.exe`, so the rule should alert on Word as the parent. If the ASR rule is in block mode, Defender stops `cmd.exe` and logs its own event in place of the alert.
+
+```powershell
+$guid = '9215ea92-1ded-41b7-9cd6-79f9a78397aa'
+Invoke-AtomicTest T1204.002 -TestGuids $guid
+Invoke-AtomicTest T1204.002 -TestGuids $guid -Cleanup
+```
 
 ## Sigma rules on GitHub
 

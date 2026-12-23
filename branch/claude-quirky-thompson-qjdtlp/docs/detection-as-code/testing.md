@@ -11,22 +11,15 @@ Every pull request to a rule repository should answer five questions. Is every r
 >
 > A workspace export from the [Studio](https://detection.studio/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
 
-<Flow :steps="[
+<Flow title="Tests on every pull request" :steps="[
   { label: 'Pull request', kind: 'file', sub: 'rules, filters, events', icon: 'github' },
-  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', code: true, via: 'lint', icon: 'rule' },
-  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', code: true, via: 'test', icon: 'rule' },
-  { label: 'Engines', kind: 'service', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
-  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', code: true, via: 'build', icon: 'rule' },
-  { label: 'build/', kind: 'file', sub: 'Splunk config to review', code: true, via: 'upload', accent: true, icon: 'splunk' },
-]" />
-
-<Flow :steps="[
-  { label: 'Pull request', kind: 'file', sub: 'rules, filters, events', icon: 'github' },
-  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', code: true, via: 'lint', icon: 'rule' },
-  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', code: true, via: 'test', icon: 'rule' },
-  { label: 'Engines', kind: 'service', sub: 'Elastic, Loki, SQLite', via: 'run queries' },
-  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', code: true, via: 'build', icon: 'rule' },
-  { label: 'build/', kind: 'file', sub: 'Splunk config to review', code: true, via: 'upload', accent: true, icon: 'splunk' },
+  { label: 'sigma check', kind: 'process', sub: 'syntax and conventions', via: 'lint', icon: 'rule', group: 'CI runner' },
+  { label: 'sigma match', kind: 'process', sub: 'attacks fire, benign quiet', via: 'test', icon: 'rule', group: 'CI runner' },
+  { label: 'sigma convert', kind: 'process', sub: 'pipelines and filters', via: 'build', icon: 'rule', group: 'CI runner' },
+  { label: 'Converted queries', via: 'one per backend', branches: [
+    { label: 'Engine containers', kind: 'service', sub: 'Elastic, Loki and SQLite run each query' },
+    { label: 'build/', kind: 'file', sub: 'Splunk config to review', accent: true, icon: 'splunk' },
+  ] },
 ]" />
 
 ## Test layers
@@ -219,12 +212,13 @@ Before reading on, try to predict what happens when someone adds a web shell run
 {"Image": "C:\\Windows\\System32\\whoami.exe", "ParentImage": "C:\\Program Files\\nginx\\nginx.exe", "CommandLine": "whoami"}
 ```
 
-```text
-ok   rules/encoded-powershell.yml matched 2 of 2
-FAIL rules/whoami-web-server.yml matched 1 of 2 attack events
-```
-
-The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so your build stays red until you add `'\nginx.exe'` to `ParentImage`. From then on the attack file records why that line exists. Whoever trims the list next finds out in CI rather than in an incident.
+> [!SUCCESS]- Show the answer
+> ```text
+> ok   rules/encoded-powershell.yml matched 2 of 2
+> FAIL rules/whoami-web-server.yml matched 1 of 2 attack events
+> ```
+>
+> The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so your build stays red until you add `'\nginx.exe'` to `ParentImage`. From then on the attack file records why that line exists. Whoever trims the list next finds out in CI rather than in an incident.
 
 ## Conversion tests
 
@@ -238,10 +232,10 @@ That repeatability only holds while your versions stay put. pySigma-backend-elas
            rules/ -o build/savedsearches.conf
 +
 +      - name: Committed queries are current
-+        run: git diff --exit-code build/
++        run: git add --intent-to-add build/ && git diff --exit-code build/
 ```
 
-With `build/` committed, a pull request that changes a rule, filter, pipeline or backend version fails until its author regenerates the queries. The reviewer then reads the query diff next to the rule diff.
+Plain `git diff` skips files git does not track yet, so `--intent-to-add` makes a newly generated query file count as a change. With `build/` committed, a pull request that changes a rule, filter, pipeline or backend version fails until its author regenerates the queries. The reviewer then reads the query diff next to the rule diff.
 
 ## ATT&CK tags
 

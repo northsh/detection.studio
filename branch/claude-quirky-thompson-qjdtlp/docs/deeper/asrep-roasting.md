@@ -9,6 +9,13 @@ Source: https://detection.studio/docs/deeper/asrep-roasting
 > 2. Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
 > 3. Allow each legacy account that still needs it in a [filter file](https://detection.studio/docs/filtering), by account and source IP.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 4738, on domain controllers | Audit "User Account Management" for success |
+| Security 4768, on domain controllers | Audit "Kerberos Authentication Service" for success |
+
 ## The attack
 
 An account with "Do not require Kerberos preauthentication" set (`DONT_REQ_PREAUTH`, bit `4194304` in `userAccountControl`) will get a ticket-granting ticket from any domain controller without proving it knows the password. Part of that reply is encrypted with the account's key, so anyone on the network can request it and crack it offline. Rubeus does this with `asreproast`. Impacket's `GetNPUsers.py` does it from a Linux box with no domain credentials at all if the attacker already has a list of usernames.
@@ -19,7 +26,7 @@ The domain controller records each request as event 4768. A normal logon carries
 
 This rule follows SigmaHQ's [Potential AS-REP Roasting via Kerberos TGT Requests](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberos_asrep_roasting.yml), which requires RC4.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-11"
+```sigma live exercise focus="6-11"
 title: AS-REP roasting
 logsource:
   product: windows
@@ -47,11 +54,12 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 
 ## How to fix it
 
-`PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
+> [!SUCCESS]- Show the answer
+> `PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
+>
+> Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address, and a roast of the same account from a workstation still alerts. An attacker would make that same request, because the account shows up in any query for roastable users.
 
-Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address, and a roast of the same account from a workstation still alerts. An attacker would make that same request, because the account shows up in any query for roastable users.
-
-```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
+```sigma live focus="7-10"
 title: AS-REP roasting
 id: 4f1c2a8e-7b3d-4e9a-a6c5-1d8e2f7b9c30
 logsource:
@@ -95,7 +103,7 @@ Look at the `esql@ecs_windows` tab before you deploy. The pipeline moves `Target
 
 A careful operator does not wait for a roastable account to exist. With `GenericWrite` over a user, found with the queries on the [LDAP reconnaissance](https://detection.studio/docs/deeper/ldap-recon) page, they set `DONT_REQ_PREAUTH` on a privileged account, roast it, and clear the flag a minute later. The 4768 rule catches the roast itself. The change also leaves event 4738 on the domain controller, which Windows writes with the string code `%%2096` for "Don't Require Preauth - Enabled". The test below follows Splunk's [Kerberos Pre-Authentication Flag Disabled in UserAccountControl](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberos_pre_authentication_flag_disabled_in_useraccountcontrol.yml).
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-8"
+```sigma live focus="6-8"
 title: Kerberos pre-authentication turned off for an account
 logsource:
   product: windows
@@ -127,6 +135,18 @@ Neither rule sees an attacker who already holds the hash from a backup or an old
 A roastable account also opens a route to Kerberoasting with no password. `Rubeus.exe kerberoast /nopreauth:svc_print /spns:spns.txt` sends AS-REQs that ask for each service directly instead of for `krbtgt`. The Rubeus README notes that this leaves event 4768 rather than the 4769 that Kerberoasting rules watch. Charlie Clark at Semperis published the technique in 2022, and the attacker needs only the roastable account's name and a list of target accounts.
 
 SigmaHQ's rule pins `ServiceName` to `krbtgt`, so it can skip these requests. The fixed rule above leaves the service out, because a successful AS request with `PreAuthType` `0` deserves an alert whichever service it names.
+
+## Testing with Atomic Red Team
+
+Turn pre-authentication off for one lab account, and the second rule should alert on event 4738. Then run the [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand), which uses Rubeus to request a ticket for each account like it, and the first rule should alert on event 4768.
+
+```powershell
+$guid = '615bd568-2859-41b5-9aed-61f6a88e48dd'
+Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $true
+Invoke-AtomicTest T1558.004 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1558.004 -TestGuids $guid
+Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
+```
 
 ## Sigma rules on GitHub
 

@@ -8,14 +8,20 @@ Source: https://detection.studio/docs/deeper/obfuscation
 > 1. Match the escaped name with `re|i`, paired with an exact `Image` condition so the regex runs on few events.
 > 2. Turn on script block and process command-line logging, which record the command after the shell has stripped the escapes.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+
 ## Carets and quotes
 
-In `cmd.exe` the caret is an escape character, and cmd strips it before running the command, so `c^e^r^t^u^t^i^l` runs `certutil` and breaks every rule that looks for the plain name. Quotes behave the same way, and `"cer"tutil` finds `certutil.exe` too. Because cmd removes both before it starts the child, the escapes only ever appear in the `cmd.exe` process event, so the rule has to look at that event.
+In `cmd.exe` the caret is an escape character, and cmd strips it before running the command, so `c^e^r^t^u^t^i^l` runs `certutil` and breaks every rule that looks for the plain name. Quotes work too, as `"cer"tutil` finds `certutil.exe`. Carets only ever appear in the `cmd.exe` process event, because cmd removes them before it starts the child, so the rule has to look at that event. Quotes inside an argument reach the child's command line, and [command-line matching](https://detection.studio/docs/command-line-matching#recorded-versus-interpreted) shows what each rule makes of them.
 
 > [!FIELD] FireEye, 2018
 > Daniel Bohannon's [DOSfuscation write-up](https://cloud.google.com/blog/topics/threat-intelligence/dosfuscation-exploring-obfuscation-and-detection-techniques) observed that attackers add small amounts of obfuscation to payloads that were already detected, to break rigid rules. His Invoke-DOSfuscation framework generates thousands of obfuscated sample commands, which makes it a good source of test events for the rule below.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-11"
+```sigma live exercise focus="10-11"
 title: Cmd starts certutil
 logsource:
   product: windows
@@ -39,11 +45,12 @@ level: medium
 ]
 ```
 
-The three obfuscated commands slip through, and adding them to the list will not help for long. A caret can go between any two letters, so `certutil` alone has 128 caret patterns before you add quotes. Before reading on, try to replace `contains` with a regular expression that allows any number of carets or quotes between the letters. Use the `re` modifier, and add `|i` for case.
+None of the three obfuscated commands match, and adding them to the list will not help for long. A caret can go between any two letters, so `certutil` alone has 128 caret patterns before you add quotes. Before reading on, try to replace `contains` with a regular expression that allows any number of carets or quotes between the letters. Use the `re` modifier, and add `|i` for case.
 
 ## Regular expressions with `re`
 
-The pattern below reads as the letters of `certutil`, each followed by zero or more carets or quotes. If you leave off `|i`, it misses `C^eR"tU"t^iL`, as `re` is the only Sigma match that is case-sensitive by default.
+> [!SUCCESS]- Show the answer
+> The pattern below reads as the letters of `certutil`, each followed by zero or more carets or quotes. If you leave off `|i`, it misses `C^eR"tU"t^iL`, as `re` is the only Sigma match that is case-sensitive by default.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,eql,lucene" focus="10-11"
 title: Cmd starts certutil, obfuscated or not
@@ -95,6 +102,14 @@ Beukema's [ArgFuscator](https://github.com/wietze/windows-command-line-obfuscati
 Red Canary's [Threat Detection Report](https://redcanary.com/threat-detection-report/techniques/windows-command-shell/) counts obfuscation characters instead of matching one trick. Micah Babinski's Sigma port fires when a `cmd.exe` command line holds eight or more of `^ = % ! [ ( ;` or a space, using one anchored `re`. It catches carets, `set` substrings and `for` loops in a single rule, whatever name they hide. You should run it at low severity and raise the count for your fleet, as installers and login scripts pass long `cmd /c` chains full of spaces. It's also a nested-quantifier regex, so keep the `Image` condition next to it.
 
 Lookalike characters break string matches another way. SigmaHQ's Unicode rule below matches characters such as `ˣ` (U+02E3), `―` (U+2015) and the Braille blank (U+2800) in `cmd.exe`, PowerShell and script host command lines, and its comments call some of them letters that "get auto-replaced". DEVCORE's [WorstFit research](https://devco.re/blog/2025/01/09/worstfit-unveiling-hidden-transformers-in-windows-ansi/) reports that Windows best-fit conversion, which maps a UTF-16 character missing from the ANSI code page to a similar one, can turn such characters into switches and quotes, and ties it to the PHP-CGI argument injection CVE-2024-4577. Sysmon and 4688 log the Unicode string, so your rule still sees the lookalike even when the program received ASCII.
+
+## Testing the rule
+
+Run this from PowerShell. A `cmd.exe` prompt would strip the carets before they reach the new process. It prints certutil's help and downloads nothing.
+
+```powershell
+cmd.exe /c 'c^ertu^til -?'
+```
 
 ## Sigma rules on GitHub
 

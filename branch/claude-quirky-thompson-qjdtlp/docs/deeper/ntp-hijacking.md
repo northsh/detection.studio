@@ -10,6 +10,13 @@ Source: https://detection.studio/docs/deeper/ntp-hijacking
 > 3. Alert on `w32tm /config /manualpeerlist` and on edits to `chrony.conf`, `ntp.conf` and `timesyncd.conf` outside your config management.
 > 4. On the firewall, alert on UDP 123 from servers to anything other than your approved time sources.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows registry values | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
+| Linux file creation | Sysmon for Linux event 11, or an EDR sensor |
+
 ## Windows Time as a target
 
 The Windows Time service gives an attacker two things. The first is a persistence slot. Time providers are DLLs registered under `HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\`, and the service loads every enabled one at startup, so a new subkey with a `DllName` pointing at a payload runs it inside `svchost.exe` as Local Service. That's [T1547.003](https://attack.mitre.org/techniques/T1547/003), and Metasploit ships a module for it. ATT&CK lists no procedure examples for it, so you won't find much threat intel to tune against, and the rule has to stand on the registry data alone.
@@ -29,7 +36,7 @@ The last row is the same problem [time tampering](https://detection.studio/docs/
 
 Most hand-rolled time provider rules exclude the three built-in provider keys (`NtpClient`, `NtpServer` and `VMICTimeProvider`) by path, on the idea that the attack is a new subkey. The rule below does that, against Sysmon event 13.
 
-```sigma live exercise targets="splunk,esql" focus="6-14"
+```sigma live exercise focus="6-14"
 title: New time provider registered
 logsource:
   product: windows
@@ -58,9 +65,10 @@ The new subkey alerts, but Atomic Red Team's second test for T1547.003 overwrite
 
 ## How to fix it
 
-The key name says nothing about the DLL that loads, so the fixed rule excludes on `Details`, the registry data, using the exact values SigmaHQ allows. `%systemroot%\system32\w32time.dll` is the stock value, and `C:\Windows\SYSTEM32\w32time.DLL` is the form Atomic Red Team's cleanup writes back. Match the whole value, so `C:\Users\Public\w32time.dll` still alerts.
+> [!SUCCESS]- Show the answer
+> The key name says nothing about the DLL that loads, so the fixed rule excludes on `Details`, the registry data, using the exact values SigmaHQ allows. `%systemroot%\system32\w32time.dll` is the stock value, and `C:\Windows\SYSTEM32\w32time.DLL` is the form Atomic Red Team's cleanup writes back. Match the whole value, so `C:\Users\Public\w32time.dll` still alerts.
 
-```sigma live targets="splunk,esql" focus="10-15"
+```sigma live focus="10-15"
 title: Time provider DLL set to an unknown path
 id: 0d6f3a52-8c1e-4b7a-9f2d-5e4a1c7b3d90
 logsource:
@@ -112,7 +120,7 @@ The registry rule covers persistence. For repointed clocks, these are the places
 - On the PDC emulator, an upstream change moves the whole domain, since every member follows the hierarchy. Check the `MaxPosPhaseCorrection` and `MaxNegPhaseCorrection` values there as well, as they cap how far one sync can move the clock, and a widened cap is a setup step for a large jump.
 - On Linux, watch writes to `/etc/chrony.conf`, `/etc/chrony/chrony.conf`, `/etc/ntp.conf` and `/etc/systemd/timesyncd.conf`, and run `chronyc sources` on a suspect host to see the live peer. The rule below covers the files from auditd or an EDR (endpoint detection and response) file sensor.
 
-```sigma live targets="splunk,esql" focus="5-12"
+```sigma live focus="5-12"
 title: Time sync configuration changed on Linux
 logsource:
   product: linux
@@ -142,6 +150,18 @@ The network view needs no endpoint telemetry at all. NTP is UDP 123, and the set
 ## Timeroasting the same service
 
 The Windows Time service has a credential angle too. Domain controllers answer MS-SNTP requests with a MAC derived from the requesting computer account's password, without authentication. Tom Tervoort's Timeroasting research at Secura showed that anyone on the network can collect those for every computer account and crack the weak ones offline, which hits old pre-created computer accounts hardest. The traffic is plain NTP to a domain controller, so the tell is volume: one source asking a DC for many relative IDs (RIDs) in a short burst. If your network sensor parses NTP, hunt for a single client sending hundreds of MS-SNTP requests to a DC, a pattern ordinary Windows clients don't produce.
+
+## Prevention and testing
+
+Set the time service from Group Policy, so a peer changed on one host goes back at the next refresh, and let servers send UDP 123 only to your own time sources.
+
+This [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers `C:\Users\Public\AtomicTest.dll` as a new time provider and restarts the service. The registry rule should alert on `DllName`.
+
+```powershell
+$guid = 'df1efab7-bc6d-4b88-8be9-91f55ae017aa'
+Invoke-AtomicTest T1547.003 -TestGuids $guid
+Invoke-AtomicTest T1547.003 -TestGuids $guid -Cleanup
+```
 
 ## Sigma rules on GitHub
 

@@ -51,7 +51,7 @@ Every SIEM reads the trail's bucket the same way: S3 sends an event notification
 | [Sentinel](https://detection.studio/docs/sentinel) | Amazon Web Services S3 connector | The `AWSCloudTrail` table, with its own column names |
 | Amazon Security Lake | Native source | OCSF in Parquet, queried with Athena, see [Data lakes](https://detection.studio/docs/datalake) |
 
-GuardDuty findings arrive through EventBridge or Security Hub, so collect them separately and keep them even if a CloudTrail pipeline breaks. GuardDuty only reads CloudTrail, VPC Flow Logs and DNS logs from AWS's own feeds, which means its findings keep coming when you've turned your own flow logs off.
+GuardDuty findings arrive through EventBridge or Security Hub, so collect them separately and keep them even if a CloudTrail pipeline breaks. GuardDuty only reads CloudTrail, VPC Flow Logs and DNS logs from AWS's own feeds, so its findings keep coming when you've turned your own flow logs off.
 
 ## Fields and the Sigma logsource
 
@@ -102,7 +102,7 @@ Start with the AWS Security Reference Architecture. It decides which account hol
 <Card title="AWS: SRA examples on GitHub" icon="shield" href="https://github.com/aws-samples/aws-security-reference-architecture-examples">CloudFormation and Terraform that deploy the reference architecture across an organization. Read it to see which delegated administrator each service gets.</Card>
 </Cards>
 
-These settings go beyond the table above, and each one adds CloudTrail events worth a rule.
+These settings go beyond the table above, and each one adds CloudTrail events to write rules for.
 
 - Attach resource control policies that deny access to S3 buckets, KMS keys and STS roles from principals outside your organization. They cap what a resource policy can grant, so a careless bucket policy can't open data to an outside account. See [AWS: Resource control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html).
 - Set the EC2 IMDS defaults with a declarative policy from the management account. Account administrators can't change the value, which closes the `ModifyInstanceMetadataDefaults` path in the table. See [AWS: Declarative policy syntax and examples](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative_syntax.html).
@@ -114,7 +114,7 @@ These settings go beyond the table above, and each one adds CloudTrail events wo
 
 SigmaHQ's rule for S3 Block Public Access watches one event name, `PutBucketPublicAccessBlock`, and checks whether any of its four settings is set to `false`. The rule below is a trimmed copy of it.
 
-```sigma live exercise targets="splunk,esql" focus="6-13"
+```sigma live exercise focus="6-13"
 title: AWS bucket Block Public Access weakened
 logsource:
   product: aws
@@ -144,9 +144,10 @@ Before reading on, try to make the second and third events alert. Removing the s
 
 ## How to fix it
 
-Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](https://detection.studio/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
+> [!SUCCESS]- Show the answer
+> Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](https://detection.studio/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
 
-```sigma live targets="splunk,esql" focus="7-24"
+```sigma live focus="7-24"
 title: AWS S3 Block Public Access weakened or removed
 id: 3f0c2a8e-6b1d-4c57-9a2e-8d4b7e1f5a90
 logsource:
@@ -197,7 +198,7 @@ filter:
   condition: not terraform
 ```
 
-The denied call in the test events is worth its own alert at low severity. An SCP that blocks a weakening call is working, but the caller who tried it is still someone you'll want to look at.
+The denied call in the test events gets its own alert at low severity. An SCP that blocks a weakening call is working, but the caller who tried it is still someone you'll want to look at.
 
 ## Hunting tips
 

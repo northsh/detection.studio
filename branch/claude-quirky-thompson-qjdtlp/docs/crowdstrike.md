@@ -9,7 +9,7 @@ Source: https://detection.studio/docs/crowdstrike
 
 Falcon already ships thousands of behavioural detections, so you'd bring Sigma to your Falcon tenant for the parts of your environment CrowdStrike can't know about. Think of the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and last month's SigmaHQ rule for a new intrusion. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
 
-Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path sits in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](https://detection.studio/docs/data-quality/field-mapping) handles that translation for you, and most of this page is about where it stops.
+Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path is in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](https://detection.studio/docs/data-quality/field-mapping) handles that translation for you, and most of this page is about where it stops.
 
 ## Converting with the Falcon pipeline
 
@@ -46,7 +46,7 @@ Without the pipeline, your query searches fields called `Image` and `CommandLine
 
 Look at the end of the Falcon query, where the `windash` values follow the image group without brackets. In most languages you'd read that as matching any process with ` /all` in its command line, but CQL gives `or` a higher precedence than `and`, so `a b or c` means `a and (b or c)`.
 
-The backend knows this and writes your query correctly, so the precedence bites only when you hand-edit a converted query in the console. If you append `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query, you widen the last group only, which is rarely what you meant. It's best to put brackets around anything you change by hand, even where CQL doesn't need them, so the next engineer reading your query doesn't need to know the precedence rule either.
+The query above is therefore correct, and the precedence bites when you hand-edit it in the console. If you append `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query, you widen the last group only, which is rarely what you meant. It's best to put brackets around anything you change by hand, even where CQL doesn't need them, so the next engineer reading your query doesn't need to know the precedence rule either.
 
 ## Paths that Falcon does not record
 
@@ -70,7 +70,8 @@ detection:
 level: high
 ```
 
-The rule only cares about Office as the parent, so you fix it by naming the Office binaries instead of their install folder. The pipeline turns your `ParentImage|endswith` into an exact match on `ParentBaseFileName`, which Falcon does record.
+> [!SUCCESS]- Show the answer
+> The rule only cares about Office as the parent, so name the Office binaries instead of their install folder. The pipeline turns your `ParentImage|endswith` into an exact match on `ParentBaseFileName`, which Falcon does record.
 
 ```sigma live targets="log_scale@crowdstrike_falcon" focus="7-9" [Office spawning a shell, fixed]
 title: Office spawning a shell
@@ -111,7 +112,12 @@ Twenty SigmaHQ rules from the Windows, Linux and AWS folders were converted with
 | Conversion error | `aws_iam_backdoor_users_keys` | `fieldref` with `contains`, which the backend does not support |
 | Converts, matches nothing | `create_remote_thread_win_susp_relevant_source_image`, `proc_access_win_lsass_memdump`, `win_security_susp_rc4_kerberos` | The pipeline has no mapping for the category, so `SourceImage`, `TargetImage` and `EventID` pass through untouched |
 
-Your CI catches the conversion errors. The three silent rules are worse, because `sigma convert` in CI succeeds and the queries look plausible. You'll have to rewrite those by hand against Falcon's own event types, as there's no mapping that turns Sysmon event 10 into something Falcon records. You should fail the build on any Falcon query without `#event_simpleName`, with a single `grep -L` over the output folder in [CI](https://detection.studio/docs/detection-as-code/deployment).
+Your CI catches the conversion errors. The three silent rules are worse, because `sigma convert` in CI succeeds and the queries look plausible. You'll have to rewrite those by hand against Falcon's own event types, as there's no mapping that turns Sysmon event 10 into something Falcon records. Fail the build on any Falcon query without `#event_simpleName`. This [CI](https://detection.studio/docs/detection-as-code/deployment) step converts the folder, prints every query that is missing the tag, and exits with an error so the merge stops before anything reaches your tenant:
+
+```bash
+sigma convert -t log_scale -p crowdstrike_falcon rules/ > falcon.txt
+if grep -v '#event_simpleName' falcon.txt | grep .; then exit 1; fi
+```
 
 ## Deploying as correlation rules
 

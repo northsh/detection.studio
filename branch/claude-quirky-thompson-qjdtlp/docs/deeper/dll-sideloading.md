@@ -9,11 +9,17 @@ Source: https://detection.studio/docs/deeper/dll-sideloading
 > 2. Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
 > 3. Put your per-user installs and in-house tools in a [filter file](https://detection.studio/docs/filtering), keyed on the full path of the process and the DLL folder.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows image loads | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 7, which is off by default, or an EDR sensor |
+
 ## Signed hosts and planted DLLs
 
 Windows looks for a library in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program. Your endpoint detection and response (EDR) agent sees a signed vendor binary start up, and the attacker's code runs inside it.
 
-ATT&CK revoked DLL Side-Loading (T1574.002) and folded it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL". It covers sideloading, search order hijacking and phantom DLLs together. Older detections still carry the `t1574.002` tag, so search your repository for both IDs to measure [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique).
+ATT&CK revoked DLL Side-Loading (T1574.002) and merged it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL". It covers sideloading, search order hijacking and phantom DLLs together. Older detections still carry the `t1574.002` tag, so search your repository for both IDs to measure [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique).
 
 > [!FIELD] Google Threat Intelligence Group, 2025
 > UNC6384 delivered an MSI that held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the Canon tool sideloaded the loader, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.
@@ -26,7 +32,7 @@ The DFIR Report described the same pattern in a 2025 Bumblebee intrusion that en
 
 Most published rules start from a list of DLL names that attackers have abused, and alert when one loads from outside `System32`. The example below uses four well-known names.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-16"
+```sigma live exercise focus="6-16"
 title: Sideloaded system DLL by name
 logsource:
   product: windows
@@ -59,9 +65,10 @@ This version misses the PlugX loader, as `cnmpaui.dll` belongs to a Canon tool a
 
 ## How to fix it
 
-Stop keying on the DLL name and key on where the two files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed, so the fixed version asks for a process in a user-writable folder that loads an unsigned DLL from one.
+> [!SUCCESS]- Show the answer
+> Stop keying on the DLL name and key on where the two files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed, so the fixed version asks for a process in a user-writable folder that loads an unsigned DLL from one.
 
-```sigma live targets="splunk,esql" focus="7-21"
+```sigma live focus="7-21"
 title: Unsigned DLL loaded by a process in a user-writable folder
 id: 8d2f4c1a-6b3e-4f7a-9c5d-2e1b0a7f6c93
 logsource:
@@ -127,9 +134,25 @@ After an alert, pull the file creation events (Sysmon event 11) for both files. 
 - Scope Sysmon's `ImageLoad` to the user-writable folders above. Microsoft's Sysmon page warns that logging every image load "will generate a significant amount of logging", and a scoped include list keeps the volume tied to the folders this rule reads.
 - Defender for Endpoint's `DeviceImageLoadEvents` has no signature column, and the `microsoft_xdr` pipeline rejects `Signed` when it converts the fixed rule. Join to `DeviceFileCertificateInfo` on `SHA1` to get `IsSigned`, with `kind=leftouter` so loads of files Defender didn't record stay in the result.
 - [HijackLibs](https://github.com/wietze/HijackLibs) records each sideloadable DLL with its `ExpectedLocations` and the vulnerable executables. Its `msimg32.dll` entry lists `consent.exe` and a PDF reader that ships its own copy in `Program Files`, which is the false positive a name list runs into. Generate your name lists and their folder exclusions from it.
-- Hunt the host binary in process creation too. A Windows binary such as `consent.exe` or `wab.exe` has one home folder, so a copy running anywhere else is worth a look. The [renamed binaries](https://detection.studio/docs/deeper/renamed) and [fake system processes](https://detection.studio/docs/deeper/masquerading) pages cover the path checks.
+- Hunt the host binary in process creation too. A Windows binary such as `consent.exe` or `wab.exe` has one home folder, so a copy running anywhere else should be investigated. The [renamed binaries](https://detection.studio/docs/deeper/renamed) and [fake system processes](https://detection.studio/docs/deeper/masquerading) pages cover the path checks.
 - Stack process hashes by folder. A signed vendor executable whose `SHA256` your fleet only ever sees in `Program Files` and that turns up once in `AppData\Roaming` is a lead even when the DLL rules stay quiet.
 - Check persistence that points into the same folder. The UNC6384 Run key started `%APPDATA%\cnmpaui.exe`, and a [Run key](https://detection.studio/docs/deeper/run-keys) rule that flags values under `AppData` would have caught the second launch.
+
+## Prevention and testing
+
+Install software for the whole machine, in `Program Files`, where a standard user can't drop a DLL next to it. Application control closes the rest if it checks libraries as well as programs. In AppLocker that's the DLL rule collection, which is off until you enable it.
+
+Atomic Red Team has a sideload that starts Notepad++'s signed updater, `GUP.exe`, next to an unsigned `libcurl.dll` that opens the calculator. The packaged test runs it from `C:\AtomicRedTeam`, outside the rule's folders, and downloads only the EXE. Copy both files to a user-writable folder yourself.
+
+```powershell
+$src = 'C:\AtomicRedTeam\atomics\T1574.001\bin'
+$dst = "$env:PUBLIC\gup"
+New-Item $dst -ItemType Directory -Force | Out-Null
+Copy-Item "$src\GUP.exe", "$src\libcurl.dll" $dst
+Start-Process "$dst\GUP.exe"
+```
+
+The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the calculator and delete the folder when you're done.
 
 ## Sigma rules on GitHub
 

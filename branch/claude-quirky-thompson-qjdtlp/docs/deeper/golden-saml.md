@@ -10,6 +10,13 @@ Source: https://detection.studio/docs/deeper/golden-saml
 > 3. Turn on AD FS auditing so events 1200 and 1202 exist, then hunt for federated sign-ins that have no matching issuance on your AD FS farm.
 > 4. Watch the AD FS database pipe `\MICROSOFT##WID\tsql\query` and HTTP POSTs to `/adfs/services/policystoretransfer` from hosts outside the farm.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 4662, on domain controllers | Audit "Directory Service Access" for success, plus an auditing entry on the object |
+| Entra ID audit log | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `AuditLogs` |
+
 ## Forged tokens from AD FS
 
 Your AD FS farm signs every SAML token it hands to Microsoft 365 and other federated apps with one token-signing certificate. If an attacker steals that certificate, they can mint a token for any user, with any claims and any lifetime, on their own laptop. The token passes signature checks, skips the user's password and MFA prompt, and doesn't touch your AD FS servers again. CyberArk named this Golden SAML, and AADInternals and ADFSDump turned it into a couple of commands.
@@ -30,7 +37,7 @@ The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object u
 
 The rule below tries to catch any read of that container and is a common first draft. It runs, it converts, and it misses the theft.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-9"
+```sigma live exercise focus="6-9"
 title: AD FS DKM container read
 logsource:
   product: windows
@@ -54,11 +61,12 @@ Nothing alerts, not even ADFSDump. Before reading on, try to work out what the d
 
 ## How to fix it
 
-Event 4662 records a directory object by its GUID, as `%{3f6b...}`, so a distinguished name in `ObjectName` won't match. The GUID of your DKM contact is unique to your domain, which makes it a poor thing to ship in a shared rule. Microsoft's Sentinel rule pins two schema GUIDs instead, which are the same in every forest: the contact class `5cb41ed0-0e4c-11d0-a286-00aa003049e2` in `ObjectType` and the `thumbnailPhoto` attribute `8d3bca50-1d7e-11d0-a081-00aa006c33ed` in `Properties`. The class pin keeps photo reads on user objects out.
+> [!SUCCESS]- Show the answer
+> Event 4662 records a directory object by its GUID, as `%{3f6b...}`, so a distinguished name in `ObjectName` won't match. The GUID of your DKM contact is unique to your domain, which makes it a poor thing to ship in a shared rule. Microsoft's Sentinel rule pins two schema GUIDs instead, which are the same in every forest: the contact class `5cb41ed0-0e4c-11d0-a286-00aa003049e2` in `ObjectType` and the `thumbnailPhoto` attribute `8d3bca50-1d7e-11d0-a081-00aa006c33ed` in `Properties`. The class pin keeps photo reads on user objects out.
+>
+> Your AD FS service account reads the same attribute to decrypt its certificate, so allow it by exact name in a [filter file](https://detection.studio/docs/filtering). Don't exclude every account that ends in `$`. Your AD FS service most likely runs as a group managed service account, and a computer account that an attacker controls ends in `$` too. The [DCSync page](https://detection.studio/docs/deeper/dcsync) makes the same case for replication rights.
 
-Your AD FS service account reads the same attribute to decrypt its certificate, so allow it by exact name in a [filter file](https://detection.studio/docs/filtering). Don't exclude every account that ends in `$`. Your AD FS service most likely runs as a group managed service account, and a computer account that an attacker controls ends in `$` too. The [DCSync page](https://detection.studio/docs/deeper/dcsync) makes the same case for replication rights.
-
-```sigma live targets="splunk,esql@ecs_windows" focus="7-11"
+```sigma live focus="7-11"
 title: AD FS DKM secret read
 id: 6c1f0a3e-8b2d-4f5e-9a7c-2d4b6e8f0a13
 logsource:
@@ -97,13 +105,13 @@ filter:
 Mandiant points out that an attacker with control of the AD FS configuration can add an ACE to the DKM container for a group such as Domain Users. Review the container's ACL after any alert. Track it in the same [CI job](https://detection.studio/docs/detection-as-code/deployment) that ships the filter.
 
 > [!WARNING] Auditing the container is the work
-> Without the audit ACE this rule converts, deploys and stays green forever. After you add the ACE, run ADFSDump or `Export-AADIntADFSCertificates` in a lab domain and confirm the 4662 reaches your SIEM.
+> Without the audit ACE this rule converts, deploys and stays green forever. After you add the ACE, [read the secret yourself](#prevention-and-testing) and confirm the 4662 reaches your SIEM.
 
 ## Hunting tips
 
 **Federation trust changes.** An attacker with Global Administrator rights can skip AD FS and add their own federated domain, the "Azure AD backdoor" in Mandiant's list. Microsoft recommends alerting on two Entra audit activities, and the rule below covers both. It reads the same `auditlogs` source as the [OAuth consent](https://detection.studio/docs/deeper/oauth-consent) rules, so ship them together.
 
-```sigma live targets="splunk,esql" focus="6-10"
+```sigma live focus="6-10"
 title: Entra domain federation changed
 logsource:
   product: azure
@@ -137,6 +145,20 @@ level: high
 | Load a backdoor in the AD FS service | `C:\Windows\ADFS\version.dll` loaded by `Microsoft.IdentityServer.ServiceHost.exe` (FoggyWeb) | Sysmon image loads |
 
 **Entra Identity Protection.** The `tokenIssuerAnomaly` risk detection flags SAML tokens whose claims look unusual for your issuer. It arrives as a risk event, so route it through the same queue as your AD FS alerts.
+
+## Prevention and testing
+
+Keep the token signing key in a hardware security module (HSM), which [Microsoft recommends](https://github.com/MicrosoftDocs/windowsserverdocs/blob/main/WindowsServerDocs/identity/ad-fs/deployment/Best-Practices-Securing-AD-FS.md) for AD FS. The key can't leave the module, so an attacker who steals both the configuration database and the DKM secret from your domain still has nothing to sign a forged token with. Moving sign-in to Entra ID retires the farm.
+
+To test the audit ACE, read the secret with an administrator account that isn't the AD FS service account. `Select-Object Name` keeps the value off your screen and out of transcripts.
+
+```powershell
+$dkm = 'CN=ADFS,CN=Microsoft,CN=Program Data,DC=contoso,DC=com'
+$query = @{ LDAPFilter = '(objectClass=contact)'; Properties = 'thumbnailPhoto' }
+Get-ADObject -SearchBase $dkm @query | Select-Object Name
+```
+
+Test the federation rule in a spare tenant, because changing a live domain locks its users out.
 
 ## Sigma rules on GitHub
 

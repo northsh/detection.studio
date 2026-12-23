@@ -9,6 +9,13 @@ Source: https://detection.studio/docs/deeper/edr-silencing
 > 2. Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](https://detection.studio/docs/filtering).
 > 3. Run the [silent hosts](https://detection.studio/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 5447 | Audit "Filtering Platform Policy Change" for success, plus "Other Policy Change Events" |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+
 ## Blocking the sensor's traffic
 
 Killing an EDR agent is loud, as tamper protection blocks the obvious attempts and the service stop raises an alert of its own. [EDRSilencer](https://github.com/netero1010/EDRSilencer) takes the quieter route. It walks the process list for about 50 hardcoded agent binaries, from `MsSense.exe` to `SentinelAgent.exe`. For each one it finds, it adds a Windows Filtering Platform (WFP) filter that blocks the binary's outbound connections on IPv4 and IPv6. The agent keeps running and can still block a known hash locally, but nothing it sees reaches the console, so your alerts and your hunting data stop together.
@@ -33,7 +40,7 @@ Trend Micro reported in October 2024 that its telemetry showed threat actors try
 
 SigmaHQ's [EDRSilencer filter rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_hktl_edr_silencer.yml) matches the hardcoded filter name and is the first rule most teams deploy. The version below adds a second selection that looks for agent binaries in the filter's condition. The events come from the 5447 that Splunk's attack range recorded for EDRSilencer, with the host renamed, plus two forks that renamed the filter.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-15"
+```sigma live exercise focus="6-15"
 title: EDRSilencer filter added
 logsource:
   product: windows
@@ -67,9 +74,10 @@ The filter name is a single string constant in EDRSilencer's source, so any fork
 
 ## How to fix it
 
-Match what the filter does instead of what it's called. EDRSilencer and its forks need an added filter (`%%16384`), a block action (`%%16389`), the ALE Connect layer and an application ID condition, whose GUID `d78e1e87-8644-4ea5-9437-d809ecefc971` appears in plain text at the start of `Conditions`. The rule also accepts the rendered strings `Add` and `Block`, which some collectors write in place of the message codes.
+> [!SUCCESS]- Show the answer
+> Match what the filter does instead of what it's called. EDRSilencer and its forks need an added filter (`%%16384`), a block action (`%%16389`), the ALE Connect layer and an application ID condition, whose GUID `d78e1e87-8644-4ea5-9437-d809ecefc971` appears in plain text at the start of `Conditions`. The rule also accepts the rendered strings `Add` and `Block`, which some collectors write in place of the message codes.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-17"
+```sigma live focus="7-17"
 title: Outbound block filter added for one application
 id: 18305e5a-a841-4ec5-9983-e654f5999d10
 logsource:
@@ -117,7 +125,7 @@ You'll get some legitimate hits. VPN clients, DLP agents and Windows Firewall ou
 
 The process rule below catches the tool when it's renamed, as the verbs come from its argument parser. It's a backstop for hosts whose Security log you don't collect.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-13"
+```sigma live focus="6-13"
 title: EDRSilencer command line
 logsource:
   product: windows
@@ -151,6 +159,19 @@ SigmaHQ's 5157 rule catches the result instead of the change, and it lists about
 - [EDRPrison](https://github.com/senzee1984/EDRPrison) loads the signed WinDivert callout driver and adds runtime filters, which leave no persistent filter for 5441 to show. SigmaHQ's WinDivert driver load rule covers the driver.
 - Persistent filters live under `HKLM\SYSTEM\CurrentControlSet\Services\BFE\Parameters\Policy\Persistent\Filter`. SigmaHQ's experimental rule excludes `svchost.exe`, which is the Base Filtering Engine itself, so it only fires for a tool that writes those keys directly.
 - A host that keeps sending Windows events while its EDR agent shows as offline is the signature of this technique. Put both sources in the [silent hosts](https://detection.studio/docs/deeper/silent-hosts) check.
+
+## Prevention and testing
+
+Adding a filter takes administrator rights. Remove local admin from daily accounts and use application control on servers, so an unsigned tool like this doesn't start.
+
+EDRSilencer can block any program you name, so test it on `curl.exe` and leave the sensor alone. Compile it from source on a test machine. Your antivirus will probably remove it otherwise.
+
+```powershell
+.\EDRSilencer.exe block "C:\Windows\System32\curl.exe"
+.\EDRSilencer.exe unblockall
+```
+
+The first command should set off both rules. If only the command-line rule alerts, check the audit settings for 5447.
 
 ## Sigma rules on GitHub
 

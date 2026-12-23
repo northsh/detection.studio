@@ -1,2 +1,0 @@
-var e=`/detection.studio/branch/claude-quirky-thompson-qjdtlp/images/logomark_light.png`,t=`/detection.studio/branch/claude-quirky-thompson-qjdtlp/images/logomark_dark.png`,n=[{to:`/docs`,label:`Documentation`,icon:`book`},{to:`/`,label:`Studio`,icon:`studio`},{to:`/browser`,label:`Rule browser`,icon:`browser`},{to:`/lab`,label:`Lab`,icon:`test`}];export{t as n,e as r,n as t};
-//# sourceMappingURL=siteLinks-1sv_9Cy0.js.map

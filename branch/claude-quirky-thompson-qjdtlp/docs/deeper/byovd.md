@@ -9,9 +9,16 @@ Source: https://detection.studio/docs/deeper/byovd
 > 2. Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
 > 3. Exclude vendor drivers by path and signer together in a [filter file](https://detection.studio/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows driver loads | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 6, or an EDR sensor |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+
 ## Signed drivers with known bugs
 
-Windows only loads kernel drivers that carry a valid signature, so an attacker who wants to run code in the kernel brings a legitimate driver with a known flaw instead of writing their own. `RTCore64.sys` from MSI Afterburner, Dell's `dbutil_2_3.sys` and Gigabyte's `gdrv.sys` all expose read and write access to kernel memory to any process that can open them. Ransomware crews use them to remove EDR (endpoint detection and response) callbacks and terminate the agent before they encrypt, which means this is often the last alert you get from the host.
+Windows only loads kernel drivers that carry a valid signature, so an attacker who wants to run code in the kernel brings a legitimate driver with a known flaw instead of writing their own. `RTCore64.sys` from MSI Afterburner, Dell's `dbutil_2_3.sys` and Gigabyte's `gdrv.sys` all expose read and write access to kernel memory to any process that can open them. Ransomware crews use them to remove EDR (endpoint detection and response) callbacks and terminate the agent before they encrypt, so this is often the last alert you get from the host.
 
 Loading a driver needs administrator rights, so you'll see this technique late in an intrusion. The operator copies the driver to disk, registers it as a kernel service and starts it, and each step leaves something behind:
 
@@ -27,7 +34,7 @@ You should build on Sysmon event 6, as it fires however the driver was registere
 
 The first rule you'll probably write matches the driver's file name, as SigmaHQ's [Vulnerable Driver Load By Name](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers_names.yml) does.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-12"
+```sigma live exercise focus="6-12"
 title: Vulnerable driver loaded
 logsource:
   product: windows
@@ -56,11 +63,12 @@ Renaming the file costs the operator nothing, and the second and third events ge
 
 ## How to fix it
 
-The fixed rule has two selections. The first matches hashes from LOLDrivers, as SigmaHQ's [Vulnerable Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers.yml) does with several thousand of them, and a rename cannot change a hash. The second needs no list at all: a legitimate installer puts drivers in `System32\drivers` or the driver store, so a driver loaded from `Temp`, `ProgramData` or a user profile is worth a look whatever it is.
+> [!SUCCESS]- Show the answer
+> The fixed rule has two selections. The first matches hashes from LOLDrivers, as SigmaHQ's [Vulnerable Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers.yml) does with several thousand of them, and a rename cannot change a hash. The second needs no list at all: a legitimate installer puts drivers in `System32\drivers` or the driver store, so a driver loaded from `Temp`, `ProgramData` or a user profile should be investigated whatever it is.
+>
+> Say your hardware team uses a vendor flashing tool that loads its own driver from `C:\ProgramData\ExampleHW\`. The filter excludes that path only when the signer matches as well, because an attacker can write to `ProgramData` but cannot sign a driver as the vendor.
 
-Say your hardware team uses a vendor flashing tool that loads its own driver from `C:\ProgramData\ExampleHW\`. The filter excludes that path only when the signer matches as well, because an attacker can write to `ProgramData` but cannot sign a driver as the vendor.
-
-```sigma live targets="splunk,esql@ecs_windows" focus="7-16"
+```sigma live focus="7-16"
 title: Vulnerable or out-of-place driver loaded
 id: 2f7a4c18-9e3b-4d65-a0c7-5b8e1d6f3a29
 logsource:
@@ -122,7 +130,7 @@ Check Point Research reported a campaign that used more than 2,500 distinct buil
 
 A capable team combines the second and third rows: a driver missing from LOLDrivers, placed where Windows keeps its own. That leaves you the kernel service creation, so keep a process rule on `sc.exe` as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`. A rule that copies either spelling misses the other.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
+```sigma live focus="10-14"
 title: Kernel driver service created with sc
 logsource:
   product: windows
@@ -153,6 +161,17 @@ level: medium
 Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default with memory integrity (HVCI) on Windows 11, refuses many of these drivers before they load. Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones, but neither covers an unreported driver. Microsoft updates the built-in blocklist with each major Windows release, typically once or twice a year, so it trails LOLDrivers by months. You can deploy the current blocklist XML as an App Control for Business policy in audit mode, and every driver it would have stopped then appears in the `Microsoft-Windows-CodeIntegrity/Operational` log. Treat a blocked load as an alert too: event 3077 (policy block) or 3023 (revoked driver) means someone with administrator rights tried to load a kernel driver and failed, and the next attempt will use a different one. SigmaHQ's CodeIntegrity rules in the table below cover both.
 
 The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR. Put the `sc.exe` rule at medium as context for it.
+
+## Testing the rules
+
+Register a driver that doesn't exist and delete it again without starting it. Nothing reaches the kernel, and the `sc.exe` rule should alert on the first line.
+
+```powershell
+sc.exe create sigma-test binPath= C:\Windows\Temp\sigma-test.sys type= kernel
+sc.exe delete sigma-test
+```
+
+The driver rule needs a real load. Atomic Red Team's [T1068 test](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1068/T1068.md) loads a vulnerable Intel driver, so run it only on a machine you can wipe. It loads from the Atomics folder, which isn't one of the paths in the rule, so only the hash can match.
 
 ## Sigma rules on GitHub
 

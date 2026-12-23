@@ -10,6 +10,12 @@ Source: https://detection.studio/docs/advanced/volt-typhoon
 > 3. Keep your AD backup job and monitoring agents in a [filter file](https://detection.studio/docs/filtering) by account and output path, so a stolen admin account still counts.
 > 4. Send domain controller and VPN appliance logs to your SIEM first, as the intrusion starts at the appliance and ends on the domain controller.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+
 ## The campaign
 
 Volt Typhoon is a People's Republic of China (PRC) state-sponsored group that CISA, the NSA and the FBI say has been pre-positioning in US critical infrastructure networks for disruptive attacks on operational technology. The group brings almost no malware. It gets in through an internet-facing appliance, signs in with valid accounts, and works by hand with the tools Windows ships on a domain controller. Each command looks like a busy administrator, so a rule per binary either fires all day or gets tuned away.
@@ -37,7 +43,7 @@ Every step after the appliance runs a signed Microsoft binary with an administra
 
 The first rule most teams write after reading the advisory alerts on the tools themselves when they run on a domain controller. Try these events.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr"
+```sigma live exercise
 title: Built-in admin tool on a domain controller
 logsource:
   product: windows
@@ -65,9 +71,10 @@ It pages on the firewall check and the Configuration Manager schedule, and it mi
 
 ## How to fix it
 
-Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](https://detection.studio/docs/correlation#chaining-weak-signals), and the [scoring rules](https://detection.studio/docs/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out, and a 24-hour window suits an operator who types a few commands an hour.
+> [!SUCCESS]- Show the answer
+> Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](https://detection.studio/docs/correlation#chaining-weak-signals), and the [scoring rules](https://detection.studio/docs/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out, and a 24-hour window suits an operator who types a few commands an hour.
 
-```sigma live targets="splunk,esql" focus="90-107"
+```sigma live focus="90-107"
 title: ntdsutil install-from-media snapshot
 id: 3f6a2c10-7b4e-4d2a-9c51-8e0d1b7a4f01
 name: vt_ntds_ifm
@@ -200,8 +207,25 @@ filter:
     CommandLine|contains: ' D:\IFMBackup\'
   condition: not selection
 ```
+```json replay
+[
+  {"note": "Three of the habits from one account, two hours apart", "alert": true, "every": "2h", "events": [
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\netsh.exe", "CommandLine": "netsh i p a v l=9999 listena=0.0.0.0 connectp=8443 c=192.0.2.20"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\ntdsutil.exe", "CommandLine": "ntdsutil \"ac i ntds\" i \"c full C:\\Windows\\Temp\\pss\" q q"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\wevtutil.exe", "CommandLine": "wevtutil cl \"Windows PowerShell\""}
+  ]},
+  {"note": "An admin checks disks all day, which is one habit", "alert": false, "every": "30m", "events": [
+    {"_times": 16, "Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-mpatel", "Image": "C:\\Windows\\System32\\wbem\\WMIC.exe", "CommandLine": "wmic logicaldisk get caption,freespace,size"}
+  ]},
+  {"note": "The same three habits spread over three days", "alert": false, "every": "30h", "events": [
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\netsh.exe", "CommandLine": "netsh i p a v l=9999 listena=0.0.0.0 connectp=8443 c=192.0.2.20"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\ntdsutil.exe", "CommandLine": "ntdsutil \"ac i ntds\" i \"c full C:\\Windows\\Temp\\pss\" q q"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\wevtutil.exe", "CommandLine": "wevtutil cl \"Windows PowerShell\""}
+  ]}
+]
+```
 
-`DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. As on Weak signals, the threshold runs only in the converted query, and the events bar checks what each base rule passes to the count.
+`DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. In the last replayed run, the same three habits spread over three days stay under the 24-hour window, so an operator that patient needs a second correlation with a longer one.
 
 You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](https://detection.studio/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
 

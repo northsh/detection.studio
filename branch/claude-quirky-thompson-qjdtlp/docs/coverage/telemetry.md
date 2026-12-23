@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/coverage/telemetry
 
-Every detection depends on one log, a few fields in it and a delay it can tolerate. A rule for encoded PowerShell needs the command line in Security 4688 or Sysmon event 1, while a rule on script content needs 4104, which no process creation log carries. Write down the log, the fields and the delay for each detection before writing its logic. The collection path decides all three. [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them. The paths below assume you run the agents, relays and inputs yourself. Cloud-native SIEMs hide some of these hops, but the checks stay the same: the fields, the delay and what happens during an outage.
+Every detection depends on one log, a few fields in it and a delay it can tolerate. A rule for encoded PowerShell needs the command line in Security 4688 or Sysmon event 1, while a rule on script content needs 4104, which no process creation log carries. Write down the log, the fields and the delay for each detection before writing its logic. The collection path decides all three. [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them.
 
 > [!TIP] Do this first
 > 1. Turn on 4688 with command lines and script block logging, then install Sysmon.
@@ -23,6 +23,9 @@ Identity and cloud control planes get their own pages, each pairing collection w
 | [Google Workspace](https://detection.studio/docs/sources/google-workspace) | Reports API lag, and 2SV, app access, sharing and mail settings |
 | [AWS](https://detection.studio/docs/sources/aws) | CloudTrail, GuardDuty and flow logs, and the calls that weaken an account's guardrails |
 | [GitHub](https://detection.studio/docs/sources/github) | Audit log streaming, and 2FA, token, Actions and branch protection changes |
+
+> [!FIELD] CISA and FBI, 2023
+> In the Storm-0558 intrusion, a US agency caught the attacker through Exchange Online `MailItemsAccessed` audit events, which then needed a premium licence, and [Advisory AA23-193A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a) knew of no other log that would have caught it. Check what your licences produce before you count a rule as coverage.
 
 ## Reading the path diagrams
 
@@ -68,14 +71,14 @@ PowerShell 7 writes 4104 to a different channel, so make sure your agent collect
 | `windows / security` | The Security channel | The relevant audit subcategories |
 | `windows / sysmon` | The Sysmon channel | Sysmon installed with a configuration |
 
-Log size is the setting people forget. Yamato Security, the team behind Hayabusa, estimates that the default Windows audit settings support only about 10 to 20% of Sigma rules. Their README also points out that the classic Security, System and Application logs default to 20 MB and most other channels to 1 MB. If your agent stops for longer than the log takes to wrap, the events it missed are gone. Their [EnableWindowsLogSettings](https://github.com/yamato-security/enablewindowslogsettings) scripts raise the sizes (128 MB or more for most channels) and turn on the audit policy, and you should copy the values into Group Policy rather than run a script per host.
+The default logs are also small. Yamato Security, the team behind Hayabusa, estimates that the default Windows audit settings support only about 10 to 20% of Sigma rules. Their README also points out that the classic Security, System and Application logs default to 20 MB and most other channels to 1 MB. If your agent stops for longer than the log takes to wrap, the events it missed are gone. Their [EnableWindowsLogSettings](https://github.com/yamato-security/enablewindowslogsettings) scripts raise the sizes (128 MB or more for most channels) and turn on the audit policy, and you should copy the values into Group Policy rather than run a script per host.
 
 > [!FIELD] Microsoft Threat Intelligence, 2023
 > Volt Typhoon used built-in tools such as `ntdsutil` and `netsh`, and the [hunting queries Microsoft published](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) match on command-line arguments alone. Without command lines, none of them fire.
 
 ## Sysmon
 
-Event 4688 tells you a process started, and Sysmon tells you a lot more about it. Event 1 adds hashes, the parent command line and `OriginalFileName`, and later event IDs cover network connections, registry changes and named pipes. No SIEM agent installs it for you, though, and it logs nothing useful without a configuration file.
+Sysmon event 1 adds to 4688 the file hashes, the parent command line and `OriginalFileName`, and later event IDs cover network connections, registry changes and named pipes. No SIEM agent installs it for you, though, and it logs nothing useful without a configuration file.
 
 ```powershell [Install or update Sysmon]
 sysmon.exe -accepteula -i sysmonconfig-export.xml   # first install
@@ -96,7 +99,7 @@ A model speeds up that tuning. Give it the configuration and a sample of your no
 
 ## SIEM agents
 
-Once the events exist on the host, an agent ships them. Each SIEM renames fields at a different hop, so the agent you pick decides which [pipeline](https://detection.studio/docs/data-quality/field-mapping) your rules need.
+Each SIEM renames fields at a different hop, so the agent you pick decides which [pipeline](https://detection.studio/docs/data-quality/field-mapping) your rules need.
 
 | Agent | Where fields get their names |
 | --- | --- |
@@ -218,13 +221,13 @@ action(type="omfwd" target="syslog.example.com" port="6514" protocol="tcp"
 
 Set `maxMessageSize` on the receiver as well, as rsyslog's default is 8K and anything longer is truncated. Only turn on octet-counted framing when the receiver supports it, since the rsyslog docs say few implementations do.
 
-Syslog fails in a few recurring ways, and each one leaves a trace you can look for.
-
-- **Dropped UDP.** Gaps show up as missing sequence numbers or a drop in volume during busy hours. Move the appliance to TCP, or put a relay next to it.
-- **Truncated messages.** Long proxy URLs and JSON payloads get cut at the size limit, so a rule on the end of the line does not match. Look for events that all end at the same length.
-- **Time zones.** The traditional RFC 3164 timestamp has no year and no time zone, so the relay guesses both. Set appliances to UTC, or send RFC 5424, whose timestamp carries the offset. Check with an event you trigger yourself, and see [timestamps in the future](https://detection.studio/docs/time#timestamps-in-the-future) for what a wrong zone does to scheduled rules.
-- **Wrong format.** A parser built for RFC 5424 mangles RFC 3164 headers and the other way round. Pick one format per input and set it on both ends.
-- **Parser drift.** A firmware upgrade changes the message layout and the parser stops extracting fields without any error. Alert when a parsed field goes empty for a source that still sends events, with the [empty-share search](https://detection.studio/docs/data-quality/validation#a-baseline-per-source).
+| Failure | Sign | Fix |
+| --- | --- | --- |
+| Dropped UDP | Missing sequence numbers, or a drop in volume during busy hours | Move the appliance to TCP, or put a relay next to it |
+| Truncated messages | Events that all end at the same length, and rules on the end of a long proxy URL or JSON payload that stop matching | Raise the size limit on the sender, the relay and the receiver |
+| Time zones | Events hours early or late. RFC 3164 timestamps carry no year and no time zone, so the relay guesses both | Set appliances to UTC, or send RFC 5424, whose timestamp carries the offset. Check with an event you trigger yourself, and see [timestamps in the future](https://detection.studio/docs/time#timestamps-in-the-future) |
+| Wrong format | Mangled headers, from an RFC 5424 parser reading RFC 3164 or the other way round | Pick one format per input and set it on both ends |
+| Parser drift | A parsed field goes empty after a firmware upgrade, with no error | Alert on empty fields for a source that still sends events, with the [empty-share search](https://detection.studio/docs/data-quality/validation#a-baseline-per-source) |
 
 ## API and webhook sources
 
@@ -238,12 +241,12 @@ SaaS apps such as Okta, GitHub and Google Workspace expose audit logs through an
 
 Polling is the safer default for audit logs, because the API keeps the history and the collector can catch up after an outage. Add webhooks on top for fast alerting, and keep polling as the copy of record.
 
-Polling has its own common failures.
-
-- **Rate limits.** A busy tenant hits the API limit and the collector falls behind. Watch for HTTP 429 in the collector logs, honour `Retry-After`, and give the collector its own API token so other integrations don't eat its quota.
-- **Pagination gaps.** Follow the cursor or `next` link the API returns until it runs out. Building pages from timestamps yourself skips or repeats events that share a timestamp.
-- **Checkpointing.** Store the last cursor or timestamp after each successful write, not before. On restart, poll with a small overlap and drop duplicates by event ID, such as Okta's `uuid`.
-- **Late events.** Some APIs make events visible a little after their timestamp. A five-minute search by event time misses them, so widen the window as [late events](https://detection.studio/docs/time#late-events) shows.
+| Failure | Fix |
+| --- | --- |
+| Rate limits: a busy tenant hits the API limit and the collector falls behind | Watch for HTTP 429 in the collector logs, honour `Retry-After`, and give the collector its own API token so other integrations don't use up its quota |
+| Pagination gaps: pages built from timestamps skip or repeat events that share a timestamp | Follow the cursor or `next` link the API returns until it runs out |
+| Checkpointing: a cursor saved before the write loses events after a crash | Store the last cursor after each successful write. On restart, poll with a small overlap and drop duplicates by event ID, such as Okta's `uuid` |
+| Late events: some APIs make events visible a little after their timestamp, so a five-minute search by event time misses them | Widen the window as [late events](https://detection.studio/docs/time#late-events) shows |
 
 Check the polling interval before you set a rule's look-back. Elastic's Okta integration polls every 60 seconds by default and its GitHub audit integration every hour, and Google publishes some Workspace reports hours late.
 
@@ -348,3 +351,4 @@ Edge logs follow the same push pattern. Logpush filters records and pushes them 
 - [ASD's ACSC: Windows event logging and forwarding](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/windows-event-logging-and-forwarding)
 - [Palantir: Windows Event Forwarding for network defense](https://medium.com/%40palantir/windows-event-forwarding-for-network-defense-cb208d5ff86f)
 - [Microsoft: Volt Typhoon living-off-the-land techniques (2023)](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)
+- [CISA AA23-193A: Enhanced monitoring to detect APT activity targeting Outlook Online](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a)

@@ -20,11 +20,17 @@ Stolen AWS credentials expire. Session tokens last hours, and a compromised acce
 | `UpdateLoginProfile` | A new console password for a user that had one | `requestParameters.userName` |
 | `AttachUserPolicy` | `AdministratorAccess` on a user | `requestParameters.userName`, `requestParameters.policyArn` |
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| CloudTrail management events | [A multi-region trail](https://detection.studio/docs/sources/aws#collecting-the-aws-logs) |
+
 ## Comparing two fields
 
 Sigma 2.0 added the [`fieldref`](https://sigmahq.io/docs/basics/modifiers.html) modifier, which compares a field to another field in the same event instead of to a fixed value. SigmaHQ's [AWS IAM Backdoor Users Keys](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_iam_backdoor_users_keys.yml) uses it to drop keys that a user creates for themselves. Here is a first attempt that compares the requested user name with the caller's.
 
-```sigma live exercise targets="splunk,esql,sqlite" focus="9-10"
+```sigma live exercise focus="9-10"
 title: Access key created for another user
 logsource:
   product: aws
@@ -50,9 +56,10 @@ The third event is a false positive, and it's the most common way people create 
 
 ## How to fix it
 
-The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works there. Someone changing their own password on the console's security credentials page calls `ChangePassword` instead, which isn't in the selection. That leaves administrators as the usual source of a self-targeted `UpdateLoginProfile`. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, is worth an alert.
+> [!SUCCESS]- Show the answer
+> The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works there. Someone changing their own password on the console's security credentials page calls `ChangePassword` instead, which isn't in the selection. That leaves administrators as the usual source of a self-targeted `UpdateLoginProfile`. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, should alert.
 
-```sigma live targets="esql,sqlite" focus="7-24"
+```sigma live focus="7-24"
 title: IAM user backdoored by another identity
 id: 7e2c5d1a-3b4f-4a69-8d0e-5f1a2b3c4d71
 logsource:
@@ -92,7 +99,7 @@ level: high
 
 The last test case shows the limit of `fieldref`. An assumed role has no `userIdentity.userName`, so every key or password created by a role counts as "for another user". That's the right behaviour, because a role creating long-lived IAM credentials is unusual. The few roles that do it belong in a filter file.
 
-```yaml filter focus="8-11"
+```yaml [filters/onboarding-roles.yml]
 title: Contoso onboarding and key rotation roles
 logsource:
   product: aws
@@ -113,7 +120,7 @@ You should check the tabs, as each backend treats `fieldref` differently. ES|QL 
 
 ## Severity and blind spots
 
-This rule runs at high severity and should fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them. An account where every human signs in through IAM Identity Center has no long-term credentials to backdoor, and any `CreateAccessKey` becomes an alert worth paging on.
+This rule runs at high severity and should fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them. An account where every human signs in through IAM Identity Center has no long-term credentials to backdoor, and any `CreateAccessKey` becomes an alert that pages.
 
 The rule misses persistence that doesn't touch an IAM user. A new role with a trust policy that names the attacker's own AWS account (`CreateRole`, then `UpdateAssumeRolePolicy`) gives the attacker a way back with no credentials at all. An inline `PutUserPolicy` with `"Action": "*"` does the same. Each deserves a separate rule, and the [identity-grouped correlation](https://detection.studio/docs/deeper/identity-grouping) catches the enumeration that usually comes earlier.
 
@@ -133,6 +140,45 @@ aws iam get-credential-report --query Content --output text | base64 -d |
 Datadog Security Labs traced an attacker who started from one leaked long-term access key. They created IAM users such as `adminslabs` and `git-lab965` and gave them admin rights either with `AttachUserPolicy` or through a group with `AttachGroupPolicy`. You should add `AttachGroupPolicy` with `AdministratorAccess` and `AddUserToGroup` on your admin groups to `selection_admin`. They also tried `CreateLoginProfile` on IAM users, and the detection above already catches those.
 
 Key revocation didn't end it. The attacker had deployed a Lambda function behind an API Gateway URL that created IAM users on request. Datadog notes that calls from Lambda carry `exec-env/AWS_Lambda` in `userAgent`. A `CreateUser` or `CreateAccessKey` with that `userAgent` value is rare enough to alert on, and it may be the only sign left after the revocation.
+
+## Prevention and testing
+
+A service control policy (SCP) can deny the three calls below to every identity in your member accounts, administrators included, except the roles that manage users. The management account is exempt from SCPs. Keep the rule running there.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OnlyOnboardingManagesUserCredentials",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateAccessKey",
+        "iam:CreateLoginProfile",
+        "iam:UpdateLoginProfile"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::*:role/ExampleOnboarding",
+            "arn:aws:iam::*:role/ExampleKeyRotation"
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates an access key for a user named `atomicredteam` with your own credentials. The fixed rule should alert, because the caller and the target differ.
+
+```powershell
+$guid = '8822c3b0-d9f9-4daf-a043-491160a31122'
+Invoke-AtomicTest T1098.001 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1098.001 -TestGuids $guid
+Invoke-AtomicTest T1098.001 -TestGuids $guid -Cleanup
+```
 
 ## Sigma rules on GitHub
 

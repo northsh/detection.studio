@@ -140,7 +140,7 @@ Models draft rules and summarise alerts fast, and they invent field names. The [
 | Write filters | Draft only | Every merge to `filters/`, as a wrong exclusion blinds a rule without an error |
 | Decide containment | No | A responder |
 
-A model triaging alerts reads only the alerts that fire. To it, a rule that stopped matching after a parser change looks like a quiet week. The person in the rule's `owner` key signs it off as coverage when it fires on the recorded attack, stays quiet on a normal week and reads a healthy source. Send the owner every miss from the [weekly test run](https://detection.studio/docs/health#rerunning-every-week), and count the technique as lost until they fix it. On a [managed platform](https://detection.studio/docs/platforms#managed-platform) that includes the vendor detections the team relies on, and on a [self-built pipeline](https://detection.studio/docs/platforms#roll-your-own) every stage from collector to alert.
+A model triaging alerts reads only the alerts that fire, so a rule that stopped matching after a parser change looks like a quiet week. The person in the rule's `owner` key signs it off as coverage when it fires on the recorded attack, stays quiet on a normal week and reads a healthy source. Send the owner every miss from the [weekly test run](https://detection.studio/docs/health#rerunning-every-week) and count the technique as lost until they fix it, including vendor detections on a [managed platform](https://detection.studio/docs/platforms#managed-platform) and every stage from collector to alert on a [self-built pipeline](https://detection.studio/docs/platforms#roll-your-own).
 
 ## References
 

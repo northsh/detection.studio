@@ -30,7 +30,7 @@ The first event is the one most people write, with IIS as the direct parent of `
 > [!TASK] Fix the rule
 > The events bar shows one event behaving unexpectedly. Before reading on, change the rule until every event behaves as expected, without matching the ASP.NET compiler.
 
-```sigma live tutorial targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-11"
+```sigma live tutorial focus="7-11"
 title: Commands started by a web server
 logsource:
   product: windows
@@ -54,15 +54,16 @@ level: high
 ]
 ```
 
-The second event's process is `cmd.exe`, so the `Image` list misses it. Adding the shells fixes it, and the compiler event shows the rule didn't widen to every child of IIS.
-
-```diff [rules/web-server-shell.yml]
--    Image|endswith: '\whoami.exe'
-+    Image|endswith:
-+      - '\whoami.exe'
-+      - '\cmd.exe'
-+      - '\powershell.exe'
-```
+> [!SUCCESS]- Show the answer
+> The second event's process is `cmd.exe`, so the `Image` list misses it. Adding the shells fixes it, and the compiler event shows the rule didn't widen to every child of IIS.
+>
+> ```diff [rules/web-server-shell.yml]
+> -    Image|endswith: '\whoami.exe'
+> +    Image|endswith:
+> +      - '\whoami.exe'
+> +      - '\cmd.exe'
+> +      - '\powershell.exe'
+> ```
 
 The third and fourth events are near misses. Each shares one field with the attack, `w3wp.exe` as the parent or `whoami.exe` as the process, so a rule that tested only one of the two fields would fire on them.
 
@@ -152,7 +153,8 @@ Defender XDR refuses to convert, because the `microsoft_xdr` pipeline checks eve
 
 ## Catching it before deployment
 
-You fix it with `CommandLine`, which is the [taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) name for the command line in process creation events.
+> [!SUCCESS]- Show the answer
+> You fix it with `CommandLine`, which is the [taxonomy](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md) name for the command line in process creation events.
 
 ```sigma live targets="kusto@microsoft_xdr,splunk,esql" focus="9-12"
 title: Certutil downloads a file

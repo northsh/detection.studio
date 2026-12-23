@@ -21,11 +21,17 @@ The API server's audit log records both, with the fields below. If you run a man
 | `requestURI` | `/api/v1/namespaces/<ns>/pods/<pod>/exec?command=sh...` | `/api/v1/namespaces/<ns>/pods` |
 | `requestObject` | none | The pod spec, only at the `Request` level or above |
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Kubernetes audit log | An audit policy that logs workload writes at the `Request` level |
+
 ## SigmaHQ's exec rule
 
 SigmaHQ's [Potential Remote Command Execution In Pod Container](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_exec_into_container.yml) matches `create` on `pods/exec`. You can run it against an incident responder and an attacker who both use a current kubectl.
 
-```sigma live exercise targets="splunk,esql@ecs_kubernetes" focus="7-10"
+```sigma live exercise focus="7-10"
 title: Exec into a pod
 logsource:
   category: application
@@ -51,21 +57,12 @@ The WebSocket exec gets through. SPDY sent exec as an HTTP `POST`, which maps to
 
 ## How to fix it
 
-You fix it by matching the subresource with either verb, and adding `attach` and `portforward` covers the two other ways into a running pod. `kubectl debug` adds an ephemeral container to a running pod by sending `update` or `patch` to `pods/ephemeralcontainers`. With `--profile=sysadmin` that container runs privileged, so it gets the same treatment as exec.
+> [!SUCCESS]- Show the answer
+> Match the subresource with either verb. Adding `attach` and `portforward` covers the two other ways into a running pod. `kubectl debug` adds an ephemeral container to a running pod by sending `update` or `patch` to `pods/ephemeralcontainers`. With `--profile=sysadmin` that container runs privileged, so it gets the same treatment as exec.
+>
+> Put privileged workloads in the same rule, since the response and the filter are the same. SigmaHQ's [Privileged Container Deployed](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_privileged_pod_creation.yml) matches a `capabilities` field that real audit events do not have, so this rule reads the spec in `requestObject` instead. It checks pods and the workloads that create them. A pod made by the DaemonSet controller carries the controller's identity, while the `create` on the DaemonSet carries the user who asked for it. The rule fires on the workload's `create` and skips the pods the controllers make from it, so one DaemonSet raises one alert instead of one per node. The paths cross the `containers` and `volumes` arrays, which the evaluator searches element by element.
 
-You should put privileged workloads in the same rule, since the response and the filter are the same. SigmaHQ's [Privileged Container Deployed](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_privileged_pod_creation.yml) matches a `capabilities` field that real audit events do not have, so this rule reads the spec in `requestObject` instead. It checks pods and the workloads that create them. A pod made by the DaemonSet controller carries the controller's identity, while the `create` on the DaemonSet carries the user who asked for it. The paths cross the `containers` and `volumes` arrays, which the evaluator searches element by element.
-
-```yaml pipeline target="esql"
-name: Elastic Kubernetes audit request objects
-priority: 100
-transformations:
-  - id: k8s_request_object
-    type: field_name_prefix_mapping
-    mapping:
-      requestObject.: kubernetes.audit.requestObject.
-```
-
-```sigma live targets="splunk,esql@ecs_kubernetes" focus="8-49"
+```sigma live focus="8-56"
 title: Exec into a pod or privileged workload created
 id: 8f3a1c6d-4e2b-4a97-b5d0-1e6f7a8b9c24
 logsource:
@@ -112,7 +109,14 @@ detection:
     - requestObject.spec.jobTemplate.spec.template.spec.containers.securityContext.privileged: true
     - requestObject.spec.jobTemplate.spec.template.spec.hostPID: true
     - requestObject.spec.jobTemplate.spec.template.spec.volumes.hostPath.path|startswith: '/'
-  condition: selection_exec or selection_debug or (selection_create and selection_privileged)
+  filter_controller_pods:
+    objectRef.resource: pods
+    user.username:
+      - system:serviceaccount:kube-system:daemon-set-controller
+      - system:serviceaccount:kube-system:replicaset-controller
+      - system:serviceaccount:kube-system:statefulset-controller
+      - system:serviceaccount:kube-system:job-controller
+  condition: selection_exec or selection_debug or (selection_create and selection_privileged and not filter_controller_pods)
 level: high
 ```
 ```json events
@@ -127,14 +131,23 @@ level: high
   {"_expect": false, "_note": "A dashboard lists the pods in payments", "kind": "Event", "verb": "list", "user": {"username": "system:serviceaccount:monitoring:dashboard", "groups": ["system:serviceaccounts"]}, "sourceIPs": ["192.0.2.10"], "objectRef": {"resource": "pods", "namespace": "payments"}}
 ]
 ```
+```yaml pipeline target="esql"
+name: Elastic Kubernetes audit request objects
+priority: 100
+transformations:
+  - id: k8s_request_object
+    type: field_name_prefix_mapping
+    mapping:
+      requestObject.: kubernetes.audit.requestObject.
+```
 
 Look at the Splunk tab before you deploy it. The converter writes `requestObject.spec.containers.securityContext.privileged`, while Splunk's JSON extraction names that field `requestObject.spec.containers{}.securityContext.privileged`. Add a `field_name_mapping` for your Splunk index the same way the ES|QL pipeline above adds Elastic's `kubernetes.audit.` prefix. Without it the privileged half of the rule matches nothing and does not error.
 
 ## Expected exec and privileged pods
 
-Two groups exec into pods for good reasons: your CI or GitOps controller during migrations, and on-call engineers during an incident. DaemonSets for logging, CNI and node monitoring create privileged pods in `kube-system` on every node. The built-in controllers can be excluded, because their pods are copies of a workload whose `create` this rule already saw with the real user's name on it. Excluding by namespace is unsafe, because the attacker's DaemonSet above sits in `kube-system` too.
+Two groups exec into pods for good reasons: your CI or GitOps controller during migrations, and on-call engineers during an incident. DaemonSets for logging, CNI and node monitoring create privileged pods in `kube-system` on every node. The built-in controllers can be excluded, because their pods are copies of a workload whose `create` this rule already saw with the real user's name on it. Excluding by namespace is unsafe, because the attacker's DaemonSet above runs in `kube-system` too.
 
-```yaml filter focus="8-18"
+```yaml [filters/cluster-operators.yml]
 title: Contoso cluster operators and workload controllers
 logsource:
   category: application
@@ -170,6 +183,23 @@ Check which AKS diagnostic category you ship. Microsoft's 2023 AKS hunting guide
 The command is in `requestURI`, one `command=` parameter per argument, and it's often URL-encoded, so `/bin/sh` can arrive as `%2Fbin%2Fsh`. SigmaHQ's enumeration rule below matches both spellings of each shell and tool. You can copy that pattern into the exec rule to raise severity when the command is a shell.
 
 Exec also reaches containers through the kubelet. Elastic's rule for `nodes/proxy` watches `requestURI` paths such as `/proxy/exec` and `/proxy/run`, which the API server logs under the `nodes` resource. A rule that only matches `pods/exec` misses them. Graham Helton's research reports that `get` on `nodes/proxy` is enough to run commands this way, and that a direct connection to the kubelet on port 10250 leaves no exec record in the audit log at all. Alert on any non-system identity using `nodes/proxy`, and review who holds that permission.
+
+## Prevention and testing
+
+Pod Security admission rejects a privileged pod before it runs. Label each application namespace with at least the `baseline` level, then check which identities can exec at all.
+
+```bash
+kubectl label namespace shop pod-security.kubernetes.io/enforce=baseline
+kubectl auth can-i create pods/exec --namespace shop --as system:serviceaccount:shop:default
+```
+
+The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) starts a `busybox` pod in the `default` namespace and runs `uname` in it, which the fixed rule should catch as an exec.
+
+```powershell
+$guid = 'd03bfcd3-ed87-49c8-8880-44bb772dea4b'
+Invoke-AtomicTest T1609 -TestGuids $guid
+Invoke-AtomicTest T1609 -TestGuids $guid -Cleanup
+```
 
 ## Sigma rules on GitHub
 

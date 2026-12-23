@@ -10,7 +10,7 @@ Every process rule names a program, and every exclusion trusts one. An event off
 
 The rule below flags any process that opens LSASS with the rights to read its memory, and it excludes the endpoint detection and response (EDR) sensor that does so legitimately.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-11"
+```sigma live exercise focus="10-11"
 title: LSASS opened for memory read
 logsource:
   product: windows
@@ -36,9 +36,10 @@ The renamed Mimikatz shows as **Missed**. Before reading on, try to change the f
 
 ## Excluding by full path
 
-The fix compares the whole path. Writing to `C:\Program Files` needs administrator rights. An attacker with those rights on the host has easier ways past this rule than a rename.
+> [!SUCCESS]- Show the answer
+> The fix compares the whole path. Writing to `C:\Program Files` needs administrator rights. An attacker with those rights on the host has easier ways past this rule than a rename.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-11"
+```sigma live focus="10-11"
 title: LSASS opened for memory read
 logsource:
   product: windows

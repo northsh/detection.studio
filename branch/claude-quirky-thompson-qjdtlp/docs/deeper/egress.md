@@ -4,7 +4,13 @@
 
 Source: https://detection.studio/docs/deeper/egress
 
-`rundll32.exe` connecting to a public address usually means a malicious DLL calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)). `regsvr32.exe`, `mshta.exe` and `certutil.exe` call home the same way. Alerting is easy. Excluding private address space is where rules break, because ranges don't line up with text prefixes and each SIEM compares addresses differently. This page fixes a `startswith` exclusion with `cidr`, then excludes your own public servers with a filter an attacker can't satisfy.
+`rundll32.exe`, `regsvr32.exe`, `mshta.exe` or `certutil.exe` connecting to a public address usually means a payload calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)). These rules break on the exclusion of private address space, because ranges don't match text prefixes and each SIEM compares addresses differently.
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows network connections | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 3, which is off by default, or an EDR sensor |
 
 ## Private address space
 
@@ -25,7 +31,7 @@ The test events use the [documentation ranges](https://datatracker.ietf.org/doc/
 
 This is a cut-down SigmaHQ [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads [Sysmon](https://detection.studio/docs/coverage/telemetry) event 3 (`network_connection`) and excludes private destinations with `startswith`.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-15"
+```sigma live exercise focus="10-15"
 title: Rundll32 connects to a public address
 logsource:
   product: windows
@@ -64,7 +70,7 @@ The number after the slash is how many leading bits must match. A `/8` boundary 
 
 Switch between the ranges and move the prefix. The `10` prefix also matches `100.64.1.1`, and `172.` matches public addresses in `172.64.0.0`, so both string exclusions hide traffic you want the rule to see.
 
-With `cidr`, the backend compares addresses numerically, and IPv6 uses the same syntax. The list below is the one SigmaHQ uses across its network rules, so your rules exclude the same space as the ones you import.
+With `cidr`, the backend compares addresses numerically, IPv6 included. The list below is the one SigmaHQ's network rules use.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,eql,sqlite" focus="10-19"
 title: Rundll32 connects to a public address
@@ -99,14 +105,12 @@ level: medium
 ]
 ```
 
-The `Initiated: 'true'` condition matters as much as the ranges. Sysmon logs both directions, and without it the rule would also match inbound connections to a host where `rundll32.exe` happens to be listening.
+Sysmon logs both directions, so `Initiated: 'true'` keeps inbound connections to a listening `rundll32.exe` out of the rule.
 
 > [!TIP] Pair it with a process rule
 > A network rule only fires once the connection happens. SigmaHQ's [Rundll32 Execution Without CommandLine Parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) catches an earlier step: `rundll32.exe` started with no DLL to load, which the rule's author tied to Cobalt Strike beacon activity.
 
 ## Range matching per backend
-
-Switch the target in the example above to compare these.
 
 | Backend | Converted form | Notes |
 | --- | --- | --- |
@@ -124,12 +128,12 @@ The `microsoft_xdr` [pipeline](https://detection.studio/docs/data-quality/field-
 
 ## Excluding your own public servers
 
-Contoso's update servers live in `198.51.100.0/24`, and a Contoso agent checks them through `rundll32.exe`. The tempting exclusion is `DestinationHostname|endswith: '.contoso.com'`. Sysmon fills that field from a reverse DNS lookup, and whoever owns an IP range controls its reverse DNS, so an attacker can make their server resolve to `update.contoso.com`. Exclude Contoso's range by `cidr` instead. The last test event is a convincing host name on someone else's address.
+Contoso's update servers use `198.51.100.0/24`, and a Contoso agent checks them through `rundll32.exe`. The tempting exclusion is `DestinationHostname|endswith: '.contoso.com'`. Sysmon fills that field from a reverse DNS lookup, and whoever owns an IP range controls its reverse DNS, so an attacker can make their server resolve to `update.contoso.com`. Exclude Contoso's range by `cidr` instead. The last test event is a convincing host name on someone else's address.
 
 > [!FIELD] Mandiant, 2020
 > In the [SUNBURST intrusions](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor), the attackers set the hostnames of their own servers to match legitimate hostnames in each victim's environment, and mostly used addresses in the victim's own country. A name or a country tells you little about who owns a server.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2"
+```sigma live focus="2"
 title: Rundll32 connects to a public address
 id: 7a2d4e60-3f1b-4c8d-9e5a-6b7c8d9e0f12
 logsource:
@@ -173,25 +177,30 @@ filter:
   condition: not selection
 ```
 
-The update server is excluded by address, and the impostor still alerts. The same [filter](https://detection.studio/docs/filtering) can list every network rule that needs Contoso's ranges, so a new range is one line in one file.
+The update server is excluded by address, and the impostor still alerts. The same [filter](https://detection.studio/docs/filtering) can list every network rule that needs Contoso's ranges, so a new range is one line in one file, and its test event fails in [CI](https://detection.studio/docs/detection-as-code/testing) if a backend change breaks the comparison.
 
 > [!WARNING] Cloud ranges are not your ranges
-> SigmaHQ's version of this rule excludes a few large Microsoft ranges because they caused false positives. Excluding a cloud provider's range also excludes every attacker who rents a server from that provider. Prefer exclusions on the process and its command line for those cases, and keep `cidr` exclusions for address space your organisation controls.
-
-Don't trust residential addresses either. A destination that is neither private nor yours deserves the alert.
+> SigmaHQ's version of this rule excludes a few large Microsoft ranges because they caused false positives, which also excludes every attacker who rents a server there. Exclude those cases by process and command line, and keep `cidr` exclusions for address space your organisation controls. A residential address deserves the alert too.
 
 > [!FIELD] Microsoft, 2023
 > Microsoft reported that [Volt Typhoon](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) proxied all of its network traffic to targets through compromised small office and home office routers, to blend into normal network activity. Reputation and geolocation lists see an ordinary broadband customer, so a rule that only flags known-bad addresses stays quiet.
 
-## Keeping the list in Sigma
-
-Write the ranges once in Sigma, with a test event for each kind of address. A backend change that breaks one of them, like the IPv4-only Kusto function, then shows up as a failing test in [CI](https://detection.studio/docs/detection-as-code/deployment) instead of months of missed alerts.
-
 ## Hunting tips
 
-Overlay VPNs put a third kind of address on your endpoints. Tailscale hands out node addresses from the carrier-grade NAT block `100.64.0.0/10`, which its [source](https://github.com/tailscale/tailscale/blob/main/net/tsaddr/tsaddr.go) defines as `CGNATRange`. That block isn't in RFC 1918, so the rule treats it as public and fires on every `rundll32.exe` connection to a tailnet peer. If you run Tailscale, add `100.64.0.0/10` to the Contoso filter file rather than the rule, so the exclusion is visible as a fact about your network. If you don't, leave it out, as an operator's own tailnet on a compromised laptop looks the same.
+Overlay VPNs put a third kind of address on your endpoints. Tailscale hands out node addresses from the carrier-grade NAT block `100.64.0.0/10`, which its [source](https://github.com/tailscale/tailscale/blob/main/net/tsaddr/tsaddr.go) defines as `CGNATRange`. The rule treats that block as public and fires on every `rundll32.exe` connection to a tailnet peer. Add `100.64.0.0/10` to the Contoso filter file only where you run Tailscale, as an operator's own tailnet on a compromised laptop looks the same.
 
-The process that opens the connection is often a host for injected code rather than the program that loaded the payload. Microsoft found that [Raspberry Robin](https://www.microsoft.com/en-us/security/blog/2022/10/27/raspberry-robin-worm-part-of-larger-ecosystem-facilitating-pre-ransomware-activity/) injects into `regsvr32.exe`, `rundll32.exe` and `dllhost.exe` before it contacts command and control servers on Tor nodes, and that the [SolarWinds attackers](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/) ran TEARDROP through `rundll32.exe`, which was also their main process for talking to C2. Copy this page's rule for `dllhost.exe` and `regsvr32.exe` with the same `cidr` filter, and you cover the injection targets as well as the loaders.
+The process that opens the connection is often a host for injected code rather than the program that loaded the payload. Microsoft found that [Raspberry Robin](https://www.microsoft.com/en-us/security/blog/2022/10/27/raspberry-robin-worm-part-of-larger-ecosystem-facilitating-pre-ransomware-activity/) injects into `regsvr32.exe`, `rundll32.exe` and `dllhost.exe` before it contacts command and control servers on Tor nodes, and that the [SolarWinds attackers](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/) ran TEARDROP through `rundll32.exe`, which was also their main process for talking to C2. Copy the rule for `dllhost.exe` and `regsvr32.exe` with the same `cidr` filter to cover the injection targets.
+
+## Testing the rule
+
+This [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) makes `rundll32.exe` fetch a script from GitHub and open the calculator. Defender knows this one, so expect it to be blocked on a protected host. Use a test machine where you can allow it.
+
+```powershell
+$guid = '57ba4ce9-ee7a-4f27-9928-3c70c489b59d'
+Invoke-AtomicTest T1218.011 -TestGuids $guid
+```
+
+The alert should name a public GitHub address. If your endpoints reach the internet through a proxy, `DestinationIp` holds the proxy's internal address and the rule stays quiet.
 
 ## Sigma rules on GitHub
 
@@ -201,7 +210,7 @@ The process that opens the connection is often a host for injected code rather t
 | [Outbound Network Connection Initiated By Script Interpreter](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_wscript_cscript_outbound_connection.yml) | SigmaHQ/sigma | `wscript.exe` and `cscript.exe` to public addresses, with a Microsoft `/11` excluded |
 | [Dllhost.EXE Initiated Network Connection To Non-Local IP Address](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/network_connection/net_connection_win_dllhost_non_local_ip.yml) | SigmaHQ/sigma | A threat hunting rule for the injection target named in the tips above |
 | [RegAsm.EXE Initiating Network Connection To Public IP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_regasm_network_activity.yml) | SigmaHQ/sigma | The .NET assembly registration tool to public addresses |
-| [Outbound Network Connection Initiated By Cmstp.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_cmstp_initiated_connection.yml) | SigmaHQ/sigma | `cmstp.exe` to public addresses, with the same private range list as this page |
+| [Outbound Network Connection Initiated By Cmstp.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_cmstp_initiated_connection.yml) | SigmaHQ/sigma | `cmstp.exe` to public addresses, with the same private range list as the rule above |
 | [Office Application Initiated Network Connection To Non-Local IP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_office_outbound_non_local_ip.yml) | SigmaHQ/sigma | Word, Excel and Outlook to public addresses, with a long list of Microsoft and Akamai ranges to review before you deploy it |
 | [Linux LOLBin - Curl or Wget External Network Connection](https://github.com/dcrowder252/threat-hunting-detections/blob/main/linux/lolbins-curl-wget-python-netcat/linux_lolbin_curl_wget_external_connection.yml) | dcrowder252/threat-hunting-detections | Experimental. The same pattern on Linux, with IPv4 private ranges only, so IPv6 destinations all alert |
 

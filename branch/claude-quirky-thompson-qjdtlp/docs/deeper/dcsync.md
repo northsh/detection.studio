@@ -8,9 +8,15 @@ Source: https://detection.studio/docs/deeper/dcsync
 > 1. Audit the replication rights on the domain root, then alert on event 4662 with any of the replication GUIDs in `Properties`.
 > 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](https://detection.studio/docs/filtering). Don't exclude every account that ends in `$`.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 4662, on domain controllers | Audit "Directory Service Access" for success, plus an auditing entry on the object |
+
 ## Event 4662 during DCSync
 
-DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only if the domain root carries an auditing ACE for them. Check that before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, which is an ACE for `Everyone` on the domain root for both rights plus `auditpol /set /subcategory:"Directory Service Access" /success:enable`.
+DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only if the domain root carries an auditing ACE for them. Check that before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, an ACE for `Everyone` on the domain root covering both rights.
 
 | GUID in `Properties` | Right |
 | --- | --- |
@@ -20,7 +26,7 @@ DCSync pretends to be a second domain controller and asks a real one to replicat
 
 The field to build on is `SubjectUserName`, the account that asked. In a healthy domain only the domain controllers and a short list of sync tools ever appear there. That makes this one of the quietest high-value rules you can run. The rule below for [T1003.006](https://attack.mitre.org/techniques/T1003/006/) follows the common pattern of excluding machine accounts to get rid of the domain controllers.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-14"
+```sigma live exercise focus="6-14"
 title: DCSync by a non-machine account
 logsource:
   product: windows
@@ -50,11 +56,12 @@ The attack from a user account alerts and the harmless read stays quiet, but the
 
 ## Allow named accounts
 
-A trailing `$` tells you the account is a computer, and nothing stops a computer account from holding replication rights. Attackers end up with one either by compromising a server that was granted the rights years ago, or by adding the rights to a machine account they created themselves. SigmaHQ handles this with a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml). You're better off with one rule that allows exact names. The list of accounts that may replicate is short and only changes when you add a domain controller.
+> [!SUCCESS]- Show the answer
+> A trailing `$` tells you the account is a computer, and nothing stops a computer account from holding replication rights. Attackers end up with one either by compromising a server that was granted the rights years ago, or by adding the rights to a machine account they created themselves. SigmaHQ handles this with a second rule, [Suspicious Machine Account Replication](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_machine_account.yml). You're better off with one rule that allows exact names. The list of accounts that may replicate is short and only changes when you add a domain controller.
+>
+> So the fixed rule drops the `$` filter, and a filter file allows the two domain controllers and the Entra Connect sync account by name. SigmaHQ excludes every name that starts with `MSOL_` for the sync account. The safer choice is to pin the single name your sync server uses instead. An attacker who can grant an account replication rights can also name it `MSOL_something`.
 
-So the fixed rule drops the `$` filter, and a filter file allows the two domain controllers and the Entra Connect sync account by name. SigmaHQ excludes every name that starts with `MSOL_` for the sync account. The safer choice is to pin the single name your sync server uses instead. An attacker who can grant an account replication rights can also name it `MSOL_something`.
-
-```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
+```sigma live focus="7-13"
 title: DCSync by an account that is not a domain controller
 id: 5071c509-e10d-49e5-926d-74aae4453bc7
 logsource:
@@ -106,6 +113,24 @@ The list will go stale the day someone promotes a new domain controller, so gene
 Your allow list trusts the sync account, so the server it runs on is a domain controller in all but name. In the Storm-0501 intrusion [Microsoft described in 2025](https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/), the actor had compromised an Entra Connect Sync server that had no Defender for Endpoint sensor, and also ran DCSync against a domain controller. You should treat that server as tier 0, with endpoint telemetry and a page on any interactive logon. A replication request from its account will pass your filter whoever sent it.
 
 The 4662 rule depends on a SACL that someone can remove. A network sensor doesn't. DCSync calls `IDL_DRSGetNCChanges` on the MS-DRSR interface `e3514235-4b06-11d1-ab04-00c04fc2dcd2`, and the [MSRPC-to-ATT&CK notes](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md) on that interface treat domain controller to domain controller as the normal path for it. If Zeek watches your domain controller segment, a `DRSGetNCChanges` operation in `dce_rpc.log` from any address outside your domain controller subnets is the same finding, with the source IP included.
+
+## Prevention and testing
+
+DCSync needs replication rights on the domain root, so the prevention is a short list of who holds them. This lists every holder. Remove any that isn't a domain controller group, a built-in administrators group or your sync account.
+
+```powershell
+Import-Module ActiveDirectory
+$rights = '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2', '1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
+(Get-Acl "AD:\$((Get-ADDomain).DistinguishedName)").Access |
+  Where-Object { $rights -contains $_.ObjectType.Guid } |
+  Select-Object IdentityReference, ObjectType
+```
+
+The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) runs Mimikatz against the `krbtgt` account and prints its hash, so use a lab domain. Run it from an account that holds the rights, or the request fails and the rule has nothing to match.
+
+```powershell
+Invoke-AtomicTest T1003.006 -TestGuids 129efd28-8497-4c87-a1b0-73b9a870ca3e
+```
 
 ## Sigma rules on GitHub
 

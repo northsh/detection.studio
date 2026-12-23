@@ -8,6 +8,12 @@ Source: https://detection.studio/docs/deeper/remote-services
 > 1. Collect the System log and alert on event 7045 whose `ImagePath` runs a shell, sits in `C:\Windows` outside `System32`, or names `PSEXESVC`.
 > 2. Exclude your deployment tool by service name and install folder together in a [filter file](https://detection.studio/docs/filtering).
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| System 7045 | Written by default |
+
 ## Events on the target
 
 PsExec, Impacket and Cobalt Strike look different from the operator's chair, but they all do the same thing on the target. They copy a payload over the `ADMIN$` share, or put a command line straight into the service definition, and then ask the Service Control Manager to create and start the service. That request is what you detect, because the Service Control Manager writes event 7045 to the target's System log, with `Provider_Name` `Service Control Manager`, whichever tool made it. [T1569.002](https://attack.mitre.org/techniques/T1569/002/) and [T1021.002](https://attack.mitre.org/techniques/T1021/002/) cover the pair.
@@ -26,7 +32,7 @@ The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter
 
 Most teams write this rule first. It looks for PsExec by name plus a shell in the image path.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-14"
+```sigma live exercise focus="6-14"
 title: Remote service runs a shell
 logsource:
   product: windows
@@ -57,9 +63,10 @@ Only PsExec and the driver behave as expected, and every other tool in the table
 
 ## Matching the image path
 
-The fixed rule has one selection for each shape in the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
+> [!SUCCESS]- Show the answer
+> The fixed rule has one selection for each shape in the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="10-25"
+```sigma live focus="10-25"
 title: Remote service runs a shell or an ADMIN$ binary
 id: 6d2e8f14-3b7a-4c59-a0e1-9f4c2b7d8e36
 logsource:
@@ -125,11 +132,21 @@ PsExec-style tools talk to the new service over a named pipe, and Cobalt Strike'
 
 ## Hunting tips
 
-Count 7045 events per host when you see `smbexec.py`. Its source creates a service, starts it and deletes it again for every command the operator types, so one interactive session writes a burst of 7045 events on the target, each with a new image path and a `del %SYSTEMROOT%\<8 letters>.bat` at the end. A single 7045 with that shape is worth an alert, and ten in a minute tell you someone is typing.
+Count 7045 events per host when you see `smbexec.py`. Its source creates a service, starts it and deletes it again for every command the operator types, so one interactive session writes a burst of 7045 events on the target, each with a new image path and a `del %SYSTEMROOT%\<8 letters>.bat` at the end. A single 7045 with that shape should alert, and ten in a minute tell you someone is typing.
 
 Event 7045 doesn't record where the request came from. If you audit detailed file share access, event 5145 on `\\*\ADMIN$` carries the source `IpAddress` and the file written, which gives you the operator's host for the timeline. mdecrevoisier's rules below key on `PSEXESVC` and on shells written to `ADMIN$`.
 
 You can also turn on the Defender attack surface reduction rule "Block process creations originating from PSExec and WMI commands" (GUID `d1e49aac-8f56-4280-b9ba-993a6d77406c`) where your admins don't use PsExec. Its block event 1121 names `psexesvc.exe`, and SigmaHQ alerts on it at high.
+
+## Testing with Atomic Red Team
+
+This [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) creates a service named `ARTService` that starts PowerShell through `%COMSPEC%`, runs it and deletes it. The fixed rule should alert on the service installation, event 7045. It runs locally, so it proves the rule and not your network path.
+
+```powershell
+$guid = '2382dee2-a75f-49aa-9378-f52df6ed3fb1'
+Invoke-AtomicTest T1569.002 -TestGuids $guid
+Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
+```
 
 ## Sigma rules on GitHub
 
