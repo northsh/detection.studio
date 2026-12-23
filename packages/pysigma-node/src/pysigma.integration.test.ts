@@ -488,6 +488,40 @@ describe("integration: output formats and backend description", () => {
     CONVERT_TIMEOUT,
   );
 
+  // pySigma writes "not a or b or c" for these, which excludes the first dash only.
+  it.each([
+    ["splunk", 'Image="*\\\\w.exe" NOT (CommandLine IN ("* -q*", "* /q*",'],
+    ["esql", 'not (to_lower(`CommandLine`) like "* -q*" or to_lower(`CommandLine`) like "* /q*" or'],
+    ["log_scale", "not (CommandLine=/ -q/i or CommandLine=/ \\/q/i or"],
+  ])(
+    "excludes every windash value on %s",
+    async (target, expected) => {
+      const rule = SIGMA_RULE.replace("\\whoami.exe", "\\w.exe").replace(
+        "condition: selection",
+        "filter:\n        CommandLine|contains|windash: ' -q'\n    condition: selection and not filter",
+      );
+      const result = await engine.convert({ rule, target });
+      expect(result.error).toBeUndefined();
+      expect(result.result).toContain(expected);
+    },
+    CONVERT_TIMEOUT,
+  );
+
+  it.each([
+    ["a wildcard inside a path", String.raw`Image: 'C:\\*\a.exe'`, String.raw`Image matches regex "(?i)^C:\\\\.*\\\\a\\.exe$"`],
+    ["one in a list", String.raw`Image: ['x', 'a*b']`, String.raw`Image in~ ("x") or Image matches regex "(?i)^a.*b$"`],
+    ["an empty field", "Image: null", "isempty(Image)"],
+  ])(
+    "writes %s as KQL reads it",
+    async (_name, selection, expected) => {
+      const rule = SIGMA_RULE.replace(/selection:\n[^]*?(?=\n\s*condition:)/, `selection:\n        ${selection}`);
+      const result = await engine.convert({ rule, target: "kusto" });
+      expect(result.error).toBeUndefined();
+      expect(result.result).toBe(expected);
+    },
+    CONVERT_TIMEOUT,
+  );
+
   // The backend inverts filters, drops the anchors of listed values and leaves windash groups open.
   it.each([
     [

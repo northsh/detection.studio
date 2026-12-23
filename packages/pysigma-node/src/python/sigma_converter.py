@@ -161,6 +161,94 @@ def _correct_athena_literals(backend_class: type) -> type:
     return CorrectedAthenaBackend
 
 
+def _anchored_regex(value: Any) -> str:
+    """The regex for one Sigma string, anchored where it has no wildcard."""
+    from sigma.types import SpecialChars
+
+    parts = list(value.s)
+    start = "" if parts and parts[0] == SpecialChars.WILDCARD_MULTI else "^"
+    end = "" if parts and parts[-1] == SpecialChars.WILDCARD_MULTI else "$"
+    if not start:
+        parts = parts[1:]
+    if not end:
+        parts = parts[:-1]
+    wildcards = {SpecialChars.WILDCARD_MULTI: ".*", SpecialChars.WILDCARD_SINGLE: "."}
+    body = "".join(
+        wildcards.get(part, "")
+        if isinstance(part, SpecialChars)
+        else re.sub(r"[\\.^$|?*+()\[\]{}/]", r"\\\g<0>", str(part))
+        for part in parts
+    )
+    return start + body + end
+
+
+def _group_negated_expansions(backend_class: type) -> type:
+    """Bracket the values of ``windash`` and ``base64offset`` under a ``not``.
+
+    pySigma (2.5.0) writes ``not a or b or c`` for them on Splunk, ES|QL,
+    CrowdStrike, SentinelOne and ClickHouse, so a filter excludes only the first
+    value. A real OR condition gets its brackets on every backend.
+    """
+    from sigma.conditions import ConditionFieldEqualsValueExpression, ConditionNOT, ConditionOR
+    from sigma.types import SigmaExpansion
+
+    class GroupingBackend(backend_class):
+        def convert_condition_not(self, cond, state):
+            arg = cond.args[0]
+            if (
+                isinstance(arg, ConditionFieldEqualsValueExpression)
+                and isinstance(arg.value, SigmaExpansion)
+                and len(arg.value.values) > 1
+            ):
+                values = [ConditionFieldEqualsValueExpression(arg.field, value) for value in arg.value.values]
+                cond = ConditionNOT([ConditionOR(values)])
+            return super().convert_condition_not(cond, state)
+
+    return GroupingBackend
+
+
+def _correct_kusto_strings(backend_class: type) -> type:
+    """Match wildcards and empty fields in KQL the way Sigma means them.
+
+    pysigma-backend-kusto (1.0.1) writes a wildcard inside a value as
+    ``matches regex``, which is case-sensitive and finds the pattern anywhere, or
+    in a list as ``contains`` per piece. It writes ``null`` as ``isnull()``, which
+    is false for every string because KQL strings are empty and never null.
+    """
+    from sigma.conditions import ConditionOR
+    from sigma.types import SigmaString, SpecialChars
+
+    def has_inner_wildcard(value: Any) -> bool:
+        if not isinstance(value, SigmaString):
+            return False
+        parts = list(value.s)
+        if parts and parts[0] == SpecialChars.WILDCARD_MULTI:
+            parts = parts[1:]
+        if parts and parts[-1] == SpecialChars.WILDCARD_MULTI:
+            parts = parts[:-1]
+        return any(isinstance(part, SpecialChars) for part in parts)
+
+    class CorrectedKustoBackend(backend_class):
+        field_null_expression = "isempty({field})"
+
+        def convert_condition_field_eq_val_str(self, cond, state):
+            if not has_inner_wildcard(cond.value):
+                return super().convert_condition_field_eq_val_str(cond, state)
+            regex = _anchored_regex(cond.value).replace("\\", "\\\\").replace('"', '\\"')
+            return f'{self.escape_and_quote_field(cond.field)} matches regex "(?i){regex}"'
+
+        def convert_condition_as_in_expression(self, cond, state):
+            inner = [arg for arg in cond.args if has_inner_wildcard(arg.value)]
+            if not inner:
+                return super().convert_condition_as_in_expression(cond, state)
+            rest = [arg for arg in cond.args if arg not in inner]
+            parts = [super().convert_condition_as_in_expression(type(cond)(rest), state)] if rest else []
+            parts += [self.convert_condition_field_eq_val_str(arg, state) for arg in inner]
+            return f" {self.or_token if isinstance(cond, ConditionOR) else self.and_token} ".join(parts)
+
+    return CorrectedKustoBackend
+
+
 def _correct_secops_output(backend_class: type) -> type:
     """Write UDM conditions with their Sigma meaning, and YARA-L that parses.
 
@@ -196,7 +284,6 @@ def _correct_secops_output(backend_class: type) -> type:
         SigmaRegularExpression,
         SigmaRegularExpressionFlag,
         SigmaString,
-        SpecialChars,
     )
 
     numeric_types = {"int32", "int64", "uint32", "uint64", "integer", "float", "double"}
@@ -204,24 +291,6 @@ def _correct_secops_output(backend_class: type) -> type:
 
     def quoted(text: str) -> str:
         return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-    def pattern(value: SigmaString) -> str:
-        """The regex for one string value, anchored where it has no wildcard."""
-        parts = list(value.s)
-        start = "" if parts and parts[0] == SpecialChars.WILDCARD_MULTI else "^"
-        end = "" if parts and parts[-1] == SpecialChars.WILDCARD_MULTI else "$"
-        if not start:
-            parts = parts[1:]
-        if not end:
-            parts = parts[:-1]
-        wildcards = {SpecialChars.WILDCARD_MULTI: ".*", SpecialChars.WILDCARD_SINGLE: "."}
-        body = "".join(
-            wildcards.get(part, "")
-            if isinstance(part, SpecialChars)
-            else re.sub(r"[\\.^$|?*+()\[\]{}/]", r"\\\g<0>", str(part))
-            for part in parts
-        )
-        return start + body + end
 
     class CorrectedSecOpsBackend(backend_class):
         def convert_condition(self, cond, state, parent_cond=None):
@@ -256,7 +325,7 @@ def _correct_secops_output(backend_class: type) -> type:
             """Several strings on one text field become one regex."""
             if any(type(value) is not SigmaString for value in values) or self._field_type(field) != "string":
                 return None
-            return f"{field} = /{'|'.join(pattern(value) for value in values)}/ nocase"
+            return f"{field} = /{'|'.join(_anchored_regex(value) for value in values)}/ nocase"
 
         def _field_type(self, field: str) -> str:
             """A UDM field's type. Fields outside the schema count as strings."""
@@ -292,7 +361,7 @@ def _correct_secops_output(backend_class: type) -> type:
                     exact = kind == "enum" or isinstance(value, (SigmaCasedString, SigmaNumber))
                     return f"{field} {op} {quoted(text)}{'' if exact else ' nocase'}"
                 nocase = "" if isinstance(value, SigmaCasedString) else " nocase"
-                return f"{field} {op} /{pattern(value)}/{nocase}"
+                return f"{field} {op} /{_anchored_regex(value)}/{nocase}"
             if isinstance(value, SigmaRegularExpression):
                 regex = re.sub(r"\\.|/", lambda m: "\\/" if m[0] == "/" else m[0], str(value.regexp))
                 flags = "".join(
@@ -445,6 +514,10 @@ def convert_rule(
         backend_class = _correct_athena_literals(backend_class)
     elif target == "secops":
         backend_class = _correct_secops_output(backend_class)
+    else:
+        if target == "kusto":
+            backend_class = _correct_kusto_strings(backend_class)
+        backend_class = _group_negated_expansions(backend_class)
 
     try:
         backend: Backend = backend_class(
