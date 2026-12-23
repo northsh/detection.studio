@@ -62,7 +62,6 @@ describe("live block targets", () => {
     expect(unusable("kusto", `AuditLogs | where 'properties.message' =~ "Update policy"`)).toBeDefined();
     expect(unusable("kusto", 'AuditLogs | where OperationName =~ "Update policy"')).toBeUndefined();
     expect(unusable("log_scale@crowdstrike_falcon", "EventID=4625")).toBeDefined();
-    expect(unusable("secops@secops_udm", "() AND (type = 1)")).toBeDefined();
     expect(unusable("splunk", 'a="b"')).toBeUndefined();
   });
 

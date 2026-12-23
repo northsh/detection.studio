@@ -29,6 +29,8 @@ export function queryKind(siem: string, format: string, sample = ""): QueryKind 
   const text = sample.trimStart();
   if (format.endsWith("ndjson")) return { extension: "ndjson", comment: null, merge: "ndjson" };
   if (format === "terraform") return { extension: "tf", comment: (t) => `# ${t}`, merge: "text" };
+  // Google's Content Manager reads one .yaral file per rule
+  if (format === "yara_l") return { extension: "yaral", comment: (t) => `// ${t}`, merge: "text" };
   if (format === "savedsearches") return { extension: "conf", comment: (t) => `# ${t}`, merge: "text" };
   // JSON only if it parses: LogQL starts with `{`, an INI stanza with `[`
   if (/^[[{]/.test(text) && isJson(text)) return { extension: "json", comment: null, merge: "json" };

@@ -157,6 +157,17 @@ Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by def
 
 The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR. Put the `sc.exe` rule at medium as context for it.
 
+## Testing the rules
+
+Register a driver that doesn't exist and delete it again without starting it. Nothing reaches the kernel, and the `sc.exe` rule should alert on the first line.
+
+```powershell
+sc.exe create sigma-test binPath= C:\Windows\Temp\sigma-test.sys type= kernel
+sc.exe delete sigma-test
+```
+
+The driver rule needs a real load. Atomic Red Team's [T1068 test](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1068/T1068.md) loads a vulnerable Intel driver, so run it only on a machine you can wipe. It loads from the Atomics folder, which isn't one of the paths in the rule, so only the hash can match.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

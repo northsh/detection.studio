@@ -84,7 +84,6 @@ export function candidates(platform: PlatformId, block: TargetBlock): string[] {
 export function unusable(spec: string, query: string): string | undefined {
   if (!query.trim()) return "the query is empty";
   if (spec === "log_scale@crowdstrike_falcon" && !query.includes("event_simpleName")) return "Falcon has no event for the log source";
-  if (spec === "secops@secops_udm" && query.startsWith("() AND")) return "UDM has no event type for the log source";
   // The backend quotes a dotted field name, which KQL reads as text: 'properties.message' =~ "x"
   if (spec.startsWith("kusto") && /'[^'"\s]*\.[^'"\s]*'+ (?:=~|==|in~|contains|startswith|endswith|matches)/.test(query))
     return "it compares a string with a string";

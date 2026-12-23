@@ -892,6 +892,14 @@ const COMMANDS: [page: string, rule: string, command: string, alerts: boolean, e
     { eventName: "DescribeSecurityGroups", userIdentity: { type: "AssumedRole" }, sourceIPAddress: "198.51.100.7" },
   ],
   ["machine-speed", "Interactive recon command", "whoami", true, { Image: "/usr/bin/whoami", User: "alice", CommandLine: "/usr/bin/whoami" }],
+  [
+    "byovd",
+    "Kernel driver service created with sc",
+    "sc create",
+    true,
+    p(S + "sc.exe", "sc.exe", String.raw`"C:\Windows\system32\sc.exe" create sigma-test binPath= C:\Windows\Temp\sigma-test.sys type= kernel`),
+  ],
+  ["byovd", "Kernel driver service created with sc", "sc delete", false, p(S + "sc.exe", "sc.exe", String.raw`"C:\Windows\system32\sc.exe" delete sigma-test`)],
 ];
 
 beforeAll(() => {

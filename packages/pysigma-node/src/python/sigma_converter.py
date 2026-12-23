@@ -161,6 +161,209 @@ def _correct_athena_literals(backend_class: type) -> type:
     return CorrectedAthenaBackend
 
 
+def _correct_secops_output(backend_class: type) -> type:
+    """Write UDM conditions with their Sigma meaning, and YARA-L that parses.
+
+    pysigma-backend-secops (1.0.0) gets most negations wrong: ``not`` over a
+    filter with two fields comes out positive. It drops the anchors of
+    ``startswith``, ``endswith`` and exact values in a list, leaves ``windash``
+    values without brackets, writes a value with a wildcard in the middle as bare
+    text, and quotes event IDs as numbers. Its ``yara_l`` format ends in
+    ``conditions:`` where YARA-L has ``condition:``, and keeps dots and dashes from
+    the title in the rule name.
+
+    Conditions are written here from the parsed rule instead. ``not`` moves down to
+    each comparison, so the query only needs ``!=``, and every group is bracketed.
+    """
+    from sigma.conditions import (
+        ConditionAND,
+        ConditionFieldEqualsValueExpression,
+        ConditionNOT,
+        ConditionOR,
+        ConditionValueExpression,
+    )
+    from sigma.exceptions import SigmaFeatureNotSupportedByBackendError
+    from sigma.types import (
+        SigmaBool,
+        SigmaCasedString,
+        SigmaCIDRExpression,
+        SigmaCompareExpression,
+        SigmaExists,
+        SigmaExpansion,
+        SigmaFieldReference,
+        SigmaNull,
+        SigmaNumber,
+        SigmaRegularExpression,
+        SigmaRegularExpressionFlag,
+        SigmaString,
+        SpecialChars,
+    )
+
+    numeric_types = {"int32", "int64", "uint32", "uint64", "integer", "float", "double"}
+    inverse = {"<": ">=", "<=": ">", ">": "<=", ">=": "<"}
+
+    def quoted(text: str) -> str:
+        return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    def pattern(value: SigmaString) -> str:
+        """The regex for one string value, anchored where it has no wildcard."""
+        parts = list(value.s)
+        start = "" if parts and parts[0] == SpecialChars.WILDCARD_MULTI else "^"
+        end = "" if parts and parts[-1] == SpecialChars.WILDCARD_MULTI else "$"
+        if not start:
+            parts = parts[1:]
+        if not end:
+            parts = parts[:-1]
+        wildcards = {SpecialChars.WILDCARD_MULTI: ".*", SpecialChars.WILDCARD_SINGLE: "."}
+        body = "".join(
+            wildcards.get(part, "")
+            if isinstance(part, SpecialChars)
+            else re.sub(r"[\\.^$|?*+()\[\]{}/]", r"\\\g<0>", str(part))
+            for part in parts
+        )
+        return start + body + end
+
+    class CorrectedSecOpsBackend(backend_class):
+        def convert_condition(self, cond, state, parent_cond=None):
+            return self._write(cond, False, True)
+
+        def _write(self, cond, negated: bool, top: bool = False) -> str:
+            if isinstance(cond, ConditionNOT):
+                return self._write(cond.args[0], not negated, top)
+            if isinstance(cond, (ConditionAND, ConditionOR)):
+                if isinstance(cond, ConditionOR) and not negated:
+                    args = [arg for arg in cond.args if isinstance(arg, ConditionFieldEqualsValueExpression)]
+                    if len(args) == len(cond.args) and len({arg.field for arg in args}) == 1:
+                        merged = self._merge(args[0].field, [arg.value for arg in args])
+                        if merged:
+                            return merged
+                word = "AND" if isinstance(cond, ConditionAND) != negated else "OR"
+                return self._join(word, [self._write(arg, negated) for arg in cond.args], top)
+            if isinstance(cond, ConditionFieldEqualsValueExpression):
+                return self._compare(cond.field, cond.value, negated, top)
+            if isinstance(cond, ConditionValueExpression):
+                raise SigmaFeatureNotSupportedByBackendError(
+                    "UDM conditions compare a named field, so a keyword search cannot be converted. "
+                    "Match on the field that holds the message instead."
+                )
+            raise TypeError(f"Unexpected condition: {type(cond).__name__}")
+
+        def _join(self, word: str, parts: List[str], top: bool) -> str:
+            text = f" {word} ".join(parts)
+            return text if top or len(parts) == 1 else f"({text})"
+
+        def _merge(self, field: str, values: List[Any]) -> Optional[str]:
+            """Several strings on one text field become one regex."""
+            if any(type(value) is not SigmaString for value in values) or self._field_type(field) != "string":
+                return None
+            return f"{field} = /{'|'.join(pattern(value) for value in values)}/ nocase"
+
+        def _field_type(self, field: str) -> str:
+            """A UDM field's type. Fields outside the schema count as strings."""
+            path = field.removeprefix("$event1.")
+            if path in self.udm_schema["Enums"]:
+                return "enum"
+            head, *rest = path.split(".")
+            top_level = self.udm_schema["TopLevelFields"]
+            level = top_level["noun"] if head in self.udm_schema["Nouns"] else top_level.get(head, {})
+            for part in rest:
+                kind = level.get(part, "string")
+                if kind.startswith("@enum:"):
+                    return "enum"
+                if not kind.startswith("@"):
+                    return "number" if kind in numeric_types else "string"
+                level = self.udm_schema["Subtypes"].get(kind[1:], {})
+            return "string"
+
+        def _compare(self, field: str, value: Any, negated: bool, top: bool) -> str:
+            op = "!=" if negated else "="
+            if isinstance(value, SigmaExpansion):
+                merged = None if negated else self._merge(field, value.values)
+                if merged:
+                    return merged
+                parts = [self._compare(field, item, negated, False) for item in value.values]
+                return self._join("AND" if negated else "OR", parts, top)
+            if isinstance(value, (SigmaString, SigmaNumber)):
+                kind = self._field_type(field)
+                if isinstance(value, SigmaNumber) or not value.contains_special():
+                    text = str(value) if isinstance(value, SigmaNumber) else value.convert(None, "", "")
+                    if kind == "number" and re.fullmatch(r"-?\d+(\.\d+)?", text):
+                        return f"{field} {op} {text}"
+                    exact = kind == "enum" or isinstance(value, (SigmaCasedString, SigmaNumber))
+                    return f"{field} {op} {quoted(text)}{'' if exact else ' nocase'}"
+                nocase = "" if isinstance(value, SigmaCasedString) else " nocase"
+                return f"{field} {op} /{pattern(value)}/{nocase}"
+            if isinstance(value, SigmaRegularExpression):
+                regex = re.sub(r"\\.|/", lambda m: "\\/" if m[0] == "/" else m[0], str(value.regexp))
+                flags = "".join(
+                    letter
+                    for letter, flag in (
+                        ("m", SigmaRegularExpressionFlag.MULTILINE),
+                        ("s", SigmaRegularExpressionFlag.DOTALL),
+                    )
+                    if flag in value.flags
+                )
+                nocase = " nocase" if SigmaRegularExpressionFlag.IGNORECASE in value.flags else ""
+                return f"{field} {op} /{f'(?{flags})' if flags else ''}{regex}/{nocase}"
+            if isinstance(value, SigmaCIDRExpression):
+                return f"{'NOT ' if negated else ''}net.ip_in_range_cidr({field}, \"{value.network}\")"
+            if isinstance(value, SigmaCompareExpression):
+                compare = self.compare_operators[value.op]
+                return f"{field} {inverse[compare] if negated else compare} {value.number}"
+            if isinstance(value, SigmaBool):
+                return f"{field} {op} {str(value.boolean).lower()}"
+            if isinstance(value, SigmaNull):
+                return f'{field} {op} ""'
+            if isinstance(value, SigmaExists):
+                return f'{field} {"!=" if value.exists != negated else "="} ""'
+            if isinstance(value, SigmaFieldReference) and not (value.starts_with or value.ends_with):
+                return f"{field} {op} {value.field}"
+            raise SigmaFeatureNotSupportedByBackendError(
+                f"The SecOps converter cannot write a {type(value).__name__} comparison on '{field}'."
+            )
+
+        def finalize_query_default(self, rule, query, index, state):
+            # A log source without a UDM event type leaves "()" in front of the query.
+            return super().finalize_query_default(rule, query, index, state).removeprefix("() AND ")
+
+        def finalize_query_yara_l(self, rule, query, index, state):
+            self.last_processing_pipeline.state["output_format"] = "yara_l"
+            body = super().finalize_query_yara_l(rule, query, index, state)
+            events = body.split("  events:\n", 1)[1].rsplit("\n  conditions:", 1)[0]
+            lines = [line.strip() for line in events.split("\n") if line.strip()]
+            # Lines are joined by AND, so several event types on one line need brackets.
+            if len(lines) > 1 and " OR " in lines[0]:
+                lines[0] = f"({lines[0]})"
+            meta = {
+                "id": rule.id,
+                "title": rule.title,
+                "description": rule.description,
+                "author": rule.author,
+                "reference": ", ".join(rule.references),
+                "date": rule.date,
+                "tags": ", ".join(str(tag) for tag in rule.tags),
+                "severity": rule.level,
+                "falsepositives": ", ".join(rule.falsepositives),
+            }
+            name = re.sub(r"[^a-z0-9]+", "_", rule.title.lower()).strip("_") or "sigma_rule"
+            return "\n".join(
+                [
+                    f"rule {'rule_' if name[0].isdigit() else ''}{name} {{",
+                    "  meta:",
+                    *(f"    {key} = {quoted(' '.join(str(value).split()))}" for key, value in meta.items() if value),
+                    "",
+                    "  events:",
+                    *(f"    {line}" for line in lines),
+                    "",
+                    "  condition:",
+                    "    $event1",
+                    "}",
+                ]
+            )
+
+    return CorrectedSecOpsBackend
+
+
 def convert_rule(
     rule_yaml: str,
     target: str,
@@ -240,6 +443,8 @@ def convert_rule(
 
     if target == "athena":
         backend_class = _correct_athena_literals(backend_class)
+    elif target == "secops":
+        backend_class = _correct_secops_output(backend_class)
 
     try:
         backend: Backend = backend_class(

@@ -6,7 +6,7 @@ badges: ["windows / process_creation", "YARA-L"]
 ---
 
 > [!TIP] Do this
-> Convert with `secops@secops_udm`, export the `yara_l` format for deployment, give every rule an `id`, and test each converted rule once in UDM search with an event it must not match. Push the rules with Content Manager from CI.
+> Convert with the `secops_udm` pipeline in the [Studio](/), and export the `yara_l` format for deployment. Give every rule an `id`. Before you push the rules with Content Manager from CI, run each one once in UDM search and look for an event it must not match.
 
 Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. It's one of the easier platforms for portable detections, as you map Sigma to one schema instead of one per log source.
 
@@ -38,41 +38,39 @@ level: medium
 ]
 ```
 
-With the pipeline, `Image` becomes `target.process.file.full_path`, `OriginalFileName` becomes `target.process.file.names`, and your query starts with `metadata.event_type = "PROCESS_LAUNCH"`. You'll see every string comparison turn into a regex with `nocase`, including `endswith`, which the backend anchors with `$`.
+With the pipeline, `Image` becomes `target.process.file.full_path`, `OriginalFileName` becomes `target.process.file.names`, and your query starts with `metadata.event_type = "PROCESS_LAUNCH"`. Each `endswith` turns into a regex anchored with `$`, and `nocase` keeps the match case-insensitive as Sigma expects. The `windash` dashes share one regex.
 
-Without the pipeline, your query searches for `Image` and `CommandLine`, which aren't UDM fields. The backend marks itself as needing a pipeline, so sigma-cli won't convert without one. If you use the Studio or a script that calls pySigma directly, you'll get the query anyway. Don't deploy a SecOps rule without `metadata.event_type`.
+Without the pipeline, your query searches for `Image` and `CommandLine`, which aren't UDM fields. The Studio shows that query so you can compare the two, but it can't match anything.
 
-## Grouping in the windash values
+## Filters in the UDM query
 
-Look at how the UDM query ends. The `windash` modifier expands ` -all` into five values, one per dash character, and the backend writes them as a chain of `OR` after the `AND`, with no brackets around the chain. The backend's source declares that `OR` binds tighter than `AND` in UDM search, which makes your query correct. Google's syntax reference wasn't reachable to confirm it. If the precedence runs the usual way, this query matches every process with ` /all` in its command line.
+A Sigma filter turns into `!=` checks. When the filter names two fields, it excludes an event only if both of them match, so in the query you'll find the two checks joined with `OR` instead of the `AND` you might expect.
 
-You check it with the third test event, then by running the converted query in UDM search over a day of your data. If `ipconfig /all` appears in the results, SecOps is reading the chain the usual way. Before reading on, try to change the rule so that its query means the same thing whichever way the precedence goes.
-
-You fix it by collapsing the five values into one condition, so there's no chain to group. A single `re` modifier with a character class covers the same five dashes, and `|i` keeps it case-insensitive.
-
-```sigma live targets="secops@secops_udm" focus="9-10" [Whoami /all, one condition]
-title: Whoami all
+```sigma live targets="secops@secops_udm" focus="10-13" [Whoami /all, inventory agent excluded]
+title: Whoami all outside the inventory agent
 logsource:
   product: windows
   category: process_creation
 detection:
-  selection_img:
-    - Image|endswith: '\whoami.exe'
-    - OriginalFileName: 'whoami.exe'
-  selection_cli:
-    CommandLine|re|i: ' [-/–—―]all'
-  condition: all of selection_*
+  selection:
+    Image|endswith: '\whoami.exe'
+    CommandLine|contains|windash: ' -all'
+  filter_main_inventory:
+    ParentImage: 'C:\Program Files\Contoso Inventory\agent.exe'
+    User: 'svc_inventory'
+  condition: selection and not filter_main_inventory
 level: medium
 ```
 ```json events
 [
-  {"_expect": true, "_note": "An intruder enumerates its token after landing", "Image": "C:\\Windows\\System32\\whoami.exe", "OriginalFileName": "whoami.exe", "CommandLine": "whoami /all"},
-  {"_expect": true, "_note": "An en dash slipped in to dodge a plain string match", "Image": "C:\\Windows\\System32\\whoami.exe", "OriginalFileName": "whoami.exe", "CommandLine": "whoami –all"},
-  {"_expect": false, "_note": "A helpdesk technician checks a laptop's network settings", "Image": "C:\\Windows\\System32\\ipconfig.exe", "OriginalFileName": "ipconfig.exe", "CommandLine": "ipconfig /all"}
+  {"_expect": true, "_note": "An intruder lists the privileges of the account they took over", "Image": "C:\\Windows\\System32\\whoami.exe", "CommandLine": "whoami /all", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "User": "alice"},
+  {"_expect": false, "_note": "The inventory agent, under its own account", "Image": "C:\\Windows\\System32\\whoami.exe", "CommandLine": "whoami /all", "ParentImage": "C:\\Program Files\\Contoso Inventory\\agent.exe", "User": "svc_inventory"},
+  {"_expect": true, "_note": "The agent's path under another account", "Image": "C:\\Windows\\System32\\whoami.exe", "CommandLine": "whoami -all", "ParentImage": "C:\\Program Files\\Contoso Inventory\\agent.exe", "User": "alice"}
 ]
 ```
 
-Rewriting every SigmaHQ rule this way wastes your time. The chain only appears where a selection mixes an `AND` with a list of values, so you can `grep` the converted output for `nocase OR` after a closing bracket and rewrite only the rules it finds.
+> [!WARNING] sigma-cli writes these filters the wrong way round
+> The query above comes from this site's converter, which corrects the backend. In sigma-cli, version 1.0.0 of the SecOps backend drops the `not` from a filter with two fields, so the rule matches only the events you meant to exclude. It also turns `endswith` into a contains match when a rule lists several values, which makes `\cmd.exe` match a folder of that name. Until a fixed version is out, convert in the [Studio](/).
 
 ## Twenty SigmaHQ rules
 
@@ -91,7 +89,7 @@ The refusals follow the edges of UDM. Process access, image loads and PowerShell
 
 ## Deploying YARA-L rules
 
-The `yara_l` format gives you a complete rule. Here's the whoami rule converted with sigma-cli, after adding an `id`, `author`, `date` and tags to the Sigma file. If you leave them out, the backend writes `id = "None"` and `author = "None"` into the meta section, so you should make those fields mandatory in CI.
+The `yara_l` format gives you a complete rule. Here's the whoami rule, after adding an `id`, `author`, `date` and tags to the Sigma file. Fields you leave out are missing from the meta section too, so make those four mandatory in CI.
 
 ```yaral [whoami_all.yaral]
 rule whoami_all {
@@ -100,7 +98,6 @@ rule whoami_all {
     title = "Whoami all"
     description = "Detects whoami.exe enumerating the current token, groups and privileges."
     author = "Detection Engineering"
-    reference = ""
     date = "2026-12-18"
     tags = "attack.discovery, attack.t1033"
     severity = "medium"
@@ -108,25 +105,27 @@ rule whoami_all {
 
   events:
     $event1.metadata.event_type = "PROCESS_LAUNCH"
-    ($event1.target.process.file.full_path = /\\whoami\.exe$/ nocase OR $event1.target.process.file.names = "whoami.exe" nocase) AND $event1.target.process.command_line = / -all/ nocase OR $event1.target.process.command_line = / \/all/ nocase OR $event1.target.process.command_line = / –all/ nocase OR $event1.target.process.command_line = / —all/ nocase OR $event1.target.process.command_line = / ―all/ nocase
+    ($event1.target.process.file.full_path = /\\whoami\.exe$/ nocase OR $event1.target.process.file.names = "whoami.exe" nocase) AND $event1.target.process.command_line = / -all| \/all| –all| —all| ―all/ nocase
 
-  conditions:
+  condition:
     $event1
 }
 ```
 
 Google publishes [Content Manager](https://github.com/chronicle/detection-rules/tree/main/tools/content_manager), a command-line tool for managing your rules as code. You keep one `.yaral` file per rule plus a `rule_config.yaml` that sets whether each rule is enabled, alerting or archived. `rules verify-all` checks every file against the SecOps API without creating anything, and `rules update` creates your new rules and new versions of changed ones.
 
+1. Open your rules in the [Studio](/) and choose Google SecOps with the `yara_l` format.
+2. Run Convert all rules, and download the .zip. It holds one `.yaral` file per rule, plus a README that lists any rule that failed.
+3. Put the `.yaral` files in Content Manager's `rules/` folder and commit them. Your pipeline then checks and uploads them.
+
 ```bash
-uvx --from sigma-cli --with pysigma-backend-secops==1.0.0 \
-  sigma convert -t secops -p secops_udm -f yara_l rules/ > converted.yaral
 python -m content_manager rules verify-all
 python -m content_manager rules update
 ```
 
-The backend writes every rule into one stream, so you'll need a short script that splits it on `rule ` into one file per rule before Content Manager can read them. It's best to keep new rules at `alerting: false` in `rule_config.yaml` for their first week, so the detection engine records matches without paging your on-call analyst, and switch alerting on once the [baseline](/docs/baselining#baselining-a-behaviour-rule) looks right.
+Keep new rules at `alerting: false` in `rule_config.yaml` for their first week. Matches are recorded without a page. Switch alerting on once the [baseline](/docs/baselining#baselining-a-behaviour-rule) looks right.
 
-Your [filter files](/docs/filtering) turn into chains of `nocase` regexes inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. You're better off keeping a long allowlist, such as your admin jump hosts, in one list and writing the exclusion by hand once per rule. Google's English page caps a rule at 10 `in` statements, with at most five using regex and five using CIDR, and its translations disagree on the CIDR figure, so check the limit in your tenant first.
+Your [filter files](/docs/filtering) turn into `!=` conditions inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. You're better off keeping a long allowlist, such as your admin jump hosts, in one list and writing the exclusion by hand once per rule. Google's English page caps a rule at 10 `in` statements, with at most five using regex and five using CIDR, and its translations disagree on the CIDR figure, so check the limit in your tenant first.
 
 ## References
 

@@ -488,6 +488,64 @@ describe("integration: output formats and backend description", () => {
     CONVERT_TIMEOUT,
   );
 
+  // The backend inverts filters, drops the anchors of listed values and leaves windash groups open.
+  it.each([
+    [
+      "a filter with two fields",
+      String.raw`selection:
+        Image|endswith: '\a.exe'
+    filter:
+        Image|startswith: 'C:\Win\'
+        CommandLine|contains: 'ok'
+    condition: selection and not filter`,
+      String.raw`target.process.file.full_path = /\\a\.exe$/ nocase AND (target.process.file.full_path != /^C:\\Win\\/ nocase OR target.process.command_line != /ok/ nocase)`,
+    ],
+    [
+      "listed values",
+      String.raw`selection:
+        Image|endswith: ['\a.exe', '/b']
+    condition: selection`,
+      String.raw`target.process.file.full_path = /\\a\.exe$|\/b$/ nocase`,
+    ],
+    [
+      "a wildcard inside a path",
+      String.raw`selection:
+        Image: 'C:\\*\a.exe'
+    condition: selection`,
+      String.raw`target.process.file.full_path = /^C:\\.*\\a\.exe$/ nocase`,
+    ],
+    [
+      "windash",
+      String.raw`selection:
+        Image: 'C:\w.exe'
+        CommandLine|contains|windash: ' -q'
+    condition: selection`,
+      String.raw`target.process.file.full_path = "C:\\w.exe" nocase AND target.process.command_line = / -q| \/q| –q| —q| ―q/ nocase`,
+    ],
+  ])(
+    "writes %s for SecOps with its Sigma meaning",
+    async (_name, detection, expected) => {
+      const rule = `title: T\nlogsource:\n    product: windows\n    category: process_creation\ndetection:\n    ${detection}`;
+      const result = await engine.convert({ rule, target: "secops", pipelines: ["secops_udm"] });
+      expect(result.error).toBeUndefined();
+      expect(result.result).toBe(`(metadata.event_type = "PROCESS_LAUNCH") AND (${expected})`);
+    },
+    CONVERT_TIMEOUT,
+  );
+
+  it(
+    "writes YARA-L that Google SecOps accepts",
+    async () => {
+      const rule = SIGMA_RULE.replace(/title: .*/, "title: 7-Zip.exe - odd");
+      const result = await engine.convert({ rule, target: "secops", pipelines: ["secops_udm"], format: "yara_l" });
+      expect(result.error).toBeUndefined();
+      expect(result.result).toStartWith("rule rule_7_zip_exe_odd {\n  meta:\n");
+      expect(result.result).toEndWith("\n\n  condition:\n    $event1\n}");
+      expect(result.result).not.toContain('"None"');
+    },
+    CONVERT_TIMEOUT,
+  );
+
   it.each([
     ["splunk", ["default", "savedsearches", "data_model"], "min_time"],
     ["loki", ["default", "ruler", "grafana_alerting"], "add_line_filters"],

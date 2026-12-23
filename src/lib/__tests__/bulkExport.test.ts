@@ -16,6 +16,7 @@ describe("bulk export", () => {
     expect(queryKind("lucene", "dsl_lucene", '{\n "query": {}}').merge).toBe("json");
     expect(queryKind("loki", "ruler", "groups:\n").extension).toBe("yml");
     expect(queryKind("sqlite", "default", "SELECT").extension).toBe("sql");
+    expect(queryKind("secops", "yara_l", "rule a {").extension).toBe("yaral");
     expect(queryKind("kusto", "default").comment!("x")).toBe("// x");
   });
 
