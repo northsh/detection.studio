@@ -522,6 +522,27 @@ describe("integration: output formats and backend description", () => {
     CONVERT_TIMEOUT,
   );
 
+  // SentinelOne documents that a negated comparison without brackets returns no rows.
+  it.each([
+    [
+      "a single negated condition",
+      "Image|endswith: '\\x.exe'\n    filter:\n        User: 'bob'",
+      "selection and not filter",
+      String.raw`(tgt.process.image.path ends_with "\\x.exe" and (!(tgt.process.user in:anycase ("bob"))))`,
+    ],
+    ["a wildcard inside a path", "Image: 'C:\\\\*\\a.exe'", "selection", String.raw`tgt.process.image.path matches "^C:\\\\.*\\\\a\\.exe$"`],
+    ["a regex", "CommandLine|re: 'a\"b'", "selection", String.raw`tgt.process.cmdline matches:matchcase "a\"b"`],
+  ])(
+    "writes %s as PowerQuery reads it",
+    async (_name, selection, condition, expected) => {
+      const rule = SIGMA_RULE.replace(/selection:\n[^]*?condition: \w+/, `selection:\n        ${selection}\n    condition: ${condition}`);
+      const result = await engine.convert({ rule, target: "sentinel_one_pq" });
+      expect(result.error).toBeUndefined();
+      expect(result.result).toContain(expected);
+    },
+    CONVERT_TIMEOUT,
+  );
+
   // The backend inverts filters, drops the anchors of listed values and leaves windash groups open.
   it.each([
     [

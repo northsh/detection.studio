@@ -1,22 +1,22 @@
 ---
 icon: hunt
 title: SentinelOne
-description: Convert Sigma to Deep Visibility and PowerQuery, and know which SigmaHQ rules the two SentinelOne backends refuse, and which conditions PowerQuery widens from endswith to contains.
+description: Convert Sigma to PowerQuery, read the operators SentinelOne treats differently, and post the result as a custom detection rule.
 badges: ["windows / process_creation", "PowerQuery"]
 ---
 
 > [!TIP] Do this
-> Use the `sentinel_one_pq` target, do not add the `sentinelone` pipeline on top of it, and rewrite any rule whose meaning depends on `startswith` or `endswith` with an anchored `|re` before you deploy it. Expect to fork about half of the SigmaHQ Windows rules.
+> Use the `sentinel_one_pq` target, do not add the `sentinelone` pipeline on top of it, and convert in the Studio, because the released backend writes filters that return no rows. Expect to fork about half of the SigmaHQ Windows rules.
 
-SentinelOne has two query languages and pySigma has a backend for each. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL syntax with `containsCIS` and `endswithCIS`. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. Both come from the same author and share one field list.
+SentinelOne has two query languages and pySigma has a backend for each. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL 1.0 syntax with `containsCIS` and `endswithCIS`.
 
-Both backends also apply their own field mapping before anything else runs, which shapes the rest of this page. You don't choose a [pipeline](/docs/data-quality/field-mapping) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. The same ordering means your page pipeline can't rename a field before the backend checks it. When your rule uses a field the backend doesn't know, you'll have to fix the rule itself.
+Both apply their own field mapping before anything else runs. You don't choose a [pipeline](/docs/data-quality/field-mapping) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. Your page pipeline can't rename a field before the backend checks it either, so when a rule uses a field the backend doesn't know, you'll have to fix the rule itself.
 
-## Anchors that become contains
+## Reading the converted query
 
-The rule below is a shortened version of SigmaHQ's [rundll32 without parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml). Rundll32 started without a DLL or an export is a classic sign of process injection, because Cobalt Strike and similar tools use it as a sacrificial host process. The whole rule rests on the command line ending right after the binary name.
+Rundll32 started without a DLL or an export is a classic sign of process injection, because Cobalt Strike and similar tools use it as a sacrificial host process. The rule below is a shortened version of SigmaHQ's [rundll32 without parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml), and it rests on the command line ending right after the binary name.
 
-```sigma live tutorial targets="sentinel_one_pq,sentinel_one" [Rundll32 without arguments, broken]
+```sigma live targets="sentinel_one_pq,sentinel_one" focus="7-14" [Rundll32 without arguments]
 title: Rundll32 without arguments
 logsource:
   product: windows
@@ -25,47 +25,55 @@ detection:
   selection:
     CommandLine|endswith:
       - '\rundll32.exe'
+      - '\rundll32.exe"'
       - '\rundll32'
-  condition: selection
+  filter_main_kiosk:
+    ParentImage: 'C:\Program Files\Contoso Kiosk\shell.exe'
+  condition: selection and not filter_main_kiosk
 level: high
 ```
 ```json events
 [
-  {"_expect": true, "_note": "A beacon spawns rundll32 with no arguments to inject into", "CommandLine": "C:\\Windows\\System32\\rundll32.exe"},
-  {"_expect": false, "_note": "Control Panel opens a settings page through rundll32", "CommandLine": "C:\\Windows\\System32\\rundll32.exe shell32.dll,Control_RunDLL desk.cpl"}
+  {"_expect": true, "_note": "Rundll32 as a sacrificial process", "Image": "C:\\Windows\\System32\\rundll32.exe", "CommandLine": "C:\\Windows\\System32\\rundll32.exe", "ParentImage": "C:\\Users\\alice\\AppData\\Local\\Temp\\update.exe"},
+  {"_expect": true, "_note": "The same with a quoted path", "Image": "C:\\Windows\\System32\\rundll32.exe", "CommandLine": "\"C:\\Windows\\System32\\rundll32.exe\"", "ParentImage": "C:\\Users\\alice\\AppData\\Local\\Temp\\update.exe"},
+  {"_expect": false, "_note": "Opening a Control Panel item", "Image": "C:\\Windows\\System32\\rundll32.exe", "CommandLine": "C:\\Windows\\System32\\rundll32.exe shell32.dll,Control_RunDLL desk.cpl", "ParentImage": "C:\\Windows\\explorer.exe"},
+  {"_expect": false, "_note": "The kiosk shell, which starts it bare", "Image": "C:\\Windows\\System32\\rundll32.exe", "CommandLine": "C:\\Windows\\System32\\rundll32.exe", "ParentImage": "C:\\Program Files\\Contoso Kiosk\\shell.exe"}
 ]
 ```
 
-The test events pass because they check the Sigma rule, which is correct. Now open the PowerQuery tab. Backend 0.1.6 writes `startswith`, `endswith` and `contains` all as `contains`, so the query matches the Control Panel event too, along with every other rundll32 on every endpoint. The Deep Visibility tab keeps `endswithCIS` and has no such problem.
+PowerQuery's operators disagree with each other about case, and you'll need to know which is which before you edit a converted query by hand. SentinelOne publishes the list in its [syntax reference](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/skills/powerquery/references/syntax-and-operators.md).
 
-Before reading on, try to change the rule so that the PowerQuery output only matches a command line that ends with rundll32.
+| Sigma | PowerQuery | Case |
+|---|---|---|
+| Plain value | `in:anycase ("a", "b")` | Ignored. A bare `=` or `in` compares it. |
+| `contains` | `contains` | Ignored |
+| `startswith`, `endswith` | `starts_with`, `ends_with` | Ignored |
+| `cased` | `:matchcase` on any of the three above | Compared |
+| `re` | `matches:matchcase` | Compared. `re\|i` becomes a plain `matches`. |
+| A `*` inside a value | `matches` with an anchored regex | Ignored. `=` treats the `*` as a character. |
 
-The backend writes the `re` modifier as PowerQuery's `matches`, and a regex can carry its own anchor. `(?i)` keeps the match case-insensitive the way Sigma's `endswith` is. `\x22?` allows the closing quote that appears when the path was quoted, which saves you writing a literal `"` that backend 0.1.6 does not escape inside a regex.
+## Negation without brackets
 
-```sigma live targets="sentinel_one_pq,sentinel_one" focus="7" [Rundll32 without arguments, fixed]
-title: Rundll32 without arguments
-logsource:
-  product: windows
-  category: process_creation
-detection:
-  selection:
-    CommandLine|re: '(?i)\\rundll32(\.exe)?\x22?$'
-  condition: selection
-level: high
-```
-```json events
-[
-  {"_expect": true, "_note": "A beacon spawns rundll32 with no arguments to inject into", "CommandLine": "C:\\Windows\\System32\\rundll32.exe"},
-  {"_expect": true, "_note": "The same, with the path in quotes", "CommandLine": "\"C:\\Windows\\System32\\rundll32.exe\""},
-  {"_expect": false, "_note": "Control Panel opens a settings page through rundll32", "CommandLine": "C:\\Windows\\System32\\rundll32.exe shell32.dll,Control_RunDLL desk.cpl"}
-]
+An analyst adds an exclusion to the query in the console and the hunt goes quiet. Before reading on, try to find the reason in the second line.
+
+```text
+event.type = "Process Creation" and tgt.process.image.path ends_with "\\rundll32.exe"
+and not src.process.name contains "shell.exe"
 ```
 
-This was not run against a live console, so check one thing before you trust it. PowerQuery's regex engine has to accept the inline `(?i)` flag, and if your tenant rejects it, a character class such as `[Rr][Uu][Nn]` is the clumsy fallback. The same problem hits every `startswith` in a filter, such as `C:\Program Files\` turning into a `contains`. The damage is smaller there, because a filter that is too broad only hides alerts you might have wanted.
+> [!SUCCESS]- Show the answer
+> `not` binds to `src.process.name` before `contains` does, so PowerQuery negates the field and the query returns no rows and no error. Put brackets around the comparison.
+>
+> ```text
+> and !(src.process.name contains "shell.exe")
+> ```
+
+> [!WARNING] sigma-cli writes that query
+> Backend 0.1.6 leaves the brackets out whenever a [filter](/docs/filtering) holds a single condition, so the rule can't fire. It also writes `startswith` and `endswith` as `contains`, which makes the `/nc` in SigmaHQ's netcat rule match `/usr/bin/ncdu`, and it compares plain values with their case. The queries on this site are corrected. Until a fixed version is out, convert in the [Studio](/).
 
 ## Twenty SigmaHQ rules
 
-The same twenty SigmaHQ rules were converted with both backends, version 0.1.3 for Deep Visibility and 0.1.6 for PowerQuery. Each backend converted ten and refused ten, and they refused the same ten, because both reject any field outside their shared list.
+The same twenty SigmaHQ rules were converted with both backends, version 0.1.3 for Deep Visibility and 0.1.6 for PowerQuery. Each backend converted ten and refused the same ten, because both reject any field outside their shared list.
 
 | Field the backend refused | Rules |
 |---|---|
@@ -76,36 +84,75 @@ The same twenty SigmaHQ rules were converted with both backends, version 0.1.3 f
 | `EventID` | `win_security_susp_rc4_kerberos` |
 | `eventSource` | `aws_iam_backdoor_users_keys` |
 
-The `OriginalFileName` row costs the most. SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`, so the [renamed binary](/docs/deeper/renamed) branch blocks the whole rule. The fix is to delete the `OriginalFileName` item and keep the image check. Keep that edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so a [pack upgrade](/docs/detection-as-code#repository-layout) shows the diff instead of undoing the edit.
+The `OriginalFileName` row costs the most. SigmaHQ writes almost every process rule as `Image|endswith` or `OriginalFileName`, so the [renamed binary](/docs/deeper/renamed) branch blocks the whole rule. Delete the `OriginalFileName` item, keep the image check, and store the edited copy in a `sentinelone/` folder of overrides that CI converts in place of the upstream file, so that a [pack upgrade](/docs/detection-as-code#repository-layout) shows you the diff instead of undoing the edit.
 
-The refusals are honest failures that CI catches. The anchors from the previous section are not. Of the ten rules that converted for PowerQuery, three depend on an anchor for their meaning. The first is `rundll32_no_params`, the rule from the previous section. Another is the netcat reverse shell rule, whose `endswith '/nc'` becomes `contains "/nc"` and so matches `/usr/bin/ncdu`, a disk usage tool. The third is the Word side-loading rule, whose `startswith` filter on the Office folder now excludes any path that contains it.
+When you convert a batch in sigma-cli, the error for each refused rule lists the invalid fields of every rule refused before it in the same run, so `whoami_all_execution` can report `ScriptBlockText` even though it does not use it. Read the first field in each message and ignore the rest.
 
-When you convert a batch, the error message for each refused rule lists the invalid fields of every rule refused before it in the same run, so `whoami_all_execution` can report `ScriptBlockText` even though it does not use it. Read the first field in each message and ignore the rest.
+## Deploying as custom detection rules
 
-## Deep Visibility or PowerQuery
+A single-event rule takes one filter with no pipes in it, which is what the backend writes. SentinelOne evaluates it on each event as it arrives and sets the alert's asset from that event. The pipeline below wraps the query in the [body the API expects](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/docs/detection-rule-types.md).
 
-SentinelOne has been moving its query experience onto the Singularity Data Lake, which speaks PowerQuery. You're better off converting for PowerQuery and accepting the anchor problem. It's visible in the query text, and a `grep` over the converted output for `contains` in a rule that uses `endswith` finds every case.
-
-The Deep Visibility backend keeps the anchors, but it writes Windows paths with single backslashes, such as `"\bash.exe"`, where PowerQuery writes `"\\bash.exe"`. Test one rule with a backslash in your own console before you convert a whole pack for S1QL, because the escaping your tenant expects could not be confirmed.
-
-## Getting rules into the console
-
-Neither backend writes a deployable rule. Their `json` output format gives a list of objects with `query`, `title`, `id` and `description` for each rule. That is enough input for a short script against the SentinelOne management API that creates custom detection rules. SentinelOne's API documentation was not reachable from here, so this page does not show an untested request body.
-
-```bash
-uvx --from sigma-cli --with pysigma-backend-sentinelone-pq==0.1.6 \
-  sigma convert -t sentinel_one_pq -f json rules/ > s1-rules.json
+```sigma live targets="sentinel_one_pq" stacked [Custom detection rule]
+title: Whoami all
+id: c248c896-e412-4279-8c15-1c558067b6fa
+description: Detects whoami.exe enumerating the current token, groups and privileges.
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: '\whoami.exe'
+    CommandLine|contains|windash: ' -all'
+  condition: selection
+level: medium
+```
+```yaml pipeline target="sentinel_one_pq" focus="8-22"
+name: SentinelOne custom detection rule
+priority: 100
+allowed_backends: [sentinel_one_pq]
+postprocessing:
+  - id: custom_detection_body
+    type: template
+    template: |-
+      {
+        "data": {
+          "name": {{ rule.title | tojson }},
+          "description": {{ ((rule.description or "") ~ " Sigma: " ~ rule.id) | tojson }},
+          "queryType": "events",
+          "queryLang": "2.0",
+          "severity": "{{ rule.level.name | capitalize if rule.level and rule.level.name != 'INFORMATIONAL' else 'Low' }}",
+          "status": "Disabled",
+          "expirationMode": "Permanent",
+          "treatAsThreat": "UNDEFINED",
+          "networkQuarantine": false,
+          "s1ql": {{ query | tojson }}
+        },
+        "filter": {"siteIds": ["<siteId>"]}
+      }
 ```
 
-Whatever pushes the rules, run it from [CI](/docs/detection-as-code/deployment) on merge, and keep the Sigma `id` in the console rule's name or description. When a rule fires, that ID is the only link from the alert back to the file, its tests and its history in Git.
+Keep `queryLang` in the body. A rule posted without it is stored as version 1.0, where `ends_with` matches nothing. For the same reason, a query from the Deep Visibility backend won't fire in a 2.0 rule. A Sigma rule with a `fields` list gets a `| columns` stage at the end, so remove the list or the API refuses the pipe.
 
-Before your script creates a detection, run each converted query in the console's PowerQuery search over the last 30 days and note the row count beside the rule in your pull request. A rule that returns hundreds of rows a day goes back for a [filter](/docs/filtering) before it ships. The anchor problem shows up here as well, as a `contains` that should have been `endswith` pulls in processes your test events left out. A rule that returns nothing over 30 days is fine, as long as its [test events](/docs/detection-as-code/testing#events-to-test-with) prove it can match.
+1. Open your rules in the [Studio](/), add the pipeline, run Convert all rules and download the single file. It is a JSON array with one body per rule.
+2. Post each body from [CI](/docs/detection-as-code/deployment) on merge. The rules arrive as drafts.
+3. Search the console for each query over the last 30 days. If it returns hundreds of rows a day, the rule goes back for a [filter](/docs/filtering).
+4. Enable the rules that pass with `PUT /web/api/v2.1/cloud-detection/rules/enable`, then wait for the status `Active`, which can take an hour. A single-event rule only sees events that arrive after that.
+
+```bash
+jq -c '.[]' s1-rules.json | while read -r body; do
+  curl -sS --fail-with-body -X POST "$S1_CONSOLE/web/api/v2.1/cloud-detection/rules" \
+    -H "Authorization: ApiToken $S1_TOKEN" -H 'Content-Type: application/json' -d "$body"
+done
+```
+
+The pipeline adds the Sigma `id` to the description because it is the only link from an alert back to the file, its tests and its history in Git. These steps follow SentinelOne's published reference and have not been run against a live console.
 
 ## References
 
+- [SentinelOne: PowerQuery syntax and operators](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/skills/powerquery/references/syntax-and-operators.md)
+- [SentinelOne: Custom detection rule types](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/docs/detection-rule-types.md)
+- [SentinelOne: Deploying and enabling rules through the API](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/skills/powerquery/references/detection-rules.md)
 - [pySigma SentinelOne PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq)
 - [pySigma SentinelOne Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone)
 - [SigmaHQ: rundll32 without parameters](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml)
 - [SigmaHQ: netcat reverse shell on Linux](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_netcat_reverse_shell.yml)
-- [SentinelOne: PowerQuery brings new data analytics capabilities to Singularity XDR](https://www.sentinelone.com/blog/powerquery-brings-new-data-analytics-capabilities-to-singularity-xdr/)
-- [SentinelOne: 7 practical tips to find and stop threats faster](https://www.sentinelone.com/blog/soc-team-power-up-7-practical-tips-to-find-and-stop-threats-faster-with-sentinelone/)

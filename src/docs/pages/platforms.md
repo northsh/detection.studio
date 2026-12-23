@@ -52,7 +52,7 @@ Defender, CrowdStrike Falcon and SentinelOne own the agent, the event model and 
 | --- | --- | --- |
 | Defender XDR | The pipeline drops `EventID` from Security log rules without a warning. Correlation rules fail to convert. | Every Security log rule for a dropped event ID |
 | CrowdStrike Falcon | Process events carry only the parent's file name. Three of twenty SigmaHQ rules converted and matched nothing. | Any query without `#event_simpleName` |
-| SentinelOne | Both backends refuse `OriginalFileName`. PowerQuery turns `endswith` into `contains`. | Every `contains` in a rule that used an anchor |
+| SentinelOne | Both backends refuse `OriginalFileName`. In PowerQuery, `=` and `in` compare case and `contains` ignores it. | Brackets around every negated condition |
 
 Retention and limits come from the vendor too. Advanced Hunting holds 30 days, a query returns at most 100,000 rows, and FalconForce found DLL load events sampled heavily. Neither SentinelOne backend writes a deployable rule, so each guide shows the deployment step, from custom detections to the `crowdstrike_correlation_rule` Terraform resource.
 

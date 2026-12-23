@@ -182,6 +182,20 @@ def _anchored_regex(value: Any) -> str:
     return start + body + end
 
 
+def _has_inner_wildcard(value: Any) -> bool:
+    """Whether a Sigma string has a wildcard that starts, ends and contains cannot express."""
+    from sigma.types import SigmaString, SpecialChars
+
+    if not isinstance(value, SigmaString):
+        return False
+    parts = list(value.s)
+    if parts and parts[0] == SpecialChars.WILDCARD_MULTI:
+        parts = parts[1:]
+    if parts and parts[-1] == SpecialChars.WILDCARD_MULTI:
+        parts = parts[:-1]
+    return any(isinstance(part, SpecialChars) for part in parts)
+
+
 def _group_negated_expansions(backend_class: type) -> type:
     """Bracket the values of ``windash`` and ``base64offset`` under a ``not``.
 
@@ -216,29 +230,18 @@ def _correct_kusto_strings(backend_class: type) -> type:
     is false for every string because KQL strings are empty and never null.
     """
     from sigma.conditions import ConditionOR
-    from sigma.types import SigmaString, SpecialChars
-
-    def has_inner_wildcard(value: Any) -> bool:
-        if not isinstance(value, SigmaString):
-            return False
-        parts = list(value.s)
-        if parts and parts[0] == SpecialChars.WILDCARD_MULTI:
-            parts = parts[1:]
-        if parts and parts[-1] == SpecialChars.WILDCARD_MULTI:
-            parts = parts[:-1]
-        return any(isinstance(part, SpecialChars) for part in parts)
 
     class CorrectedKustoBackend(backend_class):
         field_null_expression = "isempty({field})"
 
         def convert_condition_field_eq_val_str(self, cond, state):
-            if not has_inner_wildcard(cond.value):
+            if not _has_inner_wildcard(cond.value):
                 return super().convert_condition_field_eq_val_str(cond, state)
             regex = _anchored_regex(cond.value).replace("\\", "\\\\").replace('"', '\\"')
             return f'{self.escape_and_quote_field(cond.field)} matches regex "(?i){regex}"'
 
         def convert_condition_as_in_expression(self, cond, state):
-            inner = [arg for arg in cond.args if has_inner_wildcard(arg.value)]
+            inner = [arg for arg in cond.args if _has_inner_wildcard(arg.value)]
             if not inner:
                 return super().convert_condition_as_in_expression(cond, state)
             rest = [arg for arg in cond.args if arg not in inner]
@@ -247,6 +250,75 @@ def _correct_kusto_strings(backend_class: type) -> type:
             return f" {self.or_token if isinstance(cond, ConditionOR) else self.and_token} ".join(parts)
 
     return CorrectedKustoBackend
+
+
+def _correct_powerquery_output(backend_class: type) -> type:
+    """Write PowerQuery conditions with their Sigma meaning.
+
+    Follows SentinelOne's syntax reference (Sentinel-One/ai-siem,
+    s1-secops-skills, powerquery/references/syntax-and-operators.md). In
+    pysigma-backend-sentinelone-pq 0.1.6 a negated comparison has no brackets, which
+    returns no rows. It writes ``startswith`` and ``endswith`` as ``contains``,
+    equality is case-sensitive, a wildcard inside a value is compared literally, and
+    regexes lose their flags and break on a double quote.
+    """
+    from sigma.types import SigmaNumber, SigmaRegularExpressionFlag, SpecialChars
+
+    # Set by the backend's own pipeline, with the exact values SentinelOne stores.
+    enum_fields = {"event.type", "event.category", "endpoint.os"}
+
+    def quoted_regex(regex: str) -> str:
+        return '"' + regex.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    class CorrectedPowerQueryBackend(backend_class):
+        startswith_expression = "{field} starts_with {value}"
+        endswith_expression = "{field} ends_with {value}"
+        case_sensitive_startswith_expression = "{field} starts_with:matchcase({value})"
+        field_null_expression = "!({field} = *)"
+        field_not_exists_expression = "!({field} = *)"
+        case_sensitive_endswith_expression = "{field} ends_with:matchcase({value})"
+
+        def convert_condition_not(self, cond, state):
+            return f"!{self.convert_condition_group(cond.args[0], state)}"
+
+        def convert_condition_as_in_expression(self, cond, state):
+            query = super().convert_condition_as_in_expression(cond, state)
+            field = self.escape_and_quote_field(cond.args[0].field)
+            if field in enum_fields or all(isinstance(arg.value, SigmaNumber) for arg in cond.args):
+                return query
+            return query.replace(f"{field} in (", f"{field} in:anycase (", 1)
+
+        def convert_condition_field_eq_val_str(self, cond, state):
+            field = self.escape_and_quote_field(cond.field)
+            if list(cond.value.s) == [SpecialChars.WILDCARD_MULTI]:
+                return self.field_exists_expression.format(field=field)
+            if _has_inner_wildcard(cond.value):
+                return f"{field} matches {quoted_regex(_anchored_regex(cond.value))}"
+            if cond.value.contains_special() or not cond.value.s or field in enum_fields:
+                return super().convert_condition_field_eq_val_str(cond, state)
+            return f"{field} in:anycase ({self.convert_value_str(cond.value, state)})"
+
+        def convert_condition_field_eq_val_str_case_sensitive(self, cond, state):
+            if _has_inner_wildcard(cond.value):
+                field = self.escape_and_quote_field(cond.field)
+                return f"{field} matches:matchcase {quoted_regex(_anchored_regex(cond.value))}"
+            return super().convert_condition_field_eq_val_str_case_sensitive(cond, state)
+
+        def convert_condition_field_eq_val_re(self, cond, state):
+            flags = cond.value.flags
+            operator = "matches" if SigmaRegularExpressionFlag.IGNORECASE in flags else "matches:matchcase"
+            inline = "".join(
+                letter
+                for flag, letter in (
+                    (SigmaRegularExpressionFlag.MULTILINE, "m"),
+                    (SigmaRegularExpressionFlag.DOTALL, "s"),
+                )
+                if flag in flags
+            )
+            regex = (f"(?{inline})" if inline else "") + str(cond.value.regexp)
+            return f"{self.escape_and_quote_field(cond.field)} {operator} {quoted_regex(regex)}"
+
+    return CorrectedPowerQueryBackend
 
 
 def _correct_secops_output(backend_class: type) -> type:
@@ -517,6 +589,8 @@ def convert_rule(
     else:
         if target == "kusto":
             backend_class = _correct_kusto_strings(backend_class)
+        elif target == "sentinel_one_pq":
+            backend_class = _correct_powerquery_output(backend_class)
         backend_class = _group_negated_expansions(backend_class)
 
     try:
