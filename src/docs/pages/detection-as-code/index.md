@@ -122,7 +122,8 @@ Then route each scored technique.
 | 0 | any | any | Nothing. File the report |
 | 1 or 2 | 0 | any | Log gap ticket for the platform team |
 | 1 or 2 | 1 or 2 | 0 | Indicator of compromise (IOC) lookup with a 30-day expiry, plus a 90-day retro hunt |
-| 1 | 1 or 2 | 1 or 2 | Hunt once, and write a rule if the hunt finds benign noise you can filter |
+| 1 or 2 | 1 | 1 or 2 | Fix the parsing for the missing field, then score the technique again |
+| 1 | 2 | 1 or 2 | Hunt once, and write a rule if the hunt finds benign noise you can filter |
 | 2 | 2 | 1 or 2 | Rule, starting in shadow |
 | any | 2 | 2 | Check existing rules first. A filter that excludes the attacker's path is a filter bug |
 

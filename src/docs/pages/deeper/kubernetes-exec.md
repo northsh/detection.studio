@@ -23,6 +23,9 @@ The API server's audit log records both, with the fields below. If you run a man
 | `requestURI` | `/api/v1/namespaces/<ns>/pods/<pod>/exec?command=sh...` | `/api/v1/namespaces/<ns>/pods` |
 | `requestObject` | none | The pod spec, only at the `Request` level or above |
 
+> [!WARNING] GKE records exec in another shape
+> Cloud Logging wraps each event in a Cloud Audit Logs entry without `verb` or `objectRef`. An exec arrives with `protoPayload.methodName` set to `io.k8s.core.v1.pods.exec.create` and the pod's path in `protoPayload.resourceName`, as the test events in [Panther's GKE exec rule](https://github.com/panther-labs/panther-analysis/blob/main/rules/gcp_k8s_rules/gcp_k8s_exec_into_pod.yml) show. The rules on this page read the native Kubernetes fields, so raw GKE logs match nothing until your ingest maps them.
+
 ## Logs to collect
 
 <LogsToCollect />
