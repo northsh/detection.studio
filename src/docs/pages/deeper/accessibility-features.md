@@ -11,6 +11,10 @@ attack: ["T1546.008", "T1546.012"]
 > 2. Add a process rule for a shell started by `winlogon.exe`, and for an accessibility binary whose `OriginalFileName` is a shell.
 > 3. Run both at critical severity with no filter file. Nothing legitimate does this.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## SYSTEM shell at logon
 
 The Windows logon screen can start seven accessibility tools before anyone signs in, and SigmaHQ adds an eighth, `HelpPane.exe`, to its list. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe` starts them as SYSTEM, so if the operator can make one of them start `cmd.exe` instead, they have a SYSTEM shell at the lock screen of any host they can reach over Remote Desktop, with no password and no logon event.

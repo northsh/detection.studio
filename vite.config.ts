@@ -18,6 +18,7 @@ import tailwindcss from "@tailwindcss/vite";
 import Markdown from "unplugin-vue-markdown/vite";
 import anchor from "markdown-it-anchor";
 import type { PluginWithOptions } from "markdown-exit";
+import { expandLogs } from "./src/docs/logsToCollect.ts";
 import { createDocsHighlighter, docsFrontmatterPlugin, docsMarkdown, slugify, tocScript } from "./src/docs/markdown.ts";
 
 const highlighter = await createDocsHighlighter();
@@ -51,7 +52,7 @@ export default defineConfig({
     // Docs pages: markdown compiled to Vue components (see src/docs/markdown.ts)
     Markdown({
       headEnabled: false,
-      transforms: { extraScripts: (_frontmatter, id) => [tocScript(id)] },
+      transforms: { before: expandLogs, extraScripts: (_frontmatter, id) => [tocScript(id)] },
       wrapperClasses: "docs-prose",
       markdownItOptions: { html: true, linkify: true, typographer: true },
       markdownItSetup(md) {

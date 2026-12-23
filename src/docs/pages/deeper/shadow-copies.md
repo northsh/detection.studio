@@ -11,6 +11,10 @@ attack: ["T1490"]
 > 2. Add `wbadmin delete catalog` and `bcdedit ... recoveryenabled no` to the same rule, and page on it at `high`.
 > 3. Exclude your backup agent by parent path and by single-snapshot deletes in a [filter file](/docs/filtering).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The ransomware precursor
 
 Before encrypting, most ransomware deletes local snapshots, the backup catalog and the recovery environment, so the victim cannot roll back. These commands run on every host the payload reaches, often from a script pushed out in the same minute, before the encryption does. That ordering makes this rule one of your last reliable chances to isolate hosts while there is still something to save. The commands below come from [Atomic Red Team T1490](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1490/T1490.yaml).

@@ -20,6 +20,10 @@ Every cloud VM can ask a link-local metadata service for the temporary credentia
 | GCP | `GET /computeMetadata/v1/instance/service-accounts/default/token` | `Metadata-Flavor: Google` |
 | Azure | `GET /metadata/identity/oauth2/token?resource=...` | `Metadata: true` |
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The naive rule
 
 The obvious rule you'd write looks for the metadata address. Run it against a morning on a web server fleet.

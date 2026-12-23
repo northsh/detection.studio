@@ -11,6 +11,10 @@ attack: ["T1546.015"]
 > 2. Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
 > 3. Exclude OneDrive, Teams and browser updates in a [filter file](/docs/filtering) that pairs the writing process with the DLL's folder.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Per-user classes win
 
 Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so an attacker registers a DLL for a CLSID that `explorer.exe` or Office loads at every logon. Their code then runs inside a signed Microsoft process without administrator rights or a new autostart entry. The machine-wide key stays as it was. A check of `HKLM` finds nothing wrong.

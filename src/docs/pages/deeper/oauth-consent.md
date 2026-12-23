@@ -24,6 +24,10 @@ Entra ID writes one audit event per grant, with `OperationName` set to `Consent 
 | `ConsentAction.Permissions` | A string listing `Scope: Mail.Read Files.ReadWrite.All offline_access` |
 | `TargetId.ServicePrincipalNames` | The app's ID and reply URLs |
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Copying the SigmaHQ rule
 
 SigmaHQ's [End User Consent](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_end_user_consent.yml) matches `ConsentContext.IsAdminConsent: 'false'` as if it were a field of its own. Here it is against three events shaped like the rows in Sentinel's `AuditLogs` table. The page pipeline adds the table name for the Kusto tab.

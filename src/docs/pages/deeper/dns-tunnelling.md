@@ -11,6 +11,10 @@ attack: ["T1071.004"]
 > 2. Exclude the few services that put hashes in DNS names with a [filter file](/docs/filtering) that anchors on the parent domain.
 > 3. Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## DNS tunnel traffic
 
 DNS tunnels work in networks that block other outbound traffic, because almost every network lets its resolvers talk to the internet. The malware encodes data into the labels of names under a domain the attacker controls, and the attacker's name server decodes each query as it arrives. Every name is new, so no cache answers it and the resolver forwards each one. Sigma has no entropy function to measure randomness directly, so detection relies on the two patterns in the table.

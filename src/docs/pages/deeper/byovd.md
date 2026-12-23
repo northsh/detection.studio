@@ -11,6 +11,10 @@ attack: ["T1068", "T1543.003", "T1685"]
 > 2. Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
 > 3. Exclude vendor drivers by path and signer together in a [filter file](/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Signed drivers with known bugs
 
 Windows only loads kernel drivers that carry a valid signature, so an attacker who wants to run code in the kernel brings a legitimate driver with a known flaw instead of writing their own. `RTCore64.sys` from MSI Afterburner, Dell's `dbutil_2_3.sys` and Gigabyte's `gdrv.sys` all expose read and write access to kernel memory to any process that can open them. Ransomware crews use them to remove EDR (endpoint detection and response) callbacks and terminate the agent before they encrypt, so this is often the last alert you get from the host.

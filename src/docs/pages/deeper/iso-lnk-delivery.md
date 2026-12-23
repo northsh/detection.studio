@@ -11,6 +11,10 @@ attack: ["T1553.005", "T1204.002", "T1566.001"]
 > 2. Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
 > 3. Block automatic mounting of ISO and VHD files by file association on machines whose users do not need it.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Images, shortcuts and Mark of the Web
 
 Windows tags a downloaded file with a `Zone.Identifier` alternate data stream, the Mark of the Web, and SmartScreen, Office's macro block and the "are you sure" prompt all read it. Files inside a disk image historically did not inherit the mark when the image was mounted. An operator who wrapped a DLL and a shortcut in an ISO got past every one of those checks with one double-click from the user. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.

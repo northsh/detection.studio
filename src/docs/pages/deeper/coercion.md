@@ -12,6 +12,10 @@ attack: ["T1187", "T1557", "T1649"]
 > 3. On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
 > 4. Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Forced authentication to a relay
 
 Coercion tricks a server into authenticating to a host the attacker picks. The attacker calls an RPC method that takes a UNC path, such as `EfsRpcOpenFileRaw` in MS-EFSRPC, and points the path at their own box. The domain controller connects out as `DC01$` and hands over its NTLM authentication. The attacker relays it to the AD CS web enrollment endpoint for a certificate in the domain controller's name, or to LDAP. A certificate for `DC01$` gets you a Kerberos ticket for it and from there a [DCSync](/docs/deeper/dcsync).

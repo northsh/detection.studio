@@ -15,6 +15,10 @@ An intruder on a developer laptop or a build worker reads every secret within re
 
 The signal sits high on the [Pyramid of Pain](/docs/behaviour). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Watch the stores
 
 Sigma has no `file_access` category for Linux. SigmaHQ's Linux rules split into `auditd`, `builtin`, `file_event`, `network_connection` and `process_creation`, and `file_event` covers file creation only. Reads come from auditd watches, matched through the `key` field, the same way SigmaHQ's [auditd rules](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/lnx_auditd_susp_c2_commands.yml) do.

@@ -12,6 +12,10 @@ attack: ["T1606.002", "T1552.004", "T1484.002"]
 > 3. Turn on AD FS auditing so events 1200 and 1202 exist, then hunt for federated sign-ins that have no matching issuance on your AD FS farm.
 > 4. Watch the AD FS database pipe `\MICROSOFT##WID\tsql\query` and HTTP POSTs to `/adfs/services/policystoretransfer` from hosts outside the farm.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Forged tokens from AD FS
 
 Your AD FS farm signs every SAML token it hands to Microsoft 365 and other federated apps with one token-signing certificate. If an attacker steals that certificate, they can mint a token for any user, with any claims and any lifetime, on their own laptop. The token passes signature checks, skips the user's password and MFA prompt, and doesn't touch your AD FS servers again. CyberArk named this Golden SAML, and AADInternals and ADFSDump turned it into a couple of commands.

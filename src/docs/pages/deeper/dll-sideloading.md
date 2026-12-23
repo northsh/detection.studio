@@ -11,6 +11,10 @@ attack: ["T1574.001"]
 > 2. Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
 > 3. Put your per-user installs and in-house tools in a [filter file](/docs/filtering), keyed on the full path of the process and the DLL folder.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Signed hosts and planted DLLs
 
 Windows looks for a library in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program. Your endpoint detection and response (EDR) agent sees a signed vendor binary start up, and the attacker's code runs inside it.

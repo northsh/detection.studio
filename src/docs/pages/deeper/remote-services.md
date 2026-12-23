@@ -10,6 +10,10 @@ attack: ["T1021.002", "T1569.002"]
 > 1. Collect the System log and alert on event 7045 whose `ImagePath` runs a shell, sits in `C:\Windows` outside `System32`, or names `PSEXESVC`.
 > 2. Exclude your deployment tool by service name and install folder together in a [filter file](/docs/filtering).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Events on the target
 
 PsExec, Impacket and Cobalt Strike look different from the operator's chair, but they all do the same thing on the target. They copy a payload over the `ADMIN$` share, or put a command line straight into the service definition, and then ask the Service Control Manager to create and start the service. That request is what you detect, because the Service Control Manager writes event 7045 to the target's System log, with `Provider_Name` `Service Control Manager`, whichever tool made it. [T1569.002](https://attack.mitre.org/techniques/T1569/002/) and [T1021.002](https://attack.mitre.org/techniques/T1021/002/) cover the pair.

@@ -12,6 +12,10 @@ attack: ["T1070.006"]
 > 3. On Linux, alert on the auditd key `time` from anything but your NTP daemon, and on journald reporting a backward jump.
 > 4. In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a clock change made by any tool or API.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Event time and search windows
 
 Winding the clock back is a cheap way to hide from scheduled searches. An attacker sets the clock back a day, dumps credentials and installs a service, then sets it forward again. Windows stamps every event in between with the false time. The Splunk forwarder or Elastic Agent sends them straight away, so they arrive on time but carry yesterday's timestamp, and the table shows what that does to a rule that runs every 15 minutes.
@@ -29,7 +33,7 @@ No scheduled run ever searches yesterday morning again, so the dump doesn't aler
 
 ### Security event 4616
 
-The most direct evidence is event 4616, which records every change to the system time along with `PreviousTime`, `NewTime` and the process that made it. It needs the "Audit Security State Change" subcategory of the advanced audit policy, so check that it is on before you rely on it. The rule below follows SigmaHQ's [Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml) and keeps its main exclusion inline. That exclusion is the Windows Time service, which runs in `svchost.exe` as LOCAL SERVICE (`S-1-5-19`).
+The most direct evidence is event 4616, which records every change to the system time along with `PreviousTime`, `NewTime` and the process that made it. The rule below follows SigmaHQ's [Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml) and keeps its main exclusion inline. That exclusion is the Windows Time service, which runs in `svchost.exe` as LOCAL SERVICE (`S-1-5-19`).
 
 ```sigma live focus="8-12"
 title: System time changed

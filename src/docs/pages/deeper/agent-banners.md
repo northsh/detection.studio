@@ -17,6 +17,10 @@ An LLM agent that drives a shell has to parse what comes back. Agent frameworks 
 
 Elastic Security Labs used exactly these artifacts in [36 hours, no isolation](https://www.elastic.co/security-labs/threat-command/agentic-attack-endpoint-telemetry-detection). Task identifiers and echo banners tied thousands of behaviour alerts, out of more than 15,000 on the affected hosts, to four suspected agentic sessions, and an ES|QL rule with thresholds caught them. This page builds the same idea as a portable Sigma rule on Linux `process_creation`.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The obvious rule
 
 The first attempt looks for the separator itself. The test events hold three agent commands and five ordinary ones, including a CI job that prints a section header, a `grep` for merge-conflict markers and a script whose name starts with `i18n`.

@@ -12,6 +12,10 @@ attack: ["T1204.004", "T1059.001", "T1218.005"]
 > 3. Remove the Run dialog by Group Policy for staff who don't need it. Microsoft also suggests App Control rules that stop native binaries started from Run, which you can widen to script hosts for standard users.
 > 4. On Macs, alert on `curl` or `osascript` started by a shell with no arguments, and update to macOS 26.4 for its paste warning.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Paste-and-run lures
 
 ClickFix skips the exploit and the attachment. A web page shows a fake CAPTCHA or a "fix this error" dialog and copies a command to the clipboard when you click it. It then tells you to press Win+R, Ctrl+V and Enter. The command runs as your user, from a process your EDR (endpoint detection and response) tool treats as ordinary. A comment after a `#`, such as a fake verification ID, is the part your user sees in the Run box while PowerShell fetches the payload.

@@ -12,6 +12,10 @@ attack: ["T1021.002", "T1569.002", "T1570"]
 > 3. Alert on event 7045 when the service binary sits under `C:\Users\`, `C:\ProgramData\` or a `Temp` folder.
 > 4. Alert when `WmiPrvSE.exe` renames a file to `.exe`, `.dll` or `.sys`.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The technique
 
 Jan Kopecký published this lateral movement method on 18 December 2026, without code. It creates a service on the target like PsExec does, and changes three things that detections tend to key on:

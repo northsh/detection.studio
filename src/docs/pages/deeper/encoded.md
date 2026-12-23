@@ -12,6 +12,10 @@ Base64-encoding a command is the cheapest obfuscation there is. The command stil
 > 1. Search encoded text with `CommandLine|base64offset|contains`, and add `wide` for PowerShell: `CommandLine|wide|base64offset|contains`.
 > 2. Exclude by parent process or path in a [filter file](/docs/filtering), not by text the attacker writes inside the encoded blob.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Base64 bit groups
 
 Base64 reads its input three bytes at a time, splits those 24 bits into four groups of six, and maps each group to one character of `A-Z`, `a-z`, `0-9`, `+` and `/`. For `htt`, the bytes `0x68 0x74 0x74` become the groups 26, 7, 17 and 52, which encode as `aHR0`. The trailing `p` starts a new group that gets padded with `=`, so `http` encodes to `aHR0cA==`. Hover a character in the explorer to trace its bits.

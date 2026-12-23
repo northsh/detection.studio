@@ -11,6 +11,10 @@ attack: ["T1547.001"]
 > 2. Alert when the value's data points at a user-writable folder or a script host.
 > 3. Exclude named software in a [filter file](/docs/filtering) that checks the writing process, the value name and the data together.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Registry events for Run keys
 
 Windows Run keys are the oldest persistence trick on the platform and still one of the most common, as a user can write their own without administrator rights. A Run value starts its program at every logon, and a RunOnce value starts it once and is then deleted. Both live under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records each write, with the full key and value name in `TargetObject`, the stored command line in `Details`, and the process that wrote it in `Image`.

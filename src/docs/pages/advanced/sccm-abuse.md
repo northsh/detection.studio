@@ -12,6 +12,10 @@ attack: ["T1072", "T1187", "T1557.001", "T1552"]
 > 3. Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
 > 4. Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they're the only record of who created a deployment.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The campaign
 
 Configuration Manager runs code as SYSTEM on every managed host, and its service accounts often hold far more rights than they need. SpecterOps' Misconfiguration Manager project catalogues the attacks, and three of them start from a domain user account:

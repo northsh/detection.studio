@@ -13,6 +13,10 @@ LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchest
 
 Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](/docs/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Logons for made-up accounts
 
 On a domain controller, event 4776 records NTLM credential validation, and `Status` `0xC0000064` means the user name doesn't exist. Splunk's [ESCU rule](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_multiple_invalid_users_failed_to_authenticate_using_ntlm.yml) uses the same code and calls it "non-existent usernames". The [password spraying](/docs/deeper/spraying) page counts these per source. This page asks a different question: does the name itself look like a guess?

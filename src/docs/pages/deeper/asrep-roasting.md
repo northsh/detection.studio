@@ -11,6 +11,10 @@ attack: ["T1558.004"]
 > 2. Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
 > 3. Allow each legacy account that still needs it in a [filter file](/docs/filtering), by account and source IP.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The attack
 
 An account with "Do not require Kerberos preauthentication" set (`DONT_REQ_PREAUTH`, bit `4194304` in `userAccountControl`) will get a ticket-granting ticket from any domain controller without proving it knows the password. Part of that reply is encrypted with the account's key, so anyone on the network can request it and crack it offline. Rubeus does this with `asreproast`. Impacket's `GetNPUsers.py` does it from a Linux box with no domain credentials at all if the attacker already has a list of usernames.

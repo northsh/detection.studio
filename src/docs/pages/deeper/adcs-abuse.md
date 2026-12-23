@@ -11,6 +11,10 @@ attack: ["T1649"]
 > 2. Alert on event 4768 with `PreAuthType` 16 on your domain controllers. Every abused certificate has to be used for a Kerberos logon to be worth anything.
 > 3. Allow your smart card CA by name in a [filter file](/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Certificates as credentials
 
 Active Directory Certificate Services (AD CS) issues certificates that domain controllers accept for Kerberos logon through PKINIT. SpecterOps' [Certified Pre-Owned](https://specterops.io/research/certified-pre-owned/) research named the ways this breaks ESC1 to ESC8, and two of them turn up in almost every assessment.

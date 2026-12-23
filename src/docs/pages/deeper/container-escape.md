@@ -11,6 +11,10 @@ attack: ["T1611", "T1610"]
 > 2. Add `nsenter` into PID 1 and `curl --unix-socket` against `docker.sock`, which reach the same result without the Docker CLI.
 > 3. Exclude your monitoring agents in a [filter file](/docs/filtering) by image name and parent together, and treat a match from an interactive shell as high.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## From container root to host root
 
 A container shares the host's kernel, so the boundary is a set of namespaces, capabilities and seccomp filters that one flag can switch off. An attacker who reaches a container with the Docker socket mounted, or a user in the `docker` group, doesn't need a kernel exploit. `docker run --privileged -v /:/host -it alpine chroot /host` gives a root shell on the host's filesystem, and `docker run --privileged --pid=host -it alpine nsenter -t 1 -m -u -i -n sh` puts them in every namespace of the host's init process.

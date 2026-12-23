@@ -8,6 +8,10 @@ attack: ["T1071"]
 
 `rundll32.exe`, `regsvr32.exe`, `mshta.exe` or `certutil.exe` connecting to a public address usually means a payload calling home ([T1218.011](https://attack.mitre.org/techniques/T1218/011/), [T1071](https://attack.mitre.org/techniques/T1071/)). These rules break on the exclusion of private address space, because ranges don't match text prefixes and each SIEM compares addresses differently.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Private address space
 
 | Range | Purpose | Text prefix that matches it |

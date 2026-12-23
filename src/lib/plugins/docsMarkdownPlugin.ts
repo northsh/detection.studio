@@ -7,6 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import type { Plugin } from "vite";
 import { parse as parseYaml } from "yaml";
+import { expandLogs } from "../../docs/logsToCollect";
 import { buildLlmsFull, buildLlmsTxt, docsPathOf, markdownUrl, pageMarkdown, parseNavSource, stripFrontmatter, type ExportPage } from "../docsMarkdownExport";
 
 /** Every page under `pagesDir`, read from disk. */
@@ -21,7 +22,7 @@ export function readExportPages(pagesDir: string): ExportPage[] {
         const fm = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
         const data = (fm ? parseYaml(fm[1]) : {}) as { title?: string; description?: string };
         const path = docsPathOf(relative(pagesDir, full).split(sep).join("/"));
-        pages.push({ path, title: data.title ?? path, description: data.description, body: stripFrontmatter(source) });
+        pages.push({ path, title: data.title ?? path, description: data.description, body: expandLogs(stripFrontmatter(source)) });
       }
     }
   };

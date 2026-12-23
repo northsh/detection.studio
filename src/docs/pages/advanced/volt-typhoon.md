@@ -12,6 +12,10 @@ attack: ["T1003.003", "T1090", "T1047", "T1654", "T1685.005", "T1021.001"]
 > 3. Keep your AD backup job and monitoring agents in a [filter file](/docs/filtering) by account and output path, so a stolen admin account still counts.
 > 4. Send domain controller and VPN appliance logs to your SIEM first, as the intrusion starts at the appliance and ends on the domain controller.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The campaign
 
 Volt Typhoon is a People's Republic of China (PRC) state-sponsored group that CISA, the NSA and the FBI say has been pre-positioning in US critical infrastructure networks for disruptive attacks on operational technology. The group brings almost no malware. It gets in through an internet-facing appliance, signs in with valid accounts, and works by hand with the tools Windows ships on a domain controller. Each command looks like a busy administrator, so a rule per binary either fires all day or gets tuned away.

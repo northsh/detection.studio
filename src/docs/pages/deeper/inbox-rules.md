@@ -18,6 +18,10 @@ Once an attacker holds a mailbox, they want two things from it. They want to rea
 
 The rule in that case had no finance keyword in it. It matched the sender's address. Rules built on keyword lists, such as Red Canary's finance words or the warning words in Sentinel's [Malicious Inbox Rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20365/Analytic%20Rules/Malicious_Inbox_Rule.yaml), would miss it. This page fixes that gap. The sign-in side of the same intrusion belongs to [device code phishing](/docs/deeper/device-code-phishing) and [MFA fatigue](/docs/deeper/mfa-fatigue), and app-based mailbox access to [illicit OAuth consent](/docs/deeper/oauth-consent).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Inbox rules in the audit log
 
 Exchange Online writes rule changes made in Outlook on the web or with the Exchange cmdlets to the unified audit log as `ExchangeAdmin` records (`RecordType` 1). The cmdlet's arguments go into `Parameters`, a list of `Name` and `Value` pairs. Splunk's [attack data](https://github.com/splunk/attack_data) has a real one, which moves mail to RSS Subscriptions, marks it read and stops processing other rules.

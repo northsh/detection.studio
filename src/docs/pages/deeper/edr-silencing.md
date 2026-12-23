@@ -11,6 +11,10 @@ attack: ["T1685"]
 > 2. Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](/docs/filtering).
 > 3. Run the [silent hosts](/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Blocking the sensor's traffic
 
 Killing an EDR agent is loud, as tamper protection blocks the obvious attempts and the service stop raises an alert of its own. [EDRSilencer](https://github.com/netero1010/EDRSilencer) takes the quieter route. It walks the process list for about 50 hardcoded agent binaries, from `MsSense.exe` to `SentinelAgent.exe`. For each one it finds, it adds a Windows Filtering Platform (WFP) filter that blocks the binary's outbound connections on IPv4 and IPv6. The agent keeps running and can still block a known hash locally, but nothing it sees reaches the console, so your alerts and your hunting data stop together.

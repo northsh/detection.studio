@@ -10,9 +10,13 @@ attack: ["T1003.006"]
 > 1. Audit the replication rights on the domain root, then alert on event 4662 with any of the replication GUIDs in `Properties`.
 > 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](/docs/filtering). Don't exclude every account that ends in `$`.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Event 4662 during DCSync
 
-DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only if the domain root carries an auditing ACE for them. Check that before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, which is an ACE for `Everyone` on the domain root for both rights plus `auditpol /set /subcategory:"Directory Service Access" /success:enable`.
+DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only if the domain root carries an auditing ACE for them. Check that before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, an ACE for `Everyone` on the domain root covering both rights.
 
 | GUID in `Properties` | Right |
 | --- | --- |

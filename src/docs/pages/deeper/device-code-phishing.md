@@ -24,6 +24,10 @@ The code expires after 15 minutes, so these lures arrive minutes before the "mee
 <Screenshot src="/images/docs/device-code-phishing/enter-code.png" alt="Two sign-in cards on login.microsoftonline.com, the first asking for the code KQ7R4XW2N, the second asking amira.haddad@contoso.com whether she is trying to sign in to Microsoft Authentication Broker" caption="Your user sees the real sign-in pages and completes their own MFA. The app named at pin 2 is the client the attacker asked for, and it's the AppDisplayName you'll find on the device code sign-in in SigninLogs." />
 
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Common rule failures
 
 SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) is the first rule most teams copy. It matches `properties.message: Device Code`. [Sentinel's](/docs/sentinel) `SigninLogs` table has no column by that name. The table stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.

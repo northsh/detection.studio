@@ -24,6 +24,10 @@ Every one of these calls is itself a management event, and CloudTrail records th
 | `DeleteDetector`, `UpdateDetector` | GuardDuty stops producing findings | `guardduty.amazonaws.com` |
 | `CreateIPSet` | GuardDuty trusts the attacker's addresses | `guardduty.amazonaws.com` |
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The obvious rule
 
 SigmaHQ's [AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) is where most people start, and it's a sound rule as far as it goes. You can run it against a morning in which an attacker tries the three trail techniques one after another.

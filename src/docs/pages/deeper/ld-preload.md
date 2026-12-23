@@ -11,6 +11,10 @@ attack: ["T1574.006"]
 > 2. Add a process rule for `LD_PRELOAD=` in `sh -c` and `env` command lines, which is where a one-off preload shows up.
 > 3. When you triage a host, read the file with a static binary or from the kernel's audit trail, because every dynamically linked tool on that host may be lying.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## One line that changes every process
 
 The dynamic loader reads `/etc/ld.so.preload` before it starts any dynamically linked program, and loads every library listed there into that process. A rootkit such as libprocesshider, Jynx2 or Symbiote writes one path into that file and from then on runs inside `ls`, `ps`, `netstat` and `sshd`. Depending on the family, it hooks `readdir` to hide its own files and processes and hides its own line when something reads `/etc/ld.so.preload`. In Symbiote's case it also filters the attacker's connections out of `/proc/net/tcp`.

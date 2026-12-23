@@ -12,6 +12,10 @@ attack: ["T1036.005", "T1036.011"]
 > 3. Put security product exceptions in a [filter file](/docs/filtering) keyed on a full path in `C:\Program Files` and the parent.
 > 4. On Linux, alert on any process creation event whose command line is a name in square brackets.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Windows system processes
 
 ### Names, folders and parents

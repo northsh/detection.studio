@@ -12,6 +12,10 @@ attack: ["T1685"]
 > 3. Allow your deployment tool's exclusions in a [filter file](/docs/filtering) by parent and exact path.
 > 4. On Linux and macOS, alert on `mdatp` commands that disable a protection or add an exclusion.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Defender on Windows
 
 ### Events tampering leaves behind

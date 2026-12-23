@@ -11,6 +11,10 @@ attack: ["T1003.002", "T1003.004"]
 > 2. In the same rule, alert on any command line that names a `HarddiskVolumeShadowCopy` device and a file under `\config\`.
 > 3. Exclude your backup agent by its full parent path in a [filter file](/docs/filtering).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Three hives, two routes
 
 The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cached domain logons, and SYSTEM holds the boot key that decrypts both. With all three, an attacker runs Impacket's `secretsdump.py -sam sam.save -system system.save -security security.save LOCAL` on their own machine without touching LSASS, which matters to them because LSASS access is where most endpoint products watch hardest.

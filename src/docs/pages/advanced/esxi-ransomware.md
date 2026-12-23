@@ -12,6 +12,10 @@ attack: ["T1684.001", "T1021.004", "T1059.012", "T1529", "T1486"]
 > 3. Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
 > 4. Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so the shell commands above fail and leave a louder event.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The campaign
 
 Scattered Spider (UNC3944, Octo Tempest) doesn't need an exploit for vSphere. The actor phones your help desk as an employee, gets a password reset, and finds the name of a vSphere admin on SharePoint or a wiki. Then it calls again as that admin. With those rights it adds an account to `ESX Admins`, logs in to vCenter, enables SSH on each ESXi host and resets root. The hypervisor has no EDR (endpoint detection and response) agent. The last steps run where your Windows telemetry can't see them.

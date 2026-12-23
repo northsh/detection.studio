@@ -10,6 +10,10 @@ attack: ["T1027.010"]
 > 1. Write every Windows switch with a hyphen and add `windash`: `CommandLine|windash|contains: '-urlcache'`.
 > 2. Exclude known deployment tools by parent and path in a [filter file](/docs/filtering).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Switches with many spellings
 
 Windows hands each program its command line as one string and leaves the parsing to the program. Every tool decides for itself what a switch looks like. Many built-in tools accept `-`, `/` and several Unicode dashes interchangeably, and [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that do. When you write a rule, that means one switch can be spelled five ways, and the `windash` modifier expands a value into all five.

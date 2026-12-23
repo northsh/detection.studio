@@ -11,6 +11,10 @@ attack: ["T1548.002"]
 > 2. Alert on any child of `fodhelper.exe` or `ComputerDefaults.exe`, which catches the bypass whichever key the operator used.
 > 3. Take users out of the local Administrators group where you can. Without that membership, this bypass does nothing.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Auto-elevation and the user's classes
 
 User Account Control (UAC) gives a member of the local Administrators group two tokens and runs programs with the filtered one until a consent prompt says otherwise. A few signed Windows binaries carry the `autoElevate` flag in their manifest, so they get the full token with no prompt. `fodhelper.exe` and `ComputerDefaults.exe` are two of them, and when they start they open the `ms-settings:` protocol through the shell.

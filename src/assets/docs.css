@@ -233,6 +233,18 @@
     .docs-prose td:first-child {
       min-width: 6rem;
     }
+    /* Two columns fit a phone, so they wrap instead of scrolling */
+    .docs-prose table:not(:has(th:nth-child(3))) {
+      width: 100%;
+      :is(th, td) {
+        min-width: 6rem;
+        max-width: none;
+        overflow-wrap: anywhere;
+      }
+      :is(th, td):first-child {
+        width: 38%;
+      }
+    }
   }
 
   /* Expandable sections: <details> with a chevron instead of the browser's triangle */

@@ -11,6 +11,10 @@ attack: ["T1098.004"]
 > 2. Alert on writes to both `authorized_keys` and `authorized_keys2`, and on any change to `sshd_config` or `sshd_config.d/`.
 > 3. Hunt the sshd log for public key fingerprints that log in for the first time.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Keys as a backdoor
 
 An attacker who has root for a few minutes appends one line to `/root/.ssh/authorized_keys` and can come back through the front door whenever they like, with no implant to find and no beacon to block. The login looks like any other key-based login, and if they also stamp the file's old timestamp back with `touch -r`, you'll see nothing new when you run `ls -la`. Cloud fleets make this worse. An attacker holding cloud credentials, such as ones [stolen from the metadata service](/docs/deeper/metadata-credentials), can push a key without touching the file. On AWS, EC2 Instance Connect's `SendSSHPublicKey` call gives a key 60 seconds of access and appears in CloudTrail with `eventSource` `ec2-instance-connect.amazonaws.com`. On GCP, a `setMetadata` or `setCommonInstanceMetadata` call that changes the `ssh-keys` metadata key makes the guest agent write the key into `authorized_keys` for you. The change appears in the Cloud Audit Logs as `v1.compute.instances.setMetadata` or `v1.compute.projects.setCommonInstanceMetadata`. You should write a cloud-side rule for both next to the host rules below, keyed on callers other than your bastion or provisioning roles.

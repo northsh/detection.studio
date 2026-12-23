@@ -11,6 +11,10 @@ attack: ["T1556"]
 > 2. Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](/docs/filtering).
 > 3. Hunt event 4768 for certificate logons by accounts with no smart card or Windows Hello for Business enrollment, and join them to the 5136 on the same object.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Keys in msDS-KeyCredentialLink
 
 Windows Hello for Business stores each enrolled public key in the `msDS-KeyCredentialLink` attribute of the user or computer, and a Windows Server 2016 or later domain controller accepts a PKINIT logon signed by the matching private key. If you can write that attribute, you can add your own key and then request a TGT as the account, without touching its password. Elad Shamir published the attack and the [Whisker](https://github.com/eladshamir/Whisker) tool in 2021, and [pyWhisker](https://github.com/ShutdownRepo/pywhisker) and Certipy's `shadow` command followed. The domain controller needs a server authentication certificate for PKINIT, which a domain with AD CS usually provides.

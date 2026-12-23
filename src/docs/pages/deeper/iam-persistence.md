@@ -22,6 +22,10 @@ Stolen AWS credentials expire. Session tokens last hours, and a compromised acce
 | `UpdateLoginProfile` | A new console password for a user that had one | `requestParameters.userName` |
 | `AttachUserPolicy` | `AdministratorAccess` on a user | `requestParameters.userName`, `requestParameters.policyArn` |
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Comparing two fields
 
 Sigma 2.0 added the [`fieldref`](https://sigmahq.io/docs/basics/modifiers.html) modifier, which compares a field to another field in the same event instead of to a fixed value. SigmaHQ's [AWS IAM Backdoor Users Keys](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_iam_backdoor_users_keys.yml) uses it to drop keys that a user creates for themselves. Here is a first attempt that compares the requested user name with the caller's.

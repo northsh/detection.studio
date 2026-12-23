@@ -11,6 +11,10 @@ attack: ["T1003.003"]
 > 2. Match `ntdsutil` by `OriginalFileName` as well as `Image`, so a renamed copy still fires.
 > 3. Exclude your AD backup job by account and output folder in a [filter file](/docs/filtering).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Three ways to copy it
 
 `ntds.dit` holds every password hash in the domain, which makes it the file an attacker with domain admin rights goes for first. Windows keeps it locked while the domain controller runs, so they need a tool that reads it through a snapshot. Every such route leaves a process creation event with a command line you can recognise. The commands below come from [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml).

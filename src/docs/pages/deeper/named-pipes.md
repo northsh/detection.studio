@@ -11,6 +11,10 @@ attack: ["T1559", "T1071", "T1021.002"]
 > 2. Alert on Chromium-style `\mojo.` pipes created by anything other than a browser or Electron app, and on Windows service pipe names with a hex suffix.
 > 3. Exclude Electron apps by their full install path under `Program Files` in a [filter file](/docs/filtering).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Pipes in post-exploitation
 
 Most command and control (C2) frameworks talk over named pipes in two places. An SMB beacon on a host with no internet access relays its traffic through a pipe to a beacon that has it, and the "fork and run" jobs such as `mimikatz` or `screenshot` start a sacrificial process that sends its output back to the beacon through a pipe. Cobalt Strike ships with fixed names for both, and those names are in every public Sysmon configuration and SigmaHQ's [CobaltStrike Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike.yml) rule.
@@ -22,7 +26,7 @@ Most command and control (C2) frameworks talk over named pipes in two places. An
 | Fork-and-run job output | `\postex_a1b2` | The sacrificial process, often `rundll32.exe` |
 | Older versions' job status | `\status_4f` | The beacon process |
 
-Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. Neither is in the default Windows audit policy. The SwiftOnSecurity configuration only logs a list of known-bad names, so you should check your Sysmon config before you trust any rule on this page. It's best to log every pipe event and filter at the SIEM, as the renamed pipes below only show up if you collect the ones you didn't expect.
+Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. The SwiftOnSecurity configuration only logs a list of known-bad names, so you should check your Sysmon config before you trust any rule on this page. It's best to log every pipe event and filter at the SIEM, as the renamed pipes below only show up if you collect the ones you didn't expect.
 
 ## Common rule failures
 

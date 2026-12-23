@@ -11,6 +11,10 @@ attack: ["T1546.003"]
 > 2. Allow your own management software in a [filter file](/docs/filtering) by the creating account and the full consumer command.
 > 3. Collect `Microsoft-Windows-WMI-Activity/Operational` event 5861 as well, for hosts where Sysmon is missing or its configuration skips WMI.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Persistence inside the repository
 
 A permanent WMI event subscription is three objects in the `root\subscription` namespace. An event filter is a WMI Query Language (WQL) query that says when to fire, an event consumer says what to run, and a binding joins the two. Once they're written, the WMI service runs the consumer as SYSTEM every time the query matches. You'll find nothing in a Run key, the Startup folder or the task list. The trigger operators like best is a few minutes after boot, written as a query on `Win32_PerfFormattedData_PerfOS_System` where `SystemUpTime` passes a threshold.

@@ -10,6 +10,10 @@ attack: ["T1027.010"]
 > 1. Match the escaped name with `re|i`, paired with an exact `Image` condition so the regex runs on few events.
 > 2. Turn on script block and process command-line logging, which record the command after the shell has stripped the escapes.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Carets and quotes
 
 In `cmd.exe` the caret is an escape character, and cmd strips it before running the command, so `c^e^r^t^u^t^i^l` runs `certutil` and breaks every rule that looks for the plain name. Quotes work too, as `"cer"tutil` finds `certutil.exe`. Carets only ever appear in the `cmd.exe` process event, because cmd removes them before it starts the child, so the rule has to look at that event. Quotes inside an argument reach the child's command line, and [command-line matching](/docs/command-line-matching#recorded-versus-interpreted) shows what each rule makes of them.

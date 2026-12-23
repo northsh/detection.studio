@@ -13,6 +13,10 @@ attack: ["T1556.006"]
 
 Once your identity provider's logs arrive, they're where you'll see token theft, multi-factor authentication (MFA) resets and new admin roles. SigmaHQ ships rules for Okta's System Log under `rules/identity/okta`, and pySigma backends accept them with `product: okta`. The rule below is SigmaHQ's [MFA reset rule](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml), and [MFA push fatigue](/docs/deeper/mfa-fatigue) shows the push bombing that often comes before it.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Resetting a user's MFA
 
 ```sigma live focus="5-9"

@@ -11,6 +11,10 @@ attack: ["T1686", "T1685"]
 > 2. Cross-check every silent host against DHCP, DNS or firewall logs. A host that still leases addresses and resolves names has had its log path filtered.
 > 3. Add the host rules below for the commands that block your collector, and exclude your configuration management in a [filter file](/docs/filtering).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Ways to stop log delivery
 
 The examples use `siem.example.com` at 192.0.2.10 as the collector, listening on 9997 (Splunk forwarder) and 5044 (Beats).

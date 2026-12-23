@@ -12,6 +12,10 @@ attack: ["T1105", "T1197", "T1218.005"]
 > 3. Keep the command-line rules as a cheap first layer, and exclude your own scripts by parent path in a [filter file](/docs/filtering).
 > 4. On Linux, alert on `curl` or `wget` with a raw public IP or a `/dev/shm` path. On macOS, alert when `curl` saves to `/tmp` or `/Users/Shared`.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Windows LOLBins
 
 ### Downloads without a browser

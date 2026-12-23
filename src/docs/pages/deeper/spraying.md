@@ -8,6 +8,10 @@ attack: ["T1110.003"]
 
 A password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)) tries one or two common passwords against many accounts, so each account stays under the lockout threshold. One failed logon says nothing. The spray shows as one source failing against many accounts in a short time, which a Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) counts on top of a base rule.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## A spray in the Windows logs
 
 A failed network logon writes event 4625 on the host that refused it. Kerberos and NTLM failures on domain controllers are 4771 and 4776, covered in [Hunting tips](#hunting-tips).

@@ -12,6 +12,10 @@ attack: ["T1110.003", "T1078.004", "T1098.001", "T1098.003", "T1114.002"]
 > 3. Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
 > 4. List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## The campaign
 
 Midnight Blizzard (APT29, NOBELIUM) broke into Microsoft's corporate email in late 2023, and Microsoft reported it in January 2024. The actor got in through a test tenant with no MFA, then used OAuth apps that already had more rights than anyone remembered. Your EDR (endpoint detection and response) agents see none of it, so this page works from Entra ID audit and Exchange audit logs.

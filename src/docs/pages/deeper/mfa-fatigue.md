@@ -26,6 +26,10 @@ The Okta System Log records each step under its own `eventType`. The field names
 | `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` | Someone removed the user's factors |
 | `user.account.report_suspicious_activity_by_enduser` | The user pressed "report suspicious activity" on the push |
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Counting denials
 
 Counting rejected pushes looks like the right rule, because a user who rejects five pushes is being harassed.

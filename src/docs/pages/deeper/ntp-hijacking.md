@@ -12,6 +12,10 @@ attack: ["T1547.003", "T1070.006"]
 > 3. Alert on `w32tm /config /manualpeerlist` and on edits to `chrony.conf`, `ntp.conf` and `timesyncd.conf` outside your config management.
 > 4. On the firewall, alert on UDP 123 from servers to anything other than your approved time sources.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Windows Time as a target
 
 The Windows Time service gives an attacker two things. The first is a persistence slot. Time providers are DLLs registered under `HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\`, and the service loads every enabled one at startup, so a new subkey with a `DllName` pointing at a payload runs it inside `svchost.exe` as Local Service. That's [T1547.003](https://attack.mitre.org/techniques/T1547/003), and Metasploit ships a module for it. ATT&CK lists no procedure examples for it, so you won't find much threat intel to tune against, and the rule has to stand on the registry data alone.

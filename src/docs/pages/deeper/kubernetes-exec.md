@@ -23,6 +23,10 @@ The API server's audit log records both, with the fields below. If you run a man
 | `requestURI` | `/api/v1/namespaces/<ns>/pods/<pod>/exec?command=sh...` | `/api/v1/namespaces/<ns>/pods` |
 | `requestObject` | none | The pod spec, only at the `Request` level or above |
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## SigmaHQ's exec rule
 
 SigmaHQ's [Potential Remote Command Execution In Pod Container](https://github.com/SigmaHQ/sigma/blob/master/rules/application/kubernetes/audit/kubernetes_audit_exec_into_container.yml) matches `create` on `pods/exec`. You can run it against an incident responder and an attacker who both use a current kubectl.

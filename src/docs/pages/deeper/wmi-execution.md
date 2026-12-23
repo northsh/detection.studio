@@ -11,6 +11,10 @@ attack: ["T1047"]
 > 2. Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
 > 3. Exclude your management agent by its service account and script path in a [filter file](/docs/filtering).
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Events on each side
 
 Remote WMI execution is one call. `Win32_Process.Create`, called over DCOM, starts the new process on the target as a child of the WMI provider host, `WmiPrvSE.exe`, under the caller's logon. Impacket's `wmiexec.py` builds on that by wrapping every command in `cmd.exe` and writing the output to a file on `ADMIN$`. It reads the file back over SMB, so you'll find evidence on both machines, and [T1047](https://attack.mitre.org/techniques/T1047/) covers both sides.

@@ -12,6 +12,10 @@ attack: ["T1098", "T1136.002", "T1558", "T1550.003"]
 > 3. Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
 > 4. Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Delegation types
 
 Kerberos delegation lets a service act as a user towards another service. There are three kinds, and each one changes a different attribute, so each leaves a different event.

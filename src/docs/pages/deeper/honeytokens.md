@@ -41,6 +41,10 @@ level: high
 
 The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to `service.name`.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Decoys on the Pyramid of Pain
 
 <PyramidExplorer />

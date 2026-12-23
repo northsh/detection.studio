@@ -11,6 +11,10 @@ attack: ["T1197"]
 > 2. Keep that allowlist in a [filter file](/docs/filtering) with full paths, built from a week of your own event 3 data.
 > 3. Treat any `bitsadmin /SetNotifyCmdLine` as high severity, whatever program it names.
 
+## Logs to collect
+
+<LogsToCollect />
+
 ## Downloads that outlive the process
 
 The Background Intelligent Transfer Service (BITS) is the Windows service that Windows Update, Edge, Chrome and Office use to download files in the background. Operators like it for two reasons. The download is made by `svchost.exe` on behalf of the requester, so a proxy log shows Microsoft's BITS user agent from a system service instead of a loader. A job also survives reboots and keeps retrying. With `/SetNotifyCmdLine` it becomes a persistence mechanism that runs a program each time the job completes or fails.
