@@ -17,8 +17,6 @@ export interface Frontmatter {
   attack?: string[];
   /** Minutes to read the page, worked out from the markdown at build time */
   minutes?: number;
-  /** The page's h2 and h3, read from the markdown at build time */
-  toc?: { id: string; text: string; level: number }[];
 }
 
 export interface NavGroup {

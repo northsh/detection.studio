@@ -17,14 +17,13 @@ import PageActions from "@/components/docs/PageActions.vue";
 import PageFeedback from "@/components/docs/PageFeedback.vue";
 import LastUpdated from "@/components/docs/LastUpdated.vue";
 import DocsPageEnhancements from "@/components/docs/DocsPageEnhancements.vue";
-import { useDocsHead } from "@/lib/useDocsHead";
+import { useDocsHead, type Crumb } from "@/lib/useDocsHead";
 import { prefetchWhenIdle, useDocsPrefetch } from "@/lib/prefetch";
 import { ORDER, pageFor } from "@/docs/nav";
 import { useAppColorMode } from "@/composables/useAppColorMode";
 
 const route = useRoute();
 const page = computed(() => pageFor(route.path));
-useDocsHead(page);
 const index = computed(() => ORDER.findIndex((p) => p.url === page.value?.url));
 const prev = computed(() => (index.value > 0 ? ORDER[index.value - 1] : undefined));
 const next = computed(() => (index.value >= 0 ? ORDER[index.value + 1] : undefined));
@@ -42,7 +41,7 @@ const headerIcon = computed(() => (page.value?.navGroup?.brand ? page.value.navG
 const crumbs = computed(() => {
   const p = page.value;
   if (!p?.section) return [];
-  const out: { label: string; url?: string }[] = [{ label: p.section }];
+  const out: Crumb[] = [{ label: p.section }];
   const g = p.navGroup;
   if (g && !g.flat && g.title !== p.section) {
     const parent = g.page !== undefined ? pageFor(g.page ? `/docs/${g.page}` : "/docs") : undefined;
@@ -50,6 +49,7 @@ const crumbs = computed(() => {
   }
   return out;
 });
+useDocsHead(page, crumbs);
 
 const searchOpen = ref(false);
 const navOpen = ref(false);
@@ -77,8 +77,8 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
           <Menu class="size-5" />
         </button>
         <router-link to="/docs" class="flex shrink-0 items-center gap-2.5 font-semibold">
-          <img src="/images/logomark_light.png" class="h-5 dark:hidden" alt="" />
-          <img src="/images/logomark_dark.png" class="hidden h-5 dark:block" alt="" />
+          <img src="/images/logomark_light_64.webp" class="h-5 dark:hidden" alt="" />
+          <img src="/images/logomark_dark_64.webp" class="hidden h-5 dark:block" alt="" />
           <span class="hidden text-sm whitespace-nowrap sm:inline">Detection Studio</span>
           <span class="rounded-full border border-primary/30 bg-primary/10 px-2 py-px text-[11px] font-medium text-primary">Docs</span>
         </router-link>

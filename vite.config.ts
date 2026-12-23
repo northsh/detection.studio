@@ -12,13 +12,13 @@ import sigmaRepoPlugin from "./src/lib/plugins/sigmaRepoPlugin.ts";
 import docsMarkdownPlugin from "./src/lib/plugins/docsMarkdownPlugin.ts";
 import docsOgPlugin from "./src/lib/plugins/docsOgPlugin.ts";
 import docsGitPlugin from "./src/lib/plugins/docsGitPlugin.ts";
-import { writeSiteFiles } from "./src/lib/plugins/siteFiles.ts";
+import { dropWorkerPreloads, writeSiteFiles } from "./src/lib/plugins/siteFiles.ts";
 import { transformHtmlTemplate } from "@unhead/vue/server";
 import tailwindcss from "@tailwindcss/vite";
 import Markdown from "unplugin-vue-markdown/vite";
 import anchor from "markdown-it-anchor";
 import type { PluginWithOptions } from "markdown-exit";
-import { createDocsHighlighter, docsFrontmatterPlugin, docsMarkdown, slugify } from "./src/docs/markdown.ts";
+import { createDocsHighlighter, docsFrontmatterPlugin, docsMarkdown, slugify, tocScript } from "./src/docs/markdown.ts";
 
 const highlighter = await createDocsHighlighter();
 
@@ -51,6 +51,7 @@ export default defineConfig({
     // Docs pages: markdown compiled to Vue components (see src/docs/markdown.ts)
     Markdown({
       headEnabled: false,
+      transforms: { extraScripts: (_frontmatter, id) => [tocScript(id)] },
       wrapperClasses: "docs-prose",
       markdownItOptions: { html: true, linkify: true, typographer: true },
       markdownItSetup(md) {
@@ -113,7 +114,7 @@ export default defineConfig({
     dirStyle: "nested",
     mock: true,
     // The app uses unhead v3 and vite-ssg renders with v2, so apply the page's head here
-    onPageRendered: async (_route, html, ctx) => (ctx.head ? transformHtmlTemplate(ctx.head as never, html) : html),
+    onPageRendered: async (_route, html, ctx) => dropWorkerPreloads(ctx.head ? await transformHtmlTemplate(ctx.head as never, html) : html),
     // sitemap.xml and robots.txt
     onFinished: () => writeSiteFiles("dist", "src/docs/pages", base),
   },

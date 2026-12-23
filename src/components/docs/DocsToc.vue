@@ -6,7 +6,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { pageFor } from "@/docs/nav";
+import { pageHeadings } from "@/lib/pageHeadings";
 
 const props = defineProps<{
   container: HTMLElement | null;
@@ -14,7 +14,7 @@ const props = defineProps<{
   inline?: boolean;
 }>();
 const route = useRoute();
-const headings = computed(() => pageFor(route.path)?.frontmatter.toc ?? []);
+const headings = computed(() => pageHeadings(route));
 const current = ref(headings.value[0]?.id ?? "");
 let observer: IntersectionObserver | null = null;
 

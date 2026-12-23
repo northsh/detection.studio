@@ -553,6 +553,14 @@ const EXAMPLES_ID = "virtual:docs-examples";
 const docsPath = (file: string) => file.replace(/\.md$/, "").replace(/(^|\/)index$/, "");
 
 /**
+ * A script line that puts a page's headings on its component, where the "On this page" list reads them
+ * (lib/pageHeadings). For unplugin-vue-markdown's `extraScripts`.
+ */
+export function tocScript(file: string): string {
+  return `defineOptions({ docsToc: ${JSON.stringify(pageToc(readFileSync(file, "utf8"))).replace(/</g, "\\u003c")} });`;
+}
+
+/**
  * `virtual:docs-frontmatter`: every page's frontmatter keyed by its glob path
  * ("./pages/splunk/index.md"), so the nav doesn't import the pages to read titles.
  *
@@ -595,7 +603,6 @@ export function docsFrontmatterPlugin(pagesDir: string): Plugin {
             const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
             data["./pages/" + relative(pagesDir, full).split(sep).join("/")] = {
               ...(match ? parseYaml(match[1]) : {}),
-              toc: pageToc(source),
               minutes: readingMinutes(source),
             };
           }

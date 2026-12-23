@@ -49,13 +49,13 @@ function openChangelog() {
               target="_blank"
               class="w-full font-semibold whitespace-nowrap flex items-center gap-3 no-underline text-inherit"
             >
-              <img src="/images/logomark_light.png" class="h-5 dark:hidden" alt="north.sh logo" />
-              <img src="/images/logomark_dark.png" class="h-5 hidden dark:block" alt="north.sh logo" />
+              <img src="/images/logomark_light_64.webp" class="h-5 dark:hidden" alt="north.sh logo" />
+              <img src="/images/logomark_dark_64.webp" class="h-5 hidden dark:block" alt="north.sh logo" />
               <span>Detection Studio</span>
             </a>
             <a v-else href="https://north.sh/" target="_blank" class="pl-1 w-full font-semibold pt-2 pb-4">
-              <img src="/images/logomark_light.png" class="translate-x-1 h-5 dark:hidden" alt="north.sh logo" />
-              <img src="/images/logomark_dark.png" class="translate-x-1 h-5 hidden dark:block" alt="north.sh logo" />
+              <img src="/images/logomark_light_64.webp" class="translate-x-1 h-5 dark:hidden" alt="north.sh logo" />
+              <img src="/images/logomark_dark_64.webp" class="translate-x-1 h-5 hidden dark:block" alt="north.sh logo" />
             </a>
           </SidebarMenuItem>
         </SidebarMenu>

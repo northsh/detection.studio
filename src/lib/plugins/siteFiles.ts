@@ -8,3 +8,12 @@ export async function writeSiteFiles(outDir = "dist", pagesDir = "src/docs/pages
   await writeFile(path.join(outDir, "sitemap.xml"), buildSitemap(sitemapPaths(files), origin, base));
   await writeFile(path.join(outDir, "robots.txt"), buildRobots(origin, base));
 }
+
+/**
+ * Take web worker files out of a page's modulepreload links. vite-ssg preloads every asset its components
+ * name, so each page with a live block fetched the converter's worker (642 KB gzipped, mostly Python wheels)
+ * before the first paint, though it only starts once a live block scrolls near.
+ */
+export function dropWorkerPreloads(html: string): string {
+  return html.replace(/<link\b[^>]*>/g, (tag) => (/\bmodulepreload\b/.test(tag) && /\/[\w.]*worker-[\w-]+\.js\b/i.test(tag) ? "" : tag));
+}

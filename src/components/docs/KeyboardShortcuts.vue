@@ -6,7 +6,7 @@
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { pageFor } from "@/docs/nav";
+import { pageHeadings } from "@/lib/pageHeadings";
 import { DOCS_SHORTCUTS, headingStep, useDocsKeys, type DocsKeyAction } from "@/lib/useDocsKeys";
 
 const props = defineProps<{
@@ -25,7 +25,7 @@ const HEADING_LINE = 72;
 let lastJump: { id: string; at: number } | null = null;
 
 function jumpSection(dir: 1 | -1) {
-  const ids = (pageFor(route.path)?.frontmatter.toc ?? []).map((h) => h.id);
+  const ids = pageHeadings(route).map((h) => h.id);
   const els = ids.map((id) => props.container?.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`) ?? null);
   const present = ids.map((id, i) => ({ id, el: els[i] })).filter((h): h is { id: string; el: HTMLElement } => !!h.el);
   if (!present.length) return;
