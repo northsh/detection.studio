@@ -41,7 +41,7 @@ On 4,000 hosts:
 
 This filter approves the updater by name. The rule also matches `OriginalFileName`, so a [renamed](/docs/deeper/renamed) rundll32 still fires.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
+```sigma live exercise focus="10-14"
 title: Rundll32 without arguments
 id: 9c2f4e1a-5b7d-4c3e-8a6f-2d1b0e9c7a53
 logsource:
@@ -89,7 +89,7 @@ Two of four events go wrong. Anyone can name a file `updater.exe`. Before readin
 > [!SUCCESS]- Show the answer
 > `C:\Program Files` needs administrator rights and `SYSTEM` needs elevation, while any user can write to `C:\ProgramData`, so that row stays an alert.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="2"
+```sigma live focus="2"
 title: Rundll32 without arguments
 id: 9c2f4e1a-5b7d-4c3e-8a6f-2d1b0e9c7a53
 logsource:
@@ -132,7 +132,7 @@ filter:
   condition: not selection
 ```
 
-In the Kusto tab the account splits into `AccountName` and `AccountDomain`, and where the endpoint detection and response (EDR) agent records the parent's code signer, that signer makes a third field. Rerun the hunt when the golden image changes and diff it against this file in a pull request.
+In the Defender tab the account splits into `AccountName` and `AccountDomain`, and where the endpoint detection and response (EDR) agent records the parent's code signer, that signer makes a third field. Rerun the hunt when the golden image changes and diff it against this file in a pull request.
 
 [Writing detections](/docs/executable-identity#choosing-the-key) ranks the fields a filter key can use by how stable they are and whether an attacker can produce them. [Filtering false positives](/docs/filtering) covers filter files and their expiry.
 
@@ -228,7 +228,7 @@ Run `python score.py https://es.example.com:9200` from cron every 5 minutes, or 
 
 The four agent sessions rank first. The one-command session at -0.625 is rare and harmless, so the alert rule also requires a short gap.
 
-```sigma live targets="splunk,esql" focus="2,8-9"
+```sigma live focus="2,8-9"
 title: Machine-tempo command session
 name: machine_tempo_session
 logsource:

@@ -25,7 +25,7 @@ A rule names a field and assumes the event holds a usable value in it. Any of th
 
 Contoso's software agent loads DLLs from `C:\Users\Public` with `rundll32.exe`, so the rule excludes it by parent. Some hosts still run Windows Server 2012 R2, whose 4688 events have no parent name.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr,sqlite" focus="9-10"
+```sigma live focus="9-10"
 title: Rundll32 loads a DLL from the Public folder
 logsource:
   product: windows
@@ -103,7 +103,7 @@ The read bit is set whenever the second-to-last hex digit is odd. Sigma has no b
 
 <AccessMaskExplorer />
 
-```sigma live targets="splunk,esql@ecs_windows" focus="8"
+```sigma live focus="8"
 title: LSASS memory read access
 logsource:
   product: windows

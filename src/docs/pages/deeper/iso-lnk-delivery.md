@@ -31,7 +31,7 @@ The last row is where the alert belongs. The operator does not know which drive 
 
 This version assumes images mount at `D:` or `E:`, which is true on most desktops in a lab.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,sqlite" focus="15-18"
+```sigma live exercise focus="15-18"
 title: LOLBin started from a mounted image
 logsource:
   product: windows
@@ -71,7 +71,7 @@ Two of the three images are missed because they mounted at a later letter. Befor
 >
 > Contoso's application servers keep scheduled batch jobs on a `D:` data drive, which is the false positive SigmaHQ warns about. The filter excludes that one folder, and only on servers, so a workstation with an image mounted at `D:` still alerts. Mapped network drives are the other common source on workstations. A user who runs a script or a departmental tool from a home drive such as `H:` starts it with `H:\` as the working directory. Exclude those by the folder that holds the tool instead of the drive letter, since an image can mount at `H:` too when the letter is free.
 
-```sigma live targets="splunk,esql@ecs_windows,sqlite" focus="16-22"
+```sigma live focus="16-22"
 title: LOLBin started from a mounted image
 id: 6e2b9c41-7d8a-4f35-b1c6-3a9e0f2d5b78
 logsource:
@@ -137,7 +137,7 @@ Once an attacker knows this rule exists, they change the shortcut so the payload
 
 The mount leaves a trace that does not depend on the shortcut at all. When a user opens an image, Explorer writes a shortcut to it into the Recent folder. That file write is what SigmaHQ's [ISO or Image Mount Indicator in Recent Files](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_iso_file_recent.yml) catches.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
+```sigma live focus="6-12"
 title: Disk image opened by a user
 logsource:
   product: windows

@@ -24,7 +24,7 @@ Windows hands each program its command line as one string and leaves the parsing
 
 The rule below is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) for [T1105](https://attack.mitre.org/techniques/T1105/), written with a hyphen the way you'd probably type it. Four of the test events are the same download with a different switch character each time.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
+```sigma live exercise focus="10-13"
 title: Certutil downloads a file
 logsource:
   product: windows
@@ -59,7 +59,7 @@ Only the hyphen version and the harmless dump come out right. Before reading on,
 > [!SUCCESS]- Show the answer
 > `CommandLine|windash|contains` writes each value once per switch character, so the two values in the rule become ten patterns in the converted query. That catches the attacks, and it also flags a deployment agent that runs `certutil -urlcache` against an internal server. You might be tempted to exclude the internal host name, but the last test event is an attacker who appends that name to their own command, so you should key the exclusion on the parent process in a filter file instead.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
+```sigma live focus="10-13"
 title: Certutil downloads a file
 id: 4b8f2d71-5c3e-4a6b-9e0d-7f1a2b3c4d5e
 logsource:

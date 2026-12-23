@@ -115,7 +115,7 @@ These settings go beyond the table above, and each one adds CloudTrail events to
 
 SigmaHQ's rule for S3 Block Public Access watches one event name, `PutBucketPublicAccessBlock`, and checks whether any of its four settings is set to `false`. The rule below is a trimmed copy of it.
 
-```sigma live exercise targets="splunk,esql" focus="6-13"
+```sigma live exercise focus="6-13"
 title: AWS bucket Block Public Access weakened
 logsource:
   product: aws
@@ -148,7 +148,7 @@ Before reading on, try to make the second and third events alert. Removing the s
 > [!SUCCESS]- Show the answer
 > Add the account-level put and both delete calls, and drop failed calls, which carry an `errorCode`. The fixed rule catches every change, including the public website bucket your Terraform role opens on purpose. Exclude that role in a [filter file](/docs/filtering) by its role ARN and the buckets it's allowed to open, so a person using the same role on any other bucket still alerts.
 
-```sigma live targets="splunk,esql" focus="7-24"
+```sigma live focus="7-24"
 title: AWS S3 Block Public Access weakened or removed
 id: 3f0c2a8e-6b1d-4c57-9a2e-8d4b7e1f5a90
 logsource:

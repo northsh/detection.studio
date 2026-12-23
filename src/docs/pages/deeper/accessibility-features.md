@@ -23,7 +23,7 @@ Network Level Authentication (NLA) blunts the RDP half, because the client has t
 
 This registry rule covers the two binaries every write-up mentions.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10"
+```sigma live exercise focus="7-10"
 title: Accessibility binary debugger set
 logsource:
   product: windows
@@ -53,7 +53,7 @@ The on-screen keyboard and the display switcher get through. Before reading on, 
 > [!SUCCESS]- Show the answer
 > SigmaHQ's [Sticky Key Like Backdoor Usage](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_stickykey_like_backdoor.yml) lists eight names, adding `Magnify.exe`, `Narrator.exe`, `AtBroker.exe` and `HelpPane.exe`. Matching from `\Image File Execution Options\` onwards, without the `SOFTWARE\Microsoft` prefix, also catches the same value under `WOW6432Node`.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-16"
+```sigma live focus="8-16"
 title: Accessibility binary debugger set
 id: 8c4f2d19-6a3e-4b07-9e51-7d2a0c6f8b14
 logsource:
@@ -100,7 +100,7 @@ You don't need a filter file for this rule. Any exclusion you add would name a b
 
 An operator who expects the registry rule copies the binary instead, which writes no registry value at all. The process rule below covers that and the debugger route at the moment the backdoor is used. A debugger hijack shows up as a shell whose parent is `winlogon.exe`. The rule keys on that parent and the shell's image alone, because the operator chooses the debugger's command line and can leave the accessibility binary out of it, and `winlogon.exe` has no ordinary reason to start a shell. The approach is close to SigmaHQ's [Sticky Key Like Backdoor Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_sticky_key_like_backdoor_execution.yml). A replaced binary keeps the name `sethc.exe` on disk, but Sysmon reads `OriginalFileName` from the file's version resource, which still says `Cmd.Exe`.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-13,14-27"
+```sigma live focus="6-13,14-27"
 title: Accessibility backdoor used at the logon screen
 logsource:
   product: windows

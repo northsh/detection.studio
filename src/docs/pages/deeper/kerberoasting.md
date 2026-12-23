@@ -25,7 +25,7 @@ Kerberoasting works because Kerberos lets any domain user request a service tick
 
 Most RC4 tickets in a real domain are for computer accounts and `krbtgt`, whose passwords are long and random. Attackers don't bother cracking them, so the tickets are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-13"
+```sigma live exercise focus="6-13"
 title: Kerberoasting with RC4 tickets
 logsource:
   product: windows
@@ -59,7 +59,7 @@ You'll see three events come out wrong. Two noise tickets alert, and you miss th
 >
 > Your domain probably has at least one legacy client that still needs RC4. Here it's an old ERP middleware host talking to `svc_erplegacy`. The filter file allows that service from that one host only. A roast of the same account from any other machine still alerts.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="11-15"
+```sigma live focus="11-15"
 title: Kerberoasting with RC4 tickets
 id: f82e82a4-3f99-4218-918c-fb310f88a757
 logsource:

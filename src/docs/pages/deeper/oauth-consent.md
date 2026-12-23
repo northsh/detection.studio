@@ -28,21 +28,6 @@ Entra ID writes one audit event per grant, with `OperationName` set to `Consent 
 
 SigmaHQ's [End User Consent](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_end_user_consent.yml) matches `ConsentContext.IsAdminConsent: 'false'` as if it were a field of its own. Here it is against three events shaped like the rows in Sentinel's `AuditLogs` table. The page pipeline adds the table name for the Kusto tab.
 
-```yaml pipeline target="kusto"
-name: Entra ID audit logs in Sentinel
-priority: 100
-transformations:
-  - id: auditlogs_flatten
-    type: field_name_mapping
-    mapping:
-      TargetResources.modifiedProperties.newValue: TargetResources
-postprocessing:
-  - id: auditlogs_table
-    type: replace
-    pattern: '^'
-    replacement: "AuditLogs\n| where "
-```
-
 ```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
 title: End user consent to an application
 logsource:
@@ -61,6 +46,20 @@ level: low
   {"_expect": false, "_note": "An administrator updates an app's reply URL", "OperationName": "Update application", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "carol@contoso.com", "ipAddress": "192.0.2.11"}}, "TargetResources": [{"displayName": "Contoso Portal", "modifiedProperties": [{"displayName": "AppAddress", "newValue": "\"https://portal.contoso.com/signin\""}]}]}
 ]
 ```
+```yaml pipeline target="kusto"
+name: Entra ID audit logs in Sentinel
+priority: 100
+transformations:
+  - id: auditlogs_flatten
+    type: field_name_mapping
+    mapping:
+      TargetResources.modifiedProperties.newValue: TargetResources
+postprocessing:
+  - id: auditlogs_table
+    type: replace
+    pattern: '^'
+    replacement: "AuditLogs\n| where "
+```
 
 Nothing matches, the phishing consent included, because the events have no field called `ConsentContext.IsAdminConsent`. SigmaHQ's Entra ID rules were written against a flattened export where each modified property became its own field, and Sentinel's table keeps them as an array. Even with the field fixed, this rule would alert on Bob's harmless calendar app along with Alice's grant. Before reading on, try to rewrite the selection so it matches the consent operation with mail or file scopes, and nothing else.
 
@@ -69,7 +68,7 @@ Nothing matches, the phishing consent included, because the events have no field
 > [!SUCCESS]- Show the answer
 > The fixed rule keys on `OperationName`, which is a real column, and looks for risky scopes inside the modified property values. The path `TargetResources.modifiedProperties.newValue` crosses two arrays, which the in-browser evaluator follows by checking every element. Kusto cannot index into a dynamic array by path, so the page pipeline maps that path to the whole `TargetResources` column, and KQL's `contains` searches its text.
 
-```sigma live targets="kusto,splunk,esql" focus="7-18"
+```sigma live focus="7-18"
 title: User consented to an app with mail or file access
 id: 5a9c3e71-2f4b-4d86-b1e0-7c3d9f2a6b18
 logsource:
@@ -99,6 +98,20 @@ level: medium
   {"_expect": false, "_note": "Consent is blocked by the risky app policy", "OperationName": "Consent to application", "Result": "failure", "InitiatedBy": {"user": {"userPrincipalName": "dave@contoso.com", "ipAddress": "203.0.113.46"}}, "TargetResources": [{"displayName": "Document Viewer", "modifiedProperties": [{"displayName": "ConsentAction.Permissions", "newValue": "\"[] => [[Scope: Mail.Read offline_access]]\""}]}]}
 ]
 ```
+```yaml pipeline target="kusto"
+name: Entra ID audit logs in Sentinel
+priority: 100
+transformations:
+  - id: auditlogs_flatten
+    type: field_name_mapping
+    mapping:
+      TargetResources.modifiedProperties.newValue: TargetResources
+postprocessing:
+  - id: auditlogs_table
+    type: replace
+    pattern: '^'
+    replacement: "AuditLogs\n| where "
+```
 
 `Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, and `Files.Read` matches every `Files.Read*` and `Files.ReadWrite*` scope, which is the intent. `EWS.AccessAsUser.All` and `IMAP.AccessAsUser.All` give the same mailbox access through older protocols, so they belong in the list too. The Splunk and ES|QL tabs keep the dotted path, so map it in a pipeline for your own ingest: Splunk's JSON extraction names array members with `{}`, and Elastic's Azure integration stores the audit log under `azure.auditlogs.properties`. The blocked consent gets its own low-severity rule, SigmaHQ's [End User Consent Blocked](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_end_user_consent_blocked.yml), because it shows who received the phishing link.
 
@@ -106,7 +119,7 @@ level: medium
 
 If your tenant allows user consent, you'll see real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. You should exclude those in a filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant, and not by display name, because whoever registers an app chooses its name and a phishing app can copy it. You'll find the ID in the consent event itself or under Enterprise applications, and review the list every quarter.
 
-```yaml filter focus="8-9"
+```yaml [filters/approved-mail-apps.yml]
 title: Contoso approved mail apps
 logsource:
   product: azure

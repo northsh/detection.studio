@@ -5,7 +5,7 @@
  * and KQL splits by pipeline between Defender and Sentinel.
  */
 import { parseTarget } from "@/lib/docsTarget";
-import { PAGE_PLATFORMS } from "@/docs/pagePlatforms";
+import { ALL_PLATFORMS, PAGE_PLATFORMS } from "@/docs/pagePlatforms";
 
 export interface DocsPlatform {
   id: string;
@@ -65,6 +65,6 @@ export function applicabilityOf(path: string): PageApplicability | undefined {
   const entry = PAGE_PLATFORMS[path];
   if (!entry) return undefined;
   const every = entry.platforms === "all";
-  const ids = new Set<string>(every ? PLATFORMS.map((p) => p.id).filter((id) => id !== "cloudflare") : entry.platforms);
-  return { platforms: PLATFORMS.filter((p) => ids.has(p.id)), every, why: entry.why };
+  const ids = entry.platforms === "all" ? ALL_PLATFORMS : entry.platforms;
+  return { platforms: ids.flatMap((id) => PLATFORMS.find((p) => p.id === id) ?? []), every, why: entry.why };
 }

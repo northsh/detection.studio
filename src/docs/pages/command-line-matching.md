@@ -10,7 +10,7 @@ A command line is free text written by whoever started the process. The program 
 
 This rule copies the `certutil` download command from a report, word for word.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-10"
+```sigma live focus="9-10"
 title: Certutil downloads a file
 logsource:
   product: windows
@@ -41,7 +41,7 @@ All three events grade as expected. Now edit the first event's `CommandLine` and
 
 Split the phrase into the tokens the program needs and require all of them. `windash` adds the `/urlcache` spelling, and a separate selection for the URL scheme catches `https` and quoted URLs.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-15"
+```sigma live focus="9-15"
 title: Certutil downloads a file
 logsource:
   product: windows
@@ -101,7 +101,7 @@ The [full list](https://sigmahq.io/docs/basics/modifiers.html) has a dozen more,
 
 This `high` rule circulates after phishing campaigns and looks for Office starting a script host or LOLBin. It converts without error.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-15"
+```sigma live exercise focus="7-15"
 title: Office application spawns script host
 id: 9b2f6c41-3e8d-4a57-b0c9-1d7e5f3a8b20
 status: experimental
@@ -138,7 +138,7 @@ Both attacks show as **Missed**. Before reading on, try to find the bug and fix 
 > [!SUCCESS]- Show the answer
 > `ParentImage: 'winword.exe'` asks for a whole value equal to `winword.exe`, but events record the full path. Use `|endswith` with a leading backslash, as the `Image` list already does, so `excel.exe` doesn't match `notexcel.exe`.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-11"
+```sigma live focus="9-11"
 title: Office application spawns script host
 id: 9b2f6c41-3e8d-4a57-b0c9-1d7e5f3a8b20
 status: experimental
@@ -232,7 +232,7 @@ Typing `cmd` fires it, and so do an intranet link and an installer that writes o
 > [!SUCCESS]- Show the answer
 > `1 of selection_*` lets any selection match alone, when you want all three: a `RunMRU` entry that starts an interpreter and fetches from the web.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="10,21"
+```sigma live focus="10,21"
 title: ClickFix command pasted into Run dialog
 id: 3e7b9c2d-1a4f-4d6e-8b5c-7f0a2e9d4c18
 status: experimental

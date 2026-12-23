@@ -21,7 +21,7 @@ So the detection has to come from below userland. auditd records the write in th
 
 SigmaHQ's [Modification of ld.so.preload](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/path/lnx_auditd_ld_so_preload_mod.yml) matches the `PATH` record that auditd writes for the file. The test events are three ways an attacker with root writes the file.
 
-```sigma live exercise targets="splunk,esql" focus="6-9"
+```sigma live exercise focus="6-9"
 title: Modification of ld.so.preload
 logsource:
   product: linux
@@ -49,7 +49,7 @@ auditd writes the path as the program passed it to the system call, and puts the
 > [!SUCCESS]- Show the answer
 > A suffix match on `name` handles relative paths, but you'll get a sturdier fix from the watch key. auditd attaches the watch to the file itself, so the key is written on the `SYSCALL` record however the attacker spells the path. That record also carries `exe` and `auid`. The `PATH` selection stays beside it for hosts that run Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules), whose key for this file is `systemwide_preloads`.
 
-```sigma live targets="splunk,esql" focus="7-15"
+```sigma live focus="7-15"
 title: ld.so.preload written
 id: 6d2f8b41-3c7a-4e95-b1d6-8a0e4c2f7b39
 logsource:
@@ -102,7 +102,7 @@ The environment variable does the same thing for one process and its children. A
 
 That form is easy to see, because the variable is an argument to `sudo` and appears in its command line. A plain `LD_PRELOAD=/tmp/x.so ./tool` typed into a shell is harder. Like a `/dev/tcp` redirection in a [reverse shell](/docs/deeper/reverse-shells), the shell sets the variable itself and it doesn't appear in a command line. It shows up when an exploit wraps it in `sh -c` or uses `env`, which Elastic's [Unusual LD_PRELOAD/LD_LIBRARY_PATH Command Line Arguments](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_ld_preload_cmdline.toml) catches.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-18"
+```sigma live focus="6-18"
 title: LD_PRELOAD set on a command line
 logsource:
   product: linux

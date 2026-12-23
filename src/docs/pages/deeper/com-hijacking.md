@@ -36,7 +36,7 @@ Review your Sysmon config before you trust a rule on these registry paths. Swift
 
 The rule below looks for a COM server registered under a `Classes\CLSID` key. It was written from the `HKCU\Software\Classes` path you see in documentation and in `reg add` commands.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-11"
+```sigma live exercise focus="6-11"
 title: Per-user COM server registered
 logsource:
   product: windows
@@ -68,7 +68,7 @@ Both attacks get through and the MSI install alerts. Before reading on, try to w
 >
 > The fixed rule matches on `_Classes\`, which only the per-user hive carries, and checks `\CLSID\{` separately so the 32-bit `WOW6432Node\CLSID` view matches too. It adds the `TreatAs` and `ScriptletURL` variants. It ignores the folder in `Details`. Per-user installers put their DLLs in `AppData` as attackers do. Matching the folder adds nothing here, and the exclusions belong in a filter.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-18"
+```sigma live focus="7-18"
 title: COM server registered in the user class hive
 id: 7c3e9a14-52d8-4b6f-a0e1-9d84c2f6b351
 logsource:

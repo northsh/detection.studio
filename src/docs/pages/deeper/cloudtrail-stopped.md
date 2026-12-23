@@ -28,7 +28,7 @@ Every one of these calls is itself a management event, and CloudTrail records th
 
 SigmaHQ's [AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) is where most people start, and it's a sound rule as far as it goes. You can run it against a morning in which an attacker tries the three trail techniques one after another.
 
-```sigma live exercise targets="splunk,esql,athena" focus="6-11"
+```sigma live exercise focus="6-11"
 title: CloudTrail trail stopped or deleted
 logsource:
   product: aws
@@ -61,7 +61,7 @@ The third event gets through, and it's the one to worry about most. `PutEventSel
 >
 > The last selection covers Stratus `cloudtrail-lifecycle-rule`. `PutBucketLifecycle` is a bucket-level S3 call, which CloudTrail records as a management event by default. The trail then sees an attacker set the logging bucket to expire objects after a day. Lifecycle changes on other buckets are routine, so pin the selection to your trail's bucket name.
 
-```sigma live targets="splunk,esql,athena" focus="7-40"
+```sigma live focus="7-40"
 title: CloudTrail or GuardDuty switched off or narrowed
 id: 4b1f6a2e-8c3d-4e57-9a10-6d2c7e3f9b41
 logsource:
@@ -125,7 +125,7 @@ The rule drops every failed call on purpose, whatever its `errorCode`, because a
 
 Your own pipeline changes trails and detectors too, usually from one Terraform or CloudFormation role. Exclude that role by `userIdentity.sessionContext.sessionIssuer.arn`, which is the role's ARN without the session name. The session name and the user agent are both chosen by whoever calls `AssumeRole` or the API, so an attacker can copy them, while assuming the role requires its trust policy to allow them.
 
-```yaml filter focus="8-9"
+```yaml [filters/terraform-role.yml]
 title: Contoso Terraform role manages audit services
 logsource:
   product: aws

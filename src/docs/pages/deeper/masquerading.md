@@ -28,7 +28,7 @@ Naming malware `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.or
 
 The rule below flags `svchost.exe` running outside the system folders. You'd probably exclude any path containing `System32`, as its author did. That looks reasonable until you notice that anyone can create a folder called `System32`. One of the test events is an attacker who did that in a writable directory.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="9-11"
+```sigma live exercise focus="9-11"
 title: Svchost outside the system folders
 logsource:
   product: windows
@@ -58,7 +58,7 @@ So the legitimate `SysWOW64` copy alerts. The fake `System32` folder does not al
 > [!SUCCESS]- Show the answer
 > You fix it by anchoring the exclusion with `startswith` and listing each real folder in full. An attacker who wants to pass the check now has to write to `C:\Windows\System32`, and that needs administrator rights, which is a much bigger ask than a directory in `%TEMP%`. SigmaHQ's [Process Masquerading As SvcHost.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_masqueraded_execution.yml) goes further and compares against the two full paths. When you know every legitimate path, that's the version you should run.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="9-12"
+```sigma live focus="9-12"
 title: Svchost outside the system folders
 logsource:
   product: windows
@@ -90,7 +90,7 @@ The lower-case path matches too, and the ES|QL output lowers the field before `s
 
 Your path check stops being useful once the attacker has administrator rights, because they can drop a real `svchost.exe` copy into `System32`. The parent is harder to fake. The real service host is only ever started by `services.exe`. SigmaHQ's [Uncommon Svchost Parent Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_svchost_uncommon_parent_process.yml) excludes the few other parents that show up in real fleets, such as [Microsoft Defender](/docs/defender)'s `MsMpEng.exe`. The version below trusts any parent ending in `\MsMpEng.exe`, which repeats the mistake from the first rule.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-13"
+```sigma live exercise focus="10-13"
 title: Svchost with an unexpected parent
 logsource:
   product: windows
@@ -122,7 +122,7 @@ Sure enough, a fake Defender parent in `C:\Users\Public` gets through. Before re
 > [!SUCCESS]- Show the answer
 > Once the Defender exception is right, it should move out of the rule altogether. It describes your security product rather than the technique, and it will trip your other parent-child rules too. Put it in a filter file those rules share. The filter anchors the platform path with `startswith`, so the version folder can change with each platform update, and checks the file name with `endswith`. Both conditions are in one selection, so both have to hold.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2,8-9"
+```sigma live focus="2,8-9"
 title: Svchost with an unexpected parent
 id: 2c7e9f41-6a3b-4d5c-8e1f-9a0b1c2d3e4f
 logsource:
@@ -172,7 +172,7 @@ The decision left to you is what to do with an empty `ParentImage`, which some s
 
 Real kernel threads are created inside the kernel and don't go through `execve`, so your sensor should have no process creation event for one. An event whose command line is a name in brackets is a program pretending to be one.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-12"
+```sigma live focus="7-12"
 title: Process started with a kernel thread name
 id: e07b5c38-1f9d-4a62-bc74-6d28a0f3195e
 logsource:

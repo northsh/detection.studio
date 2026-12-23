@@ -21,7 +21,7 @@ All of these run as ordinary processes on the host kernel, so Sysmon for Linux, 
 
 The rule below follows Elastic's [Privileged Docker Container Creation](https://github.com/elastic/detection-rules/blob/main/rules/linux/execution_potentially_overly_permissive_container_creation.toml), which matches `docker run` with `--privileged`. SigmaHQ has no Linux rule for container escapes, only discovery rules such as [Docker Container Discovery Via Dockerenv Listing](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_dockerenv_recon.yml).
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-11"
+```sigma live exercise focus="6-11"
 title: Privileged container started
 logsource:
   product: linux
@@ -53,7 +53,7 @@ Four of the five escapes get through, because the rule names one flag and one bi
 > [!SUCCESS]- Show the answer
 > The fixed rule takes any of the three container CLIs with any flag that hands over the host: privilege, the host PID namespace, the `SYS_ADMIN` capability or a bind mount of `/`. Matching `run` is unnecessary, because these flags mean the same thing on `docker create`. Two more selections catch `nsenter` targeting PID 1, which is the host's init when the container shares the host PID namespace, and `curl` speaking to the Docker API over its socket.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-44"
+```sigma live focus="7-44"
 title: Container started with access to the host
 id: 3f8c1a62-9d4e-4b70-a5e3-1c7b2d9e6f84
 logsource:

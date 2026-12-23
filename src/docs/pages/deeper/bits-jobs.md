@@ -29,7 +29,7 @@ SigmaHQ splits these into several rules, such as [New BITS Job Created Via Bitsa
 
 This rule follows SigmaHQ's `bitsadmin` rule, and the events are one of each way to create a job.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-8"
+```sigma live exercise focus="6-8"
 title: BITS job created by an unexpected process
 logsource:
   product: windows
@@ -58,7 +58,7 @@ Only the `bitsadmin` job alerts. You could keep adding `powershell.exe` and `pws
 > [!SUCCESS]- Show the answer
 > The set of programs that create BITS jobs on a managed workstation is small and changes slowly, so an allowlist holds up far better than a list of bad tools. The rule now matches every event 3, and the filter below names the known clients by their full path, which a standard user can't write to. The last event is the same implant renamed to `GoogleUpdate.exe`, which still alerts because it runs from `AppData`.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-8"
+```sigma live focus="7-8"
 title: BITS job created by an unexpected process
 id: 3e8a1f64-7c2b-4d95-b0a3-9f1e6d2c5a77
 logsource:
@@ -118,7 +118,7 @@ The transfer doesn't have to succeed. In a 2020 Ryuk intrusion, Mandiant found a
 
 Whichever way the notify command was set, BITS starts it from its own service host, `svchost.exe -k netsvcs -p -s BITS`, so the payload shows up as a child of that process. Elastic's [Persistence via BITS Job Notify Cmdline](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_via_bits_job_notify_command.toml) is built on that parent, and it catches the COM route that leaves no `bitsadmin` command line. The only children Elastic excludes are the Windows Error Reporting binaries and the DirectX database updater.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-16"
+```sigma live focus="6-16"
 title: Program started by a BITS job notification
 logsource:
   product: windows

@@ -27,6 +27,7 @@ import SigmaLogo from "@/images/sigma.svg?component";
 import SiemMark from "./SiemMark.vue";
 import PrismEditor from "@/components/PrismEditor.vue";
 import { converterReady, convertRule, evaluateRule, exportPipeline, parseTarget, warmUp, type Conversion } from "@/lib/docsEngine";
+import { PLATFORMS, platformOf } from "@/lib/docsPlatforms";
 import { applyFocus, linesAt, linesNamingFields, parseRanges, ruleFields } from "./focusLines";
 import { supportedSiems } from "@/types/SIEMs";
 import { exampleSeed, formatFor, type DocsExample } from "@/lib/docsExamples";
@@ -46,8 +47,10 @@ const props = withDefaults(
     pipelines?: string;
     /** base64 JSON: [{ yaml, focus? }], Sigma filters applied to the rule */
     filters?: string;
-    /** Comma-separated target specs: "splunk,kusto@microsoft_xdr" */
+    /** Comma-separated target specs: "splunk,kusto@microsoft_xdr". The markdown fills in the page's own (src/docs/liveTargets.ts) */
     targets?: string;
+    /** Platforms the page applies to that have no query for this rule: "sentinel,secops" */
+    missing?: string;
     title?: string;
     /** Rule lines to highlight: "3,5-7" */
     focus?: string;
@@ -67,6 +70,7 @@ const props = withDefaults(
     pipelines: "",
     filters: "",
     targets: "splunk,esql,kusto@microsoft_xdr",
+    missing: "",
     title: "",
     focus: "",
     tutorial: false,
@@ -127,8 +131,11 @@ function siemName(target: string) {
 }
 function label(spec: string) {
   const { target, pipelines } = parseTarget(spec);
-  return pipelines.length ? `${siemName(target)} · ${pipelines.join(" + ")}` : siemName(target);
+  // Defender and Sentinel share a language, so a list with both needs the product's name
+  const name = target === "kusto" && pipelines.length ? (platformOf(spec)?.name ?? siemName(target)) : siemName(target);
+  return pipelines.length ? `${name} · ${pipelines.join(" + ")}` : name;
 }
+const missingNames = computed(() => PLATFORMS.filter((p) => props.missing.split(",").includes(p.id)).map((p) => p.name));
 
 /** The output format the fence picks for a target spec, or "default" */
 const formatOf = (spec: string) => formatFor(props.format, parseTarget(spec).target) ?? "default";
@@ -767,6 +774,13 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
                   <SiemMark :spec="spec" />
                   <span>{{ label(spec) }}</span>
                 </SelectItem>
+                <p
+                  v-if="missingNames.length"
+                  class="mt-1 w-0 min-w-full border-t px-2 pt-1.5 pb-1 text-xs text-muted-foreground text-pretty"
+                  data-test-id="live-missing"
+                >
+                  No working query for {{ missingNames.join(", ") }}
+                </p>
               </SelectContent>
             </Select>
             <span

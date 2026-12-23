@@ -24,7 +24,7 @@ Every cloud VM can ask a link-local metadata service for the temporary credentia
 
 The obvious rule you'd write looks for the metadata address. Run it against a morning on a web server fleet.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-7"
+```sigma live exercise focus="6-7"
 title: Metadata service request
 logsource:
   product: linux
@@ -109,7 +109,7 @@ An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on 
 
 With SSRF the server makes the request, so the attack starts no process and leaves no command line. You'll find the evidence in the access log: the attacker hands the metadata URL to the application as a parameter. Here you can use the address as the indicator, as no legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded beyond recognition.
 
-```sigma live targets="splunk,esql" focus="6-11"
+```sigma live focus="6-11"
 title: Metadata address in a web request
 logsource:
   category: webserver

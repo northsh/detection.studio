@@ -31,7 +31,7 @@ SigmaHQ has no Linux rule for `authorized_keys`, so the rules here follow the wa
 
 auditd puts the key on the `SYSCALL` record, which also carries `exe` and `auid`, the login user who started the session even after `sudo`. Matching the key rather than a `PATH` name means the rule still fires when the attacker writes through a relative path or a temporary file that `sed -i` renames into place.
 
-```sigma live targets="splunk,esql" focus="6-10"
+```sigma live focus="6-10"
 title: SSH key or sshd configuration written
 id: 2c7e9a14-6f3b-4d58-a1e2-9b0d7c4f6e38
 logsource:
@@ -78,7 +78,7 @@ The filter needs both the Puppet binary and an `auid` of `4294967295`, which aud
 
 Hosts with Sysmon for Linux or Elastic Defend but no auditd rules need a `file_event` version. The rule below is the one you'd probably write first. Before reading on, try to find the two events it misses, then fix it.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-8"
+```sigma live exercise focus="6-8"
 title: SSH authorized_keys written
 logsource:
   product: linux
@@ -102,7 +102,7 @@ level: high
 
 Dropping the trailing `s` from the suffix catches both key files, and a second selection takes the server configuration and its drop-in directory. `ssh_config`, the client configuration, stays out of this rule, because users edit it often and an attacker gains nothing on the server by changing it.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-13"
+```sigma live focus="7-13"
 title: SSH authorized_keys or sshd configuration written
 id: 8e4b1d63-2a9f-4c7e-b5d0-3f6a9c2e1b47
 logsource:

@@ -21,7 +21,7 @@ Event 4624 names two accounts here, and the difference decides whether a filter 
 
 The rule follows SigmaHQ's [Successful Overpass the Hash Attempt](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_overpass_the_hash.yml). Contoso's admins use `runas /netonly /user:adm_<name>` from their own workstations every day, so someone added a filter to allow the admin accounts.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="6-12"
+```sigma live exercise focus="6-12"
 title: NewCredentials logon with seclogo
 logsource:
   product: windows
@@ -51,7 +51,7 @@ Jane's `runas` still alerts, because `TargetUserName` holds `jdoe`, not the admi
 > [!SUCCESS]- Show the answer
 > The filter moves to the borrowed account and pins it to the one workstation where its owner sits. An attacker who passes `adm_jdoe`'s hash anywhere else still alerts, and that includes the most likely case, where the hash came from a server Jane logged on to.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="7-10"
+```sigma live focus="7-10"
 title: NewCredentials logon with seclogo
 id: 2e8b4c17-5a9d-4f60-b3e2-7c1d9a4f8e05
 logsource:
@@ -96,7 +96,7 @@ An operator who knows about the type 9 event avoids creating it. Impacket's `pse
 
 In most domains this is a hunt. NTLM still turns up from printers, scanners and anything that connects by IP address. You should start with privileged accounts. An admin account authenticating with NTLM to a server it usually reaches with Kerberos is rare, so investigate it. SigmaHQ's [Pass the Hash Activity 2](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/account_management/win_security_pass_the_hash_2.yml) adds `KeyLength` `0` to narrow it further, which reduces noise but depends on how the client negotiated the session, so test it against your own logs first.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="6-13"
+```sigma live focus="6-13"
 title: NTLM network logon by an admin account
 logsource:
   product: windows

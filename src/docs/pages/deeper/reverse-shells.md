@@ -21,7 +21,7 @@ The process rule only sees the payload when something wraps it. Most exploits do
 
 The rule below combines the logic of three SigmaHQ rules: [Suspicious Reverse Shell Command Line](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/builtin/lnx_shell_susp_rev_shells.yml), [Potential Netcat Reverse Shell Execution](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_netcat_reverse_shell.yml) and [Python Reverse Shell Execution Via PTY And Socket Modules](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_python_reverse_shell.yml). Each was written against a known payload, and the test events come from an attacker who varies theirs.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-25"
+```sigma live exercise focus="6-25"
 title: Reverse shell command line
 logsource:
   product: linux
@@ -70,7 +70,7 @@ Four of the attacker's six commands get through. Before reading on, try to rewri
 > [!SUCCESS]- Show the answer
 > Every `/dev/tcp` shell needs the path plus a redirection that ties the socket to the shell's input, which is `0>&1`, a `<&` read, or `exec` with a file descriptor. The Docker health check has the path but none of those. It stays quiet. The Python payloads all import `socket` and call `connect`, then hand the socket to a shell through `pty`, `dup2` or `subprocess`. The fixed rule requires the first two and any one of the last three. socat only becomes a shell when it runs `exec:` or `system:`.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-57"
+```sigma live focus="7-57"
 title: Reverse shell command line
 id: 4e9a2c71-5b8d-4f36-a0c2-7d1e3b6f9a52
 logsource:
@@ -161,7 +161,7 @@ The OpenBSD netcat that Ubuntu ships has no `-e`, so attackers on Ubuntu pipe a 
 
 SigmaHQ's [Linux Reverse Shell Indicator](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/network_connection/net_connection_lnx_back_connect_shell_dev.yml) takes the other approach and alerts when bash opens any connection that isn't to localhost. It needs no knowledge of the payload, so typed redirections, encoded payloads and future variants all match. The rule below adds `ksh`, which supports `/dev/tcp` as well, and `zsh`, whose `ztcp` module opens sockets. `dash`, the `/bin/sh` on Debian and Ubuntu, has no `/dev/tcp`. It can stay out.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-15"
+```sigma live focus="7-15"
 title: Shell opened a network connection
 id: 7b3d5f08-1c6e-4a92-8e47-0d2c9f5a3b16
 logsource:

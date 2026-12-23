@@ -29,7 +29,7 @@ SigmaHQ has a rule for each row, namely [Powershell Defender Disable Scan Featur
 
 ### The obvious rule
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
+```sigma live exercise focus="6-10"
 title: Defender real-time monitoring disabled
 logsource:
   product: windows
@@ -68,7 +68,7 @@ The aliases come from SigmaHQ's [script block rule](https://github.com/SigmaHQ/s
 
 Exclusions are simpler, because they need no value check. Every `-Exclusion` parameter (`Path`, `Process`, `Extension`, `IpAddress`) opens a hole in the scanner whatever its value, and attackers abbreviate those names too.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-15"
+```sigma live focus="7-15"
 title: Defender protection disabled or excluded
 id: 5c8e1f47-2a9d-4b36-9e71-0d3a6f8b2c14
 logsource:
@@ -117,7 +117,7 @@ The filter for the deployment tool checks both the parent and the whole command 
 
 However good the regex, encoded commands, registry writes and Group Policy all bypass a command-line rule, so back it with Defender's own log. Defender writes 5001 when real-time protection turns off and 5007 when any setting changes, with the registry path in `NewValue`. Neither event names the user or the process. You should pair them with the process rule, as the Defender events tell you what changed and the process rule tells you who did it.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-13"
+```sigma live focus="6-13"
 title: Defender protection changed
 logsource:
   product: windows
@@ -158,7 +158,7 @@ Defender for Endpoint on Linux and macOS has one command-line tool, `mdatp`, and
 
 Leave `product` out and one rule covers both systems. It matches the command line and ignores the image path, so `sudo mdatp`, a full path to the binary and a call wrapped in `sh -c` all match, whichever process your sensor reports.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-29"
+```sigma live focus="6-29"
 title: Defender weakened with mdatp
 id: d25b8f17-6c0e-4a94-8b3d-f1e79a4c5026
 logsource:

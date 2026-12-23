@@ -19,6 +19,7 @@
     "test:pipelines": "PIPELINE_INTEGRATION=1 bun test --path-ignore-patterns='node_modules/**' pipelineExamples.integration",
     "test:wasm": "cd rsigma-wasm && cargo test",
     "build:wasm": "cd rsigma-wasm && wasm-pack build --target web --release --out-dir ../src/lib/rsigma-wasm/pkg",
+    "docs:targets": "bun scripts/docs-targets.ts",
     "lint": "bun lint",
     "lint:prose": "vale src/docs/pages && bun scripts/lint-ui-prose.ts",
     "lint:dslop": "bun scripts/dslop-docs.ts",

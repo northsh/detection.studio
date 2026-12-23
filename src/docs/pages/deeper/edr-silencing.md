@@ -35,7 +35,7 @@ Trend Micro reported in October 2024 that its telemetry showed threat actors try
 
 SigmaHQ's [EDRSilencer filter rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_hktl_edr_silencer.yml) matches the hardcoded filter name and is the first rule most teams deploy. The version below adds a second selection that looks for agent binaries in the filter's condition. The events come from the 5447 that Splunk's attack range recorded for EDRSilencer, with the host renamed, plus two forks that renamed the filter.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-15"
+```sigma live exercise focus="6-15"
 title: EDRSilencer filter added
 logsource:
   product: windows
@@ -72,7 +72,7 @@ The filter name is a single string constant in EDRSilencer's source, so any fork
 > [!SUCCESS]- Show the answer
 > Match what the filter does instead of what it's called. EDRSilencer and its forks need an added filter (`%%16384`), a block action (`%%16389`), the ALE Connect layer and an application ID condition, whose GUID `d78e1e87-8644-4ea5-9437-d809ecefc971` appears in plain text at the start of `Conditions`. The rule also accepts the rendered strings `Add` and `Block`, which some collectors write in place of the message codes.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-17"
+```sigma live focus="7-17"
 title: Outbound block filter added for one application
 id: 18305e5a-a841-4ec5-9983-e654f5999d10
 logsource:
@@ -120,7 +120,7 @@ You'll get some legitimate hits. VPN clients, DLP agents and Windows Firewall ou
 
 The process rule below catches the tool when it's renamed, as the verbs come from its argument parser. It's a backstop for hosts whose Security log you don't collect.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-13"
+```sigma live focus="6-13"
 title: EDRSilencer command line
 logsource:
   product: windows

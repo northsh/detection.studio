@@ -30,7 +30,7 @@ The TaskScheduler operational log is off by default, as SigmaHQ's [execution fro
 
 This is a trimmed version of SigmaHQ's 4698 rule. SigmaHQ requires a suspicious folder and a script host together, which misses a plain EXE dropped in `AppData`. This version alerts on either and leaves the noise to filters.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-21"
+```sigma live exercise focus="6-21"
 title: Scheduled task runs from a user folder or script host
 logsource:
   product: windows
@@ -76,7 +76,7 @@ Two of the four attacks get through. Before reading on, look at the `<Command>` 
 >
 > Per-user updaters are the main source of noise. OneDrive registers one task per user that runs from `%LocalAppData%`, which the fixed rule now matches, so the filter below lets it through by task name and full command together. The last event is an operator who borrowed the OneDrive task name for their own payload.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="14-19,30"
+```sigma live focus="14-19,30"
 title: Scheduled task runs from a user folder or script host
 id: 5b2e7c41-8d3a-4f19-a6e2-1c9d4b7f0e83
 logsource:

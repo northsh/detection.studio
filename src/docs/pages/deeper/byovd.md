@@ -29,7 +29,7 @@ You should build on Sysmon event 6, as it fires however the driver was registere
 
 The first rule you'll probably write matches the driver's file name, as SigmaHQ's [Vulnerable Driver Load By Name](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers_names.yml) does.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-12"
+```sigma live exercise focus="6-12"
 title: Vulnerable driver loaded
 logsource:
   product: windows
@@ -63,7 +63,7 @@ Renaming the file costs the operator nothing, and the second and third events ge
 >
 > Say your hardware team uses a vendor flashing tool that loads its own driver from `C:\ProgramData\ExampleHW\`. The filter excludes that path only when the signer matches as well, because an attacker can write to `ProgramData` but cannot sign a driver as the vendor.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-16"
+```sigma live focus="7-16"
 title: Vulnerable or out-of-place driver loaded
 id: 2f7a4c18-9e3b-4d65-a0c7-5b8e1d6f3a29
 logsource:
@@ -125,7 +125,7 @@ Check Point Research reported a campaign that used more than 2,500 distinct buil
 
 A capable team combines the second and third rows: a driver missing from LOLDrivers, placed where Windows keeps its own. That leaves you the kernel service creation, so keep a process rule on `sc.exe` as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`. A rule that copies either spelling misses the other.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="10-14"
+```sigma live focus="10-14"
 title: Kernel driver service created with sc
 logsource:
   product: windows

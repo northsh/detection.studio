@@ -37,7 +37,7 @@ rundll32.exe C:\Windows\System32\comsvcs.dll, MiniDump 624 C:\Windows\Temp\out.d
 
 The rule below matches the textbook form of that command. The test events add the two variations an attacker would try next, the ordinal form and a renamed `rundll32.exe`, along with two harmless calls.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-12"
+```sigma live exercise focus="6-12"
 title: LSASS dump via comsvcs.dll
 logsource:
   product: windows
@@ -69,7 +69,7 @@ Both variations get through. Before reading on, try to close both gaps in the ed
 > [!SUCCESS]- Show the answer
 > The fix for the rename is to write `selection_img` as a list of maps. A list matches when any one map does, so the selection now accepts either the path or the original name. The command line needs a little more structure. `contains|all` insists on both `comsvcs` and `full`, and a second `contains` list accepts the function name or any of the ordinal forms collected in SigmaHQ's [Process Memory Dump Via Comsvcs.DLL](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_process_dump_via_comsvcs.yml). The odd-looking `#65560` is in that list because it wraps around the 16-bit ordinal space back to 24.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-19"
+```sigma live focus="6-19"
 title: LSASS dump via comsvcs.dll
 logsource:
   product: windows
@@ -110,7 +110,7 @@ The comsvcs rule only covers one thing a renamed `rundll32` might do. A broader 
 
 Rename rules do find legitimate software, and how you exclude it decides whether the rule survives. Here a Contoso support tool ships `rundll32.exe` as `contoso-helper.exe`. Its hash is identical to the real `rundll32.exe`, so excluding that hash would also exclude every attacker who copies the same file. The filter below pins the exact install path and parent instead, which an attacker cannot reuse without writing to Program Files.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-18"
+```sigma live focus="6-18"
 title: Renamed system binary
 id: 8e3c5a17-2b4d-4f6e-a1c9-0d2e3f4a5b6c
 logsource:

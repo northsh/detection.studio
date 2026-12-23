@@ -35,7 +35,7 @@ Watches take fixed paths, so you'll want to generate these lines per user from y
 
 The first rule you'd write alerts on any read of the AWS credentials file. Three reads arrive in a morning: the AWS CLI, the Terraform AWS provider, and `cat` run by an agent.
 
-```sigma live exercise targets="splunk,esql" focus="6-9"
+```sigma live exercise focus="6-9"
 title: AWS credentials file read
 logsource:
   product: linux
@@ -64,7 +64,7 @@ An allowlist of `exe` values handles the CLI. It cannot handle Python, because `
 > [!SUCCESS]- Show the answer
 > A sweep reads many stores, and a working engineer reads one or two through the tools that own them. So the base rule matches a read of any store, a filter removes each owning tool reading its own store, and a `value_count` correlation counts distinct keys per identity and host. The [password spraying](/docs/deeper/spraying) page explains `value_count`, `group-by` and the bucket effect of `timespan`.
 
-```sigma live targets="splunk,esql" focus="7-10,13-24"
+```sigma live focus="7-10,13-24"
 title: Credential store read
 id: 6f1c2a4e-8b3d-4c7a-9e2f-1d5b7c9a3e60
 name: credential_store_read

@@ -43,7 +43,7 @@ Each row comes from a technique page, where the control and its limits are sourc
 
 An administrator account turns the vulnerable driver blocklist off with one registry value, and the change applies after the next reboot. SigmaHQ's rule matches the write, before any driver loads.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10"
+```sigma live focus="7-10"
 title: Windows Vulnerable Driver Blocklist Disabled
 id: d526c60a-e236-4011-b165-831ffa52ab70
 status: experimental

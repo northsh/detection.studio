@@ -22,7 +22,7 @@ An attacker holding a stolen access key can send every API call from a different
 
 The rule below is the shape you'd probably start with, because it mirrors the brute-force rules you already run. The base rule matches discovery calls and denied calls, the correlation counts distinct API names per `sourceIPAddress`, and the test events replay a short enumeration by one leaked key from rotating egress addresses.
 
-```sigma live targets="splunk,esql" focus="29-30"
+```sigma live focus="29-30"
 title: AWS discovery or denied call
 id: 6f1c2a4e-8b3d-4c7a-9e51-2d4b7a8c0f13
 name: aws_discovery_or_denied
@@ -78,7 +78,7 @@ Before reading on, try to change one line so the four calls fall in one group. P
 
 The fix groups by `userIdentity.arn`. Every call signed by the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the 12 calls from the Sysdig case form one group with up to 12 distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
 
-```sigma live targets="splunk,esql" focus="29-30"
+```sigma live focus="29-30"
 title: AWS discovery or denied call
 id: 6f1c2a4e-8b3d-4c7a-9e51-2d4b7a8c0f13
 name: aws_discovery_or_denied

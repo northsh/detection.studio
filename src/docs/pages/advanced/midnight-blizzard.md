@@ -49,21 +49,6 @@ The spray itself is covered on [password spraying](/docs/deeper/spraying), inclu
 
 SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) is the rule most teams copy for this step. It matches `properties.message`, and Sentinel's `AuditLogs` table has no such column. The page pipeline adds the table name for the Kusto tab.
 
-```yaml pipeline target="kusto"
-name: Entra ID audit logs in Sentinel
-priority: 100
-transformations:
-  - id: auditlogs_flatten
-    type: field_name_mapping
-    mapping:
-      TargetResources.modifiedProperties.newValue: TargetResources
-postprocessing:
-  - id: auditlogs_table
-    type: replace
-    pattern: '^'
-    replacement: "AuditLogs\n| where "
-```
-
 ```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
 title: App granted privileged app permissions
 logsource:
@@ -82,6 +67,20 @@ level: high
   {"_expect": false, "_note": "The HR app gets User.Read.All for its directory sync", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "carol@contoso.com", "ipAddress": "192.0.2.11"}}, "TargetResources": [{"displayName": "Microsoft Graph", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"User.Read.All\""}, {"displayName": "ServicePrincipal.DisplayName", "newValue": "\"Contoso HR Sync\""}, {"displayName": "ServicePrincipal.ObjectID", "newValue": "\"9d4c1b7e-2a58-4f36-8e0b-3c6f5a1d7e92\""}]}]}
 ]
 ```
+```yaml pipeline target="kusto"
+name: Entra ID audit logs in Sentinel
+priority: 100
+transformations:
+  - id: auditlogs_flatten
+    type: field_name_mapping
+    mapping:
+      TargetResources.modifiedProperties.newValue: TargetResources
+postprocessing:
+  - id: auditlogs_table
+    type: replace
+    pattern: '^'
+    replacement: "AuditLogs\n| where "
+```
 
 Nothing matches, because the operation name is in `OperationName`. Rename the field and you get the opposite problem, as every app role grant fires at high, the HR sync included. Before reading on, try to match only grants of mailbox-wide roles, in Sentinel as well as Splunk.
 
@@ -90,7 +89,7 @@ Nothing matches, because the operation name is in `OperationName`. Rename the fi
 > [!SUCCESS]- Show the answer
 > The fixed rule keys on `OperationName` and looks for the role inside `TargetResources.modifiedProperties`, where Entra ID writes `AppRole.Value`. `Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, which is the intent. The Kusto pipeline maps the array path to the whole `TargetResources` column, the same trick as on [illicit OAuth consent](/docs/deeper/oauth-consent#how-to-fix-it).
 
-```sigma live targets="kusto,splunk,esql" focus="7-18"
+```sigma live focus="7-18"
 title: App granted mailbox-wide app permission
 id: 3f6b2d84-9c1e-4a7f-b5d2-8e0c4a1f7b93
 logsource:
@@ -120,6 +119,20 @@ level: high
   {"_expect": false, "_note": "A grant that failed", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "failure", "InitiatedBy": {"user": {"userPrincipalName": "svc-consent@contoso.com", "ipAddress": "203.0.113.77"}}, "TargetResources": [{"displayName": "Office 365 Exchange Online", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"full_access_as_app\""}]}]}
 ]
 ```
+```yaml pipeline target="kusto"
+name: Entra ID audit logs in Sentinel
+priority: 100
+transformations:
+  - id: auditlogs_flatten
+    type: field_name_mapping
+    mapping:
+      TargetResources.modifiedProperties.newValue: TargetResources
+postprocessing:
+  - id: auditlogs_table
+    type: replace
+    pattern: '^'
+    replacement: "AuditLogs\n| where "
+```
 ```yaml filter focus="8-9"
 title: Contoso approved mailbox apps
 logsource:
@@ -139,7 +152,7 @@ Exclude by the service principal's object ID, as the app's owner picks its displ
 
 The actor needed a way to sign in as the legacy app. Adding a secret or certificate to an app you didn't build is that step, and it's the same move as [cloud IAM persistence](/docs/deeper/iam-persistence) in AWS. Match the operation names with `contains`, as Microsoft's docs, SigmaHQ and Sentinel spell the "Certificates and secrets management" one with different dashes and spacing.
 
-```sigma live targets="kusto,splunk,esql" focus="7-11"
+```sigma live focus="7-11"
 title: Credential added to an existing app
 id: 8d2a7e15-4b9c-4f06-a3e1-6c5b0d9f2a74
 logsource:
@@ -168,7 +181,7 @@ Expect noise from secret rotation pipelines. Put each pipeline's service princip
 
 Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. The in-browser evaluator checks the base rule only, as it doesn't evaluate correlation thresholds.
 
-```sigma live targets="splunk,esql" focus="6-10"
+```sigma live focus="6-10"
 title: App reads mail over EWS
 name: ews_app_mail_read
 logsource:

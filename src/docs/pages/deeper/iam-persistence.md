@@ -26,7 +26,7 @@ Stolen AWS credentials expire. Session tokens last hours, and a compromised acce
 
 Sigma 2.0 added the [`fieldref`](https://sigmahq.io/docs/basics/modifiers.html) modifier, which compares a field to another field in the same event instead of to a fixed value. SigmaHQ's [AWS IAM Backdoor Users Keys](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_iam_backdoor_users_keys.yml) uses it to drop keys that a user creates for themselves. Here is a first attempt that compares the requested user name with the caller's.
 
-```sigma live exercise targets="splunk,esql,sqlite" focus="9-10"
+```sigma live exercise focus="9-10"
 title: Access key created for another user
 logsource:
   product: aws
@@ -55,7 +55,7 @@ The third event is a false positive, and it's the most common way people create 
 > [!SUCCESS]- Show the answer
 > The response names the user who got the key, so compare `responseElements.accessKey.userName` instead. `CreateLoginProfile` and `UpdateLoginProfile` need the user name in the request, so the request field works there. Someone changing their own password on the console's security credentials page calls `ChangePassword` instead, which isn't in the selection. That leaves administrators as the usual source of a self-targeted `UpdateLoginProfile`. `AttachUserPolicy` is different, because attaching `AdministratorAccess` to anyone, yourself included, should alert.
 
-```sigma live targets="esql,sqlite" focus="7-24"
+```sigma live focus="7-24"
 title: IAM user backdoored by another identity
 id: 7e2c5d1a-3b4f-4a69-8d0e-5f1a2b3c4d71
 logsource:
@@ -95,7 +95,7 @@ level: high
 
 The last test case shows the limit of `fieldref`. An assumed role has no `userIdentity.userName`, so every key or password created by a role counts as "for another user". That's the right behaviour, because a role creating long-lived IAM credentials is unusual. The few roles that do it belong in a filter file.
 
-```yaml filter focus="8-11"
+```yaml [filters/onboarding-roles.yml]
 title: Contoso onboarding and key rotation roles
 logsource:
   product: aws

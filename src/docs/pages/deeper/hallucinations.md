@@ -115,7 +115,7 @@ One guessed name is enough for `level: high`. A burst of them from one `Workstat
 
 PostgreSQL raises SQLSTATE `42P01` (`undefined_table`) with the message `relation "..." does not exist`. With `log_destination = 'jsonlog'`, each error is one JSON line with `error_severity`, `state_code`, `statement`, `user` and `remote_host`. A deployed application doesn't query tables its own migrations didn't create, so a `42P01` against a credential-shaped name is someone working from a guessed schema.
 
-```sigma live targets="splunk,esql" focus="6-15"
+```sigma live focus="6-15"
 title: Query for a non-existent credential table
 logsource:
   product: postgresql

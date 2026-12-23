@@ -15,7 +15,7 @@ An LLM agent that holds a shell does not pause to read output. It runs recon com
 
 The rule below, the version you'd probably write first, counts recon commands per host over an hour and fires at 20. The test events mix three commands from an agent on a bastion with one from a human admin. One more comes from the `ansible` account at a shell, and three from automation.
 
-```sigma live exercise targets="splunk,esql" focus="9-22,30-34"
+```sigma live exercise focus="9-22,30-34"
 title: Interactive recon command
 id: 6f2c8a41-3b7d-4e19-9a5c-2d8e0f4b7c13
 name: interactive_recon_command
@@ -74,7 +74,7 @@ Before reading on, try to fix the correlation. Decide what one actor is on a Lin
 > [!SUCCESS]- Show the answer
 > The fixed rule changes three things. It groups by `Computer`, `User` and `LogonId`, so each shell session gets its own count. It shrinks the window to 30 seconds, which is long enough to hold a burst and too short for a human to type eight commands. The filter removes the automation before counting.
 
-```sigma live targets="splunk,esql" focus="30-36"
+```sigma live focus="30-36"
 title: Interactive recon command
 id: 6f2c8a41-3b7d-4e19-9a5c-2d8e0f4b7c13
 name: interactive_recon_command

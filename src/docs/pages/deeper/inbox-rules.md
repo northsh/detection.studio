@@ -38,18 +38,7 @@ Exchange Online writes rule changes made in Outlook on the web or with the Excha
 
 The rule below copies the idea behind many shared detections. It looks for new rules that mention finance words, which reads well and fits the business email compromise (BEC) story. The live block runs it against six events shaped like real audit records.
 
-```yaml pipeline target="splunk"
-name: Splunk Office 365 add-on JSON paths
-priority: 100
-transformations:
-  - id: splunk_json_arrays
-    type: field_name_mapping
-    mapping:
-      Parameters.Name: Parameters{}.Name
-      Parameters.Value: Parameters{}.Value
-```
-
-```sigma live exercise targets="splunk,esql" focus="6-13"
+```sigma live exercise focus="6-13"
 title: Inbox rule with finance keywords
 logsource:
   product: m365
@@ -75,6 +64,16 @@ level: medium
   {"_expect": true, "_note": "An attacker forwards the whole mailbox to an outside address and keeps a copy in place", "Operation": "Set-Mailbox", "Workload": "Exchange", "RecordType": 1, "ResultStatus": "True", "UserId": "alice@contoso.com", "ClientIP": "203.0.113.45:26412", "AppPoolName": "MSExchangeOWAAppPool", "Parameters": [{"Name": "Identity", "Value": "alice@contoso.com"}, {"Name": "ForwardingSmtpAddress", "Value": "smtp:alice.payments@example.net"}, {"Name": "DeliverToMailboxAndForward", "Value": "True"}]}
 ]
 ```
+```yaml pipeline target="splunk"
+name: Splunk Office 365 add-on JSON paths
+priority: 100
+transformations:
+  - id: splunk_json_arrays
+    type: field_name_mapping
+    mapping:
+      Parameters.Name: Parameters{}.Name
+      Parameters.Value: Parameters{}.Value
+```
 
 The rule catches the textbook RSS Feeds rule and pages the finance clerk, and it misses three attacks. Before reading on, try to rewrite the selection so it catches the archive rule, the edited rule and the forwarding, and stays quiet for the clerk.
 
@@ -83,7 +82,7 @@ The rule catches the textbook RSS Feeds rule and pages the finance clerk, and it
 > [!SUCCESS]- Show the answer
 > The finance words describe the attacker's interest, and the actions describe the attack. The fixed rule ignores the condition and looks at what the rule does with the mail. It matches rules that delete, forward or redirect mail, or move it to a folder the user won't open. It covers `Set-InboxRule` as well, since editing a rule the user already trusts draws less attention than adding one, and it adds mailbox-level forwarding through `Set-Mailbox`.
 
-```sigma live targets="splunk,esql" focus="7-30"
+```sigma live focus="7-30"
 title: Inbox rule or mailbox forwarding that hides or exports mail
 id: 8e2d4c71-5b3a-4f09-9c6e-1a7f3d2b8e54
 logsource:
@@ -127,6 +126,16 @@ level: medium
   {"_expect": true, "_note": "An attacker forwards the whole mailbox to an outside address and keeps a copy in place", "Operation": "Set-Mailbox", "Workload": "Exchange", "RecordType": 1, "ResultStatus": "True", "UserId": "alice@contoso.com", "ClientIP": "203.0.113.45:26412", "AppPoolName": "MSExchangeOWAAppPool", "Parameters": [{"Name": "Identity", "Value": "alice@contoso.com"}, {"Name": "ForwardingSmtpAddress", "Value": "smtp:alice.payments@example.net"}, {"Name": "DeliverToMailboxAndForward", "Value": "True"}]},
   {"_expect": false, "_note": "The offboarding account forwards a leaver's mailbox to their manager", "Operation": "Set-Mailbox", "Workload": "Exchange", "RecordType": 1, "ResultStatus": "True", "UserId": "svc-offboarding@contoso.com", "ClientIP": "192.0.2.20:443", "AppPoolName": "", "Parameters": [{"Name": "Identity", "Value": "dave@contoso.com"}, {"Name": "ForwardingAddress", "Value": "erin@contoso.com"}]}
 ]
+```
+```yaml pipeline target="splunk"
+name: Splunk Office 365 add-on JSON paths
+priority: 100
+transformations:
+  - id: splunk_json_arrays
+    type: field_name_mapping
+    mapping:
+      Parameters.Name: Parameters{}.Name
+      Parameters.Value: Parameters{}.Value
 ```
 ```yaml filter focus="8-10"
 title: Mailbox forwarding by the offboarding automation

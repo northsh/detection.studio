@@ -30,7 +30,7 @@ The first event is the one most people write, with IIS as the direct parent of `
 > [!TASK] Fix the rule
 > The events bar shows one event behaving unexpectedly. Before reading on, change the rule until every event behaves as expected, without matching the ASP.NET compiler.
 
-```sigma live tutorial targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-11"
+```sigma live tutorial focus="7-11"
 title: Commands started by a web server
 logsource:
   product: windows

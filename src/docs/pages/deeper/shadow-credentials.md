@@ -23,7 +23,7 @@ Certipy's `shadow auto` is the fastest version. Its [source](https://github.com/
 
 SigmaHQ's [Possible Shadow Credentials Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_possible_shadow_credentials_added.yml) matches every 5136 on the attribute and suggests `AttributeValue|contains: 'B:828'` as an optional tightening. Elastic's prebuilt rule uses the same prefix and excludes any writer named `MSOL_*`. The rule below combines those ideas with the common habit of dropping computer accounts as writers.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="7-16"
+```sigma live exercise focus="7-16"
 title: Shadow credentials added (tuned too far)
 logsource:
   product: windows
@@ -60,7 +60,7 @@ The `B:828:` prefix is the length field of the DN-binary value, in hex character
 > [!SUCCESS]- Show the answer
 > Match the attribute and the "Value Added" operation (`%%14674`, per the SigmaHQ rule's comments), drop the length prefix and both writer filters, and move the exclusions into a filter file with exact names. The relayed `WS042$` write stays an alert. FalconForce's [FalconFriday rule](https://github.com/FalconForceTeam/FalconFriday/blob/main/0xFF-0275-Shadow_Credentials_Added_to_Account-Win.md) excludes computers writing their own key, as enrollment does that, and lists the NTLM relay as the blind spot it accepts. You're better off keeping self-writes in and resolving each one by its `SubjectLogonId`. A relayed logon comes from the attacker's address while an enrollment write comes from the computer itself.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="8-12"
+```sigma live focus="8-12"
 title: Key credential added to an AD object
 id: bac40936-e4d9-474c-94b7-21c17ff384b0
 logsource:

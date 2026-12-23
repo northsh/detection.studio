@@ -21,7 +21,7 @@ The domain controller records each request as event 4768. A normal logon carries
 
 This rule follows SigmaHQ's [Potential AS-REP Roasting via Kerberos TGT Requests](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberos_asrep_roasting.yml), which requires RC4.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-11"
+```sigma live exercise focus="6-11"
 title: AS-REP roasting
 logsource:
   product: windows
@@ -54,7 +54,7 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 >
 > Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address, and a roast of the same account from a workstation still alerts. An attacker would make that same request, because the account shows up in any query for roastable users.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
+```sigma live focus="7-10"
 title: AS-REP roasting
 id: 4f1c2a8e-7b3d-4e9a-a6c5-1d8e2f7b9c30
 logsource:
@@ -98,7 +98,7 @@ Look at the `esql@ecs_windows` tab before you deploy. The pipeline moves `Target
 
 A careful operator does not wait for a roastable account to exist. With `GenericWrite` over a user, found with the queries on the [LDAP reconnaissance](/docs/deeper/ldap-recon) page, they set `DONT_REQ_PREAUTH` on a privileged account, roast it, and clear the flag a minute later. The 4768 rule catches the roast itself. The change also leaves event 4738 on the domain controller, which Windows writes with the string code `%%2096` for "Don't Require Preauth - Enabled". The test below follows Splunk's [Kerberos Pre-Authentication Flag Disabled in UserAccountControl](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberos_pre_authentication_flag_disabled_in_useraccountcontrol.yml).
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-8"
+```sigma live focus="6-8"
 title: Kerberos pre-authentication turned off for an account
 logsource:
   product: windows

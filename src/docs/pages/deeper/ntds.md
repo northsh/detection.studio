@@ -27,7 +27,7 @@ You'll want to look at the first row closely. `ntdsutil` accepts abbreviated com
 
 Your first attempt will probably key on the most famous one-liner, as this rule does. Four of the events below are real extractions and the rest are routine administration.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
+```sigma live exercise focus="6-10"
 title: NTDS.dit dumped with ntdsutil
 logsource:
   product: windows
@@ -56,7 +56,7 @@ Three of the four extractions don't alert. Before reading on, try to cover the r
 > [!SUCCESS]- Show the answer
 > The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](/docs/deeper/renamed). It also keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, you're better off skipping the chase after each copy tool. Add a second selection that matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike, because every one of them has to name the source file.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-16"
+```sigma live focus="7-16"
 title: NTDS.dit copied from a domain controller
 id: c68120ef-adde-4a74-a824-db9845f5c95b
 logsource:
@@ -102,7 +102,7 @@ filter:
 
 If your team pre-stages new domain controllers or keeps offline AD copies, you run `ntdsutil ifm` on a schedule. The filter allows that job, and it checks both the account and the output folder. The last event shows why the folder matters. An attacker who has stolen the backup account still writes the dump somewhere else, unless they read the filter first. Keep the backup volume's ACLs as tight as the domain controller's.
 
-The account field converts differently per backend. Check it before you deploy. The Kusto tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, so on Elastic you should write the account without the domain.
+The account field converts differently per backend. Check it before you deploy. The Defender tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, so on Elastic you should write the account without the domain.
 
 ## Gaps in the rule
 

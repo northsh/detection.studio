@@ -28,7 +28,7 @@ Sysmon records a pipe's creation as event 17 and a client connecting to it as ev
 
 This rule matches the defaults, which is where you'd probably stop.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-14"
+```sigma live exercise focus="6-14"
 title: Cobalt Strike named pipe
 logsource:
   product: windows
@@ -66,7 +66,7 @@ The two renamed pipes get through. Every name in this rule comes from a profile 
 >
 > Contoso runs Visual Studio Code, an Electron app built on Chromium, and the new Microsoft Teams, which renders through Edge WebView2, so both create mojo pipes all day. Most of the Teams pipes come from `msedgewebview2.exe`, which the rule already treats as a browser, and the filter covers `ms-teams.exe` itself. Teams installs as an MSIX package into a versioned folder such as `MSTeams_25153.1010.3727.5483_x64__8wekyb3d8bbwe`, so the filter matches the folder's prefix under `WindowsApps`, which only TrustedInstaller can write to. VS Code is excluded by its full machine-wide path. Per-user installs in `AppData` stay in scope, because any user can write there, and pushing those apps to a machine-wide install is the better fix than excluding a writable path.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="16-30"
+```sigma live focus="16-30"
 title: Cobalt Strike named pipe
 id: 8b3d6f21-4c7e-4a9d-b2e5-1f0a9c8d7e64
 logsource:

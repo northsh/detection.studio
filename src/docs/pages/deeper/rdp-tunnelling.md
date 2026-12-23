@@ -21,7 +21,7 @@ Event 4624 on the workstation records that logon with `LogonType` `10` (RemoteIn
 
 This rule keys on the address most write-ups show.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="6-9"
+```sigma live exercise focus="6-9"
 title: RDP logon from loopback
 logsource:
   product: windows
@@ -51,7 +51,7 @@ The rule misses the IPv6 tunnel and alerts on a console logon. Before reading on
 >
 > Contoso's platform team reaches the payroll servers through an SSH bastion and forwards RDP to the OpenSSH server running on each one. Those sessions also arrive from loopback. The filter file allows that pattern on those hosts for the admin accounts only.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="7-14"
+```sigma live focus="7-14"
 title: RDP logon from loopback
 id: 8a3f6d29-1c4e-4b7a-9e50-3d2b7f1c6a48
 logsource:
@@ -97,7 +97,7 @@ SigmaHQ's [RDP over Reverse SSH Tunnel WFP](https://github.com/SigmaHQ/sigma/blo
 
 The process rule catches the tunnel being built, before anyone logs on, and sometimes on a host where the logon doesn't follow. It follows SigmaHQ's [Potential RDP Tunneling Via Plink](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_plink_susp_tunneling.yml) and [Potential RDP Tunneling Via SSH](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_ssh_rdp_tunneling.yml). Operators rename `plink.exe`, so the process rule also matches the `OriginalFileName` `Plink` that SigmaHQ's renamed-plink rule uses.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-16"
+```sigma live focus="6-16"
 title: RDP forwarded through plink or ssh
 logsource:
   product: windows

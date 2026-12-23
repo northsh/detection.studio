@@ -26,7 +26,7 @@ SigmaHQ has no generic length rule, so you'll build one on this page. Its closes
 
 The first attempt below uses Sysmon event 22 (`dns_query`) and looks for a long lowercase label at the start of the name, which is where most people expect the encoded data to be.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-8"
+```sigma live exercise focus="6-8"
 title: DNS query with a long encoded label
 logsource:
   product: windows
@@ -55,7 +55,7 @@ Two of the three tunnel queries pass unseen. Before reading on, try to change th
 >
 > Long labels have a few legitimate users. Some security products look up file reputation by encoding a hash into a DNS name, and the filter uses `reputation.example.net` as a stand-in for one, so you should take the real domain from your product's documentation. The filter anchors on the end of the name, so an attacker who copies the vendor's domain into the middle of their own name still alerts.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-8"
+```sigma live focus="7-8"
 title: DNS query with a long label
 id: 6a1d3f80-9c27-4e5b-b14a-7f2e0c8d5b31
 logsource:
@@ -96,7 +96,7 @@ It's best to run it over 30 days of your own resolver logs before deploying it. 
 
 A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule. It cannot hide the number of distinct names one process looks up in a short window. The correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because they resolve hundreds of names on a busy page.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-14,18-28"
+```sigma live focus="7-14,18-28"
 title: DNS query from a non-browser process
 name: dns_query_non_browser
 logsource:

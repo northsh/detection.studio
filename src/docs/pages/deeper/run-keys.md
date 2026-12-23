@@ -73,7 +73,7 @@ Two of the four attacks get through. Before reading on, try to find the one char
 >
 > The fixed rule also picks up two things SigmaHQ lists. One is the Group Policy key `Policies\Explorer\Run`, and the other is the unexpanded `%AppData%` and `%Temp%` forms, because `REG_EXPAND_SZ` values are stored before expansion. The 32-bit `WOW6432Node` view needs nothing extra, since it already matches the first `TargetObject` value.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10,17-18"
+```sigma live focus="7-10,17-18"
 title: Run key points at a user folder or script host
 id: 0f6c2a8e-3b5d-4e71-9a24-6d8c1e5b7f30
 logsource:
@@ -137,7 +137,7 @@ Windows skips Run and RunOnce in Safe Mode, but Microsoft's documentation for th
 
 You should alert on any `RunOnce` value name that starts with `*`, at `high` and with no filter. In Sigma `*` is a wildcard, so you have to escape it as `\*`. Written as `'\RunOnce\*'`, the rule matches every `RunOnce` write. Pair it with SigmaHQ's [bcdedit tampering rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_susp_execution.yml), which matches `safeboot` on the `bcdedit` command line.
 
-```sigma live targets="splunk,esql@ecs_windows"
+```sigma live
 title: RunOnce value forced to run in Safe Mode
 logsource:
   product: windows

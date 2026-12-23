@@ -29,7 +29,7 @@ The first two rows are the ones a commodity loader uses, and they are what this 
 
 This is a cut-down [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), with the parent list trimmed to the three apps you'd think of first.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-11"
+```sigma live exercise focus="7-11"
 title: Office application starts a script host or LOLBin
 logsource:
   product: windows
@@ -71,7 +71,7 @@ Two of the attacks get through. Before reading on, try to change the rule so tha
 >
 > Contoso's finance team has one workbook whose macro runs a month-end PowerShell script installed under `C:\Program Files\Contoso\Finance`. The filter excludes that exact command line. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-14,16-34"
+```sigma live focus="8-14,16-34"
 title: Office application starts a script host or LOLBin
 id: 4c1e8a2f-6b3d-4e7a-9f05-8d2c7b6a1e93
 logsource:
@@ -143,7 +143,7 @@ A red team that has been caught by this rule once will move the launch into WMI.
 
 To tie the launch back to the document, hunt for Office loading the WMI scripting library. SigmaHQ deprecated its rule for this, [Windows Management Instrumentation DLL Loaded Via Microsoft Word](https://github.com/SigmaHQ/sigma/blob/master/deprecated/windows/image_load_susp_winword_wmidll_load.yml), because add-ins and Office telemetry load these DLLs too. Run it as a weekly hunt over `wbemdisp.dll`, the scripting interface a macro needs for `GetObject("winmgmts:")`, and join the hits to `WmiPrvSE.exe` children on the same host within a minute.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
+```sigma live focus="7-13"
 title: Office loads the WMI scripting library
 logsource:
   product: windows

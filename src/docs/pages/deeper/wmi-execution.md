@@ -27,7 +27,7 @@ The `wmiexec` line is copied from the comments in SigmaHQ's [Impacket lateral mo
 
 The first version below matches the parent by its full 64-bit path and writes the `wmic` switch with a slash only.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="5-17"
+```sigma live exercise focus="5-17"
 title: Remote WMI process creation
 logsource:
   product: windows
@@ -62,7 +62,7 @@ You'll see the SysWOW64 parent and the hyphen switch both fail to match, so befo
 
 `ParentImage|endswith` covers both provider hosts, and `windash` expands `-node:` into the hyphen, slash and three Unicode dash forms, as on the [windash page](/docs/deeper/windash). The rule adds `pwsh.exe` and `OriginalFileName` for renamed copies of `wmic`, and keeps SigmaHQ's [localhost exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmic_remote_execution.yml).
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-28"
+```sigma live focus="7-28"
 title: Remote WMI process creation
 id: 9c4a7e21-5d8b-4f36-b2a0-1e7f3c9d6a58
 logsource:

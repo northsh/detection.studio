@@ -40,7 +40,7 @@ Windows records its own clearing. Wiping the Security log writes event 1102 into
 
 You should deploy these two Windows rules first. Without depending on a command line, they also catch an attacker who calls the clearing API from their own binary, which a process rule cannot see.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
+```sigma live focus="6-9"
 title: Security event log cleared
 logsource:
   product: windows
@@ -60,7 +60,7 @@ level: high
 ]
 ```
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
+```sigma live focus="6-9"
 title: Event log cleared
 logsource:
   product: windows
@@ -86,7 +86,7 @@ SigmaHQ's 104 rule excludes the Security, System, PowerShell and Sysmon channels
 
 The cleared-log events only help where you forward the log. You should add a process rule for hosts that don't ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-8"
+```sigma live exercise focus="6-8"
 title: Event log cleared or audit policy disabled
 logsource:
   product: windows
@@ -126,7 +126,7 @@ The long verb alerts, but the short one gets through, and the short one is what 
 >
 > The Contoso image build wipes every log before it seals a golden image. The filter keys on the build tool's full parent path, since the last test event is an attacker who pastes that path into their own command line.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-13"
+```sigma live focus="7-13"
 title: Event log cleared or audit policy disabled
 id: 9d3e5b17-4a2c-4f86-b0e1-2c7a6f8d4e51
 logsource:
@@ -192,7 +192,7 @@ A Linux server usually keeps three separate logs, and clearing one leaves the ot
 
 `auditctl -D` deletes every audit rule and `auditctl -e 0` switches auditing off. Either way the kernel writes a `CONFIG_CHANGE` record, one for each deleted rule, with `auid` naming the login user even after `sudo`. Stopping the daemon writes `DAEMON_END`.
 
-```sigma live targets="splunk,esql" focus="6-14"
+```sigma live focus="6-14"
 title: Linux audit rules removed or auditing disabled
 id: 5b8e2f60-93d7-4c1a-8e45-d07a6c3f1b92
 logsource:
@@ -250,7 +250,7 @@ journald reports both wipes in the new journal it opens afterwards:
 | `journalctl --rotate --vacuum-time=1s` | `Received client request to rotate journal, rotating.` |
 | `rm -rf /var/log/journal/*` | `/var/log/journal/<machine-id>/system.journal: Journal file has been deleted, rotating.` |
 
-```sigma live targets="splunk,loki" focus="6-9"
+```sigma live focus="6-9"
 title: systemd journal deleted or rotated by hand
 logsource:
   product: linux
@@ -276,7 +276,7 @@ journald notices the missing file when it writes its next entry, at most five se
 
 SigmaHQ's syslog rule matches `/var/log/syslog`, a file Red Hat hosts don't have. This version covers both families and the binary login records.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-32"
+```sigma live focus="7-32"
 title: Linux log files deleted or journal vacuumed
 id: c3a91d74-6e0b-4f25-b8d2-71f5e94a0c68
 logsource:
@@ -348,7 +348,7 @@ macOS keeps system activity in the unified log, stored under `/var/db/diagnostic
 
 SigmaHQ's macOS rule looks for `rm`, `unlink` and `shred` under `/var/log`, and misses both `log erase` and a delete in `/var/db/diagnostics`. The rule below adds both.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-23"
+```sigma live focus="6-23"
 title: macOS unified log or log files erased
 logsource:
   product: macos

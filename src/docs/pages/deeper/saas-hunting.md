@@ -15,7 +15,7 @@ Once your identity provider's logs arrive, they're where you'll see token theft,
 
 ## Resetting a user's MFA
 
-```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="5-9"
+```sigma live focus="5-9"
 title: Okta MFA reset or deactivated
 logsource:
   product: okta

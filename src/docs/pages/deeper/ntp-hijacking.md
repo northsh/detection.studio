@@ -31,7 +31,7 @@ The last row is the same problem [time tampering](/docs/deeper/time-tampering) c
 
 Most hand-rolled time provider rules exclude the three built-in provider keys (`NtpClient`, `NtpServer` and `VMICTimeProvider`) by path, on the idea that the attack is a new subkey. The rule below does that, against Sysmon event 13.
 
-```sigma live exercise targets="splunk,esql" focus="6-14"
+```sigma live exercise focus="6-14"
 title: New time provider registered
 logsource:
   product: windows
@@ -63,7 +63,7 @@ The new subkey alerts, but Atomic Red Team's second test for T1547.003 overwrite
 > [!SUCCESS]- Show the answer
 > The key name says nothing about the DLL that loads, so the fixed rule excludes on `Details`, the registry data, using the exact values SigmaHQ allows. `%systemroot%\system32\w32time.dll` is the stock value, and `C:\Windows\SYSTEM32\w32time.DLL` is the form Atomic Red Team's cleanup writes back. Match the whole value, so `C:\Users\Public\w32time.dll` still alerts.
 
-```sigma live targets="splunk,esql" focus="10-15"
+```sigma live focus="10-15"
 title: Time provider DLL set to an unknown path
 id: 0d6f3a52-8c1e-4b7a-9f2d-5e4a1c7b3d90
 logsource:
@@ -115,7 +115,7 @@ The registry rule covers persistence. For repointed clocks, these are the places
 - On the PDC emulator, an upstream change moves the whole domain, since every member follows the hierarchy. Check the `MaxPosPhaseCorrection` and `MaxNegPhaseCorrection` values there as well, as they cap how far one sync can move the clock, and a widened cap is a setup step for a large jump.
 - On Linux, watch writes to `/etc/chrony.conf`, `/etc/chrony/chrony.conf`, `/etc/ntp.conf` and `/etc/systemd/timesyncd.conf`, and run `chronyc sources` on a suspect host to see the live peer. The rule below covers the files from auditd or an EDR (endpoint detection and response) file sensor.
 
-```sigma live targets="splunk,esql" focus="5-12"
+```sigma live focus="5-12"
 title: Time sync configuration changed on Linux
 logsource:
   product: linux

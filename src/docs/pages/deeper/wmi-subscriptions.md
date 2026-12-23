@@ -29,7 +29,7 @@ Every subscription produces all three, so you can alert on event 20 alone. You g
 
 This rule is close to SigmaHQ's [Suspicious Scripting in a WMI Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_susp_scripting.yml), which looks for download cradles and encoded commands in the consumer.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="8-14"
+```sigma live exercise focus="8-14"
 title: WMI consumer runs a script host
 logsource:
   product: windows
@@ -63,7 +63,7 @@ You'll see two of the three attacks get through, as neither names a script host.
 > [!SUCCESS]- Show the answer
 > Your list will trail the fleet by one command. You'll rarely see new consumers on a managed fleet, since they come from a few agents and vendor drivers that install once. The fixed rule alerts on every new consumer and your filter names the ones you trust. SigmaHQ makes the same trade in [WMI Event Subscription](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_event_subscription.yml), whose only false positive is vetted local use.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-9"
+```sigma live focus="7-9"
 title: New WMI event consumer
 id: 6f1b8e42-9d7c-4a35-b2e6-3c0a5d9f1e68
 logsource:

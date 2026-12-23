@@ -32,7 +32,7 @@ The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object u
 
 The rule below tries to catch any read of that container and is a common first draft. It runs, it converts, and it misses the theft.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-9"
+```sigma live exercise focus="6-9"
 title: AD FS DKM container read
 logsource:
   product: windows
@@ -61,7 +61,7 @@ Nothing alerts, not even ADFSDump. Before reading on, try to work out what the d
 >
 > Your AD FS service account reads the same attribute to decrypt its certificate, so allow it by exact name in a [filter file](/docs/filtering). Don't exclude every account that ends in `$`. Your AD FS service most likely runs as a group managed service account, and a computer account that an attacker controls ends in `$` too. The [DCSync page](/docs/deeper/dcsync) makes the same case for replication rights.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-11"
+```sigma live focus="7-11"
 title: AD FS DKM secret read
 id: 6c1f0a3e-8b2d-4f5e-9a7c-2d4b6e8f0a13
 logsource:
@@ -106,7 +106,7 @@ Mandiant points out that an attacker with control of the AD FS configuration can
 
 **Federation trust changes.** An attacker with Global Administrator rights can skip AD FS and add their own federated domain, the "Azure AD backdoor" in Mandiant's list. Microsoft recommends alerting on two Entra audit activities, and the rule below covers both. It reads the same `auditlogs` source as the [OAuth consent](/docs/deeper/oauth-consent) rules, so ship them together.
 
-```sigma live targets="splunk,esql" focus="6-10"
+```sigma live focus="6-10"
 title: Entra domain federation changed
 logsource:
   product: azure

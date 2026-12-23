@@ -204,7 +204,7 @@ Keeping the upstream `id` is the common mistake, because filters then apply to b
 
 Ransomware operators often rename rclone, and NCC Group once found it as `svchost.exe`. SigmaHQ's rule catches a renamed copy only through `Description`, which this team's EDR doesn't record, so the fork adds rclone's command-line structure on any binary.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="3-5,32-41"
+```sigma live exercise focus="3-5,32-41"
 title: Rclone execution, including renamed binaries
 id: 4c1e8a52-7d3b-4f60-9a2e-5b8c0d1f6e73
 related:
@@ -264,7 +264,7 @@ The renamed rclone event is still **Missed**, even though the new selections des
 > [!SUCCESS]- Show the answer
 > The condition doesn't reference the new selections, and unused selections don't appear in the converted query. `sigma check` reports this as a `DanglingDetectionIssue`. Adding `or all of selection_renamed_*` fixes it, and requiring a copy verb plus a tuning flag keeps a generic `copy` from matching.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="41"
+```sigma live focus="41"
 title: Rclone execution, including renamed binaries
 id: 4c1e8a52-7d3b-4f60-9a2e-5b8c0d1f6e73
 related:

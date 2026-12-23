@@ -1,7 +1,8 @@
 /**
  * Markdown extensions for the docs (build time, used by vite.config.ts):
  *
- * - ```sigma live targets="splunk,esql" focus="5-7"   an editable rule, converted live in
+ * - ```sigma live focus="5-7"   an editable rule, converted live for the platforms its page
+ *   applies to (liveTargets.ts), or for those of targets="splunk,esql", in
  *   the page (LiveDetection). Flags: `tutorial` (an exercise: no Open in Studio button),
  *   `stacked` (every target's query below the rule, in place of a target picker),
  *   `exercise` (broken on purpose: a unit test checks some event goes wrong). A block whose section asks the reader to
@@ -31,6 +32,7 @@ import { join, relative, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { headingText, parseInfo, slugify } from "./syntax";
 import { ASKS, extractExamples, type ExampleCatalog } from "../lib/docsExamples";
+import { defaultTargets, missingPlatforms, pagePath } from "./liveTargets";
 import { rawRuleUrl, studioRuleLink } from "../lib/githubRule";
 import { parseReference, type Reference } from "../components/docs/references";
 import { QUERY_SPECS, textmateGrammar } from "../lib/queryLanguages";
@@ -159,12 +161,17 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
           else break;
           i++;
         }
+        const path = pagePath(String(state.env?.id ?? ""));
+        const block = { rule: token.content, pipelines, filters: filters.map((f) => f.yaml) };
+        const targets = info.attrs.targets ?? defaultTargets(path, block).join(",");
+        const missing = info.attrs.targets ? "" : missingPlatforms(path, block).join(",");
         const props = [
           `rule="${b64(token.content)}"`,
           events && `events="${b64(events)}"`,
           pipelines.length && `pipelines="${b64(JSON.stringify(pipelines))}"`,
           filters.length && `filters="${b64(JSON.stringify(filters))}"`,
-          info.attrs.targets && `targets="${attr(info.attrs.targets)}"`,
+          `targets="${attr(targets)}"`,
+          missing && `missing="${missing}"`,
           info.attrs.title && `title="${attr(info.attrs.title)}"`,
           info.attrs.focus && `focus="${attr(info.attrs.focus)}"`,
           info.attrs.format && `format="${attr(info.attrs.format)}"`,
@@ -568,7 +575,7 @@ export function docsFrontmatterPlugin(pagesDir: string): Plugin {
             if (entry.isDirectory()) walk(full);
             else if (entry.name.endsWith(".md")) {
               this.addWatchFile(full);
-              const examples = extractExamples(readFileSync(full, "utf8"));
+              const examples = extractExamples(readFileSync(full, "utf8"), (block) => defaultTargets(pagePath(full), block));
               if (examples.length) catalog[docsPath(relative(pagesDir, full).split(sep).join("/"))] = examples;
             }
           }

@@ -27,7 +27,7 @@ The hive files are locked while Windows runs, so a plain `copy C:\Windows\System
 
 If you're writing this rule for the first time, you'll probably copy one command from a report and key on the SAM hive, since it's the one most people have heard of.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
+```sigma live exercise focus="6-9"
 title: SAM hive saved with reg.exe
 logsource:
   product: windows
@@ -60,7 +60,7 @@ One of five dumps alerts. Before reading on, try to catch the SYSTEM and SECURIT
 >
 > The hive values end without a trailing backslash on purpose, so `HKLM\SAM` matches whether it is followed by a space, a quote or the end of the line. In exchange, saving a subkey such as `HKLM\SYSTEM\CurrentControlSet` also alerts, which SigmaHQ avoids with a regular expression. The extra alert is acceptable, because saving a SYSTEM subkey to disk is rare in a normal week.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-34"
+```sigma live focus="7-34"
 title: Sensitive registry hive dumped
 id: 0c7a5e21-9d4b-4f3e-8a61-2b5f7c9d1e84
 logsource:
@@ -135,7 +135,7 @@ SigmaHQ's version also lists `ˢave` and `eˣport`, written with Unicode modifie
 
 Impacket's `secretsdump.py` run against a remote host does not start `reg.exe` there. It starts the Remote Registry service if it is stopped and asks it to save each hive to `..\Temp\` with a name of eight random letters and a `.tmp` extension, then reads the files back over the `ADMIN$` share. The Remote Registry service runs inside `svchost.exe`, so Sysmon event 11 records a file such as `C:\Windows\Temp\hYqXeLwB.tmp` created by `svchost.exe`. That shape is specific enough to alert on.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
+```sigma live focus="6-9"
 title: Registry hive saved to Windows Temp over Remote Registry
 logsource:
   product: windows
@@ -159,7 +159,7 @@ The file event carries no service name, so other services hosted in `svchost.exe
 
 On the target host, the same dump shows up in Security event 5145 when secretsdump reads each file back through `ADMIN$`. SigmaHQ's [Possible Impacket SecretDump Remote Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_impacket_secretdump.yml) looks for `SYSTEM32\` and `.tmp` in `RelativeTargetName`, but current Impacket saves to `..\Temp\` and reads `Temp\<eight letters>.tmp`, so that rule misses it and the rule below matches the current path instead.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-10"
+```sigma live focus="6-10"
 title: Hive read back over ADMIN$ by secretsdump
 logsource:
   product: windows

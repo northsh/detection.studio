@@ -29,7 +29,7 @@ Microsoft doesn't treat UAC as a security boundary, so many of these bypasses st
 
 Sysmon records the user's classes as `HKU\<SID>_Classes`, and the default value as `(Default)`.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-8"
+```sigma live exercise focus="6-8"
 title: ms-settings protocol handler hijack
 logsource:
   product: windows
@@ -57,7 +57,7 @@ CurVer gets through. `CurVer` tells the shell to use another ProgID's handler, s
 > [!SUCCESS]- Show the answer
 > The `CurVer` value sits under `ms-settings`, so it's the write to match, and SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`. The ProgID it points to can be any name, so the fourth event stays a non-match here and is left to the process rule below.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-10"
+```sigma live focus="7-10"
 title: ms-settings protocol handler hijack
 logsource:
   product: windows
@@ -86,7 +86,7 @@ An operator who writes through the registry API from their own process still pro
 
 Whatever key the operator writes, the payload ends up as a child of the auto-elevating binary, which is what SigmaHQ's [Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml) matches. `ComputerDefaults.exe` belongs in the same rule. Neither binary starts other programs in normal use, so the only expected noise is Windows Error Reporting when one of them crashes, which the filter removes by its full path.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-9"
+```sigma live focus="7-9"
 title: Child of an auto-elevating settings binary
 id: 2a7d9c35-1f6e-4b82-8c40-6e3b5a1d9f27
 logsource:

@@ -50,7 +50,7 @@ The relay step is a [coercion](/docs/deeper/coercion) attack that Configuration 
 
 SpecterOps' DETECT-1 and DETECT-3 tell you to watch the site server's computer account and the push account for logons from other hosts. The obvious rule compares the workstation name with the site server's name. Try it against these events, where `CM01` at 192.0.2.20 is the site server and 203.0.113.50 is the attacker's relay.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor"
+```sigma live exercise
 title: Site server accounts log on from another workstation
 logsource:
   product: windows
@@ -83,7 +83,7 @@ The rule misses the relayed computer account and fires on a Kerberos logon from 
 > [!SUCCESS]- Show the answer
 > NTLM puts the client's workstation name inside the authentication message, and a relay forwards that message untouched. The DETECT-1 example shows `Workstation Name: SCCM` with the attacker's address in `Source Network Address`. The source IP comes from the TCP connection, so you should key on `IpAddress` and keep the site server's addresses in a filter file.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="7-14"
+```sigma live focus="7-14"
 title: Site server accounts log on from a new address
 id: 3f6d2a91-8c47-4b0e-a5d2-7e19c4b86f05
 logsource:
@@ -129,7 +129,7 @@ The rule needs logons from every client, as the push account logs on to whicheve
 
 SpecterOps' EXEC-1 notes that an application can point at any UNC path, including the attacker's own share. Legitimate installs run from the client cache in `C:\Windows\ccmcache\`, so a deployment child process that starts from `\\` stands out.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-16"
+```sigma live focus="6-16"
 title: Configuration Manager runs a program from a network share
 id: 8b2e4c17-5d9a-4f63-b0e8-2a7c91d4e356
 logsource:
@@ -162,7 +162,7 @@ Script deployment (EXEC-2) runs a file from the client's script store, so the co
 
 CRED-3 reads `CCM_NetworkAccessAccount` from the `root\ccm\policy\Machine\ActualConfig` namespace. When it's done from PowerShell, script block logging records the class name.
 
-```sigma live targets="splunk,esql@ecs_windows"
+```sigma live
 title: Network access account read from the client
 logsource:
   product: windows

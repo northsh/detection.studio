@@ -31,7 +31,7 @@ No scheduled run ever searches yesterday morning again, so the dump doesn't aler
 
 The most direct evidence is event 4616, which records every change to the system time along with `PreviousTime`, `NewTime` and the process that made it. It needs the "Audit Security State Change" subcategory of the advanced audit policy, so check that it is on before you rely on it. The rule below follows SigmaHQ's [Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml) and keeps its main exclusion inline. That exclusion is the Windows Time service, which runs in `svchost.exe` as LOCAL SERVICE (`S-1-5-19`).
 
-```sigma live targets="splunk,esql@ecs_windows" focus="8-12"
+```sigma live focus="8-12"
 title: System time changed
 id: 3b8f2d6e-91c4-4a7e-b5d2-6e0c1f9a7d43
 logsource:
@@ -80,7 +80,7 @@ You'll want the rule to alert on the forward reset as well as the rollback. If t
 
 The 4616 rule tells you which process changed the clock. A process rule adds the command that did it, and it still works on hosts whose Security log isn't forwarded. SigmaHQ has no rule for these commands, so the rule below was written for this page.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-12"
+```sigma live exercise focus="6-12"
 title: System clock set from the command line
 logsource:
   product: windows
@@ -111,7 +111,7 @@ Scripts print the date with `date /t` all day, and this rule alerts on every one
 > [!SUCCESS]- Show the answer
 > The cmd built-ins only set the clock when called without `/t`, so the fixed rule moves them into their own selection and excludes `/t` there. `net time` gets a separate selection that requires `/set`, so the `/t` exclusion can't reach it.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="8-20"
+```sigma live focus="8-20"
 title: System clock set from the command line
 logsource:
   product: windows
@@ -163,7 +163,7 @@ Linux has no 4616. It has three other records, and which one names the attacker 
 
 The community [auditd ruleset](https://github.com/Neo23x0/auditd/blob/master/audit.rules) watches `adjtimex`, `settimeofday` and `clock_settime` under the key `time`. Your NTP daemon makes those calls all day, so the filter lists it by full path.
 
-```sigma live targets="splunk,esql" focus="7-10"
+```sigma live focus="7-10"
 title: Linux system clock changed
 id: b16f0e93-5d2a-4c78-8e4f-a90c3d71f5b2
 logsource:
@@ -206,7 +206,7 @@ The filter trusts the NTP daemon, so an attacker who repoints it at their own se
 
 journald needs its entries in time order, so it starts a new journal file whenever the clock goes backwards and says why. This works on hosts without auditd.
 
-```sigma live targets="splunk,loki" focus="6-10"
+```sigma live focus="6-10"
 title: Clock set back or changed by hand on Linux
 logsource:
   product: linux

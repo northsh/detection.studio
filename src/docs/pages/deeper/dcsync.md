@@ -22,7 +22,7 @@ DCSync pretends to be a second domain controller and asks a real one to replicat
 
 The field to build on is `SubjectUserName`, the account that asked. In a healthy domain only the domain controllers and a short list of sync tools ever appear there. That makes this one of the quietest high-value rules you can run. The rule below for [T1003.006](https://attack.mitre.org/techniques/T1003/006/) follows the common pattern of excluding machine accounts to get rid of the domain controllers.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-14"
+```sigma live exercise focus="6-14"
 title: DCSync by a non-machine account
 logsource:
   product: windows
@@ -57,7 +57,7 @@ The attack from a user account alerts and the harmless read stays quiet, but the
 >
 > So the fixed rule drops the `$` filter, and a filter file allows the two domain controllers and the Entra Connect sync account by name. SigmaHQ excludes every name that starts with `MSOL_` for the sync account. The safer choice is to pin the single name your sync server uses instead. An attacker who can grant an account replication rights can also name it `MSOL_something`.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
+```sigma live focus="7-13"
 title: DCSync by an account that is not a domain controller
 id: 5071c509-e10d-49e5-926d-74aae4453bc7
 logsource:

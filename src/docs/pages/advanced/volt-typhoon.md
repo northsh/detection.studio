@@ -39,7 +39,7 @@ Every step after the appliance runs a signed Microsoft binary with an administra
 
 The first rule most teams write after reading the advisory alerts on the tools themselves when they run on a domain controller. Try these events.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr"
+```sigma live exercise
 title: Built-in admin tool on a domain controller
 logsource:
   product: windows
@@ -70,7 +70,7 @@ It pages on the firewall check and the Configuration Manager schedule, and it mi
 > [!SUCCESS]- Show the answer
 > Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](/docs/correlation#chaining-weak-signals), and the [scoring rules](/docs/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out, and a 24-hour window suits an operator who types a few commands an hour.
 
-```sigma live targets="splunk,esql" focus="90-107"
+```sigma live focus="90-107"
 title: ntdsutil install-from-media snapshot
 id: 3f6a2c10-7b4e-4d2a-9c51-8e0d1b7a4f01
 name: vt_ntds_ifm

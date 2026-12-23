@@ -50,7 +50,7 @@ Microsoft's own alert name tells you the writer is a machine account. That's the
 
 A common first RBCD rule drops machine account writers, as computers update their own objects all day. Try it against a KrbRelayUp run, an `rbcd.py` run from a Linux box, an admin's planned RBCD link, and the cleanup that removes the attacker's entry.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="7-12"
+```sigma live exercise focus="7-12"
 title: RBCD attribute written by a user
 logsource:
   product: windows
@@ -80,7 +80,7 @@ The rule misses KrbRelayUp, fires on the planned change and raises a second aler
 > [!SUCCESS]- Show the answer
 > Match the attribute and "Value Added" (`%%14674`, the same code the [shadow credentials](/docs/deeper/shadow-credentials) rule uses), keep every writer, and move the planned link into a filter file pinned to both the admin and the target object. A writer name alone would let that admin's stolen session add RBCD anywhere.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-11"
+```sigma live focus="7-11"
 title: RBCD attribute added to a computer
 id: 2f6d9c1e-8a4b-4e7f-b3d0-5c9a1e7f2b64
 logsource:
@@ -123,7 +123,7 @@ The rule needs a SACL that audits writes to the attribute. mdecrevoisier's RBCD 
 
 The attacker's account comes from `ms-DS-MachineAccountQuota`, which lets any domain user create 10 computers. Event 4741 records the creator in `SubjectUserName`. Your domain join service account and an offline domain join connector are the expected creators, and anything else is either a help desk habit to fix or an attacker.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-8"
+```sigma live focus="7-8"
 title: Computer account created outside the join accounts
 id: 7b3e1a9d-4c6f-4b2e-9d8a-1f5c7e3b9a20
 logsource:
@@ -162,7 +162,7 @@ filter:
 
 The ticket request is the step every RBCD and constrained delegation attack shares, however the attribute got written. In event 4769, `TransmittedServices` holds the account that passed the ticket on, and it stays empty for ordinary requests. Your web front ends that delegate to SQL produce the same event, so list them by name.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
+```sigma live focus="7-13"
 title: S4U2Proxy ticket issued
 id: c1a8e5f2-3d7b-4a9c-8e6f-2b4d9a7c1e53
 logsource:

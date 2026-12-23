@@ -45,7 +45,7 @@ The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from 
   { label: 'agent_shaping_habits', kind: 'event', sub: 'level high, 3 or more distinct rules', accent: true },
 ]" />
 
-```sigma live targets="splunk,esql" focus="8-12,61-73"
+```sigma live focus="8-12,61-73"
 title: Quoted heredoc in a command line
 id: 6b1f0c52-3e7a-4d18-9a41-0f2c7d5e8a01
 name: shaping_quoted_heredoc

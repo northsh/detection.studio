@@ -16,7 +16,7 @@ Each level up costs the attacker more to change. Hashes, IP addresses and domain
 
 This rule takes an invented SHA256 from an incident report. [Sysmon](/docs/coverage/telemetry) puts every hash in one `Hashes` field, so the rule uses `contains`.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-8"
+```sigma live focus="7-8"
 title: Known Mimikatz build by hash
 logsource:
   product: windows
@@ -58,7 +58,7 @@ A feed update edits the CSV with no rule change. Loki and plain Elasticsearch ha
 
 ## Matching the tool
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-9"
+```sigma live focus="6-9"
 title: Mimikatz by original file name or arguments
 logsource:
   product: windows
@@ -86,7 +86,7 @@ level: high
 
 Every dumper opens `lsass.exe` with the right to read its memory, which Sysmon logs as [event ID 10](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-10-processaccess) with the rights in `GrantedAccess`. This rule lists the Mimikatz masks from [CAR-2019-04-004](https://car.mitre.org/analytics/CAR-2019-04-004), and misses the second and third events. Before reading on, try to make the rule catch every access that can read LSASS memory without listing more masks.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="8-12"
+```sigma live exercise focus="8-12"
 title: LSASS memory read access
 logsource:
   product: windows

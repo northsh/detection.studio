@@ -18,7 +18,7 @@ A web shell, a notebook exploit and a prompt-injected agent all end the same way
 
 The rule you'd write first alerts on recon tools wherever they run. The test events are seven process starts from Linux servers. Four are attacks through a web server, an app server, a Jupyter kernel and an MCP server. Three are routine.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-11"
+```sigma live exercise focus="6-11"
 title: Recon commands
 logsource:
   product: linux
@@ -53,7 +53,7 @@ Three of seven behave as expected. The rule pages on every administrator who typ
 >
 > The health check is the one routine pair left. You move it to a filter file, and the filter matches the exact command line with no wildcards. An attacker who wants that exclusion can only run that one harmless `curl`.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-46"
+```sigma live focus="7-46"
 title: Request-serving process starts recon
 id: 5d0c9a8e-2f4b-4e61-9c3a-7b1e8f6d2a40
 logsource:

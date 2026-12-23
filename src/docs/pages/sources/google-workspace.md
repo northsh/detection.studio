@@ -92,7 +92,7 @@ These settings aren't in the table above, and each one changes what your Workspa
 
 SigmaHQ's "Google Workspace User Granted Admin Privileges" rule looks for the two older privilege events. The rule below is that rule as it ships.
 
-```sigma live exercise targets="splunk,esql" focus="6-10"
+```sigma live exercise focus="6-10"
 title: Google Workspace user granted admin privileges
 logsource:
   product: gcp
@@ -145,7 +145,7 @@ Before reading on, try to make the two `ASSIGN_ROLE` events alert. Assigning a r
 > [!SUCCESS]- Show the answer
 > Add `ASSIGN_ROLE` to the list. Your provisioning tool will then alert each time it gives a help desk hire the User Management Admin role. Exclude that account in a [filter file](/docs/filtering). Keep super admin out of the exclusion, as CISA's baseline caps super admins at eight, and every new one should page you, whoever made the change.
 
-```sigma live targets="splunk,esql" focus="8-12"
+```sigma live focus="8-12"
 title: Google Workspace admin role granted
 id: 3f6f0f5e-8c1d-4b8e-9a43-2d6b7c0e5a11
 logsource:

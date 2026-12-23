@@ -3,9 +3,9 @@
  *
  * A page applies to a platform when a team on it would use the page: the logs
  * its rules read reach that platform, and the platform can run the logic. The
- * conversion targets of a page's live blocks are teaching examples and say
- * nothing about this. A Sigma modifier such as windash is expanded before any
- * backend runs, so it applies wherever the logs it reads are stored.
+ * page's live blocks convert to the same platforms unless a fence names its own
+ * targets (liveTargets.ts). A Sigma modifier such as windash is expanded before
+ * any backend runs, so it applies wherever the logs it reads are stored.
  *
  * The rules behind the groups below:
  * - Defender, CrowdStrike and SentinelOne store their own sensor telemetry in a
@@ -40,9 +40,11 @@ export interface PageApplies {
 /** Search and storage platforms that hold any log you send them */
 const SIEM: PlatformId[] = ["splunk", "elastic", "sentinel", "secops", "datalake"];
 const EDR: PlatformId[] = ["defender", "crowdstrike", "sentinelone"];
+/** What "all" stands for, in the order the header and the live blocks list them */
+export const ALL_PLATFORMS: PlatformId[] = ["splunk", "elastic", "sentinel", "defender", "secops", "crowdstrike", "sentinelone", "loki", "datalake", "sqlite"];
 
 const all = (why: string): PageApplies => ({ platforms: "all", why });
-const only = (platforms: PlatformId[], why: string): PageApplies => ({ platforms, why });
+const only = (platforms: PlatformId[], why: string): PageApplies => ({ platforms: ALL_PLATFORMS.filter((id) => platforms.includes(id)), why });
 
 /** Windows process, file, registry and network events, from Sysmon or an EDR sensor */
 const windows = (why: string) => only([...SIEM, ...EDR, "sqlite"], why);
@@ -117,7 +119,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   "deeper/run-keys": windows("Windows registry events"),
   "deeper/com-hijacking": windows("Windows registry events"),
   "deeper/scheduled-tasks": windows("Event 4698, which EDR sensors record as their own task events"),
-  "deeper/bits-jobs": windowsLog("The BITS client event log, which EDR sensors don't collect"),
+  "deeper/bits-jobs": windows("Windows process events, and the BITS client event log, which EDR sensors don't collect"),
   "deeper/wmi-subscriptions": windows("WMI subscription events from Sysmon or an EDR sensor"),
   "deeper/remote-services": windows("Service installs on the target host"),
   "deeper/wmi-execution": windows("Windows process events on both hosts"),
@@ -148,7 +150,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   "deeper/log-tampering": all("Windows event logs, Linux journal and auditd records, and macOS command lines"),
   "deeper/time-tampering": all("Windows time change events, Linux auditd and journal records, and command lines"),
   "deeper/ntp-hijacking": windows("Windows registry and process events"),
-  "deeper/silent-hosts": collected("Source health in a pipeline you run"),
+  "deeper/silent-hosts": all("Firewall and log agent changes on Windows and Linux, and source health in a pipeline you run"),
   "deeper/edr-silencing": windows("Windows firewall changes and command lines"),
   "deeper/defender-tampering": windows("Windows Defender events, and command lines from Windows, Linux and macOS"),
   "deeper/byovd": windows("Windows driver load events"),

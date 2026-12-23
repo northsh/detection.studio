@@ -17,7 +17,7 @@ In `cmd.exe` the caret is an escape character, and cmd strips it before running 
 > [!FIELD] FireEye, 2018
 > Daniel Bohannon's [DOSfuscation write-up](https://cloud.google.com/blog/topics/threat-intelligence/dosfuscation-exploring-obfuscation-and-detection-techniques) observed that attackers add small amounts of obfuscation to payloads that were already detected, to break rigid rules. His Invoke-DOSfuscation framework generates thousands of obfuscated sample commands, which makes it a good source of test events for the rule below.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-11"
+```sigma live exercise focus="10-11"
 title: Cmd starts certutil
 logsource:
   product: windows

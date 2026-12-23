@@ -30,7 +30,7 @@ The Okta System Log records each step under its own `eventType`. The field names
 
 Counting rejected pushes looks like the right rule, because a user who rejects five pushes is being harassed.
 
-```sigma live exercise targets="splunk,esql,loki@loki_okta_system_log" focus="7-10"
+```sigma live exercise focus="7-10"
 title: Okta Verify push rejected
 name: okta_push_rejected
 logsource:
@@ -72,7 +72,7 @@ The two pushes get through, and they are most of the attack. A push that the use
 > [!SUCCESS]- Show the answer
 > Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it. Adding them would let five pushes with three refusals score eight.
 
-```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="7-9"
+```sigma live focus="7-9"
 title: Okta Verify push sent
 name: okta_push_sent
 id: 2d6b8f4a-1c7e-4b3d-9e52-a8f0c1d2e391
@@ -113,7 +113,7 @@ The events bar checks the base rule, because the in-browser evaluator does not a
 
 Okta's own admin tools can send a push on purpose, for example when a help desk agent verifies a caller's identity before a reset. If your service desk does that from a fixed address range, exclude it by `client.ipAddress` in a filter file on the base rule. Those pushes then stay out of the count.
 
-```yaml filter focus="8-9"
+```yaml [filters/service-desk.yml]
 title: Contoso service desk identity checks
 logsource:
   product: okta

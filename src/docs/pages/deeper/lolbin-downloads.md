@@ -32,7 +32,7 @@ The operator writes the command line, so every rule you write on it is a rule th
 
 This rule follows SigmaHQ's command-line rules for [bitsadmin](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bitsadmin_download.yml) and [mshta](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_mshta_http.yml), folded into one and extended to `curl`.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="11-14"
+```sigma live exercise focus="11-14"
 title: LOLBin downloads from a URL
 logsource:
   product: windows
@@ -69,7 +69,7 @@ The config file and the split string both get through, and an operator can produ
 >
 > If your monitoring agent runs `curl.exe` against a public status page every five minutes, the filter excludes `curl.exe` connections only when its parent is the agent, by full path. The last event is an operator who runs `curl.exe` from a shell, and it still fires.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-23"
+```sigma live focus="7-23"
 title: LOLBin connects to an external address
 id: 5a9d1e37-2c4b-4f8a-96e0-7b3c8d1f2e46
 logsource:
@@ -140,7 +140,7 @@ You should run the connection rule at high, since on a workstation `mshta.exe` o
 
 `curl` and `wget` run on every Linux server all day, so the Windows approach of alerting on any external connection drowns you in package installs. An intruder's download differs from a build script's in its address, often a bare public IP, and in its destination, often `/dev/shm`, which is held in memory and empty after a reboot.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-20"
+```sigma live focus="7-20"
 title: curl or wget fetches from a raw IP or into shared memory
 id: 91e4c7b0-3a5f-4d1e-b682-0f7d5a2c8e63
 logsource:
@@ -189,7 +189,7 @@ An attacker who has read the rule can add a second, private URL to the same comm
 
 On a Mac the choice of `curl` does something extra for the attacker. Safari and Chrome mark a downloaded file with the `com.apple.quarantine` attribute, which is what makes Gatekeeper check it. `curl` doesn't set it, and [Unit 42](https://unit42.paloaltonetworks.com/gatekeeper-bypass-macos/) lists Shlayer, Bundlore and CoinTicker among the malware that uses `curl` for that reason. Apple's own `nscurl` downloads files as well.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-20"
+```sigma live focus="6-20"
 title: curl or nscurl writes to a shared folder on macOS
 logsource:
   product: macos

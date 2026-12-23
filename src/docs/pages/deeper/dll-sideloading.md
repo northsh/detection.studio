@@ -28,7 +28,7 @@ The DFIR Report described the same pattern in a 2025 Bumblebee intrusion that en
 
 Most published rules start from a list of DLL names that attackers have abused, and alert when one loads from outside `System32`. The example below uses four well-known names.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="6-16"
+```sigma live exercise focus="6-16"
 title: Sideloaded system DLL by name
 logsource:
   product: windows
@@ -64,7 +64,7 @@ This version misses the PlugX loader, as `cnmpaui.dll` belongs to a Canon tool a
 > [!SUCCESS]- Show the answer
 > Stop keying on the DLL name and key on where the two files sit. A legitimate install puts the program and its DLLs in `Program Files` or `System32`, which a standard user can't write to. A sideload needs a folder the attacker can write to, and their DLL is rarely signed, so the fixed version asks for a process in a user-writable folder that loads an unsigned DLL from one.
 
-```sigma live targets="splunk,esql" focus="7-21"
+```sigma live focus="7-21"
 title: Unsigned DLL loaded by a process in a user-writable folder
 id: 8d2f4c1a-6b3e-4f7a-9c5d-2e1b0a7f6c93
 logsource:

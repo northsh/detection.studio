@@ -28,7 +28,7 @@ The code expires after 15 minutes, so these lures arrive minutes before the "mee
 
 SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) is the first rule most teams copy. It matches `properties.message: Device Code`. [Sentinel's](/docs/sentinel) `SigninLogs` table has no column by that name. The table stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.
 
-```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
+```sigma live exercise focus="6-7"
 title: Device code sign-in
 logsource:
   product: azure
@@ -55,7 +55,7 @@ The rule matches none of the events, so you get the quiet of a dead rule. Before
 > [!SUCCESS]- Show the answer
 > Match `AuthenticationProtocol: deviceCode` and keep only successful sign-ins, where `ResultType` is the string `0`. The meeting room device is a known, legitimate user of the flow, so it goes in a filter file with its account prefix and office range together. A phished user signing in from the office still alerts, and a stolen meeting room account used from a VPS still alerts.
 
-```sigma live targets="kusto,splunk,esql" focus="7-10"
+```sigma live focus="7-10"
 title: Device code sign-in to Entra ID
 id: 0d7c4e1a-6b52-4f3e-9a8d-2c51e7f0b934
 logsource:
@@ -97,7 +97,7 @@ Device code alerts are rare in a tenant that doesn't run Azure CLI logins or sha
 
 The Storm-2372 step that turns a phished session into lasting access is the device registration. A refresh token issued to the Microsoft Authentication Broker (`29d9ed98-a469-4536-ade2-f981bc1d605e`) can request a token for the Device Registration Service, and the device it registers gets a PRT. Entra ID keeps marking a session that started with a device code. The Graph schema exposes that mark as `originalTransferMethod` with the value `deviceCodeFlow`. The rule below matches the broker reaching device registration on either field, so it also catches the refresh made after the first sign-in.
 
-```sigma live targets="kusto,splunk,esql" focus="6-12"
+```sigma live focus="6-12"
 title: Device code token used to register a device
 logsource:
   product: azure

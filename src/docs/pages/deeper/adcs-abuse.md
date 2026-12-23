@@ -41,7 +41,7 @@ Many estates forward domain controller logs and forget the CA as "only" a member
 
 The obvious place to look is the CA's own log, where event 4887 records each issued certificate with the `Requester` and the request `Attributes`. The rule below follows [Splunk's ESC1 analytic](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_steal_authentication_certificates___esc1_abuse.yml) by searching `Attributes` for a SAN.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-9"
+```sigma live exercise focus="6-9"
 title: Certificate issued with a requested SAN
 logsource:
   product: windows
@@ -69,7 +69,7 @@ The rule catches Certipy, since Certipy writes the SAN as a `SAN:upn=` request a
 > [!SUCCESS]- Show the answer
 > Event 4887 can't show a CSR extension SAN. Watch the logon instead. The stolen certificate is only useful once the attacker trades it for a ticket, and the domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only, and you'll want users too, as ESC1 targets `administrator`.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
+```sigma live focus="7-13"
 title: Kerberos TGT requested with a certificate
 id: 7d3f9b62-4c1e-4a8d-9e57-2b6a0c8f1d34
 logsource:

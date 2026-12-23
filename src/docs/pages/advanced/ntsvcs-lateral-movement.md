@@ -37,7 +37,7 @@ The service step is [remote service creation](/docs/deeper/remote-services). Rea
 
 SigmaHQ's rule for remote service activity watches event 5145 (detailed file share auditing) for writes to the `svcctl` pipe on `IPC$`. Before reading on, check which of the two attacker events below it misses, and why.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor"
+```sigma live exercise
 title: Remote Service Activity via SVCCTL Named Pipe
 id: 586a8d6b-6bfe-4ad9-9d78-888cd2fe50c3
 status: test
@@ -67,7 +67,7 @@ The rule pins the pipe name, so the `ntsvcs` connection doesn't match. SigmaHQ's
 
 Match both names. The Service Control Manager answers on either, and any other rule that pins `svcctl` has the same gap.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="10-13"
+```sigma live focus="10-13"
 title: Remote write to the service control pipe or its alias
 id: 2c7e9a41-5d3b-4f86-b1a0-8e6d4c2f7a93
 status: experimental
@@ -105,7 +105,7 @@ The article shows `ntsvcs REG_MULTI_SZ svcctl` from this key.
 
 A rule on the pipe name follows whatever name the client picks. Zeek's `dce_rpc.log` names the RPC interface in `endpoint`, from the interface the client binds to, so a service created over `ntsvcs` still logs `endpoint: svcctl`. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
 
-```sigma live targets="splunk,esql@ecs_zeek_beats" focus="8-12"
+```sigma live focus="8-12"
 title: Service created over the network from any pipe
 id: 9b4f1e27-6a8c-4d35-a2e9-3c7d5b1f8e46
 status: experimental
@@ -134,7 +134,7 @@ Software deployment tools create services the same way. Exclude their source add
 
 The payload ends up as `C:\Users\Administrator\checkupdate.exe`. The fixed rule on [remote service creation](/docs/deeper/remote-services#matching-the-image-path) looks for shells and for binaries in the Windows folder, and SigmaHQ's [Service Installation in Suspicious Folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_folder.yml) checks `\AppData\` and loopback shares. Neither matches a profile root.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="10-14"
+```sigma live focus="10-14"
 title: Service binary in a user or shared data folder
 id: 4e8a2d63-1f7b-4c94-b5e0-7a3c9d1e6f28
 status: experimental
@@ -166,7 +166,7 @@ Some vendors install services under `C:\ProgramData\`. Exclude them by service n
 
 `CIM_DataFile.Rename` runs inside `WmiPrvSE.exe` on the target, so an endpoint agent that records renames shows `WmiPrvSE.exe` turning a non-executable name into `checkupdate.exe`. Sysmon doesn't log renames, so this needs the file events of an endpoint detection and response (EDR) agent.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="8-17"
+```sigma live focus="8-17"
 title: WMI renames a file to an executable
 id: 7d1c5f38-2e9a-4b67-a3d4-6f8e2b9c1a57
 status: experimental

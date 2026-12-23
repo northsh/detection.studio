@@ -31,7 +31,7 @@ Host rules can't fire on the network row. You'll only see it in the silence itse
 
 Windows writes event 2004 (2071 or 2097 on Windows 11) to the Windows Firewall With Advanced Security log whenever a rule is added. SigmaHQ's [Uncommon New Firewall Rule Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/firewall_as/win_firewall_as_add_rule.yml) excludes `Action: 2`, which is block, because it hunts for allow rules that open a port. Blocking your collector is the opposite case, so this rule keeps only outbound blocks. You'll rarely see outbound block rules on workstations and servers, so you can alert on every one.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-12"
+```sigma live focus="6-12"
 title: Outbound block rule added to Windows Firewall
 logsource:
   product: windows
@@ -61,7 +61,7 @@ The event is written on the host and forwarded over the path the rule has closed
 
 The process rule catches the command, which runs before the block takes effect. This first version looks for the collector's address on the command lines of `netsh`, `route` and PowerShell.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-13"
+```sigma live exercise focus="6-13"
 title: Log collector blocked from the command line
 logsource:
   product: windows
@@ -98,7 +98,7 @@ You'll see two attacks get through. The port block doesn't name the address, and
 >
 > System Center Configuration Manager (SCCM) opens the forwarder port on every build, so its commands name the collector too. The last event is an attacker who puts the SCCM client's path in the command line.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-21"
+```sigma live focus="7-21"
 title: Log collector blocked from the command line
 id: 4f1c2a8e-7b3d-4e6a-9c51-0d8e2b6f3a17
 logsource:
@@ -157,7 +157,7 @@ The filter compares the parent's full path, which the attacker's command line ca
 
 On Linux you'll need a separate rule, as the tools differ. This one narrows SigmaHQ's [Modify System Firewall](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/execve/lnx_auditd_modify_system_firewall.yml) to drops on the output chain.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-16"
+```sigma live focus="6-16"
 title: Outbound log traffic dropped with iptables or nft
 logsource:
   product: linux
@@ -190,7 +190,7 @@ level: high
 
 The second route is the agent itself. An attacker can stop rsyslog with `systemctl stop`, `service`, `pkill` or a call to systemd over D-Bus, and a command-line rule needs a pattern for each. systemd writes one audit record for all of them, `SERVICE_STOP`, with the unit name and no `.service` suffix.
 
-```sigma live targets="splunk,esql" focus="6-18"
+```sigma live focus="6-18"
 title: Log forwarder stopped on Linux
 id: 7a2d9c58-e41b-4f06-93ac-b5f8017e6d24
 logsource:

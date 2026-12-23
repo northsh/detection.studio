@@ -22,7 +22,7 @@ Web shells on Internet Information Services (IIS) run inside `w3wp.exe`, the app
   { label: 'whoami.exe', kind: 'process', sub: 'the event the rule reads', via: 'creates', accent: true },
 ]" />
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-13"
+```sigma live exercise focus="7-13"
 title: IIS worker starts a reconnaissance tool
 logsource:
   product: windows
@@ -57,7 +57,7 @@ Only the direct launch matches. The `cmd.exe /c` command produces two events, an
 > [!SUCCESS]- Show the answer
 > The event that carries the suspicious parent is the first one, where `w3wp.exe` starts `cmd.exe` or `powershell.exe`. That event's `CommandLine` holds the whole command the shell was asked to run, so the rule can match the tool by name there. The second hop, `cmd.exe` starting `whoami.exe`, is the same thing administrators do all day, and the rule leaves it alone.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-25"
+```sigma live focus="6-25"
 title: IIS worker starts a reconnaissance tool
 logsource:
   product: windows

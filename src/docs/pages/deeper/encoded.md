@@ -24,7 +24,7 @@ Two things fall out of this that matter for detection. The encoded text shares n
 
 You can start with the rule most people write first. It looks for URLs on Linux command lines. Each test event decodes a script and pipes it straight into a shell, the way a dropper or a copy-pasted install one-liner would.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-10"
+```sigma live exercise focus="7-10"
 title: URL hidden in Base64
 logsource:
   product: linux
@@ -64,7 +64,7 @@ Move `http://` along by one or two bytes in the explorer below to see it happen.
 
 Change `|base64` to `|base64offset` in the editor and all four events pass. Here is the fixed rule.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-10"
+```sigma live focus="7-10"
 title: URL hidden in Base64
 logsource:
   product: linux
@@ -94,7 +94,7 @@ PowerShell adds a twist. Its [`-EncodedCommand`](https://learn.microsoft.com/en-
 
 False positives come next. In this example a monitoring agent runs an encoded command against `http://127.0.0.1` every few minutes. The obvious first attempt excludes it by that local URL.
 
-```sigma live exercise targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="15-19"
+```sigma live exercise focus="15-19"
 title: Encoded PowerShell fetches a URL
 id: 0f6e7d33-6b0e-4c5e-9a57-3f1d2c8b9a10
 logsource:
@@ -133,7 +133,7 @@ The last event shows the problem. It requests `http://127.0.0.1/` first and then
 > [!SUCCESS]- Show the answer
 > You're better off anchoring on the parent process, as the attacker doesn't get to write it into the command line. You should also move the exclusion out of the rule and into a filter file. The monitoring agent is a fact about your environment rather than about the technique. It will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
 
-```sigma live targets="splunk,kusto@microsoft_xdr,esql@ecs_windows" focus="2"
+```sigma live focus="2"
 title: Encoded PowerShell fetches a URL
 id: 0f6e7d33-6b0e-4c5e-9a57-3f1d2c8b9a10
 logsource:

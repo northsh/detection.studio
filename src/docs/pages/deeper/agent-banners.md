@@ -21,7 +21,7 @@ Elastic Security Labs used exactly these artifacts in [36 hours, no isolation](h
 
 The first attempt looks for the separator itself. The test events hold three agent commands and five ordinary ones, including a CI job that prints a section header, a `grep` for merge-conflict markers and a script whose name starts with `i18n`.
 
-```sigma live exercise targets="splunk,esql" focus="7-9"
+```sigma live exercise focus="7-9"
 title: Agent output banners (broken)
 logsource:
   product: linux
@@ -56,7 +56,7 @@ The rule fires on every build log and conflict search, and it misses the task id
 >
 > The CI runner is a harder case, because it prints `===BUILD===` exactly the way an agent would. The [filter file](/docs/filtering) excludes it only when the user is `gitlab-runner` and the parent is the runner binary. An attacker who steals the runner account and drives a shell through `su` or SSH has a different parent. That session still alerts.
 
-```sigma live targets="splunk,esql" focus="8-12,15-26"
+```sigma live focus="8-12,15-26"
 title: Agent output banners on the command line
 id: 6f2c9a41-8d3e-4b7a-9c15-2e4d7a8b9c01
 name: agent_output_banner

@@ -23,7 +23,7 @@ const { chromium } = require("playwright");
     await p
       .waitForFunction(
         (el) => {
-          const o = el.querySelector("[data-test-id=live-output]");
+          const o = el.querySelector("[data-test-id=live-output], .live-stacked-output");
           return el.querySelector("[data-test-id=live-error]") || (o && o.querySelector(".pce-line") && !/converting|loading/i.test(el.textContent));
         },
         await ld.elementHandle(),
@@ -36,7 +36,8 @@ const { chromium } = require("playwright");
       .textContent()
       .catch(() => null);
     const out = await ld
-      .locator("[data-test-id=live-output]")
+      .locator("[data-test-id=live-output], .live-stacked-output")
+      .first()
       .textContent()
       .catch(() => "");
     console.log(`#${i}`, err ? "ERROR " + err.slice(0, 300) : out.replace(/\s+/g, " ").slice(0, 300));

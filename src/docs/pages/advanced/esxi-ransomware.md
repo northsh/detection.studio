@@ -50,7 +50,7 @@ Each step leaves a record, if you collect it:
 
 SigmaHQ ships nine `esxcli` rules, all on `product: linux` and `category: process_creation`. ESXi runs no auditd and no EDR, so those events don't exist. The attacker's commands arrive as lines in `shell.log`. The events below are `shell.log` lines your syslog parser has split into `host`, `user` and `command`.
 
-```sigma live exercise targets="splunk,esql"
+```sigma live exercise
 title: ESXi VM kill via esxcli
 logsource:
   product: linux
@@ -80,7 +80,7 @@ The rule matches none of them. It names fields that `shell.log` doesn't have, an
 > [!SUCCESS]- Show the answer
 > Give the ESXi shell its own logsource, `product: vmware` and `service: esxi_shell`, and write the rule against the fields your parser produces. The page pipelines below point it at an index in Splunk and a data stream in Elastic, the same way [coverage](/docs/coverage/scoping#defining-an-in-house-log-source) does for an audit log SigmaHQ has not heard of.
 
-```sigma live targets="splunk,esql" focus="3-17"
+```sigma live focus="3-17"
 title: VM power off or kernel guard change in the ESXi shell
 id: 9d2f4c61-3b7a-4e15-8c0d-6a1e5f2b7c93
 logsource:
@@ -184,7 +184,7 @@ The filter lets your patch account run graceful shutdowns and nothing else, so a
 
 Catch the step before the shell. The vCenter rule below uses a second in-house service, and the two pipelines above already route it.
 
-```sigma live targets="splunk,esql"
+```sigma live
 title: SSH started on an ESXi host from vCenter
 logsource:
   product: vmware

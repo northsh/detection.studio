@@ -28,7 +28,7 @@ Both leave the same trace on disk, a new file in a directory the scheduler reads
 
 The rule below is SigmaHQ's [New Cron File Created](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/file_event/file_event_lnx_susp_cron_file_created.yml), trimmed to its selections. It was written on Debian. The test events come from a mixed fleet of Ubuntu web servers and Red Hat database hosts.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="7-18"
+```sigma live exercise focus="7-18"
 title: New cron file created
 logsource:
   product: linux
@@ -65,7 +65,7 @@ The Red Hat crontab and the user timer both get through. The `dpkg` upgrade aler
 > [!SUCCESS]- Show the answer
 > Red Hat keeps user crontabs one level higher than Debian, directly in `/var/spool/cron/`, so matching that prefix covers both layouts and every user, root included. The systemd selection pairs a directory with a unit suffix, because `/etc/systemd/system/` also holds drop-in directories and symlinks that `systemctl enable` creates all day. Matching on `/systemd/user/` rather than a home directory matters because service accounts such as `postgres` have homes outside `/home`.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-23"
+```sigma live focus="7-23"
 title: Cron file or systemd timer created
 id: 5a1f6c2e-8b3d-4e7a-9c40-2f6d8e1b3a75
 logsource:

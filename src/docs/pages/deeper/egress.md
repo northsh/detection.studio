@@ -27,7 +27,7 @@ The test events use the [documentation ranges](https://datatracker.ietf.org/doc/
 
 This is a cut-down SigmaHQ [Rundll32 Internet Connection](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_rundll32_net_connections.yml). It reads [Sysmon](/docs/coverage/telemetry) event 3 (`network_connection`) and excludes private destinations with `startswith`.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="10-15"
+```sigma live exercise focus="10-15"
 title: Rundll32 connects to a public address
 logsource:
   product: windows
@@ -129,7 +129,7 @@ Contoso's update servers use `198.51.100.0/24`, and a Contoso agent checks them 
 > [!FIELD] Mandiant, 2020
 > In the [SUNBURST intrusions](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor), the attackers set the hostnames of their own servers to match legitimate hostnames in each victim's environment, and mostly used addresses in the victim's own country. A name or a country tells you little about who owns a server.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="2"
+```sigma live focus="2"
 title: Rundll32 connects to a public address
 id: 7a2d4e60-3f1b-4c8d-9e5a-6b7c8d9e0f12
 logsource:

@@ -28,7 +28,7 @@ Before encrypting, most ransomware deletes local snapshots, the backup catalog a
 
 If you're writing this rule for the first time, you'll probably take the famous `vssadmin` line from a ransomware report and stop there.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
+```sigma live exercise focus="6-10"
 title: Shadow copies deleted
 logsource:
   product: windows
@@ -57,7 +57,7 @@ Three of the four wipes pass unseen. Ransomware families use whichever tool thei
 > [!SUCCESS]- Show the answer
 > The fix follows SigmaHQ's [Shadow Copies Deletion Using Operating Systems Utilities](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_deletion.yml) and adds the `bcdedit` half of [Boot Configuration Tampering](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_boot_conf_tamper.yml). It matches two words, `shadow` and `delete`, in any order, because `delete shadows`, `shadowcopy delete` and `Win32_Shadowcopy ... Delete()` all contain both. The values carry no switch character, so `/all`, `-all` and the dash variants on the [windash page](/docs/deeper/windash) all match without the modifier.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-41"
+```sigma live focus="7-41"
 title: Shadow copies or recovery deleted
 id: ddee1b4a-97df-419e-b018-cc4c4f2254bc
 logsource:

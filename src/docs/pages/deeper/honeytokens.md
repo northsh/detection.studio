@@ -9,7 +9,7 @@ attack: ["T1558.003", "T1552.001"]
 > [!TIP] Do this
 > Create a user account with a believable SPN, a random password of 30 or more characters and no rights. Alert on any service ticket for it (event 4769, `ServiceName` is the decoy) and on any logon with it. No threshold and no allowlist: nothing legitimate ever asks for that ticket.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="6-16"
+```sigma live focus="6-16"
 title: Kerberos activity for a decoy account
 id: 7e3a9c51-2f4b-4d8e-a1c6-0b9d5e2f7a13
 logsource:
@@ -55,7 +55,7 @@ The rule also needs no tuning, since there is no ticket encryption to reason abo
 
 To see what the decoy adds, compare it with the usual [Kerberoasting](/docs/deeper/kerberoasting) rule, which keys on RC4 tickets because cracking tools prefer them. The [SigmaHQ rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_rc4_kerberos.yml) and [Splunk's version](https://github.com/splunk/security_content/blob/develop/detections/endpoint/kerberoasting_spn_request_with_rc4_encryption.yml) both match event 4769 with `TicketEncryptionType` `0x17` and exclude machine accounts ending in `$`. The version below adds a [filter file](/docs/filtering) for two legacy services that still use RC4.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-12"
+```sigma live exercise focus="6-12"
 title: Kerberoasting with RC4 tickets
 id: 2b7c4e1a-8d3f-4a6b-9e2c-5f1a7d3b8c40
 logsource:
@@ -128,7 +128,7 @@ The SPN account is one instance of a general pattern, a credential or file with 
 
 The cloud key is the one you should add next. Create an IAM user with no policies, issue a key, plant it where an intruder will look, and alert on that key. The key below is the AWS documentation example.
 
-```sigma live targets="splunk,esql" focus="6-8"
+```sigma live focus="6-8"
 title: Decoy AWS access key used
 logsource:
   product: aws

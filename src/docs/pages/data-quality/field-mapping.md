@@ -39,7 +39,7 @@ The same field goes by a different name in every schema. [Splunk's CIM](https://
 > [!TASK] Map one more field
 > Add `User: user` to the Splunk mapping and `User: user.name` to the Elasticsearch one, then add `User|contains: svc_` to the rule. Both queries should pick up the new field under their own name.
 
-```sigma live targets="splunk,esql" focus="6-8"
+```sigma live focus="6-8"
 title: Certutil download
 logsource:
   product: windows
@@ -358,7 +358,7 @@ With this pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selectio
 
 Each SIEM stores CloudTrail's fields under different names, so the root sign-in rule from [Your first detection](/docs/first-detection) needs one pipeline per SIEM. Switch tabs to see each one.
 
-```sigma live targets="splunk,esql,kusto,loki" focus="5-9"
+```sigma live focus="5-9"
 title: AWS root console login
 logsource:
   product: aws

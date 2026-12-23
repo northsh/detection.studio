@@ -28,7 +28,7 @@ The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter
 
 Most teams write this rule first. It looks for PsExec by name plus a shell in the image path.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-14"
+```sigma live exercise focus="6-14"
 title: Remote service runs a shell
 logsource:
   product: windows
@@ -62,7 +62,7 @@ Only PsExec and the driver behave as expected, and every other tool in the table
 > [!SUCCESS]- Show the answer
 > The fixed rule has one selection for each shape in the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="10-25"
+```sigma live focus="10-25"
 title: Remote service runs a shell or an ADMIN$ binary
 id: 6d2e8f14-3b7a-4c59-a0e1-9f4c2b7d8e36
 logsource:

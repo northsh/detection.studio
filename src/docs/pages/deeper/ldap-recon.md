@@ -27,7 +27,7 @@ An operator has three ways to make that question harder, and the first is to ren
 
 This rule keys on the binary's name and one filter that AdFind examples often show.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-9"
+```sigma live exercise focus="6-9"
 title: AdFind enumeration
 logsource:
   product: windows
@@ -58,7 +58,7 @@ Only the first event alerts. Before reading on, try to catch the renamed binary,
 >
 > Contoso's identity team runs a nightly AdFind report from a scheduled job, which the filter file allows by its parent path.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-25"
+```sigma live focus="7-25"
 title: AD enumeration with AdFind or SharpHound
 id: 6b2d9f41-3e7c-4a58-9c0d-8e1f5a7b2c63
 logsource:
@@ -115,7 +115,7 @@ SharpHound started with no arguments runs its `Default` collection, which covers
 
 SharpHound loaded in memory sends the same LDAP searches as the binary on disk, and Windows can record each search in the `Microsoft-Windows-LDAP-Client/Debug` ETW channel as event 30, with the filter in `SearchFilter`. That channel is not a normal event log, so you need an endpoint detection and response (EDR) agent that exposes it or a collector such as SilkETW. Busy workstations log heavily. Where you have it, the cheapest rule matches the filters that only attack tooling sends, and the values below come from SigmaHQ's [Potential Active Directory Reconnaissance/Enumeration Via LDAP](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/ldap/win_ldap_recon.yml).
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-14"
+```sigma live focus="7-14"
 title: LDAP search for roastable or privileged accounts
 logsource:
   product: windows

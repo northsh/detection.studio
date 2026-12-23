@@ -216,7 +216,7 @@ An SSH spray has the same shape as a Windows one, one source and many accounts, 
 
 A rule on `Failed password` alone goes blind once you turn password logins off, though the spraying carries on. This base rule takes all four lines and needs `user` and `src_ip` extracted from the message, which Splunk's Linux add-on and Elastic's system integration do under their own field names.
 
-```sigma live targets="splunk,esql" focus="8-13,16-27"
+```sigma live focus="8-13,16-27"
 title: Failed SSH logon
 id: 2f8c6a05-b7d3-4e19-a640-9c1e5d8b3f72
 name: failed_ssh_logon

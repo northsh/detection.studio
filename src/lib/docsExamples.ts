@@ -10,7 +10,7 @@
  */
 import { headingText, parseInfo, slugify } from "../docs/syntax";
 
-/** The targets a live block shows when its fence names none (LiveDetection's default) */
+/** The targets of a block whose fence names none, where the page's own (src/docs/liveTargets.ts) aren't at hand */
 export const DEFAULT_TARGETS = ["splunk", "esql", "kusto@microsoft_xdr"];
 
 export interface DocsExample {
@@ -96,9 +96,10 @@ function fences(markdown: string): Fence[] {
 /**
  * The page's live examples that open in the Studio. Exercises (`tutorial`)
  * are left out: they are broken on purpose and have no Open in Studio button.
+ * `defaults` gives the targets of a block whose fence names none.
  */
-export function extractExamples(markdown: string): DocsExample[] {
-  return extractLiveBlocks(markdown).filter((e) => !e.tutorial);
+export function extractExamples(markdown: string, defaults?: (block: LiveBlock) => string[]): DocsExample[] {
+  return extractLiveBlocks(markdown, defaults).filter((e) => !e.tutorial);
 }
 
 /** A live block as written, with its fence flags. */
@@ -109,10 +110,12 @@ export type LiveBlock = DocsExample & {
   exercise: boolean;
   /** The block's section asks the reader to change something, so its events bar says when it is not finished */
   asks: boolean;
+  /** The fence names no targets, so it shows the platforms its page applies to */
+  defaulted: boolean;
 };
 
 /** Every live block on the page, tutorials included. */
-export function extractLiveBlocks(markdown: string): LiveBlock[] {
+export function extractLiveBlocks(markdown: string, defaults?: (block: LiveBlock) => string[]): LiveBlock[] {
   const list = fences(markdown);
   const examples: LiveBlock[] = [];
   for (let i = 0; i < list.length; i++) {
@@ -122,6 +125,7 @@ export function extractLiveBlocks(markdown: string): LiveBlock[] {
       tutorial: info.flags.has("tutorial"),
       exercise: info.flags.has("exercise"),
       asks: list[i].asks,
+      defaulted: !info.attrs.targets,
       section: list[i].section,
       title: info.attrs.title || /^title:\s*(.+)$/m.exec(list[i].content)?.[1]?.trim() || "Detection",
       rule: list[i].content,
@@ -132,7 +136,6 @@ export function extractLiveBlocks(markdown: string): LiveBlock[] {
         .map((s) => s.trim())
         .filter(Boolean),
     };
-    if (!example.targets.length) example.targets = [...DEFAULT_TARGETS];
     if (info.attrs.format) example.format = info.attrs.format;
     // Fences straight after the rule belong to it, as in src/docs/markdown.ts
     while (list[i + 1]?.adjacent) {
@@ -144,6 +147,7 @@ export function extractLiveBlocks(markdown: string): LiveBlock[] {
       else break;
       i++;
     }
+    if (!example.targets.length) example.targets = defaults?.(example) ?? [...DEFAULT_TARGETS];
     examples.push(example);
   }
   return examples;

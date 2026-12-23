@@ -44,7 +44,7 @@ Microsoft notes that Windows only writes the `RunMRU` value when the command sta
 
 The first rule most teams write keys on the word `powershell` in `RunMRU`, so try the events below against it.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr"
+```sigma live exercise
 title: PowerShell pasted into the Run dialog
 logsource:
   product: windows
@@ -73,7 +73,7 @@ It misses the mshta and WebDAV lures and fires on every admin who types `powersh
 > [!SUCCESS]- Show the answer
 > The fixed rule asks for three things at once: Explorer wrote the value, the value names a script host or downloader, and it carries something remote or hidden. A bare `powershell` or `cmd` has no URL, `iex` or `#`, so it stays quiet. The key match stops at `RunMRU` with no trailing backslash, which is what lets the Kusto conversion match `RegistryKey`. The [run keys](/docs/deeper/run-keys) page covers the same split for persistence.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-27"
+```sigma live focus="6-27"
 title: Download command pasted into the Run dialog
 id: 6c1e0b7a-2f4d-4e8a-9b3c-5d7f1a2e8c40
 logsource:
@@ -136,7 +136,7 @@ The FileFix variant, which mr.d0x published in June 2025, moves the paste to Fil
 
 The process tree still can. From an Explorer window the command's parent is `explorer.exe`, and from an upload dialog it's the browser, so this rule covers both. Treat the `#` match as the strongest signal, as a comment in a command line started by Explorer or Chrome rarely has a benign reason.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-23"
+```sigma live focus="6-23"
 title: Pasted command started by Explorer or a browser
 logsource:
   product: windows
@@ -180,7 +180,7 @@ The Mac version of the lure tells your user to open Terminal and paste a "fix" o
 
 Macs have no `RunMRU`, and your logs won't hold the pasted line in one piece. A paste such as `echo '<base64>' | base64 -D | bash` starts one process per command, with the `echo` built into the shell, so you get `base64 -D`, a bare `bash`, and then whatever that `bash` starts as it reads the decoded script line by line from the pipe. Match the bare `bash`. A shell that reads its script from a pipe has no arguments, while the Terminal window's own login shell shows as `-zsh` and a script on disk shows its path.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="7-20"
+```sigma live focus="7-20"
 title: Download or AppleScript started by a piped shell script
 id: 8f4a6d21-0c7e-4b93-a5d8-3e1b9f7c2064
 logsource:

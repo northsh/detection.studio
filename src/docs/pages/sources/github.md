@@ -95,7 +95,7 @@ Start with GitHub's own supply chain guides. They use the same setting names as 
 
 SigmaHQ's push protection rule lists the enterprise and organisation switches and the custom pattern events. The rule below is its detection as it ships.
 
-```sigma live exercise targets="splunk,esql" focus="6-14"
+```sigma live exercise focus="6-14"
 title: GitHub push protection disabled
 logsource:
   product: github
@@ -147,7 +147,7 @@ Before reading on, try to make the first two events alert. Any repository admin 
 > [!SUCCESS]- Show the answer
 > Add `repository_secret_scanning_push_protection.disable` and the two bypass list actions. The fixed rule now fires on your platform team's GitHub App too, if it manages security settings across repositories. Exclude it in a [filter file](/docs/filtering) by app name and `actor_is_bot`, so a person who signs in with a look-alike username still alerts.
 
-```sigma live targets="splunk,esql" focus="7-18"
+```sigma live focus="7-18"
 title: GitHub push protection weakened
 id: 3f7d2a8e-5b1c-4e9a-9c61-2d4b8f0a7e15
 logsource:
@@ -194,7 +194,7 @@ filter:
 
 Your stream needs the same treatment. An enterprise owner can pause or delete it before doing anything else, and GitHub logs a pause as `audit_log_streaming.update`.
 
-```sigma live targets="splunk,esql" focus="7-10"
+```sigma live focus="7-10"
 title: GitHub audit log stream changed or deleted
 id: 8c2e4b91-7a3d-4f06-b5e8-1d9c6a2f4b73
 logsource:

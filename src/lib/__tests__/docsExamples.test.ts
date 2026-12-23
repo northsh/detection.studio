@@ -266,6 +266,14 @@ describe("the docs pages", () => {
     expect(extractExamples(readFileSync(join(dir, file), "utf8")).length).toBeGreaterThan(0);
   });
 
+  // One written before its rule, or after a paragraph, shows as plain code and never applies
+  it.each(files)("%s: every events, pipeline and filter fence belongs to a live block", (file) => {
+    const source = readFileSync(join(dir, file), "utf8");
+    const written = source.match(/^(?:> ?)?```(?:json events|yaml pipeline|yaml filter)\b/gm)?.length ?? 0;
+    const attached = extractLiveBlocks(source).reduce((n, b) => n + (b.events ? 1 : 0) + b.pipelines.length + b.filters.length, 0);
+    expect(attached).toBe(written);
+  });
+
   it.each(files)("%s: every example opens on a Studio target, under a real heading", (file) => {
     const source = readFileSync(join(dir, file), "utf8");
     const ids = new Set(pageToc(source).map((h) => h.id));

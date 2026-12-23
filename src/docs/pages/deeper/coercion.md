@@ -31,7 +31,7 @@ Symantec reported in August 2021 that LockFile ransomware operators got in throu
 
 The first public rules for [T1187](https://attack.mitre.org/techniques/T1187/) came out within weeks of PetitPotam and matched the original proof of concept, an anonymous bind to `lsarpc`. SigmaHQ and Splunk still ship it. It reads event 5145, which Windows writes when a client opens a named pipe on the `IPC$` share.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-12"
+```sigma live exercise focus="6-12"
 title: PetitPotam anonymous pipe access
 logsource:
   product: windows
@@ -62,7 +62,7 @@ The rule catches the 2021 proof of concept and misses the other three attacks, w
 > [!SUCCESS]- Show the answer
 > Domain members open `lsarpc` on a domain controller all day, so you can't alert on that pipe for authenticated users. The other coercion pipes are quiet on a domain controller: clients have little reason to call EFS, DFS namespace management, the print spooler or the VSS agent there. So the fixed rule keeps anonymous `lsarpc` and adds the other four pipes for any account. Put it on your AD CS servers too, as an attacker who coerces the CA's own computer account can relay that elsewhere.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-21"
+```sigma live focus="7-21"
 title: Authentication coercion pipe opened
 id: 01d21938-31e9-4929-a70f-a09b3c940259
 logsource:
@@ -119,7 +119,7 @@ The pipe rule has a blind spot. EFSRPC answers on more than `lsarpc` and `efsrpc
 
 Whatever coercion method the attacker uses, the domain controller's NTLM authentication ends up on the relay target. On an AD CS server that's event 4624 for `DC01$` with `AuthenticationPackageName` set to `NTLM`, and `IpAddress` set to the relay box, not the domain controller. Domain controllers talk Kerberos to member servers, so an NTLM network logon by one should alert.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
+```sigma live focus="7-13"
 title: Domain controller account logs on with NTLM
 id: 09d6f4ec-bfd0-435a-963e-fec608f26d17
 logsource:
