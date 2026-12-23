@@ -3,7 +3,7 @@
  * Keeps the pull zone's edge rules in step with the site. Each rule is matched
  * by its description, so a run updates the rule it made before instead of adding a copy.
  *
- * - The handbook's Markdown copies (/docs/<path>.md, "View as Markdown") are
+ * - The handbook's Markdown copies (/docs.md and /docs/<path>.md, "View as Markdown") are
  *   served as text/plain, which every browser shows inline. Storage serves
  *   .md files with a type browsers download, and Firefox downloads text/markdown too.
  *
@@ -29,7 +29,7 @@ export const RULES = [
     ActionParameter3: "",
     ExtraActions: [],
     TriggerMatchingType: MATCH_ANY,
-    Triggers: [{ Type: TRIGGER_URL, PatternMatchingType: MATCH_ANY, PatternMatches: ["*/docs/*.md"] }],
+    Triggers: [{ Type: TRIGGER_URL, PatternMatchingType: MATCH_ANY, PatternMatches: ["*/docs.md", "*/docs/*.md"] }],
   },
 ];
 

@@ -8,7 +8,7 @@ describe("bunny edge rules", () => {
     const rule = RULES.find((r: { ActionParameter1: string }) => r.ActionParameter1 === "Content-Type");
     expect(rule.ActionType).toBe(5);
     expect(rule.ActionParameter2).toBe("text/plain; charset=utf-8");
-    expect(rule.Triggers[0].PatternMatches).toEqual(["*/docs/*.md"]);
+    expect(rule.Triggers[0].PatternMatches).toEqual(["*/docs.md", "*/docs/*.md"]);
   });
 
   it("adds a rule the zone lacks, and updates the one with the same description", () => {

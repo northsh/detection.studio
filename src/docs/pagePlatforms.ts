@@ -103,13 +103,13 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   // Initial access
   "deeper/office-child-processes": windows("Windows process events"),
   "deeper/iso-lnk-delivery": windows("Windows process and file events"),
-  "deeper/clickfix": windows("Windows process and registry events"),
+  "deeper/clickfix": windows("Windows process and registry events, and macOS process events"),
 
   // Execution
   "deeper/lolbin-downloads": windows("Windows process and network events"),
   "deeper/obfuscation": windows("Windows command lines"),
   "deeper/renamed": windows("The original file name in Windows process events"),
-  "deeper/masquerading": windows("Windows process paths and parents"),
+  "deeper/masquerading": windows("Windows process paths and parents, and Linux command lines"),
   "deeper/lineage": all("Process events from Linux and Windows servers"),
   "deeper/dll-sideloading": windows("Windows image load and file events"),
 
@@ -145,7 +145,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   "deeper/coercion": windowsLog("RPC and logon events on domain controllers"),
 
   // Evasion and impact
-  "deeper/log-tampering": windows("Windows event logs and command lines"),
+  "deeper/log-tampering": all("Windows event logs, Linux journal and auditd records, and macOS command lines"),
   "deeper/time-tampering": windows("Windows time change events and command lines"),
   "deeper/ntp-hijacking": windows("Windows registry and process events"),
   "deeper/silent-hosts": collected("Source health in a pipeline you run"),
