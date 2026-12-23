@@ -1,12 +1,159 @@
 /**
- * A green glow around the edges of the window, for a solved exercise. The
- * styles are `.solved-glow` in docs.css. One at a time.
+ * A solved exercise: green light bursts from the block and permeates the page.
+ * A wave front washes out to the far corner with spiral tendrils and turning
+ * rings, and leaves motes that drift upward. Drawn on a canvas over the page,
+ * one at a time. `.solved-burst` in docs.css places it.
  */
-export function celebrate(): void {
-  if (document.querySelector(".solved-glow")) return;
-  const glow = document.createElement("div");
-  glow.className = "solved-glow";
-  glow.setAttribute("aria-hidden", "true");
-  glow.addEventListener("animationend", (event) => event.target === glow && glow.remove());
-  document.body.append(glow);
+const DURATION = 2800;
+const TAU = Math.PI * 2;
+
+const clamp = (n: number, min = 0, max = 1) => Math.min(max, Math.max(min, n));
+const easeOut = (n: number) => 1 - (1 - n) ** 3;
+
+export function celebrate(source: Element): void {
+  if (document.querySelector(".solved-burst")) return;
+  const canvas = document.createElement("canvas");
+  canvas.className = "solved-burst";
+  canvas.setAttribute("aria-hidden", "true");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  ctx.scale(scale, scale);
+  document.body.append(canvas);
+
+  // The middle of the part of the block that is on screen
+  const box = source.getBoundingClientRect();
+  const x = (clamp(box.left, 0, width) + clamp(box.right, 0, width)) / 2;
+  const y = (clamp(box.top, 0, height) + clamp(box.bottom, 0, height)) / 2;
+  const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+
+  // Light adds up on a dark page. On a light one it would vanish into the white, so paint it
+  const dark = document.documentElement.classList.contains("dark");
+  const ink = (lightness: number, alpha: number) => `oklch(${dark ? lightness : lightness - 0.24} 0.17 165 / ${clamp(alpha)})`;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const motes = Array.from({ length: Math.round(clamp((width * height) / 7000, 60, 190)) }, () => {
+    const px = Math.random() * width;
+    const py = Math.random() * height;
+    return {
+      x: px,
+      y: py,
+      size: 1 + Math.random() ** 2 * 3.5,
+      rise: 20 + Math.random() * 70,
+      phase: Math.random() * TAU,
+      far: Math.hypot(px - x, py - y) / reach,
+    };
+  });
+
+  function circle(radius: number, from = 0, to = TAU) {
+    ctx!.beginPath();
+    ctx!.arc(x, y, radius, from, to);
+    ctx!.stroke();
+  }
+
+  function draw(elapsed: number) {
+    const t = clamp(elapsed / DURATION);
+    const fade = clamp(t / 0.06) * clamp((1 - t) / 0.35);
+    ctx!.clearRect(0, 0, width, height);
+    ctx!.globalCompositeOperation = dark ? "lighter" : "source-over";
+
+    // The whole page takes on the light for a moment
+    ctx!.fillStyle = ink(0.7, 0.13 * Math.sin(Math.PI * clamp(t * 1.25)));
+    ctx!.fillRect(0, 0, width, height);
+    if (still) return;
+
+    // The wave front, bright at its edge with a long wake behind it
+    const spread = easeOut(clamp(t / 0.6));
+    const front = spread * reach * 1.15;
+    if (front > 1) {
+      const wave = ctx!.createRadialGradient(x, y, 0, x, y, front * 1.08);
+      wave.addColorStop(0, ink(0.8, 0));
+      wave.addColorStop(0.55, ink(0.75, 0.07 * fade));
+      wave.addColorStop(0.9, ink(0.86, 0.5 * fade * (1 - spread * 0.5)));
+      wave.addColorStop(1, ink(0.9, 0));
+      ctx!.fillStyle = wave;
+      ctx!.fillRect(0, 0, width, height);
+    }
+
+    // Tendrils that curl out from the source, a soft stroke under a bright core
+    const arms = 9;
+    const grown = easeOut(clamp(t / 0.7));
+    const tail = easeOut(clamp((t - 0.25) / 0.7));
+    ctx!.lineCap = "round";
+    for (let arm = 0; arm < arms; arm++) {
+      const start = (arm / arms) * TAU + t * 1.4;
+      const turn = arm % 2 ? 1 : -1;
+      const length = reach * (0.55 + 0.4 * ((arm * 7) % arms) * (1 / arms));
+      ctx!.beginPath();
+      for (let step = 0; step <= 48; step++) {
+        const s = tail + (grown - tail) * (step / 48);
+        // The angle winds faster towards the tip, which curls it into a hook
+        const angle = start + turn * (s * 1.6 + s ** 4 * 3.2) + Math.sin(s * 14 - t * 12) * 0.05;
+        const radius = s * length - s ** 5 * length * 0.22;
+        const px = x + Math.cos(angle) * radius;
+        const py = y + Math.sin(angle) * radius;
+        if (step) ctx!.lineTo(px, py);
+        else ctx!.moveTo(px, py);
+      }
+      ctx!.strokeStyle = ink(0.75, 0.16 * fade);
+      ctx!.lineWidth = 14;
+      ctx!.stroke();
+      ctx!.strokeStyle = ink(0.93, 0.75 * fade);
+      ctx!.lineWidth = 2;
+      ctx!.stroke();
+    }
+
+    // Rings of broken arcs and ticks, turning against each other
+    for (let ring = 0; ring < 3; ring++) {
+      const grow = easeOut(clamp((t - ring * 0.07) / 0.55));
+      if (!grow) continue;
+      const radius = grow * (70 + ring * 75);
+      const spin = t * (ring % 2 ? -3.5 : 3);
+      const alpha = fade * (1 - ring * 0.2);
+      ctx!.strokeStyle = ink(0.9, 0.8 * alpha);
+      ctx!.lineWidth = 1.5;
+      for (let part = 0; part < 3 + ring; part++) {
+        const from = spin + (part / (3 + ring)) * TAU;
+        circle(radius, from, from + (TAU / (3 + ring)) * 0.72);
+      }
+      ctx!.lineWidth = 7;
+      ctx!.setLineDash([2, 11]);
+      ctx!.lineDashOffset = spin * 20;
+      circle(Math.max(0, radius - 10));
+      ctx!.setLineDash([]);
+    }
+
+    // Motes light up as the wave passes them, then float away
+    for (const mote of motes) {
+      const age = (front / reach - mote.far) * 1.2;
+      if (age <= 0) continue;
+      const twinkle = 0.65 + 0.35 * Math.sin(mote.phase + t * 16);
+      const alpha = clamp(age * 5) * fade * twinkle;
+      const px = mote.x + Math.sin(mote.phase + t * 5) * 10;
+      const py = mote.y - mote.rise * t * t * 2;
+      for (const [size, strength] of [
+        [mote.size * 3.5, 0.14],
+        [mote.size, 0.9],
+      ]) {
+        ctx!.fillStyle = ink(0.92, alpha * strength);
+        ctx!.beginPath();
+        ctx!.arc(px, py, size, 0, TAU);
+        ctx!.fill();
+      }
+    }
+  }
+
+  let started = 0;
+  function frame(now: number) {
+    started ||= now;
+    draw(now - started);
+    if (now - started < DURATION) requestAnimationFrame(frame);
+    else canvas.remove();
+  }
+  requestAnimationFrame(frame);
 }

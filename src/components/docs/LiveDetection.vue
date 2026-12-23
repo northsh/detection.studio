@@ -669,7 +669,7 @@ let toSolve = false;
 const celebrateIfSolved = useDebounceFn(() => {
   if (!toSolve || unfinished.value || !edited.value || evalError.value || replayFailed.value) return;
   toSolve = false;
-  celebrate();
+  if (root.value) celebrate(root.value);
 }, 700);
 watch(
   () => [unfinished.value, evalError.value, replayFailed.value, evaluation.value],
