@@ -134,6 +134,22 @@ After an alert, pull the file creation events (Sysmon event 11) for both files. 
 - Stack process hashes by folder. A signed vendor executable whose `SHA256` your fleet only ever sees in `Program Files` and that turns up once in `AppData\Roaming` is a lead even when the DLL rules stay quiet.
 - Check persistence that points into the same folder. The UNC6384 Run key started `%APPDATA%\cnmpaui.exe`, and a [Run key](/docs/deeper/run-keys) rule that flags values under `AppData` would have caught the second launch.
 
+## Prevention and testing
+
+Install software for the whole machine, in `Program Files`, where a standard user can't drop a DLL next to it. Application control closes the rest if it checks libraries as well as programs. In AppLocker that's the DLL rule collection, which is off until you enable it.
+
+Atomic Red Team has a sideload that starts Notepad++'s signed updater, `GUP.exe`, next to an unsigned `libcurl.dll` that opens the calculator. The packaged test runs it from `C:\AtomicRedTeam`, outside the rule's folders, and downloads only the EXE. Copy both files to a user-writable folder yourself.
+
+```powershell
+$src = 'C:\AtomicRedTeam\atomics\T1574.001\bin'
+$dst = "$env:PUBLIC\gup"
+New-Item $dst -ItemType Directory -Force | Out-Null
+Copy-Item "$src\GUP.exe", "$src\libcurl.dll" $dst
+Start-Process "$dst\GUP.exe"
+```
+
+The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the calculator and delete the folder when you're done.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

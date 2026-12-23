@@ -154,6 +154,18 @@ If auditd is your Linux process source, you get a `ppid` on each `execve` record
 
 On IIS, expect `w3wp.exe` to start the C# and Visual Basic compilers when ASP.NET compiles pages. Microsoft's own web shell hunting queries exclude those compilers and `php-cgi.exe` by name. They treat `w3wp.exe` running `whoami`, `net` or `query` as "typically a strong early indicator of web shell activity". Copy that split into a Windows version of this rule: exclude `csc.exe` and `vbc.exe` under `w3wp.exe` in a filter file, and keep the recon tools in the child selection.
 
+## Prevention and testing
+
+Run each web server under its own account, with no write access to the folder it serves, so an upload bug can't leave a script behind. Keep notebooks, MCP servers and admin consoles off public addresses and behind a login.
+
+You don't need a web server to test the rule. This starts a shell whose command line reads like a Jupyter kernel, and the shell runs `whoami`.
+
+```bash
+bash -c 'exec -a "python3 -m ipykernel_launcher" bash -c "whoami; true"'
+```
+
+The rule should alert on `/usr/bin/whoami` under a parent whose command line contains `ipykernel_launcher`. The same trick works for an attacker, so a filter should pin `ParentImage`, as the one above does.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

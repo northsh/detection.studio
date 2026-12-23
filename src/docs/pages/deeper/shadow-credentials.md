@@ -112,7 +112,21 @@ The filter follows the two exclusions in Elastic's [prebuilt rule](https://githu
 - Whisker writes a self-signed certificate. If your 4768 events show a certificate issuer for key trust logons, an issuer that matches none of your enterprise CAs should alert on Tier 0 accounts.
 - Run `Get-ADObject -LDAPFilter '(msDS-KeyCredentialLink=*)' -Properties msDS-KeyCredentialLink` to list every object with a key. A key on a domain controller, a service account or an admin without a Windows Hello enrollment is a finding by itself, and you can use the list as a [baseline](/docs/baselining#baselining-a-behaviour-rule) for the rule's alerts.
 - Give a [honeytoken](/docs/deeper/honeytokens) admin account an ACL that BloodHound shows as writable from a help desk group, and alert on any 5136 on that object.
-- Process and script block rules for `Whisker.exe`, `Invoke-Whisker`, `certipy shadow` and DSInternals' `New-ADKeyCredential` catch the run when it happens on a host with EDR (endpoint detection and response). pyWhisker and Certipy from a Linux box leave only the directory events.
+- Process and script block rules for `Whisker.exe`, `Invoke-Whisker`, `certipy shadow` and DSInternals' `Get-ADKeyCredential -Certificate` catch the run when it happens on a host with EDR (endpoint detection and response). pyWhisker and Certipy from a Linux box leave only the directory events.
+
+## Prevention and testing
+
+An attacker needs write access to the target object. Look in BloodHound for `GenericWrite`, `GenericAll` and `AddKeyCredentialLink` edges that end at admin accounts and domain controllers, and remove the ones without an owner. Enforce LDAP signing and channel binding on every domain controller, which stops the relayed write.
+
+To test the rule, write one to a spare account with [Whisker](https://github.com/eladshamir/Whisker), then list the account's keys and remove the new one by its device ID. Use an account with no Windows Hello key.
+
+```powershell
+.\Whisker.exe add /target:keytest
+.\Whisker.exe list /target:keytest
+.\Whisker.exe remove /target:keytest /deviceid:<DeviceID from the list>
+```
+
+If no 5136 arrives, the audit entry for user objects is missing.
 
 ## Sigma rules on GitHub
 

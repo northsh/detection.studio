@@ -121,8 +121,22 @@ These go past the two rules above, with the cheapest first.
 - Events 4898 and 4899 carry the template content, and a template that gains `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT` with a client authentication EKU has just become ESC1.
 - Since KB5014754, domain controllers log `Kdcsvc` events in the System log when a certificate has no strong mapping (39) or carries a SID for a different account (41), per Microsoft's KB.
 
-> [!WARNING] Revoke and fix the template
-> A password reset doesn't stop a stolen certificate. Revoke it by `RequestId` on the CA, then remove "Supply in request" from the template or turn on manager approval. For ESC8, Microsoft's KB5005413 asks you to turn on Extended Protection for Authentication and require HTTPS on web enrollment, or remove the role.
+> [!WARNING] Revoke the certificate
+> A password reset doesn't stop a stolen certificate. Revoke it by `RequestId` on the CA.
+
+## Prevention and testing
+
+Remove "Supply in the request" from every template that allows client authentication, or turn on manager approval for it. That closes ESC1. For ESC8, Microsoft's KB5005413 asks you to turn on Extended Protection for Authentication and require HTTPS on web enrollment, or remove the role.
+
+The Atomic Red Team test for T1649 exports certificates from the local store without contacting the CA, so neither rule sees it. Log on with a certificate instead. [Certipy](https://github.com/ly4k/Certipy) requests one for a test account from the built-in `User` template and trades it for a ticket, which abuses nothing and leaves the same 4768.
+
+```bash
+certipy req -u certtest@contoso.com -p "$PASSWORD" -dc-ip 192.0.2.5 \
+  -target ca01.contoso.com -ca contoso-CA01-CA -template User -out certtest
+certipy auth -pfx certtest.pfx -dc-ip 192.0.2.5
+```
+
+The fixed rule should alert on `certtest`. Revoke the certificate afterwards.
 
 ## Sigma rules on GitHub
 

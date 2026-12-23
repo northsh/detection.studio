@@ -173,6 +173,19 @@ Images rarely arrive as plain attachments. Mandiant's write-up of APT29's 2022 p
 
 The shortcut itself is good threat intelligence. Mandiant found that APT29's LNK files reused the same icon location, machine ID and MAC address across campaigns a year apart. If your mail gateway or sandbox parses shortcut metadata, keep those fields and pivot on them. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, so a shortcut with a PDF icon fools users who check extensions.
 
+## Testing with Atomic Red Team
+
+This [test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) mounts an ISO and opens the shortcut inside it, which runs `cmd.exe /c start rundll32 AllTheThingsx64.dll,#2` from the mounted drive. The mounted-drive rule should alert.
+
+```powershell
+$guid = 'c2587b8d-743d-4985-aa50-c83394eaeb68'
+Invoke-AtomicTest T1553.005 -TestGuids $guid -GetPrereqs
+Invoke-AtomicTest T1553.005 -TestGuids $guid
+Invoke-AtomicTest T1553.005 -TestGuids $guid -Cleanup
+```
+
+It mounts the image from PowerShell, so Explorer writes nothing to the Recent folder. Double-click `AllTheThings.iso` in `C:\AtomicRedTeam\atomics\T1553.005\bin` to test the image-open rule.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

@@ -148,15 +148,29 @@ Generate the domain controller list the way the [DCSync page](/docs/deeper/dcsyn
 
 ## Hunting tips
 
-- RPC filters stop the call before it reaches the service. Add a `netsh rpc filter` rule that blocks each interface UUID from the table, and keep a permit rule with `audit=enable` for any you can't block, such as EFSRPC on file servers that use it. Enable the "RPC Events" audit subcategory with `auditpol /set /subcategory:"RPC Events" /success:enable /failure:enable`, and Windows logs the permitted calls in the Security log. The [RPCFilterManager](https://github.com/MichaelGrafnetter/RPCFilterManager) module makes the filters and audit events easier to manage than raw `netsh`.
 - Detailed File Share auditing on a domain controller logs each SYSVOL and NETLOGON read by domain members. Keep only events whose `ShareName` ends in `IPC$` in your Windows Event Forwarding subscription or forwarder config, and the cost drops to a fraction.
 - A coerced domain controller opens SMB (445) or, through the WebClient service, HTTP (80) to the listener. Domain controllers rarely start SMB sessions to workstation subnets, so a firewall or Sysmon event 3 rule for that direction catches coercion methods you haven't heard of yet.
 - Zeek's `dce_rpc.log` records the operation name, so `operation` starting with `efs` against a domain controller names the call even when it came over `lsarpc`.
 - After an ESC8 relay (NTLM relayed to AD CS web enrollment) the attacker asks for a TGT with the stolen certificate, which shows up as event 4768 for a computer account with a `CertThumbprint`. SigmaHQ's PetitPotam TGT rule below covers that step. See [AS-REP roasting](/docs/deeper/asrep-roasting) for more on reading 4768.
-- Harden the relay targets. Microsoft's KB5005413 covers AD CS with Extended Protection for Authentication and HTTPS on web enrollment, and SpecterOps' Certified Pre-Owned paper suggests removing the web enrollment role if you don't use it. Enforce LDAP signing and channel binding and SMB signing for the other relay targets. Once those are in place, a coercion alert means someone tried and failed, and that still needs an incident.
+
+## Prevention and testing
+
+Take away the relay first. Turn on Extended Protection for Authentication and HTTPS for AD CS web enrollment, as KB5005413 describes, or remove the role. Then enforce LDAP signing, LDAP channel binding and SMB signing. After that, a coercion alert means someone tried and failed, and it still needs an incident.
+
+RPC filters stop the call itself. Add a `netsh rpc filter` rule that blocks each interface UUID from the table, and keep a permit rule with `audit=enable` for any you can't block, such as EFSRPC on file servers that use it. The permitted calls reach the Security log once you turn on the "RPC Events" subcategory. [RPCFilterManager](https://github.com/MichaelGrafnetter/RPCFilterManager) manages the filters and the auditing for you.
 
 > [!WARNING] Patching leaves the methods open
 > The 2021 fix targeted the anonymous EFSRPC call. Coercer still lists authenticated methods for all four protocols in the table, so plan on them working for any domain user until you block them with RPC filters or turn off the service.
+
+The rule reads pipe names, so opening the pipe is enough to test it. Nothing is coerced. Run this from an ordinary workstation, and the rule should alert with `RelativeTargetName` set to `netdfs`.
+
+```powershell
+$pipe = [IO.Pipes.NamedPipeClientStream]::new('dc01.contoso.com', 'netdfs')
+$pipe.Connect(3000)
+$pipe.Dispose()
+```
+
+The PetitPotam test in Atomic Red Team won't alert on a patched domain controller. [The tool](https://github.com/topotam/PetitPotam/blob/main/PetitPotam/PetitPotam.cpp) goes through `lsarpc` with your own account, which is the blind spot above.
 
 ## Sigma rules on GitHub
 

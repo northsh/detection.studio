@@ -221,7 +221,33 @@ The regex above expects `$true` or `1` after the switch, and PowerShell accepts 
 
 Tamper protection turns some of these attempts into event 5013 in the same Defender operational log, which records the setting it blocked. SigmaHQ's stable Tamper Protection Trigger rule matches 5013 for real-time, behaviour, IOAV and script scanning values. A blocked change still tells you that someone with administrator rights tried to blind the host, so you should route 5013 at the same severity as a successful 5001.
 
-Exclusion paths tell you a lot about intent. Storm-1175 used encoded PowerShell to [exclude the whole `C:\` drive](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/), and Storm-2570 [excluded `C:\PerfLogs`](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/) before deploying ransomware. A drive root, `C:\PerfLogs`, `C:\Users\Public` or `C:\Windows\Temp` in a 5007 `NewValue` deserves a page on any host. Microsoft's hardening advice in both reports is tenant-wide tamper protection, and the Storm-1175 report pairs it with the `DisableLocalAdminMerge` setting.
+Exclusion paths tell you a lot about intent. Storm-1175 used encoded PowerShell to [exclude the whole `C:\` drive](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/), and Storm-2570 [excluded `C:\PerfLogs`](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/) before deploying ransomware. A drive root, `C:\PerfLogs`, `C:\Users\Public` or `C:\Windows\Temp` in a 5007 `NewValue` deserves a page on any host.
+
+## Prevention and testing
+
+Turn on tamper protection for the whole tenant, which both reports above recommend, push its mode to Macs from a managed profile, and set `DisableLocalAdminMerge` as the Storm-1175 report does, so that exclusions a local administrator adds have no effect.
+
+Two [Atomic Red Team tests](/docs/detection-as-code/deployment#run-one-atomic-by-hand) cover the two Windows rules. The first uses the `-drtm` alias. The process rule reads the command line, so it should alert even on a host where tamper protection blocks the change. The second adds an exclusion through `wmic`, which only the 5007 rule should catch.
+
+```powershell
+# Aliases in PowerShell
+$guid = 'c531aa6e-9c97-4b29-afee-9b7be6fc8a64'
+Invoke-AtomicTest T1685 -TestGuids $guid
+Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
+
+# An exclusion through WMI
+$guid = '59d386fc-3a4b-41b8-850d-9e3eee24dfe4'
+Invoke-AtomicTest T1685 -TestGuids $guid
+Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
+```
+
+On Linux and macOS, this one runs `sudo mdatp config real-time-protection --value disabled`.
+
+```powershell
+$guid = '40074085-dbc8-492b-90a3-11bcfc52fda8'
+Invoke-AtomicTest T1685 -TestGuids $guid
+Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
+```
 
 ## Sigma rules on GitHub
 

@@ -287,6 +287,18 @@ Entra ID's smart lockout [ignores repeats of the last three bad password hashes]
 
 Distributed sprays often share tooling even when they share no address. Peach Sandstorm sprayed thousands of organisations [from Tor addresses](https://www.microsoft.com/en-us/security/blog/2023/09/14/peach-sandstorm-password-spray-campaigns-enable-intelligence-collection-at-high-value-targets/) with a `go-http-client` user agent, almost only between 09:00 and 17:00 Iran Standard Time. You can add a third correlation grouped by the user agent, which catches what the per-address rule misses.
 
+## Prevention and testing
+
+Require MFA on every sign-in page that faces the internet, then take away the passwords a spray tries. [Microsoft Entra Password Protection](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/concept-password-ban-bad-on-premises.md) rejects known weak passwords and your own banned terms, on premises too once its agent runs on every domain controller. A strict lockout threshold is a poor substitute, because the sprayer can use it to lock out the whole company.
+
+To test the rule, fail twelve logons from one machine with account names that don't exist, so the test locks out no real user. Give the server's IP address. With a host name Windows can try Kerberos first, and those failures aren't event 4625.
+
+```powershell
+1..12 | ForEach-Object {
+  net use \\192.0.2.20\IPC$ /user:"contoso\spraytest$_" 'NotARealPassword1'
+}
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
