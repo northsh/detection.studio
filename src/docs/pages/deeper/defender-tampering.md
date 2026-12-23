@@ -1,8 +1,8 @@
 ---
 icon: hunt
 title: Defender tampering
-description: Catch Set-MpPreference switches, exclusions and the Defender events that record the change whatever route made it.
-badges: ["Set-MpPreference", "5001", "5007", "filters"]
+description: Catch Set-MpPreference switches, exclusions and the Defender events that record the change on Windows, and the mdatp command on Linux and macOS.
+badges: ["Set-MpPreference", "5001", "5007", "mdatp", "filters"]
 attack: ["T1685"]
 ---
 
@@ -10,8 +10,11 @@ attack: ["T1685"]
 > 1. Match `Set-MpPreference` and `Add-MpPreference` with a regex that covers short aliases, abbreviated parameter names and the colon form, and treat any `-Exclusion` parameter as tampering.
 > 2. Back it with events 5001 and 5007 from the Defender operational log, which fire however the setting changed.
 > 3. Allow your deployment tool's exclusions in a [filter file](/docs/filtering) by parent and exact path.
+> 4. On Linux and macOS, alert on `mdatp` commands that disable a protection or add an exclusion.
 
-## Events tampering leaves behind
+## Defender on Windows
+
+### Events tampering leaves behind
 
 An intruder who wants to run a payload on a host with Microsoft Defender has two easy options, turning off real-time protection or excluding the folder the payload is in. Most do it through PowerShell, because it takes one line and administrator rights, but registry edits, Group Policy and WMI reach the same settings without a command line. That split is why you'll end this page with two rules, one for the command and one for the setting change itself.
 
@@ -24,7 +27,7 @@ An intruder who wants to run a payload on a host with Microsoft Defender has two
 
 SigmaHQ has a rule for each row, namely [Powershell Defender Disable Scan Feature](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_disable_feature.yml), [Powershell Defender Exclusion](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_defender_exclusion.yml), [Real-time Protection Disabled](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_real_time_protection_disabled.yml) and [Exclusions Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/windefend/win_defender_config_change_exclusion_added.yml). This is [T1685](https://attack.mitre.org/techniques/T1685/).
 
-## The obvious rule
+### The obvious rule
 
 ```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
 title: Defender real-time monitoring disabled
@@ -50,7 +53,7 @@ level: high
 
 You'll see three of the four events come out wrong. Before reading on, try to make the rule catch the alias and the exclusion without alerting on the administrator who turns protection back on.
 
-## Aliases, prefixes and exclusions
+### Aliases, prefixes and exclusions
 
 The rule fails because PowerShell gives an attacker four spellings for one switch, and it only knows one of them.
 
@@ -110,7 +113,7 @@ filter:
 
 The filter for the deployment tool checks both the parent and the whole command line, because anyone who controls Configuration Manager can push a script through it. The last event is that script. If you filtered on the parent alone, you'd hide it.
 
-## Backstop with Defender's own log
+### Backstop with Defender's own log
 
 However good the regex, encoded commands, registry writes and Group Policy all bypass a command-line rule, so back it with Defender's own log. Defender writes 5001 when real-time protection turns off and 5007 when any setting changes, with the registry path in `NewValue`. Neither event names the user or the process. You should pair them with the process rule, as the Defender events tell you what changed and the process rule tells you who did it.
 
@@ -141,6 +144,76 @@ level: high
 The Microsoft Defender XDR pipeline has no table for the Defender operational log, so this block has no Kusto tab.
 
 Deploy the process rule at `high` with the filter, and the 5001 and 5007 rule at `high` on servers and `medium` on workstations, where users with local administrator rights toggle settings for their own reasons. You should look at an exclusion added through any route within the hour.
+
+## Defender on Linux and macOS
+
+Defender for Endpoint on Linux and macOS has one command-line tool, `mdatp`, and root can use it to switch off the same protections. Events 5001 and 5007 are Windows only, so alert on the process event.
+
+| Command | Effect |
+| --- | --- |
+| `mdatp config real-time-protection --value disabled` | Turns off scanning on access. `behavior-monitoring` and `cloud` take the same switch |
+| `mdatp config passive-mode --value enabled` | Leaves the agent running without blocking |
+| `mdatp exclusion folder add --path /dev/shm` | Skips a folder, as `Add-MpPreference -ExclusionPath` does |
+| `mdatp config tamper-protection enforcement-level --value audit` | On a Mac, logs an uninstall attempt instead of stopping it |
+
+Leave `product` out and one rule covers both systems. It matches the command line and ignores the image path, so `sudo mdatp`, a full path to the binary and a call wrapped in `sh -c` all match, whichever process your sensor reports.
+
+```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-29"
+title: Defender weakened with mdatp
+id: d25b8f17-6c0e-4a94-8b3d-f1e79a4c5026
+logsource:
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|contains: 'mdatp '
+  selection_off:
+    CommandLine|contains:
+      - 'real-time-protection'
+      - 'behavior-monitoring'
+      - 'config cloud '
+      - 'network-protection'
+      - 'tamper-protection'
+  selection_off_value:
+    CommandLine|contains:
+      - 'disabled'
+      - 'audit'
+  selection_passive:
+    CommandLine|contains|all:
+      - 'passive-mode'
+      - 'enabled'
+  selection_exclusion:
+    CommandLine|contains|all:
+      - 'exclusion '
+      - ' add'
+  condition: selection_tool and (all of selection_off* or selection_passive or selection_exclusion)
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker turns off real-time protection on a Linux server", "Image": "/usr/bin/sudo", "ParentImage": "/usr/bin/bash", "CommandLine": "sudo mdatp config real-time-protection --value disabled", "User": "deploy"},
+  {"_expect": true, "_note": "An attacker excludes shared memory", "Image": "/usr/bin/mdatp", "ParentImage": "/usr/bin/bash", "CommandLine": "mdatp exclusion folder add --path /dev/shm", "User": "root"},
+  {"_expect": true, "_note": "An attacker loosens tamper protection on a Mac", "Image": "/usr/local/bin/mdatp", "ParentImage": "/bin/zsh", "CommandLine": "mdatp config tamper-protection enforcement-level --value audit", "User": "root"},
+  {"_expect": true, "_note": "An attacker switches the agent to passive mode", "Image": "/usr/bin/mdatp", "ParentImage": "/usr/bin/bash", "CommandLine": "mdatp config passive-mode --value enabled", "User": "root"},
+  {"_expect": false, "_note": "An administrator turns protection back on", "Image": "/usr/bin/mdatp", "ParentImage": "/usr/bin/bash", "CommandLine": "mdatp config real-time-protection --value enabled", "User": "root"},
+  {"_expect": false, "_note": "A monitoring script checks the agent", "Image": "/usr/bin/mdatp", "ParentImage": "/usr/bin/bash", "CommandLine": "mdatp health --field real_time_protection_enabled", "User": "root"},
+  {"_expect": false, "_note": "Ansible excludes the PostgreSQL data folder", "Image": "/usr/bin/mdatp", "ParentImage": "/usr/bin/python3.12", "CommandLine": "mdatp exclusion folder add --path /var/lib/postgresql", "User": "root"}
+]
+```
+```yaml filter focus="7-8"
+title: Approved Defender exclusions
+logsource:
+  category: process_creation
+filter:
+  rules:
+    - d25b8f17-6c0e-4a94-8b3d-f1e79a4c5026 # Defender weakened with mdatp
+  selection:
+    CommandLine: 'mdatp exclusion folder add --path /var/lib/postgresql'
+  condition: not selection
+```
+
+The filter names an exact path and no parent, because anyone who repeats that command adds an exclusion you already have.
+
+Tamper protection on a Mac stops Defender being removed and is in block mode by default. A local administrator can still change the mode, unless a managed profile pushed from Intune or Jamf sets it, and `mdatp health --field tamper_protection` shows you which mode a given Mac is in. Push the profile. If the attacker stops the Linux service instead, the [forwarder rule](/docs/deeper/silent-hosts#stopping-the-forwarder) on the silent hosts page lists the `mdatp` unit.
 
 ## Hunting tips
 
@@ -175,3 +248,6 @@ Exclusion paths tell you a lot about intent. Storm-1175 used encoded PowerShell 
 - [Microsoft: Storm-1175 in high-tempo Medusa ransomware operations](https://www.microsoft.com/en-us/security/blog/2026/04/06/storm-1175-focuses-gaze-on-vulnerable-web-facing-assets-in-high-tempo-medusa-ransomware-operations/)
 - [Microsoft: Beyond the ransomware, tracking Storm-2570's tradecraft](https://www.microsoft.com/en-us/security/blog/2026/09/24/beyond-ransomware-tracking-storm-2570-consistent-tradecraft-across-deployments/)
 - [Microsoft: DEV-0832 (Vice Society) opportunistic ransomware campaigns](https://www.microsoft.com/en-us/security/blog/2022/10/25/dev-0832-vice-society-opportunistic-ransomware-campaigns-impacting-us-education-sector/)
+- [Microsoft: Exclusions for Defender for Endpoint on Linux](https://learn.microsoft.com/en-us/defender-endpoint/linux-exclusions)
+- [Microsoft: Tamper protection on macOS](https://learn.microsoft.com/en-us/defender-endpoint/tamperprotection-macos)
+- [Elastic: Endpoint security software stopped or disabled on Linux](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_endpoint_security_software_stopped_or_disabled.toml)

@@ -2,7 +2,7 @@
 icon: hunt
 title: Silent hosts
 description: Catch a host that stops sending logs, whether it went offline or someone blocked the path to your collector.
-badges: ["2004", "netsh", "heartbeat", "filters"]
+badges: ["2004", "netsh", "auditd", "heartbeat", "filters"]
 attack: ["T1686", "T1685"]
 ---
 
@@ -25,7 +25,9 @@ The examples use `siem.example.com` at 192.0.2.10 as the collector, listening on
 
 Host rules can't fire on the network row. You'll only see it in the silence itself and in [other sources](#telling-offline-from-filtered) that still see the host.
 
-## Firewall rule event 2004
+## Windows Firewall and routes
+
+### Firewall rule event 2004
 
 Windows writes event 2004 (2071 or 2097 on Windows 11) to the Windows Firewall With Advanced Security log whenever a rule is added. SigmaHQ's [Uncommon New Firewall Rule Added](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/firewall_as/win_firewall_as_add_rule.yml) excludes `Action: 2`, which is block, because it hunts for allow rules that open a port. Blocking your collector is the opposite case, so this rule keeps only outbound blocks. You'll rarely see outbound block rules on workstations and servers, so you can alert on every one.
 
@@ -55,7 +57,7 @@ level: high
 
 The event is written on the host and forwarded over the path the rule has closed, so it arrives only if the forwarder read it before the block, or after the attacker removes the rule. You'll want it in addition to the silence check.
 
-## Matching the collector address
+### Matching the collector address
 
 The process rule catches the command, which runs before the block takes effect. This first version looks for the collector's address on the command lines of `netsh`, `route` and PowerShell.
 
@@ -89,7 +91,7 @@ level: high
 
 You'll see two attacks get through. The port block doesn't name the address, and the hosts-file edit runs in `cmd.exe` with the collector's name. Before reading on, try to change the rule so both fire and the administrator's `show rule` stays quiet.
 
-## Matching block actions and names
+### Matching block actions and names
 
 > [!SUCCESS]- Show the answer
 > The fixed rule has two branches. Any outbound block rule created with `netsh` or `New-NetFirewallRule` fires, whatever it blocks, because that action is rare enough to review. Any command line that names the collector by address or hostname also fires, whatever the process, which covers `route`, the hosts file and tools not listed here. If you matched on the port alone, you'd get noise, and the rule fails outright if your collector listens on 443.
@@ -149,6 +151,10 @@ filter:
 
 The filter compares the parent's full path, which the attacker's command line can't change.
 
+## Linux firewall and log agent
+
+### Dropping output traffic
+
 On Linux you'll need a separate rule, as the tools differ. This one narrows SigmaHQ's [Modify System Firewall](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/execve/lnx_auditd_modify_system_firewall.yml) to drops on the output chain.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-16"
@@ -179,6 +185,58 @@ level: high
   {"_expect": false, "_note": "An administrator lists the output chain", "Image": "/usr/sbin/iptables", "CommandLine": "iptables -L OUTPUT -n"}
 ]
 ```
+
+### Stopping the forwarder
+
+The second route is the agent itself. An attacker can stop rsyslog with `systemctl stop`, `service`, `pkill` or a call to systemd over D-Bus, and a command-line rule needs a pattern for each. systemd writes one audit record for all of them, `SERVICE_STOP`, with the unit name and no `.service` suffix.
+
+```sigma live targets="splunk,esql" focus="6-18"
+title: Log forwarder stopped on Linux
+id: 7a2d9c58-e41b-4f06-93ac-b5f8017e6d24
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type: 'SERVICE_STOP'
+    unit:
+      - 'rsyslog'
+      - 'syslog-ng'
+      - 'filebeat'
+      - 'elastic-agent'
+      - 'SplunkForwarder'
+      - 'fluent-bit'
+      - 'azuremonitoragent'
+      - 'falcon-sensor'
+      - 'mdatp'
+  condition: selection
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker stops rsyslog with systemctl", "type": "SERVICE_STOP", "unit": "rsyslog", "comm": "systemd", "exe": "/usr/lib/systemd/systemd", "auid": "4294967295", "res": "success", "host": "web01.contoso.com"},
+  {"_expect": true, "_note": "An attacker kills the CrowdStrike sensor, which systemd records as a failure", "type": "SERVICE_STOP", "unit": "falcon-sensor", "comm": "systemd", "exe": "/usr/lib/systemd/systemd", "auid": "4294967295", "res": "failed", "host": "web01.contoso.com"},
+  {"_expect": false, "_note": "rsyslog starts again", "type": "SERVICE_START", "unit": "rsyslog", "comm": "systemd", "exe": "/usr/lib/systemd/systemd", "auid": "4294967295", "res": "success", "host": "web01.contoso.com"},
+  {"_expect": false, "_note": "The nightly backup service finishes", "type": "SERVICE_STOP", "unit": "restic-backup", "comm": "systemd", "exe": "/usr/lib/systemd/systemd", "auid": "4294967295", "res": "success", "host": "web01.contoso.com"},
+  {"_expect": false, "_note": "Ansible upgrades filebeat in a change window", "type": "SERVICE_STOP", "unit": "filebeat", "comm": "systemd", "exe": "/usr/lib/systemd/systemd", "auid": "4294967295", "res": "success", "host": "web01.contoso.com", "change_id": "CHG-20433"}
+]
+```
+```yaml filter focus="8-9"
+title: Agent upgrades in a change window
+logsource:
+  product: linux
+  service: auditd
+filter:
+  rules:
+    - 7a2d9c58-e41b-4f06-93ac-b5f8017e6d24 # Log forwarder stopped on Linux
+  selection:
+    change_id|startswith: 'CHG-'
+  condition: not selection
+```
+
+A restart writes `SERVICE_STOP` and then `SERVICE_START`, so every upgrade matches. Your ingest pipeline adds `change_id` while a change is open on that host, as on the [log tampering](/docs/deeper/log-tampering#auditd-configuration-changes) page. Raise the alert to high when the same host then shows up in the silence check.
+
+The record names systemd as the actor, with `auid` unset, because systemd stopped the service on someone's behalf. Look for `systemctl` in process creation in the seconds before to find the user. The record also has to leave the host by another route than the agent that stopped. If auditd ships through rsyslog, stopping rsyslog takes this rule with it.
 
 ## Hosts that stopped sending
 
@@ -251,3 +309,5 @@ EDRSilencer blocks the agent binaries with persistent WFP filters. [EDR silencin
 - [Trend Micro: EDRSilencer disrupting endpoint security solutions](https://www.trendmicro.com/en_gb/research/24/j/edrsilencer-disrupting-endpoint-security-solutions.html)
 - [MDSec: Nighthawk 0.2.6, Three Wise Monkeys](https://www.mdsec.co.uk/2023/09/nighthawk-0-2-6-three-wise-monkeys/)
 - [Elastic: Potential Evasion via Windows Filtering Platform](https://github.com/elastic/detection-rules/blob/main/rules/windows/defense_evasion_windows_filtering_platform.toml)
+- [Elastic: Attempt to disable syslog service](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_attempt_to_disable_syslog_service.toml)
+- [systemd: service audit records in manager.c](https://github.com/systemd/systemd/blob/v255/src/core/manager.c)

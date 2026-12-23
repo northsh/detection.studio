@@ -2,13 +2,13 @@
 icon: hunt
 title: Password spraying
 description: Count failed logons per source with Sigma correlation rules.
-badges: ["value_count", "group-by", "timespan", "cidr"]
+badges: ["4625", "sshd", "value_count", "group-by"]
 attack: ["T1110.003"]
 ---
 
 A password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)) tries one or two common passwords against many accounts, so each account stays under the lockout threshold. One failed logon says nothing. The spray shows as one source failing against many accounts in a short time, which a Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) counts on top of a base rule.
 
-## A spray in the logs
+## A spray in the Windows logs
 
 A failed network logon writes event 4625 on the host that refused it. Kerberos and NTLM failures on domain controllers are 4771 and 4776, covered in [Hunting tips](#hunting-tips).
 
@@ -203,6 +203,76 @@ level: critical
 
 The first entry in `rules` is the spray correlation, referred to by its `name`, so correlations can build on other correlations. Splunk converts the chain into one `multisearch` with a final `where` that checks the spray came first. ES|QL refuses `temporal_ordered`, and KQL refuses all correlations.
 
+## SSH sprays on Linux
+
+An SSH spray has the same shape as a Windows one, one source and many accounts, so the correlation stays and only the base rule changes. sshd writes a different line for each case:
+
+| Line from sshd | Meaning |
+| --- | --- |
+| `Failed password for root from 203.0.113.9 port 40112 ssh2` | The account exists and the password was wrong |
+| `Failed password for invalid user admin from 203.0.113.9 port 40114 ssh2` | The account doesn't exist |
+| `Invalid user admin from 203.0.113.9 port 40114` | The same, and written on key-only servers too |
+| `Connection closed by authenticating user root 203.0.113.9 port 40116 [preauth]` | The client left without logging in, often because the server takes keys only |
+
+A rule on `Failed password` alone goes blind once you turn password logins off, though the spraying carries on. This base rule takes all four lines and needs `user` and `src_ip` extracted from the message, which Splunk's Linux add-on and Elastic's system integration do under their own field names.
+
+```sigma live targets="splunk,esql" focus="8-13,16-27"
+title: Failed SSH logon
+id: 2f8c6a05-b7d3-4e19-a640-9c1e5d8b3f72
+name: failed_ssh_logon
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|contains:
+      - 'Failed password for '
+      - 'Invalid user '
+      - ' authenticating user '
+  condition: selection
+level: informational
+---
+title: SSH password spray from one source
+name: ssh_spray_from_one_source
+correlation:
+  type: value_count
+  rules:
+    - failed_ssh_logon
+  group-by:
+    - src_ip
+  timespan: 30m
+  condition:
+    field: user
+    gte: 5
+level: high
+```
+```json events
+[
+  {"_expect": true, "_note": "The spray tries root", "message": "Failed password for root from 203.0.113.9 port 40112 ssh2", "user": "root", "src_ip": "203.0.113.9", "host": "web01.contoso.com"},
+  {"_expect": true, "_note": "The spray tries an account that doesn't exist", "message": "Invalid user admin from 203.0.113.9 port 40114", "user": "admin", "src_ip": "203.0.113.9", "host": "web01.contoso.com"},
+  {"_expect": true, "_note": "The spray reaches a key-only server", "message": "Connection closed by authenticating user root 203.0.113.9 port 40116 [preauth]", "user": "root", "src_ip": "203.0.113.9", "host": "db01.contoso.com"},
+  {"_expect": false, "_note": "An engineer logs in with a key", "message": "Accepted publickey for jdoe from 192.0.2.44 port 51022 ssh2: ED25519 SHA256:example", "user": "jdoe", "src_ip": "192.0.2.44", "host": "web01.contoso.com"},
+  {"_expect": false, "_note": "The vulnerability scanner checks SSH logins", "message": "Failed password for invalid user svc_vulnscan from 192.0.2.10 port 39914 ssh2", "user": "svc_vulnscan", "src_ip": "192.0.2.10", "host": "web01.contoso.com"}
+]
+```
+```yaml filter focus="8-10"
+title: Vulnerability scanner SSH failures
+logsource:
+  product: linux
+  service: sshd
+filter:
+  rules:
+    - 2f8c6a05-b7d3-4e19-a640-9c1e5d8b3f72 # Failed SSH logon
+  selection:
+    src_ip: '192.0.2.10'
+    user: 'svc_vulnscan'
+  condition: not selection
+```
+
+Count across the fleet. Since version 9.8, OpenSSH refuses a source once its failures add up, by default from about the third failed connection and for up to ten minutes, so one server logs a few accounts, then a `drop connection` line ending in `penalty: failed authentication`, and its own count stays under any sensible threshold. Group by `src_ip` alone. That adds up the attempts from every server the attacker tried.
+
+Take the account names from sshd's own log and leave auditd out of this one. Where sshd writes the audit record itself, it replaces every nonexistent account with `(invalid user)`. Fifty guessed names count as one.
+
 ## Keeping the count in Sigma
 
 Keep the correlation in Sigma even where the backend counts natively. A scanner change then touches only the filter, and a window change is one line.
@@ -244,3 +314,5 @@ Distributed sprays often share tooling even when they share no address. Peach Sa
 - [Microsoft: Peach Sandstorm password spray campaigns enable intelligence collection](https://www.microsoft.com/en-us/security/blog/2023/09/14/peach-sandstorm-password-spray-campaigns-enable-intelligence-collection-at-high-value-targets/)
 - [ropnop: kerbrute, Kerberos pre-authentication spraying](https://github.com/ropnop/kerbrute)
 - [Microsoft: Entra smart lockout](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md)
+- [OpenSSH: PerSourcePenalties in sshd_config](https://github.com/openssh/openssh-portable/blob/master/sshd_config.5)
+- [OpenSSH: account names in audit records](https://github.com/openssh/openssh-portable/blob/master/audit.c)

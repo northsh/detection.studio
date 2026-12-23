@@ -106,7 +106,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   "deeper/clickfix": windows("Windows process and registry events, and macOS process events"),
 
   // Execution
-  "deeper/lolbin-downloads": windows("Windows process and network events"),
+  "deeper/lolbin-downloads": windows("Process events from Windows, Linux and macOS, and Windows network events"),
   "deeper/obfuscation": windows("Windows command lines"),
   "deeper/renamed": windows("The original file name in Windows process events"),
   "deeper/masquerading": windows("Windows process paths and parents, and Linux command lines"),
@@ -130,7 +130,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   "deeper/accessibility-features": windows("Windows registry and process events"),
 
   // Credential access
-  "deeper/spraying": windows("Failed Windows logons, which EDR sensors record too"),
+  "deeper/spraying": all("Failed Windows logons and sshd logs"),
   "deeper/kerberoasting": windowsLog("Event 4769 on domain controllers, which EDR sensors don't collect"),
   "deeper/asrep-roasting": windowsLog("Event 4768 on domain controllers"),
   "deeper/dcsync": windowsLog("Event 4662 on domain controllers"),
@@ -146,11 +146,11 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
 
   // Evasion and impact
   "deeper/log-tampering": all("Windows event logs, Linux journal and auditd records, and macOS command lines"),
-  "deeper/time-tampering": windows("Windows time change events and command lines"),
+  "deeper/time-tampering": all("Windows time change events, Linux auditd and journal records, and command lines"),
   "deeper/ntp-hijacking": windows("Windows registry and process events"),
   "deeper/silent-hosts": collected("Source health in a pipeline you run"),
   "deeper/edr-silencing": windows("Windows firewall changes and command lines"),
-  "deeper/defender-tampering": windows("Windows Defender events and command lines"),
+  "deeper/defender-tampering": windows("Windows Defender events, and command lines from Windows, Linux and macOS"),
   "deeper/byovd": windows("Windows driver load events"),
   "deeper/shadow-copies": windows("Windows process events"),
 

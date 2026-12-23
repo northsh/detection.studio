@@ -2,14 +2,15 @@
 icon: clock
 title: Time tampering
 description: Catch an attacker who winds the system clock back so their events fall outside every search window.
-badges: ["4616", "T1070.006", "filters"]
+badges: ["4616", "auditd", "journald", "filters"]
 attack: ["T1070.006"]
 ---
 
 > [!TIP] Do this
 > 1. Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](/docs/filtering).
 > 2. Add a process rule for `Set-Date`, `cmd /c date`, `cmd /c time` and `net time /set`.
-> 3. In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a clock change made by any tool or API.
+> 3. On Linux, alert on the auditd key `time` from anything but your NTP daemon, and on journald reporting a backward jump.
+> 4. In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a clock change made by any tool or API.
 
 ## Event time and search windows
 
@@ -24,7 +25,9 @@ Winding the clock back is a cheap way to hide from scheduled searches. An attack
 
 No scheduled run ever searches yesterday morning again, so the dump doesn't alert. When you build a timeline sorted by event time, you'll find it filed among last night's quiet hours. Splunk's [late events](/docs/time#late-events) problem has the same shape, and the [index-time window](/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
 
-## Security event 4616
+## Windows clock changes
+
+### Security event 4616
 
 The most direct evidence is event 4616, which records every change to the system time along with `PreviousTime`, `NewTime` and the process that made it. It needs the "Audit Security State Change" subcategory of the advanced audit policy, so check that it is on before you rely on it. The rule below follows SigmaHQ's [Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml) and keeps its main exclusion inline. That exclusion is the Windows Time service, which runs in `svchost.exe` as LOCAL SERVICE (`S-1-5-19`).
 
@@ -73,7 +76,7 @@ The filter carries SigmaHQ's optional exclusions as full paths, so the copy in `
 
 You'll want the rule to alert on the forward reset as well as the rollback. If the rollback's 4616 is stamped with the false time, a window over event time misses it like the other events, while the reset carries the real time and a `PreviousTime` hours or days behind.
 
-## Clock commands in process creation
+### Clock commands in process creation
 
 The 4616 rule tells you which process changed the clock. A process rule adds the command that did it, and it still works on hosts whose Security log isn't forwarded. SigmaHQ has no rule for these commands, so the rule below was written for this page.
 
@@ -103,7 +106,7 @@ level: medium
 
 Scripts print the date with `date /t` all day, and this rule alerts on every one. Before reading on, try to keep `date /t` and `time /t` quiet without losing `net time /set`.
 
-## Excluding date /t
+### Excluding date /t
 
 > [!SUCCESS]- Show the answer
 > The cmd built-ins only set the clock when called without `/t`, so the fixed rule moves them into their own selection and excludes `/t` there. `net time` gets a separate selection that requires `/set`, so the `/t` exclusion can't reach it.
@@ -143,6 +146,88 @@ level: medium
 ```
 
 Two routes remain that a process rule can't see. Typing `date` at an open cmd prompt starts no new process, and a tool that calls `SetSystemTime` directly has no command line at all. The 4616 rule and the SIEM check below cover both.
+
+## Linux clock changes
+
+Linux has no 4616. It has three other records, and which one names the attacker depends on the command they used.
+
+| Command | auditd `SYSCALL` record | Journal message |
+| --- | --- | --- |
+| `date -s '1 day ago'` | `exe` is `/usr/bin/date`, `auid` is the login user | `Time jumped backwards, rotating.` |
+| `timedatectl set-time` | `exe` is `/usr/lib/systemd/systemd-timedated`, `auid` is unset | `Changed local time to ...`, then the same rotation message |
+| The NTP daemon steps the clock | `exe` is `/usr/sbin/chronyd` or similar, `auid` is unset | The rotation message on a backward step |
+
+`timedatectl` changes nothing itself. It asks `systemd-timedated` over D-Bus, so a rule on the audit record finds a system daemon and no user. It also refuses while time sync is on, so expect a `timedatectl set-ntp false` first.
+
+### Clock system calls in auditd
+
+The community [auditd ruleset](https://github.com/Neo23x0/auditd/blob/master/audit.rules) watches `adjtimex`, `settimeofday` and `clock_settime` under the key `time`. Your NTP daemon makes those calls all day, so the filter lists it by full path.
+
+```sigma live targets="splunk,esql" focus="7-10"
+title: Linux system clock changed
+id: b16f0e93-5d2a-4c78-8e4f-a90c3d71f5b2
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type: 'SYSCALL'
+    key: 'time'
+  condition: selection
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "An attacker sets the clock back a day with date", "type": "SYSCALL", "key": "time", "syscall": "clock_settime", "exe": "/usr/bin/date", "auid": "1003", "uid": "0", "host": "web01.contoso.com"},
+  {"_expect": true, "_note": "An attacker uses timedatectl, and the daemon makes the call", "type": "SYSCALL", "key": "time", "syscall": "clock_settime", "exe": "/usr/lib/systemd/systemd-timedated", "auid": "4294967295", "uid": "0", "host": "web01.contoso.com"},
+  {"_expect": false, "_note": "chrony adjusts the clock", "type": "SYSCALL", "key": "time", "syscall": "adjtimex", "exe": "/usr/sbin/chronyd", "auid": "4294967295", "uid": "114", "host": "web01.contoso.com"},
+  {"_expect": true, "_note": "An attacker runs a tool named chronyd from /tmp", "type": "SYSCALL", "key": "time", "syscall": "clock_settime", "exe": "/tmp/chronyd", "auid": "1003", "uid": "0", "host": "web01.contoso.com"}
+]
+```
+```yaml filter focus="8-12"
+title: NTP daemons set the clock
+logsource:
+  product: linux
+  service: auditd
+filter:
+  rules:
+    - b16f0e93-5d2a-4c78-8e4f-a90c3d71f5b2 # Linux system clock changed
+  selection:
+    exe:
+      - '/usr/sbin/chronyd'
+      - '/usr/sbin/ntpd'
+      - '/usr/lib/systemd/systemd-timesyncd'
+  condition: not selection
+```
+
+The filter trusts the NTP daemon, so an attacker who repoints it at their own server gets through. [NTP hijacking](/docs/deeper/ntp-hijacking#hunting-time-source-changes) has the rule for that configuration change.
+
+### Backward jumps in the journal
+
+journald needs its entries in time order, so it starts a new journal file whenever the clock goes backwards and says why. This works on hosts without auditd.
+
+```sigma live targets="splunk,loki" focus="6-10"
+title: Clock set back or changed by hand on Linux
+logsource:
+  product: linux
+  service: syslog
+detection:
+  keywords:
+    - 'Time jumped backwards, rotating'
+    - 'Realtime clock jumped backwards relative to last journal entry'
+    - 'Changed local time to'
+  condition: keywords
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "journald notices the rollback", "host": "web01.contoso.com", "program": "systemd-journald", "message": "Time jumped backwards, rotating."},
+  {"_expect": true, "_note": "timedated logs the new time", "host": "web01.contoso.com", "program": "systemd-timedated", "message": "Changed local time to Mon 2026-12-21 10:01:00 UTC"},
+  {"_expect": false, "_note": "chrony picks a time source at boot", "host": "web01.contoso.com", "program": "chronyd", "message": "Selected source 192.0.2.123"}
+]
+```
+
+A virtual machine restored from a snapshot or resumed after a pause can jump too, so check the hypervisor's task log before you open an incident. These messages carry the false time once the clock has moved. Search for them by arrival time, as in the next section.
 
 ## Index time against event time
 
@@ -184,8 +269,6 @@ One hour is a sensible start, on servers and domain controllers only. They stay 
 
 The 4616 rule trusts the Windows Time service, so an operator who points W32Time at an NTP server they control moves the clock through the one process you excluded. [NTP hijacking](/docs/deeper/ntp-hijacking#hunting-time-source-changes) covers the `w32tm /config /manualpeerlist` rule. In the excluded 4616 events, read a `NewTime` minus `PreviousTime` gap of more than a few seconds as a hunt lead.
 
-Linux has no 4616, but auditd can record the same change. The community [auditd ruleset](https://github.com/Neo23x0/auditd/blob/master/audit.rules) watches the `adjtimex`, `settimeofday` and `clock_settime` syscalls under the key `time`, and `/etc/localtime` under `localtime`. Your NTP daemon calls `adjtimex` all day, so filter it by its account (`chrony`, `ntp` or `systemd-timesync`, which the ruleset's comments name) and alert on the rest.
-
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
@@ -203,3 +286,5 @@ Linux has no 4616, but auditd can record the same change. The community [auditd 
 - [Neo23x0: auditd best practice rules](https://github.com/Neo23x0/auditd/blob/master/audit.rules)
 - [SigmaHQ: Filters](https://sigmahq.io/docs/meta/filters.html)
 - [ATT&CK T1070.006: Timestomp](https://attack.mitre.org/techniques/T1070/006/)
+- [systemd: clock jumps in journald-server.c](https://github.com/systemd/systemd/blob/v255/src/journal/journald-server.c)
+- [systemd: SetTime in timedated.c](https://github.com/systemd/systemd/blob/v255/src/timedate/timedated.c)
