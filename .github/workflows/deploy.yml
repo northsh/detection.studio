@@ -205,6 +205,24 @@ jobs:
                   name: site
                   path: dist
 
+            - name: Get the Bunny scripts
+              uses: actions/checkout@v4
+              with:
+                  path: repo
+                  sparse-checkout: |
+                      scripts/bunny-prune.mjs
+                      scripts/bunny-edge-rules.mjs
+                  sparse-checkout-cone-mode: false
+
+            # Before the upload, whose purge clears any copy cached with the old headers
+            - name: Set the pull zone's edge rules
+              # A header is not worth holding the site back: a failure shows on the run without stopping the upload
+              continue-on-error: true
+              run: node repo/scripts/bunny-edge-rules.mjs
+              env:
+                  STORAGE_KEY: ${{ secrets.STORAGE_KEY }}
+                  ZONE_ID: ${{ secrets.ZONE_ID }}
+
             - name: Deploy to BunnyCDN
               uses: ayeressian/bunnycdn-storage-deploy@v2.2.5
               with:
@@ -218,13 +236,6 @@ jobs:
                   # Not deleted first: a cached page or an open tab still asks for the last build's chunks
                   remove: "false"
                   purgePullZone: "true"
-
-            - name: Get the cleanup script
-              uses: actions/checkout@v4
-              with:
-                  path: repo
-                  sparse-checkout: scripts/bunny-prune.mjs
-                  sparse-checkout-cone-mode: false
 
             # Deletes pages this build no longer has, and chunks of older builds after 14 days
             - name: Remove stale files from BunnyCDN

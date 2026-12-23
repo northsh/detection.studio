@@ -68,7 +68,8 @@ export default function docsMarkdownPlugin(options: { pagesDir?: string; navFile
         if (key !== "llms.txt" && key !== "llms-full.txt" && !(key.startsWith("docs") && key.endsWith(".md"))) return next();
         const body = generateDocsMarkdown(pagesDir, navFile, options.origin).get(key);
         if (body === undefined) return next();
-        res.setHeader("Content-Type", `${key.endsWith(".md") ? "text/markdown" : "text/plain"}; charset=utf-8`);
+        // As production serves them (scripts/bunny-edge-rules.mjs): text/plain shows inline in every browser
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
         res.end(body);
       });
     },
