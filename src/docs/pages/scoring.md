@@ -17,7 +17,7 @@ Routing on `level` alone pages on-call for a noisy medium rule on a kiosk and fi
 | Input | Source | Owner | Values |
 | --- | --- | --- | --- |
 | Severity | Sigma `level` | Rule author | `informational` 10, `low` 25, `medium` 50, `high` 75, `critical` 100 |
-| Confidence | `precision`, true positives over closed alerts in 90 days | Detection engineering | New rule 0.1, tuned behaviour rule 0.4, indicator of compromise (IOC) match 0.9 |
+| Confidence | `precision`, true positives over closed alerts in 90 days, duplicates left out | Detection engineering | New rule 0.1, tuned behaviour rule 0.4, indicator of compromise (IOC) match 0.9 |
 | Criticality | `asset_criticality` lookup on host or user | Asset or identity team | Workstation 1, server or admin 2, domain controller or tier-0 identity 3 |
 
 `risk_score = severity × precision × criticality`, so a tuned medium rule scores 60 on a domain controller and 20 on a laptop. Measure precision from closed tickets, as guesses drift toward hope.
@@ -106,6 +106,7 @@ Precision measured over four or five alerts is noise. A rule with four closed al
 | Few closed alerts | Keep the default, and review every match by hand |
 | Rule that fires once a year on real attacks | Route by [tier](/docs/detection-as-code#tiering-a-large-rule-set), since precision can't be measured |
 | Asset missing from the lookup | `coalesce(criticality, 2)` treats it as a server, so an unknown host doesn't drop out of the queue |
+| Closed as benign true positive | Counts against precision, since on-call still read the page. It calls for a [filter](/docs/filtering), where a false positive calls for a change to the rule, so track the two shares apart |
 | Closing reasons left blank | Precision can't be computed, so make the reason a required field |
 
 Check the routes against outcomes every quarter. Count the true positives that arrived as tickets or in the risk bucket, and the pages that closed as false positives. A true positive that sat in the queue overnight means a threshold or a criticality value is too low. Pages that on-call stops reading mean the page threshold is too low.
