@@ -180,6 +180,15 @@ Add `EQNEDT32.EXE` to your parent list on estates that still carry old Office bu
 
 You'll also catch payloads your LOLBin list doesn't name if you add a second selection for any `.exe` under `C:\Users\` started by an Office app. Dropped loaders get random or harmless-looking names, but they tend to be written to the user profile, the folder an unelevated Office process can write to. SigmaHQ's rule leaves `OUTLOOK.EXE` out because of false positives, so test Outlook separately before you add it.
 
+## Testing with Atomic Red Team
+
+This one needs Word on the host. It runs a macro that writes a batch file to the temp folder and starts it with `cmd.exe`, so the rule should alert on Word as the parent. If the ASR rule is in block mode, Defender stops `cmd.exe` and logs its own event in place of the alert.
+
+```powershell
+Invoke-AtomicTest T1204.002 -TestGuids 9215ea92-1ded-41b7-9cd6-79f9a78397aa
+Invoke-AtomicTest T1204.002 -TestGuids 9215ea92-1ded-41b7-9cd6-79f9a78397aa -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

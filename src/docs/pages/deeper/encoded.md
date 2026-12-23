@@ -187,6 +187,15 @@ You should collect PowerShell event 4104 alongside the command line, as script b
 
 Long scripts split across several 4104 records, and token-level obfuscation survives script block logging. Daniel Bohannon's Revoke-Obfuscation reassembles the blocks with `Get-RvoScriptBlock` and scores each script for obfuscation, which suits a weekly hunt better than a rule.
 
+## Testing with Atomic Red Team
+
+The test encodes a PowerShell command and runs it with `-EncodedCommand`. Its default command holds no URL, so pass one that does. The command below only prints the address, and the Windows rule should still find it.
+
+```powershell
+$url = @{ powershell_command = 'Write-Host https://example.com' }
+Invoke-AtomicTest T1027 -TestGuids a50d5a97-2531-499e-a1de-5544c74432c6 -InputArgs $url
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

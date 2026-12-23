@@ -155,6 +155,16 @@ Add GuardDuty's own finding as a second source. When a trail stops, GuardDuty ra
 
 Treat CloudTrail as a record of the APIs AWS chose to log. Datadog found that the undocumented `iamadmin` service, which the console uses, returned IAM data with no CloudTrail event until AWS fixed it in October 2022. GuardDuty missed it too, as GuardDuty reads CloudTrail, and Datadog's later research found more gaps in other services. Keep a [silent hosts](/docs/deeper/silent-hosts) style check on event volume beside this rule, as it catches gaps a tampering rule can't see.
 
+## Testing with Atomic Red Team
+
+The test creates its own trail with Terraform, then updates, stops and deletes it. Your real trail isn't touched. Expect the fixed rule to alert once for each of `UpdateTrail`, `StopLogging` and `DeleteTrail`.
+
+```powershell
+Invoke-AtomicTest T1685.002 -TestGuids 9c10dc6b-20bd-403a-8e67-50ef7d07ed4e -GetPrereqs
+Invoke-AtomicTest T1685.002 -TestGuids 9c10dc6b-20bd-403a-8e67-50ef7d07ed4e
+Invoke-AtomicTest T1685.002 -TestGuids 9c10dc6b-20bd-403a-8e67-50ef7d07ed4e -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

@@ -130,6 +130,14 @@ Elastic ships the type 9 `seclogo` logic as a new terms rule on `user.id` with a
 
 Your next question after an alert is what the borrowed credentials ran. mdecrevoisier's rule notes give the join: the 4624's `TargetLogonId` matches the `SubjectLogonId` on event 4672 and the `TargetLogonId` on the process creation event 4688. That pulls up the `cmd.exe` or beacon started with `/run:`, and every command after it.
 
+## Testing without Mimikatz
+
+`runas /netonly` writes the same logon event as `sekurlsa::pth`, and Windows doesn't check the password you type, so an account that doesn't exist will do. Run it as an ordinary user and enter anything at the prompt. The fixed rule should alert on event 4624 with your own account in `TargetUserName` and `nobody` in `TargetOutboundUserName`.
+
+```batch
+runas /netonly /user:EXAMPLE\nobody cmd.exe
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

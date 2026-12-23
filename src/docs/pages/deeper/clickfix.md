@@ -236,6 +236,16 @@ Developer tools that install with `curl ... | sh`, rustup among them, match as w
 - Follow the child process outward. The first stage is usually a [LOLBin download](/docs/deeper/lolbin-downloads), often [encoded](/docs/deeper/encoded) or [obfuscated](/docs/deeper/obfuscation), so those rules are your second chance when the paste itself doesn't match.
 - Lures that tell you to open Windows Terminal or PowerShell first and paste there leave neither trace above. Only script block logging (event 4104) and the network connection catch those, so turn script block logging on before you need it.
 
+## Testing the rules
+
+Press Windows+R and enter this command. Nothing answers on that port, so `mshta.exe` shows an error, but both Windows rules should alert.
+
+```batch
+mshta http://localhost/test.hta
+```
+
+Atomic Red Team's RunMRU test writes the registry value from PowerShell. The registry rule expects Explorer to write it, so that test won't alert.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

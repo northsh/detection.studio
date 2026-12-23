@@ -143,6 +143,16 @@ Tunnel tools pick record types that carry the most data back, and those types ar
 
 dnscat2 has a direct mode for operators without their own domain. The client sends queries straight to the attacker's server on UDP port 53. Every name starts with the static tag `dnscat.` instead of ending in a registered domain. Those queries bypass your resolver, so they're missing from resolver logs. You should alert on outbound port 53 from any host other than your resolvers in firewall or flow logs, and match the `dnscat.` prefix on any network sensor that parses DNS.
 
+## Testing with Atomic Red Team
+
+The first test sends TXT queries with labels that grow to 63 characters, and the label rule should alert once they reach 50. The second looks up about a thousand short random names under one domain, which only the distinct-name count should catch. Both use `nip.io`, a public DNS service, so expect the queries to leave your network.
+
+```powershell
+Invoke-AtomicTest T1071.004 -TestGuids fef31710-223a-40ee-8462-a396d6b66978 -GetPrereqs
+Invoke-AtomicTest T1071.004 -TestGuids fef31710-223a-40ee-8462-a396d6b66978
+Invoke-AtomicTest T1071.004 -TestGuids 1700f5d6-5a44-487b-84de-bc66f507b0a6
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

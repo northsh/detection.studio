@@ -147,6 +147,15 @@ GuardDuty's `InstanceCredentialExfiltration.OutsideAWS` and `.InsideAWS` finding
 
 SigmaHQ's IMDS rule below matches only sessions whose role name starts with `aws:`, which its description ties to the EC2 instance identity role. Keys from the instance profile role you attach, such as `web-prod`, fall outside it.
 
+## Testing with Atomic Red Team
+
+Run this on a Linux EC2 instance that has a role. It asks for a token and then the role's credentials with `curl`, which the command line rule should catch. The credentials land in a file under `/tmp`, so run the cleanup.
+
+```powershell
+Invoke-AtomicTest T1552.005 -TestGuids c9aa1ca4-04df-4623-adac-1f199ca5ce42
+Invoke-AtomicTest T1552.005 -TestGuids c9aa1ca4-04df-4623-adac-1f199ca5ce42 -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 The corpus of public Sigma repositories this page draws on holds two rules for this technique, both over CloudTrail.

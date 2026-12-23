@@ -13,7 +13,7 @@ import { resolveRuleAttributes } from "@/lib/docsEngine";
 const PAGES = fileURLToPath(new URL("../../docs/pages/deeper", import.meta.url));
 
 /** Named on a page, but the outcome depends on the domain, so no event is written for them */
-const NOT_GRADED = new Set(["129efd28-8497-4c87-a1b0-73b9a870ca3e", "902f4ed2-1aba-4133-90f2-cff6d299d6da"]);
+const NOT_GRADED = new Set(["129efd28-8497-4c87-a1b0-73b9a870ca3e", "902f4ed2-1aba-4133-90f2-cff6d299d6da", "615bd568-2859-41b5-9aed-61f6a88e48dd"]);
 
 const S = "C:\\Windows\\System32\\";
 const cmd = (c: string, x = {}) => ({
@@ -264,6 +264,191 @@ const CASES: [page: string, rule: string, guid: string, alerts: boolean, event: 
       responseStatus: { code: 101 },
     },
   ],
+  [
+    "ldap-recon",
+    "AD enumeration with AdFind or SharpHound",
+    "e1ec8d20-509a-4b9a-b820-06c9b2da8eb7",
+    true,
+    p(
+      "C:\\AtomicRedTeam\\ExternalPayloads\\AdFind.exe",
+      "AdFind.exe",
+      '"C:\\AtomicRedTeam\\atomics\\..\\ExternalPayloads\\AdFind.exe"  -f (objectcategory=person)',
+    ),
+  ],
+  [
+    "run-keys",
+    "Run key points at a user folder or script host",
+    "e55be3fd-3521-4610-9d1a-e210e42dcf05",
+    true,
+    {
+      EventType: "SetValue",
+      Image: S + "reg.exe",
+      TargetObject: "HKU\\S-1-5-21-1-2-3-1104\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\Atomic Red Team",
+      Details: "C:\\Users\\Public\\AtomicRedTeam.exe",
+    },
+  ],
+  [
+    "dns-tunnelling",
+    "DNS query with a long label",
+    "fef31710-223a-40ee-8462-a396d6b66978",
+    true,
+    {
+      QueryName: "120.atomicredteamatomicredteamatomicredteamatomicredteamatomicredte.a.a.a.127.0.0.1.nip.io",
+      Image: S + "WindowsPowerShell\\v1.0\\powershell.exe",
+    },
+  ],
+  [
+    "dns-tunnelling",
+    "DNS query with a long label",
+    "1700f5d6-5a44-487b-84de-bc66f507b0a6",
+    false,
+    { QueryName: "atomicredteam-48213.127.0.0.1.nip.io", Image: S + "WindowsPowerShell\\v1.0\\powershell.exe" },
+  ],
+  [
+    "encoded",
+    "Encoded PowerShell fetches a URL",
+    "a50d5a97-2531-499e-a1de-5544c74432c6",
+    true,
+    p(
+      S + "WindowsPowerShell\\v1.0\\powershell.exe",
+      "PowerShell.EXE",
+      "powershell.exe -EncodedCommand " + Buffer.from("Write-Host https://example.com", "utf16le").toString("base64"),
+    ),
+  ],
+  [
+    "container-escape",
+    "Container started with access to the host",
+    "0b2f9520-a17a-4671-9dba-3bd034099fff",
+    true,
+    { Image: "/usr/bin/nsenter", ParentImage: "/usr/bin/containerd-shim-runc-v2", User: "root", CommandLine: "nsenter --mount=/proc/1/ns/mnt -- /bin/bash" },
+  ],
+  [
+    "office-child-processes",
+    "Office application starts a script host or LOLBin",
+    "9215ea92-1ded-41b7-9cd6-79f9a78397aa",
+    true,
+    p(S + "cmd.exe", "Cmd.Exe", "cmd.exe /c C:\\Users\\alice\\AppData\\Local\\Temp\\art1204.bat", {
+      ParentImage: "C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE",
+    }),
+  ],
+  [
+    "metadata-credentials",
+    "Instance role credentials requested from a command line",
+    "c9aa1ca4-04df-4623-adac-1f199ca5ce42",
+    true,
+    { Image: "/usr/bin/curl", CommandLine: "curl -s --connect-timeout 2 -m 5 http://169.254.169.254/latest/meta-data/iam/security-credentials/" },
+  ],
+  [
+    "cloudtrail-stopped",
+    "CloudTrail or GuardDuty switched off or narrowed",
+    "9c10dc6b-20bd-403a-8e67-50ef7d07ed4e",
+    true,
+    {
+      eventSource: "cloudtrail.amazonaws.com",
+      eventName: "StopLogging",
+      userIdentity: { type: "IAMUser", userName: "tester" },
+      requestParameters: { name: "redatomictesttrail" },
+    },
+  ],
+  [
+    "lolbin-downloads",
+    "LOLBin connects to an external address",
+    "2b080b99-0deb-4d51-af0f-833d37c4ca6a",
+    true,
+    { Image: S + "curl.exe", Initiated: "true", DestinationIp: "203.0.113.9", DestinationPort: "443" },
+  ],
+  [
+    "lolbin-downloads",
+    "LOLBin connects to an external address",
+    "dd3b61dd-7bbc-48cd-ab51-49ad1a776df0",
+    true,
+    { Image: S + "certutil.exe", Initiated: "true", DestinationIp: "203.0.113.9", DestinationPort: "443" },
+  ],
+];
+
+/** Commands a page gives in place of an atomic */
+const COMMANDS: [page: string, rule: string, command: string, alerts: boolean, event: Record<string, unknown>][] = [
+  [
+    "pass-the-hash",
+    "NewCredentials logon with seclogo",
+    "runas /netonly",
+    true,
+    {
+      EventID: 4624,
+      LogonType: "9",
+      LogonProcessName: "seclogo",
+      AuthenticationPackageName: "Negotiate",
+      TargetUserName: "alice",
+      TargetOutboundUserName: "nobody",
+      Computer: "WS05.contoso.com",
+    },
+  ],
+  [
+    "wmi-execution",
+    "Remote WMI process creation",
+    "Win32_Process Create",
+    true,
+    p(S + "cmd.exe", "Cmd.Exe", "cmd.exe /c whoami", { ParentImage: S + "wbem\\WmiPrvSE.exe" }),
+  ],
+  [
+    "wmi-execution",
+    "Remote WMI process creation",
+    "T1047 with notepad.exe",
+    false,
+    p(S + "notepad.exe", "NOTEPAD.EXE", "notepad.exe", { ParentImage: S + "wbem\\WmiPrvSE.exe" }),
+  ],
+  [
+    "rdp-tunnelling",
+    "RDP forwarded through plink or ssh",
+    "ssh.exe -R",
+    true,
+    p(S + "OpenSSH\\ssh.exe", "", "ssh.exe  -N -R 13389:127.0.0.1:3389 nobody@192.0.2.10"),
+  ],
+  [
+    "rdp-tunnelling",
+    "RDP forwarded through plink or ssh",
+    "T1572 with ngrok",
+    false,
+    p("C:\\Users\\Public\\ngrok\\ngrok.exe", "", '"C:\\Users\\Public\\ngrok\\ngrok.exe" tcp 3389'),
+  ],
+  [
+    "container-escape",
+    "Container started with access to the host",
+    "docker run --privileged",
+    true,
+    { Image: "/usr/bin/docker", ParentImage: "/usr/bin/bash", User: "alice", CommandLine: "docker run --rm --privileged alpine true" },
+  ],
+  [
+    "clickfix",
+    "Download command pasted into the Run dialog",
+    "mshta from Win+R",
+    true,
+    {
+      Image: "C:\\Windows\\explorer.exe",
+      EventType: "SetValue",
+      TargetObject: "HKU\\S-1-5-21-1-2-3-1104\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU\\a",
+      Details: "mshta http://localhost/test.hta\\1",
+    },
+  ],
+  [
+    "clickfix",
+    "Pasted command started by Explorer or a browser",
+    "mshta from Win+R",
+    true,
+    p(S + "mshta.exe", "MSHTA.EXE", '"C:\\Windows\\System32\\mshta.exe" http://localhost/test.hta', { ParentImage: "C:\\Windows\\explorer.exe" }),
+  ],
+  [
+    "clickfix",
+    "Download command pasted into the Run dialog",
+    "T1204.002 RunMRU",
+    false,
+    {
+      Image: S + "WindowsPowerShell\\v1.0\\powershell.exe",
+      EventType: "SetValue",
+      TargetObject: "HKU\\S-1-5-21-1-2-3-1104\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU\\atomictest",
+      Details: '"C:\\Windows\\System32\\mshta.exe" http://localhost/hello6.hta',
+    },
+  ],
 ];
 
 beforeAll(() => {
@@ -280,7 +465,7 @@ describe("Atomic Red Team tests on the technique pages", () => {
     }
   });
 
-  it.each(CASES)("%s: %s, test %s, alerts: %s", (page, title, _guid, alerts, event) => {
+  it.each([...CASES, ...COMMANDS])("%s: %s, test %s, alerts: %s", (page, title, _guid, alerts, event) => {
     // The fixed rule is the last block with this title
     const block = extractLiveBlocks(readFileSync(join(PAGES, `${page}.md`), "utf8"))
       .filter((b) => b.title === title)

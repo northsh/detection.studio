@@ -156,6 +156,16 @@ level: high
 ]
 ```
 
+## Testing with Atomic Red Team
+
+By default the test points its Run value at `C:\Path\AtomicRedTeam.exe`, which the fixed rule ignores because that isn't a user folder. Give it a path under `C:\Users\Public` and the rule should alert. The file doesn't have to exist.
+
+```powershell
+$run = @{ command_to_execute = 'C:\Users\Public\AtomicRedTeam.exe' }
+Invoke-AtomicTest T1547.001 -TestGuids e55be3fd-3521-4610-9d1a-e210e42dcf05 -InputArgs $run
+Invoke-AtomicTest T1547.001 -TestGuids e55be3fd-3521-4610-9d1a-e210e42dcf05 -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

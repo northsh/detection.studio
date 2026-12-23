@@ -133,6 +133,16 @@ Don't build on the output file name. Mandiant saw UNC3524 run a modified wmiexec
 
 Microsoft advised turning on the attack surface reduction (ASR) rule "Block process creations originating from PSExec and WMI commands" after Prestige. Each launch it blocks writes Defender event 1121, and SigmaHQ's rule in the table below alerts when its process is `WmiPrvSE.exe`. Hosts without process telemetry still show the call on the wire, as Zeek's DCE-RPC log records `IWbemServices` and `ExecMethod`, which SigmaHQ's network rule matches.
 
+## Testing the rule
+
+The rule should alert on this. A local call through WMI makes `WmiPrvSE.exe` start `cmd.exe`, the same parent and child a remote call leaves on its target, so you can test that half of the rule on one host with no second machine and no remote credentials.
+
+```powershell
+Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = 'cmd.exe /c whoami' }
+```
+
+Atomic Red Team's T1047 tests start `notepad.exe` by default, which the rule ignores.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

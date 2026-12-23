@@ -228,6 +228,15 @@ Your web proxy sees these downloads too, and the user agent gives the tool away.
 
 `certutil -urlcache` keeps its own cache. Each download gets a file under `AppData\LocalLow\Microsoft\CryptnetUrlCache\Content` and an entry under `MetaData` with the source URL, in each user's profile and in the system profile. When the command-line rule fires, you should collect both folders, as deleting the output file leaves the cache in place. Velociraptor's [`Windows.Forensics.CertUtil`](https://github.com/Velocidex/velociraptor/blob/master/artifacts/definitions/Windows/Forensics/CertUtil.yaml) artifact parses the metadata and ships an allowlist of OCSP and certificate hosts. MITRE's CAR-2021-05-007 adds that `-verifyctl` can write its download to the same `Content` folder under a hash name. Your `certutil` command-line rule should list `verifyctl` next to `urlcache`.
 
+## Testing with Atomic Red Team
+
+The first test downloads a DLL from GitHub with `curl.exe`, and the second fetches a text file with `certutil.exe`. The network connection rule should alert on both. Without Sysmon event 3 or an equivalent, neither one shows up.
+
+```powershell
+Invoke-AtomicTest T1105 -TestGuids 2b080b99-0deb-4d51-af0f-833d37c4ca6a,dd3b61dd-7bbc-48cd-ab51-49ad1a776df0
+Invoke-AtomicTest T1105 -TestGuids 2b080b99-0deb-4d51-af0f-833d37c4ca6a,dd3b61dd-7bbc-48cd-ab51-49ad1a776df0 -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

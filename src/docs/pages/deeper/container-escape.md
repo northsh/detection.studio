@@ -53,7 +53,7 @@ Four of the five escapes get through, because the rule names one flag and one bi
 > [!SUCCESS]- Show the answer
 > The fixed rule takes any of the three container CLIs with any flag that hands over the host: privilege, the host PID namespace, the `SYS_ADMIN` capability or a bind mount of `/`. Matching `run` is unnecessary, because these flags mean the same thing on `docker create`. Two more selections catch `nsenter` targeting PID 1, which is the host's init when the container shares the host PID namespace, and `curl` speaking to the Docker API over its socket.
 
-```sigma live focus="7-44"
+```sigma live focus="7-45"
 title: Container started with access to the host
 id: 3f8c1a62-9d4e-4b70-a5e3-1c7b2d9e6f84
 logsource:
@@ -88,6 +88,7 @@ detection:
       - '-t 1 '
       - '--target 1 '
       - '--target=1 '
+      - '/proc/1/ns/'
   selection_socket_img:
     Image|endswith: '/curl'
   selection_socket_api:
@@ -103,6 +104,7 @@ level: high
   {"_expect": true, "_note": "The same escape without --privileged, a root bind mount is enough", "Image": "/usr/bin/docker", "ParentImage": "/usr/bin/bash", "User": "deploy", "CommandLine": "docker run -v /:/host -it alpine chroot /host sh"},
   {"_expect": true, "_note": "Host PID namespace plus SYS_ADMIN, then nsenter into PID 1", "Image": "/usr/bin/docker", "ParentImage": "/usr/bin/bash", "User": "deploy", "CommandLine": "docker run --pid=host --cap-add=SYS_ADMIN -it alpine nsenter -t 1 -m -u -i -n sh"},
   {"_expect": true, "_note": "The nsenter process that runs inside that container", "Image": "/usr/bin/nsenter", "ParentImage": "/usr/bin/containerd-shim-runc-v2", "User": "root", "CommandLine": "nsenter -t 1 -m -u -i -n sh"},
+  {"_expect": true, "_note": "nsenter names PID 1's mount namespace by its path", "Image": "/usr/bin/nsenter", "ParentImage": "/usr/bin/containerd-shim-runc-v2", "User": "root", "CommandLine": "nsenter --mount=/proc/1/ns/mnt -- /bin/bash"},
   {"_expect": true, "_note": "Rootful podman with the same flags", "Image": "/usr/bin/podman", "ParentImage": "/usr/bin/bash", "User": "root", "CommandLine": "podman run --privileged -v /:/host -it alpine chroot /host"},
   {"_expect": true, "_note": "From inside a container with docker.sock mounted, no Docker CLI needed", "Image": "/usr/bin/curl", "ParentImage": "/bin/sh", "User": "root", "CommandLine": "curl -s --unix-socket /var/run/docker.sock -X POST http://localhost/containers/create -H Content-Type:application/json -d @/tmp/c.json"},
   {"_expect": true, "_note": "All capabilities, no AppArmor profile and the host disk as a device", "Image": "/usr/bin/docker", "ParentImage": "/usr/bin/bash", "User": "deploy", "CommandLine": "docker run --cap-add=ALL --security-opt apparmor=unconfined --device /dev/sda1 -it alpine sh"},
@@ -142,6 +144,22 @@ The rule can't see a container created through the API by a program other than `
 Two runtime bugs give the same result as `--privileged` with a command line that looks clean. The record for [CVE-2022-0492](https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/0xxx/CVE-2022-0492.json) describes a kernel flaw in which the cgroup v1 `release_agent` feature could be used to escalate privileges and bypass namespace isolation. Any write to a `release_agent` file from a process in a container should alert. Ordinary workloads don't write it, so add the path to the file monitoring you run on container hosts.
 
 The advisory for [CVE-2024-21626](https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/01/GHSA-xr7r-f8xq-vfvv/GHSA-xr7r-f8xq-vfvv.json) describes a file descriptor that runc 1.1.11 and earlier leaked into the container, so a working directory of `/proc/self/fd/7/` pointed into the host's filesystem. The number can change, and a malicious image can hide the path behind an innocent-looking symlink. Add `-w /proc/self/fd/` and `--workdir=/proc/self/fd/` to the flag list for the cheap case. Check your hosts' runc version against the fix in 1.1.12 for the image case, which no command line shows.
+
+## Testing the rule
+
+This starts a privileged container that exits at once, and the fixed rule should alert on the `docker` command line. If it stays quiet, check that the user's processes are audited on that host.
+
+```bash
+docker run --rm --privileged alpine true
+```
+
+Atomic Red Team's first T1611 test does the same through Kubernetes, then runs `nsenter --mount=/proc/1/ns/mnt` in the pod. It builds its own `kind` cluster, and the rule should alert on the `nsenter` process on the node.
+
+```powershell
+Invoke-AtomicTest T1611 -TestGuids 0b2f9520-a17a-4671-9dba-3bd034099fff -GetPrereqs
+Invoke-AtomicTest T1611 -TestGuids 0b2f9520-a17a-4671-9dba-3bd034099fff
+Invoke-AtomicTest T1611 -TestGuids 0b2f9520-a17a-4671-9dba-3bd034099fff -Cleanup
+```
 
 ## Sigma rules on GitHub
 

@@ -131,6 +131,17 @@ A roastable account also opens a route to Kerberoasting with no password. `Rubeu
 
 SigmaHQ's rule pins `ServiceName` to `krbtgt`, so it can skip these requests. The fixed rule above leaves the service out, because a successful AS request with `PreAuthType` `0` deserves an alert whichever service it names.
 
+## Testing with Atomic Red Team
+
+Turn pre-authentication off for one lab account, and the second rule should alert on event 4738. Then run the test, which uses Rubeus to request a ticket for each account like it, and the first rule should alert on event 4768.
+
+```powershell
+Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $true
+Invoke-AtomicTest T1558.004 -TestGuids 615bd568-2859-41b5-9aed-61f6a88e48dd -GetPrereqs
+Invoke-AtomicTest T1558.004 -TestGuids 615bd568-2859-41b5-9aed-61f6a88e48dd
+Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
