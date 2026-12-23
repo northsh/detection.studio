@@ -60,8 +60,8 @@ const tile = (hue: string) => `text-${hue}-600 bg-${hue}-500/10 ring-${hue}-500/
 
 export const DOCS_ICONS: Record<string, DocsIcon> = {
   start: { icon: PhRocketLaunch, tint: tile("violet") },
-  basics: { icon: PhStack, tint: tile("rose") },
-  deeper: { icon: PhMicroscope, tint: tile("indigo") },
+  basics: { icon: PhStack, tint: tile("emerald") },
+  deeper: { icon: PhMicroscope, tint: tile("amber") },
   engineering: { icon: PhWrench, tint: tile("teal") },
   platforms: { icon: PhHardDrives, tint: tile("sky") },
   techniques: { icon: PhSword, tint: tile("amber") },

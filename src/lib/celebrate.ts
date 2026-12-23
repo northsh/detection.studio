@@ -1,10 +1,12 @@
 /**
  * A solved exercise: green light bursts from the block and permeates the page.
- * A wave front washes out to the far corner with spiral tendrils and turning
+ * A wave front washes out to the far corner with coloured ribbons and turning
  * rings, and leaves motes that drift upward. Drawn on a canvas over the page,
  * one at a time. `.solved-burst` in docs.css places it.
  */
-const DURATION = 2800;
+const DURATION = 1400;
+/** Green leads, then round through cyan, blue, violet, pink and gold */
+const HUES = [155, 195, 250, 295, 350, 85];
 const TAU = Math.PI * 2;
 
 const clamp = (n: number, min = 0, max = 1) => Math.min(max, Math.max(min, n));
@@ -34,7 +36,8 @@ export function celebrate(source: Element): void {
 
   // Light adds up on a dark page. On a light one it would vanish into the white, so paint it
   const dark = document.documentElement.classList.contains("dark");
-  const ink = (lightness: number, alpha: number) => `oklch(${dark ? lightness : lightness - 0.24} 0.17 165 / ${clamp(alpha)})`;
+  const ink = (lightness: number, alpha: number, hue = 165) => `oklch(${dark ? lightness : lightness - 0.24} 0.17 ${hue} / ${clamp(alpha)})`;
+  const hueAt = (i: number) => HUES[i % HUES.length];
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const motes = Array.from({ length: Math.round(clamp((width * height) / 7000, 60, 190)) }, () => {
@@ -43,6 +46,7 @@ export function celebrate(source: Element): void {
     return {
       x: px,
       y: py,
+      hue: HUES[Math.floor(Math.random() * HUES.length)],
       size: 1 + Math.random() ** 2 * 3.5,
       rise: 20 + Math.random() * 70,
       phase: Math.random() * TAU,
@@ -80,31 +84,47 @@ export function celebrate(source: Element): void {
       ctx!.fillRect(0, 0, width, height);
     }
 
-    // Tendrils that curl out from the source, a soft stroke under a bright core
+    // Ribbons that curl out from the source, tapered at both ends and shading into
+    // the next colour, each with a thread twisting round it
     const arms = 9;
     const grown = easeOut(clamp(t / 0.7));
-    const tail = easeOut(clamp((t - 0.25) / 0.7));
+    const tail = easeOut(clamp((t - 0.2) / 0.75));
     ctx!.lineCap = "round";
     for (let arm = 0; arm < arms; arm++) {
       const start = (arm / arms) * TAU + t * 1.4;
       const turn = arm % 2 ? 1 : -1;
       const length = reach * (0.55 + 0.4 * ((arm * 7) % arms) * (1 / arms));
-      ctx!.beginPath();
-      for (let step = 0; step <= 48; step++) {
+      const spine = Array.from({ length: 49 }, (_, step) => {
         const s = tail + (grown - tail) * (step / 48);
         // The angle winds faster towards the tip, which curls it into a hook
         const angle = start + turn * (s * 1.6 + s ** 4 * 3.2) + Math.sin(s * 14 - t * 12) * 0.05;
         const radius = s * length - s ** 5 * length * 0.22;
-        const px = x + Math.cos(angle) * radius;
-        const py = y + Math.sin(angle) * radius;
-        if (step) ctx!.lineTo(px, py);
-        else ctx!.moveTo(px, py);
-      }
-      ctx!.strokeStyle = ink(0.75, 0.16 * fade);
-      ctx!.lineWidth = 14;
-      ctx!.stroke();
-      ctx!.strokeStyle = ink(0.93, 0.75 * fade);
-      ctx!.lineWidth = 2;
+        return { x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius };
+      });
+      // The spine pushed sideways by `by(u)`, u running from tail to tip
+      const beside = (by: (u: number) => number) =>
+        spine.map((p, i) => {
+          const before = spine[Math.max(i - 1, 0)];
+          const after = spine[Math.min(i + 1, spine.length - 1)];
+          const dx = after.x - before.x;
+          const dy = after.y - before.y;
+          const off = by(i / (spine.length - 1)) / (Math.hypot(dx, dy) || 1);
+          return { x: p.x - dy * off, y: p.y + dx * off };
+        });
+      const half = (u: number) => Math.sin(Math.PI * u ** 1.6) * (5 + (arm % 3) * 2);
+      const shade = ctx!.createLinearGradient(spine[0].x, spine[0].y, spine[48].x, spine[48].y);
+      shade.addColorStop(0, ink(0.78, 0.15 * fade, hueAt(arm)));
+      shade.addColorStop(1, ink(0.85, 0.85 * fade, hueAt(arm + 1)));
+      ctx!.fillStyle = shade;
+      ctx!.beginPath();
+      for (const p of beside(half)) ctx!.lineTo(p.x, p.y);
+      for (const p of beside((u) => -half(u)).reverse()) ctx!.lineTo(p.x, p.y);
+      ctx!.fill();
+
+      ctx!.strokeStyle = ink(0.93, 0.8 * fade, hueAt(arm + 2));
+      ctx!.lineWidth = 1.25;
+      ctx!.beginPath();
+      for (const p of beside((u) => Math.sin(u * TAU * 3 - t * 18) * (6 + half(u)) * Math.sin(Math.PI * u))) ctx!.lineTo(p.x, p.y);
       ctx!.stroke();
     }
 
@@ -115,12 +135,13 @@ export function celebrate(source: Element): void {
       const radius = grow * (70 + ring * 75);
       const spin = t * (ring % 2 ? -3.5 : 3);
       const alpha = fade * (1 - ring * 0.2);
-      ctx!.strokeStyle = ink(0.9, 0.8 * alpha);
       ctx!.lineWidth = 1.5;
       for (let part = 0; part < 3 + ring; part++) {
         const from = spin + (part / (3 + ring)) * TAU;
+        ctx!.strokeStyle = ink(0.88, 0.85 * alpha, hueAt(ring * 2 + part));
         circle(radius, from, from + (TAU / (3 + ring)) * 0.72);
       }
+      ctx!.strokeStyle = ink(0.85, 0.7 * alpha, hueAt(ring));
       ctx!.lineWidth = 7;
       ctx!.setLineDash([2, 11]);
       ctx!.lineDashOffset = spin * 20;
@@ -140,7 +161,7 @@ export function celebrate(source: Element): void {
         [mote.size * 3.5, 0.14],
         [mote.size, 0.9],
       ]) {
-        ctx!.fillStyle = ink(0.92, alpha * strength);
+        ctx!.fillStyle = ink(0.9, alpha * strength, mote.hue);
         ctx!.beginPath();
         ctx!.arc(px, py, size, 0, TAU);
         ctx!.fill();

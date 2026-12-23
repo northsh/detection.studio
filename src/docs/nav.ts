@@ -63,7 +63,7 @@ export const NAV: NavGroup[] = [
     title: "The Basics",
     flat: true,
     icon: "target",
-    accent: "#e11d48",
+    accent: "#16a34a",
     pages: [
       "deeper/windash",
       "deeper/encoded",
@@ -81,7 +81,7 @@ export const NAV: NavGroup[] = [
     title: "Digging deeper",
     flat: true,
     icon: "test",
-    accent: "#4f46e5",
+    accent: "#d97706",
     pages: ["behaviour", "thresholds", "baselining", "correlation", "enrichment", "time", "resilience"],
   },
   {
@@ -254,7 +254,7 @@ export const NAV: NavGroup[] = [
     page: "advanced",
     collapsible: true,
     icon: "shield",
-    accent: "#d97706",
+    accent: "#ea4a1f",
     pages: ["advanced/volt-typhoon", "advanced/midnight-blizzard", "advanced/delegation-abuse", "advanced/sccm-abuse", "advanced/esxi-ransomware"],
   },
   {
