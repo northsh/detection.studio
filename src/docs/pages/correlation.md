@@ -10,6 +10,7 @@ One failed logon or one `| head -n 30` says little. A pattern across events sepa
 | --- | --- | --- |
 | `event_count` | Matches per group reach the condition | [Many failures against one account](/docs/deeper/spraying) |
 | `value_count` | Distinct values of a field per group reach the condition | [Accounts per source address](/docs/deeper/spraying), [habits per host](#chaining-weak-signals) |
+| `value_sum`, `value_avg`, `value_percentile` | A number added up or averaged per group reaches the condition | [Bytes downloaded per role](/docs/thresholds#volume-and-the-group-field) |
 | `temporal` | Every listed rule matches within the timespan, in any order | None yet |
 | `temporal_ordered` | Every listed rule matches within the timespan, in the listed order | [A spray followed by a success](/docs/deeper/spraying#spray-followed-by-a-success) |
 
@@ -172,14 +173,19 @@ Take the window from the attacker's tempo ([machine-speed sessions](/docs/deeper
 
 Correlation support differs from one backend to the next. The table records what these docs reproduced with the backend versions the Studio pins. The Kusto backends fail with "Backend does not support correlation rules". On a target that refuses a type, convert the base rule and do the counting in the platform's own scheduled query, such as a KQL `summarize` by the group field in a Sentinel analytics rule.
 
-| Target | Counts (`event_count`, `value_count`) | Sequences (`temporal`, `temporal_ordered`) | Notes |
-| --- | --- | --- | --- |
-| Splunk | Converts | `temporal_ordered` converts to a `multisearch` with a final `where` | [Spraying](/docs/deeper/spraying#spray-followed-by-a-success) shows the chain |
-| ES\|QL | Converts | `temporal_ordered` refused | Sets no field for the matched rule, so chain with [building block rules](#chaining-weak-signals) |
-| ElastAlert | One base rule only, no `lt` or `lte` | `temporal` refused | [Elastic guide](/docs/elastic#converting-for-elastalert) |
-| Kusto (Sentinel and Defender) | Refused | Refused | [Sentinel limits](/docs/sentinel#known-limits), [Defender guide](/docs/defender) |
-| Grafana Loki | Converts to a metric query | Untested | `-f ruler` output is broken in backend 0.17.0, see [Loki](/docs/loki#correlation-rules) |
-| SQLite | Converts | Converts | Backend 2.3.0 writes every type as one statement with window functions, see [SQLite](/docs/sqlite#spray-as-a-correlation-rule) |
+| Target | Counts (`event_count`, `value_count`) | [Volume](/docs/thresholds) (`value_sum`, `value_avg`, `value_percentile`) | `temporal` | `temporal_ordered` |
+| --- | --- | --- | --- | --- |
+| [Splunk](/docs/deeper/spraying#spray-followed-by-a-success) | Converts | Refused | Converts | Converts |
+| ES\|QL | Converts | Refused | Converts | Refused |
+| [ElastAlert](/docs/elastic#converting-for-elastalert) | One base rule only, no `lt` or `lte` | Refused | Refused | Refused |
+| [CrowdStrike LogScale](/docs/crowdstrike) | Converts | Converts | Converts | Refused |
+| [Grafana Loki](/docs/loki#correlation-rules) | Converts to a metric query, though `-f ruler` output is broken in backend 0.17.0 | Converts | Converts | Refused |
+| [SQLite](/docs/sqlite#spray-as-a-correlation-rule) | Converts | Converts | Converts | Converts |
+| [ClickHouse](/docs/datalake) | Converts without the `timespan` | Converts without the `timespan` | Converts | Converts without checking the order |
+| [Athena](/docs/datalake) | `event_count` only | Refused | Refused | Refused |
+| [Sentinel](/docs/sentinel#known-limits), [Defender](/docs/defender), [Google SecOps](/docs/secops), Databricks | Refused | Refused | Refused | Refused |
+
+ClickHouse's converted counts cover every row in the table. Add a time filter that matches the `timespan` before you schedule one, and compare `first_event` between the two rules yourself where the order matters.
 
 The [Studio](/docs/studio#sample-data-and-evaluation) counts events in a sliding window, so it alerts on a burst that Splunk's and ES|QL's fixed buckets split in two. Before you set a threshold, run it over your own logs on the target, or in [SQLite](/docs/sqlite) with exported events loaded into one table.
 

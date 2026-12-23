@@ -81,6 +81,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
 
   // Digging deeper
   behaviour: all("Rule design against the Pyramid of Pain, on any platform"),
+  thresholds: all("Counts, sums and ratios per entity, by Sigma correlation or by hand"),
   baselining: all("Stack counts and filters, which any platform can run"),
   correlation: all("Counting per entity and window, which every platform can do, by Sigma correlation or by hand"),
   time: scheduled("Time fields and look-back windows of scheduled rules"),

@@ -37,6 +37,8 @@ import { useRoute, useRouter } from "vue-router";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import { queryLanguageFor } from "@/lib/queryLanguages";
 import { settle } from "@/lib/motion";
+import { preferredSpec } from "@/lib/docsLanguage";
+import { useDocsLanguage } from "@/composables/useDocsLanguage";
 import { vEdgeFade } from "@/lib/edgeFade";
 
 const props = withDefaults(
@@ -127,6 +129,11 @@ const specs = computed(() =>
     .filter(Boolean),
 );
 const active = ref(specs.value[0] ?? "splunk");
+// The header's language, once mounted: the prerendered page holds the page's own order
+const language = useDocsLanguage();
+const openInLanguage = () => (active.value = preferredSpec(specs.value, language.value) ?? active.value);
+onMounted(() => language.value && openInLanguage());
+watch(language, openInLanguage);
 const activeTarget = computed(() => parseTarget(active.value));
 /** Indexes of the page pipelines that apply to the active target */
 const pageFor = (spec: string) => pagePipelines.flatMap((p, i) => (!p.target || p.target === spec || p.target === parseTarget(spec).target ? [i] : []));

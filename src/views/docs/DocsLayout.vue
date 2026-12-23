@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import "@/assets/docs.css";
 import DocsSearch from "@/components/docs/DocsSearch.vue";
 import DocsNav from "@/components/docs/DocsNav.vue";
+import DocsSettings from "@/components/docs/DocsSettings.vue";
 import DocsToc from "@/components/docs/DocsToc.vue";
 import RulePeek from "@/components/docs/RulePeek.vue";
 import PagePlatforms from "@/components/docs/PagePlatforms.vue";
@@ -95,6 +96,7 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
         </button>
 
         <div class="flex items-center gap-1 md:ml-auto">
+          <DocsSettings />
           <button
             type="button"
             class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"

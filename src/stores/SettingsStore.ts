@@ -11,6 +11,8 @@ export const useSettingsStore = defineStore(
     const defaultSIEM = ref("splunk");
     const defaultTemplate = ref("default");
     const theme = ref<Theme>("system");
+    /** Platform id whose query language the docs open in, or "" for each page's own order */
+    const docsLanguage = ref("");
 
     // Actions
     function setDefaultAuthor(author: string) {
@@ -29,18 +31,24 @@ export const useSettingsStore = defineStore(
       theme.value = newTheme;
     }
 
+    function setDocsLanguage(language: string) {
+      docsLanguage.value = language;
+    }
+
     return {
       // State
       defaultAuthor,
       defaultSIEM,
       defaultTemplate,
       theme,
+      docsLanguage,
 
       // Actions
       setDefaultAuthor,
       setDefaultSIEM,
       setDefaultTemplate,
       setTheme,
+      setDocsLanguage,
     };
   },
   {

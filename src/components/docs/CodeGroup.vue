@@ -3,13 +3,18 @@
  * Tabs over consecutive titled code blocks (```spl [Splunk]). The blocks are
  * rendered by the markdown; this shows one at a time by their titles.
  */
-import { onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
+import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { preferredTab } from "@/lib/docsLanguage";
+import { useDocsLanguage } from "@/composables/useDocsLanguage";
 
 const root = useTemplateRef<HTMLElement>("root");
 const tabs = useTemplateRef<HTMLElement>("tabs");
 const titles = ref<string[]>([]);
 const active = ref(0);
 const ready = ref(false);
+
+const language = useDocsLanguage();
+watch(language, () => show(preferredTab(titles.value, language.value)));
 
 /** Tabs stay on one line and scroll; fade whichever edge has more tabs behind it */
 const fadeStart = ref(false);
@@ -41,7 +46,7 @@ function show(i: number) {
 onMounted(() => {
   const blocks = root.value?.querySelectorAll<HTMLElement>(":scope > .panels > .code-block") ?? [];
   titles.value = [...blocks].map((b) => b.dataset.codeTitle ?? "");
-  show(0);
+  show(preferredTab(titles.value, language.value));
   ready.value = true;
   if (tabs.value) {
     observer = new ResizeObserver(edges);
