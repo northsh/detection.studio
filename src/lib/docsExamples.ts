@@ -9,6 +9,7 @@
  * vite.config.ts) imports it to read the pages, and the browser to load them.
  */
 import { headingText, parseInfo, slugify } from "../docs/syntax";
+import { parseReplay } from "./docsReplay";
 
 /** The targets of a block whose fence names none, where the page's own (src/docs/liveTargets.ts) aren't at hand */
 export const DEFAULT_TARGETS = ["splunk", "esql", "kusto@microsoft_xdr"];
@@ -21,6 +22,8 @@ export interface DocsExample {
   rule: string;
   /** The ```json events fence, as written (with "_expect" and "_note") */
   events?: string;
+  /** The ```json replay fence of a correlation rule: runs of events, each with whether it should alert (docsReplay.ts) */
+  replay?: string;
   /** Page pipelines: for every target, or for the one they name */
   pipelines: { yaml: string; target?: string }[];
   /** Sigma filter files */
@@ -142,6 +145,7 @@ export function extractLiveBlocks(markdown: string, defaults?: (block: LiveBlock
       const next = list[i + 1];
       const { flags, attrs } = parseInfo(next.info);
       if (flags.has("events")) example.events = next.content;
+      else if (flags.has("replay")) example.replay = next.content;
       else if (flags.has("pipeline")) example.pipelines.push(attrs.target ? { yaml: next.content, target: attrs.target } : { yaml: next.content });
       else if (flags.has("filter")) example.filters.push(next.content);
       else break;
@@ -215,6 +219,20 @@ export function splitEvents(json: string | undefined): { ndjson: string; expecta
   return { ndjson: lines.join("\n"), expectations };
 }
 
+/**
+ * A correlation's replayed runs as one stream of data. An event in a run that
+ * should stay quiet must not raise an alert. Where the alert falls in the
+ * other runs depends on the threshold, so their events carry the note alone.
+ */
+export function replayData(json: string | undefined): { ndjson: string; expectations: Expectation[] } | null {
+  const runs = parseReplay(json);
+  if (!runs.length) return null;
+  return {
+    ndjson: runs.flatMap((r) => r.events.map((e) => JSON.stringify(e))).join("\n"),
+    expectations: runs.flatMap((r) => r.events.map(() => (r.alert ? { note: r.note } : { note: r.note, expect: false }))),
+  };
+}
+
 /** Docs test events as NDJSON for the Studio's data view, without the page's "_expect" and "_note". */
 export function eventsToNdjson(json: string | undefined): string | null {
   return splitEvents(json)?.ndjson ?? null;
@@ -282,7 +300,7 @@ export function exampleSeed(example: DocsExample, path: string, spec = example.t
     .filter((p) => !p.target || p.target === spec || p.target === siem)
     .forEach((p, i) => files.push({ name: i ? `docs_pipeline_${i + 1}` : "docs_pipeline", content: p.yaml, type: "pipeline" }));
   example.filters.forEach((content, i) => files.push({ name: i ? `docs_filter_${i + 1}` : "docs_filter", content, type: "filter" }));
-  const events = splitEvents(example.events);
+  const events = replayData(example.replay) ?? splitEvents(example.events);
   const seed: ExampleSeed = {
     name: example.title,
     siem,

@@ -404,7 +404,7 @@ Twenty-three failures against 23 different names, 12 of which don't exist (`0xc0
 
 ### Spray as a correlation rule
 
-SQLite is the cheapest place to test a correlation threshold, as backend 2.3.0 converts every correlation type into one SQL statement with window functions, and the Studio's evaluator ignores thresholds. This rule counts distinct user names per source address over ten minutes.
+SQLite is the cheapest place to try a correlation threshold on your own logs, as backend 2.3.0 converts every correlation type into one SQL statement with window functions. This rule counts distinct user names per source address over ten minutes.
 
 ```sigma live targets="sqlite" [spray-correlation.yml]
 title: Failed logon
@@ -441,6 +441,16 @@ transformations:
     rule_conditions:
       - type: logsource
         service: security
+```
+```json replay
+[
+  {"note": "One address tries ten accounts in five minutes", "alert": true, "every": "30s", "events": [
+    {"_times": 10, "EventID": 4625, "LogonType": 3, "TargetUserName": "user{n}", "IpAddress": "203.0.113.5"}
+  ]},
+  {"note": "One address tries the same account ten times", "alert": false, "every": "30s", "events": [
+    {"_times": 10, "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5"}
+  ]}
+]
 ```
 
 Save it as `spray-correlation.yml` and run the generated SQL. It returns one row per window over the threshold, so group the output to get one alert per source.

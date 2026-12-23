@@ -176,6 +176,16 @@ level: medium
   {"_expect": false, "_note": "Carol mistypes her password at the local console", "EventID": 4625, "LogonType": 2, "TargetUserName": "carol", "IpAddress": "127.0.0.1"}
 ]
 ```
+```json replay
+[
+  {"note": "One address fails twenty network logons in five minutes", "alert": true, "every": "15s", "events": [
+    {"_times": 20, "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5"}
+  ]},
+  {"note": "A service retries a stale password forty times", "alert": false, "every": "10s", "events": [
+    {"_times": 40, "EventID": 4625, "LogonType": 5, "TargetUserName": "svc_backup", "IpAddress": "-"}
+  ]}
+]
+```
 
 > [!SUCCESS]- Show the answer
 > `EventID: 4625` counts every failed logon, including a service retrying a stale password with no remote source, so a busy file server can reach 20 on its own. Restrict the base rule to network (type 3) and remote interactive (type 10) logons.
@@ -213,6 +223,16 @@ level: medium
   {"_expect": true, "_note": "A remote client fails an RDP logon as bob", "EventID": 4625, "LogonType": 10, "TargetUserName": "bob", "IpAddress": "198.51.100.7"},
   {"_expect": false, "_note": "The backup service account fails a service logon", "EventID": 4625, "LogonType": 5, "TargetUserName": "svc_backup", "IpAddress": "-"},
   {"_expect": false, "_note": "Carol mistypes her password at the local console", "EventID": 4625, "LogonType": 2, "TargetUserName": "carol", "IpAddress": "127.0.0.1"}
+]
+```
+```json replay
+[
+  {"note": "One address fails twenty network logons in five minutes", "alert": true, "every": "15s", "events": [
+    {"_times": 20, "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "203.0.113.5"}
+  ]},
+  {"note": "A service retries a stale password forty times", "alert": false, "every": "10s", "events": [
+    {"_times": 40, "EventID": 4625, "LogonType": 5, "TargetUserName": "svc_backup", "IpAddress": "-"}
+  ]}
 ]
 ```
 
@@ -373,7 +393,7 @@ filter:
   condition: not selection
 ```
 
-All three events now behave as expected. The Lucene version compares the parent path with case, so a tool that reports `C:\PROGRAM FILES\...` would slip out of the exclusion and alert. On Elastic Defend data, the `ecs_windows_elastic_defend` pipeline moves that comparison to `process.parent.executable.caseless`.
+The Lucene version compares the parent path with case, so a tool that reports `C:\PROGRAM FILES\...` would slip out of the exclusion and alert. On Elastic Defend data, the `ecs_windows_elastic_defend` pipeline moves that comparison to `process.parent.executable.caseless`.
 
 ## Alert suppression
 

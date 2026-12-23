@@ -321,8 +321,27 @@ transformations:
       index: sysmon
       sourcetype: 'XmlWinEventLog:Microsoft-Windows-Sysmon/Operational'
 ```
+```json replay
+[
+  {"note": "Four different discovery tools in two minutes", "alert": true, "every": "30s", "events": [
+    {"Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\whoami.exe"},
+    {"Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\ipconfig.exe"},
+    {"Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\net.exe"},
+    {"Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\nltest.exe"}
+  ]},
+  {"note": "A login script runs ipconfig.exe twenty times", "alert": false, "every": "10s", "events": [
+    {"_times": 20, "Computer": "WS-114.corp.example", "User": "CONTOSO\\jsmith", "Image": "C:\\Windows\\System32\\ipconfig.exe"}
+  ]},
+  {"note": "An admin runs the same four tools from their admin workstation", "alert": false, "every": "30s", "events": [
+    {"Computer": "PAW-07.corp.example", "User": "CONTOSO\\adm-lee", "Image": "C:\\Windows\\System32\\whoami.exe"},
+    {"Computer": "PAW-07.corp.example", "User": "CONTOSO\\adm-lee", "Image": "C:\\Windows\\System32\\ipconfig.exe"},
+    {"Computer": "PAW-07.corp.example", "User": "CONTOSO\\adm-lee", "Image": "C:\\Windows\\System32\\net.exe"},
+    {"Computer": "PAW-07.corp.example", "User": "CONTOSO\\adm-lee", "Image": "C:\\Windows\\System32\\nltest.exe"}
+  ]}
+]
+```
 
-Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still in the middle of the first. This block has no test events because the evaluator doesn't count across events. [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows if you want to see the counting at work.
+Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still in the middle of the first. The replayed runs under the rule show the count at work: twenty `ipconfig.exe` launches are one distinct tool. [Password spraying](/docs/deeper/spraying) has an explorer for correlation windows.
 
 ### Query size per step
 

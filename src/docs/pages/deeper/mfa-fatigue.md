@@ -68,6 +68,16 @@ level: high
   {"_expect": false, "_note": "Alice approves a push from her own laptop", "eventType": "user.authentication.auth_via_mfa", "actor": {"alternateId": "alice@example.com"}, "debugContext": {"debugData": {"factor": "OKTA_VERIFY_PUSH"}}, "outcome": {"result": "SUCCESS"}, "client": {"ipAddress": "192.0.2.10"}}
 ]
 ```
+```json replay
+[
+  {"note": "Six pushes reach Alice in five minutes and she ignores each one", "alert": true, "every": "1m", "events": [
+    {"_times": 6, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "alice@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Six pushes reach six people in five minutes", "alert": false, "every": "1m", "events": [
+    {"_times": 6, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "user{n}@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
 
 The two pushes get through, and they are most of the attack. A push that the user ignores times out and writes no `FAILURE` at all. A victim who silences their phone produces nothing for this rule to count until they finally approve. Before reading on, try to change the base rule so it counts the pushes that went out, whatever the user did with them.
 
@@ -110,8 +120,21 @@ level: high
   {"_expect": false, "_note": "Bob signs in with a security key and gets no push", "eventType": "user.authentication.auth_via_mfa", "actor": {"alternateId": "bob@example.com"}, "debugContext": {"debugData": {"factor": "FIDO_WEBAUTHN"}}, "outcome": {"result": "SUCCESS"}, "client": {"ipAddress": "192.0.2.11"}}
 ]
 ```
+```json replay
+[
+  {"note": "Six pushes reach Alice in five minutes and she ignores each one", "alert": true, "every": "1m", "events": [
+    {"_times": 6, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "alice@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Six pushes reach six people in five minutes", "alert": false, "every": "1m", "events": [
+    {"_times": 6, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "user{n}@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob retries a mistyped password three times", "alert": false, "every": "40s", "events": [
+    {"_times": 3, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "bob@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
 
-The events bar checks the base rule, because the in-browser evaluator does not apply correlation thresholds. Five pushes in ten minutes is a sensible starting point: a user who mistypes their password, closes the tab and tries again rarely gets past three, and the bombing in public reports runs to dozens. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
+Five pushes in ten minutes is a sensible starting point: a user who mistypes their password, closes the tab and tries again rarely gets past three, and the bombing in public reports runs to dozens. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
 
 ## The service desk filter
 

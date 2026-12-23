@@ -151,11 +151,13 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
         // Fences straight after it: the events to test against, and pipelines
         // (for every target, or for one with target="kusto")
         let events = "";
+        let replay = "";
         const pipelines: { yaml: string; target?: string; focus?: string }[] = [];
         const filters: { yaml: string; focus?: string }[] = [];
         for (let next = tokens[i + 1]; next?.type === "fence"; next = tokens[i + 1]) {
           const { flags, attrs } = parseInfo(next.info);
           if (flags.has("events")) events = next.content;
+          else if (flags.has("replay")) replay = next.content;
           else if (flags.has("pipeline")) pipelines.push({ yaml: next.content, target: attrs.target, focus: attrs.focus });
           else if (flags.has("filter")) filters.push({ yaml: next.content, focus: attrs.focus });
           else break;
@@ -168,6 +170,7 @@ export function docsMarkdown(md: MarkdownIt, highlighter: Highlighter, base = "/
         const props = [
           `rule="${b64(token.content)}"`,
           events && `events="${b64(events)}"`,
+          replay && `replay="${b64(replay)}"`,
           pipelines.length && `pipelines="${b64(JSON.stringify(pipelines))}"`,
           filters.length && `filters="${b64(JSON.stringify(filters))}"`,
           `targets="${attr(targets)}"`,

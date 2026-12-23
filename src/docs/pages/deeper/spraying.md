@@ -123,6 +123,19 @@ filter:
     TargetUserName: 'svc_vulnscan'
   condition: not selection
 ```
+```json replay
+[
+  {"note": "One address tries ten accounts, one a minute", "alert": true, "every": "1m", "events": [
+    {"_times": 10, "EventID": 4625, "LogonType": 3, "TargetUserName": "user{n}", "IpAddress": "203.0.113.5"}
+  ]},
+  {"note": "A phone with an old password fails as alice forty times", "alert": false, "every": "30s", "events": [
+    {"_times": 40, "EventID": 4625, "LogonType": 3, "TargetUserName": "alice", "IpAddress": "198.51.100.23"}
+  ]},
+  {"note": "One address tries an account every ten minutes for three hours", "alert": false, "every": "10m", "events": [
+    {"_times": 18, "EventID": 4625, "LogonType": 3, "TargetUserName": "user{n}", "IpAddress": "203.0.113.5"}
+  ]}
+]
+```
 
 Splunk's `stats dc(TargetUserName) ... by _time IpAddress` counts distinct accounts per source and bucket. The filter is the second `NOT` clause on the first line, applied before counting.
 
@@ -271,6 +284,16 @@ filter:
     src_ip: '192.0.2.10'
     user: 'svc_vulnscan'
   condition: not selection
+```
+```json replay
+[
+  {"note": "One address tries five accounts in eight seconds", "alert": true, "every": "2s", "events": [
+    {"_times": 5, "message": "Invalid user user{n} from 203.0.113.9 port 40114", "user": "user{n}", "src_ip": "203.0.113.9", "host": "web01.contoso.com"}
+  ]},
+  {"note": "One address tries root two hundred times", "alert": false, "every": "2s", "events": [
+    {"_times": 200, "message": "Invalid user root from 203.0.113.9 port 40114", "user": "root", "src_ip": "203.0.113.9", "host": "web01.contoso.com"}
+  ]}
+]
 ```
 
 Count across the fleet. Since version 9.8, OpenSSH refuses a source once its failures add up, by default from about the third failed connection and for up to ten minutes, so one server logs a few accounts, then a `drop connection` line ending in `penalty: failed authentication`, and its own count stays under any sensible threshold. Group by `src_ip` alone. That adds up the attempts from every server the attacker tried.

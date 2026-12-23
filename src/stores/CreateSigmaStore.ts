@@ -13,7 +13,7 @@ import { dropFieldPipeline, exclusionFilter, ruleInfo, withRuleId, type Exclusio
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { DEFAULT_OUTPUT_FORMATS, SIGMA_TARGETS } from "@/types/SIEMs";
 import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
-import { parseRules } from "@/lib/lab/rules";
+import { correlateData, correlationYaml } from "@/lib/correlationRules";
 import { createFileStore } from "@/stores/CreateFileStore";
 import { createDataStore } from "@/stores/CreateDataStore";
 
@@ -221,30 +221,20 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
        */
       async function evaluateCorrelation(ruleYaml: string, eventsJson: string): Promise<RsigmaEvalResult> {
         const empty = { matches: [], stats: { totalMatches: 0, totalRecords: 0 }, fieldAnalysis: { ruleFields: [], dataFields: [], missingFields: [] } };
-        let refs: string[];
-        try {
-          refs = parseRules(ruleYaml).flatMap((r) => r.correlation?.rules ?? []);
-        } catch (e) {
-          return { ...empty, error: e instanceof Error ? e.message.split("\n")[0] : String(e) };
-        }
-        const counted = (fs.value?.files ?? [])
-          .filter((f: FileItem) => f.type === "sigma" && f.content.trim())
-          .flatMap((f: FileItem) => {
-            try {
-              return parseRules(f.content);
-            } catch {
-              return [];
-            }
-          })
-          .filter((r) => !r.correlation && refs.some((ref) => r.id === ref || r.name === ref));
-        const missing = refs.find((ref) => !counted.some((r) => r.id === ref || r.name === ref));
-        if (missing) return { ...empty, error: `The correlation counts "${missing}", and no rule file in this workspace has that id or name.` };
+        const files = (fs.value?.files ?? []).filter((f: FileItem) => f.type === "sigma" && f.content.trim());
+        const rules = correlationYaml(
+          ruleYaml,
+          files.map((f: FileItem) => f.content),
+        );
+        if ("error" in rules) return { ...empty, error: rules.error };
 
-        const result = await rsigmaEvaluator.correlate(
-          [...counted.map((r) => r.yaml), ruleYaml].join("\n---\n"),
-          eventsJson,
-          pipeline_files.value.map((f) => f.content),
-          filter_yamls.value,
+        const result = await correlateData(rules.yaml, eventsJson, (events) =>
+          rsigmaEvaluator.correlate(
+            rules.yaml,
+            events,
+            pipeline_files.value.map((f) => f.content),
+            filter_yamls.value,
+          ),
         );
         if (result.error) return { ...empty, error: result.error };
         const stats = { totalMatches: result.correlations.length, totalRecords: result.totalRecords };

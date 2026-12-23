@@ -6,8 +6,9 @@
 import { shallowRef } from "vue";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import { SigmaConverter } from "@northsh/pysigma-node";
-import { RsigmaEvaluator, type RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
+import { RsigmaEvaluator, type RsigmaCorrelateResult, type RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import { SIGMA_TARGETS } from "@/types/SIEMs";
+import { correlateEvents, type ReplayEvent } from "@/lib/docsReplay";
 
 let converter: SigmaConverter | null = null;
 let evaluator: RsigmaEvaluator | null = null;
@@ -116,22 +117,37 @@ export function exportPipeline(target: string, name: string): Promise<ExportedPi
 
 let evaluatorReady: Promise<void> = Promise.resolve();
 
-/** Evaluate a rule against events (JSON array, object or NDJSON) with rsigma. */
-export async function evaluateRule(rule: string, events: string, pipelineYamls: string[] = [], filterYamls: string[] = []): Promise<RsigmaEvalResult | null> {
-  if (typeof Worker === "undefined") return null;
+/** The shared evaluator, once its WASM module has loaded. */
+async function readyEvaluator(): Promise<RsigmaEvaluator> {
   if (!evaluator) {
     const created = new RsigmaEvaluator();
     evaluator = created;
     // The worker rejects work until its WASM module has loaded
     evaluatorReady = new Promise<void>((resolve) => created.addReadinessListener(() => resolve()));
   }
+  const current = evaluator;
   await evaluatorReady;
-  return evaluator.evaluate(
-    rule,
-    events,
-    pipelineYamls.map((p) => resolveRuleAttributes(p, rule)),
-    filterYamls,
-  );
+  return current;
+}
+
+/** Evaluate a rule against events (JSON array, object or NDJSON) with rsigma. */
+export async function evaluateRule(rule: string, events: string, pipelineYamls: string[] = [], filterYamls: string[] = []): Promise<RsigmaEvalResult | null> {
+  if (typeof Worker === "undefined") return null;
+  const pipelines = pipelineYamls.map((p) => resolveRuleAttributes(p, rule));
+  return (await readyEvaluator()).evaluate(rule, events, pipelines, filterYamls);
+}
+
+/** Replay timed events through a correlation rule and the rules it counts, in one YAML file, with rsigma. */
+export async function correlateRule(
+  rule: string,
+  events: ReplayEvent[],
+  pipelineYamls: string[] = [],
+  filterYamls: string[] = [],
+): Promise<RsigmaCorrelateResult | null> {
+  if (typeof Worker === "undefined") return null;
+  const engine = await readyEvaluator();
+  const pipelines = pipelineYamls.map((p) => resolveRuleAttributes(p, rule));
+  return correlateEvents(rule, events, (rows) => engine.correlate(rule, JSON.stringify(rows), pipelines, filterYamls));
 }
 
 type Item = {

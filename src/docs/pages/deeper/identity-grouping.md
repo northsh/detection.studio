@@ -26,7 +26,7 @@ An attacker holding a stolen access key can send every API call from a different
 
 The rule below is the shape you'd probably start with, because it mirrors the brute-force rules you already run. The base rule matches discovery calls and denied calls, the correlation counts distinct API names per `sourceIPAddress`, and the test events replay a short enumeration by one leaked key from rotating egress addresses.
 
-```sigma live focus="29-30"
+```sigma live exercise focus="29-30"
 title: AWS discovery or denied call
 id: 6f1c2a4e-8b3d-4c7a-9e51-2d4b7a8c0f13
 name: aws_discovery_or_denied
@@ -73,10 +73,31 @@ level: high
   {"_expect": false, "_note": "ordinary write", "eventSource": "s3.amazonaws.com", "eventName": "PutObject", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy", "accessKeyId": "AKIAIOSFODNN7EXAMPLE"}, "sourceIPAddress": "192.0.2.44"}
 ]
 ```
+```json replay
+[
+  {"note": "One key makes twelve different calls from twelve addresses in 22 seconds", "alert": true, "every": "2s", "events": [
+    {"eventName": "GetCallerIdentity", "sourceIPAddress": "203.0.113.21", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListBuckets", "sourceIPAddress": "203.0.113.22", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "DescribeInstances", "sourceIPAddress": "203.0.113.23", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListUsers", "sourceIPAddress": "203.0.113.24", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListRoles", "sourceIPAddress": "203.0.113.25", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListFunctions", "sourceIPAddress": "203.0.113.26", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "DescribeDBInstances", "sourceIPAddress": "203.0.113.27", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListSecrets", "sourceIPAddress": "203.0.113.28", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "DescribeVpcs", "sourceIPAddress": "203.0.113.29", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListKeys", "sourceIPAddress": "203.0.113.30", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListClusters", "sourceIPAddress": "203.0.113.31", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "DescribeSnapshots", "sourceIPAddress": "203.0.113.32", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}}
+  ]},
+  {"note": "A deploy job lists the same bucket forty times", "alert": false, "every": "2s", "events": [
+    {"_times": 40, "eventName": "ListObjects", "sourceIPAddress": "192.0.2.44", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}}
+  ]}
+]
+```
 
-The test events check the base rule, and it matches the four enumeration calls as it should. The test events cannot show the correlation's problem, because the evaluator checks single events and leaves the threshold to the converted query. Read the `stats` line of the Splunk output: one group per `sourceIPAddress`, so four calls from four addresses make four groups of one.
+The base rule matches the four enumeration calls as it should, but the correlation misses the replayed run. It keeps one group per `sourceIPAddress`, so twelve calls from twelve addresses make twelve groups of one.
 
-Before reading on, try to change one line so the four calls fall in one group. Pick a field the attacker cannot change between requests.
+Before reading on, try to change one line so the twelve calls fall in one group. Pick a field the attacker cannot change between requests.
 
 ## How to fix it
 
@@ -142,6 +163,41 @@ filter:
     userIdentity.sessionContext.sessionIssuer.arn: 'arn:aws:iam::111122223333:role/SecurityAudit'
     sourceIPAddress|cidr: '192.0.2.0/24'
   condition: not selection
+```
+```json replay
+[
+  {"note": "One key makes twelve different calls from twelve addresses in 22 seconds", "alert": true, "every": "2s", "events": [
+    {"eventName": "GetCallerIdentity", "sourceIPAddress": "203.0.113.21", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListBuckets", "sourceIPAddress": "203.0.113.22", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "DescribeInstances", "sourceIPAddress": "203.0.113.23", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListUsers", "sourceIPAddress": "203.0.113.24", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListRoles", "sourceIPAddress": "203.0.113.25", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListFunctions", "sourceIPAddress": "203.0.113.26", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "DescribeDBInstances", "sourceIPAddress": "203.0.113.27", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListSecrets", "sourceIPAddress": "203.0.113.28", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "DescribeVpcs", "sourceIPAddress": "203.0.113.29", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListKeys", "sourceIPAddress": "203.0.113.30", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "ListClusters", "sourceIPAddress": "203.0.113.31", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}},
+    {"eventName": "DescribeSnapshots", "sourceIPAddress": "203.0.113.32", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}}
+  ]},
+  {"note": "A deploy job lists the same bucket forty times", "alert": false, "every": "2s", "events": [
+    {"_times": 40, "eventName": "ListObjects", "sourceIPAddress": "192.0.2.44", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:iam::111122223333:user/ci-deploy"}}
+  ]},
+  {"note": "The audit role enumerates from its own network", "alert": false, "every": "2s", "events": [
+    {"eventName": "GetCallerIdentity", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "ListBuckets", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "DescribeInstances", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "ListUsers", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "ListRoles", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "ListFunctions", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "DescribeDBInstances", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "ListSecrets", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "DescribeVpcs", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "ListKeys", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "ListClusters", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}},
+    {"eventName": "DescribeSnapshots", "sourceIPAddress": "192.0.2.15", "userIdentity": {"type": "IAMUser", "arn": "arn:aws:sts::111122223333:assumed-role/SecurityAudit/prowler", "sessionContext": {"sessionIssuer": {"arn": "arn:aws:iam::111122223333:role/SecurityAudit"}}}}
+  ]}
+]
 ```
 
 Your posture scanner, CSPM and inventory tools enumerate every account on a schedule, and they would fire this rule every run. The filter drops them, but only when the role and the source range match together. The fifth event uses the same audit session from an address outside your NAT range, as a stolen session token would, and it still counts. If you exclude on the role alone, you hand the attacker an identity that your rule ignores.

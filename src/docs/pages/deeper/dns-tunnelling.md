@@ -138,8 +138,18 @@ level: medium
   {"_expect": false, "_note": "A browser resolves a content delivery network host", "Computer": "ws01.contoso.com", "Image": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "QueryName": "static.contoso.com"}
 ]
 ```
+```json replay
+[
+  {"note": "An implant resolves 200 different names in 200 seconds", "alert": true, "every": "1s", "events": [
+    {"_times": 200, "Computer": "ws01.contoso.com", "Image": "C:\\Windows\\System32\\rundll32.exe", "QueryName": "{n}.c3.t.example.com"}
+  ]},
+  {"note": "An updater resolves the same name 300 times", "alert": false, "every": "1s", "events": [
+    {"_times": 300, "Computer": "ws01.contoso.com", "Image": "C:\\Program Files\\Contoso\\Updater\\updater.exe", "QueryName": "updates.contoso.com"}
+  ]}
+]
+```
 
-The site's evaluator does not evaluate correlation thresholds, so the events bar shows `-` for this block, and the events only show which queries the base rule counts. You can tune `gte` and `timespan` from a week of your own data. Software updaters and endpoint agents are the usual top talkers, and they belong in `filter_browser` under a better name. The `ecs_windows` pipeline leaves `Computer` unmapped (`winlog.event_data.Computer`), so in Elastic group by `host.name` instead. Sysmon has no field for the parent domain, so this counts per process across all domains. If your DNS source has a registered-domain field, add it to `group-by` so each count covers one parent domain, and lower the threshold to match.
+You can tune `gte` and `timespan` from a week of your own data. Software updaters and endpoint agents are the usual top talkers, and they belong in `filter_browser` under a better name. The `ecs_windows` pipeline leaves `Computer` unmapped (`winlog.event_data.Computer`), so in Elastic group by `host.name` instead. Sysmon has no field for the parent domain, so this counts per process across all domains. If your DNS source has a registered-domain field, add it to `group-by` so each count covers one parent domain, and lower the threshold to match.
 
 ## Hunting tips
 

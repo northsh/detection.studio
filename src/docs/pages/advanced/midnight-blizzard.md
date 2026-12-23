@@ -183,7 +183,7 @@ Expect noise from secret rotation pipelines. Put each pipeline's service princip
 
 ### Mailbox reads over EWS
 
-Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. The in-browser evaluator checks the base rule only, as it doesn't evaluate correlation thresholds.
+Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection.
 
 ```sigma live focus="6-10"
 title: App reads mail over EWS
@@ -218,6 +218,16 @@ level: high
   {"_expect": true, "_note": "The same app reads a security lead's mailbox from another address", "Operation": "MailItemsAccessed", "Workload": "Exchange", "MailboxOwnerUPN": "seclead@contoso.com", "ClientAppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "AppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "ClientInfoString": "Client=WebServices;ExchangeWebServices/1.0", "ClientIPAddress": "198.51.100.61"},
   {"_expect": false, "_note": "Alice reads her own mail in Outlook on the web", "Operation": "MailItemsAccessed", "Workload": "Exchange", "MailboxOwnerUPN": "alice@contoso.com", "ClientInfoString": "Client=OWA;Action=ViaProxy", "ClientIPAddress": "192.0.2.40"},
   {"_expect": false, "_note": "Alice sends a message", "Operation": "Send", "Workload": "Exchange", "MailboxOwnerUPN": "alice@contoso.com", "ClientInfoString": "Client=OWA;Action=ViaProxy", "ClientIPAddress": "192.0.2.40"}
+]
+```
+```json replay
+[
+  {"note": "One app reads five mailboxes in four minutes", "alert": true, "every": "1m", "events": [
+    {"_times": 5, "Operation": "MailItemsAccessed", "MailboxOwnerUPN": "user{n}@contoso.com", "ClientAppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "ClientInfoString": "Client=WebServices;ExchangeWebServices/1.0"}
+  ]},
+  {"note": "A room-booking app reads its own mailbox fifty times", "alert": false, "every": "10s", "events": [
+    {"_times": 50, "Operation": "MailItemsAccessed", "MailboxOwnerUPN": "rooms@contoso.com", "ClientAppId": "2b6d0f8e-91c4-4a57-8e3d-6f5a4c3b2d10", "ClientInfoString": "Client=WebServices;ExchangeWebServices/1.0"}
+  ]}
 ]
 ```
 

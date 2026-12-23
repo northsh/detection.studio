@@ -133,6 +133,23 @@ filter:
     exe: '/usr/bin/ssh'
   condition: not 1 of owner_*
 ```
+```json replay
+[
+  {"note": "One account reads three stores in four seconds", "alert": true, "every": "2s", "events": [
+    {"type": "SYSCALL", "key": "cred_aws", "exe": "/usr/bin/cat", "auid": "1000", "node": "dev01.contoso.com"},
+    {"type": "SYSCALL", "key": "cred_kube", "exe": "/usr/bin/python3", "auid": "1000", "node": "dev01.contoso.com"},
+    {"type": "SYSCALL", "key": "cred_ssh", "exe": "/usr/bin/cat", "auid": "1000", "node": "dev01.contoso.com"}
+  ]},
+  {"note": "A developer uses aws, kubectl and git, each reading its own store", "alert": false, "every": "20s", "events": [
+    {"type": "SYSCALL", "key": "cred_aws", "exe": "/usr/local/aws-cli/v2/2.22.0/dist/aws", "auid": "1000", "node": "dev01.contoso.com"},
+    {"type": "SYSCALL", "key": "cred_kube", "exe": "/usr/bin/kubectl", "auid": "1000", "node": "dev01.contoso.com"},
+    {"type": "SYSCALL", "key": "cred_git", "exe": "/usr/lib/git-core/git-credential-store", "auid": "1000", "node": "dev01.contoso.com"}
+  ]},
+  {"note": "A backup script reads the AWS store thirty times", "alert": false, "every": "10s", "events": [
+    {"_times": 30, "type": "SYSCALL", "key": "cred_aws", "exe": "/usr/bin/tar", "auid": "1000", "node": "dev01.contoso.com"}
+  ]}
+]
+```
 
 The test events check which reads reach the count. The threshold runs in the converted query, because counting needs a time series. Each filter selection pairs a tool with its own store, so `kubectl` reading `~/.ssh` still counts, and a copy of `kubectl` in `/tmp` fails the pinned path. Python stays in the count on purpose. `gcloud` and a boto3 script add one store each, and an agent reading three stores through Python crosses the threshold.
 

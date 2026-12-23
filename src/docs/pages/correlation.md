@@ -146,6 +146,18 @@ filter:
     Computer|startswith: 'build-'
   condition: not selection
 ```
+```json replay
+[
+  {"note": "An agent shows three of the habits in one minute", "alert": true, "every": "30s", "events": [
+    {"Computer": "app-01", "User": "www-data", "CommandLine": "find / -name '*.env' 2>/dev/null | head -n 30"},
+    {"Computer": "app-01", "User": "www-data", "CommandLine": "cat ~/.pgpass 2>/dev/null"},
+    {"Computer": "app-01", "User": "www-data", "CommandLine": "psql -h db.contoso.local -U app -P pager=off -c 'SELECT 1'"}
+  ]},
+  {"note": "An admin reads logs through head twenty times", "alert": false, "every": "30s", "events": [
+    {"_times": 20, "Computer": "app-02", "User": "alice", "CommandLine": "journalctl -u nginx | head -n 50"}
+  ]}
+]
+```
 
 `app-02` shows one habit and stays below 3. The [filter](/docs/filtering) needs both the service account and a build host, so a stolen `svc_ansible` password used on `app-01` still counts.
 
@@ -169,7 +181,7 @@ Correlation support differs from one backend to the next. The table records what
 | Grafana Loki | Converts to a metric query | Untested | `-f ruler` output is broken in backend 0.17.0, see [Loki](/docs/loki#correlation-rules) |
 | SQLite | Converts | Converts | Backend 2.3.0 writes every type as one statement with window functions, see [SQLite](/docs/sqlite#spray-as-a-correlation-rule) |
 
-The Studio's event evaluator matches the base rules but does not evaluate correlation thresholds, so test a threshold against real data on the target, or in [SQLite](/docs/sqlite) with exported events loaded into one table.
+The [Studio](/docs/studio#sample-data-and-evaluation) counts events in a sliding window, so it alerts on a burst that Splunk's and ES|QL's fixed buckets split in two. Before you set a threshold, run it over your own logs on the target, or in [SQLite](/docs/sqlite) with exported events loaded into one table.
 
 ## References
 

@@ -207,8 +207,25 @@ filter:
     CommandLine|contains: ' D:\IFMBackup\'
   condition: not selection
 ```
+```json replay
+[
+  {"note": "Three of the habits from one account, two hours apart", "alert": true, "every": "2h", "events": [
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\netsh.exe", "CommandLine": "netsh i p a v l=9999 listena=0.0.0.0 connectp=8443 c=192.0.2.20"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\ntdsutil.exe", "CommandLine": "ntdsutil \"ac i ntds\" i \"c full C:\\Windows\\Temp\\pss\" q q"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\wevtutil.exe", "CommandLine": "wevtutil cl \"Windows PowerShell\""}
+  ]},
+  {"note": "An admin checks disks all day, which is one habit", "alert": false, "every": "30m", "events": [
+    {"_times": 16, "Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-mpatel", "Image": "C:\\Windows\\System32\\wbem\\WMIC.exe", "CommandLine": "wmic logicaldisk get caption,freespace,size"}
+  ]},
+  {"note": "The same three habits spread over three days", "alert": false, "every": "30h", "events": [
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\netsh.exe", "CommandLine": "netsh i p a v l=9999 listena=0.0.0.0 connectp=8443 c=192.0.2.20"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\ntdsutil.exe", "CommandLine": "ntdsutil \"ac i ntds\" i \"c full C:\\Windows\\Temp\\pss\" q q"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\wevtutil.exe", "CommandLine": "wevtutil cl \"Windows PowerShell\""}
+  ]}
+]
+```
 
-`DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. As on Weak signals, the threshold runs only in the converted query, and the events bar checks what each base rule passes to the count.
+`DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. In the last replayed run, the same three habits spread over three days stay under the 24-hour window, so an operator that patient needs a second correlation with a longer one.
 
 You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
 

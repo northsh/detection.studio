@@ -113,8 +113,21 @@ filter:
     ParentImage: '/usr/bin/gitlab-runner'
   condition: not selection
 ```
+```json replay
+[
+  {"note": "An agent echoes five banners in two minutes", "alert": true, "every": "30s", "events": [
+    {"_times": 5, "Computer": "web01.contoso.com", "User": "www-data", "ParentImage": "/usr/sbin/apache2", "CommandLine": "bash -c \"echo '===STEP_{n}==='; id; echo '===END==='\""}
+  ]},
+  {"note": "A build echoes twenty banners from the GitLab runner", "alert": false, "every": "5s", "events": [
+    {"_times": 20, "Computer": "web01.contoso.com", "User": "gitlab-runner", "ParentImage": "/usr/bin/gitlab-runner", "CommandLine": "bash -c \"echo '===BUILD==='; make all\""}
+  ]},
+  {"note": "An admin echoes one banner", "alert": false, "every": "1s", "events": [
+    {"Computer": "web01.contoso.com", "User": "alice", "ParentImage": "/usr/bin/bash", "CommandLine": "bash -c \"echo '===DISK==='; df -h\""}
+  ]}
+]
+```
 
-The test events check the base rule and the filter. The correlation's threshold of five banners per host in ten minutes runs only in the converted query, as on the [password spraying](/docs/deeper/spraying) page. One banner can be a curious admin. Five in ten minutes is a loop. You should keep the base rule at `medium` so single hits still reach triage.
+One banner can be a curious admin. Five in ten minutes is a loop. You should keep the base rule at `medium` so single hits still reach triage.
 
 The regexes use literal spaces and explicit character classes so that they keep one meaning in every backend's regex engine. Compare the outputs: Splunk extracts each pattern with `rex`, and ES|QL wraps each in `.*` for `rlike`, which matches the whole value.
 

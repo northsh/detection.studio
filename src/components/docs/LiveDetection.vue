@@ -25,6 +25,7 @@ import type { PrismEditor as Editor } from "prism-code-editor";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SigmaLogo from "@/images/sigma.svg?component";
 import SiemMark from "./SiemMark.vue";
+import LiveReplay from "./LiveReplay.vue";
 import PrismEditor from "@/components/PrismEditor.vue";
 import { converterReady, convertRule, evaluateRule, exportPipeline, parseTarget, warmUp, type Conversion } from "@/lib/docsEngine";
 import { PLATFORMS, platformOf } from "@/lib/docsPlatforms";
@@ -43,6 +44,8 @@ const props = withDefaults(
     /** base64 UTF-8 of the rule YAML (from the markdown fence) */
     rule: string;
     events?: string;
+    /** base64 JSON: runs of events for a correlation rule (src/lib/docsReplay.ts) */
+    replay?: string;
     /** base64 JSON: [{ yaml, target?, focus? }] */
     pipelines?: string;
     /** base64 JSON: [{ yaml, focus? }], Sigma filters applied to the rule */
@@ -67,6 +70,7 @@ const props = withDefaults(
   }>(),
   {
     events: "",
+    replay: "",
     pipelines: "",
     filters: "",
     targets: "splunk,esql,kusto@microsoft_xdr",
@@ -91,6 +95,7 @@ const fromB64 = (s: string) => (s ? new TextDecoder().decode(Uint8Array.from(ato
 const original = fromB64(props.rule).replace(/\n$/, "");
 const rule = ref(original);
 const eventsText = fromB64(props.events);
+const replayText = fromB64(props.replay);
 
 /** The page's own pipelines: for every target, or for the one they name */
 interface PagePipeline {
@@ -112,7 +117,8 @@ const pageFilters = (props.filters ? (JSON.parse(fromB64(props.filters)) as { ya
   return { original, focus: linesAt(original, parseRanges(f.focus ?? "")) };
 });
 const filterTexts = ref(pageFilters.map((f) => f.original));
-const activeFilters = () => filterTexts.value.filter((t) => t.trim());
+const filtersInUse = computed(() => filterTexts.value.filter((t) => t.trim()));
+const activeFilters = () => filtersInUse.value;
 
 const specs = computed(() =>
   props.targets
@@ -373,14 +379,14 @@ const tests = computed<TestEvent[]>(() => {
 });
 const cleanEvents = computed(() => JSON.stringify(tests.value.map((t) => t.event)));
 
+// The page's pipeline applies to the events too; target pipelines do not,
+// because the sample events use the rule's own field names.
+// Only pipelines for every target: one SIEM's query syntax means nothing to rsigma.
+const sharedPipelines = computed(() => pagePipelines.flatMap((p, i) => (p.target ? [] : [pageTexts.value[i]])).filter((t) => t.trim()));
 const evaluation = ref<RsigmaEvalResult | null>(null);
 async function evaluate() {
   if (!tests.value.length) return;
-  // The page's pipeline applies to the events too; target pipelines do not,
-  // because the sample events use the rule's own field names.
-  // Only pipelines for every target: one SIEM's query syntax means nothing to rsigma.
-  const shared = pagePipelines.flatMap((p, i) => (p.target ? [] : [pageTexts.value[i]])).filter((t) => t.trim());
-  evaluation.value = await evaluateRule(rule.value, cleanEvents.value, shared, activeFilters());
+  evaluation.value = await evaluateRule(rule.value, cleanEvents.value, sharedPipelines.value, activeFilters());
 }
 
 const matchByIndex = computed(() => new Map((evaluation.value?.matches ?? []).map((m) => [m.index, m])));
@@ -625,6 +631,7 @@ function openInStudio() {
     title: ruleTitle.value,
     rule: rule.value + "\n",
     events: eventsText,
+    replay: replayText,
     pipelines: yamls.map((yaml) => ({ yaml })),
     filters: activeFilters(),
     targets: [],
@@ -637,7 +644,18 @@ function openInStudio() {
 
 const wrongCount = computed(() => gradedCount.value - passing.value);
 /** An exercise the reader hasn't solved yet. Blocks the page doesn't ask to be fixed never say so */
-const unfinished = computed(() => props.asks && graded.value && !!evaluation.value && !evalError.value && !solved.value);
+const unfinished = computed(
+  () => props.asks && ((graded.value && !!evaluation.value && !evalError.value && !solved.value) || (!evalError.value && wrongRuns.value > 0)),
+);
+/** Replayed runs where the correlation alerts, or stays quiet, against the page's word */
+const wrongRuns = ref(0);
+const unfinishedText = computed(() => {
+  const parts: string[] = [];
+  if (graded.value && wrongCount.value) parts.push(`${wrongCount.value} event${wrongCount.value === 1 ? "" : "s"}`);
+  if (wrongRuns.value) parts.push(`${wrongRuns.value} run${wrongRuns.value === 1 ? "" : "s"}`);
+  const one = (graded.value ? wrongCount.value : 0) + wrongRuns.value === 1;
+  return `Not finished: ${parts.join(" and ")} ${one ? "does" : "do"} not behave as expected yet.`;
+});
 const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").length, 8), 24) * 1.5 + 1.5}rem`);
 </script>
 
@@ -938,17 +956,27 @@ const editorHeight = computed(() => `${Math.min(Math.max(original.split("\n").le
             </div>
           </li>
         </ul>
-        <Transition enter-active-class="motion-enter" leave-active-class="transition-opacity duration-150" leave-to-class="opacity-0">
-          <p
-            v-if="unfinished"
-            class="flex items-center gap-1.5 border-t bg-orange-500/[0.06] px-3 py-1.5 text-xs font-medium text-orange-800 dark:text-orange-200"
-            data-test-id="live-unfinished"
-          >
-            <TriangleAlert class="size-3.5 shrink-0" />
-            Not finished: {{ wrongCount }} {{ wrongCount === 1 ? "event does" : "events do" }} not behave as expected yet.
-          </p>
-        </Transition>
       </div>
+
+      <LiveReplay
+        v-if="replayText"
+        :rule="rule"
+        :replay="replayText"
+        :pipelines="sharedPipelines"
+        :filters="filtersInUse"
+        :active="visible"
+        @graded="wrongRuns = $event"
+      />
+      <Transition enter-active-class="motion-enter" leave-active-class="transition-opacity duration-150" leave-to-class="opacity-0">
+        <p
+          v-if="unfinished"
+          class="flex items-center gap-1.5 border-t bg-orange-500/[0.06] px-3 py-1.5 text-xs font-medium text-orange-800 dark:text-orange-200"
+          data-test-id="live-unfinished"
+        >
+          <TriangleAlert class="size-3.5 shrink-0" />
+          {{ unfinishedText }}
+        </p>
+      </Transition>
     </div>
 
     <!-- Further reading: outside the box, quiet, and plainly off-site -->
