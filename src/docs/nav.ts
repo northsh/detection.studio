@@ -81,7 +81,7 @@ export const NAV: NavGroup[] = [
     title: "Digging deeper",
     flat: true,
     icon: "test",
-    accent: "#d97706",
+    accent: "#e11d48",
     pages: ["behaviour", "thresholds", "baselining", "correlation", "enrichment", "time", "resilience"],
   },
   {

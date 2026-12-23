@@ -16,6 +16,11 @@ serde-wasm-bindgen = "0.6"
 console_error_panic_hook = "0.1"
 csv = "1"
 
+# Built for download size: "z" with one codegen unit took the gzipped module from 817 KB to 708 KB,
+# for about 14% slower evaluation (33 ms against 29 ms over 20,000 events). Don't add `strip`: it drops
+# the target features section, and wasm-opt then rejects the module.
 [profile.release]
-opt-level = "s"
+opt-level = "z"
 lto = true
+codegen-units = 1
+panic = "abort"
