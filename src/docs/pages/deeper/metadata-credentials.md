@@ -50,9 +50,11 @@ level: high
 
 It alerts on a boot script reading its instance ID and misses two credential thefts. GCP's metadata server is usually reached by name, and `2852039166` is `169.254.169.254` written as one decimal number, which curl and wget accept. Before reading on, try to change the rule so that all four events behave as expected.
 
-The address is the wrong indicator. Every SDK, the SSM agent and the guest agents connect to it, so on [network connection](/docs/deeper/egress) logs you'd get an alert from every host, every few minutes. The request the attacker needs is fixed by the cloud provider: the credential path. It stays the same whatever hostname, encoding or IPv6 form (`fd00:ec2::254`) carries it.
-
 ## How to fix it
+
+> [!SUCCESS]- Show the answer
+> The address is the wrong indicator. Every SDK, the SSM agent and the guest agents connect to it, so on [network connection](/docs/deeper/egress) logs you'd get an alert from every host, every few minutes. The request the attacker needs is fixed by the cloud provider: the credential path. It stays the same whatever hostname, encoding or IPv6 form (`fd00:ec2::254`) carries it.
+
 
 ```sigma live targets="splunk,esql,eql" focus="8-11"
 title: Instance role credentials requested from a command line

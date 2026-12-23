@@ -302,6 +302,13 @@
   .docs-prose .callout p {
     margin: 0.25rem 0;
   }
+  .docs-prose .callout p:not(:has(> .callout-title:only-child)) + p {
+    margin-top: 0.7rem;
+  }
+  /* !important beats the margin utility on a closing code block */
+  .docs-prose .callout > :last-child:not(p, ul, ol) {
+    margin-bottom: 0.25rem !important;
+  }
   /* Lists in a callout line up with its title: the numbers and bullets hang in the icon column */
   .docs-prose .callout ul,
   .docs-prose .callout ol {

@@ -54,15 +54,16 @@ level: high
 ]
 ```
 
-The second event's process is `cmd.exe`, so the `Image` list misses it. Adding the shells fixes it, and the compiler event shows the rule didn't widen to every child of IIS.
-
-```diff [rules/web-server-shell.yml]
--    Image|endswith: '\whoami.exe'
-+    Image|endswith:
-+      - '\whoami.exe'
-+      - '\cmd.exe'
-+      - '\powershell.exe'
-```
+> [!SUCCESS]- Show the answer
+> The second event's process is `cmd.exe`, so the `Image` list misses it. Adding the shells fixes it, and the compiler event shows the rule didn't widen to every child of IIS.
+>
+> ```diff [rules/web-server-shell.yml]
+> -    Image|endswith: '\whoami.exe'
+> +    Image|endswith:
+> +      - '\whoami.exe'
+> +      - '\cmd.exe'
+> +      - '\powershell.exe'
+> ```
 
 The third and fourth events are near misses. Each shares one field with the attack, `w3wp.exe` as the parent or `whoami.exe` as the process, so a rule that tested only one of the two fields would fire on them.
 

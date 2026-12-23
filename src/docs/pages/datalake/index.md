@@ -98,7 +98,8 @@ level: low
 
 Both events match the Sigma rule, but ClickHouse writes `TargetUserName='Administrator'`, which misses the lower-case attempt. A list of names becomes `IN (...)` and misses it too. The [SQLite](/docs/sqlite) backend makes the same choice. Before reading on, try to change the rule so that all three engines ignore case.
 
-A regex with an inline `(?i)` ignores case on all three, and the `^` and `$` anchors keep it an exact match. Prefer it to the `|re|i` modifier if you convert with sigma-cli, where the Athena backend drops the `i` without an error.
+> [!SUCCESS]- Show the answer
+> A regex with an inline `(?i)` ignores case on all three, and the `^` and `$` anchors keep it an exact match. Prefer it to the `|re|i` modifier if you convert with sigma-cli, where the Athena backend drops the `i` without an error.
 
 ```sigma live targets="clickhouse,athena,databricks" focus="8" [Built-in administrator failures, fixed]
 title: Failed logons to the built-in administrator

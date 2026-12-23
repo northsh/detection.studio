@@ -192,7 +192,8 @@ filter:
   condition: not 1 of selection_*
 ```
 
-The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. You fix it by pairing the account with something the attacker doesn't control, which [Filtering false positives](/docs/filtering) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
+> [!SUCCESS]- Show the answer
+> The filter trusts any `adm-` account wherever it runs, so the stolen account disappears along with the real admins. Pair the account with something the attacker doesn't control, which [Filtering false positives](/docs/filtering) covers in depth. Here admins only work from their privileged access workstations, so the exclusion now requires both the account and a `PAW-` host.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows,kusto@microsoft_xdr" focus="9-18"
 title: Windows discovery command

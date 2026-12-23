@@ -123,12 +123,15 @@ filter:
   condition: not selection
 ```
 
-The query has no `NOT` clause because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` and both events pass, but the converter raises no error for a misspelled or deleted ID, so keep the rule title as a comment beside each one and check every ID in CI on each pull request.
+> [!SUCCESS]- Show the answer
+> The query has no `NOT` clause because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` and both events pass.
+
+The converter raises no error for a misspelled or deleted ID, so keep the rule title as a comment beside each one and check every ID in CI on each pull request with the script below, which fails when a filter names a rule that isn't in the repository.
 
 <details id="checking-filter-ids">
 <summary>Check filter IDs in CI</summary>
 
-This script fails if a filter lists a rule `id` that doesn't exist. It needs PyYAML and runs as a step of the [CI workflow](/docs/detection-as-code/testing#workflow).
+The script needs PyYAML and runs as a step of the [CI workflow](/docs/detection-as-code/testing#workflow).
 
 ```python [scripts/check_filters.py]
 import pathlib, sys, yaml
@@ -210,7 +213,8 @@ The `PATCH02` job is a **False positive**. Before reading on, try to fix the fil
 
 ## The tuned filter
 
-Turn `Computer` into a list. A list means "any of these", while separate fields must all match, so the filter reads "either patching server, and the patch account, and the orchestrator as parent".
+> [!SUCCESS]- Show the answer
+> Turn `Computer` into a list. A list means "any of these", while separate fields must all match, so the filter reads "either patching server, and the patch account, and the orchestrator as parent".
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="16-20"
 title: Psexec Execution

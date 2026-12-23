@@ -125,7 +125,8 @@ Sysmon logs event ID 10 only for targets its configuration includes, so run `Sys
 </RuleGroup>
 ```
 
-The fix tests the `PROCESS_VM_READ` bit with a regex, and [Writing detections](/docs/command-line-matching) walks through it, along with the brokered handles from NanoDump that the regex misses.
+> [!SUCCESS]- Show the answer
+> The fix tests the `PROCESS_VM_READ` bit with a regex, and [Writing detections](/docs/command-line-matching) walks through it, along with the brokered handles from NanoDump that the regex misses.
 
 ## Scoring rules
 

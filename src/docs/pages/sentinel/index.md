@@ -73,22 +73,23 @@ detection:
 ]
 ```
 
-You fix this in a pipeline. With [sigma-cli](https://github.com/SigmaHQ/sigma-cli), you can rename the field in a pipeline with a lower priority, before `sentinel_asim` checks it.
-
-```yaml [pipelines/asim_original_file_name.yml]
-name: ASIM original file name
-priority: 5
-transformations:
-  - id: asim_original_file_name
-    type: field_name_mapping
-    mapping:
-      OriginalFileName: TargetProcessFileOriginalName
-```
-```bash
-sigma convert -t kusto -p sentinel_asim -p pipelines/asim_original_file_name.yml rules/
-```
-
-This editor applies page pipelines after built-in ones, so the solution uses the plain `kusto` target and a pipeline that does the whole ASIM mapping for this rule.
+> [!SUCCESS]- Show the answer
+> Fix this in a pipeline. With [sigma-cli](https://github.com/SigmaHQ/sigma-cli), you can rename the field in a pipeline with a lower priority, before `sentinel_asim` checks it.
+>
+> ```yaml [pipelines/asim_original_file_name.yml]
+> name: ASIM original file name
+> priority: 5
+> transformations:
+>   - id: asim_original_file_name
+>     type: field_name_mapping
+>     mapping:
+>       OriginalFileName: TargetProcessFileOriginalName
+> ```
+> ```bash
+> sigma convert -t kusto -p sentinel_asim -p pipelines/asim_original_file_name.yml rules/
+> ```
+>
+> This editor applies page pipelines after built-in ones, so the solution uses the plain `kusto` target and a pipeline that does the whole ASIM mapping for this rule.
 
 ```sigma live targets="kusto" focus="6-8" [Solution]
 title: Certutil download
@@ -277,7 +278,8 @@ filter:
   condition: not selection
 ```
 
-The filter matches the hostname anywhere. You fix it by tying the exclusion to the build agent as parent and to a URL that starts with the PKI server, so the attacker's command from `cmd.exe` alerts again.
+> [!SUCCESS]- Show the answer
+> The filter matches the hostname anywhere. Tie the exclusion to the build agent as parent and to a URL that starts with the PKI server, so the attacker's command from `cmd.exe` alerts again.
 
 ```sigma live targets="kusto@azure_monitor,kusto@microsoft_xdr,kusto@sentinel_asim" [Solution]
 title: Certutil download

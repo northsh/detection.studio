@@ -68,9 +68,12 @@ The rule fails because PowerShell gives an attacker four spellings for one switc
 | Unique prefix | `-DisableRealtime 1` |
 | Colon form | `-DisableRealtimeMonitoring:$true` |
 
-The aliases come from SigmaHQ's [script block rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_tamper_windows_defender_set_mp.yml), which lists each alias with `$true` and `1`. Prefixes are harder to list, because PowerShell accepts any prefix that names one parameter, so you're better off with a regex with `[a-z]*` after a short stem, which covers every prefix and the full name at once. You need the value in the regex as well, as `$false` is the administrator turning protection back on.
+The aliases come from SigmaHQ's [script block rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_tamper_windows_defender_set_mp.yml), which lists each alias with `$true` and `1`. Prefixes are harder to list, because PowerShell accepts any prefix that names one parameter.
 
-Exclusions are simpler, because they need no value check. Every `-Exclusion` parameter (`Path`, `Process`, `Extension`, `IpAddress`) opens a hole in the scanner whatever its value, and attackers abbreviate those names too.
+> [!SUCCESS]- Show the answer
+> Use a regex with `[a-z]*` after a short stem, which covers every prefix and the full name at once. Keep the value in it as well, as `$false` is the administrator turning protection back on.
+>
+> Exclusions need no value check. Every `-Exclusion` parameter (`Path`, `Process`, `Extension`, `IpAddress`) opens a hole in the scanner whatever its value, and attackers abbreviate those names too.
 
 ```sigma live focus="7-15"
 title: Defender protection disabled or excluded

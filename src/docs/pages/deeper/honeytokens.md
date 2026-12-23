@@ -96,11 +96,12 @@ filter:
   condition: not selection
 ```
 
-Two events are wrong. The old HR app alerts, because it is not in the filter yet, and the AES roast is missed, because the attacker asked for an AES ticket. Before reading on, try to fix both problems. If you add `svc_hrlegacy` to the filter, that fixes the first. Then ask yourself what would fix the second without alerting on every AES ticket in the domain.
+Two events are wrong. The old HR app alerts, because it is not in the filter yet, and the AES roast is missed, because the attacker asked for an AES ticket. Before reading on, try to fix both. The second is the harder one, because the rule still can't alert on every AES ticket in the domain.
 
-You won't find a fix inside this rule. Every legacy service you discover goes into your filter, which slowly turns the filter into a list of the accounts most worth roasting. Dropping the encryption condition instead turns the rule into "any service ticket", one of the busiest events on a domain controller. Your way out is the rule at the top of the page. If you key on an account with no legitimate use, the encryption type stops mattering.
-
-The RC4 rule belongs at `informational`, as hunting input and as a steady push to retire RC4, and the decoy is the one to page on.
+> [!SUCCESS]- Show the answer
+> Adding `svc_hrlegacy` to the filter fixes the first. The second has no fix inside this rule. Every legacy service you discover goes into your filter, which slowly turns the filter into a list of the accounts most worth roasting. Dropping the encryption condition instead turns the rule into "any service ticket", one of the busiest events on a domain controller. The rule at the top of the page solves it. If you key on an account with no legitimate use, the encryption type stops mattering.
+>
+> The RC4 rule belongs at `informational`, as hunting input and as a steady push to retire RC4, and the decoy is the one to page on.
 
 ## Designing the decoy
 

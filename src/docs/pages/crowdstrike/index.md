@@ -71,7 +71,8 @@ detection:
 level: high
 ```
 
-The rule only cares about Office as the parent, so you fix it by naming the Office binaries instead of their install folder. The pipeline turns your `ParentImage|endswith` into an exact match on `ParentBaseFileName`, which Falcon does record.
+> [!SUCCESS]- Show the answer
+> The rule only cares about Office as the parent, so name the Office binaries instead of their install folder. The pipeline turns your `ParentImage|endswith` into an exact match on `ParentBaseFileName`, which Falcon does record.
 
 ```sigma live targets="log_scale@crowdstrike_falcon" focus="7-9" [Office spawning a shell, fixed]
 title: Office spawning a shell

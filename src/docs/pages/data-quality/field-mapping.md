@@ -199,7 +199,10 @@ transformations:
     type: strict_field_mapping_failure
 ```
 
-The mapping knows `CommandLine` but not `CmdLine`, so the step refuses. Fix the name in the rule and the query comes back with CIM field names. In CI the same error fails the pull request, which is where you want to find it.
+> [!SUCCESS]- Show the answer
+> The mapping knows `CommandLine` but not `CmdLine`, so the step refuses. Fix the name in the rule and the query comes back with CIM field names.
+
+In CI the same error fails the pull request, which is where you want to find it.
 
 ```bash
 sigma convert -t splunk -p pipelines/splunk_cim.yml rules/

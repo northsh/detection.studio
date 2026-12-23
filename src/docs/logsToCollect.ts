@@ -40,7 +40,8 @@ const AUDIT: Record<number, { subcategory: string; on: "success" | "failure" | "
   4887: { subcategory: "Certification Services", on: "success", also: "`CA\\AuditFilter`" },
   5136: { subcategory: "Directory Service Changes", on: "success", also: "an auditing entry on the object" },
   5145: { subcategory: "Detailed File Share", on: "success" },
-  5447: { subcategory: "Other Policy Change Events", on: "success" },
+  // Microsoft's WFP documentation gives the first, SigmaHQ's guide the second
+  5447: { subcategory: "Filtering Platform Policy Change", on: "success", also: '"Other Policy Change Events"' },
 };
 
 /** Events a domain controller writes. 4738 and 4741 cover local accounts elsewhere, which no rule here is about */

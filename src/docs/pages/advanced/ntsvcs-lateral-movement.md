@@ -65,11 +65,12 @@ level: medium
 ]
 ```
 
-The rule pins the pipe name, so the `ntsvcs` connection doesn't match. SigmaHQ's catch-all for unusual pipes, [First Time Seen Remote Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_lm_namedpipe.yml), lists `ntsvcs` as a known pipe, so it stays silent too.
+SigmaHQ's catch-all for unusual pipes, [First Time Seen Remote Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_lm_namedpipe.yml), lists `ntsvcs` as a known pipe, so it doesn't alert on the missed event either.
 
 ## How to fix it
 
-Match both names. The Service Control Manager answers on either, and any other rule that pins `svcctl` has the same gap.
+> [!SUCCESS]- Show the answer
+> The rule pins the pipe name, so it misses the `ntsvcs` connection. Match both names. The Service Control Manager answers on either, and any other rule that pins `svcctl` has the same gap.
 
 ```sigma live focus="10-13"
 title: Remote write to the service control pipe or its alias

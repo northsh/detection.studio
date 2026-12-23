@@ -117,21 +117,22 @@ Before reading on, try to predict which engines catch this event. Windows record
 {"Image": "C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\PowerShell.exe", "ParentImage": "C:\\WINDOWS\\system32\\cmd.exe", "CommandLine": "PowerShell.exe -NoP -W Hidden -ENC SQBFAFgA"}
 ```
 
-With pysigma-backend-elasticsearch 2.2.1 the result was a miss in one engine.
-
-```text
-ok   rules/encoded-powershell.yml matched 3 of 3                  # sigma match
-ok   sqlite encoded-powershell.yml: 3/3 attacks, 0 benign
-ok   loki encoded-powershell.yml: 3/3 attacks, 0 benign
-FAIL elasticsearch encoded-powershell.yml: 2/3 attacks, 0 benign
-```
-
-Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the Loki backend adds `(?i)` to every regular expression. ES|QL's `ends_with` and `like` compare case-sensitively, though, and 2.2.1 emitted them on the raw field. Version 2.3.0 wraps both sides in `to_lower`, and the same event passes.
-
-```text
-2.2.1  ends_with(Image, "\\powershell.exe")
-2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
-```
+> [!SUCCESS]- Show the answer
+> With pysigma-backend-elasticsearch 2.2.1 the result was a miss in one engine.
+>
+> ```text
+> ok   rules/encoded-powershell.yml matched 3 of 3                  # sigma match
+> ok   sqlite encoded-powershell.yml: 3/3 attacks, 0 benign
+> ok   loki encoded-powershell.yml: 3/3 attacks, 0 benign
+> FAIL elasticsearch encoded-powershell.yml: 2/3 attacks, 0 benign
+> ```
+>
+> Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the Loki backend adds `(?i)` to every regular expression. ES|QL's `ends_with` and `like` compare case-sensitively, though, and 2.2.1 emitted them on the raw field. Version 2.3.0 wraps both sides in `to_lower`, and the same event passes.
+>
+> ```text
+> 2.2.1  ends_with(Image, "\\powershell.exe")
+> 2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
+> ```
 
 Every check before this job passed, so only the real engine found the miss. That event stays in the attack file, because it pins the backend behaviour you depend on. A backend upgrade that regresses it will fail the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
 

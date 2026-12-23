@@ -159,11 +159,14 @@ The first event is the attack, bob's stolen session creating a key for alice. It
 
 ### Negative events
 
-`contains` also matches `ListAccessKeys` and `DeleteAccessKey`, which administrators call every day, so the bar shows 1/3 as expected. Match the exact event name instead.
+`contains` also matches `ListAccessKeys` and `DeleteAccessKey`, which administrators call every day, so the bar shows 1/3 as expected.
 
-```yaml
-eventName: CreateAccessKey
-```
+> [!SUCCESS]- Show the answer
+> Match the exact event name.
+>
+> ```yaml
+> eventName: CreateAccessKey
+> ```
 
 ## Exclude false positives
 
@@ -224,15 +227,16 @@ filter:
 
 ## Fix and retest
 
-Add the onboarding role as a second value, then check that the bar shows 3/3 again. Every rule in the filter's `rules:` list picks up the change.
-
-```diff [filters/our-automation.yml]
-   selection:
--    userIdentity.arn|startswith: 'arn:aws:sts::111122223333:assumed-role/ExampleKeyRotation/'
-+    userIdentity.arn|startswith:
-+      - 'arn:aws:sts::111122223333:assumed-role/ExampleKeyRotation/'
-+      - 'arn:aws:sts::111122223333:assumed-role/ExampleOnboarding/'
-```
+> [!SUCCESS]- Show the answer
+> Add the onboarding role as a second value, then check that the bar shows 3/3 again. Every rule in the filter's `rules:` list picks up the change.
+>
+> ```diff [filters/our-automation.yml]
+>    selection:
+> -    userIdentity.arn|startswith: 'arn:aws:sts::111122223333:assumed-role/ExampleKeyRotation/'
+> +    userIdentity.arn|startswith:
+> +      - 'arn:aws:sts::111122223333:assumed-role/ExampleKeyRotation/'
+> +      - 'arn:aws:sts::111122223333:assumed-role/ExampleOnboarding/'
+> ```
 
 > [!WARNING] Pin the whole role
 > `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Filtering false positives](/docs/filtering) for other fields.

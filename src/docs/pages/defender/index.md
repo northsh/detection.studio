@@ -56,7 +56,8 @@ detection:
 ]
 ```
 
-Both conditions test the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line does not hold the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. You fix it by describing the process that carries the payload and leaving the parent out, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
+> [!SUCCESS]- Show the answer
+> Both conditions test the row's own process, `FolderPath` and `ProcessCommandLine`. Word's command line does not hold the payload, and msdt's row has msdt in `FolderPath`, so no row satisfies both. Describe the process that carries the payload and leave the parent out, as [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_msdt_arbitrary_command_execution.yml) does.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="6-11" [Solution]
 title: Follina msdt launch

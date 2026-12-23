@@ -177,7 +177,8 @@ level: medium
 ]
 ```
 
-`EventID: 4625` counts every failed logon, including a service retrying a stale password with no remote source, so a busy file server can reach 20 on its own. Restrict the base rule to network (type 3) and remote interactive (type 10) logons.
+> [!SUCCESS]- Show the answer
+> `EventID: 4625` counts every failed logon, including a service retrying a stale password with no remote source, so a busy file server can reach 20 on its own. Restrict the base rule to network (type 3) and remote interactive (type 10) logons.
 
 ```sigma live targets="lucene@ecs_windows,esql@ecs_windows,eql@ecs_windows" focus="7-12"
 title: Failed remote logon
@@ -333,7 +334,8 @@ filter:
   condition: not selection
 ```
 
-Anyone who can write a file can name it `deploy-agent.exe`, and `endswith` can't tell `C:\Users\Public` from `C:\Program Files`. In Elastic the same mistake shows up as an exception on `process.parent.name`. Match the full path, which needs administrator rights to write to, and the account the agent runs as.
+> [!SUCCESS]- Show the answer
+> Anyone who can write a file can name it `deploy-agent.exe`, and `endswith` can't tell `C:\Users\Public` from `C:\Program Files`. In Elastic the same mistake shows up as an exception on `process.parent.name`. Match the full path, which needs administrator rights to write to, and the account the agent runs as.
 
 ```sigma live targets="esql@ecs_windows,lucene@ecs_windows,eql@ecs_windows" focus="2"
 title: Certutil download

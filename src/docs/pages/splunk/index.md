@@ -5,7 +5,7 @@ description: Map your sourcetypes, pick the pipeline, search data models with ts
 badges: ["windows / security", "windows / process_creation", "savedsearches", "tstats", "RBA"]
 ---
 
-A converted Splunk rule with no index, a field name in the wrong case or a window that skips late events still runs and returns zero rows, which looks like a working rule. The sections below follow one certutil rule from the forwarders to a risk-scored alert.
+A converted rule can run in Splunk every 15 minutes and return nothing because it searches the wrong index, spells a field in the wrong case or skips late events. Splunk reports no error for any of them. The sections below follow one certutil rule from the forwarders to a risk-scored alert.
 
 > [!TIP] Do this
 > 1. Run `| tstats count where index=* by index, source, sourcetype` to see how Windows and Sysmon data arrive.
@@ -92,7 +92,7 @@ CIM add-ons map Sysmon's `Image` and your EDR's path field onto `Processes.proce
 | convert timeformat="%Y-%m-%dT%H:%M:%S" ctime(lastTime)
 ```
 
-The `by` clause gives one row per distinct command line. `summariesonly=false` reads raw events for any range acceleration hasn't summarised yet, which is slower but complete. Pass `-O summariesonly=true` only when your scheduled window ends a few minutes in the past. Splunk's own content sets this through a [`summariesonly_config` macro](https://github.com/splunk/security_content/blob/develop/macros/summariesonly_config.yml), added in June 2024, and ships it as `false`.
+The `by` clause gives one row per distinct command line. `summariesonly=false` reads raw events for any range acceleration hasn't summarised yet, which is slower but complete. Pass `-O summariesonly=true` only when your scheduled window ends a few minutes in the past. Splunk's own content sets this through a [`summariesonly_config` macro](https://github.com/splunk/security_content/blob/develop/macros/summariesonly_config.yml) that ships as `false`.
 
 ## Fields outside the data model
 
@@ -182,7 +182,10 @@ definition = index=edr source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operation
 definition = index=wineventlog (source="WinEventLog:Security" OR source="XmlWinEventLog:Security")
 ```
 
-A rule whose category has no macro fails with an unknown macro error on its first run. The rule itself only knows `-urlcache`. The [LOLBAS entry for certutil](https://lolbas-project.github.io/lolbas/Binaries/Certutil/) also lists `-verifyctl` and `-URL`, and SigmaHQ's [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) matches all three, so copy that flag list before you ship it.
+A rule whose category has no macro fails with an unknown macro error on its first run.
+
+> [!NOTE] More certutil flags
+> The examples here match `-urlcache` only. Ship SigmaHQ's [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) instead, which also has `-verifyctl` and `-URL` from the [LOLBAS entry](https://lolbas-project.github.io/lolbas/Binaries/Certutil/).
 
 ## Search by index time
 
@@ -333,7 +336,7 @@ alert.suppress.fields = dest,user
 Run the script in the same job as the [CI](/docs/detection-as-code/deployment) conversion check, so a rule that stops converting fails the job and doesn't reach the app. Splunk merges stanzas that share a name, so fail the job when two rules share a title too.
 
 > [!TIP] Spread the quarter-hour pile-up
-> Rules on `*/15 * * * *` all start at :00, :15, :30 and :45, and the scheduler skips whatever it can't fit. Don't stagger them by hand with crons such as `3-59/15`, as the [spec](https://github.com/splunk/vscode-extension-splunk/blob/master/spec_files/8.2/savedsearches.conf.spec) says `allow_skew` can then only move the second a search starts. Add `allow_skew: 5m` to the `default` block instead. Each search's skew stays constant between runs, so its 15-minute index-time windows still line up end to end. Splunk's [schedule windows vs. skewing](https://www.splunk.com/en_us/blog/platform/schedule-windows-vs-skewing.html) post prefers `schedule_window` for searches that can start late.
+> Rules on `*/15 * * * *` all start at :00, :15, :30 and :45, and the scheduler skips whatever it can't fit. Add `allow_skew: 5m` to the `default` block, and keep the plain cron. With a hand-staggered one such as `3-59/15`, the [spec](https://github.com/splunk/vscode-extension-splunk/blob/master/spec_files/8.2/savedsearches.conf.spec) only lets the skew move the second a search starts. Each search's skew stays constant between runs, so its 15-minute index-time windows still line up end to end. Splunk's [schedule windows vs. skewing](https://www.splunk.com/en_us/blog/platform/schedule-windows-vs-skewing.html) post prefers `schedule_window` for searches that can start late.
 
 ## Throttle per host
 
@@ -424,11 +427,12 @@ filter:
 
 The deployment agent stops alerting, and so does the second attack, because the attacker put `pkg.contoso.com` in the path of their own URL.
 
-Before reading on, try to fix the filter so that the deployment agent stays quiet and both attacks fire. Look for a field in the agent's event that the attacker's command line can't change, and anchor the URL so it must start with the package server.
+Before reading on, try to fix the filter so that the deployment agent stays quiet and both attacks fire.
 
 ## The fixed filter
 
-Tie the exclusion to two facts. The parent must be the deployment agent, and the URL must start with the package server's scheme and host.
+> [!SUCCESS]- Show the answer
+> The parent must be the deployment agent, and the URL must start with the package server's scheme and host. The leading space in `' https://pkg.contoso.com/'` makes the URL begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` doesn't satisfy it.
 
 ```sigma live targets="splunk,splunk@splunk_cim" focus="7-13"
 title: Certutil download
@@ -469,7 +473,7 @@ filter:
   condition: not selection
 ```
 
-All four events now behave as expected. The leading space in `' https://pkg.contoso.com/'` requires the URL to begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` doesn't satisfy it. On `splunk@splunk_cim` the same filter becomes `Processes.parent_process_path` and `Processes.process` terms inside the data model search.
+On `splunk@splunk_cim` the same filter becomes `Processes.parent_process_path` and `Processes.process` terms inside the data model search.
 
 ## Learning from ESCU
 
@@ -484,7 +488,16 @@ Splunk's [security_content](https://github.com/splunk/security_content) reposito
 | `certutil_download_filter`
 ```
 
-Copy four habits. A `type` says what the detection does (`TTP` creates findings, `Anomaly` only adds risk, `Hunting` runs by hand, `Correlation` reads the risk index). The search ends in a `_filter` macro, shipped as `search *`, so local allow-lists survive content updates. Every detection lists `drilldown_searches` and has `tests` that replay [splunk/attack_data](https://github.com/splunk/attack_data). Compare each converted Sigma rule with the ESCU detection for the same technique, such as [Windows File Download Via CertUtil](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_file_download_via_certutil.yml), and borrow its risk objects and drilldowns.
+Four of its habits are worth copying into your own rules.
+
+| In the detection file | Use |
+|---|---|
+| `type` | `TTP` creates findings, `Anomaly` only adds risk, `Hunting` runs by hand and `Correlation` reads the risk index |
+| `_filter` macro at the end | Ships as `search *`, so local allow-lists survive content updates |
+| `drilldown_searches` | The searches an analyst opens from the finding |
+| `tests` | Replay recordings from [splunk/attack_data](https://github.com/splunk/attack_data) |
+
+Compare each converted Sigma rule with the ESCU detection for the same technique, such as [Windows File Download Via CertUtil](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_file_download_via_certutil.yml), and borrow its risk objects and drilldowns.
 
 ## References
 

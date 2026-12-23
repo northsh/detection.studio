@@ -212,12 +212,13 @@ Before reading on, try to predict what happens when someone adds a web shell run
 {"Image": "C:\\Windows\\System32\\whoami.exe", "ParentImage": "C:\\Program Files\\nginx\\nginx.exe", "CommandLine": "whoami"}
 ```
 
-```text
-ok   rules/encoded-powershell.yml matched 2 of 2
-FAIL rules/whoami-web-server.yml matched 1 of 2 attack events
-```
-
-The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so your build stays red until you add `'\nginx.exe'` to `ParentImage`. From then on the attack file records why that line exists. Whoever trims the list next finds out in CI rather than in an incident.
+> [!SUCCESS]- Show the answer
+> ```text
+> ok   rules/encoded-powershell.yml matched 2 of 2
+> FAIL rules/whoami-web-server.yml matched 1 of 2 attack events
+> ```
+>
+> The rule lists `w3wp.exe`, `httpd.exe` and `tomcat9.exe`, so your build stays red until you add `'\nginx.exe'` to `ParentImage`. From then on the attack file records why that line exists. Whoever trims the list next finds out in CI rather than in an incident.
 
 ## Conversion tests
 

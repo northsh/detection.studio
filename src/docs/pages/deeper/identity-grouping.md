@@ -80,7 +80,8 @@ Before reading on, try to change one line so the four calls fall in one group. P
 
 ## How to fix it
 
-The fix groups by `userIdentity.arn`. Every call signed by the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the 12 calls from the Sysdig case form one group with up to 12 distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
+> [!SUCCESS]- Show the answer
+> Group by `userIdentity.arn`. Every call signed by the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the 12 calls from the Sysdig case form one group with up to 12 distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
 
 ```sigma live focus="29-30"
 title: AWS discovery or denied call

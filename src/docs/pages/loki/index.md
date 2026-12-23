@@ -178,7 +178,8 @@ Correlation rules convert to a metric query in the default format, and the `grou
 sum by (src) (count_over_time({service_name=`sshd`} |~ `(?i)Failed\ password` [5m])) >= 20
 ```
 
-The base rule is a keyword search, so the query has no parser to extract `src`, and Loki groups every line under one empty `src` and counts all sources together. Group by a stream label such as `host`.
+> [!SUCCESS]- Show the answer
+> The base rule is a keyword search, so the query has no parser to extract `src`, and Loki groups every line under one empty `src` and counts all sources together. Group by a stream label such as `host` instead.
 
 In backend 0.17.0, `-f ruler` and `-f grafana_alerting` write the base rule into the correlation's `expr` as a Python dictionary, which neither Loki nor Grafana parses. Write correlation alerts by hand from the sshd query above, and keep the Sigma correlation in the repository as the intent.
 

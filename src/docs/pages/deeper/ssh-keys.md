@@ -104,7 +104,8 @@ level: high
 
 ## The fixed file rule
 
-Dropping the trailing `s` from the suffix catches both key files, and a second selection takes the server configuration and its drop-in directory. `ssh_config`, the client configuration, stays out of this rule, because users edit it often and an attacker gains nothing on the server by changing it.
+> [!SUCCESS]- Show the answer
+> Dropping the trailing `s` from the suffix catches both key files, and a second selection takes the server configuration and its drop-in directory. `ssh_config`, the client configuration, stays out of this rule, because users edit it often and an attacker gains nothing on the server by changing it.
 
 ```sigma live focus="7-13"
 title: SSH authorized_keys or sshd configuration written

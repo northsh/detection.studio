@@ -157,7 +157,8 @@ C:\Windows\CCM\CcmExec.exe   56  -NoLogo -NonInteractive -ExecutionPolicy Bypass
 C:\Windows\System32\cmd.exe  1   -nop -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABO
 ```
 
-The filter pins both the parent and the script folder, so an attacker driving the Configuration Manager client still alerts, and it applies only to the two rules by ID. The remaining hit on "Non Interactive PowerShell Process Spawned" is the attacker's encoded command.
+> [!SUCCESS]- Show the answer
+> The filter pins both the parent and the script folder, so an attacker driving the Configuration Manager client still alerts, and it applies only to the two rules by ID. The remaining hit on "Non Interactive PowerShell Process Spawned" is the attacker's encoded command.
 
 ```yaml [filters.yml]
 title: Configuration Manager compliance scripts
