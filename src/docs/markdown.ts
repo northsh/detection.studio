@@ -30,12 +30,12 @@ import type { Plugin } from "vite";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { headingText, parseInfo, slugify } from "./syntax";
-import { ASKS, extractExamples, type ExampleCatalog } from "../lib/docsExamples";
-import { defaultTargets, missingPlatforms, pagePath } from "./liveTargets";
-import { rawRuleUrl, studioRuleLink } from "../lib/githubRule";
-import { parseReference, type Reference } from "../components/docs/references";
-import { QUERY_SPECS, textmateGrammar } from "../lib/queryLanguages";
+import { headingText, parseInfo, slugify } from "./syntax.ts";
+import { ASKS, extractExamples, type ExampleCatalog } from "../lib/docsExamples.ts";
+import { defaultTargets, missingPlatforms, pagePath } from "./liveTargets.ts";
+import { rawRuleUrl, studioRuleLink } from "../lib/githubRule.ts";
+import { parseReference, type Reference } from "../components/docs/references.ts";
+import { QUERY_SPECS, textmateGrammar } from "../lib/queryLanguages.ts";
 
 const LANGS = [
   "yaml",

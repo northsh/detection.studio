@@ -8,8 +8,8 @@
  * Pure and free of path aliases: the build (src/docs/markdown.ts, through
  * vite.config.ts) imports it to read the pages, and the browser to load them.
  */
-import { headingText, parseInfo, slugify } from "../docs/syntax";
-import { parseReplay } from "./docsReplay";
+import { headingText, parseInfo, slugify } from "../docs/syntax.ts";
+import { parseReplay } from "./docsReplay.ts";
 
 /** The targets of a block whose fence names none, where the page's own (src/docs/liveTargets.ts) aren't at hand */
 export const DEFAULT_TARGETS = ["splunk", "esql", "kusto@microsoft_xdr"];

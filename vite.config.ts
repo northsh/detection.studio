@@ -29,7 +29,7 @@ const highlighter = await createDocsHighlighter();
 const base = process.env.VITE_BASE || "/";
 
 // A short hash of the lab guest's saved state (public/lab/vm, built by lab/vm/build.sh): see `rev` in src/lib/lab/vm.ts
-const labState = path.resolve(__dirname, "public/lab/vm/state.bin.zst");
+const labState = path.resolve(import.meta.dirname, "public/lab/vm/state.bin.zst");
 const labVmRev = existsSync(labState) ? createHash("sha256").update(readFileSync(labState)).digest("hex").slice(0, 12) : "";
 
 // The commit a build was made from. Files fetched by a fixed name (the rule index, the changelogs, the lab's rule
@@ -37,7 +37,7 @@ const labVmRev = existsSync(labState) ? createHash("sha256").update(readFileSync
 function buildRev(): string {
   if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 12);
   try {
-    return execSync("git rev-parse --short=12 HEAD", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] })
+    return execSync("git rev-parse --short=12 HEAD", { cwd: import.meta.dirname, stdio: ["ignore", "pipe", "ignore"] })
       .toString()
       .trim();
   } catch {
@@ -61,17 +61,17 @@ export default defineConfig({
         docsMarkdown(md, highlighter, base);
       },
     }),
-    docsFrontmatterPlugin(path.resolve(__dirname, "src/docs/pages")),
+    docsFrontmatterPlugin(path.resolve(import.meta.dirname, "src/docs/pages")),
     // Page dates from git history, and the app release notes, as virtual modules
-    docsGitPlugin(path.resolve(__dirname, "src/docs/pages"), path.resolve(__dirname, "public/changelogs")),
+    docsGitPlugin(path.resolve(import.meta.dirname, "src/docs/pages"), path.resolve(import.meta.dirname, "public/changelogs")),
     // Markdown copies of each page, llms.txt and llms-full.txt
-    docsMarkdownPlugin({ pagesDir: path.resolve(__dirname, "src/docs/pages"), navFile: path.resolve(__dirname, "src/docs/nav.ts") }),
+    docsMarkdownPlugin({ pagesDir: path.resolve(import.meta.dirname, "src/docs/pages"), navFile: path.resolve(import.meta.dirname, "src/docs/nav.ts") }),
     // A social preview image per docs page
     docsOgPlugin({
-      pagesDir: path.resolve(__dirname, "src/docs/pages"),
-      navFile: path.resolve(__dirname, "src/docs/nav.ts"),
+      pagesDir: path.resolve(import.meta.dirname, "src/docs/pages"),
+      navFile: path.resolve(import.meta.dirname, "src/docs/nav.ts"),
       // Kept between CI runs by actions/cache (deploy.yml)
-      cacheDir: path.resolve(__dirname, "node_modules/.cache/docs-og"),
+      cacheDir: path.resolve(import.meta.dirname, "node_modules/.cache/docs-og"),
     }),
     tailwindcss(),
     sigmaRepoPlugin(),
@@ -90,7 +90,7 @@ export default defineConfig({
   root: "./",
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
   server: {

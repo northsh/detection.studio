@@ -7,8 +7,17 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import type { Plugin } from "vite";
 import { parse as parseYaml } from "yaml";
-import { expandLogs } from "../../docs/logsToCollect";
-import { buildLlmsFull, buildLlmsTxt, docsPathOf, markdownUrl, pageMarkdown, parseNavSource, stripFrontmatter, type ExportPage } from "../docsMarkdownExport";
+import { expandLogs } from "../../docs/logsToCollect.ts";
+import {
+  buildLlmsFull,
+  buildLlmsTxt,
+  docsPathOf,
+  markdownUrl,
+  pageMarkdown,
+  parseNavSource,
+  stripFrontmatter,
+  type ExportPage,
+} from "../docsMarkdownExport.ts";
 
 /** Every page under `pagesDir`, read from disk. */
 export function readExportPages(pagesDir: string): ExportPage[] {
