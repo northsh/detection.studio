@@ -48,7 +48,7 @@ level: high
 ]
 ```
 
-Sigma's meaning is clear: the filter doesn't match an event without `ParentImage`, so `not` lets the event through and the 2012 R2 loader alerts. The Splunk query, `NOT ParentImage="..."`, keeps that meaning. Convert to ES|QL and SQLite and read the exclusion. Both engines read a missing field as null. A comparison with null is neither true nor false, and `WHERE` drops the row, so the loader on the old server produces no alert while the same rule fires for it in Splunk.
+Sigma's meaning is clear: the filter doesn't match an event without `ParentImage`, so `not` lets the event through and the 2012 R2 loader alerts. The Splunk query, `NOT ParentImage="..."`, keeps that meaning. Convert to ES|QL and Athena and read the exclusion. Both engines read a missing field as null. A comparison with null is neither true nor false, and `WHERE` drops the row, so the loader on the old server produces no alert while the same rule fires for it in Splunk. SQLite would do the same, but its backend wraps each exclusion in `COALESCE(..., 0)`, which turns the null into false and keeps the event.
 
 The fix depends on intent. If an event without a parent should alert, it needs to stay in the results. Add the null case to the exclusion's negation in the target query, or keep that host group on a separate rule. If the field is required, say so with a `ParentImage|exists: true` selection, and let [Source and field validation](/docs/data-quality/validation) alert when the share of events without it rises.
 
@@ -64,7 +64,7 @@ Three questions decide whether a rule fails loudly or matches nothing. The table
 | Kusto (Sentinel, Defender) | Fails to resolve the column | Empty string in a string column, null in a missing `dynamic` key | Kept for string columns |
 | YARA-L (Google SecOps) | Fails to compile against the UDM schema | Reads as the field type's default, such as `""` or `0` | Kept |
 | LogQL (Loki) | Runs, the label is empty | Empty label after the parser stage | Kept |
-| SQL (SQLite, Athena, data lakes) | Fails for a missing column, runs for a missing JSON key | Null | Dropped |
+| SQL (SQLite, Athena, data lakes) | Fails for a missing column, runs for a missing JSON key | Null | Dropped, except where the backend adds `COALESCE`, as SQLite's does |
 
 The engines that fail on an unknown field turn a typo into a rule error your [detection health](/docs/health) checks can see. The engines that run and match nothing hide it until a test event or a missed incident shows it. Kusto's `column_ifexists()` and Splunk's `fillnull` exist to make a query tolerate absent fields, and both hide the same mistakes they tolerate.
 

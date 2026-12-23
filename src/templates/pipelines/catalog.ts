@@ -850,6 +850,29 @@ export const PIPELINE_EXAMPLES: readonly PipelineExample[] = [
     }),
   },
   {
+    id: "athena-backslashes",
+    title: "Single backslashes",
+    description: "Correct the doubled backslashes that stop exact paths and regexes matching",
+    siems: ["athena"],
+    build: () => ({
+      name: "Athena single backslashes",
+      priority: 100,
+      postprocessing: [
+        {
+          id: "single_backslashes",
+          type: "template",
+          // A pair inside LIKE ... ESCAPE '\' is right. Everywhere else Athena reads both characters.
+          template: String.raw`{%- set parts = query.split("'") -%}
+{%- for part in parts -%}
+  {%- set like = (parts[loop.index] | default("")).startswith(" ESCAPE") -%}
+  {{- part if like else part.replace("\\\\", "\\") -}}
+  {{- "'" if not loop.last -}}
+{%- endfor -%}`,
+        },
+      ],
+    }),
+  },
+  {
     id: "sql-columns",
     title: "Columns, order & limit",
     description: "Select specific columns, newest first, capped at 100 rows",

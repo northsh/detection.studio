@@ -88,6 +88,8 @@ export function unusable(spec: string, query: string): string | undefined {
   // The backend quotes a dotted field name, which KQL reads as text: 'properties.message' =~ "x"
   if (spec.startsWith("kusto") && /'[^'"\s]*\.[^'"\s]*'+ (?:=~|==|in~|contains|startswith|endswith|matches)/.test(query))
     return "it compares a string with a string";
+  // The backend doubles every backslash, but only LIKE ... ESCAPE reads a pair as one: = 'c:\\windows' never matches
+  if (spec.startsWith("athena") && /\\\\(?=[^']*'(?! ESCAPE))/.test(query)) return "it compares with doubled backslashes";
   if (spec.startsWith("kusto@")) {
     // The backend keeps the wildcard of a pattern ending in \* and compares with the asterisk itself
     if (/(?:contains|startswith|endswith|=~) "(?:[^"\\]|\\.)*\*"/.test(query)) return "it compares with a literal asterisk";

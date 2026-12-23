@@ -122,6 +122,50 @@ level: low
 
 You'd waste your time rewriting every rule for ClickHouse. Most plain equalities in SigmaHQ compare values that a program writes in one fixed form, such as event IDs, `OriginalFileName` and CloudTrail `eventName`. You only need to rewrite the ones on names that people or attackers type, which means user names, host names and domains.
 
+## Backslashes on Athena
+
+Athena's backend writes every backslash twice. Inside `LIKE ... ESCAPE '\'` a pair means one backslash, so `endswith` and `contains` work. A plain string has no such escape, so `= 'c:\\windows\\system32\\svchost.exe'` asks for a path with doubled separators and `\\d` in a regex looks for a backslash followed by a `d`, and Athena raises no error for either.
+
+Filters suffer most, because they name full paths. The one below should drop the Windows Time service. The pipeline splits the query at its quotes and turns each pair into a single backslash, except in a string that `ESCAPE` follows. Without it, each small clock correction comes back as an alert. The same file works with `sigma convert`.
+
+```sigma live targets="athena" focus="9-10" [System time changed]
+title: System time changed
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4616
+  filter_main_time_service:
+    ProcessName: 'C:\Windows\System32\svchost.exe'
+    SubjectUserSid: S-1-5-19
+  condition: selection and not 1 of filter_main_*
+level: medium
+```
+```json events
+[
+  {"_expect": true, "_note": "Someone sets the clock back from PowerShell", "EventID": 4616, "ProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "SubjectUserSid": "S-1-5-21-1004336348-1177238915-682003330-1104"},
+  {"_expect": false, "_note": "The Windows Time service corrects a small drift", "EventID": 4616, "ProcessName": "C:\\Windows\\System32\\svchost.exe", "SubjectUserSid": "S-1-5-19"}
+]
+```
+```yaml pipeline target="athena" focus="7-13"
+name: Athena single backslashes
+priority: 100
+allowed_backends: [athena]
+postprocessing:
+  - id: single_backslashes
+    type: template
+    template: |-
+      {%- set parts = query.split("'") -%}
+      {%- for part in parts -%}
+        {%- set like = (parts[loop.index] | default("")).startswith(" ESCAPE") -%}
+        {{- part if like else part.replace("\\\\", "\\") -}}
+        {{- "'" if not loop.last -}}
+      {%- endfor -%}
+```
+
+Live blocks on other pages leave Athena out when its query has this problem. Athena also drops an event whose filter field is null, which [Field availability](/docs/field-availability#engine-behaviour-by-state) compares across engines.
+
 ## Security Lake tables
 
 If your lake is Amazon Security Lake, the Athena backend ships an `athena_security_lake_table_name` pipeline that picks the table from the rule's log source. A CloudTrail rule goes to `amazon_security_lake_table_<region>_cloud_trail_mgmt_2_0`, with the region read from a pipeline variable, so the page pipeline below sets `backend_aws_table_region`.
