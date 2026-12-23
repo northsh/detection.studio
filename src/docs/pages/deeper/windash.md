@@ -110,6 +110,16 @@ The filter compares the full parent path, because writing to `C:\Program Files` 
 
 You should pair `windash` with a rule on the odd characters themselves, as an en dash in a `certutil` command line has no innocent reason to be there. SigmaHQ's Unicode obfuscation rules list the em dash and the horizontal bar but not the en dash (U+2013), so the third test event on this page passes both. Add `–` to your copy of either rule.
 
+## Testing the rule
+
+Point certutil at a port on your own machine where nothing listens. The download fails, and the process event is the same as for a real one.
+
+```powershell
+certutil.exe /urlcache /f http://127.0.0.1:9/test.txt "$env:TEMP\test.txt"
+```
+
+Repeat it with an en dash in place of the slash to check that your SIEM keeps the character.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

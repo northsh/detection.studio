@@ -385,6 +385,27 @@ level: high
 
 `/var` is a link to `/private/var` on macOS, and `contains` matches either spelling. Elastic says Apple's `newsyslog`, `logd` and `auditd` rotate these stores without launching any of the listed tools, which leaves device management as the main source of noise. Scripts pushed by Jamf or Kandji run through a shell, so the parent you see is `/bin/sh`, and you should filter on the script's exact command line. A redirect such as `echo '' > /var/log/system.log` hides from this rule for the same reason it does on Linux.
 
+## Prevention and testing
+
+An administrator can clear any local log, so the copy that counts is the one in your SIEM. Forward events as they happen instead of in batches, and limit who holds the "Manage auditing and security log" right on servers. On Linux, `-e 2` as the last audit rule means a reboot before anyone can change the rules.
+
+These commands set off the rules without destroying evidence. On Windows, clear a log you don't use. The process rule should alert on `cl`, and event 104 should follow in the System log.
+
+```powershell
+wevtutil cl 'Microsoft-Windows-IKE/Operational'
+```
+
+On Linux, the first two lines remove a harmless audit rule, the third rotates the journal without deleting it, and the last deletes a file that doesn't exist. They cover the audit, journal and process rules in turn. On a host locked with `-e 2` the `auditctl` lines fail, as they should.
+
+```bash
+sudo auditctl -w /tmp/sigma-test -p w -k sigma_test
+sudo auditctl -W /tmp/sigma-test -p w -k sigma_test
+sudo journalctl --rotate
+rm -f /var/log/messages.sigma-test
+```
+
+The same `rm` tests the macOS rule. Test event 1102 only on a disposable machine, since it takes clearing the Security log.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

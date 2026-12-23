@@ -288,6 +288,25 @@ Build the silence check first. It catches every row of the table, and the DHCP j
 
 EDRSilencer blocks the agent binaries with persistent WFP filters. [EDR silencing](/docs/deeper/edr-silencing) matches the filter by what it does in Security event 5447, so renamed forks still fire, and catches the dropped agent connections in 5157.
 
+## Prevention and testing
+
+On Windows, manage the firewall with Group Policy and set "Apply local firewall rules" to No for each profile. A block rule added on the host is then ignored. Linux has no equivalent against root, so there you depend on noticing the silence.
+
+Block an address that belongs to no host, and logging carries on while you test. The Windows command should set off the process rule and event 2004.
+
+```powershell
+netsh advfirewall firewall add rule name="sigma-test" dir=out action=block remoteip=192.0.2.99
+netsh advfirewall firewall delete rule name="sigma-test"
+```
+
+On Linux, restarting the forwarder writes the same `SERVICE_STOP` record as stopping it.
+
+```bash
+sudo iptables -A OUTPUT -d 192.0.2.99 -j DROP
+sudo iptables -D OUTPUT -d 192.0.2.99 -j DROP
+sudo systemctl restart rsyslog
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

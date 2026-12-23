@@ -149,6 +149,19 @@ You should add auditd watches on the real loader files your distributions ship, 
 
 On a host you suspect, run checks the rootkit can't hook. A statically linked BusyBox, such as Debian's `busybox-static` package, ignores the preload file, so `busybox cat /etc/ld.so.preload` shows the real contents even when `cat` prints nothing. `ldd /bin/ls` lists the libraries the loader would map, including preloaded ones. Comparing the output with a known-good host of the same build is the quickest way to spot an extra entry. If `ldd` itself is hooked, image the disk and read the file offline. BlackBerry and Intezer's Symbiote report says it hooks `execve` to hide from `ldd`, so treat a clean `ldd` on a suspect host as weak evidence.
 
+## Prevention and testing
+
+Writing the file takes root, so sudo rules and patching are the real defence. Where nothing on your servers uses it, create `/etc/ld.so.preload` empty and run `chattr +i` on it. Root can undo that, but the attempt is one more command to catch.
+
+An empty file loads nothing, so opening it for writing tests the watch safely. The second line sets the variable to an empty value for one command and should set off the command-line rule.
+
+```bash
+sudo sh -c ': >> /etc/ld.so.preload'
+bash -c 'LD_PRELOAD= ls /dev/null'
+```
+
+If the first line created the file, remove it afterwards. The Atomic Red Team test for this file loads a real library into every new process on the host, so keep that one for a disposable machine.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

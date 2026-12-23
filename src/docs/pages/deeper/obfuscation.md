@@ -99,6 +99,14 @@ Red Canary's [Threat Detection Report](https://redcanary.com/threat-detection-re
 
 Lookalike characters break string matches another way. SigmaHQ's Unicode rule below matches characters such as `ˣ` (U+02E3), `―` (U+2015) and the Braille blank (U+2800) in `cmd.exe`, PowerShell and script host command lines, and its comments call some of them letters that "get auto-replaced". DEVCORE's [WorstFit research](https://devco.re/blog/2025/01/09/worstfit-unveiling-hidden-transformers-in-windows-ansi/) reports that Windows best-fit conversion, which maps a UTF-16 character missing from the ANSI code page to a similar one, can turn such characters into switches and quotes, and ties it to the PHP-CGI argument injection CVE-2024-4577. Sysmon and 4688 log the Unicode string, so your rule still sees the lookalike even when the program received ASCII.
 
+## Testing the rule
+
+Run this from PowerShell. A `cmd.exe` prompt would strip the carets before they reach the new process. It prints certutil's help and downloads nothing.
+
+```powershell
+cmd.exe /c 'c^ertu^til -?'
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

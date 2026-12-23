@@ -161,7 +161,21 @@ The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules c
 - Expect an empty `Value` when an admin clears forwarding. Splunk's [mailbox forwarding detection](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_mailbox_email_forwarding_enabled.yml) drops events whose forwarding address is blank for that reason.
 - Look one level up. An attacker with admin rights can forward mail with a transport rule (`New-TransportRule`) that no inbox rule query sees, and Splunk ships a [separate detection](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_new_forwarding_mailflow_rule_created.yml) for it.
 - Sweep for hidden rules after an incident. Compass Security showed in 2018 that blanking a rule's MAPI properties hides it from Outlook and Exchange admin tools while it keeps running, and later write-ups report that `Get-InboxRule -IncludeHidden` now lists such rules. Run that sweep on every mailbox the attacker touched.
-- Block external auto-forwarding in the outbound spam policy. Microsoft's documentation describes the default "Automatic - System-controlled" setting as equal to Off, and you should set Off explicitly so a later change shows up as a policy edit you can alert on.
+
+## Prevention and testing
+
+Block external auto-forwarding in the outbound spam policy. Microsoft's documentation describes the default "Automatic - System-controlled" setting as equal to Off. Set Off explicitly, so a later change shows up as a policy edit you can alert on.
+
+Test with a rule in a mailbox you own. It deletes only messages whose subject holds a phrase you won't receive, and the condition matches on `DeleteMessage`.
+
+```powershell
+Connect-ExchangeOnline
+$rule = @{ Mailbox = 'sigma-test@contoso.com'; Name = 'sigma-test' }
+New-InboxRule @rule -SubjectContainsWords 'sigma-test-7f3a' -DeleteMessage $true
+Remove-InboxRule -Mailbox $rule.Mailbox -Identity $rule.Name -Confirm:$false
+```
+
+The audit log can take an hour or more to deliver the event, so give the test that long before you call it a miss.
 
 ## Sigma rules on GitHub
 

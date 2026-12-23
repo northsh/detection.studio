@@ -269,6 +269,23 @@ One hour is a sensible start, on servers and domain controllers only. They stay 
 
 The 4616 rule trusts the Windows Time service, so an operator who points W32Time at an NTP server they control moves the clock through the one process you excluded. [NTP hijacking](/docs/deeper/ntp-hijacking#hunting-time-source-changes) covers the `w32tm /config /manualpeerlist` rule. In the excluded 4616 events, read a `NewTime` minus `PreviousTime` gap of more than a few seconds as a hunt lead.
 
+## Prevention and testing
+
+On Windows, setting the clock needs the "Change the system time" right. Keep it to administrators and the Local Service account. On Linux it takes `CAP_SYS_TIME`, which containers don't get by default and which `ProtectClock=yes` takes away from a systemd service.
+
+Move the clock by two minutes and put it back. The [Atomic Red Team test](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.006/T1070.006.md) moves it by three days, which breaks Kerberos on that host until you undo it.
+
+```powershell
+powershell.exe -Command "Set-Date (Get-Date).AddMinutes(2)"
+w32tm /resync
+```
+
+Expect the command-line rule and a 4616 from `powershell.exe`. On Linux, setting the clock to the time it already shows is enough for the audit rule.
+
+```bash
+sudo date -s "$(date)"
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

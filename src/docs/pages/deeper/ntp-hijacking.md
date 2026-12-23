@@ -146,6 +146,18 @@ The network view needs no endpoint telemetry at all. NTP is UDP 123, and the set
 
 The Windows Time service has a credential angle too. Domain controllers answer MS-SNTP requests with a MAC derived from the requesting computer account's password, without authentication. Tom Tervoort's Timeroasting research at Secura showed that anyone on the network can collect those for every computer account and crack the weak ones offline, which hits old pre-created computer accounts hardest. The traffic is plain NTP to a domain controller, so the tell is volume: one source asking a DC for many relative IDs (RIDs) in a short burst. If your network sensor parses NTP, hunt for a single client sending hundreds of MS-SNTP requests to a DC, a pattern ordinary Windows clients don't produce.
 
+## Prevention and testing
+
+Set the time service from Group Policy, so a peer changed on one host goes back at the next refresh, and let servers send UDP 123 only to your own time sources.
+
+This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers `C:\Users\Public\AtomicTest.dll` as a new time provider and restarts the service. The registry rule should alert on `DllName`.
+
+```powershell
+$guid = 'df1efab7-bc6d-4b88-8be9-91f55ae017aa'
+Invoke-AtomicTest T1547.003 -TestGuids $guid
+Invoke-AtomicTest T1547.003 -TestGuids $guid -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
