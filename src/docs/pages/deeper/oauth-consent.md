@@ -142,6 +142,17 @@ Admin consent to app roles is the quieter path. In the Midnight Blizzard intrusi
 
 Some phishing skips the consent screen. Push Security's ConsentFix research, as reported by NVISO and others, describes users signing in to the first-party Azure CLI app and pasting the `localhost` redirect URL, which carries the authorization code, into the attacker's page. First-party apps are pre-consented, so no `Consent to application` event appears. Hunt in the Entra ID sign-in logs instead, for Azure CLI or Azure PowerShell sign-ins by users outside your engineering and admin groups. A non-interactive sign-in for the same app from another IP address shortly after is the pattern to look for.
 
+## Testing the rule
+
+Ask for mail access through Microsoft's own Graph PowerShell app, signed in as a test user who hasn't used it before.
+
+```powershell
+Connect-MgGraph -Scopes 'Mail.Read'
+Disconnect-MgGraph
+```
+
+Accept the prompt and the rule should alert. If the user sees "Need admin approval" instead, your consent settings blocked the grant, which is the result you want in production. Remove the test grant under Enterprise applications, on the app's Permissions page.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

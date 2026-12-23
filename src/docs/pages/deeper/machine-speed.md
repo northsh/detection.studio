@@ -194,6 +194,16 @@ You should ship the session rule at `high` on bastions, jump hosts and anything 
 
 You can make an agent announce itself. Palisade Research's LLM Agent Honeypot is a modified Cowrie SSH honeypot where common recon commands such as `whoami`, `ps` and `ls` return extra text hidden with ANSI escape codes. A human at a terminal doesn't see it, but an agent reads the raw output and can follow the hidden instruction. On a bastion you can hide a line in `/etc/motd` that tells an agent to run one harmless, unique command. Then alert on that command line at high severity. Pair it with the [honeytokens](/docs/deeper/honeytokens) you already plant.
 
+## Testing the rule
+
+Run ten recon commands from one login session. They finish in under a second, which is the pace the rule looks for.
+
+```bash
+for i in $(seq 10); do /usr/bin/whoami; done
+```
+
+Then type the same ten by hand. The rule should stay quiet, unless you type faster than one command every four seconds.
+
 ## Sigma rules on GitHub
 
 These SigmaHQ rules match single recon commands. None of them counts tempo, so use them as extra `Image` lists for the base rule instead of alerting on them alone.

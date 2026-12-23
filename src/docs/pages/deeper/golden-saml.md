@@ -100,7 +100,7 @@ filter:
 Mandiant points out that an attacker with control of the AD FS configuration can add an ACE to the DKM container for a group such as Domain Users. Review the container's ACL after any alert. Track it in the same [CI job](/docs/detection-as-code/deployment) that ships the filter.
 
 > [!WARNING] Auditing the container is the work
-> Without the audit ACE this rule converts, deploys and stays green forever. After you add the ACE, run ADFSDump or `Export-AADIntADFSCertificates` in a lab domain and confirm the 4662 reaches your SIEM.
+> Without the audit ACE this rule converts, deploys and stays green forever. After you add the ACE, [read the secret yourself](#prevention-and-testing) and confirm the 4662 reaches your SIEM.
 
 ## Hunting tips
 
@@ -140,6 +140,20 @@ level: high
 | Load a backdoor in the AD FS service | `C:\Windows\ADFS\version.dll` loaded by `Microsoft.IdentityServer.ServiceHost.exe` (FoggyWeb) | Sysmon image loads |
 
 **Entra Identity Protection.** The `tokenIssuerAnomaly` risk detection flags SAML tokens whose claims look unusual for your issuer. It arrives as a risk event, so route it through the same queue as your AD FS alerts.
+
+## Prevention and testing
+
+Keep the token signing key in a hardware security module (HSM), which [Microsoft recommends](https://github.com/MicrosoftDocs/windowsserverdocs/blob/main/WindowsServerDocs/identity/ad-fs/deployment/Best-Practices-Securing-AD-FS.md) for AD FS. The key can't leave the module, so an attacker who steals both the configuration database and the DKM secret from your domain still has nothing to sign a forged token with. Moving sign-in to Entra ID retires the farm.
+
+To test the audit ACE, read the secret with an administrator account that isn't the AD FS service account. `Select-Object Name` keeps the value off your screen and out of transcripts.
+
+```powershell
+$dkm = 'CN=ADFS,CN=Microsoft,CN=Program Data,DC=contoso,DC=com'
+$query = @{ LDAPFilter = '(objectClass=contact)'; Properties = 'thumbnailPhoto' }
+Get-ADObject -SearchBase $dkm @query | Select-Object Name
+```
+
+Test the federation rule in a spare tenant, because changing a live domain locks its users out.
 
 ## Sigma rules on GitHub
 

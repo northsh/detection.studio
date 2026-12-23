@@ -132,6 +132,17 @@ Refresh-token redemptions are non-interactive, and Sentinel writes those to `AAD
 - Check the Entra audit log for `Register device` with a default `DESKTOP-` name right after a broker sign-in. [Elastic's chain rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/azure/persistence_entra_id_device_registration_to_prt_chain.toml) correlates the three steps.
 - When you respond, delete the rogue device before you call `revokeSignInSessions`, as a device-bound PRT survives the revocation. The same advice applies to [illicit OAuth consent](/docs/deeper/oauth-consent) grants, which outlive a password reset too.
 
+## Testing the rule
+
+Sign in to the Azure CLI with a test account and type the code into the page it prints.
+
+```bash
+az login --use-device-code
+az logout
+```
+
+Do this before you turn on the blocking policy. Afterwards the sign-in fails, `ResultType` holds an error code instead of 0, and the rule stays quiet, so the same command then tests the policy. The device registration rule needs a tool such as ROADtools and a tenant you can throw away.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

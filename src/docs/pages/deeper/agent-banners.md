@@ -131,6 +131,14 @@ Anthropic's report on the [first AI-orchestrated espionage campaign](https://www
 
 Google's [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) from November 2026 says these frameworks trade stealth for velocity and rely on recognizable identifiers, and names CyberStrikeAI, HexStrike AI and PentAGI among them. It also lists one credential reused from many IP addresses that share a user agent as an LLMJacking sign. If the banner host holds cloud keys, run the per-identity count from [group by identity](/docs/deeper/identity-grouping) against them.
 
+## Testing the rule
+
+Print five banners from separate shells. That reaches the correlation's threshold on one host.
+
+```bash
+for i in 1 2 3 4 5; do bash -c 'echo "===SIGMA_TEST==="; id'; done
+```
+
 ## Sigma rules on GitHub
 
 The public Sigma repositories searched for this table hold rules for the commands an agent sends inside its banners. They hold none for the banners themselves. They make good companions in a [weak-signals](/docs/correlation#chaining-weak-signals) correlation.

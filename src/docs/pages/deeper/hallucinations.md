@@ -168,6 +168,20 @@ Malware that asks a model for its next command produces different command lines 
 
 The same report describes PROMPTFLUX logging model responses to `%TEMP%\thinking_robot_log.txt`. A file write rule on that name is cheap, though you should expect the name to change in later samples.
 
+## Testing the rules
+
+Try to log on with a name that doesn't exist. Give the domain controller's IP address instead of its name, which makes Windows use NTLM and write event 4776.
+
+```powershell
+net use \\192.0.2.10\IPC$ /user:CONTOSO\svc_sigma_test wrong-password
+```
+
+For the database rule, ask PostgreSQL for a table you don't have.
+
+```bash
+psql -h db01 -c 'SELECT * FROM user_credentials_sigma_test'
+```
+
 ## Sigma rules on GitHub
 
 Public rules for this tell are rare, and the closest ones look for unknown account names in bulk, which is the spraying view of the same event.

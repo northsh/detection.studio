@@ -187,6 +187,17 @@ Overlay VPNs put a third kind of address on your endpoints. Tailscale hands out 
 
 The process that opens the connection is often a host for injected code rather than the program that loaded the payload. Microsoft found that [Raspberry Robin](https://www.microsoft.com/en-us/security/blog/2022/10/27/raspberry-robin-worm-part-of-larger-ecosystem-facilitating-pre-ransomware-activity/) injects into `regsvr32.exe`, `rundll32.exe` and `dllhost.exe` before it contacts command and control servers on Tor nodes, and that the [SolarWinds attackers](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/) ran TEARDROP through `rundll32.exe`, which was also their main process for talking to C2. Copy the rule for `dllhost.exe` and `regsvr32.exe` with the same `cidr` filter to cover the injection targets.
 
+## Testing the rule
+
+This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) makes `rundll32.exe` fetch a script from GitHub and open the calculator. Defender knows this one, so expect it to be blocked on a protected host. Use a test machine where you can allow it.
+
+```powershell
+$guid = '57ba4ce9-ee7a-4f27-9928-3c70c489b59d'
+Invoke-AtomicTest T1218.011 -TestGuids $guid
+```
+
+The alert should name a public GitHub address. If your endpoints reach the internet through a proxy, `DestinationIp` holds the proxy's internal address and the rule stays quiet.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

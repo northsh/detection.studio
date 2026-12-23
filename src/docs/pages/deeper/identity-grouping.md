@@ -171,6 +171,25 @@ Read the alert's access key prefix first. AWS documents `AKIA` as the prefix of 
 
 Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case shows the pattern outside agent tooling. A leaked `AKIA` key in an organization management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values would have grouped those five addresses under one ARN, where per-IP rules saw five quiet sources.
 
+## Testing the rule
+
+These ten calls only read, and each has a different `eventName`. Run them within five minutes, from a role that isn't in your filter file.
+
+```bash
+aws sts get-caller-identity
+aws iam list-users
+aws iam list-roles
+aws iam list-policies
+aws s3api list-buckets
+aws lambda list-functions
+aws ec2 describe-instances
+aws ec2 describe-vpcs
+aws ec2 describe-subnets
+aws ec2 describe-security-groups
+```
+
+Denied calls count too. Turn on a VPN halfway through so the source address changes, and the count per identity should still reach ten while the count per address, which is what the broken rule relied on, stops at five.
+
 ## Sigma rules on GitHub
 
 The public rules below match single events. None of them counts enumeration per identity, so feed them into the correlation or run them beside it.

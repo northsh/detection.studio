@@ -144,6 +144,12 @@ Number matching moves the denial signal to a new field. On `user.authentication.
 
 Pushes the victim ignores show up too. [Okta's MFA abandonment detection](https://github.com/okta/customer-detections/blob/master/detections/suspicious_mfa_abandonment.yml) counts `auth_via_mfa` events with `outcome.result` `UNANSWERED` or `ABANDONED` by `client.ipAddress`, and alerts when one address abandons MFA for more than five users within an hour. That's a password spray that has already reached the push stage, which a per-user count misses.
 
+## Testing the rule
+
+Enrol a test user in Okta Verify on one phone. Start five sign-ins within ten minutes and deny each push. The correlation should alert once for that user, and the denial rule five times.
+
+Run it again with number matching on. The push count should stay the same, while the denials move to the fields described above.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

@@ -83,6 +83,17 @@ Okta binds admin sessions to the autonomous system number (ASN) they started fro
 
 SigmaHQ's [Potential Okta Password in AlternateID Field](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_password_in_alternateid_field.yml) finds failed sign-ins whose username isn't an email address or a `0oa` service ID. Most hits are users who typed their password into the username box, and your SIEM now stores that password in plain text. You should treat each hit as a credential to reset, and check who can search the Okta index.
 
+## Prevention and testing
+
+Give the right to reset factors to a small service desk role, and require a phishing-resistant factor for the Admin Console. A stolen help desk password then can't reset anyone's MFA.
+
+To test the rule, reset the factors of a test user in the Admin Console, or through the API with that user's ID.
+
+```bash
+curl -X POST -H "Authorization: SSWS $OKTA_TOKEN" \
+  "https://contoso.okta.com/api/v1/users/$TEST_USER_ID/lifecycle/reset_factors"
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

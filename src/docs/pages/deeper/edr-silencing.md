@@ -155,6 +155,19 @@ SigmaHQ's 5157 rule catches the result instead of the change, and it lists about
 - Persistent filters live under `HKLM\SYSTEM\CurrentControlSet\Services\BFE\Parameters\Policy\Persistent\Filter`. SigmaHQ's experimental rule excludes `svchost.exe`, which is the Base Filtering Engine itself, so it only fires for a tool that writes those keys directly.
 - A host that keeps sending Windows events while its EDR agent shows as offline is the signature of this technique. Put both sources in the [silent hosts](/docs/deeper/silent-hosts) check.
 
+## Prevention and testing
+
+Adding a filter takes administrator rights. Remove local admin from daily accounts and use application control on servers, so an unsigned tool like this doesn't start.
+
+EDRSilencer can block any program you name, so test it on `curl.exe` and leave the sensor alone. Compile it from source on a test machine. Your antivirus will probably remove it otherwise.
+
+```powershell
+.\EDRSilencer.exe block "C:\Windows\System32\curl.exe"
+.\EDRSilencer.exe unblockall
+```
+
+The first command should set off both rules. If only the command-line rule alerts, check the audit settings for 5447.
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

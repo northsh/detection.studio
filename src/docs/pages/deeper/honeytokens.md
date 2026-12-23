@@ -155,6 +155,17 @@ Put a decoy object in Active Directory as well as a decoy account. Give a fake u
 
 Mint your AWS decoy keys in an account you own. Truffle Security says TruffleHog decodes the account ID inside an access key offline and flags keys that belong to known canarytokens.org accounts, so a careful intruder can spot a free canary key without calling AWS. A key from your own empty account looks like any other leaked key.
 
+## Testing the decoys
+
+Use each decoy once after you plant it, and again whenever the log pipeline changes. A decoy whose alert is broken looks the same as one that hasn't been touched.
+
+The first command requests a service ticket for the decoy account, as a Kerberoasting tool would. The second makes one AWS call with the decoy key, from a profile you create for the test.
+
+```powershell
+klist get MSSQLSvc/sql-rpt01.contoso.com:1433
+aws sts get-caller-identity --profile decoy
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
