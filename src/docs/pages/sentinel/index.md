@@ -5,7 +5,7 @@ description: Pick the right Kusto pipeline for Sentinel, then schedule, tune and
 badges: ["kusto", "sentinel_asim", "analytics rules"]
 ---
 
-Microsoft Sentinel queries a Log Analytics workspace that holds whatever you connect to it, while [Defender XDR](/docs/defender) queries Defender's own telemetry. Both answer to KQL (Kusto Query Language) in the same portal, yet they differ in tables, retention, cost and schedule, and your Sigma rule needs a different pipeline for each. You'll start with where your logs live and which pipeline matches them, then move to what Sentinel needs beyond the Sigma file, which is a schedule that survives late events, exclusions, and the entity mappings that turn a query into an incident.
+Microsoft Sentinel queries a Log Analytics workspace that holds whatever you connect to it, while [Defender XDR](/docs/defender) queries Defender's own telemetry. Both answer to KQL (Kusto Query Language) in the same portal, yet they differ in tables, retention, cost and schedule, and your Sigma rule needs a different pipeline for each.
 
 > [!TIP] Do this
 > 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/` for Defender tables, `-p sentinel_asim` for mixed EDR (endpoint detection and response) data, and `-p azure_monitor` only for `service: security` rules.

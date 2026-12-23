@@ -130,7 +130,13 @@ def _correct_athena_literals(backend_class: type) -> type:
     with a quote in it was a syntax error. Remove this once a release fixes it:
     https://github.com/northsh/detection.studio/issues/130
     """
-    from sigma.types import SigmaCasedString
+    from sigma.types import SigmaCasedString, SigmaRegularExpressionFlag
+
+    flag_letters = {
+        SigmaRegularExpressionFlag.IGNORECASE: "i",
+        SigmaRegularExpressionFlag.MULTILINE: "m",
+        SigmaRegularExpressionFlag.DOTALL: "s",
+    }
 
     class CorrectedAthenaBackend(backend_class):
         def _match(self, cond, field: str, cased: bool) -> str:
@@ -156,9 +162,20 @@ def _correct_athena_literals(backend_class: type) -> type:
             return self._literal(s, isinstance(s, SigmaCasedString))
 
         def convert_value_re(self, r, state):
-            return str(r.regexp).replace("'", "''")
+            # The backend drops the modifiers of re|i, re|m and re|s.
+            flags = "".join(sorted(flag_letters[flag] for flag in r.flags))
+            return (f"(?{flags})" if flags else "") + str(r.regexp).replace("'", "''")
 
     return CorrectedAthenaBackend
+
+
+def _anchor_clickhouse_cased(backend_class: type) -> type:
+    """Anchor ``cased`` values, which ClickHouse's ``match()`` finds anywhere (backend 1.1.1)."""
+
+    class CorrectedClickHouseBackend(backend_class):
+        case_sensitive_match_expression = "match({field}, '(?s)^{regex}$')"
+
+    return CorrectedClickHouseBackend
 
 
 def _anchored_regex(value: Any) -> str:
@@ -238,7 +255,7 @@ def _correct_kusto_strings(backend_class: type) -> type:
             if not _has_inner_wildcard(cond.value):
                 return super().convert_condition_field_eq_val_str(cond, state)
             regex = _anchored_regex(cond.value).replace("\\", "\\\\").replace('"', '\\"')
-            return f'{self.escape_and_quote_field(cond.field)} matches regex "(?i){regex}"'
+            return f'{self.escape_and_quote_field(cond.field)} matches regex "(?is){regex}"'
 
         def convert_condition_as_in_expression(self, cond, state):
             inner = [arg for arg in cond.args if _has_inner_wildcard(arg.value)]
@@ -293,7 +310,7 @@ def _correct_powerquery_output(backend_class: type) -> type:
             if list(cond.value.s) == [SpecialChars.WILDCARD_MULTI]:
                 return self.field_exists_expression.format(field=field)
             if _has_inner_wildcard(cond.value):
-                return f"{field} matches {quoted_regex(_anchored_regex(cond.value))}"
+                return f"{field} matches {quoted_regex('(?s)' + _anchored_regex(cond.value))}"
             if cond.value.contains_special() or not cond.value.s or field in enum_fields:
                 return super().convert_condition_field_eq_val_str(cond, state)
             return f"{field} in:anycase ({self.convert_value_str(cond.value, state)})"
@@ -301,7 +318,7 @@ def _correct_powerquery_output(backend_class: type) -> type:
         def convert_condition_field_eq_val_str_case_sensitive(self, cond, state):
             if _has_inner_wildcard(cond.value):
                 field = self.escape_and_quote_field(cond.field)
-                return f"{field} matches:matchcase {quoted_regex(_anchored_regex(cond.value))}"
+                return f"{field} matches:matchcase {quoted_regex('(?s)' + _anchored_regex(cond.value))}"
             return super().convert_condition_field_eq_val_str_case_sensitive(cond, state)
 
         def convert_condition_field_eq_val_re(self, cond, state):
@@ -589,6 +606,8 @@ def convert_rule(
     else:
         if target == "kusto":
             backend_class = _correct_kusto_strings(backend_class)
+        elif target == "clickhouse":
+            backend_class = _anchor_clickhouse_cased(backend_class)
         elif target == "sentinel_one_pq":
             backend_class = _correct_powerquery_output(backend_class)
         backend_class = _group_negated_expansions(backend_class)

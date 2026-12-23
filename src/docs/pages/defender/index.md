@@ -187,7 +187,7 @@ Tested with pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
 
 ## Case and operators
 
-In KQL, `=~`, `contains` and `endswith` ignore case, but `==` does not. The backend picks the right operator, and hand edits often do not.
+In KQL, `=~`, `contains` and `endswith` ignore case, but `==` does not. The backend picks the right operator, with one exception in sigma-cli. A wildcard inside a value, such as `C:\Users\*\update.exe`, becomes `matches regex`, which compares case, so add `(?i)` to that pattern yourself. The queries on this site already have it.
 
 > [!FIELD] Microsoft Threat Intelligence, 2021
 > Microsoft's [HAFNIUM write-up](https://www.microsoft.com/en-us/security/blog/2021/03/02/hafnium-targeting-exchange-servers/) shipped a hunting query for children of `UMWorkerProcess.exe` that compared names with `==`, so a differently cased name would not match.

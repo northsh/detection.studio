@@ -476,6 +476,7 @@ describe("integration: output formats and backend description", () => {
     ["a list", String.raw`Image: ['C:\a.exe', '50%']`, String.raw`LOWER(Image) IN ('c:\a.exe', '50%')`],
     ["a cased value", String.raw`Image|cased: 'C:\A'`, String.raw`Image = 'C:\A'`],
     ["a regex", String.raw`Image|re: "l'x \\d+"`, String.raw`REGEXP_LIKE(Image, 'l''x \d+')`],
+    ["a regex flag", "Image|re|i: 'a'", "REGEXP_LIKE(Image, '(?i)a')"],
     ["a LIKE pattern", String.raw`Image|endswith: "\\it's_a"`, String.raw`LOWER(Image) LIKE '%\\it''s\_a' ESCAPE '\'`],
   ])(
     "writes %s as Athena reads it",
@@ -508,8 +509,8 @@ describe("integration: output formats and backend description", () => {
   );
 
   it.each([
-    ["a wildcard inside a path", String.raw`Image: 'C:\\*\a.exe'`, String.raw`Image matches regex "(?i)^C:\\\\.*\\\\a\\.exe$"`],
-    ["one in a list", String.raw`Image: ['x', 'a*b']`, String.raw`Image in~ ("x") or Image matches regex "(?i)^a.*b$"`],
+    ["a wildcard inside a path", String.raw`Image: 'C:\\*\a.exe'`, String.raw`Image matches regex "(?is)^C:\\\\.*\\\\a\\.exe$"`],
+    ["one in a list", String.raw`Image: ['x', 'a*b']`, String.raw`Image in~ ("x") or Image matches regex "(?is)^a.*b$"`],
     ["an empty field", "Image: null", "isempty(Image)"],
   ])(
     "writes %s as KQL reads it",
@@ -530,7 +531,7 @@ describe("integration: output formats and backend description", () => {
       "selection and not filter",
       String.raw`(tgt.process.image.path ends_with "\\x.exe" and (!(tgt.process.user in:anycase ("bob"))))`,
     ],
-    ["a wildcard inside a path", "Image: 'C:\\\\*\\a.exe'", "selection", String.raw`tgt.process.image.path matches "^C:\\\\.*\\\\a\\.exe$"`],
+    ["a wildcard inside a path", "Image: 'C:\\\\*\\a.exe'", "selection", String.raw`tgt.process.image.path matches "(?s)^C:\\\\.*\\\\a\\.exe$"`],
     ["a regex", "CommandLine|re: 'a\"b'", "selection", String.raw`tgt.process.cmdline matches:matchcase "a\"b"`],
   ])(
     "writes %s as PowerQuery reads it",

@@ -6,11 +6,11 @@ badges: ["Athena", "Databricks", "ClickHouse"]
 ---
 
 > [!TIP] Do this
-> Alert from the SIEM and retro-hunt in the lake. Set the table with a page pipeline, write case-insensitive regexes with an inline `(?i)` instead of `|i`, and don't trust a plain equality on ClickHouse to ignore case.
+> Alert from the SIEM and retro-hunt in the lake. Set the table with a pipeline, write case-insensitive regexes with an inline `(?i)`, and expect ClickHouse to compare plain values and lists with their case.
 
 You'll probably end up with two places to search. Your SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs as Parquet in S3 or as Delta tables, and bills by the byte scanned. It often includes high-volume sources you didn't send to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
 
-You should keep alerting in the SIEM, as it has the scheduler, the case queue and the suppression logic, and bring Sigma to your lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you hadn't covered, your lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and their output differs in ways that matter more than the syntax suggests.
+You should keep alerting in the SIEM, as it has the scheduler, the case queue and the suppression logic, and bring Sigma to your lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you hadn't covered, your lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and they disagree about case.
 
 ## One rule in three dialects
 
@@ -64,9 +64,9 @@ Each backend chose a different way to honour Sigma's case-insensitive matching, 
 
 | Engine | `endswith` and `contains` | Plain equality | `\|re` |
 |---|---|---|---|
-| Athena | `LOWER(field) LIKE ... ESCAPE '\'` | `LOWER(field) = 'value'` | `REGEXP_LIKE`, drops the `i` flag |
+| Athena | `LOWER(field) LIKE ... ESCAPE '\'` | `LOWER(field) = 'value'` | `REGEXP_LIKE` with `(?i)` |
 | Databricks | `endswith(lower(field), ...)`, `contains(lower(field), ...)`, or `rlike '(?iu)...'` for lists | `lower(field) = 'value'` | `rlike` with `(?iu)` |
-| ClickHouse | `ILIKE` | `field = 'Value'`, case-sensitive | `match()` with `(?i)` |
+| ClickHouse | `ILIKE` | `field = 'Value'` and `IN ('Value')`, both case-sensitive | `match()` with `(?i)` |
 
 Athena and Databricks lower every column they compare, so the engine has to read and transform every row it filters. On a partitioned Parquet table that is fine, because the cost is in the bytes scanned and the `WHERE` clause does not change them. Partition pruning does. Every hunt in Athena should carry a date range on the partition column, and the converted query does not add one.
 
@@ -96,9 +96,9 @@ level: low
 ]
 ```
 
-Both events match the Sigma rule, but ClickHouse writes `TargetUserName='Administrator'`, which misses the lower-case attempt. The [SQLite](/docs/sqlite) backend makes the same choice. Before reading on, try to change the rule so that all three engines ignore case.
+Both events match the Sigma rule, but ClickHouse writes `TargetUserName='Administrator'`, which misses the lower-case attempt. A list of names becomes `IN (...)` and misses it too. The [SQLite](/docs/sqlite) backend makes the same choice. Before reading on, try to change the rule so that all three engines ignore case.
 
-The `|re|i` modifier looks like the answer, and it works on ClickHouse and Databricks, but Athena's backend drops the `i` flag and writes a case-sensitive `REGEXP_LIKE`. An inline `(?i)` inside the regex survives all three, and the `^` and `$` anchors keep it an exact match.
+A regex with an inline `(?i)` ignores case on all three, and the `^` and `$` anchors keep it an exact match. Prefer it to the `|re|i` modifier if you convert with sigma-cli, where the Athena backend drops the `i` without an error.
 
 ```sigma live targets="clickhouse,athena,databricks" focus="8" [Built-in administrator failures, fixed]
 title: Failed logons to the built-in administrator
@@ -120,7 +120,7 @@ level: low
 ]
 ```
 
-You'd waste your time rewriting every rule for ClickHouse. Most plain equalities in SigmaHQ compare values that a program writes in one fixed form, such as event IDs, `OriginalFileName` and CloudTrail `eventName`. You only need to rewrite the ones on names that people or attackers type, which means user names, host names and domains.
+Rewrite only the equalities on names that people or attackers type, such as user names, host names and domains. Most of the others in SigmaHQ compare values a program writes in one fixed form, such as event IDs, `OriginalFileName` and CloudTrail `eventName`.
 
 ## Backslashes on Athena
 
