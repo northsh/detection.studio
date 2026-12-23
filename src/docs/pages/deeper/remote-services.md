@@ -134,6 +134,15 @@ Event 7045 doesn't record where the request came from. If you audit detailed fil
 
 You can also turn on the Defender attack surface reduction rule "Block process creations originating from PSExec and WMI commands" (GUID `d1e49aac-8f56-4280-b9ba-993a6d77406c`) where your admins don't use PsExec. Its block event 1121 names `psexesvc.exe`, and SigmaHQ alerts on it at high.
 
+## Testing with Atomic Red Team
+
+This test creates a service named `ARTService` that starts PowerShell through `%COMSPEC%`, runs it and deletes it. The fixed rule should alert on the service installation, event 7045. It runs locally, so it proves the rule and not your network path.
+
+```powershell
+Invoke-AtomicTest T1569.002 -TestGuids 2382dee2-a75f-49aa-9378-f52df6ed3fb1
+Invoke-AtomicTest T1569.002 -TestGuids 2382dee2-a75f-49aa-9378-f52df6ed3fb1 -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

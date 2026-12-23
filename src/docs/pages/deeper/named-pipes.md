@@ -148,6 +148,15 @@ An operator who starts from a public malleable profile inherits its pipe names, 
 
 The PowerShell runtime creates a pipe whose name starts with `\PSHost` in whichever process hosts it. SigmaHQ's [Alternate PowerShell Hosts Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_powershell_alternate_host_pipe.yml) alerts when that process isn't `powershell.exe`, `pwsh.exe` or one of a short list of Microsoft hosts, which is how unmanaged PowerShell inside a sacrificial `rundll32.exe` shows up. A State Farm red team write-up reports that the pipe name also carries the host's process ID and name, so you can tie the pipe back to its process even where event 17 is enriched poorly.
 
+## Testing with Atomic Red Team
+
+Atomic Red Team ships a small program that creates pipes with Cobalt Strike's default names, so you can test without a beacon. This one creates the `postex_` pipe used from version 4.2, and the fixed rule should alert. No alert usually means Sysmon isn't configured to log pipe creation.
+
+```powershell
+Invoke-AtomicTest T1559 -TestGuids 7a48f482-246f-4aeb-9837-21c271ebf244 -GetPrereqs
+Invoke-AtomicTest T1559 -TestGuids 7a48f482-246f-4aeb-9837-21c271ebf244
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

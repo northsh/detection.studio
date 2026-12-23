@@ -10,3 +10,5 @@ src/lib/rsigma-wasm/pkg/
 # Screenshot sources and test fixtures: byte changes alter the rendered PNGs and events
 docs-assets/
 tests/fixtures/
+# Written by scripts/docs-targets.ts, one block per line
+src/docs/liveTargets.json

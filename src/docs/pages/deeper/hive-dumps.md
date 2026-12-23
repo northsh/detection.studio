@@ -190,6 +190,17 @@ The process rule pages at high on workstations and servers alike, because a hive
 
 A hive save run through Impacket's `wmiexec.py` carries its own fingerprint, as the tool wraps every command as `cmd.exe /Q /c <command> 1> \\127.0.0.1\ADMIN$\__<time> 2>&1`, and Mandiant's UNC3313 write-up shows three `reg save` lines with the same `__1637143994.2306612` suffix. The number is the Unix time `wmiexec.py` started, set once per run. You can search that string across your fleet to find every command the operator sent in the same session.
 
+## Prevention and testing
+
+Any administrator can save a hive. Limit what is in it instead, with Windows LAPS setting a different local administrator password on each host so that a stolen SAM hash opens one machine, and a lower `CachedLogonsCount` on servers so that the SECURITY hive holds fewer domain logons.
+
+The test saves all three hives to `%TEMP%` with `reg save`, so expect three alerts.
+
+```powershell
+Invoke-AtomicTest T1003.002 -TestGuids 5c2571d0-1572-416d-9676-812e64ca9f44
+Invoke-AtomicTest T1003.002 -TestGuids 5c2571d0-1572-416d-9676-812e64ca9f44 -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

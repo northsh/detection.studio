@@ -227,6 +227,15 @@ The Phorpiex botnet dropped its loader as `lsass.exe` or `svchost.exe` in a fold
 
 A folder named `C:\Windows \System32\`, with a space after `Windows`, reads as the real one in a process list. SigmaHQ's TrustedPath rule describes these mock folders as a UAC bypass method and flags any image under one at `critical`. The anchored `startswith` filter above treats that path as outside System32 and alerts, while the original `contains: '\System32\'` filter hides it.
 
+## Testing with Atomic Red Team
+
+This test compiles a harmless program, writes it to `C:\Windows\Temp\svchost.exe` and starts it from PowerShell. The path rule and the parent rule should both alert. If only one does, check that your process events carry the parent.
+
+```powershell
+Invoke-AtomicTest T1036.005 -TestGuids 35eb8d16-9820-4423-a2a1-90c4f5edd9ca
+Invoke-AtomicTest T1036.005 -TestGuids 35eb8d16-9820-4423-a2a1-90c4f5edd9ca -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

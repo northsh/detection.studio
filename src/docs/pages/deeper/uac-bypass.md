@@ -132,9 +132,18 @@ The registry rule and the child-process rule both run at high, and either is eno
 
 ## Hunting tips
 
-Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml) joins the two signals on this page as a `sequence with maxspan=3m` of a registry write to `*\ms-settings*` under `HKEY_USERS`, then a child of `fodhelper.exe` whose token integrity is `high`, excluding `WerFault.exe`. If you run Sysmon, its `IntegrityLevel` field gives you the same check, and a child at `Medium` means the bypass failed, for example under `Always notify`. You can route that child at a lower severity than a `High` one.
+Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml) joins the two signals on this page as a `sequence with maxspan=3m` of a registry write to `*\ms-settings*` under `HKEY_USERS`, then a child of `fodhelper.exe` whose token integrity is `high`, excluding `WerFault.exe`. If you run Sysmon, its `IntegrityLevel` field gives you the same check. A child at `Medium` means the bypass failed, for example under `Always notify`, and you can route it at a lower severity than a `High` one.
 
-The same user-hive trick works on environment variables. SilentCleanup is an auto-elevated scheduled task that runs `%windir%\system32\cleanmgr.exe`, so an operator sets `HKCU\Environment\windir` to a command and starts the task. SigmaHQ's SilentCleanup rule below alerts on any `\Environment\windir` value other than `%SystemRoot%`, and Elastic's [windir or systemroot rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml) covers `systemroot` as well, and both writes are rare enough on a workstation to page on.
+The same user-hive trick works on environment variables. SilentCleanup is an auto-elevated scheduled task that runs `%windir%\system32\cleanmgr.exe`, so an operator sets `HKCU\Environment\windir` to a command and starts the task. SigmaHQ's SilentCleanup rule below alerts on any `\Environment\windir` value other than `%SystemRoot%`, and Elastic's [windir or systemroot rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml) covers `systemroot` as well. Both writes are rare enough on a workstation to page on.
+
+## Testing with Atomic Red Team
+
+The test writes the `ms-settings` handler and starts `fodhelper.exe`, so expect an alert from the registry rule. An alert from the child process rule as well means the UAC setting on that host let the bypass through.
+
+```powershell
+Invoke-AtomicTest T1548.002 -TestGuids 58f641ea-12e3-499a-b684-44dee46bd182
+Invoke-AtomicTest T1548.002 -TestGuids 58f641ea-12e3-499a-b684-44dee46bd182 -Cleanup
+```
 
 ## Sigma rules on GitHub
 

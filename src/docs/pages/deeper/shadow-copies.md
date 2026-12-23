@@ -160,6 +160,17 @@ The fix needs both `shadow` and `delete`, and PowerShell's removal cmdlets conta
 
 The COM route is harder. ATT&CK lists Diavol deleting snapshots through the `IVssBackupComponents` COM object and its `DeleteSnapshots` method, from inside the ransomware's own process. That leaves no command line, but the process has to load the VSS client library. SigmaHQ's image-load rules for [`vssapi.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vssapi_susp_load.yml) and [`vss_ps.dll`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_dll_vss_ps_susp_load.yml) alert when a binary outside `System32` and `Program Files` loads them. They need Sysmon event 7, which many configurations trim for volume, so check that yours keeps loads of those DLLs.
 
+## Prevention and testing
+
+Any administrator can delete the shadow copies on a host. Keep a backup that the domain's administrators can't reach, on immutable storage or under a separate identity, and test a restore from it.
+
+These tests delete every shadow copy on the host through `vssadmin` and through WMI in PowerShell. Run them on a virtual machine you can throw away. The fixed rule should alert on both.
+
+```powershell
+Invoke-AtomicTest T1490 -TestGuids 43819286-91a9-4369-90ed-d31fb4da2c01 -GetPrereqs
+Invoke-AtomicTest T1490 -TestGuids 43819286-91a9-4369-90ed-d31fb4da2c01,39a295ca-7059-4a88-86f6-09556c1211e7
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

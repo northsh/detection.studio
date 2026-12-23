@@ -153,6 +153,18 @@ These angles suit a scheduled hunt:
 
 COM hijacks sit beside [Run keys](/docs/deeper/run-keys), [scheduled tasks](/docs/deeper/scheduled-tasks) and [WMI subscriptions](/docs/deeper/wmi-subscriptions) as user-level autostarts. When this alert fires, check the host for the others too.
 
+## Prevention and testing
+
+ATT&CK lists no mitigation for this technique, because users are supposed to be able to write to their own class hive. An App Control for Business policy that covers DLLs is the closest you'll get. The hijacked key still exists, but the process refuses to load an unapproved library from it.
+
+The test registers a DLL for the same MSAA class as the first event above, so the fixed rule should alert on the `InprocServer32` write.
+
+```powershell
+Invoke-AtomicTest T1546.015 -TestGuids 48117158-d7be-441b-bc6a-d9e36e47b52b -GetPrereqs
+Invoke-AtomicTest T1546.015 -TestGuids 48117158-d7be-441b-bc6a-d9e36e47b52b
+Invoke-AtomicTest T1546.015 -TestGuids 48117158-d7be-441b-bc6a-d9e36e47b52b -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

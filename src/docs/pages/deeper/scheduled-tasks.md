@@ -151,6 +151,16 @@ Impacket's `atexec.py` leaves a shape you can hunt for even when the command is 
 
 A path rule won't see a payload that sits under `C:\Windows`. In a ransomware case Microsoft's incident responders [wrote up](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/), the actor installed OpenSSH in `C:\Windows\OpenSSH` and renamed `ssh.exe` to `svchost.exe` there. It then used a SYSTEM scheduled task to hold an SSH connection to their server on TCP 443. Alert when event 129's `Path` names a system binary outside `System32`, as [masquerading](/docs/deeper/masquerading) covers, and a task that starts `svchost.exe` from `C:\Windows\OpenSSH` stands out.
 
+## Testing with Atomic Red Team
+
+The first test registers a task that decodes a PowerShell command from the registry, and the fixed rule should alert on its event 4698. The second shouldn't alert. It registers `calc.exe` through the PowerShell cmdlets, and the rule judges what a task runs. If neither one produces a 4698 at all, turn on the Other Object Access Events audit subcategory on that host.
+
+```powershell
+Invoke-AtomicTest T1053.005 -TestGuids e895677d-4f06-49ab-91b6-ae3742d0a2ba
+Invoke-AtomicTest T1053.005 -TestGuids af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd
+Invoke-AtomicTest T1053.005 -TestGuids e895677d-4f06-49ab-91b6-ae3742d0a2ba,af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

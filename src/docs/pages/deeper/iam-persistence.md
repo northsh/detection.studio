@@ -137,6 +137,37 @@ Datadog Security Labs traced an attacker who started from one leaked long-term a
 
 Key revocation didn't end it. The attacker had deployed a Lambda function behind an API Gateway URL that created IAM users on request. Datadog notes that calls from Lambda carry `exec-env/AWS_Lambda` in `userAgent`. A `CreateUser` or `CreateAccessKey` with that `userAgent` value is rare enough to alert on, and it may be the only sign left after the revocation.
 
+## Prevention and testing
+
+A service control policy (SCP) can deny these three calls to every identity in your member accounts, administrators included, except the roles that manage users. The management account is exempt from SCPs. Keep the rule running there.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OnlyOnboardingManagesUserCredentials",
+      "Effect": "Deny",
+      "Action": ["iam:CreateAccessKey", "iam:CreateLoginProfile", "iam:UpdateLoginProfile"],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": {
+          "aws:PrincipalArn": ["arn:aws:iam::*:role/ExampleOnboarding", "arn:aws:iam::*:role/ExampleKeyRotation"]
+        }
+      }
+    }
+  ]
+}
+```
+
+The test creates an access key for a user named `atomicredteam` with your own credentials. The fixed rule should alert, because the caller and the target differ.
+
+```powershell
+Invoke-AtomicTest T1098.001 -TestGuids 8822c3b0-d9f9-4daf-a043-491160a31122 -GetPrereqs
+Invoke-AtomicTest T1098.001 -TestGuids 8822c3b0-d9f9-4daf-a043-491160a31122
+Invoke-AtomicTest T1098.001 -TestGuids 8822c3b0-d9f9-4daf-a043-491160a31122 -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

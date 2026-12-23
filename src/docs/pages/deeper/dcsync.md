@@ -110,6 +110,24 @@ Your allow list trusts the sync account, so the server it runs on is a domain co
 
 The 4662 rule depends on a SACL that someone can remove. A network sensor doesn't. DCSync calls `IDL_DRSGetNCChanges` on the MS-DRSR interface `e3514235-4b06-11d1-ab04-00c04fc2dcd2`, and the [MSRPC-to-ATT&CK notes](https://github.com/jsecurity101/MSRPC-to-ATTACK/blob/main/documents/MS-DRSR.md) on that interface treat domain controller to domain controller as the normal path for it. If Zeek watches your domain controller segment, a `DRSGetNCChanges` operation in `dce_rpc.log` from any address outside your domain controller subnets is the same finding, with the source IP included.
 
+## Prevention and testing
+
+DCSync needs replication rights on the domain root, so the prevention is a short list of who holds them. This lists every holder. Remove any that isn't a domain controller group, a built-in administrators group or your sync account.
+
+```powershell
+Import-Module ActiveDirectory
+$rights = '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2', '1131f6ad-9c07-11d1-f79f-00c04fc2dcd2'
+(Get-Acl "AD:\$((Get-ADDomain).DistinguishedName)").Access |
+  Where-Object { $rights -contains $_.ObjectType.Guid } |
+  Select-Object IdentityReference, ObjectType
+```
+
+The test runs Mimikatz against the `krbtgt` account and prints its hash, so use a lab domain. Run it from an account that holds the rights, or the request fails and the rule has nothing to match.
+
+```powershell
+Invoke-AtomicTest T1003.006 -TestGuids 129efd28-8497-4c87-a1b0-73b9a870ca3e
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

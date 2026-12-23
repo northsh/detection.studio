@@ -164,6 +164,16 @@ Elastic's [Renamed Utility Executed with Short Program Name](https://github.com/
 
 If a fleet logs only event 4688, you can't see `OriginalFileName`, so key on arguments that only one binary accepts. SigmaHQ's Potential Renamed Rundll32 Execution alerts on `DllRegisterServer` from any image other than `rundll32.exe`, and the Red Canary 2024 rules in mbabinski's repository do the same for `iex` outside `powershell.exe`. For PowerShell, classic event 400 records the host path in `HostApplication`, which survives a rename without Sysmon.
 
+## Testing with Atomic Red Team
+
+The first test copies `cmd.exe` to `C:\Windows\Temp\lsass.exe` and runs it, and the rename rule should alert. The second runs `wscript.exe` as `svchost.exe`, which the rule misses because its list holds four programs. Add `wscript.exe` and `cscript.exe` to both halves of the rule and run it again.
+
+```powershell
+Invoke-AtomicTest T1036.003 -TestGuids 5ba5a3d1-cf3c-4499-968a-a93155d1f717
+Invoke-AtomicTest T1036.003 -TestGuids 24136435-c91a-4ede-9da1-8b284a1c1a23 -GetPrereqs
+Invoke-AtomicTest T1036.003 -TestGuids 24136435-c91a-4ede-9da1-8b284a1c1a23
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

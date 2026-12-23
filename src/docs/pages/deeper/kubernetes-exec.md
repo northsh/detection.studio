@@ -179,6 +179,22 @@ The command is in `requestURI`, one `command=` parameter per argument, and it's 
 
 Exec also reaches containers through the kubelet. Elastic's rule for `nodes/proxy` watches `requestURI` paths such as `/proxy/exec` and `/proxy/run`, which the API server logs under the `nodes` resource. A rule that only matches `pods/exec` misses them. Graham Helton's research reports that `get` on `nodes/proxy` is enough to run commands this way, and that a direct connection to the kubelet on port 10250 leaves no exec record in the audit log at all. Alert on any non-system identity using `nodes/proxy`, and review who holds that permission.
 
+## Prevention and testing
+
+Pod Security admission rejects a privileged pod before it runs. Label each application namespace with at least the `baseline` level, then check which identities can exec at all.
+
+```bash
+kubectl label namespace shop pod-security.kubernetes.io/enforce=baseline
+kubectl auth can-i create pods/exec --namespace shop --as system:serviceaccount:shop:default
+```
+
+The test starts a `busybox` pod in the `default` namespace and runs `uname` in it, which the fixed rule should catch as an exec.
+
+```powershell
+Invoke-AtomicTest T1609 -TestGuids d03bfcd3-ed87-49c8-8880-44bb772dea4b
+Invoke-AtomicTest T1609 -TestGuids d03bfcd3-ed87-49c8-8880-44bb772dea4b -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

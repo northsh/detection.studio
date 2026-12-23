@@ -118,6 +118,21 @@ If a host group can't run Sysmon, you can make WMI report on itself. Mandiant's 
 
 A consumer also leaves a trace each time it fires. `WmiPrvSE.exe` loads `wbemcons.dll` to run a `CommandLineEventConsumer`, and `scrcons.exe` loads `vbscript.dll`, `wshom.ocx` or `scrrun.dll` for a script consumer, which the two image load rules in the table below match. Those loads show a subscription running even when it was created before you started collecting event 20. Run them as a hunt across the fleet on the day you turn on WMI logging.
 
+## Prevention and testing
+
+Defender has an attack surface reduction (ASR) rule called "Block persistence through WMI event subscription". Start in audit mode, as monitoring agents create subscriptions too, then switch the action to `Enabled`. The CIS benchmark notes that the rule doesn't apply on hosts with the Configuration Manager client.
+
+```powershell
+Add-MpPreference -AttackSurfaceReductionRules_Ids e6db77e5-3df2-4cf1-b95a-636979351e5b -AttackSurfaceReductionRules_Actions AuditMode
+```
+
+The test creates a filter, a command line consumer and the binding between them. The fixed rule should alert on the consumer.
+
+```powershell
+Invoke-AtomicTest T1546.003 -TestGuids 3c64f177-28e2-49eb-a799-d767b24dd1e0
+Invoke-AtomicTest T1546.003 -TestGuids 3c64f177-28e2-49eb-a799-d767b24dd1e0 -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

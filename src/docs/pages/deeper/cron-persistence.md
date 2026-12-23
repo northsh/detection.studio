@@ -137,6 +137,21 @@ Elastic's [systemd timer hunt](https://github.com/elastic/detection-rules/blob/m
 
 The writer can be a server process instead of a shell. Elastic's [RedisRaider rule](https://github.com/elastic/detection-rules/blob/main/rules/network/persistence_potential_redis_config_set_cron_persistence.toml) describes attackers pointing an exposed Redis server's `CONFIG SET dir` at `/etc/cron.d` or `/var/spool/cron`, setting `dbfilename`, storing the payload with `SET` and flushing it with `BGSAVE`. On a file sensor that shows up as a cron file written by `redis-server`, so add a selection for writers like `redis-server` and your web server at critical, outside the filter file. Datadog's report says the campaign gave the key a short expiry, so the Redis data itself may hold nothing by the time you look.
 
+## Prevention and testing
+
+Few service accounts need a crontab. List the ones that do in `/etc/cron.allow`, and `crontab` refuses the rest. It has no effect on systemd user timers, so keep the file rule on those directories.
+
+```bash
+echo root | sudo tee -a /etc/cron.allow
+```
+
+Atomic Red Team runs on Linux through PowerShell. These two tests write `/etc/cron.d/persistevil` and a systemd service with its timer, and the fixed rule should alert on both.
+
+```powershell
+Invoke-AtomicTest T1053.003 -TestGuids 078e69eb-d9fb-450e-b9d0-2e118217c846
+Invoke-AtomicTest T1053.006 -TestGuids f4983098-bb13-44fb-9b2c-46149961807b
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

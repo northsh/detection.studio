@@ -1,0 +1,293 @@
+/**
+ * The Atomic Red Team tests the technique pages name, each with the event it should leave (written from
+ * the test's own command, not recorded), graded by the rule the page says will or won't alert.
+ */
+import { beforeAll, describe, expect, it } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { evaluate, initSync } from "@/lib/rsigma-wasm/pkg/rsigma_wasm";
+import { extractLiveBlocks } from "@/lib/docsExamples";
+import { resolveRuleAttributes } from "@/lib/docsEngine";
+
+const PAGES = fileURLToPath(new URL("../../docs/pages/deeper", import.meta.url));
+
+/** Named on a page, but the outcome depends on the domain, so no event is written for them */
+const NOT_GRADED = new Set(["129efd28-8497-4c87-a1b0-73b9a870ca3e", "902f4ed2-1aba-4133-90f2-cff6d299d6da"]);
+
+const S = "C:\\Windows\\System32\\";
+const cmd = (c: string, x = {}) => ({
+  Image: S + "cmd.exe",
+  OriginalFileName: "Cmd.Exe",
+  ParentImage: S + "WindowsPowerShell\\v1.0\\powershell.exe",
+  CommandLine: `"cmd.exe" /c ${c}`,
+  ...x,
+});
+const p = (Image: string, OriginalFileName: string, CommandLine: string, x = {}) => ({
+  Image,
+  OriginalFileName,
+  CommandLine,
+  ParentImage: S + "cmd.exe",
+  ParentCommandLine: "cmd.exe",
+  User: "CONTOSO\\alice",
+  ...x,
+});
+const H = "HKU\\S-1-5-21-1-2-3-1104_Classes\\";
+const CASES: [page: string, rule: string, guid: string, alerts: boolean, event: Record<string, unknown>][] = [
+  [
+    "accessibility-features",
+    "Accessibility binary debugger set",
+    "3309f53e-b22b-4eb6-8fd2-a6cf58b355a9",
+    true,
+    {
+      EventType: "SetValue",
+      TargetObject: "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\osk.exe\\Debugger",
+      Details: "C:\\windows\\system32\\cmd.exe",
+    },
+  ],
+  [
+    "accessibility-features",
+    "Accessibility backdoor used at the logon screen",
+    "934e90cf-29ca-48b3-863c-411737ad44e3",
+    true,
+    { Image: S + "sethc.exe", OriginalFileName: "Cmd.Exe", ParentImage: S + "winlogon.exe", CommandLine: "sethc.exe 211" },
+  ],
+  [
+    "bits-jobs",
+    "BITS job created by an unexpected process",
+    "62a06ec5-5754-47d2-bcfc-123d8314c6ae",
+    true,
+    { EventID: 3, jobTitle: "AtomicBITS", processPath: S + "bitsadmin.exe" },
+  ],
+  [
+    "bits-jobs",
+    "Program started by a BITS job notification",
+    "62a06ec5-5754-47d2-bcfc-123d8314c6ae",
+    true,
+    p(S + "notepad.exe", "NOTEPAD.EXE", S + "notepad.exe", {
+      ParentImage: S + "svchost.exe",
+      ParentCommandLine: "C:\\Windows\\System32\\svchost.exe -k netsvcs -p -s BITS",
+    }),
+  ],
+  [
+    "com-hijacking",
+    "COM server registered in the user class hive",
+    "48117158-d7be-441b-bc6a-d9e36e47b52b",
+    true,
+    {
+      EventType: "SetValue",
+      TargetObject: H + "CLSID\\{B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}\\InprocServer32\\(Default)",
+      Details: "C:\\AtomicRedTeam\\ExternalPayloads\\AllTheThingsx64.dll",
+      Image: S + "WindowsPowerShell\\v1.0\\powershell.exe",
+    },
+  ],
+  [
+    "cron-persistence",
+    "Cron file or systemd timer created",
+    "078e69eb-d9fb-450e-b9d0-2e118217c846",
+    true,
+    { TargetFilename: "/etc/cron.d/persistevil", Image: "/usr/bin/bash" },
+  ],
+  [
+    "cron-persistence",
+    "Cron file or systemd timer created",
+    "f4983098-bb13-44fb-9b2c-46149961807b",
+    true,
+    { TargetFilename: "/etc/systemd/system/art-timer.timer", Image: "/usr/bin/bash" },
+  ],
+  [
+    "hive-dumps",
+    "Sensitive registry hive dumped",
+    "5c2571d0-1572-416d-9676-812e64ca9f44",
+    true,
+    p(S + "reg.exe", "reg.exe", "reg  save HKLM\\sam C:\\Users\\alice\\AppData\\Local\\Temp\\sam"),
+  ],
+  [
+    "ntds",
+    "NTDS.dit copied from a domain controller",
+    "2364e33d-ceab-4641-8468-bfb1d7cc2723",
+    true,
+    p(S + "ntdsutil.exe", "ntdsutil.exe", 'ntdsutil  "ac i ntds" "ifm" "create full C:\\Windows\\Temp\\ntds_T1003" q q'),
+  ],
+  [
+    "ntds",
+    "NTDS.dit copied from a domain controller",
+    "c6237146-9ea6-4711-85c9-c56d263a6b03",
+    true,
+    cmd("copy \\\\?\\GLOBALROOT\\Device\\HarddiskVolumeShadowCopy1\\Windows\\NTDS\\NTDS.dit C:\\Windows\\Temp\\ntds.dit"),
+  ],
+  [
+    "ntds",
+    "NTDS.dit copied from a domain controller",
+    "dcebead7-6c28-4b4b-bf3c-79deb1b1fc7f",
+    false,
+    p(S + "vssadmin.exe", "VSSADMIN.EXE", "vssadmin.exe  create shadow /for=C:"),
+  ],
+  [
+    "masquerading",
+    "Svchost outside the system folders",
+    "35eb8d16-9820-4423-a2a1-90c4f5edd9ca",
+    true,
+    p("C:\\Windows\\Temp\\svchost.exe", "svchost.exe", '"C:\\Windows\\Temp\\svchost.exe"'),
+  ],
+  [
+    "masquerading",
+    "Svchost with an unexpected parent",
+    "35eb8d16-9820-4423-a2a1-90c4f5edd9ca",
+    true,
+    p("C:\\Windows\\Temp\\svchost.exe", "svchost.exe", '"C:\\Windows\\Temp\\svchost.exe"', { ParentImage: S + "WindowsPowerShell\\v1.0\\powershell.exe" }),
+  ],
+  [
+    "renamed",
+    "Renamed system binary",
+    "5ba5a3d1-cf3c-4499-968a-a93155d1f717",
+    true,
+    p("C:\\Windows\\Temp\\lsass.exe", "Cmd.Exe", "C:\\Windows\\Temp\\lsass.exe  /B"),
+  ],
+  [
+    "renamed",
+    "Renamed system binary",
+    "24136435-c91a-4ede-9da1-8b284a1c1a23",
+    false,
+    p("C:\\Users\\alice\\AppData\\Roaming\\svchost.exe", "wscript.exe", "svchost.exe x.vbs"),
+  ],
+  [
+    "uac-bypass",
+    "ms-settings protocol handler hijack",
+    "58f641ea-12e3-499a-b684-44dee46bd182",
+    true,
+    { EventType: "SetValue", TargetObject: H + "ms-settings\\shell\\open\\command\\(Default)", Details: S + "cmd.exe" },
+  ],
+  [
+    "uac-bypass",
+    "ms-settings protocol handler hijack",
+    "58f641ea-12e3-499a-b684-44dee46bd182",
+    true,
+    { EventType: "SetValue", TargetObject: H + "ms-settings\\shell\\open\\command\\DelegateExecute", Details: "(Empty)" },
+  ],
+  [
+    "uac-bypass",
+    "Child of an auto-elevating settings binary",
+    "58f641ea-12e3-499a-b684-44dee46bd182",
+    true,
+    p(S + "cmd.exe", "Cmd.Exe", '"C:\\Windows\\System32\\cmd.exe"', { ParentImage: S + "fodhelper.exe", IntegrityLevel: "High" }),
+  ],
+  [
+    "shadow-copies",
+    "Shadow copies or recovery deleted",
+    "43819286-91a9-4369-90ed-d31fb4da2c01",
+    true,
+    p(S + "vssadmin.exe", "VSSADMIN.EXE", "vssadmin.exe  delete shadows /all /quiet"),
+  ],
+  [
+    "shadow-copies",
+    "Shadow copies or recovery deleted",
+    "39a295ca-7059-4a88-86f6-09556c1211e7",
+    true,
+    p(S + "WindowsPowerShell\\v1.0\\powershell.exe", "PowerShell.EXE", '"powershell.exe" & {Get-WmiObject Win32_Shadowcopy | ForEach-Object {$_.Delete();}}'),
+  ],
+  [
+    "wmi-subscriptions",
+    "New WMI event consumer",
+    "3c64f177-28e2-49eb-a799-d767b24dd1e0",
+    true,
+    {
+      EventID: 20,
+      EventType: "WmiConsumerEvent",
+      Operation: "Created",
+      Name: '"AtomicRedTeam-WMIPersistence-CommandLineEventConsumer-Example"',
+      Type: "Command Line",
+      Destination: '"C:\\\\Windows\\\\System32\\\\notepad.exe"',
+      User: "CONTOSO\\alice",
+    },
+  ],
+  [
+    "remote-services",
+    "Remote service runs a shell or an ADMIN$ binary",
+    "2382dee2-a75f-49aa-9378-f52df6ed3fb1",
+    true,
+    {
+      EventID: 7045,
+      Provider_Name: "Service Control Manager",
+      ServiceName: "ARTService",
+      ImagePath: "C:\\Windows\\system32\\cmd.exe /c powershell.exe -nop -w hidden -command New-Item -ItemType File C:\\art-marker.txt",
+    },
+  ],
+  [
+    "scheduled-tasks",
+    "Scheduled task runs from a user folder or script host",
+    "af9fd58f-c4ac-4bf2-a9ba-224b71ff25fd",
+    false,
+    { EventID: 4698, TaskName: "\\AtomicTask", TaskContent: "<Exec><Command>calc.exe</Command></Exec>" },
+  ],
+  [
+    "scheduled-tasks",
+    "Scheduled task runs from a user folder or script host",
+    "e895677d-4f06-49ab-91b6-ae3742d0a2ba",
+    true,
+    {
+      EventID: 4698,
+      TaskName: "\\ATOMIC-T1053.005",
+      TaskContent:
+        '<Exec><Command>cmd</Command><Arguments>/c start /min "" powershell.exe -Command IEX([System.Text.Encoding]::ASCII.GetString([System.Convert]::FromBase64String((Get-ItemProperty -Path HKCU:\\SOFTWARE\\ATOMIC-T1053.005).test)))</Arguments></Exec>',
+    },
+  ],
+  [
+    "named-pipes",
+    "Cobalt Strike named pipe",
+    "7a48f482-246f-4aeb-9837-21c271ebf244",
+    true,
+    { PipeName: "\\postex_1234", Image: "C:\\AtomicRedTeam\\ExternalPayloads\\build\\namedpipes_executor.exe" },
+  ],
+  [
+    "iam-persistence",
+    "IAM user backdoored by another identity",
+    "8822c3b0-d9f9-4daf-a043-491160a31122",
+    true,
+    {
+      eventSource: "iam.amazonaws.com",
+      eventName: "CreateAccessKey",
+      userIdentity: { type: "IAMUser", userName: "tester" },
+      requestParameters: { userName: "atomicredteam" },
+      responseElements: { accessKey: { userName: "atomicredteam" } },
+    },
+  ],
+  [
+    "kubernetes-exec",
+    "Exec into a pod or privileged workload created",
+    "d03bfcd3-ed87-49c8-8880-44bb772dea4b",
+    true,
+    {
+      verb: "get",
+      objectRef: { resource: "pods", subresource: "exec", name: "busybox", namespace: "default" },
+      user: { username: "alice" },
+      responseStatus: { code: 101 },
+    },
+  ],
+];
+
+beforeAll(() => {
+  initSync({ module: readFileSync(fileURLToPath(new URL("../rsigma-wasm/pkg/rsigma_wasm_bg.wasm", import.meta.url))) });
+});
+
+describe("Atomic Red Team tests on the technique pages", () => {
+  it("grades every test a page names", () => {
+    const graded = new Set(CASES.map(([page, , guid]) => `${page} ${guid}`));
+    for (const file of readdirSync(PAGES)) {
+      const page = file.replace(/\.md$/, "");
+      const named = [...readFileSync(join(PAGES, file), "utf8").matchAll(/-TestGuids ([\w,-]+)/g)].flatMap((m) => m[1].split(","));
+      for (const guid of named) if (!NOT_GRADED.has(guid)) expect(graded, `${page} names ${guid}`).toContain(`${page} ${guid}`);
+    }
+  });
+
+  it.each(CASES)("%s: %s, test %s, alerts: %s", (page, title, _guid, alerts, event) => {
+    // The fixed rule is the last block with this title
+    const block = extractLiveBlocks(readFileSync(join(PAGES, `${page}.md`), "utf8"))
+      .filter((b) => b.title === title)
+      .at(-1)!;
+    const pipelines = block.pipelines.filter((p) => !p.target).map((p) => resolveRuleAttributes(p.yaml, block.rule));
+    const result = JSON.parse(evaluate(block.rule, JSON.stringify([event]), JSON.stringify(pipelines), JSON.stringify(block.filters)));
+    expect(result.error ?? null).toBeNull();
+    expect((result.matches ?? []).length > 0).toBe(alerts);
+  });
+});

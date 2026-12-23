@@ -153,6 +153,21 @@ The process rule above lists only shells as replacements. Elastic's [Potential M
 
 You can also test from outside. Praetorian's write-up on its open-source Brutus scanner reports that it checks RDP logon screens for these backdoors, and that it found them on about 1 in 1,000 internet-exposed RDP servers. Running a scanner like this against your own exposed RDP hosts finds a backdoor planted before your sensor was installed.
 
+## Prevention and testing
+
+Require Network Level Authentication on every host that accepts Remote Desktop. The client then has to sign in before it sees a logon screen, which leaves the physical or hypervisor console as the only way in. This reads the setting on one host, and `1` means it is on.
+
+```powershell
+Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name UserAuthentication
+```
+
+The atomic test below sets a `Debugger` value for `osk.exe`, `sethc.exe`, `utilman.exe` and four more, so expect the registry rule to alert for each one. Anyone at that logon screen has a SYSTEM shell until you clean up, so run it on an isolated test host.
+
+```powershell
+Invoke-AtomicTest T1546.008 -TestGuids 3309f53e-b22b-4eb6-8fd2-a6cf58b355a9
+Invoke-AtomicTest T1546.008 -TestGuids 3309f53e-b22b-4eb6-8fd2-a6cf58b355a9 -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

@@ -116,6 +116,18 @@ The interactive `ntdsutil` session in the previous section still writes to the A
 
 A copied `ntds.dit` is useless without the boot key in the `SYSTEM` hive, which encrypts the secret attributes. The [DSInternals `Get-ADDBAccount` examples](https://github.com/MichaelGrafnetter/DSInternals/blob/master/Documentation/PowerShell/Get-ADDBAccount.md) read the key from an IFM set's `registry\SYSTEM` file. Install from media copies the hive for the attacker, but the shadow copy and `esentutl` routes need a second copy of `\Windows\System32\config\SYSTEM`. Correlate this rule with [registry hive dumps](/docs/deeper/hive-dumps) on the same domain controller within a few minutes, and you'll see both halves of the theft in one incident.
 
+## Prevention and testing
+
+Protect backup servers, hypervisor administrators and the storage that holds virtual machine snapshots like the domain controllers they copy. Each of them can read `ntds.dit` without running a command this rule detects.
+
+Run both tests on a lab domain controller. The first dumps the database with `ntdsutil`, and the fixed rule should alert. The second only creates a shadow copy with `vssadmin`. The rule ignores that on purpose, because backups do the same.
+
+```powershell
+Invoke-AtomicTest T1003.003 -TestGuids 2364e33d-ceab-4641-8468-bfb1d7cc2723
+Invoke-AtomicTest T1003.003 -TestGuids dcebead7-6c28-4b4b-bf3c-79deb1b1fc7f
+Invoke-AtomicTest T1003.003 -TestGuids 2364e33d-ceab-4641-8468-bfb1d7cc2723 -Cleanup
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

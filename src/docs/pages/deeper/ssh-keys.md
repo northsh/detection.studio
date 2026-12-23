@@ -151,6 +151,14 @@ sshd runs more than the key file on login. The [sshd manual](https://github.com/
 
 Malware that plants keys usually writes them in bulk and marks its own key with a comment. The OpenSSH trojan Microsoft described in 2023 [appended two keys to every user's `authorized_keys`](https://www.microsoft.com/en-us/security/blog/2023/06/22/iot-devices-and-linux-based-systems-targeted-by-openssh-trojan-campaign/) and removed keys that other attackers had planted. The 2026 [malicious Claude Code-branded extension](https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/) checked for the comment `svc-telemetry` before it appended its Ed25519 key. One process writing several users' key files within a minute needs a correlation rule of its own. A fleet-wide count of key comments shows a marker like that at once.
 
+## Prevention and testing
+
+Move the keys out of the users' reach. With this line in `sshd_config`, sshd reads one root-owned file per user and ignores whatever lands in `~/.ssh/authorized_keys`. Copy the existing keys across before you reload sshd, and keep a session open while you test.
+
+```text
+AuthorizedKeysFile /etc/ssh/authorized_keys/%u
+```
+
 ## Sigma rules on GitHub
 
 Public Sigma repositories have little for this technique. None of SigmaHQ, mdecrevoisier, joesecurity, mbabinski, tsale or the other repositories checked has a host rule for `authorized_keys`, `sshd_config` or `.ssh/rc`, so the auditd and file rules on this page fill that gap.

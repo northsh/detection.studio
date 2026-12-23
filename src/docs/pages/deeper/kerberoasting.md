@@ -119,6 +119,16 @@ Rubeus chooses its targets around this rule. Its README says `/rc4opsec` filters
 
 Updated domain controllers on Windows Server 2019, 2022 and 2025 add three fields to events 4768 and 4769: the account's `msds-SupportedEncryptionTypes`, its available keys and the session encryption type. An RC4 ticket for a service whose available keys include AES is a client asking for a downgrade, the `/usetgtdeleg` case. It alerts with less noise than the plain RC4 rule. In [December 2025](https://www.microsoft.com/en-us/windows-server/blog/2025/12/03/beyond-rc4-for-windows-authentication/) Microsoft announced a change to the domain controller's default encryption types for accounts with no `msds-SupportedEncryptionTypes` value, and it recommends AES for that default. Check which of your domain controllers have the update, as your RC4 baseline shrinks on each one that does.
 
+## Prevention and testing
+
+Move services to group Managed Service Accounts, where Windows generates and changes the password. For services that can't use one, set a random password of 25 characters or more and turn on AES for the account.
+
+The test requests a ticket for every service principal name in the domain, as an ordinary user. This rule alerts only for the accounts that still answer with RC4, so the alerts you get are your list of accounts to fix.
+
+```powershell
+Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

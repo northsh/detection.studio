@@ -156,6 +156,16 @@ The COM route also leaves a trace in the client process, as a program that drive
 
 Jobs disappear from `bitsadmin /list` once they complete or are cancelled, but their records often survive in the queue manager database, `%ALLUSERSPROFILE%\Microsoft\Network\Downloader\qmgr.db` on Windows 10 and later. Mandiant's BitsParser reads that file and carves deleted jobs with `--carvedb` or `--carveall`. Stop the BITS service before you copy the file, as the service opens it without sharing.
 
+## Prevention and testing
+
+Windows Update depends on BITS, so you can't turn the service off. You can shorten how long a planted job survives. ATT&CK suggests lowering `JobInactivityTimeout` and `MaxDownloadTime` under `HKLM\Software\Policies\Microsoft\Windows\BITS`, which Group Policy also sets.
+
+This test creates a job with `bitsadmin`, downloads a file and names `notepad.exe` as the notify command. Both rules on this page should alert, the first on event 3 and the second when BITS starts Notepad.
+
+```powershell
+Invoke-AtomicTest T1197 -TestGuids 62a06ec5-5754-47d2-bcfc-123d8314c6ae
+```
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
