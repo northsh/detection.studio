@@ -1,0 +1,2 @@
+import{$n as e,Cr as t,Er as n,L as r,ii as i,ir as a,oi as o}from"./app-ClOAMZNP.js";var s=a({__name:`Card`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(a){let s=a;return(a,c)=>(t(),e(`div`,{class:o(i(r)(`rounded-lg bg-card text-card-foreground flex flex-col gap-6 border py-6 overflow-hidden dark:shadow-sm`,s.class))},[n(a.$slots,`default`)],2))}});export{s as t};
+//# sourceMappingURL=Card-BrlZHl54.js.map
