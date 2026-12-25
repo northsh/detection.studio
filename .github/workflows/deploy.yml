@@ -16,9 +16,11 @@ permissions:
     contents: read
 
 # A newer push to a pull request supersedes the run in progress. Runs on main
-# always finish, so every deploy goes out in order.
+# always finish, so every deploy goes out in order. Pull requests are grouped
+# by number: when one merges, github.ref of its "closed" run is main, and that
+# run would cancel the deploy of the merge.
 concurrency:
-    group: build-deploy-${{ github.ref }}
+    group: build-deploy-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
