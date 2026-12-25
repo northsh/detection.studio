@@ -26,14 +26,14 @@ jobs:
     # wait for the site; the deploy waits for all three.
     build:
         name: Build the site
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         if: github.event.action != 'closed'
 
         steps:
             # Full history: the docs pages show "Updated" dates and the changelog
             # lists pages by month, both read from git log at build time
             - name: Checkout repository
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
               with:
                   fetch-depth: 0
 
@@ -89,12 +89,12 @@ jobs:
 
     checks:
         name: Type-check, lint & unit tests
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         if: github.event.action != 'closed'
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
               with:
                   fetch-depth: 0
 
@@ -152,7 +152,7 @@ jobs:
     # browser download, no apt install of its libraries and no container.
     e2e:
         name: Browser tests ${{ matrix.shard }} (production build)
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         needs: build
         if: github.event.action != 'closed'
         strategy:
@@ -162,7 +162,7 @@ jobs:
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
 
             - name: Set up Bun
               uses: oven-sh/setup-bun@v2
@@ -194,7 +194,7 @@ jobs:
 
     deploy:
         name: Deploy
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         needs: [build, checks, e2e]
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
@@ -206,7 +206,7 @@ jobs:
                   path: dist
 
             - name: Get the Bunny scripts
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
               with:
                   path: repo
                   sparse-checkout: |
@@ -253,7 +253,7 @@ jobs:
     # preview, because their token cannot push.
     preview:
         name: Preview on GitHub Pages
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         needs: build
         if: >-
             ${{ !cancelled() && ((github.event_name == 'pull_request' && github.event.action != 'closed'
@@ -320,7 +320,7 @@ jobs:
     # itself. This job publishes the whole branch, every preview folder in it.
     pages:
         name: Deploy GitHub Pages
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         needs: preview
         if: ${{ !cancelled() && needs.preview.result == 'success' }}
         permissions:
@@ -336,7 +336,7 @@ jobs:
 
         steps:
             - name: Check out the gh-pages branch
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
               with:
                   ref: gh-pages
 
@@ -352,7 +352,7 @@ jobs:
     # Closing or merging a pull request removes its preview.
     preview-cleanup:
         name: Remove the preview
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         if: >-
             ${{ github.event_name == 'pull_request' && github.event.action == 'closed'
             && github.event.pull_request.head.repo.full_name == github.repository }}
