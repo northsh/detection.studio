@@ -14,7 +14,7 @@ import "@fontsource-variable/dm-sans/index.css";
 
 import { ViteSSG } from "vite-ssg";
 import * as Sentry from "@sentry/vue";
-import { installStaleChunkReload } from "@/lib/staleChunkReload";
+import { installStaleChunkReload, isReloadingForStaleChunk } from "@/lib/staleChunkReload";
 import { PAGES, REDIRECTS } from "@/docs/nav";
 import CodeBlock from "@/components/docs/CodeBlock.vue";
 import CodeGroup from "@/components/docs/CodeGroup.vue";
@@ -144,6 +144,8 @@ export const createApp = ViteSSG(
         // Not from automated browsers: CI runs the browser tests against the
         // production build, and test failures are not user errors.
         enabled: !navigator.webdriver,
+        // A tab from before a deploy reloads itself: what fails until then is not a bug
+        beforeSend: (event) => (isReloadingForStaleChunk() ? null : event),
         integrations: [
           Sentry.browserTracingIntegration({
             router,

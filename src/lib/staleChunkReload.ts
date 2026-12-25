@@ -64,17 +64,39 @@ function browserEnv(): ReloadEnv {
   };
 }
 
+let reloading = false;
+/** Whether the page is about to reload for a stale chunk: errors raised until then are the stale page's. */
+export const isReloadingForStaleChunk = () => reloading;
+
 interface RouterLike {
+  beforeEach(guard: (to: { fullPath: string }) => void): unknown;
+  afterEach(hook: () => void): unknown;
+  /** Adds the base path, which PR previews are served from */
+  resolve(path: string): { href: string };
   onError(handler: (error: unknown, to: { fullPath: string }) => void): unknown;
 }
 
-/** Wire stale-chunk recovery into Vite's preload errors and the router. */
-export function installStaleChunkReload(router: RouterLike): void {
+/**
+ * Wire stale-chunk recovery into Vite's preload errors and the router. A
+ * reload during a navigation goes to the page that was asked for, not back to
+ * the one the link was on.
+ */
+export function installStaleChunkReload(router: RouterLike, env: ReloadEnv = browserEnv()): void {
+  let target: string | undefined;
+  router.beforeEach((to) => void (target = to.fullPath));
+  router.afterEach(() => void (target = undefined));
+
+  const reload = (path?: string) => {
+    const started = reloadForStaleChunk(env, path === undefined ? undefined : router.resolve(path).href);
+    if (started) reloading = true;
+    return started;
+  };
+
   window.addEventListener("vite:preloadError", (event) => {
-    if (reloadForStaleChunk(browserEnv())) event.preventDefault();
+    if (reload(target)) event.preventDefault();
   });
 
   router.onError((error, to) => {
-    if (isChunkLoadError(error)) reloadForStaleChunk(browserEnv(), to?.fullPath);
+    if (isChunkLoadError(error)) reload(to?.fullPath);
   });
 }

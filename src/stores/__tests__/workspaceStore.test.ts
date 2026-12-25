@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "bun:test";
-import { createPinia, setActivePinia } from "pinia";
+import { createPinia, getActivePinia, setActivePinia } from "pinia";
 import { deserializeWorkspaceState, useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
 
@@ -34,6 +34,24 @@ describe("deleteWorkspace", () => {
     const { ws } = three();
     expect(ws.deleteWorkspace(id)).toBe(false);
     expect(ws.availableWorkspaces).toHaveLength(3);
+  });
+
+  it("removes the workspace's stores and what they saved in localStorage", () => {
+    const saved = new Map<string, string>();
+    vi.stubGlobal("localStorage", { removeItem: (key: string) => void saved.delete(key) });
+    try {
+      const { ws, ids } = three();
+      ws.availableWorkspaces.forEach((w) => w.dataStore().setCurrentDataFrame(`{"in":"${w.name}"}`));
+      for (const id of ids) for (const part of ["file", "sigma", "data"]) saved.set(`${id}-${part}`, "{}");
+      ws.deleteWorkspace(ids[1]);
+      expect([...saved.keys()].filter((key) => key.startsWith(ids[1]))).toEqual([]);
+      expect(saved.size).toBe(6);
+      const state = getActivePinia()!.state.value;
+      expect(Object.keys(state).filter((key) => key.startsWith(ids[1]))).toEqual([]);
+      expect(ws.availableWorkspaces.map((w) => w.dataStore().current_data_frame)).toEqual(['{"in":"A"}', '{"in":"C"}']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("never deletes the last workspace", () => {

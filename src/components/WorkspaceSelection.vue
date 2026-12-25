@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
@@ -198,9 +198,7 @@ function handleKeydown(e: KeyboardEvent) {
   <Dialog :open="isDeleteDialogOpen" @update:open="isDeleteDialogOpen = $event">
     <DialogContent class="sm:max-w-md">
       <DialogTitle>Delete Workspace</DialogTitle>
-      <div class="mt-4">
-        <p class="text-sm text-muted-foreground">Are you sure you want to delete the workspace "{{ workspaceNameToDelete }}"? This action cannot be undone.</p>
-      </div>
+      <DialogDescription>This deletes the rules and sample data in "{{ workspaceNameToDelete }}" from this browser. It cannot be undone.</DialogDescription>
       <DialogFooter class="mt-4">
         <Button variant="outline" @click="cancelDelete">Cancel</Button>
         <Button variant="destructive" @click="confirmDelete">Delete</Button>

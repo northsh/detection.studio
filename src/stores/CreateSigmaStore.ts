@@ -1,5 +1,5 @@
 import { defineStore, type StoreDefinition } from "pinia";
-import { computed, ref, shallowRef, watch, onUnmounted } from "vue";
+import { computed, onScopeDispose, ref, watch } from "vue";
 import { computedAsync } from "@vueuse/core";
 
 import type { FileItem } from "@/types/types.ts";
@@ -7,12 +7,12 @@ import type { SigmaStore } from "@/types/SigmaStore";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import type { ValidationMetadata } from "@/stores/CreateDataStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
-import { SigmaConverter, type BackendDescription, type FieldMapping } from "@northsh/pysigma-node";
+import type { BackendDescription, FieldMapping } from "@northsh/pysigma-node";
 import { planRename, suggestName, parseRule } from "@/lib/renamePipeline";
 import { dropFieldPipeline, exclusionFilter, ruleInfo, withRuleId, type Exclusion } from "@/lib/fieldFilter";
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
-import { DEFAULT_OUTPUT_FORMATS, SIGMA_TARGETS } from "@/types/SIEMs";
-import { RsigmaEvaluator } from "@/lib/rsigma-wasm/rsigmaEvaluator";
+import { DEFAULT_OUTPUT_FORMATS } from "@/types/SIEMs";
+import { converterReady, evaluatorReady, getConverter, getEvaluator } from "@/lib/sigmaEngine";
 import { correlateData, correlationYaml } from "@/lib/correlationRules";
 import { createFileStore } from "@/stores/CreateFileStore";
 import { createDataStore } from "@/stores/CreateDataStore";
@@ -51,33 +51,20 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       const selected_siem = ref(settingsStore.defaultSIEM || "splunk");
       const siem_conversion_error = ref("");
 
-      // Initialize the converter (browser-only — guard against SSR/SSG).
-      // In the browser we offload Pyodide to a Web Worker to keep the main
-      // thread free. During SSG `Worker` is undefined, so we skip creation.
-      const sigmaConverter = shallowRef<SigmaConverter | null>(null);
-      if (typeof Worker !== "undefined") {
-        sigmaConverter.value = new SigmaConverter({
-          worker: new Worker(new URL("@northsh/pysigma-node/worker", import.meta.url), {
-            type: "module",
-          }),
-          targets: SIGMA_TARGETS,
-          // Install the user's preferred SIEM backend during boot so their first
-          // conversion doesn't wait for a separate install.
-          preloadTargets: [selected_siem.value],
-        });
+      // Nothing converts or evaluates until the Studio shows this workspace:
+      // the workspace menu and pages like Settings create the store only to
+      // read its settings.
+      const started = ref(false);
+      function start() {
+        if (started.value) return;
+        started.value = true;
+        // The selected SIEM's backend is installed while the engine boots
+        getConverter(selected_siem.value);
+        getEvaluator();
       }
-
-      // Track readiness state
-      const isReady = ref(false);
-
-      // Set up readiness listener
-      const removeReadinessListener =
-        sigmaConverter.value?.addReadinessListener((ready) => {
-          isReady.value = ready;
-        }) ?? (() => {});
+      const isReady = computed(() => converterReady.value);
 
       // ── rsigma evaluation engine ──────────────────────────────────
-      const rsigmaEvaluator = new RsigmaEvaluator();
       const search_results = ref<RsigmaEvalResult | null>(null);
       const is_searching = ref(false);
       const search_error = ref("");
@@ -116,18 +103,12 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           .join("\0"),
       );
 
-      // Track rsigma WASM readiness
-      const rsigmaReady = ref(false);
-      const removeRsigmaReadinessListener = rsigmaEvaluator.addReadinessListener((ready) => {
-        rsigmaReady.value = ready;
-      });
-
       // Debounce timer for evaluation
       let evalTimeout: ReturnType<typeof setTimeout> | null = null;
 
       // Re-evaluate whenever the Sigma rule YAML, sample data, pipelines, or filters change
       watch(
-        [file_content, current_data, pipeline_yamls, filter_yamls, rsigmaReady, rule_files_text],
+        [file_content, current_data, pipeline_yamls, filter_yamls, evaluatorReady, rule_files_text, started],
         () => {
           if (evalTimeout) clearTimeout(evalTimeout);
           evalTimeout = setTimeout(() => runEvaluation(), 300);
@@ -153,7 +134,9 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           return;
         }
 
-        if (!rsigmaReady.value) {
+        if (!started.value) return;
+        const rsigmaEvaluator = getEvaluator();
+        if (!evaluatorReady.value) {
           search_error.value = "rsigma engine is still loading...";
           return;
         }
@@ -229,7 +212,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         if ("error" in rules) return { ...empty, error: rules.error };
 
         const result = await correlateData(rules.yaml, eventsJson, (events) =>
-          rsigmaEvaluator.correlate(
+          getEvaluator().correlate(
             rules.yaml,
             events,
             pipeline_files.value.map((f) => f.content),
@@ -463,8 +446,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         // Events that came from somewhere else (an upload, a docs example, a lab recording) stay
         if (holdsOtherData()) return;
 
-        // Avoid re-fetching for the same path
-        if (regressionPath === lastValidationPath) return;
+        // Avoid re-fetching for the same path, or for a sample still loaded from an earlier visit
+        if (regressionPath === lastValidationPath || regressionPath === ownDataStore.validation_metadata?.regressionTestsPath) return;
         lastValidationPath = regressionPath;
 
         const ruleId = extractRuleId(ruleYaml);
@@ -531,6 +514,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
             ds.setValidationData(normalizedData, metadata);
           }
         } catch (e) {
+          // fetch() throws a TypeError when the network fails: let the next edit or visit try again
+          if (e instanceof TypeError && lastValidationPath === regressionPath) lastValidationPath = "";
           validation_error.value = e instanceof Error ? e.message : String(e);
           console.warn("Failed to load SigmaHQ validation data:", validation_error.value);
         } finally {
@@ -554,12 +539,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         { immediate: true },
       );
 
-      // Clean up listeners when the store is destroyed
-      onUnmounted(() => {
-        removeReadinessListener();
-        removeRsigmaReadinessListener();
-        sigmaConverter.value?.dispose();
-        rsigmaEvaluator.dispose();
+      // The store outlives the component that first used it: clean up with the store ($dispose)
+      onScopeDispose(() => {
         if (evalTimeout) clearTimeout(evalTimeout);
         if (validationTimeout) clearTimeout(validationTimeout);
       });
@@ -596,13 +577,14 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       const backend_description_error = ref("");
       const descriptionCache = new Map<string, BackendDescription>();
       watch(
-        [selected_siem, isReady],
-        async ([siem, ready]) => {
+        [selected_siem, isReady, started],
+        async ([siem, ready, active]) => {
           const cached = descriptionCache.get(siem);
           backend_description.value = cached ?? null;
           backend_description_error.value = "";
-          if (cached || !ready || !sigmaConverter.value) return;
-          const result = await sigmaConverter.value.describeBackend(siem);
+          const converter = active && ready ? getConverter() : null;
+          if (cached || !converter) return;
+          const result = await converter.describeBackend(siem);
           if (selected_siem.value !== siem) return;
           if (result.success && result.description) {
             descriptionCache.set(siem, result.description);
@@ -694,12 +676,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
       // Async computed property for SIEM query
       const siem_query = computedAsync(async () => {
-        // Skip in SSR/SSG environment
-        if (typeof Worker === "undefined") {
-          return "";
-        }
-
-        if (!file_content.value) {
+        if (!started.value || !file_content.value) {
           return "";
         }
 
@@ -731,11 +708,10 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         format: string = "default",
         backendOptions: Record<string, unknown> = {},
       ): Promise<string | undefined> {
-        if (!sigmaConverter.value) {
-          return "";
-        }
+        const converter = getConverter(target);
+        if (!converter) return "";
         try {
-          const result = await sigmaConverter.value.convert(rule, target, pipeline, pipelineYmls, filterYml, format, "", backendOptions);
+          const result = await converter.convert(rule, target, pipeline, pipelineYmls, filterYml, format, "", backendOptions);
 
           if (result.error) {
             siem_conversion_error.value = result.error;
@@ -756,9 +732,10 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       // and backend options, without touching the editor's output or error.
       // Used for bulk conversion.
       async function convertWithCurrentSettings(rule: string): Promise<{ query?: string; error?: string }> {
-        if (!sigmaConverter.value) return { error: "The converter is not ready yet" };
+        const converter = getConverter(selected_siem.value);
+        if (!converter) return { error: "The converter is not ready yet" };
         try {
-          const result = await sigmaConverter.value.convert(
+          const result = await converter.convert(
             rule,
             selected_siem.value,
             selected_pipelines.value,
@@ -778,19 +755,15 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       // Exposed so UI components (e.g. PipelineSelector) can query pipelines
       // through the shared converter instance instead of a standalone helper.
       async function getAvailablePipelines(target: string): Promise<{ success: boolean; pipelines: string[]; error?: string }> {
-        if (!sigmaConverter.value) {
-          return { success: false, pipelines: [] };
-        }
-        return sigmaConverter.value.getAvailablePipelines(target);
+        return getConverter(target)?.getAvailablePipelines(target) ?? { success: false, pipelines: [] };
       }
 
       // Copy a built-in pipeline into the workspace as an editable pipeline
       // file, and stop using the built-in so the copy takes its place.
       async function ejectPipeline(name: string): Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }> {
-        if (!sigmaConverter.value) {
-          return { success: false, error: "The converter is not ready yet" };
-        }
-        const result = await sigmaConverter.value.exportPipeline(selected_siem.value, name);
+        const converter = getConverter(selected_siem.value);
+        if (!converter) return { success: false, error: "The converter is not ready yet" };
+        const result = await converter.exportPipeline(selected_siem.value, name);
         if (!result.success || !result.yaml) {
           return { success: false, error: result.error ?? "Could not export the pipeline" };
         }
@@ -800,6 +773,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       }
 
       return {
+        start,
         convert,
         getAvailablePipelines,
         ejectPipeline,

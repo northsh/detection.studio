@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import Editor from "@/components/Editor.vue";
 import { BookOpen, Github, MoreVertical, Share, Download, PlusIcon, ListChecks } from "lucide-vue-next";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore.ts";
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import ShareButton from "@/components/ShareWorkspaceButton.vue";
 import DataView from "@/components/DataView.vue";
 import SIEMSelector from "@/components/SIEMSelector.vue";
 import PipelineSelector from "@/components/PipelineSelector.vue";
-import { useFileDialog, useMediaQuery } from "@vueuse/core";
+import { useMediaQuery } from "@vueuse/core";
+import { useDataUpload } from "@/composables/useDataUpload";
 import { useOverflowItems } from "@/composables/useOverflowItems";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -136,6 +137,15 @@ watch(
   { immediate: true },
 );
 
+// Conversion and evaluation run for the workspace on screen, not for every saved one
+onMounted(() =>
+  watch(
+    () => workspaceStore.currentWorkspace?.id,
+    () => workspaceStore.currentWorkspace?.sigmaStore().start(),
+    { immediate: true },
+  ),
+);
+
 const hasData = computed(() => !!workspaceStore.currentWorkspace?.dataStore()?.current_data_frame);
 
 // The lab panel takes the SIEM query's place while a test or VM file is open.
@@ -155,21 +165,7 @@ watch(hasData, (has) => (phonePane.value = has && !labOpen.value ? "data" : "out
 // Opening a test or VM file is a request for the lab
 watch(labOpen, (open) => open && (phonePane.value = "output"));
 
-// File dialog for the upload-sample-data button (shown when no data is loaded).
-// Accepts JSON / NDJSON / JSONL and CSV — the WASM evaluator auto-detects the
-// format from the file contents, so we just pass the raw text through.
-const { open: openDataUpload, onChange: onDataFileChange } = useFileDialog({
-  accept: "application/json,.ndjson,.jsonl,text/csv,.csv",
-  directory: false,
-});
-
-onDataFileChange(async (files: FileList | null) => {
-  if (!files?.length) return;
-  const ds = workspaceStore.currentWorkspace?.dataStore();
-  if (ds) {
-    ds.current_data_frame = await files[0].text();
-  }
-});
+const openDataUpload = useDataUpload();
 
 // Share dialog state
 const shareDialogOpen = ref(false);
@@ -211,25 +207,7 @@ function handleImport() {
       return;
     }
 
-    const workspace = shareStore.reconstructFromUrl(hash);
-
-    // Handle duplicate names
-    const existingName = workspaceStore.availableWorkspaces.some((w) => w.name.replace(" (Imported)", "") === workspace.name.replace(" (Imported)", ""));
-
-    if (existingName) {
-      const baseNameMatch = workspace.name.match(/(.*?)( \(\d+\))?( \(Imported\))?$/);
-      const baseName = baseNameMatch ? baseNameMatch[1] : workspace.name;
-      let counter = 1;
-      let newName = `${baseName} (${counter})`;
-      while (workspaceStore.availableWorkspaces.some((w) => w.name.replace(" (Imported)", "") === newName)) {
-        counter++;
-        newName = `${baseName} (${counter})`;
-      }
-      workspace.name = `${newName} (Imported)`;
-    }
-
-    workspaceStore.availableWorkspaces.push(workspace);
-    workspaceStore.setCurrentWorkspace(workspace);
+    workspaceStore.importWorkspace(hash);
     importDialogOpen.value = false;
   } catch (e) {
     importError.value = "Invalid workspace URL. Make sure you paste the full share link.";
@@ -444,7 +422,12 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
           <!-- Nested ResizablePanelGroup for the bottom section -->
           <ResizablePanelGroup v-else auto-save-id="studio-output-data" class="h-full min-h-0 w-full" direction="vertical">
             <!-- SIEM Query Output - Compact - Takes only 35% -->
-            <ResizablePanel :default-size="labSeen ? 50 : 30" :max-size="labOpen ? 90 : 50" :min-size="15" class="min-h-0 flex flex-col">
+            <ResizablePanel
+              :default-size="hasData ? (labSeen ? 50 : 30) : 100"
+              :max-size="!hasData ? 100 : labOpen ? 90 : 50"
+              :min-size="15"
+              class="min-h-0 flex flex-col"
+            >
               <SiemOutputQuery v-show="!labOpen" class="border" />
               <LabPanel v-if="labSeen" v-show="labOpen" />
             </ResizablePanel>

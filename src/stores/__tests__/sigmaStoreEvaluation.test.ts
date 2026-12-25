@@ -42,6 +42,7 @@ async function setup() {
   const ws = useWorkspaceStore();
   const w = ws.newWorkspace("W", "free");
   const sigma = w.sigmaStore();
+  sigma.start();
   const fs = w.fileStore();
   w.dataStore().setCurrentDataFrame('{"a": 1}');
   const ruleId = fs.addFile({ name: "r", content: "title: first", type: "sigma" });

@@ -4,7 +4,6 @@
  * action, then the events (matched or all), the fields and the raw text.
  */
 import { computed, ref } from "vue";
-import { useFileDialog } from "@vueuse/core";
 import { CircleAlert, LoaderCircle, TriangleAlert, Upload, X } from "lucide-vue-next";
 import DataEvents from "@/components/data/DataEvents.vue";
 import DataFields from "@/components/data/DataFields.vue";
@@ -12,7 +11,7 @@ import DataRaw from "@/components/data/DataRaw.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { handleDataFile } from "@/lib/dataFileHandler";
+import { useDataUpload } from "@/composables/useDataUpload";
 import { gradeExpectations } from "@/lib/docsExamples";
 import { fieldStats, parseSample } from "@/lib/sampleData";
 import { SigmaRule, detectionKey, type Condition } from "@/lib/sigmaEdit";
@@ -66,15 +65,7 @@ function craft(action: "require" | "exclude" | "new", conditions: Condition[]) {
   }
 }
 
-const { open: openFileUpload, onChange: onFileChange } = useFileDialog({
-  accept: "text/csv,.csv,application/x-evtx,.evtx,application/json,.ndjson,.jsonl",
-  directory: false,
-});
-onFileChange(async (files: FileList | null) => {
-  if (!files?.length) return;
-  const result = await handleDataFile(files[0]);
-  data.value?.setCurrentDataFrame(result.content);
-});
+const openFileUpload = useDataUpload();
 
 const text = computed(() => data.value?.current_data_frame ?? "");
 const searchResults = computed(() => sigma.value?.search_results ?? null);
@@ -98,8 +89,11 @@ function size(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-// SigmaHQ regression test data loaded with the rule
-const validationMetadata = computed(() => data.value?.validation_metadata ?? null);
+// SigmaHQ regression test data loaded with the rule. Another rule can read the same events, but the test is not its own.
+const validationMetadata = computed(() => {
+  const metadata = data.value?.validation_metadata;
+  return metadata && activeRule.value?.content.includes(metadata.regressionTestsPath) ? metadata : null;
+});
 const validationLoading = computed(() => sigma.value?.validation_loading ?? false);
 const validationError = computed(() => sigma.value?.validation_error ?? "");
 const validationResult = computed(() => {

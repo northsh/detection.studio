@@ -127,7 +127,7 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
   // Deserialize workspace from shared data
   function deserializeWorkspace(serialized: SerializedWorkspace): Workspace {
     // Generate a new ID for the imported workspace to prevent duplicates
-    const newId = Math.random().toString(36).substring(7);
+    const newId = crypto.randomUUID();
 
     // Create new store instances with the new ID
     const sigmaStore = createSigmaStore(newId);
@@ -183,7 +183,6 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
     return `${window.location.origin}${import.meta.env.BASE_URL}#${base64url}`;
   }
 
-  // Reconstruct workspace from URL parameter
   // Reconstruct workspace from URL parameter; throws if it is not a share
   function reconstructFromUrl(shareParam: string): Workspace {
     const shareData = decodeSharePayload(shareParam);

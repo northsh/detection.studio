@@ -127,6 +127,29 @@ describe("SigmaHQ validation data lands with the rule it was fetched for", () =>
     }
   });
 
+  it.each([
+    ["the network failed", () => Promise.reject(new TypeError("Failed to fetch")), 2],
+    ["SigmaHQ has no such file", () => Promise.resolve({ ok: false, status: 404 }), 1],
+  ])("after %s, the next edit asks again only if that can help", async (_label, answer, requests) => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(answer);
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const w = useWorkspaceStore().newWorkspace("A", "free");
+      w.sigmaStore();
+      const id = w.fileStore().addFile({ name: "r", content: regressionRule("abc"), type: "sigma" });
+      await nextTick();
+      await vi.advanceTimersByTimeAsync(600);
+      w.fileStore().updateFile(id, `${regressionRule("abc")}status: test\n`);
+      await nextTick();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(fetchMock).toHaveBeenCalledTimes(requests);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it("leaves events that came with the rule alone", async () => {
     vi.useFakeTimers();
     const { fetchMock, releaseAll } = deferredFetch();

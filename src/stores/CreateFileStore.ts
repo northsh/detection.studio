@@ -41,7 +41,7 @@ export function createFileStore(id: string): StoreDefinition<string, FileStore> 
 
       // File Management
       function addFile(file: Omit<FileItem, "id">): string {
-        const id = Math.random().toString(36).substring(2, 9);
+        const id = crypto.randomUUID();
         files.value.push({ ...file, id });
         openFile(id);
         sortFiles();

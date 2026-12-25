@@ -14,6 +14,8 @@ export interface SearchResult {
 }
 
 export interface SigmaStore {
+  /** Begin converting and evaluating this workspace. The Studio calls it for the workspace it shows. */
+  start: () => void;
   convert: (
     rule: string,
     target: string,
@@ -50,7 +52,7 @@ export interface SigmaStore {
   backend_description_error: Ref<string>;
   active_sigma_rule_file_id: Ref<string>;
   updateSelectedPipelines: (pipelines: string[]) => void;
-  isReady: Ref<boolean>;
+  isReady: Readonly<Ref<boolean>>;
 
   // rsigma evaluation state
   search_results: Ref<RsigmaEvalResult | null>;
