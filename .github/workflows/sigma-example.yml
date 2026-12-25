@@ -10,12 +10,12 @@ on:
 
 jobs:
   test:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: examples/sigma-ci
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -49,7 +49,7 @@ jobs:
 
   engines:
     needs: test
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: examples/sigma-ci
@@ -58,7 +58,7 @@ jobs:
       matrix:
         engine: [elasticsearch, loki, sqlite]
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
