@@ -1,0 +1,2 @@
+import{en as e,tn as t}from"./app-eocnLbmE.js";function n(n,r={},i=t()){let{message:a,name:o,email:s,url:c,source:l,associatedEventId:u,tags:d}=n,f={contexts:{feedback:{contact_email:s,name:o,message:a,url:c,source:l,associated_event_id:u}},type:`feedback`,level:`info`,tags:d},p=i?.getClient()||e();return p&&p.emit(`beforeSendFeedback`,f,r),i.captureEvent(f,r)}export{n as t};
+//# sourceMappingURL=feedback-ceUKVbeP.js.map

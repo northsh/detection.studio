@@ -1,0 +1,2 @@
+import{$n as e,Cr as t,L as n,ii as r,ir as i,oi as a}from"./app-eocnLbmE.js";var o=i({__name:`Skeleton`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(i){let o=i;return(i,s)=>(t(),e(`div`,{"data-slot":`skeleton`,class:a(r(n)(`animate-pulse rounded-md bg-primary/10`,o.class))},null,2))}});export{o as t};
+//# sourceMappingURL=Skeleton-CWvAMPuz.js.map

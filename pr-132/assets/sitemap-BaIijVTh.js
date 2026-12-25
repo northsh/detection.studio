@@ -1,0 +1,2 @@
+var e=`https://detection.studio`;function t(t,n=e,r=`/`){let i=r.replace(/\/$/,``);return`${n.replace(/\/$/,``)}${i}${t===`/`?`/`:t}`}export{t as n,e as t};
+//# sourceMappingURL=sitemap-BaIijVTh.js.map
