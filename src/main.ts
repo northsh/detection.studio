@@ -66,6 +66,18 @@ const routes = [
     }),
   },
   {
+    // Recordings of Atomic Red Team tests (public/labs, written by scripts/import-labs.py)
+    path: "/labs",
+    name: "labs",
+    component: () => import("@/views/Labs.vue"),
+  },
+  {
+    // One page for every recording (?test=T1059.003-4): the site is static, so an unknown path would not load
+    path: "/labs/replay",
+    name: "labs-replay",
+    component: () => import("@/views/LabsReplay.vue"),
+  },
+  {
     // The lab page moved into the Studio (tests and VM definitions are workspace files)
     path: "/lab",
     redirect: "/",

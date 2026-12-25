@@ -451,12 +451,17 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           .join("\n");
       }
 
+      const holdsOtherData = () => !!ownDataStore.current_data_frame && !ownDataStore.validation_metadata;
+
       async function fetchValidationData(ruleYaml: string) {
         const regressionPath = extractRegressionTestsPath(ruleYaml);
         if (!regressionPath) {
           // No regression_tests_path in this rule -- nothing to do
           return;
         }
+
+        // Events that came from somewhere else (an upload, a docs example, a lab recording) stay
+        if (holdsOtherData()) return;
 
         // Avoid re-fetching for the same path
         if (regressionPath === lastValidationPath) return;
@@ -510,7 +515,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
           // The rule may have changed while fetching: only load data for the
           // rule still being edited, into this workspace's data store.
-          const stillActive = extractRegressionTestsPath(file_content.value ?? "") === regressionPath;
+          const stillActive = extractRegressionTestsPath(file_content.value ?? "") === regressionPath && !holdsOtherData();
           const ds = ownDataStore;
           if (!stillActive) {
             if (lastValidationPath === regressionPath) lastValidationPath = "";

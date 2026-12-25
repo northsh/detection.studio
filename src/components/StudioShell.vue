@@ -70,7 +70,7 @@ function openChangelog() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              <!-- The same three links, in the same order, as the top of the docs sidebar -->
+              <!-- The same links, in the same order, as the top of the docs sidebar -->
               <SidebarMenuItem v-for="link in SITE_LINKS" :key="link.to">
                 <router-link v-slot="{ href, isExactActive, navigate }" custom :to="link.to">
                   <SidebarMenuButton

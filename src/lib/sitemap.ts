@@ -34,7 +34,7 @@ export function buildRobots(origin = SITE_ORIGIN, base = "/"): string {
   return `User-agent: *\nAllow: /\n\nSitemap: ${absoluteUrl("/sitemap.xml", origin, base)}\n`;
 }
 
-/** The sitemap's paths: the Studio home and every docs page file. Redirect routes have no file, so they never appear. */
+/** The sitemap's paths: the Studio home, the Labs list and every docs page file. Redirect routes have no file, so they never appear. */
 export function sitemapPaths(docsFiles: string[]): string[] {
-  return ["/", ...docsFiles.filter((f) => f.endsWith(".md")).map(docsUrlForFile)];
+  return ["/", "/labs", ...docsFiles.filter((f) => f.endsWith(".md")).map(docsUrlForFile)];
 }
