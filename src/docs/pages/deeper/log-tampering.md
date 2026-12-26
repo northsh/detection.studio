@@ -18,7 +18,7 @@ attack: ["T1685.005", "T1685.001", "T1685.006", "T1685.004"]
 
 ## Evidence per platform
 
-Attackers turn off auditing early and clear logs late. Windows, auditd and journald each write a record when that happens, and macOS leaves you the command.
+Attackers turn off auditing early and clear logs late. Windows, auditd and journald each write a record when that happens, but on macOS you only have the command.
 
 | Platform | Log stores | Record of the clear | ATT&CK |
 | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Windows records its own clearing. Wiping the Security log writes event 1102 into
 
 ### The cleared-log events
 
-You should deploy these two Windows rules first. Without depending on a command line, they also catch an attacker who calls the clearing API from their own binary, which a process rule cannot see.
+You should deploy these two Windows rules first. They don't depend on a command line, so they also catch an attacker who calls the clearing API from their own binary.
 
 ```sigma live focus="6-9"
 title: Security event log cleared
@@ -121,7 +121,7 @@ level: high
 ]
 ```
 
-The long verb alerts, but the short one gets through, and the short one is what everybody types. Before reading on, try to fix `selection_wevtutil` so that `wevtutil cl` matches and `wevtutil qe` still does not.
+The long verb alerts, but the short one, which most people type, gets through. Before reading on, try to fix `selection_wevtutil` so that `wevtutil cl` matches and `wevtutil qe` still does not.
 
 ### Short verbs and renamed copies
 
@@ -186,7 +186,7 @@ The filter compares the full parent path, and writing to that path needs adminis
 
 [Phant0m](https://github.com/hlldz/Phant0m) leaves the Event Log service running and kills its threads inside `svchost.exe`, found either by the service tag in each thread's thread environment block (TEB) or by threads that use `wevtsvc.dll`. The service still looks healthy, nothing writes 1102, 104 or the 1100 shutdown event, and the host goes quiet. You'll catch the tool itself with Sysmon event 10, where SigmaHQ's [Suspicious Svchost Process Access](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_svchost_susp_access_request.yml) looks for full access to `svchost.exe` from a call trace with `UNKNOWN` frames. Catch the result with a [silent hosts](/docs/deeper/silent-hosts) rule, since that one fires whatever stopped the logging.
 
-Clearing is loud, and an operator who knows it has quieter options. `wevtutil sl Security /e:false` turns a channel off, and `wevtutil sl Security /ms:` with a small size makes new events overwrite old ones. A `MiniNt` key under `HKLM\SYSTEM\CurrentControlSet\Control` stops the Event Log service writing events after the next reboot. The process rule above misses all three, as it only looks for `cl` and `clear-log`. SigmaHQ's registry rule for the channel `Enabled` value excludes `wevtutil.exe` to keep manifest installs quiet, so you should add mdecrevoisier's command-line rule for `sl` from the table below instead of relying on the registry event.
+A careful operator avoids clearing, because there are quieter options. `wevtutil sl Security /e:false` turns a channel off, and `wevtutil sl Security /ms:` with a small size makes new events overwrite old ones. A `MiniNt` key under `HKLM\SYSTEM\CurrentControlSet\Control` stops the Event Log service writing events after the next reboot. The process rule above misses all three, as it only looks for `cl` and `clear-log`. SigmaHQ's registry rule for the channel `Enabled` value excludes `wevtutil.exe` to keep manifest installs quiet, so you should add mdecrevoisier's command-line rule for `sl` from the table below instead of relying on the registry event.
 
 ## Linux journal, syslog and auditd
 
@@ -239,13 +239,13 @@ filter:
   condition: not selection
 ```
 
-Most rule files open with `-D`, so every reload looks like an attacker flushing the rules. The obvious filter is `auid=4294967295`, the unset value a daemon like Puppet carries. A web shell carries it too, because the web server was started by systemd and not by a login. So the filter also needs `change_id`, a field your ingest pipeline adds while a Puppet run is open on that host.
+Most rule files open with `-D`, so every reload looks like an attacker flushing the rules. The obvious filter is `auid=4294967295`, the unset value a daemon like Puppet carries. A web shell carries it too, because systemd started the web server without a login. So the filter also needs `change_id`, a field your ingest pipeline adds while a Puppet run is open on that host.
 
 Ending the rule file with `-e 2` locks the configuration until the next reboot. The kernel then refuses the change and still logs the attempt with `res=0`, which is the third test event. Reboots write `DAEMON_END` as well, so join that selection to your maintenance calendar if it gets loud, and leave `kill -9` on the daemon to a [silent hosts](/docs/deeper/silent-hosts) rule because it writes nothing.
 
 ### Journal rotation and deletion
 
-A journal wipe is two commands in one: `journalctl --rotate --vacuum-time=1s`. Vacuuming only touches archived files, so without `--rotate` the active file is untouched. Atomic Red Team's test runs `journalctl --vacuum-time=0`, and zero means no limit. We ran it on systemd 255 and it deleted nothing, so test your rule with the two-part command instead.
+A journal wipe is two commands in one: `journalctl --rotate --vacuum-time=1s`. Vacuuming only touches archived files, so without `--rotate` the active file is untouched. Atomic Red Team's test runs `journalctl --vacuum-time=0`, and zero means no limit. On systemd 255 it deletes nothing, so test your rule with the two-part command instead.
 
 journald reports both wipes in the new journal it opens afterwards:
 
@@ -338,7 +338,7 @@ filter:
 
 The filter matches the whole command line and nothing about the job that runs it. An attacker who types the same command keeps 2 GB of journal, so it gains them little.
 
-A shell redirect gets past this rule. In `cat /dev/null > /var/log/auth.log` the shell opens and empties the file itself, and the process event for `cat` shows only `cat /dev/null`. auditd sees the open. Watch the text logs with a key, then alert on that key for any `exe` other than `rsyslogd` and `logrotate`, as the [SSH key](/docs/deeper/ssh-keys) page does for `authorized_keys`:
+A shell redirect gets past this rule. In `cat /dev/null > /var/log/auth.log` the shell opens and empties the file itself, and the process event for `cat` shows only `cat /dev/null`. auditd does see the file being opened, so watch the text logs with a key, then alert on that key for any `exe` other than `rsyslogd` and `logrotate`, as the [SSH key](/docs/deeper/ssh-keys) page does for `authorized_keys`:
 
 ```bash
 # /etc/audit/rules.d/log-files.rules

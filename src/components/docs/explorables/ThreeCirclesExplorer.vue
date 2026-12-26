@@ -4,23 +4,12 @@
  * shrinks one circle, and the shared centre shrinks with it. The status list
  * keeps reporting zero errors throughout, because none of these failures
  * raises one. Controls sit beside the drawing on wide screens and under it on
- * phones. Reduced motion turns the resizing transitions off.
+ * phones. Reduced motion turns the resizing transitions off. The text is a scene
+ * (lib/explorables/threeCircles.ts), checked for overlaps in its tests.
  */
 import { computed, ref, useId } from "vue";
 import Explorable from "./Explorable.vue";
-import {
-  BASE,
-  CIRCLE_LABELS,
-  FAILURES,
-  REGION_LABELS,
-  VIEW,
-  circlesWith,
-  coveragePercent,
-  measure,
-  type CircleId,
-  type FailureId,
-  type Region,
-} from "@/lib/explorables/threeCircles";
+import { BASE, CIRCLE_LABELS, FAILURES, circlesWith, coveragePercent, threeCirclesScene, type CircleId, type FailureId } from "@/lib/explorables/threeCircles";
 
 /** Active failures, in the order the reader turned them on */
 const active = ref<FailureId[]>([]);
@@ -30,7 +19,7 @@ function toggle(id: FailureId) {
 }
 
 const circles = computed(() => circlesWith(active.value));
-const regions = computed(() => measure(circles.value));
+const scene = computed(() => threeCirclesScene(active.value));
 const percent = computed(() => coveragePercent(active.value));
 const ids: CircleId[] = ["attackers", "logs", "rules"];
 const shrunk = (id: CircleId) => circles.value[id].r < BASE[id].r;
@@ -45,13 +34,12 @@ const summary = computed(
     `Three overlapping circles: ${ids.map((id) => CIRCLE_LABELS[id].text.replace("\n", " ").toLowerCase()).join(", ")}. ` +
     `Real coverage, where all three overlap, is ${percent.value}% of its starting size.`,
 );
-const regionKeys = Object.keys(REGION_LABELS) as Region[];
 </script>
 
 <template>
   <Explorable title="Three circles of coverage" test-id="three-circles-explorer">
     <div class="grid items-center gap-5 px-4 py-5 sm:grid-cols-[minmax(0,1fr)_15rem]">
-      <svg :viewBox="`0 0 ${VIEW.width} ${VIEW.height}`" class="mx-auto block h-auto w-full max-w-md font-sans" role="img" :aria-label="summary">
+      <svg :viewBox="`0 0 ${scene.width} ${scene.height}`" class="mx-auto block h-auto w-full max-w-md font-sans" role="img" :aria-label="summary">
         <defs>
           <pattern :id="clip('hatch')" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="6" class="stroke-rose-500/70" stroke-width="1.5" />
@@ -80,36 +68,23 @@ const regionKeys = Object.keys(REGION_LABELS) as Region[];
           </g>
         </g>
 
-        <!-- Circle names, outside the circles -->
+        <!-- Circle names outside the circles, region names at the middle of each region -->
         <text
-          v-for="id in ids"
-          :key="`label-${id}`"
-          :x="CIRCLE_LABELS[id].x"
-          :y="CIRCLE_LABELS[id].y"
-          :text-anchor="CIRCLE_LABELS[id].anchor"
-          font-size="13"
-          class="fill-foreground font-semibold"
+          v-for="t in scene.texts"
+          :key="t.text"
+          :x="t.x"
+          :y="t.y"
+          :text-anchor="t.anchor"
+          :font-size="t.size"
+          :font-weight="t.weight"
+          :class="t.weight === 600 ? 'fill-foreground' : 'fill-muted-foreground'"
+          paint-order="stroke"
+          stroke-width="4"
+          stroke-linejoin="round"
+          style="stroke: var(--card)"
         >
-          <tspan v-for="(line, i) in CIRCLE_LABELS[id].text.split('\n')" :key="i" :x="CIRCLE_LABELS[id].x" :dy="i === 0 ? 0 : 16">{{ line }}</tspan>
+          {{ t.text }}
         </text>
-
-        <!-- Region names, at the middle of each region -->
-        <template v-for="r in regionKeys" :key="r">
-          <text
-            v-if="regions[r].centroid"
-            :x="regions[r].centroid!.x"
-            :y="regions[r].centroid!.y + 4"
-            text-anchor="middle"
-            :font-size="r === 'centre' ? 12 : 11"
-            :class="r === 'centre' ? 'fill-foreground font-semibold' : 'fill-muted-foreground'"
-            paint-order="stroke"
-            stroke-width="4"
-            stroke-linejoin="round"
-            style="stroke: var(--card)"
-          >
-            {{ REGION_LABELS[r] }}
-          </text>
-        </template>
       </svg>
 
       <div class="space-y-4 text-sm">

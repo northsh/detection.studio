@@ -6,7 +6,7 @@ badges: ["4625", "sshd", "value_count", "group-by"]
 attack: ["T1110.003"]
 ---
 
-A password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)) tries one or two common passwords against many accounts, so each account stays under the lockout threshold. One failed logon says nothing. The spray shows as one source failing against many accounts in a short time, which a Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) counts on top of a base rule.
+A password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)) tries one or two common passwords against many accounts, so each account stays under the lockout threshold. A single failed logon tells you little, but a spray shows up as one source failing against many accounts in a short time. A Sigma [correlation rule](https://sigmahq.io/docs/meta/correlations.html) counts that on top of a base rule.
 
 ## Logs to collect
 
@@ -23,14 +23,14 @@ A failed network logon writes event 4625 on the host that refused it. Kerberos a
 | `LogonType` | `3` for network, `10` for remote interactive, `2` for console | Usually `3` |
 | `SubStatus` | Why it failed | `0xC000006A` (wrong password) or `0xC0000064` (no such account) |
 
-In triage, mostly `0xC0000064` means the attacker is guessing account names too. Mostly `0xC000006A` means they already hold a valid account list.
+If most of the failures carry `0xC0000064`, the attacker is guessing account names too. If most carry `0xC000006A`, they already have a list of valid accounts.
 
 > [!WARNING] Cloud sprays do not reach event 4625
 > Sprays against Microsoft cloud accounts, such as those in the field notes below, fail in the Entra ID sign-in logs. Write a base rule for each identity provider that faces the internet and feed it to the same correlation.
 
 ## The base rule
 
-The base rule describes one failed logon, and matching event 4625 alone looks enough. The test events hold spray attempts from a remote address and local failures from a console typo, a service with an expired password and a local tool on the loopback address.
+The base rule describes one failed logon, so event 4625 on its own looks like enough. The test events hold spray attempts from a remote address and local failures from a console typo, a service with an expired password and a local tool on the loopback address.
 
 ```sigma live exercise targets="splunk,esql,esql@ecs_windows" focus="7-9"
 title: Failed logon
@@ -177,7 +177,7 @@ It fires when one account reaches 10 failures within 5 minutes. Run it next to t
 `timespan` decides how slow an attacker can be. Spraying tools wait between rounds so each account's failure counter resets. A 30-minute window catches a fast spray, and a second rule over several hours with a higher threshold, scheduled less often, catches a patient one.
 
 > [!FIELD] Microsoft, 2024
-> In the [Storm-0940 report](https://www.microsoft.com/en-us/security/blog/2024/10/31/chinese-threat-actor-storm-0940-uses-credentials-from-password-spray-attacks-from-a-covert-network/), the CovertNetwork-1658 botnet made only one sign-in attempt per account per day in about 80 percent of cases, from a rotating set of compromised routers. Microsoft states plainly that watching for repeated failures from one IP address or against one account will not detect it. A window of a day or more, grouped by tenant rather than by source, is the shape that can.
+> In the [Storm-0940 report](https://www.microsoft.com/en-us/security/blog/2024/10/31/chinese-threat-actor-storm-0940-uses-credentials-from-password-spray-attacks-from-a-covert-network/), the CovertNetwork-1658 botnet made only one sign-in attempt per account per day in about 80 percent of cases, from a rotating set of compromised routers. Microsoft states plainly that watching for repeated failures from one IP address or against one account will not detect it. To catch it you need a window of a day or more, counted across the tenant instead of per source.
 
 Both queries count in fixed buckets, Splunk with `bin _time span=30m` and ES|QL with `date_trunc`. A spray from 10:25 to 10:35 splits across two buckets, and each half may stay under the threshold. Set the threshold to about half the activity you want to catch, or double the window.
 
@@ -296,9 +296,9 @@ filter:
 ]
 ```
 
-Count across the fleet. Since version 9.8, OpenSSH refuses a source once its failures add up, by default from about the third failed connection and for up to ten minutes, so one server logs a few accounts, then a `drop connection` line ending in `penalty: failed authentication`, and its own count stays under any sensible threshold. Group by `src_ip` alone. That adds up the attempts from every server the attacker tried.
+Count across the fleet. Since version 9.8, OpenSSH refuses a source once its failures add up, by default from about the third failed connection and for up to ten minutes, so one server logs a few accounts and then a `drop connection` line ending in `penalty: failed authentication`. Its own count stays under any sensible threshold. Group by `src_ip` alone, which adds up the attempts from every server the attacker tried.
 
-Take the account names from sshd's own log and leave auditd out of this one. Where sshd writes the audit record itself, it replaces every nonexistent account with `(invalid user)`. Fifty guessed names count as one.
+Take the account names from sshd's own log and leave auditd out of this one. Where sshd writes the audit record itself, it replaces every nonexistent account with `(invalid user)`, so fifty guessed names count as one.
 
 ## Keeping the count in Sigma
 
@@ -318,7 +318,7 @@ Distributed sprays often share tooling even when they share no address. Peach Sa
 
 Require MFA on every sign-in page that faces the internet, then take away the passwords a spray tries. [Microsoft Entra Password Protection](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/concept-password-ban-bad-on-premises.md) rejects known weak passwords and your own banned terms, on premises too once its agent runs on every domain controller. A strict lockout threshold is a poor substitute, because the sprayer can use it to lock out the whole company.
 
-To test the rule, fail twelve logons from one machine with account names that don't exist, so the test locks out no real user. Give the server's IP address. With a host name Windows can try Kerberos first, and those failures aren't event 4625.
+To test the rule, fail twelve logons from one machine with account names that don't exist, so the test locks out no real user. Connect to the server by IP address. When you use its host name, Windows can try Kerberos first, and those failures aren't event 4625.
 
 ```powershell
 1..12 | ForEach-Object {

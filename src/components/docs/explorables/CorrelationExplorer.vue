@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
  * A value_count correlation on a timeline: three sources of failed logons,
- * and the window, threshold and windowing that decide which ones alert.
+ * and the window, threshold and windowing that decide which ones alert. The
+ * drawing is a scene (lib/explorables/correlation.ts), checked in its tests.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import Explorable from "./Explorable.vue";
 import ExSlider from "./ExSlider.vue";
 import ExSegmented from "./ExSegmented.vue";
-import { bestWindow, SOURCES, type Windowing } from "@/lib/explorables/correlation";
+import { bestWindow, clock, correlationScene, MIN_WIDTH, SOURCES, type Windowing } from "@/lib/explorables/correlation";
 
 const span = ref(30);
 const threshold = ref(10);
@@ -18,31 +19,15 @@ const box = ref<HTMLElement | null>(null);
 const W = ref(640);
 let observer: ResizeObserver | undefined;
 onMounted(() => {
-  observer = new ResizeObserver(([entry]) => (W.value = Math.max(300, Math.round(entry.contentRect.width))));
+  observer = new ResizeObserver(([entry]) => (W.value = Math.max(MIN_WIDTH, Math.round(entry.contentRect.width))));
   if (box.value) observer.observe(box.value);
 });
 onBeforeUnmount(() => observer?.disconnect());
-const X0 = 8;
-const X1 = computed(() => W.value - 8);
-const x = (t: number) => X0 + (t / 60) * (X1.value - X0);
-const LANE_H = 86;
-const TOP = 34;
-const laneY = (i: number) => TOP + i * LANE_H;
-const H = TOP + SOURCES.length * LANE_H + 8;
-
-const lanes = computed(() =>
-  SOURCES.map((s, i) => {
-    const best = bestWindow(s.events, span.value, windowing.value);
-    return { ...s, i, best, fires: best.count >= threshold.value };
-  }),
-);
-const buckets = computed(() =>
-  windowing.value === "fixed" ? Array.from({ length: Math.ceil(60 / span.value) + 1 }, (_, k) => k * span.value).filter((t) => t <= 60) : [],
-);
+const scene = computed(() => correlationScene(W.value, span.value, threshold.value, windowing.value));
+const lanes = computed(() => scene.value.lanes);
 /** One hue per account, spread by the golden angle so neighbours never look alike */
 const USERS = [...new Set(SOURCES.flatMap((s) => s.events.map((e) => e.user)))];
 const userHue = (user: string) => (USERS.indexOf(user) * 137.5 + 20) % 360;
-const clock = (t: number) => `10:${String(Math.min(t, 59)).padStart(2, "0")}`;
 
 const caught = computed(() => lanes.value.filter((l) => l.fires));
 const burst = computed(() => lanes.value[0]);
@@ -63,22 +48,20 @@ const burst = computed(() => lanes.value[0]);
     </template>
 
     <div ref="box" class="px-2 py-3 sm:px-4">
-      <svg :viewBox="`0 0 ${W} ${H}`" class="h-auto w-full" role="img" aria-label="Failed logons over an hour from three source addresses">
-        <!-- Time axis -->
-        <g class="fill-muted-foreground" font-size="11">
-          <text v-for="t in [0, 15, 30, 45, 60]" :key="t" :x="x(t)" y="14" :text-anchor="t === 0 ? 'start' : t === 60 ? 'end' : 'middle'">
-            {{ t === 60 ? "11:00" : clock(t) }}
-          </text>
-        </g>
-
+      <svg
+        :viewBox="`0 0 ${scene.width} ${scene.height}`"
+        class="h-auto w-full [font-kerning:none]"
+        role="img"
+        aria-label="Failed logons over an hour from three source addresses"
+      >
         <!-- Fixed bucket boundaries -->
         <line
-          v-for="t in buckets"
-          :key="`b${t}`"
-          :x1="x(t)"
-          :x2="x(t)"
+          v-for="b in scene.buckets"
+          :key="`b${b}`"
+          :x1="b"
+          :x2="b"
           :y1="22"
-          :y2="H - 6"
+          :y2="scene.height - 6"
           stroke="currentColor"
           class="text-primary"
           stroke-opacity="0.35"
@@ -86,45 +69,43 @@ const burst = computed(() => lanes.value[0]);
         />
 
         <g v-for="lane in lanes" :key="lane.ip">
-          <!-- Lane label -->
-          <text :x="X0" :y="laneY(lane.i) + 10" font-size="12" font-weight="600" class="fill-foreground" font-family="ui-monospace, monospace">
-            {{ lane.ip }}
-          </text>
-          <text :x="X0" :y="laneY(lane.i) + 70" font-size="11" class="fill-muted-foreground">{{ lane.label }}</text>
-
           <!-- The busiest window -->
           <rect
-            :x="x(Math.max(0, lane.best.from)) + 1"
-            :y="laneY(lane.i) + 20"
-            :width="Math.max(4, x(Math.min(60, lane.best.to)) - x(Math.max(0, lane.best.from)) - 2)"
-            height="34"
+            v-bind="lane.window"
             rx="8"
             class="transition-all duration-500"
             :class="lane.fires ? 'fill-rose-500/12 stroke-rose-500/50' : 'fill-primary/8 stroke-primary/25'"
           />
-          <line :x1="X0" :x2="X1" :y1="laneY(lane.i) + 37" :y2="laneY(lane.i) + 37" stroke="currentColor" stroke-opacity="0.12" />
+          <line x1="8" :x2="scene.width - 8" :y1="lane.y" :y2="lane.y" stroke="currentColor" stroke-opacity="0.12" />
 
           <!-- Failed logons, coloured by account -->
           <circle
-            v-for="(e, k) in lane.events"
+            v-for="(d, k) in lane.dots"
             :key="k"
-            :cx="x(e.t)"
-            :cy="laneY(lane.i) + 37"
+            :cx="d.x"
+            :cy="lane.y"
             r="4.75"
-            :style="{ fill: `oklch(0.68 0.15 ${userHue(e.user)})` }"
+            :style="{ fill: `oklch(0.68 0.15 ${userHue(d.user)})` }"
             stroke="var(--background)"
             stroke-width="1.5"
           >
-            <title>{{ clock(e.t) }} failed logon for {{ e.user }}</title>
+            <title>{{ clock(d.t) }} failed logon for {{ d.user }}</title>
           </circle>
-
-          <!-- Verdict -->
-          <g :transform="`translate(${X1}, ${laneY(lane.i) + 10})`">
-            <text text-anchor="end" font-size="11" :class="lane.fires ? 'fill-rose-600 dark:fill-rose-400' : 'fill-muted-foreground'">
-              {{ lane.best.count }} account{{ lane.best.count === 1 ? "" : "s" }} {{ lane.fires ? `≥ ${threshold}, alert` : `< ${threshold}` }}
-            </text>
-          </g>
         </g>
+
+        <text
+          v-for="(t, i) in scene.texts"
+          :key="`t${i}`"
+          :x="t.x"
+          :y="t.y"
+          :text-anchor="t.anchor"
+          :font-size="t.size"
+          :font-weight="t.weight"
+          :font-family="t.mono ? 'ui-monospace, monospace' : undefined"
+          :class="t.fires ? 'fill-rose-600 dark:fill-rose-400' : t.role === 'source' ? 'fill-foreground' : 'fill-muted-foreground'"
+        >
+          {{ t.text }}
+        </text>
       </svg>
     </div>
 
