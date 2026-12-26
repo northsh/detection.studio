@@ -7,7 +7,14 @@ Source: https://detection.studio/docs/deeper/adcs-abuse
 > [!TIP] Do this
 > 1. Turn on CA auditing with `certutil -setreg CA\AuditFilter 127` and the "Certification Services" audit subcategory, then restart `CertSvc`. Without both, events 4886 and 4887 don't exist.
 > 2. Alert on event 4768 with `PreAuthType` 16 on your domain controllers. Every abused certificate has to be used for a Kerberos logon to be worth anything.
-> 3. Allow your smart card CA by name in a [filter file](https://detection.studio/docs/pipelines/filters), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
+> 3. Allow your smart card CA by name in a [filter file](https://detection.studio/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 4768, on domain controllers | Audit "Kerberos Authentication Service" for success |
+| Security 4887, on the CA | Audit "Certification Services" for success, plus `CA\AuditFilter` |
 
 ## Certificates as credentials
 
@@ -18,13 +25,13 @@ Active Directory Certificate Services (AD CS) issues certificates that domain co
 | ESC1 | Enrols in a template that lets the requester supply the subject, and names a domain admin in the subject alternative name (SAN) | A certificate that logs on as that admin |
 | ESC8 | Coerces a domain controller to authenticate (PetitPotam), relays the NTLM logon to `/certsrv/` web enrollment and requests a `DomainController` certificate | A certificate that logs on as the domain controller, then [DCSync](https://detection.studio/docs/deeper/dcsync) |
 
-ESC1 needs a template with `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT`, an authentication EKU, no manager approval and enrolment rights for low-privileged users, per [PSPKIAudit](https://github.com/GhostPack/PSPKIAudit). ESC8 needs only the web enrollment role with NTLM authentication turned on. A certificate stays valid after the victim's password changes, which makes it persistence as well as escalation.
+ESC1 needs a template with `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT`, an authentication EKU, no manager approval and enrolment rights for low-privileged users, per [PSPKIAudit](https://github.com/GhostPack/PSPKIAudit). ESC8 needs only the web enrollment role with NTLM authentication turned on. Either way, the certificate stays valid after the victim's password changes, which makes it persistence as well as escalation.
 
 Symantec reported in August 2021 that LockFile ransomware operators used PetitPotam to take over domain controllers after getting in through Exchange, which is the ESC8 chain in a real intrusion.
 
 ## Events on the CA and DCs
 
-The evidence is split across two servers, and you'll need both in your SIEM. The CA logs the request, and any domain controller logs the logon that follows.
+The evidence is split across two servers. The CA logs the request, and any domain controller logs the logon that follows, so your SIEM needs both.
 
 | Event | Logged on | Fields to read |
 | --- | --- | --- |
@@ -33,13 +40,13 @@ The evidence is split across two servers, and you'll need both in your SIEM. The
 | 4898 and 4899, template loaded or changed | CA | `TemplateContent`, `NewTemplateContent` |
 | 4768, TGT requested | Domain controller | `TargetUserName`, `IpAddress`, `PreAuthType`, `CertIssuerName`, `CertThumbprint` |
 
-Many estates forward domain controller logs and forget the CA, as it's "only" a member server. Check that your CA's Security log reaches the SIEM before you write any of the rules below, and treat the CA as tier 0 in your [log source](https://detection.studio/docs/sources) inventory.
+Many estates forward domain controller logs and forget the CA as "only" a member server, so check that its Security log reaches the SIEM before you write these rules and treat it as tier 0 in your [log source](https://detection.studio/docs/coverage/telemetry) inventory.
 
 ## Common rule failures
 
-The obvious place to look is the CA's own log. Event 4887 records each issued certificate with the `Requester` and the request `Attributes`, and the rule below follows [Splunk's ESC1 analytic](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_steal_authentication_certificates___esc1_abuse.yml) by searching `Attributes` for a SAN.
+The obvious place to look is the CA's own log, where event 4887 records each issued certificate with the `Requester` and the request `Attributes`. The rule below follows [Splunk's ESC1 analytic](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_steal_authentication_certificates___esc1_abuse.yml) by searching `Attributes` for a SAN.
 
-```sigma live exercise targets="splunk,esql@ecs_windows" focus="6-9"
+```sigma live exercise focus="6-9"
 title: Certificate issued with a requested SAN
 logsource:
   product: windows
@@ -64,9 +71,10 @@ The rule catches Certipy, since Certipy writes the SAN as a `SAN:upn=` request a
 
 ## How to fix it
 
-You can't see a CSR extension SAN in 4887, so stop trying to judge the request and watch the logon instead. The stolen certificate is only useful once the attacker trades it for a ticket, and the domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only, and you'll want users too, as ESC1 targets `administrator`.
+> [!SUCCESS]- Show the answer
+> Event 4887 can't show a CSR extension SAN. Watch the logon instead. The stolen certificate is only useful once the attacker trades it for a ticket, and the domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only, and you'll want users too, as ESC1 targets `administrator`.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="7-13"
+```sigma live focus="7-13"
 title: Kerberos TGT requested with a certificate
 id: 7d3f9b62-4c1e-4a8d-9e57-2b6a0c8f1d34
 logsource:
@@ -104,7 +112,7 @@ filter:
   condition: not smartcard_ca
 ```
 
-Allow by issuing CA rather than by account, as the whole attack is a certificate that names an account you trust. That only works when your smart card CA publishes no template an attacker can enrol in, so run `certipy find -vulnerable` against it first. If your smart cards come from the same CA as your other templates, you should move them to a dedicated issuing CA before you tune this rule. Windows Hello for Business can also sign in through PKINIT, so read a week of these events from your domain controllers before you turn the rule on.
+Allow by issuing CA rather than by account, as the whole attack is a certificate that names an account you trust. That only works when your smart card CA publishes no template an attacker can enrol in, so run `certipy find -vulnerable` against it first. If your smart cards come from the same CA as your other templates, move them to a dedicated issuing CA before you tune this rule. Windows Hello for Business also signs in through PKINIT, so read a week of these events before you turn the rule on.
 
 ## Hunting tips for AD CS
 
@@ -118,8 +126,22 @@ These go past the two rules above, with the cheapest first.
 - Events 4898 and 4899 carry the template content, and a template that gains `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT` with a client authentication EKU has just become ESC1.
 - Since KB5014754, domain controllers log `Kdcsvc` events in the System log when a certificate has no strong mapping (39) or carries a SID for a different account (41), per Microsoft's KB.
 
-> [!WARNING] Revoke and fix the template
-> A password reset doesn't stop a stolen certificate. Revoke it by `RequestId` on the CA, then remove "Supply in request" from the template or turn on manager approval. For ESC8, Microsoft's KB5005413 asks you to turn on Extended Protection for Authentication and require HTTPS on web enrollment, or remove the role.
+> [!WARNING] Revoke the certificate
+> A password reset doesn't stop a stolen certificate. Revoke it by `RequestId` on the CA.
+
+## Prevention and testing
+
+Remove "Supply in the request" from every template that allows client authentication, or turn on manager approval for it. That closes ESC1. For ESC8, Microsoft's KB5005413 asks you to turn on Extended Protection for Authentication and require HTTPS on web enrollment, or remove the role.
+
+The Atomic Red Team test for T1649 exports certificates from the local store without contacting the CA, so neither rule sees it. Log on with a certificate instead. [Certipy](https://github.com/ly4k/Certipy) requests one for a test account from the built-in `User` template and trades it for a ticket, which abuses nothing and leaves the same 4768.
+
+```bash
+certipy req -u certtest@contoso.com -p "$PASSWORD" -dc-ip 192.0.2.5 \
+  -target ca01.contoso.com -ca contoso-CA01-CA -template User -out certtest
+certipy auth -pfx certtest.pfx -dc-ip 192.0.2.5
+```
+
+The fixed rule should alert on `certtest`. Revoke the certificate afterwards.
 
 ## Sigma rules on GitHub
 

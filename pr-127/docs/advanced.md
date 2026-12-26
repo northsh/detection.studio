@@ -1,13 +1,13 @@
-# Advanced techniques
+# Advanced tradecraft
 
 > Break nation-state and infrastructure tradecraft into rules you can test, each with a lab plan for recording the telemetry.
 
 Source: https://detection.studio/docs/advanced
 
-The [Digging deeper](https://detection.studio/docs/deeper/clickfix) pages take one technique each. The pages here follow a whole intrusion by a named actor or crew, from first access to the systems that run your estate, because the rules that catch them only work when they're read together.
+The other [technique pages](https://detection.studio/docs/deeper/clickfix) take one technique each. The pages here follow a whole intrusion by a named actor or crew, from first access to the systems that run your estate, because the detections for each step only work when read together.
 
 > [!NOTE] Labs
-> A separate Labs project will run each plan in an isolated lab and publish the recorded events here, so the rules on these pages get tested against real attack telemetry instead of hand-written events. Until a page's lab has run, treat its test events as a sketch of what the logs should contain.
+> A separate Labs project will run each plan in an isolated lab and publish the recordings here, so these pages get tested against real attack telemetry instead of hand-written samples. Until a page's lab has run, treat its test data as a sketch of what the logs should contain.
 
 ## Nation-state tradecraft
 
@@ -32,4 +32,4 @@ The [Digging deeper](https://detection.studio/docs/deeper/clickfix) pages take o
 
 ## Using a lab plan
 
-Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](https://detection.studio/docs/ci#true-positives) shows. [Detection engineering in 2027](https://detection.studio/docs/principles/testing#recorded-attacks) explains why recorded attacks beat hand-written events as test data.
+Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](https://detection.studio/docs/detection-as-code/testing#events-to-test-with) shows. [Detection engineering in 2027](https://detection.studio/docs/testing#recorded-attacks) explains why recorded attacks beat hand-written events as test data.

@@ -5,11 +5,11 @@
 Source: https://detection.studio/docs/datalake
 
 > [!TIP] Do this
-> Alert from the SIEM and retro-hunt in the lake. Set the table with a page pipeline, write case-insensitive regexes with an inline `(?i)` instead of `|i`, and don't trust a plain equality on ClickHouse to ignore case.
+> Alert from the SIEM and retro-hunt in the lake. Set the table with a pipeline, write case-insensitive regexes with an inline `(?i)`, and expect ClickHouse to compare plain values and lists with their case.
 
-You'll probably end up with two places to search. Your SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs, often including high-volume sources the SIEM did not ingest, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports, that you didn't send to the SIEM. It stores them as Parquet in S3 or as Delta tables, and bills by the byte scanned.
+You'll probably end up with two places to search. Your SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs as Parquet in S3 or as Delta tables, and bills by the byte scanned. It often includes high-volume sources you didn't send to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
 
-You should keep alerting in the SIEM, as it has the scheduler, the case queue and the suppression logic, and bring Sigma to your lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you hadn't covered, your lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and their output differs in ways that matter more than the syntax suggests.
+You should keep alerting in the SIEM, as it has the scheduler, the case queue and the suppression logic, and bring Sigma to your lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you hadn't covered, your lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and they disagree about case.
 
 ## One rule in three dialects
 
@@ -63,17 +63,17 @@ Each backend chose a different way to honour Sigma's case-insensitive matching, 
 
 | Engine | `endswith` and `contains` | Plain equality | `\|re` |
 |---|---|---|---|
-| Athena | `LOWER(field) LIKE ... ESCAPE '\'` | `LOWER(field) = 'value'` | `REGEXP_LIKE`, drops the `i` flag |
+| Athena | `LOWER(field) LIKE ... ESCAPE '\'` | `LOWER(field) = 'value'` | `REGEXP_LIKE` with `(?i)` |
 | Databricks | `endswith(lower(field), ...)`, `contains(lower(field), ...)`, or `rlike '(?iu)...'` for lists | `lower(field) = 'value'` | `rlike` with `(?iu)` |
-| ClickHouse | `ILIKE` | `field = 'Value'`, case-sensitive | `match()` with `(?i)` |
+| ClickHouse | `ILIKE` | `field = 'Value'` and `IN ('Value')`, both case-sensitive | `match()` with `(?i)` |
 
-Athena and Databricks lower every column they compare, so the engine has to read and transform every row it filters. On a partitioned Parquet table that is fine, because the cost is in the bytes scanned and the `WHERE` clause does not change them. Partition pruning does, which is why every hunt in Athena should also carry a date range on the partition column, and the converted query does not add one.
+Athena and Databricks lower every column they compare, so the engine has to read and transform every row it filters. On a partitioned Parquet table that is fine, because the cost is in the bytes scanned and the `WHERE` clause does not change them. Partition pruning does. Every hunt in Athena should carry a date range on the partition column, and the converted query does not add one.
 
-Databricks writes the condition alone, with no `SELECT` or `FROM`, which is the most useful of the three for hunting because you can drop it into a query of your own. The `dbsql` format adds the rule title as a comment above it.
+Databricks writes the condition alone, with no `SELECT` or `FROM`, so you can drop it into a hunting query of your own. The `dbsql` format adds the rule title as a comment above it.
 
 ## Case on ClickHouse
 
-Password sprayers often try the built-in administrator account, and Windows logs event 4625 with `TargetUserName` spelled the way the client sent it. The rule below looks for those failures. Switch to the ClickHouse tab and you can compare its `TargetUserName` condition with the other two.
+Password sprayers often try the built-in administrator account, and Windows logs event 4625 with `TargetUserName` spelled the way the client sent it. The rule below looks for those failures, and the ClickHouse tab lets you compare its `TargetUserName` condition with the other two.
 
 ```sigma live tutorial targets="clickhouse,athena,databricks" [Built-in administrator failures, broken]
 title: Failed logons to the built-in administrator
@@ -95,9 +95,10 @@ level: low
 ]
 ```
 
-Both events match the Sigma rule, but ClickHouse writes `TargetUserName='Administrator'`, which misses the lower-case attempt. The [SQLite](https://detection.studio/docs/sqlite) backend makes the same choice. Before reading on, try to change the rule so that all three engines ignore case.
+Both events match the Sigma rule, but ClickHouse writes `TargetUserName='Administrator'`, which misses the lower-case attempt. A list of names becomes `IN (...)` and misses it too. The [SQLite](https://detection.studio/docs/sqlite) backend makes the same choice. Before reading on, try to change the rule so that all three engines ignore case.
 
-The `|re|i` modifier looks like the answer, and it works on ClickHouse and Databricks, but Athena's backend drops the `i` flag and writes a case-sensitive `REGEXP_LIKE`. An inline `(?i)` inside the regex survives all three, and the `^` and `$` anchors keep it an exact match.
+> [!SUCCESS]- Show the answer
+> A regex with an inline `(?i)` ignores case on all three, and the `^` and `$` anchors keep it an exact match. Prefer it to the `|re|i` modifier if you convert with sigma-cli, where the Athena backend drops the `i` without an error.
 
 ```sigma live targets="clickhouse,athena,databricks" focus="8" [Built-in administrator failures, fixed]
 title: Failed logons to the built-in administrator
@@ -119,13 +120,35 @@ level: low
 ]
 ```
 
-You'd waste your time rewriting every rule for ClickHouse. Most plain equalities in SigmaHQ compare values that a program writes in one fixed form, such as event IDs, `OriginalFileName` and CloudTrail `eventName`. You only need to rewrite the ones on names that people or attackers type, which means user names, host names and domains.
+Rewrite only the equalities on names that people or attackers type, such as user names, host names and domains. Most of the others in SigmaHQ compare values a program writes in one fixed form, such as event IDs, `OriginalFileName` and CloudTrail `eventName`.
+
+## Backslashes on Athena
+
+The Athena queries on this site are ready to run, but `sigma convert` writes every backslash twice, up to backend 0.3.0. Inside `LIKE ... ESCAPE '\'` a pair means one backslash, so `endswith` and `contains` work. Elsewhere Athena reads both characters, so `= 'c:\\windows\\system32\\svchost.exe'` and `\\d` in a regex match nothing, and it raises no error for either. Pass this pipeline to `sigma convert -p`, and leave it out of the Studio.
+
+```yaml [athena_backslashes.yml]
+name: Athena single backslashes
+priority: 100
+allowed_backends: [athena]
+postprocessing:
+  - id: single_backslashes
+    type: template
+    template: |-
+      {%- set parts = query.split("'") -%}
+      {%- for part in parts -%}
+        {%- set like = (parts[loop.index] | default("")).startswith(" ESCAPE") -%}
+        {{- part if like else part.replace("\\\\", "\\") -}}
+        {{- "'" if not loop.last -}}
+      {%- endfor -%}
+```
+
+Filters suffer most, because they name full paths. Athena also drops an event whose filter field is null, which [Field availability](https://detection.studio/docs/field-availability#engine-behaviour-by-state) compares across engines.
 
 ## Security Lake tables
 
 If your lake is Amazon Security Lake, the Athena backend ships an `athena_security_lake_table_name` pipeline that picks the table from the rule's log source. A CloudTrail rule goes to `amazon_security_lake_table_<region>_cloud_trail_mgmt_2_0`, with the region read from a pipeline variable, so the page pipeline below sets `backend_aws_table_region`.
 
-That pipeline names the table and nothing else. Security Lake stores CloudTrail in the Open Cybersecurity Schema Framework (OCSF), where `eventName` is stored in `api.operation` and `eventSource` in `api.service.name`, so a CloudTrail rule converted with the table pipeline alone runs against columns that do not exist. The page pipeline adds that mapping.
+That pipeline names the table and nothing else. Security Lake stores CloudTrail in the Open Cybersecurity Schema Framework (OCSF), with `eventName` in `api.operation` and `eventSource` in `api.service.name`. A CloudTrail rule converted with the table pipeline alone runs against columns that do not exist. The page pipeline adds that mapping.
 
 ```sigma live targets="athena@athena_security_lake_table_name" [CloudTrail logging stopped]
 title: CloudTrail logging stopped
@@ -161,7 +184,7 @@ transformations:
 ]
 ```
 
-The test events keep CloudTrail's own names, because target pipelines don't apply to them. You can map only the fields the rules use and extend the list when a new rule fails, which the [strict mapping](https://detection.studio/docs/pipelines#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
+The test events keep CloudTrail's own names, because target pipelines don't apply to them. You can map only the fields the rules use and extend the list when a new rule fails, which the [strict mapping](https://detection.studio/docs/data-quality/field-mapping#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
 
 The converted predicate has no time bound, and Athena bills you for the bytes it scans. Security Lake's 2.0 tables are partitioned by `time_dt`, `region` and `accountid`, where the 1.0 tables used an `eventDay` string in `YYYYMMDD` form, according to AWS's [query examples for source version 2](https://docs.aws.amazon.com/security-lake/latest/userguide/subscriber-query-examples2.html). Wrap every scheduled query so it filters on `time_dt` and the accounts in scope before the Sigma predicate, and an hourly rule reads an hour of objects instead of the whole bucket. A `template` postprocessing step adds the bound to every rule you convert.
 
@@ -181,11 +204,11 @@ With the page pipeline above, the CloudTrail rule becomes `SELECT * FROM (SELECT
 
 Twenty SigmaHQ rules from the Windows, Linux and AWS folders were converted with each backend. ClickHouse 1.1.1 and Databricks 0.2.1 converted all twenty, and Athena 0.2.0 converted nineteen, refusing `aws_iam_backdoor_users_keys` because it does not support `fieldref` with `contains`. All three keep the Sysmon field names, though, so the conversion rate says only that the SQL is valid.
 
-Most of your work goes into the columns. Each backend assumes one wide table with a column per Sigma field, and real lakes hold FDR exports with `event_simpleName`, OCSF with nested structs, or Sysmon XML flattened by whoever wrote the ingest job. The ClickHouse backend's `clickhouse_clicksiem` pipeline maps six Windows fields to one specific product's schema, so outside that product, you write a field mapping per table, one page pipeline each, and keep them in Git next to the table definitions.
+Most of your work goes into the columns. Each backend assumes one wide table with a column per Sigma field. Real lakes hold FDR exports with `event_simpleName`, OCSF with nested structs, or Sysmon XML flattened by whoever wrote the ingest job. The ClickHouse backend's `clickhouse_clicksiem` pipeline maps six Windows fields to one specific product's schema, so outside that product, you write a field mapping per table, one page pipeline each, and keep them in Git next to the table definitions.
 
 ## Retro-hunting with the converted predicate
 
-You'll get the most out of a converted predicate inside a hand-written query that adds the date range and the grouping. The query below is hand-written around the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6, and it answers the question a hunt starts with, which hosts did this and when did they start.
+You'll get the most out of a converted predicate inside a hand-written query that adds the date range and the grouping. The query below wraps the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6. It answers the question a hunt starts with, which hosts did this and when did they start.
 
 ```sql [retro-hunt.sql]
 SELECT host, min(event_time) AS first_seen, max(event_time) AS last_seen, count(*) AS hits
@@ -198,13 +221,13 @@ GROUP BY host
 ORDER BY first_seen
 ```
 
-A short list with one early `first_seen` is an intrusion timeline. A long list where every host started on the same day is a software deployment, and the hosts belong in a [filter](https://detection.studio/docs/pipelines/filters) before the rule goes to the SIEM.
+A short list with one early `first_seen` is an intrusion timeline. A long list where every host started on the same day is a software deployment, and the hosts belong in a [filter](https://detection.studio/docs/filtering) before the rule goes to the SIEM.
 
 ## Scheduling in the lake
 
 None of the three engines raises alerts the way a SIEM does, so you'll need a scheduler around each lake detection. The Databricks backend has a `lakewatch` output format and ClickHouse has `clickdetect`, which writes each rule as YAML with its query, level, group and an `active` flag.
 
-For Athena, you can use EventBridge Scheduler to run the query on a timer and send non-empty results to the SIEM as a single event, so your case queue stays in one place. Whatever runs the query, you should give it a look-back longer than its interval, because objects reach S3 in batches and a query that only reads the last hour misses files that arrive late.
+For Athena, you can use EventBridge Scheduler to run the query on a timer and send non-empty results to the SIEM as a single event, so your case queue stays in one place. Whatever runs the query, you should give it a look-back longer than its interval. Objects reach S3 in batches, and a query that only reads the last hour misses files that arrive late.
 
 ## References
 

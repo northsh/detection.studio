@@ -5,31 +5,39 @@
 Source: https://detection.studio/docs/advanced/esxi-ransomware
 
 > [!TIP] Do this
-> 1. Forward ESXi `shell.log`, `auth.log` and `hostd.log` and vCenter events to your SIEM, and give them an in-house Sigma logsource with a page pipeline, as [coverage](https://detection.studio/docs/principles/collection) shows. SigmaHQ's ESXi rules expect Linux process events that an ESXi host doesn't produce.
-> 2. Alert on `vim-cmd vmsvc/power.off`, `esxcli vm process kill` and `execInstalledOnly` set to false in `shell.log`, and keep your patch automation in a [filter file](https://detection.studio/docs/pipelines/filters).
+> 1. Forward ESXi `shell.log`, `auth.log` and `hostd.log` and vCenter events to your SIEM, and give them an in-house Sigma logsource with a page pipeline, as [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) shows. SigmaHQ's ESXi rules expect Linux process events that an ESXi host doesn't produce.
+> 2. Alert on `vim-cmd vmsvc/power.off`, `esxcli vm process kill` and `execInstalledOnly` set to false in `shell.log`, and keep your patch automation in a [filter file](https://detection.studio/docs/filtering).
 > 3. Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
 > 4. Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so the shell commands above fail and leave a louder event.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+| ESXi `shell.log` | The host's logs, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
+| vCenter events | vCenter's own log, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
+
 ## The campaign
 
-Scattered Spider (UNC3944, Octo Tempest) doesn't need an exploit for vSphere. The actor phones your help desk as an employee, gets a password reset, finds the name of a vSphere admin on SharePoint or a wiki, then calls again as that admin. With those rights it adds an account to `ESX Admins`, logs in to vCenter, enables SSH on each ESXi host and resets root. The hypervisor has no EDR (endpoint detection and response) agent, so the last steps run where your Windows telemetry can't see them.
+Scattered Spider (UNC3944, Octo Tempest) doesn't need an exploit for vSphere. The actor phones your help desk as an employee, gets a password reset, and finds the name of a vSphere admin on SharePoint or a wiki. Then it calls again as that admin. With those rights it adds an account to `ESX Admins`, logs in to vCenter, enables SSH on each ESXi host and resets root. The hypervisor has no EDR (endpoint detection and response) agent. The last steps run where your Windows telemetry can't see them.
 
 > [!FIELD] Google Threat Intelligence Group, 2025
 > UNC3944 pushed its encryptor to `/tmp` over SCP, powered off every VM with `vim-cmd`, and listed the VMs to skip in `list.txt`. It started the payload with `nohup sh -c 'sleep 14400 && /encrypt_.out -pass [REDACTED] -skip_vms /list.txt' &` and turned the kernel guard off with `esxcli system settings kernel set -s execInstalledOnly -v FALSE`, which applies after a reboot. Before encrypting, it powered off a domain controller, attached its disk to an orphaned VM and copied `NTDS.dit`.
 
-CISA's July 2025 update to advisory AA23-320A names DragonForce as the group's latest ransomware and says it encrypts VMware ESXi servers. Microsoft reported in 2024 that Storm-0506, Storm-1175, Octo Tempest and Manatee Tempest used the `ESX Admins` group (CVE-2024-37085) to get full admin on domain-joined hosts before deploying Akira or Black Basta. The [NTDS theft](https://detection.studio/docs/deeper/ntds) and [backup deletion](https://detection.studio/docs/deeper/shadow-copies) in these intrusions have their own pages.
+CISA's July 2025 update to advisory AA23-320A names DragonForce as the group's latest ransomware. It says DragonForce encrypts VMware ESXi servers. Microsoft reported in 2024 that Storm-0506, Storm-1175, Octo Tempest and Manatee Tempest used the `ESX Admins` group (CVE-2024-37085). It gave them full admin on domain-joined hosts before they deployed Akira or Black Basta. The [NTDS theft](https://detection.studio/docs/deeper/ntds) and [backup deletion](https://detection.studio/docs/deeper/shadow-copies) in these intrusions have their own pages.
 
 ## Attack chain
 
 <Flow :steps="[
-  { label: 'Help desk call', sub: 'admin password reset', icon: 'community' },
-  { label: 'ESX Admins', sub: 'AD group membership', icon: 'windows', via: 'net group /add' },
-  { label: 'vCenter login', sub: 'GUI as admin', icon: 'cloud', group: 'vCenter' },
-  { label: 'SSH enabled', sub: 'root password reset', icon: 'tune', group: 'vCenter' },
-  { label: 'ESXi shell', icon: 'target', via: 'SSH as root', branches: [
-    { label: 'VMs off', sub: 'vim-cmd power.off' },
-    { label: 'Guard off', sub: 'execInstalledOnly FALSE' },
-    { label: 'Encryptor', sub: 'nohup, sleep 14400', accent: true },
+  { label: 'Help desk call', kind: 'action', sub: 'admin password reset' },
+  { label: 'ESX Admins', kind: 'action', sub: 'AD group membership', via: 'net group /add' },
+  { label: 'vCenter login', kind: 'action', sub: 'GUI as admin', group: 'vCenter' },
+  { label: 'SSH enabled', kind: 'action', sub: 'root password reset', group: 'vCenter' },
+  { label: 'ESXi shell', kind: 'host', via: 'SSH as root', branches: [
+    { label: 'VMs off', kind: 'action', sub: 'vim-cmd power.off' },
+    { label: 'Guard off', kind: 'action', sub: 'execInstalledOnly FALSE' },
+    { label: 'Encryptor', kind: 'process', sub: 'nohup, sleep 14400', accent: true },
   ] },
 ]" />
 
@@ -46,9 +54,9 @@ Each step leaves a record, if you collect it:
 
 ## Common rule failures
 
-SigmaHQ ships nine `esxcli` rules, all on `product: linux` and `category: process_creation`. ESXi runs no auditd and no EDR, so those events don't exist, and the attacker's commands arrive as lines in `shell.log`. The events below are `shell.log` lines your syslog parser has split into `host`, `user` and `command`.
+SigmaHQ ships nine `esxcli` rules, all on `product: linux` and `category: process_creation`. ESXi runs no auditd and no EDR, so those events don't exist. The attacker's commands arrive as lines in `shell.log`. The events below are `shell.log` lines your syslog parser has split into `host`, `user` and `command`.
 
-```sigma live exercise targets="splunk,esql"
+```sigma live exercise
 title: ESXi VM kill via esxcli
 logsource:
   product: linux
@@ -75,9 +83,10 @@ The rule matches none of them. It names fields that `shell.log` doesn't have, an
 
 ## How to fix it
 
-Give the ESXi shell its own logsource, `product: vmware` and `service: esxi_shell`, and write the rule against the fields your parser produces. The page pipelines below point it at an index in Splunk and a data stream in Elastic, the same way [coverage](https://detection.studio/docs/principles/collection#defining-an-in-house-log-source) does for an audit log SigmaHQ has not heard of.
+> [!SUCCESS]- Show the answer
+> Give the ESXi shell its own logsource, `product: vmware` and `service: esxi_shell`, and write the rule against the fields your parser produces. The page pipelines below point it at an index in Splunk and a data stream in Elastic, the same way [coverage](https://detection.studio/docs/coverage/scoping#defining-an-in-house-log-source) does for an audit log SigmaHQ has not heard of.
 
-```sigma live targets="splunk,esql" focus="3-17"
+```sigma live focus="3-17"
 title: VM power off or kernel guard change in the ESXi shell
 id: 9d2f4c61-3b7a-4e15-8c0d-6a1e5f2b7c93
 logsource:
@@ -175,13 +184,13 @@ postprocessing:
         service: vcenter_events
 ```
 
-The filter lets your patch account run graceful shutdowns and nothing else. A hard `power.off` from `svc-vmmaint` still alerts, and so does a root login that runs the same shutdown, which is what an attacker with a reset root password will use.
+The filter lets your patch account run graceful shutdowns and nothing else, so a hard `power.off` from `svc-vmmaint` still alerts, and so does a root login that runs the same shutdown. An attacker with a reset root password will use that one.
 
 ### SSH started from vCenter
 
 Catch the step before the shell. The vCenter rule below uses a second in-house service, and the two pipelines above already route it.
 
-```sigma live targets="splunk,esql"
+```sigma live
 title: SSH started on an ESXi host from vCenter
 logsource:
   product: vmware

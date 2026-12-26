@@ -9,17 +9,24 @@ Source: https://detection.studio/docs/deeper/ld-preload
 > 2. Add a process rule for `LD_PRELOAD=` in `sh -c` and `env` command lines, which is where a one-off preload shows up.
 > 3. When you triage a host, read the file with a static binary or from the kernel's audit trail, because every dynamically linked tool on that host may be lying.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| auditd records | auditd, with an audit rule for each file or system call the detection reads |
+| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+
 ## One line that changes every process
 
-The dynamic loader reads `/etc/ld.so.preload` before it starts any dynamically linked program, and loads every library listed there into that process. A rootkit such as libprocesshider, Jynx2 or Symbiote writes one path into that file and from then on runs inside `ls`, `ps`, `netstat` and `sshd`. Depending on the family, it hooks `readdir` to hide its own files and processes, hides its own line when something reads `/etc/ld.so.preload`, and in Symbiote's case filters the attacker's connections out of `/proc/net/tcp`.
+The dynamic loader reads `/etc/ld.so.preload` before it starts any dynamically linked program, and loads every library listed there into that process. A rootkit such as libprocesshider, Jynx2 or Symbiote writes one path into that file and from then on runs inside `ls`, `ps`, `netstat` and `sshd`. Depending on the family, it hooks `readdir` to hide its own files and processes and hides its own line when something reads `/etc/ld.so.preload`. In Symbiote's case it also filters the attacker's connections out of `/proc/net/tcp`.
 
 So the detection has to come from below userland. auditd records the write in the kernel before the rootkit is active, and the record leaves the host before the library can tamper with anything. An endpoint detection and response (EDR) agent that reads files through libc on an infected host sees what the rootkit allows it to see, so the kernel's record of the write is the evidence to trust.
 
-## The broken auditd rule
+## Matching the PATH record
 
 SigmaHQ's [Modification of ld.so.preload](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/path/lnx_auditd_ld_so_preload_mod.yml) matches the `PATH` record that auditd writes for the file. The test events are three ways an attacker with root writes the file.
 
-```sigma live exercise targets="splunk,esql" focus="6-9"
+```sigma live exercise focus="6-9"
 title: Modification of ld.so.preload
 logsource:
   product: linux
@@ -44,9 +51,10 @@ auditd writes the path as the program passed it to the system call, and puts the
 
 ## The fixed auditd rule
 
-A suffix match on `name` handles relative paths, but you'll get a sturdier fix from the watch key. auditd attaches the watch to the file itself, so the key is written on the `SYSCALL` record however the attacker spells the path, and that record also carries `exe` and `auid`. The `PATH` selection stays beside it for hosts that run Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules), whose key for this file is `systemwide_preloads`.
+> [!SUCCESS]- Show the answer
+> A suffix match on `name` handles relative paths, but you'll get a sturdier fix from the watch key. auditd attaches the watch to the file itself, so the key is written on the `SYSCALL` record however the attacker spells the path. That record also carries `exe` and `auid`. The `PATH` selection stays beside it for hosts that run Florian Roth's [auditd rule set](https://github.com/Neo23x0/auditd/blob/master/audit.rules), whose key for this file is `systemwide_preloads`.
 
-```sigma live targets="splunk,esql" focus="7-15"
+```sigma live focus="7-15"
 title: ld.so.preload written
 id: 6d2f8b41-3c7a-4e95-b1d6-8a0e4c2f7b39
 logsource:
@@ -88,15 +96,18 @@ filter:
   condition: not selection
 ```
 
-Some APM and monitoring agents install themselves through this file, which is why Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. You'll find yours in a week of audit logs, and you should put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. The filter can only remove `SYSCALL` records, so the `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. It's better to accept one extra alert per agent upgrade.
+Some APM and monitoring agents install themselves through this file, so Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. You'll find yours in a week of audit logs, and you should put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. The filter can only remove `SYSCALL` records. The `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. It's better to accept one extra alert per agent upgrade.
+
+> [!TIP] Run it in the lab
+> [The ld.so.preload test in the lab](https://detection.studio/?lab=ld-preload) writes the file through an absolute and a relative path in a Linux guest in your browser, then grades this rule on the records auditd writes, and the write is harmless there because the guest's loader is musl, which doesn't read `/etc/ld.so.preload`.
 
 ## LD_PRELOAD on the command line
 
-The environment variable does the same thing for one process and its children, which an attacker uses to hook a process they start, such as a second `sshd` that logs passwords, without touching `/etc`. It does nothing to a setuid binary run by an ordinary user, because the loader ignores `LD_PRELOAD` in secure-execution mode, so `LD_PRELOAD=/tmp/x.so sudo -l` gains nothing. The privilege escalation that works goes through `sudo` itself: if `sudoers` carries `env_keep+=LD_PRELOAD`, then `sudo LD_PRELOAD=/tmp/x.so find` loads the library into a root process.
+The environment variable does the same thing for one process and its children. An attacker uses it to hook a process they start, such as a second `sshd` that logs passwords, without touching `/etc`. It does nothing to a setuid binary run by an ordinary user, because the loader ignores `LD_PRELOAD` in secure-execution mode, so `LD_PRELOAD=/tmp/x.so sudo -l` gains nothing. The privilege escalation that works goes through `sudo` itself: if `sudoers` carries `env_keep+=LD_PRELOAD`, then `sudo LD_PRELOAD=/tmp/x.so find` loads the library into a root process.
 
-That form is easy to see, because the variable is an argument to `sudo` and appears in its command line. A plain `LD_PRELOAD=/tmp/x.so ./tool` typed into a shell is harder, since, like a `/dev/tcp` redirection in a [reverse shell](https://detection.studio/docs/deeper/reverse-shells), the shell sets the variable itself and it doesn't appear in a command line. It shows up when an exploit wraps it in `sh -c` or uses `env`, which Elastic's [Unusual LD_PRELOAD/LD_LIBRARY_PATH Command Line Arguments](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_ld_preload_cmdline.toml) catches.
+That form is easy to see, because the variable is an argument to `sudo` and appears in its command line. A plain `LD_PRELOAD=/tmp/x.so ./tool` typed into a shell is harder. Like a `/dev/tcp` redirection in a [reverse shell](https://detection.studio/docs/deeper/reverse-shells), the shell sets the variable itself and it doesn't appear in a command line. It shows up when an exploit wraps it in `sh -c` or uses `env`, which Elastic's [Unusual LD_PRELOAD/LD_LIBRARY_PATH Command Line Arguments](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_ld_preload_cmdline.toml) catches.
 
-```sigma live targets="splunk,esql,kusto@microsoft_xdr" focus="6-18"
+```sigma live focus="6-18"
 title: LD_PRELOAD set on a command line
 logsource:
   product: linux
@@ -128,9 +139,10 @@ level: medium
 ]
 ```
 
-This one stays at medium. Sanitizers, `faketime` and some game launchers set `LD_PRELOAD` on purpose, so it needs a week of tuning before it pages anyone, while the `/etc/ld.so.preload` rule can page from day one.
+This one stays at medium. Sanitizers, `faketime` and some game launchers set `LD_PRELOAD` on purpose, so it needs a week of tuning before it pages anyone. The `/etc/ld.so.preload` rule can page from day one.
 
-If you run Elastic Defend, you can see the variable even when a shell set it. The agent records chosen environment variables on every `exec`, which is off by default, and Elastic's [Unusual Preload Environment Variable Process Execution](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_unusual_preload_env_vars.toml) rule asks you to set `linux.advanced.capture_env_vars` to `LD_PRELOAD,LD_LIBRARY_PATH` in the policy's advanced settings. The values then appear in `process.env_vars`, which catches the plain `LD_PRELOAD=/tmp/x.so ./tool` that a command-line rule misses.
+> [!TIP]
+> If you run Elastic Defend, you can see the variable even when a shell set it. The agent records chosen environment variables on every `exec`, which is off by default. Elastic's [Unusual Preload Environment Variable Process Execution](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_unusual_preload_env_vars.toml) rule asks you to set `linux.advanced.capture_env_vars` to `LD_PRELOAD,LD_LIBRARY_PATH` in the policy's advanced settings. The values then appear in `process.env_vars`, which catches the plain `LD_PRELOAD=/tmp/x.so ./tool` that a command-line rule misses.
 
 ## Patched dynamic loaders
 
@@ -140,7 +152,26 @@ You should add auditd watches on the real loader files your distributions ship, 
 
 ## Checking a suspect host
 
-On a host you suspect, run checks the rootkit can't hook. A statically linked BusyBox, such as Debian's `busybox-static` package, ignores the preload file, so `busybox cat /etc/ld.so.preload` shows the real contents even when `cat` prints nothing. `ldd /bin/ls` lists the libraries the loader would map, including preloaded ones, and comparing the output with a known-good host of the same build is the quickest way to spot an extra entry. If `ldd` itself is hooked, image the disk and read the file offline. BlackBerry and Intezer's Symbiote report says it hooks `execve` to hide from `ldd`, so treat a clean `ldd` on a suspect host as weak evidence.
+On a host you suspect, run checks the rootkit can't hook. A statically linked BusyBox, such as Debian's `busybox-static` package, ignores the preload file, so `busybox cat /etc/ld.so.preload` shows the real contents even when `cat` prints nothing. `ldd /bin/ls` lists the libraries the loader would map, including preloaded ones. Comparing the output with a known-good host of the same build is the quickest way to spot an extra entry. If `ldd` itself is hooked, image the disk and read the file offline. BlackBerry and Intezer's Symbiote report says it hooks `execve` to hide from `ldd`, so treat a clean `ldd` on a suspect host as weak evidence.
+
+## Prevention and testing
+
+Writing the file takes root, so sudo rules and patching are the real defence. Where nothing on your servers uses it, create `/etc/ld.so.preload` empty and run `chattr +i` on it. Root can undo that, but the attempt is one more command to catch.
+
+An empty file loads nothing, so opening it for writing tests the watch safely. The second line sets the variable to an empty value for one command and should set off the command-line rule.
+
+```bash
+sudo sh -c ': >> /etc/ld.so.preload'
+bash -c 'LD_PRELOAD= ls /dev/null'
+```
+
+If the first line created the file, remove it afterwards. The Atomic Red Team test for this file loads a real library into every new process on the host, so keep that one for a disposable machine.
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Shared Library Injection via /etc/ld.so.preload](https://detection.studio/labs/replay?test=T1574.006-1) | 3, up to high |
 
 ## Sigma rules on GitHub
 

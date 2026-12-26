@@ -10,6 +10,15 @@ Source: https://detection.studio/docs/advanced/ntsvcs-lateral-movement
 > 3. Alert on event 7045 when the service binary sits under `C:\Users\`, `C:\ProgramData\` or a `Temp` folder.
 > 4. Alert when `WmiPrvSE.exe` renames a file to `.exe`, `.dll` or `.sys`.
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 5145 | Audit "Detailed File Share" for success |
+| Zeek `dce_rpc.log` | A Zeek sensor that sees traffic between your hosts |
+| System 7045 | Written by default |
+| Windows file renames | An EDR sensor. Sysmon has no event for a rename. |
+
 ## The technique
 
 Jan Kopecký published this lateral movement method on 18 December 2026, without code. It creates a service on the target like PsExec does, and changes three things that detections tend to key on:
@@ -23,10 +32,10 @@ Jan Kopecký published this lateral movement method on 18 December 2026, without
 The author reports no Defender for Endpoint alert two hours after the run, while the service creation and the `ntsvcs` access were both logged.
 
 <Flow title="Staged copy, rename, then a service over ntsvcs" :steps="[
-  { label: 'Operator host', sub: 'custom RPC client', icon: 'start' },
-  { label: 'File copy', sub: 'WinRTService.abc', via: 'SMB', icon: 'database', group: 'Target host' },
-  { label: 'Rename', sub: 'to checkupdate.exe', via: 'CIM over DCOM', icon: 'windows', group: 'Target host' },
-  { label: 'Service created', sub: 'event 7045', via: 'ntsvcs pipe', icon: 'target', group: 'Target host', accent: true },
+  { label: 'Operator host', kind: 'host', sub: 'custom RPC client' },
+  { label: 'File copy', kind: 'action', sub: 'WinRTService.abc', via: 'SMB', group: 'Target host' },
+  { label: 'Rename', kind: 'action', sub: 'to checkupdate.exe', via: 'CIM over DCOM', group: 'Target host' },
+  { label: 'Service created', kind: 'event', sub: 'event 7045', via: 'ntsvcs pipe', group: 'Target host', accent: true, icon: 'microsoft' },
 ]" />
 
 The service step is [remote service creation](https://detection.studio/docs/deeper/remote-services). Read that page first if your 7045 rules aren't in place.
@@ -35,7 +44,7 @@ The service step is [remote service creation](https://detection.studio/docs/deep
 
 SigmaHQ's rule for remote service activity watches event 5145 (detailed file share auditing) for writes to the `svcctl` pipe on `IPC$`. Before reading on, check which of the two attacker events below it misses, and why.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor"
+```sigma live exercise
 title: Remote Service Activity via SVCCTL Named Pipe
 id: 586a8d6b-6bfe-4ad9-9d78-888cd2fe50c3
 status: test
@@ -59,13 +68,14 @@ level: medium
 ]
 ```
 
-The rule pins the pipe name, so the `ntsvcs` connection doesn't match. SigmaHQ's catch-all for unusual pipes, [First Time Seen Remote Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_lm_namedpipe.yml), lists `ntsvcs` as a known pipe, so it stays silent too.
+SigmaHQ's catch-all for unusual pipes, [First Time Seen Remote Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_lm_namedpipe.yml), lists `ntsvcs` as a known pipe, so it doesn't alert on the missed event either.
 
 ## How to fix it
 
-Match both names. The Service Control Manager answers on either, and any other rule that pins `svcctl` has the same gap.
+> [!SUCCESS]- Show the answer
+> The rule pins the pipe name, so it misses the `ntsvcs` connection. Match both names. The Service Control Manager answers on either, and any other rule that pins `svcctl` has the same gap.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="10-13"
+```sigma live focus="10-13"
 title: Remote write to the service control pipe or its alias
 id: 2c7e9a41-5d3b-4f86-b1a0-8e6d4c2f7a93
 status: experimental
@@ -103,7 +113,7 @@ The article shows `ntsvcs REG_MULTI_SZ svcctl` from this key.
 
 A rule on the pipe name follows whatever name the client picks. Zeek's `dce_rpc.log` names the RPC interface in `endpoint`, from the interface the client binds to, so a service created over `ntsvcs` still logs `endpoint: svcctl`. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
 
-```sigma live targets="splunk,esql@ecs_zeek_beats" focus="8-12"
+```sigma live focus="8-12"
 title: Service created over the network from any pipe
 id: 9b4f1e27-6a8c-4d35-a2e9-3c7d5b1f8e46
 status: experimental
@@ -126,13 +136,13 @@ level: medium
 ]
 ```
 
-Software deployment tools create services the same way. Exclude their source addresses in a [filter file](https://detection.studio/docs/pipelines/filters) rather than in the rule.
+Software deployment tools create services the same way. Exclude their source addresses in a [filter file](https://detection.studio/docs/filtering) rather than in the rule.
 
 ### Service binaries in user folders
 
 The payload ends up as `C:\Users\Administrator\checkupdate.exe`. The fixed rule on [remote service creation](https://detection.studio/docs/deeper/remote-services#matching-the-image-path) looks for shells and for binaries in the Windows folder, and SigmaHQ's [Service Installation in Suspicious Folder](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_folder.yml) checks `\AppData\` and loopback shares. Neither matches a profile root.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="10-14"
+```sigma live focus="10-14"
 title: Service binary in a user or shared data folder
 id: 4e8a2d63-1f7b-4c94-b5e0-7a3c9d1e6f28
 status: experimental
@@ -164,7 +174,7 @@ Some vendors install services under `C:\ProgramData\`. Exclude them by service n
 
 `CIM_DataFile.Rename` runs inside `WmiPrvSE.exe` on the target, so an endpoint agent that records renames shows `WmiPrvSE.exe` turning a non-executable name into `checkupdate.exe`. Sysmon doesn't log renames, so this needs the file events of an endpoint detection and response (EDR) agent.
 
-```sigma live targets="splunk,esql@ecs_windows" focus="8-17"
+```sigma live focus="8-17"
 title: WMI renames a file to an executable
 id: 7d1c5f38-2e9a-4b67-a3d4-6f8e2b9c1a57
 status: experimental
@@ -199,8 +209,8 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 
 - Check how your collector stores `AccessList`. Raw event XML holds access codes such as `%%4417` in place of `WriteData`, and a `contains 'WriteData'` then matches nothing. Look at one of your own 5145 events before you trust either rule above.
 - Join each 7045 on a server to the 5145 for `svcctl` or `ntsvcs` from the same account within 15 minutes. The source `IpAddress` in 5145 names the operator's host, which 7045 doesn't record.
-- Two-minute gaps defeat sequence rules with five-minute windows. Score each step instead and add the scores per host over a few hours, as in [chaining weak signals](https://detection.studio/docs/operating-model/scoring#chaining-weak-signals).
-- Stack `RelativeTargetName` values in 5145 across your servers for a week. A pipe that only one source address opens is worth a look whatever its name.
+- Two-minute gaps defeat sequence rules with five-minute windows. Score each step instead and add the scores per host over a few hours, as in [chaining weak signals](https://detection.studio/docs/correlation#chaining-weak-signals).
+- Stack `RelativeTargetName` values in 5145 across your servers for a week. A pipe that only one source address opens should go to an analyst whatever its name.
 
 ## Lab plan
 
@@ -214,6 +224,13 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 | Stage the file | `Copy-Item payload.abc \\srv01\C$\Users\Administrator\` | 5145 on `C$` with `WriteData`, a file create event | None. Record what each agent logs |
 | Rename over DCOM | `Invoke-CimMethod` on `CIM_DataFile` with `-MethodName Rename` and a DCOM session | Rename by `WmiPrvSE.exe` in EDR file events | WMI renames a file to an executable |
 | Create the service | An RPC client bound to `\pipe\ntsvcs` calling `RCreateServiceW` and `RStartServiceW` | 5145 for `ntsvcs`, 7045 with the profile path, Zeek `endpoint: svcctl` | The fixed pipe rule, the interface rule and the user folder rule. The SigmaHQ rule should stay silent |
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 12, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 6, up to high |
 
 ## Sigma rules on GitHub
 

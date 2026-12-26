@@ -6,15 +6,21 @@ Source: https://detection.studio/docs/deeper/inbox-rules
 
 > [!TIP] Do this
 > 1. Alert on `New-InboxRule` and `Set-InboxRule` when the rule deletes, forwards or redirects mail, or moves it to a folder users rarely open, such as RSS Feeds, Conversation History or Archive.
-> 2. Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](https://detection.studio/docs/pipelines/filters).
+> 2. Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](https://detection.studio/docs/filtering).
 > 3. Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". Attackers often match on the sender's domain instead.
 
-Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions, which is why ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
+Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions, so ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
 
 > [!FIELD] Microsoft Threat Intelligence, 2022
-> In an adversary-in-the-middle phishing campaign, the attacker started payment fraud as little as five minutes after stealing the session cookie. They created an inbox rule that moved every message from the fraud target's domain to Archive and marked it as read, and added domains to the rule as they found new targets.
+> In an adversary-in-the-middle phishing campaign, the attacker started payment fraud as little as five minutes after stealing the session cookie. They created an inbox rule that moved every message from the fraud target's domain to Archive and marked it as read. They added domains to the rule as they found new targets.
 
-The rule in that case had no finance keyword in it. It matched the sender's address. Rules built on keyword lists, such as Red Canary's finance words or the warning words in Sentinel's [Malicious Inbox Rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20365/Analytic%20Rules/Malicious_Inbox_Rule.yaml), would miss it, and that's the gap this page fixes. The sign-in side of the same intrusion belongs to [device code phishing](https://detection.studio/docs/deeper/device-code-phishing) and [MFA fatigue](https://detection.studio/docs/deeper/mfa-fatigue), and app-based mailbox access to [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
+The rule in that case had no finance keyword in it. It matched the sender's address. Rules built on keyword lists, such as Red Canary's finance words or the warning words in Sentinel's [Malicious Inbox Rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20365/Analytic%20Rules/Malicious_Inbox_Rule.yaml), would miss it. This page fixes that gap. The sign-in side of the same intrusion belongs to [device code phishing](https://detection.studio/docs/deeper/device-code-phishing) and [MFA fatigue](https://detection.studio/docs/deeper/mfa-fatigue), and app-based mailbox access to [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Microsoft 365 unified audit log | The Office 365 Management Activity API, or your SIEM's Microsoft 365 connector |
 
 ## Inbox rules in the audit log
 
@@ -36,18 +42,7 @@ Exchange Online writes rule changes made in Outlook on the web or with the Excha
 
 The rule below copies the idea behind many shared detections. It looks for new rules that mention finance words, which reads well and fits the business email compromise (BEC) story. The live block runs it against six events shaped like real audit records.
 
-```yaml pipeline target="splunk"
-name: Splunk Office 365 add-on JSON paths
-priority: 100
-transformations:
-  - id: splunk_json_arrays
-    type: field_name_mapping
-    mapping:
-      Parameters.Name: Parameters{}.Name
-      Parameters.Value: Parameters{}.Value
-```
-
-```sigma live exercise targets="splunk,esql" focus="6-13"
+```sigma live exercise focus="6-13"
 title: Inbox rule with finance keywords
 logsource:
   product: m365
@@ -73,14 +68,25 @@ level: medium
   {"_expect": true, "_note": "An attacker forwards the whole mailbox to an outside address and keeps a copy in place", "Operation": "Set-Mailbox", "Workload": "Exchange", "RecordType": 1, "ResultStatus": "True", "UserId": "alice@contoso.com", "ClientIP": "203.0.113.45:26412", "AppPoolName": "MSExchangeOWAAppPool", "Parameters": [{"Name": "Identity", "Value": "alice@contoso.com"}, {"Name": "ForwardingSmtpAddress", "Value": "smtp:alice.payments@example.net"}, {"Name": "DeliverToMailboxAndForward", "Value": "True"}]}
 ]
 ```
+```yaml pipeline target="splunk"
+name: Splunk Office 365 add-on JSON paths
+priority: 100
+transformations:
+  - id: splunk_json_arrays
+    type: field_name_mapping
+    mapping:
+      Parameters.Name: Parameters{}.Name
+      Parameters.Value: Parameters{}.Value
+```
 
 The rule catches the textbook RSS Feeds rule and pages the finance clerk, and it misses three attacks. Before reading on, try to rewrite the selection so it catches the archive rule, the edited rule and the forwarding, and stays quiet for the clerk.
 
 ## How to fix it
 
-The finance words describe the attacker's interest, and the actions describe the attack. The fixed rule ignores the condition and looks at what the rule does with the mail: delete it, forward it, redirect it, or move it to a folder the user won't open. It covers `Set-InboxRule` as well, since editing a rule the user already trusts draws less attention than adding one, and it adds mailbox-level forwarding through `Set-Mailbox`.
+> [!SUCCESS]- Show the answer
+> The finance words describe the attacker's interest, and the actions describe the attack. The fixed rule ignores the condition and looks at what the rule does with the mail. It matches rules that delete, forward or redirect mail, or move it to a folder the user won't open. It covers `Set-InboxRule` as well, since editing a rule the user already trusts draws less attention than adding one, and it adds mailbox-level forwarding through `Set-Mailbox`.
 
-```sigma live targets="splunk,esql" focus="7-30"
+```sigma live focus="7-30"
 title: Inbox rule or mailbox forwarding that hides or exports mail
 id: 8e2d4c71-5b3a-4f09-9c6e-1a7f3d2b8e54
 logsource:
@@ -125,6 +131,16 @@ level: medium
   {"_expect": false, "_note": "The offboarding account forwards a leaver's mailbox to their manager", "Operation": "Set-Mailbox", "Workload": "Exchange", "RecordType": 1, "ResultStatus": "True", "UserId": "svc-offboarding@contoso.com", "ClientIP": "192.0.2.20:443", "AppPoolName": "", "Parameters": [{"Name": "Identity", "Value": "dave@contoso.com"}, {"Name": "ForwardingAddress", "Value": "erin@contoso.com"}]}
 ]
 ```
+```yaml pipeline target="splunk"
+name: Splunk Office 365 add-on JSON paths
+priority: 100
+transformations:
+  - id: splunk_json_arrays
+    type: field_name_mapping
+    mapping:
+      Parameters.Name: Parameters{}.Name
+      Parameters.Value: Parameters{}.Value
+```
 ```yaml filter focus="8-10"
 title: Mailbox forwarding by the offboarding automation
 logsource:
@@ -139,17 +155,31 @@ filter:
   condition: not offboarding
 ```
 
-The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules created by that account still alert, so a stolen service account can't hide behind its own exception. `Parameters.Name` and `Parameters.Value` are matched independently, which means "Archive" in any parameter counts, a rule named "Archive" included. You'll accept that noise in exchange for one rule that each backend can run. The Splunk tab maps the paths to the add-on's `Parameters{}.Name` form through the page pipeline, and other SIEMs need their own mapping for the same array.
+The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules created by that account still alert, so a stolen service account can't hide behind its own exception. `Parameters.Name` and `Parameters.Value` are matched independently, so "Archive" in any parameter counts, a rule named "Archive" included. You'll accept that noise in exchange for one rule that each backend can run. The Splunk tab maps the paths to the add-on's `Parameters{}.Name` form through the page pipeline, and other SIEMs need their own mapping for the same array.
 
 ## Hunting tips
 
-- Score the rule name. Attackers pick names that look empty in the rules list, such as `.`, `..` or a single letter, and Micah Babinski's [Sigma version of Red Canary's guidance](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_email_forwarding_rule_suspicious_names.yml) matches those. Combine it with `StopProcessingRules` set to `True` as a [weak signal](https://detection.studio/docs/operating-model/scoring#chaining-weak-signals) and let the two add up.
+- Score the rule name. Attackers pick names that look empty in the rules list, such as `.`, `..` or a single letter, and Micah Babinski's [Sigma version of Red Canary's guidance](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_email_forwarding_rule_suspicious_names.yml) matches those. Combine it with `StopProcessingRules` set to `True` as a [weak signal](https://detection.studio/docs/correlation#chaining-weak-signals) and let the two add up.
 - Join on `ClientIP`. A rule created from an address the user signed in from for the first time that day, minutes after the sign-in, is the Microsoft case above. The port suffix on `ClientIP` breaks a plain join, so strip it first.
 - Check the Outlook desktop client. Changes made there are reported to appear as `UpdateInboxRules` with the details in `OperationProperties`, and SigmaHQ's [forwarding hunt](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/cloud/m365/audit/microsoft365_susp_email_forwarding_activity.yml) matches that operation too. Confirm it in your own tenant before you rely on it.
 - Expect an empty `Value` when an admin clears forwarding. Splunk's [mailbox forwarding detection](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_mailbox_email_forwarding_enabled.yml) drops events whose forwarding address is blank for that reason.
 - Look one level up. An attacker with admin rights can forward mail with a transport rule (`New-TransportRule`) that no inbox rule query sees, and Splunk ships a [separate detection](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_new_forwarding_mailflow_rule_created.yml) for it.
 - Sweep for hidden rules after an incident. Compass Security showed in 2018 that blanking a rule's MAPI properties hides it from Outlook and Exchange admin tools while it keeps running, and later write-ups report that `Get-InboxRule -IncludeHidden` now lists such rules. Run that sweep on every mailbox the attacker touched.
-- Block external auto-forwarding in the outbound spam policy. Microsoft's documentation describes the default "Automatic - System-controlled" setting as equal to Off, and you should set Off explicitly so a later change shows up as a policy edit you can alert on.
+
+## Prevention and testing
+
+Block external auto-forwarding in the outbound spam policy. Microsoft's documentation describes the default "Automatic - System-controlled" setting as equal to Off. Set Off explicitly, so a later change shows up as a policy edit you can alert on.
+
+Test with a rule in a mailbox you own. It deletes only messages whose subject holds a phrase you won't receive, and the condition matches on `DeleteMessage`.
+
+```powershell
+Connect-ExchangeOnline
+$rule = @{ Mailbox = 'sigma-test@contoso.com'; Name = 'sigma-test' }
+New-InboxRule @rule -SubjectContainsWords 'sigma-test-7f3a' -DeleteMessage $true
+Remove-InboxRule -Mailbox $rule.Mailbox -Identity $rule.Name -Confirm:$false
+```
+
+The audit log can take an hour or more to deliver the event, so give the test that long before you call it a miss.
 
 ## Sigma rules on GitHub
 

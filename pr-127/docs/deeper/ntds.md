@@ -7,11 +7,17 @@ Source: https://detection.studio/docs/deeper/ntds
 > [!TIP] Do this
 > 1. Alert on `ntdsutil` with `ifm` and on any command line that names `\ntds\ntds.dit` or a `HarddiskVolumeShadowCopy` device path.
 > 2. Match `ntdsutil` by `OriginalFileName` as well as `Image`, so a renamed copy still fires.
-> 3. Exclude your AD backup job by account and output folder in a [filter file](https://detection.studio/docs/pipelines/filters).
+> 3. Exclude your AD backup job by account and output folder in a [filter file](https://detection.studio/docs/filtering).
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
 
 ## Three ways to copy it
 
-`ntds.dit` holds every password hash in the domain, which makes it the file an attacker with domain admin rights goes for first. Windows keeps it locked while the domain controller runs, so they need a tool that reads it through a snapshot, and every such route leaves a process creation event with a command line you can recognise. The commands below come from [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml).
+`ntds.dit` holds every password hash in the domain, which makes it the file an attacker with domain admin rights goes for first. Windows keeps it locked while the domain controller runs, so they need a tool that reads it through a snapshot. Every such route leaves a process creation event with a command line you can recognise. The commands below come from [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml).
 
 | Route | Command line |
 | --- | --- |
@@ -25,7 +31,7 @@ You'll want to look at the first row closely. `ntdsutil` accepts abbreviated com
 
 Your first attempt will probably key on the most famous one-liner, as this rule does. Four of the events below are real extractions and the rest are routine administration.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-10"
+```sigma live exercise focus="6-10"
 title: NTDS.dit dumped with ntdsutil
 logsource:
   product: windows
@@ -47,13 +53,14 @@ level: high
 ]
 ```
 
-Three of the four extractions slip through. Before reading on, try to cover the renamed binary, the shadow copy path and esentutl without matching the metadata cleanup.
+Three of the four extractions don't alert. Before reading on, try to cover the renamed binary, the shadow copy path and esentutl without matching the metadata cleanup.
 
 ## How to fix it
 
-The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](https://detection.studio/docs/deeper/renamed), and keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, you're better off skipping the chase after each copy tool and adding a second selection that matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike, because every one of them has to name the source file.
+> [!SUCCESS]- Show the answer
+> The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](https://detection.studio/docs/deeper/renamed). It also keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, you're better off skipping the chase after each copy tool. Add a second selection that matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike, because every one of them has to name the source file.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-16"
+```sigma live focus="7-16"
 title: NTDS.dit copied from a domain controller
 id: c68120ef-adde-4a74-a824-db9845f5c95b
 logsource:
@@ -97,9 +104,9 @@ filter:
   condition: not selection
 ```
 
-If your team pre-stages new domain controllers or keeps offline AD copies, you run `ntdsutil ifm` on a schedule, so the filter allows that job, and it checks both the account and the output folder. The last event shows why the folder matters. An attacker who has stolen the backup account still writes the dump somewhere else, unless they read the filter first, so keep the backup volume's ACLs as tight as the domain controller's.
+If your team pre-stages new domain controllers or keeps offline AD copies, you run `ntdsutil ifm` on a schedule. The filter allows that job, and it checks both the account and the output folder. The last event shows why the folder matters. An attacker who has stolen the backup account still writes the dump somewhere else, unless they read the filter first. Keep the backup volume's ACLs as tight as the domain controller's.
 
-The account field converts differently per backend, so check it before you deploy. The Kusto tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, which means on Elastic you should write the account without the domain.
+The account field converts differently per backend. Check it before you deploy. The Defender tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, so on Elastic you should write the account without the domain.
 
 ## Gaps in the rule
 
@@ -112,6 +119,28 @@ On your member servers and workstations, the equivalent prize is the local SAM d
 The interactive `ntdsutil` session in the previous section still writes to the Application log. The ESENT database engine logs event 325 when it creates a new database, with the path in the event data, so an install from media run shows the new `ntds.dit` location even when the command line is bare. SigmaHQ's [Dump Ntds.dit To Suspicious Location](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/application/esent/win_esent_ntdsutil_abuse_susp_location.yml) keys on 325 with a temp or user folder in the path. Check that your forwarding collects the Application log from domain controllers, as a Security-only subscription misses it.
 
 A copied `ntds.dit` is useless without the boot key in the `SYSTEM` hive, which encrypts the secret attributes. The [DSInternals `Get-ADDBAccount` examples](https://github.com/MichaelGrafnetter/DSInternals/blob/master/Documentation/PowerShell/Get-ADDBAccount.md) read the key from an IFM set's `registry\SYSTEM` file. Install from media copies the hive for the attacker, but the shadow copy and `esentutl` routes need a second copy of `\Windows\System32\config\SYSTEM`. Correlate this rule with [registry hive dumps](https://detection.studio/docs/deeper/hive-dumps) on the same domain controller within a few minutes, and you'll see both halves of the theft in one incident.
+
+## Prevention and testing
+
+Protect backup servers, hypervisor administrators and the storage that holds virtual machine snapshots like the domain controllers they copy. Each of them can read `ntds.dit` without running a command this rule detects.
+
+Run both [Atomic Red Team tests](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) on a lab domain controller. The first dumps the database with `ntdsutil`, and the fixed rule should alert. The second only creates a shadow copy with `vssadmin`. The rule ignores that on purpose, because backups do the same.
+
+```powershell
+$ntdsutil = '2364e33d-ceab-4641-8468-bfb1d7cc2723'
+$vssadmin = 'dcebead7-6c28-4b4b-bf3c-79deb1b1fc7f'
+Invoke-AtomicTest T1003.003 -TestGuids $ntdsutil
+Invoke-AtomicTest T1003.003 -TestGuids $vssadmin
+Invoke-AtomicTest T1003.003 -TestGuids $ntdsutil -Cleanup
+```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Dump Active Directory Database with NTDSUtil](https://detection.studio/labs/replay?test=T1003.003-3) | 1, up to medium |
+| [Create Volume Shadow Copy with vssadmin](https://detection.studio/labs/replay?test=T1003.003-1) | 1, up to medium |
+| [Create Volume Shadow Copy with diskshadow](https://detection.studio/labs/replay?test=T1003.003-9) | 1, up to medium |
 
 ## Sigma rules on GitHub
 

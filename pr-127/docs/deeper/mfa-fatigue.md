@@ -24,11 +24,17 @@ The Okta System Log records each step under its own `eventType`. The field names
 | `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` | Someone removed the user's factors |
 | `user.account.report_suspicious_activity_by_enduser` | The user pressed "report suspicious activity" on the push |
 
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Okta System Log | [Polling or log streaming](https://detection.studio/docs/sources/okta#collecting-the-system-log) |
+
 ## Counting denials
 
-Counting rejected pushes looks like the right rule, because a user who rejects five pushes is clearly being harassed.
+Counting rejected pushes looks like the right rule, because a user who rejects five pushes is being harassed.
 
-```sigma live exercise targets="splunk,esql,loki@loki_okta_system_log" focus="7-10"
+```sigma live exercise focus="7-10"
 title: Okta Verify push rejected
 name: okta_push_rejected
 logsource:
@@ -62,14 +68,25 @@ level: high
   {"_expect": false, "_note": "Alice approves a push from her own laptop", "eventType": "user.authentication.auth_via_mfa", "actor": {"alternateId": "alice@example.com"}, "debugContext": {"debugData": {"factor": "OKTA_VERIFY_PUSH"}}, "outcome": {"result": "SUCCESS"}, "client": {"ipAddress": "192.0.2.10"}}
 ]
 ```
+```json replay
+[
+  {"note": "Six pushes reach Alice in five minutes and she ignores each one", "alert": true, "every": "1m", "events": [
+    {"_times": 6, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "alice@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Six pushes reach six people in five minutes", "alert": false, "every": "1m", "events": [
+    {"_times": 6, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "user{n}@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
 
-The two pushes get through, and they are most of the attack. A push that the user ignores times out and writes no `FAILURE` at all, so a victim who silences their phone produces nothing for this rule to count until they finally approve. Before reading on, try to change the base rule so it counts the pushes that went out, whatever the user did with them.
+The two pushes get through, and they are most of the attack. A push that the user ignores times out and writes no `FAILURE` at all. A victim who silences their phone produces nothing for this rule to count until they finally approve. Before reading on, try to change the base rule so it counts the pushes that went out, whatever the user did with them.
 
 ## Counting pushes sent
 
-Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it, and adding them would let five pushes with three refusals score eight.
+> [!SUCCESS]- Show the answer
+> Okta writes `system.push.send_factor_verify_push` for every push it sends, so when you count those per user, you measure the attack itself. Splunk's [Okta MFA Exhaustion Hunt](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mfa_exhaustion_hunt.yml) and [Okta Mismatch Between Source and Response](https://github.com/splunk/security_content/blob/develop/detections/application/okta_mismatch_between_source_and_response_for_verify_push_request.yml) are built on the same event. Rejections stay out of the count, because every rejected push was already counted when Okta sent it. Adding them would let five pushes with three refusals score eight.
 
-```sigma live targets="splunk,esql,loki@loki_okta_system_log" focus="7-9"
+```sigma live focus="7-9"
 title: Okta Verify push sent
 name: okta_push_sent
 id: 2d6b8f4a-1c7e-4b3d-9e52-a8f0c1d2e391
@@ -103,14 +120,27 @@ level: high
   {"_expect": false, "_note": "Bob signs in with a security key and gets no push", "eventType": "user.authentication.auth_via_mfa", "actor": {"alternateId": "bob@example.com"}, "debugContext": {"debugData": {"factor": "FIDO_WEBAUTHN"}}, "outcome": {"result": "SUCCESS"}, "client": {"ipAddress": "192.0.2.11"}}
 ]
 ```
+```json replay
+[
+  {"note": "Six pushes reach Alice in five minutes and she ignores each one", "alert": true, "every": "1m", "events": [
+    {"_times": 6, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "alice@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Six pushes reach six people in five minutes", "alert": false, "every": "1m", "events": [
+    {"_times": 6, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "user{n}@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]},
+  {"note": "Bob retries a mistyped password three times", "alert": false, "every": "40s", "events": [
+    {"_times": 3, "eventType": "system.push.send_factor_verify_push", "actor": {"alternateId": "bob@example.com"}, "outcome": {"result": "SUCCESS"}}
+  ]}
+]
+```
 
-The events bar checks the base rule, because the in-browser evaluator does not apply correlation thresholds. Five pushes in ten minutes is a sensible starting point: a user who mistypes their password, closes the tab and tries again rarely gets past three, and the bombing in public reports runs to dozens. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
+Five pushes in ten minutes is a sensible starting point: a user who mistypes their password, closes the tab and tries again rarely gets past three, and the bombing in public reports runs to dozens. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
 
 ## The service desk filter
 
-Okta's own admin tools can send a push on purpose, for example when a help desk agent verifies a caller's identity before a reset. If your service desk does that from a fixed address range, exclude it by `client.ipAddress` in a filter file on the base rule, so those pushes stay out of the count.
+Okta's own admin tools can send a push on purpose, for example when a help desk agent verifies a caller's identity before a reset. If your service desk does that from a fixed address range, exclude it by `client.ipAddress` in a filter file on the base rule. Those pushes then stay out of the count.
 
-```yaml filter focus="8-9"
+```yaml [filters/service-desk.yml]
 title: Contoso service desk identity checks
 logsource:
   product: okta
@@ -123,15 +153,15 @@ filter:
   condition: not selection
 ```
 
-Keep that range tight. An attacker on the service desk's network is exactly who you want this rule to see, so tuning the threshold up for the desk's users beats excluding a whole office.
+Keep that range tight. An attacker on the service desk's network is who you want this rule to see. Tuning the threshold up for the desk's users beats excluding a whole office.
 
 ## The factor reset that follows
 
-An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour, either with a `temporal` correlation or in your SIEM's [risk scoring](https://detection.studio/docs/operating-model/scoring#scoring-anomalies-in-python).
+An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour. You can link the two with a `temporal` correlation or in your SIEM's [risk scoring](https://detection.studio/docs/baselining#scoring-anomalies-in-python).
 
 ## Severity and blind spots
 
-Your push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it, or against adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks, and that is the change to push for before tuning this rule further.
+Your push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it. It also misses adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks. You should push for that change before tuning this rule further.
 
 ## Hunting tips
 
@@ -140,6 +170,12 @@ Okta sends each push to every push-capable device the user has enrolled. [Okta's
 Number matching moves the denial signal to a new field. On `user.authentication.auth_via_mfa`, a plain push that the user denies carries `debugContext.debugData.pushOnlyResponseType` `OV_RESPONSE_DENY`, while a number challenge answered with the wrong number carries `debugContext.debugData.pushWithNumberChallengeResponseType` `OV_WITH_CHALLENGE_RESPONSE_INVALID`. Okta publishes both as [hunts](https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_number_challenge.yml). Once number matching is on, alert on the wrong-number value, as a user who keeps picking the wrong number is often guessing at a prompt they didn't start.
 
 Pushes the victim ignores show up too. [Okta's MFA abandonment detection](https://github.com/okta/customer-detections/blob/master/detections/suspicious_mfa_abandonment.yml) counts `auth_via_mfa` events with `outcome.result` `UNANSWERED` or `ABANDONED` by `client.ipAddress`, and alerts when one address abandons MFA for more than five users within an hour. That's a password spray that has already reached the push stage, which a per-user count misses.
+
+## Testing the rule
+
+Enrol a test user in Okta Verify on one phone. Start five sign-ins within ten minutes and deny each push. The correlation should alert once for that user, and the denial rule five times.
+
+Run it again with number matching on. The push count should stay the same, while the denials move to the fields described above.
 
 ## Sigma rules on GitHub
 

@@ -1,0 +1,2 @@
+import{Er as e,L as t,ci as n,kr as r,nr as i,sr as a,ui as o}from"./app-B5DHLHYk.js";var s=a({__name:`Card`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(a){let s=a;return(a,c)=>(e(),i(`div`,{class:o(n(t)(`rounded-lg bg-card text-card-foreground flex flex-col gap-6 border py-6 overflow-hidden dark:shadow-sm`,s.class))},[r(a.$slots,`default`)],2))}});export{s as t};
+//# sourceMappingURL=Card-CpZ_-kch.js.map

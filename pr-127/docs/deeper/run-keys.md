@@ -7,7 +7,13 @@ Source: https://detection.studio/docs/deeper/run-keys
 > [!TIP] Do this
 > 1. Match `\CurrentVersion\Run` without a trailing backslash, so one value covers `Run`, `RunOnce` and `RunOnceEx`.
 > 2. Alert when the value's data points at a user-writable folder or a script host.
-> 3. Exclude named software in a [filter file](https://detection.studio/docs/pipelines/filters) that checks the writing process, the value name and the data together.
+> 3. Exclude named software in a [filter file](https://detection.studio/docs/filtering) that checks the writing process, the value name and the data together.
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows registry values | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
 
 ## Registry events for Run keys
 
@@ -64,13 +70,14 @@ Two of the four attacks get through. Before reading on, try to find the one char
 
 ## Matching every Run variant
 
-The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a separator straight after `Run`, so a path like `RunOnce\Setup` doesn't match. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule points out that the shorter value covers `RunOnce` and `RunOnceEx` too.
+> [!SUCCESS]- Show the answer
+> The culprit is the trailing backslash in `\CurrentVersion\Run\`. It requires a separator straight after `Run`, so a path like `RunOnce\Setup` doesn't match. SigmaHQ writes `\CurrentVersion\Run` with no backslash, and a comment in its PowerShell rule points out that the shorter value covers `RunOnce` and `RunOnceEx` too.
+>
+> The backslash causes a worse problem on the `kusto@microsoft_xdr` tab, where the broken rule matches nothing at all. Defender keeps the value name in a separate `RegistryValueName` column, so the pipeline rewrites the value to `RegistryKey endswith "\CurrentVersion\Run*"`, and Kusto's `endswith` treats the `*` as a literal character. Without the backslash the pipeline writes `RegistryKey contains "\CurrentVersion\Run"`, which works. If you run Defender, grep your registry rules for a `contains` value that ends in `\'`.
+>
+> The fixed rule also picks up two things SigmaHQ lists. One is the Group Policy key `Policies\Explorer\Run`, and the other is the unexpanded `%AppData%` and `%Temp%` forms, because `REG_EXPAND_SZ` values are stored before expansion. The 32-bit `WOW6432Node` view needs nothing extra, since it already matches the first `TargetObject` value.
 
-The backslash causes a worse problem on the `kusto@microsoft_xdr` tab, where the broken rule matches nothing at all. Defender keeps the value name in a separate `RegistryValueName` column, so the pipeline rewrites the value to `RegistryKey endswith "\CurrentVersion\Run*"`, and Kusto's `endswith` treats that `*` as a literal character. Without the backslash the pipeline writes `RegistryKey contains "\CurrentVersion\Run"`, which works. If you run Defender, grep your registry rules for a `contains` value that ends in `\'`.
-
-The fixed rule also picks up two things SigmaHQ lists. One is the Group Policy key `Policies\Explorer\Run`, and the other is the unexpanded `%AppData%` and `%Temp%` forms, because `REG_EXPAND_SZ` values are stored before expansion. The 32-bit `WOW6432Node` view needs nothing extra, since it already matches the first `TargetObject` value.
-
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="7-10,17-18"
+```sigma live focus="7-10,17-18"
 title: Run key points at a user folder or script host
 id: 0f6c2a8e-3b5d-4e71-9a24-6d8c1e5b7f30
 logsource:
@@ -124,17 +131,17 @@ filter:
   condition: not selection
 ```
 
-The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, which is why the dropper that borrows the Spotify value name still alerts. It isn't airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. That trade is acceptable for a rule at high severity, as long as every per-user filter stays as tight as this one and each is reviewed when the vendor ships a machine-wide installer.
+The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, so a dropper borrowing the Spotify value name still alerts. It isn't airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. This trade is acceptable for a rule at high severity, as long as every per-user filter stays as tight as this one and each is reviewed when the vendor ships a machine-wide installer.
 
 Run keys are one of several autostart locations an operator can pick from, and the ones that survive a cleanup of `HKCU` are usually [scheduled tasks](https://detection.studio/docs/deeper/scheduled-tasks), [BITS jobs](https://detection.studio/docs/deeper/bits-jobs) with a notify command and [WMI event subscriptions](https://detection.studio/docs/deeper/wmi-subscriptions). A response that finds a malicious Run value should check all three on the same host.
 
 ## RunOnce prefixes and Safe Mode
 
-Windows skips Run and RunOnce in Safe Mode, but Microsoft's documentation for the keys says a `RunOnce` value name that starts with an asterisk runs there too. Ransomware that reboots into Safe Mode to get away from the endpoint detection and response (EDR) agent uses this, and ATT&CK lists AvosLocker running itself from `RunOnce` that way. The other documented prefix, `!`, keeps the value until its command has finished, so a payload that fails gets another try at the next start.
+Windows skips Run and RunOnce in Safe Mode, but Microsoft's documentation for the keys says a `RunOnce` value name that starts with an asterisk runs there too. Ransomware that reboots into Safe Mode to get away from the endpoint detection and response (EDR) agent uses this, and ATT&CK lists AvosLocker running itself from `RunOnce` this way. The other documented prefix, `!`, keeps the value until its command has finished, so a payload that fails gets another try at the next start.
 
 You should alert on any `RunOnce` value name that starts with `*`, at `high` and with no filter. In Sigma `*` is a wildcard, so you have to escape it as `\*`. Written as `'\RunOnce\*'`, the rule matches every `RunOnce` write. Pair it with SigmaHQ's [bcdedit tampering rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_susp_execution.yml), which matches `safeboot` on the `bcdedit` command line.
 
-```sigma live targets="splunk,esql@ecs_windows"
+```sigma live
 title: RunOnce value forced to run in Safe Mode
 logsource:
   product: windows
@@ -152,6 +159,25 @@ level: high
   {"_expect": false, "_note": "An installer keeps its value until the command succeeds", "EventType": "SetValue", "Image": "C:\\Windows\\System32\\msiexec.exe", "TargetObject": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\!ContosoCleanup", "Details": "\"C:\\Program Files\\Contoso\\cleanup.exe\""}
 ]
 ```
+
+## Testing with Atomic Red Team
+
+By default the [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) points its Run value at `C:\Path\AtomicRedTeam.exe`, which the fixed rule ignores because that isn't a user folder. Give it a path under `C:\Users\Public` and the rule should alert. The file doesn't have to exist.
+
+```powershell
+$guid = 'e55be3fd-3521-4610-9d1a-e210e42dcf05'
+$run = @{ command_to_execute = 'C:\Users\Public\AtomicRedTeam.exe' }
+Invoke-AtomicTest T1547.001 -TestGuids $guid -InputArgs $run
+Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
+```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Reg Key Run](https://detection.studio/labs/replay?test=T1547.001-1) | 7, up to medium |
+| [Reg Key RunOnce](https://detection.studio/labs/replay?test=T1547.001-2) | 7, up to medium |
+| [PowerShell Registry RunOnce](https://detection.studio/labs/replay?test=T1547.001-3) | 7, up to high |
 
 ## Sigma rules on GitHub
 

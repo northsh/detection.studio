@@ -1,2 +1,0 @@
-import{E as e,Gr as t,Ur as n,Wn as r,fr as i,lr as a,zn as o}from"./app-JDQVIAQX.js";var s=r({__name:`Card`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(r){let s=r;return(r,c)=>(a(),o(`div`,{class:t(n(e)(`rounded-lg bg-card text-card-foreground flex flex-col gap-6 border py-6 overflow-hidden dark:shadow-sm`,s.class))},[i(r.$slots,`default`)],2))}});export{s as t};
-//# sourceMappingURL=Card-DBupckIQ.js.map

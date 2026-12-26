@@ -5,10 +5,17 @@
 Source: https://detection.studio/docs/advanced/midnight-blizzard
 
 > [!TIP] Do this
-> 1. Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](https://detection.studio/docs/pipelines/filters).
+> 1. Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](https://detection.studio/docs/filtering).
 > 2. Alert on new secrets or certificates added to existing apps, as the actor used one to sign in as an app it didn't create.
 > 3. Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
 > 4. List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Entra ID audit log | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `AuditLogs` |
+| Exchange Online audit log | The Office 365 Management Activity API, or your SIEM's Microsoft 365 connector |
 
 ## The campaign
 
@@ -31,14 +38,14 @@ CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turne
 ## Attack chain
 
 <Flow title="Midnight Blizzard path to corporate mail" :steps="[
-  { label: 'Password spray', sub: 'residential proxies, few tries', icon: 'hunt' },
-  { label: 'Test tenant account', sub: 'legacy, no MFA', group: 'Test tenant', icon: 'onboard' },
-  { label: 'Legacy OAuth app', sub: 'elevated access to corporate', group: 'Test tenant', icon: 'shield' },
-  { label: 'App permissions', via: 'grants in corporate tenant', branches: [
-    { label: 'New OAuth apps', sub: 'consented by new user' },
-    { label: 'full_access_as_app', sub: 'Exchange Online app role' },
+  { label: 'Password spray', kind: 'action', sub: 'residential proxies, few tries' },
+  { label: 'Test tenant account', kind: 'account', sub: 'legacy, no MFA', group: 'Test tenant', icon: 'microsoft' },
+  { label: 'Legacy OAuth app', kind: 'service', sub: 'elevated access to corporate', group: 'Test tenant', icon: 'microsoft' },
+  { label: 'App permissions', kind: 'concept', via: 'grants in corporate tenant', branches: [
+    { label: 'New OAuth apps', kind: 'service', sub: 'consented by new user', icon: 'microsoft' },
+    { label: 'full_access_as_app', kind: 'concept', sub: 'Exchange Online app role', icon: 'microsoft' },
   ] },
-  { label: 'Mailbox reads', sub: 'EWS from many IPs', icon: 'cloud', accent: true },
+  { label: 'Mailbox reads', kind: 'action', sub: 'EWS from many IPs', accent: true, icon: 'microsoft' },
 ]" />
 
 The spray itself is covered on [password spraying](https://detection.studio/docs/deeper/spraying), including the distributed case where every attempt comes from a new address. User consent phishing is on [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent). The rules here cover the app role grant, the credentials and the mail reads.
@@ -46,21 +53,6 @@ The spray itself is covered on [password spraying](https://detection.studio/docs
 ## Common rule failures
 
 SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) is the rule most teams copy for this step. It matches `properties.message`, and Sentinel's `AuditLogs` table has no such column. The page pipeline adds the table name for the Kusto tab.
-
-```yaml pipeline target="kusto"
-name: Entra ID audit logs in Sentinel
-priority: 100
-transformations:
-  - id: auditlogs_flatten
-    type: field_name_mapping
-    mapping:
-      TargetResources.modifiedProperties.newValue: TargetResources
-postprocessing:
-  - id: auditlogs_table
-    type: replace
-    pattern: '^'
-    replacement: "AuditLogs\n| where "
-```
 
 ```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
 title: App granted privileged app permissions
@@ -80,14 +72,29 @@ level: high
   {"_expect": false, "_note": "The HR app gets User.Read.All for its directory sync", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "success", "InitiatedBy": {"user": {"userPrincipalName": "carol@contoso.com", "ipAddress": "192.0.2.11"}}, "TargetResources": [{"displayName": "Microsoft Graph", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"User.Read.All\""}, {"displayName": "ServicePrincipal.DisplayName", "newValue": "\"Contoso HR Sync\""}, {"displayName": "ServicePrincipal.ObjectID", "newValue": "\"9d4c1b7e-2a58-4f36-8e0b-3c6f5a1d7e92\""}]}]}
 ]
 ```
+```yaml pipeline target="kusto"
+name: Entra ID audit logs in Sentinel
+priority: 100
+transformations:
+  - id: auditlogs_flatten
+    type: field_name_mapping
+    mapping:
+      TargetResources.modifiedProperties.newValue: TargetResources
+postprocessing:
+  - id: auditlogs_table
+    type: replace
+    pattern: '^'
+    replacement: "AuditLogs\n| where "
+```
 
 Nothing matches, because the operation name is in `OperationName`. Rename the field and you get the opposite problem, as every app role grant fires at high, the HR sync included. Before reading on, try to match only grants of mailbox-wide roles, in Sentinel as well as Splunk.
 
 ## How to fix it
 
-The fixed rule keys on `OperationName` and looks for the role inside `TargetResources.modifiedProperties`, where Entra ID writes `AppRole.Value`. `Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, which is the intent. The Kusto pipeline maps the array path to the whole `TargetResources` column, the same trick as on [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent#how-to-fix-it).
+> [!SUCCESS]- Show the answer
+> The fixed rule keys on `OperationName` and looks for the role inside `TargetResources.modifiedProperties`, where Entra ID writes `AppRole.Value`. `Mail.Read` also matches `Mail.ReadWrite` and `Mail.ReadBasic`, which is the intent. The Kusto pipeline maps the array path to the whole `TargetResources` column, the same trick as on [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent#how-to-fix-it).
 
-```sigma live targets="kusto,splunk,esql" focus="7-18"
+```sigma live focus="7-18"
 title: App granted mailbox-wide app permission
 id: 3f6b2d84-9c1e-4a7f-b5d2-8e0c4a1f7b93
 logsource:
@@ -117,6 +124,20 @@ level: high
   {"_expect": false, "_note": "A grant that failed", "OperationName": "Add app role assignment to service principal", "Category": "ApplicationManagement", "Result": "failure", "InitiatedBy": {"user": {"userPrincipalName": "svc-consent@contoso.com", "ipAddress": "203.0.113.77"}}, "TargetResources": [{"displayName": "Office 365 Exchange Online", "type": "ServicePrincipal", "modifiedProperties": [{"displayName": "AppRole.Value", "newValue": "\"full_access_as_app\""}]}]}
 ]
 ```
+```yaml pipeline target="kusto"
+name: Entra ID audit logs in Sentinel
+priority: 100
+transformations:
+  - id: auditlogs_flatten
+    type: field_name_mapping
+    mapping:
+      TargetResources.modifiedProperties.newValue: TargetResources
+postprocessing:
+  - id: auditlogs_table
+    type: replace
+    pattern: '^'
+    replacement: "AuditLogs\n| where "
+```
 ```yaml filter focus="8-9"
 title: Contoso approved mailbox apps
 logsource:
@@ -136,7 +157,7 @@ Exclude by the service principal's object ID, as the app's owner picks its displ
 
 The actor needed a way to sign in as the legacy app. Adding a secret or certificate to an app you didn't build is that step, and it's the same move as [cloud IAM persistence](https://detection.studio/docs/deeper/iam-persistence) in AWS. Match the operation names with `contains`, as Microsoft's docs, SigmaHQ and Sentinel spell the "Certificates and secrets management" one with different dashes and spacing.
 
-```sigma live targets="kusto,splunk,esql" focus="7-11"
+```sigma live focus="7-11"
 title: Credential added to an existing app
 id: 8d2a7e15-4b9c-4f06-a3e1-6c5b0d9f2a74
 logsource:
@@ -163,9 +184,9 @@ Expect noise from secret rotation pipelines. Put each pipeline's service princip
 
 ### Mailbox reads over EWS
 
-Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. The in-browser evaluator checks the base rule only, as it doesn't evaluate correlation thresholds.
+Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection.
 
-```sigma live targets="splunk,esql" focus="6-10"
+```sigma live focus="6-10"
 title: App reads mail over EWS
 name: ews_app_mail_read
 logsource:
@@ -198,6 +219,16 @@ level: high
   {"_expect": true, "_note": "The same app reads a security lead's mailbox from another address", "Operation": "MailItemsAccessed", "Workload": "Exchange", "MailboxOwnerUPN": "seclead@contoso.com", "ClientAppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "AppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "ClientInfoString": "Client=WebServices;ExchangeWebServices/1.0", "ClientIPAddress": "198.51.100.61"},
   {"_expect": false, "_note": "Alice reads her own mail in Outlook on the web", "Operation": "MailItemsAccessed", "Workload": "Exchange", "MailboxOwnerUPN": "alice@contoso.com", "ClientInfoString": "Client=OWA;Action=ViaProxy", "ClientIPAddress": "192.0.2.40"},
   {"_expect": false, "_note": "Alice sends a message", "Operation": "Send", "Workload": "Exchange", "MailboxOwnerUPN": "alice@contoso.com", "ClientInfoString": "Client=OWA;Action=ViaProxy", "ClientIPAddress": "192.0.2.40"}
+]
+```
+```json replay
+[
+  {"note": "One app reads five mailboxes in four minutes", "alert": true, "every": "1m", "events": [
+    {"_times": 5, "Operation": "MailItemsAccessed", "MailboxOwnerUPN": "user{n}@contoso.com", "ClientAppId": "c7e2a915-4d3b-4f68-b0a1-9e5d2c7f3b84", "ClientInfoString": "Client=WebServices;ExchangeWebServices/1.0"}
+  ]},
+  {"note": "A room-booking app reads its own mailbox fifty times", "alert": false, "every": "10s", "events": [
+    {"_times": 50, "Operation": "MailItemsAccessed", "MailboxOwnerUPN": "rooms@contoso.com", "ClientAppId": "2b6d0f8e-91c4-4a57-8e3d-6f5a4c3b2d10", "ClientInfoString": "Client=WebServices;ExchangeWebServices/1.0"}
+  ]}
 ]
 ```
 

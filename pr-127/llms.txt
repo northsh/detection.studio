@@ -2,57 +2,87 @@
 
 > Docs for detection engineers: Sigma rules converted live to Splunk SPL, Elastic ES|QL, Kusto and other query languages, with the quirks of each.
 
-## Prologue
-
-- [Prologue](https://detection.studio/docs.md): Detection engineering in 2027, the changes that reached the people who write rules, and the opinions these docs are built on.
-
 ## Getting started
 
-- [Introduction](https://detection.studio/docs/introduction.md): Convert one Sigma rule for five SIEMs, set up sigma-cli, and pick a reading order through these docs.
-- [Getting started with Sigma](https://detection.studio/docs/first-rule.md): Write a rule for AWS root sign-ins, prove it with test events and keep false positives out with a filter.
-- [Sigma versus native queries](https://detection.studio/docs/why.md): Sigma keeps a detection readable as pipelines, filters and thresholds pile up, including when a model writes the native query.
+- [Introduction](https://detection.studio/docs.md): A practical detection engineering handbook about proving that detections work, with Sigma as the common language.
+- [Methodology](https://detection.studio/docs/methodology.md): The question behind every page of this handbook, and the testing discipline from software engineering that answers it.
+- [Using Detection Studio](https://detection.studio/docs/studio.md): The Studio editor, workspaces, conversion targets, sample data, sharing, exports and what leaves your browser.
+- [Your first detection](https://detection.studio/docs/first-detection.md): One CloudTrail detection from start to finish, from the attacker activity and its evidence to a Sigma rule tested with events it must match and ignore.
 
-## Basics
+## The Basics
 
-- [Pipelines](https://detection.studio/docs/pipelines.md): Generate field mappings from your SIEM, fail on fields it does not have, and set per-rule options, so hundreds of rules convert with no Python.
-- [Filter files](https://detection.studio/docs/pipelines/filters.md): Keep exclusions in filter files, check their rule IDs, silence a rule until a date, and review each exclusion on schedule.
-- [Language quirks](https://detection.studio/docs/quirks.md): Check how each SIEM's query language treats case, time and field names before you trust a converted rule.
+- [Windash switches](https://detection.studio/docs/deeper/windash.md): Match Windows switches written with a slash or a Unicode dash as well as a hyphen.
+- [Base64 offsets](https://detection.studio/docs/deeper/encoded.md): Match Base64-encoded commands at any byte alignment, including PowerShell's UTF-16 encoded commands.
+- [Command-line matching](https://detection.studio/docs/command-line-matching.md): Match command lines by the tokens a program reads, and know when argument order, quoting, spacing, path forms or truncation will break a fixed string.
+- [Executable identity](https://detection.studio/docs/executable-identity.md): Decide which program an event is about from its name, path, version resource, signature, hash or behaviour, and know which of those an attacker writes.
+- [Process relationships](https://detection.studio/docs/process-relationships.md): Read parent and child fields for what they record, anchor rules on the first hop from a suspicious parent, and know where one relationship stops telling the truth.
+- [Field availability](https://detection.studio/docs/field-availability.md): Tell a missing field from an unmapped one, an empty value and a misread one, and know how Splunk, Elastic, Kusto, SecOps, Loki and SQL treat each.
+- [Filtering false positives](https://detection.studio/docs/filtering.md): Keep exclusions out of the rule in filter files, key them on fields an attacker can't control, check their rule IDs, and expire and review each one.
+- [Testing detections](https://detection.studio/docs/testing.md): Keep events that must match, events that must not and near misses next to every rule, turn every miss into a regression test, and know what these tests can't prove.
 
-## First principles
+## Digging deeper
 
-- [Three circles of coverage](https://detection.studio/docs/principles.md): Picture detection coverage as the overlap of attacker techniques, the logs you collect and the rules you run, and see how each failure shrinks it without an error.
-- [Real attacker behaviour](https://detection.studio/docs/principles/attackers.md): Build the rule list from incident write-ups and threat reports, and score each technique they describe before writing a rule.
-- [Collect on purpose](https://detection.studio/docs/principles/collection.md): Map each ATT&CK technique to the log source that records it, then count the techniques your logs can observe.
-- [Check fields and sources](https://detection.studio/docs/principles/source-health.md): Confirm each log source arrives on time with the fields your rules name, and alert when one drops, lags or loses a field.
-- [Write against behaviour](https://detection.studio/docs/principles/behaviour.md): Match what the attacker has to do on the host, so a renamed tool or an obfuscated command still fires the rule, and baseline it until it is quiet enough to page.
-- [Test and measure rules](https://detection.studio/docs/principles/testing.md): Keep true and false positive events next to every rule, rerun them weekly and report the techniques you can prove.
-- [Prevent where you can](https://detection.studio/docs/principles/prevention.md): Block a technique outright where a control exists, and keep the rule as the check that the control still holds.
+- [Behavioural detection](https://detection.studio/docs/behaviour.md): Match what the attacker has to do on the host, so a recompiled or renamed tool still fires the rule, and pick the behaviours to cover from real intrusion reports.
+- [Thresholds and aggregation](https://detection.studio/docs/thresholds.md): Pick what a rule counts, which field it groups by and the number it alerts on, with event counts, distinct values, volume and ratios.
+- [Baselining and rarity](https://detection.studio/docs/baselining.md): Stack-count a behaviour rule across the fleet, approve what belongs with a filter keyed on fields an attacker can't produce, and score tempo where a query can't.
+- [Correlation and sequencing](https://detection.studio/docs/correlation.md): Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
+- [Time and missing events](https://detection.studio/docs/time.md): Pick the time field a scheduled rule filters on, size its look-back against measured lag, and catch events stamped in the future or not sent at all.
+- [Detection resilience](https://detection.studio/docs/resilience.md): Block a technique where a control exists, keep the rule as the check that the control still holds, and tell a blocked attempt from a success and a disabled control.
 
-## Operating model
+## Coverage
 
-- [Operating model](https://detection.studio/docs/operating-model.md): Run a detection programme in order, tier a large rule set, route threat reports, give every rule an owner, and decide where models fit.
-- [Team setups](https://detection.studio/docs/setup.md): Find which of three setups your team runs, what the vendor handles in each, and the test that proves your rules still fire there.
-- [Risk scoring and routing](https://detection.studio/docs/operating-model/scoring.md): Score each alert from severity, measured precision and asset criticality, route it by score, chain weak signals and score tempo in Python.
+- [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping.md): Scope ATT&CK to the systems you run, the threats against them and the trust boundaries between them, then count which techniques your rules and logs reach.
+- [Telemetry requirements](https://detection.studio/docs/coverage/telemetry.md): Decide which log each detection needs and which fields it reads, then collect Windows, syslog, API, SaaS, cloud and edge logs with those fields intact.
+- [Measuring effectiveness](https://detection.studio/docs/coverage/effectiveness.md): Record a detection's evidence state from Applicable to Monitored, and report a technique as covered only when its alert reached the SIEM this week.
 
-## Running detections
+## Data quality
 
-- [Rule packs](https://detection.studio/docs/packs.md): Start from a pinned SigmaHQ package, tune it with filters, and vet every rule from anywhere else.
-- [Managing detections](https://detection.studio/docs/packs/managing.md): Keep rules in git, promote them by status, and fork upstream rules cleanly.
-- [Testing in CI](https://detection.studio/docs/ci.md): A pull request check that lints rules, proves each one fires, proves benign events stay quiet, and builds what you deploy.
-- [Late events](https://detection.studio/docs/late-events.md): Scheduled rules pick their window by event time, so events that arrive late fall outside every search. Each SIEM has a fix.
+- [Field mapping and normalisation](https://detection.studio/docs/data-quality/field-mapping.md): Map rule fields to the names your SIEM stores, fail the build on fields it does not hold, and set per-rule options in processing pipelines.
+- [Source and field validation](https://detection.studio/docs/data-quality/validation.md): Confirm each log source arrives on time with the fields your rules read, and alert when a source drops, lags or loses a field.
 
-## Collecting logs
+## Detection as code
 
-- [Log sources](https://detection.studio/docs/sources.md): How to collect Windows, syslog, API, SaaS and cloud audit logs so your rules have events to match.
+- [Managing rule packs](https://detection.studio/docs/detection-as-code/rule-packs.md): Start from a pinned SigmaHQ package, promote rules by status, fork without losing upgrades, and vet every rule from anywhere else.
+- [Automated testing](https://detection.studio/docs/detection-as-code/testing.md): Test layers from static validation to end-to-end alerts, which run on a CI runner and which need your SIEM, and a pull request workflow built from sigma-cli.
+- [Deployment validation](https://detection.studio/docs/detection-as-code/deployment.md): Prove the SIEM runs what CI tested, by running converted queries in the real engine and checking that each rule is enabled, executed and raised an alert.
 
-## Identity providers
+## Detection engineering
+
+- [Detection health](https://detection.studio/docs/health.md): Prove in production that sources arrive, rules run and alerts reach a person, with canary rules, markers traced through the pipeline and a weekly rerun.
+- [Risk scoring and routing](https://detection.studio/docs/scoring.md): Score each alert from severity, measured precision and asset criticality, route it by score, and calibrate the thresholds against closed alerts.
+
+## Platforms
+
+- [Detection architectures](https://detection.studio/docs/platforms.md): Compare search-driven, schema-driven, endpoint-native, metric-driven and data lake platforms by where fields resolve, how rules run and how a converted rule fails.
+
+## Splunk
+
+- [Splunk](https://detection.studio/docs/splunk.md): Map your sourcetypes, pick the pipeline, search data models with tstats, schedule by index time, ship savedsearches.conf and tune with risk scores and Sigma filters.
+
+## Elastic
+
+- [Elastic](https://detection.studio/docs/elastic.md): ES|QL, EQL and Lucene on ECS data, hunting, rule schedules, exceptions, and where to run the rules.
+
+## Microsoft
+
+- [Microsoft Sentinel](https://detection.studio/docs/sentinel.md): Pick the right Kusto pipeline for Sentinel, then schedule, tune and suppress the analytics rules it produces.
+- [Microsoft Defender](https://detection.studio/docs/defender.md): Convert rules to Advanced Hunting KQL, avoid the column traps, and promote them to custom detections.
+
+## Platforms
+
+- [Google SecOps](https://detection.studio/docs/secops.md): Convert Sigma to UDM search and YARA-L 2.0 rules, check what the UDM pipeline refuses, and deploy with Google's Content Manager.
+- [CrowdStrike Falcon](https://detection.studio/docs/crowdstrike.md): Convert Sigma to CrowdStrike Query Language for Falcon telemetry, and ship it as Next-Gen SIEM correlation rules with Terraform.
+- [SentinelOne](https://detection.studio/docs/sentinelone.md): Convert Sigma to PowerQuery, read the operators SentinelOne treats differently, and post the result as a custom detection rule.
+- [Grafana Loki](https://detection.studio/docs/loki.md): Design labels for detection, map Sigma log sources onto streams and alert from the Loki ruler.
+- [SQL data lakes](https://detection.studio/docs/datalake.md): Convert Sigma to Athena, Databricks and ClickHouse SQL, point it at the right table, and decide which hunts belong in the lake instead of the SIEM.
+- [SQLite](https://detection.studio/docs/sqlite.md): Hunt through exported logs on a laptop with Sigma rules and plain SQL.
+- [Cloudflare WAF](https://detection.studio/docs/edge/cloudflare.md): Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
+
+## Log sources
 
 - [Okta](https://detection.studio/docs/sources/okta.md): Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your tenant.
 - [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id.md): Route every Entra ID sign-in and audit log to your SIEM, map the Sentinel and Elastic field names for Sigma, and alert when someone weakens Conditional Access, PIM or consent settings.
 - [Google Workspace](https://detection.studio/docs/sources/google-workspace.md): Pull the Workspace Reports API into your SIEM with the lag in mind, map its fields for Sigma, and alert when someone weakens 2SV, app access, sharing or mail settings.
-
-## Cloud and code
-
 - [AWS](https://detection.studio/docs/sources/aws.md): Collect CloudTrail and the AWS logs around it without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your accounts.
 - [GitHub](https://detection.studio/docs/sources/github.md): Stream the GitHub audit log before you need it, map its fields for Sigma, and alert when someone weakens the controls on your organisation.
 
@@ -60,16 +90,14 @@
 
 - [Office child processes](https://detection.studio/docs/deeper/office-child-processes.md): Catch Word, Excel and Outlook starting script hosts and LOLBins, and the indirect launches red teams use to hide the parent.
 - [ISO and LNK delivery](https://detection.studio/docs/deeper/iso-lnk-delivery.md): Catch disk images and shortcut files that deliver a payload around Mark of the Web, from the mount to the LOLBin the shortcut starts.
-- [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix.md): Catch the paste-and-run lure that gets a user to start PowerShell or mshta from the Run dialog, File Explorer or a browser upload dialog.
+- [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix.md): Catch the paste-and-run lure that gets a user to start PowerShell or mshta from the Run dialog, File Explorer or a browser upload dialog, or paste a command into Terminal on a Mac.
 
 ## Execution
 
-- [Base64 offset](https://detection.studio/docs/deeper/encoded.md): Match Base64-encoded commands at any byte alignment, including PowerShell's UTF-16 encoded commands.
-- [Windash switches](https://detection.studio/docs/deeper/windash.md): Match Windows switches written with a slash or a Unicode dash as well as a hyphen.
-- [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads.md): Catch curl, mshta, certutil and BITS fetching payloads, by the connection they make as well as the command line an operator controls.
+- [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads.md): Catch curl, mshta, certutil and BITS fetching payloads on Windows, and curl and wget on Linux and macOS.
 - [Carets and quotes](https://detection.studio/docs/deeper/obfuscation.md): Match program names that cmd.exe escapes with carets and quotes, using case-insensitive regular expressions.
 - [Renamed binaries](https://detection.studio/docs/deeper/renamed.md): Catch renamed system tools by the original file name compiled into them.
-- [Fake system processes](https://detection.studio/docs/deeper/masquerading.md): Catch malware named like a system process by its folder and its parent.
+- [Fake system processes](https://detection.studio/docs/deeper/masquerading.md): Catch malware named like a Windows system process or a Linux kernel thread, by its folder, its parent and its command line.
 - [Suspicious process lineage](https://detection.studio/docs/deeper/lineage.md): Alert when a process that serves requests starts a shell or a recon tool.
 - [DLL sideloading](https://detection.studio/docs/deeper/dll-sideloading.md): Catch a trusted executable copied into a user-writable folder that loads an unsigned DLL dropped beside it.
 
@@ -109,12 +137,12 @@
 
 ## Evasion and impact
 
-- [Log tampering](https://detection.studio/docs/deeper/log-tampering.md): Catch cleared event logs and disabled audit policy from the command line and from the logs themselves.
-- [Time tampering](https://detection.studio/docs/deeper/time-tampering.md): Catch an attacker who winds the system clock back so their events land outside every search window.
+- [Log tampering](https://detection.studio/docs/deeper/log-tampering.md): Catch cleared logs and disabled auditing on Windows, Linux and macOS, from the command line and from the logs themselves.
+- [Time tampering](https://detection.studio/docs/deeper/time-tampering.md): Catch an attacker who winds the system clock back so their events fall outside every search window.
 - [NTP hijacking and time providers](https://detection.studio/docs/deeper/ntp-hijacking.md): Catch an attacker who points a host at a rogue time source or loads a DLL through the Windows Time service.
 - [Silent hosts](https://detection.studio/docs/deeper/silent-hosts.md): Catch a host that stops sending logs, whether it went offline or someone blocked the path to your collector.
 - [EDR silencing with WFP](https://detection.studio/docs/deeper/edr-silencing.md): Catch an attacker who leaves the EDR sensor running and blocks its outbound traffic with Windows Filtering Platform filters.
-- [Defender tampering](https://detection.studio/docs/deeper/defender-tampering.md): Catch Set-MpPreference switches, exclusions and the Defender events that record the change whatever route made it.
+- [Defender tampering](https://detection.studio/docs/deeper/defender-tampering.md): Catch Set-MpPreference switches, exclusions and the Defender events that record the change on Windows, and the mdatp command on Linux and macOS.
 - [Vulnerable driver loads](https://detection.studio/docs/deeper/byovd.md): Catch an attacker who installs a signed but vulnerable kernel driver to kill EDR or read protected memory.
 - [Shadow copy deletion](https://detection.studio/docs/deeper/shadow-copies.md): Catch the recovery wipe that ransomware runs minutes before it encrypts, whichever tool it uses.
 
@@ -150,53 +178,21 @@
 - [Agent output banners](https://detection.studio/docs/deeper/agent-banners.md): Catch LLM agents by the labels they echo around command output, and count them per host.
 - [Hallucination tells](https://detection.studio/docs/deeper/hallucinations.md): Catch attackers who act on guesses, from logons for made-up accounts to queries for missing tables.
 
-## Advanced techniques
-
-- [Advanced techniques](https://detection.studio/docs/advanced.md): Break nation-state and infrastructure tradecraft into rules you can test, each with a lab plan for recording the telemetry.
-
-## Nation-state tradecraft
+## Advanced tradecraft
 
 - [Volt Typhoon living off the land](https://detection.studio/docs/advanced/volt-typhoon.md): Catch hands-on-keyboard use of ntdsutil, netsh, wmic and event log tools on domain controllers by counting rare combinations per host and account.
 - [Midnight Blizzard OAuth abuse](https://detection.studio/docs/advanced/midnight-blizzard.md): Catch an actor that sprays a forgotten test tenant, grants a legacy OAuth app full_access_as_app and reads your executives' mail over EWS, using Entra ID audit and Exchange audit logs.
 - [Kerberos delegation abuse](https://detection.studio/docs/advanced/delegation-abuse.md): Catch resource-based constrained delegation attacks through the machine account, the attribute write and the S4U service tickets on your domain controllers.
-
-## Infrastructure takeover
-
 - [Configuration Manager abuse](https://detection.studio/docs/advanced/sccm-abuse.md): Catch stolen network access accounts, relayed client push logons and rogue deployments in Microsoft Configuration Manager (SCCM or MECM).
 - [ESXi ransomware](https://detection.studio/docs/advanced/esxi-ransomware.md): Catch a crew that talks its way into vCenter, turns on SSH, powers off every VM and runs an encryptor on the hypervisor, using ESXi and vCenter logs.
 
-## Lateral movement research
+## Detection research
 
 - [Service creation over ntsvcs](https://detection.studio/docs/advanced/ntsvcs-lateral-movement.md): Catch remote service creation that connects to the ntsvcs pipe instead of svcctl, stages the binary under a harmless extension and renames it over WMI.
 
-## Splunk
+## Other pages
 
-- [Splunk](https://detection.studio/docs/splunk.md): Map your sourcetypes, convert with the right pipeline, schedule by index time and ship savedsearches.conf with per-host throttling.
-- [Hunting and tuning](https://detection.studio/docs/splunk/tuning.md): Search data models, score risk, and tune Splunk detections without editing rules.
-
-## Elastic
-
-- [Elastic](https://detection.studio/docs/elastic.md): ES|QL, EQL and Lucene, the ECS fields and data streams behind them, and where to run the rules.
-- [Hunting and tuning](https://detection.studio/docs/elastic/tuning.md): Hunting with ES|QL and tuning converted rules in Elastic Security.
-
-## Microsoft
-
-- [Microsoft Defender](https://detection.studio/docs/defender.md): Convert rules to Advanced Hunting KQL, avoid the column traps, and promote them to custom detections.
-- [Microsoft Sentinel](https://detection.studio/docs/sentinel.md): Pick the right Kusto pipeline for Sentinel, then schedule, tune and suppress the analytics rules it produces.
-
-## Other SIEMs
-
-- [CrowdStrike Falcon LogScale](https://detection.studio/docs/crowdstrike.md): Convert Sigma to CrowdStrike Query Language for Falcon telemetry, and ship it as Next-Gen SIEM correlation rules with Terraform.
-- [Google SecOps](https://detection.studio/docs/secops.md): Convert Sigma to UDM search and YARA-L 2.0 rules, check what the UDM pipeline refuses, and deploy with Google's Content Manager.
-- [SentinelOne](https://detection.studio/docs/sentinelone.md): Convert Sigma to Deep Visibility and PowerQuery, and know which SigmaHQ rules the two SentinelOne backends refuse, and which conditions PowerQuery widens from endswith to contains.
-- [Grafana Loki](https://detection.studio/docs/loki.md): Design labels for detection, map Sigma log sources onto streams and alert from the Loki ruler.
-
-## Lakes and edge
-
-- [SQL data lakes](https://detection.studio/docs/datalake.md): Convert Sigma to Athena, Databricks and ClickHouse SQL, point it at the right table, and decide which hunts belong in the lake instead of the SIEM.
-- [SQLite](https://detection.studio/docs/sqlite.md): Hunt through exported logs on a laptop with Sigma rules and plain SQL, no server needed.
-- [Cloudflare WAF](https://detection.studio/docs/edge/cloudflare.md): Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
-
-## Changelog
-
+- [Advanced tradecraft](https://detection.studio/docs/advanced.md): Break nation-state and infrastructure tradecraft into rules you can test, each with a lab plan for recording the telemetry.
 - [Changelog](https://detection.studio/docs/changelog.md): Docs pages added and revised each month, then the Detection Studio releases.
+- [Coverage](https://detection.studio/docs/coverage.md): Treat coverage as the overlap of attacker techniques, collected logs and working rules, and find the rules whose log source doesn't arrive.
+- [Detection as code](https://detection.studio/docs/detection-as-code.md): Keep rules, filters and pipelines in Git with owners, tiers and review, plan the first 90 days, and route threat reports and model drafts through the same gate.

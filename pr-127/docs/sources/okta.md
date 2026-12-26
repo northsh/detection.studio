@@ -25,7 +25,7 @@ You've got three ways to get events out of Okta, and they fail in different ways
 | Log Streaming to Amazon EventBridge or Splunk Cloud | Seconds | Okta's help pages describe two delivery attempts before the stream deactivates, with no replay |
 | Event hooks | Seconds | One retry after a 3-second timeout, and only a subset of event types |
 
-Polling is the copy you should trust. Okta's docs define a polling request as one with no `until` and `sortOrder=ASCENDING`, which returns every event in the order Okta committed it, and they tell you to follow the `next` link instead of paging with `since` and `until`, as that skips or repeats events. The [API and webhook sources](https://detection.studio/docs/sources#api-and-webhook-sources) section covers cursors, checkpoints and 429s for every SaaS source, so set your look-back from it and from [Late events](https://detection.studio/docs/late-events).
+Polling is the copy you should trust. Okta's docs define a polling request as one with no `until` and `sortOrder=ASCENDING`, which returns every event in the order Okta committed it, and they tell you to follow the `next` link instead of paging with `since` and `until`, as that skips or repeats events. The [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources) section covers cursors, checkpoints and 429s for every SaaS source, so set your look-back from it and from [Late events](https://detection.studio/docs/time#late-events).
 
 Integrations for each SIEM poll for you. Splunk's add-on writes the sourcetype `OktaIM2:log`, Elastic's integration writes `logs-okta.system-*`, and Microsoft Sentinel's content hub has an Okta Single Sign-On solution. Give the collector its own API token. Okta's rate limit buckets are shared by every client in the org that calls the same endpoint, so a separate token at least tells you, through `transaction.detail.requestApiTokenId`, which integration used up the quota. Okta writes `system.org.rate_limit.warning` and `system.org.rate_limit.violation` to the System Log when that happens, so alert on those too.
 
@@ -33,7 +33,7 @@ Okta keeps 90 days. A query that reaches further back succeeds, but only returns
 
 ## Fields and the Sigma logsource
 
-Sigma's Okta rules use `product: okta` and `service: okta`, with field names written as dotted paths into Okta's JSON. Splunk keeps those names, and Elastic renames them, so you'll need a [pipeline](https://detection.studio/docs/pipelines) for Elastic. [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting) shows a pipeline for each SIEM.
+Sigma's Okta rules use `product: okta` and `service: okta`, with field names written as dotted paths into Okta's JSON. Splunk keeps those names, and Elastic renames them, so you'll need a [pipeline](https://detection.studio/docs/data-quality/field-mapping) for Elastic. [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting) shows a pipeline for each SIEM.
 
 | Okta field | Elastic field | Use it for |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Settings the table above doesn't cover:
 
 SigmaHQ splits policy changes into two rules, one for policies and one for policy rules. Both list `update` and `delete`. The rule below combines them as they ship.
 
-```sigma live exercise targets="splunk,esql" focus="6-11"
+```sigma live exercise focus="6-11"
 title: Okta policy or policy rule modified or deleted
 logsource:
   product: okta
@@ -136,9 +136,10 @@ Before reading on, try to make the two attacker events alert. Okta logs turning 
 
 ## How to fix it
 
-Add the two `deactivate` types. The fixed rule also catches every manual change, and your Terraform or Okta Workflows automation will make the most noise. Exclude it in a [filter file](https://detection.studio/docs/pipelines/filters) by account and API token, so a person who signs in to the console as the automation account still alerts.
+> [!SUCCESS]- Show the answer
+> Add the two `deactivate` types. The fixed rule also catches every manual change, and your Terraform or Okta Workflows automation will make the most noise. Exclude it in a [filter file](https://detection.studio/docs/filtering) by account and API token, so a person who signs in to the console as the automation account still alerts.
 
-```sigma live targets="splunk,esql" focus="7-14"
+```sigma live focus="7-14"
 title: Okta policy or policy rule weakened
 id: 854a77ed-ae14-4a92-a01a-da08de407e08
 logsource:
@@ -181,7 +182,7 @@ filter:
 
 Your log pipeline needs the same treatment. An attacker with super admin rights can stop the log stream before doing anything else, and Okta's help pages say Okta deactivates a stream itself when deliveries keep failing. Either way, you want a page.
 
-```sigma live targets="splunk,esql" focus="7-12"
+```sigma live focus="7-12"
 title: Okta log stream or event hook stopped
 id: 99987945-a097-4ef0-96e2-50cbe12ac1b3
 logsource:

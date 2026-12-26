@@ -10,7 +10,7 @@ Source: https://detection.studio/docs/sources/entra-id
 > 3. Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
 > 4. Alert on any sign-in by an emergency access account.
 
-Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](https://detection.studio/docs/sources) covers the collection problems all SaaS sources share, and [Okta](https://detection.studio/docs/sources/okta) is the same page for the other big identity provider.
+Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](https://detection.studio/docs/coverage/telemetry) covers the collection problems all SaaS sources share, and [Okta](https://detection.studio/docs/sources/okta) is the same page for the other big identity provider.
 
 ## Collecting the Entra ID logs
 
@@ -183,11 +183,12 @@ Before reading on, try to make all three attacker events alert. Look at the Kust
 
 ## How to fix it
 
-Match on `OperationName`, and cover deletions, named locations and Security Defaults in one rule. In KQL, `'properties.message'` is a string literal, so the shipped rule compares two constant strings and matches nothing even in a workspace that had the field. Keep dotted field names out of rules you convert to Kusto, or check the output before you deploy.
+> [!SUCCESS]- Show the answer
+> Match on `OperationName`, and cover deletions, named locations and Security Defaults in one rule. In KQL, `'properties.message'` is a string literal, so the shipped rule compares two constant strings and matches nothing even in a workspace that had the field. Keep dotted field names out of rules you convert to Kusto, or check the output before you deploy.
+>
+> Your policy-as-code pipeline, such as Terraform or Microsoft365DSC running as a service principal, will make most of the changes. Exclude its `servicePrincipalId` in a [filter file](https://detection.studio/docs/filtering), so a person who signs in with the same admin role still alerts.
 
-Your policy-as-code pipeline, such as Terraform or Microsoft365DSC running as a service principal, will make most of the changes. Exclude its `servicePrincipalId` in a [filter file](https://detection.studio/docs/pipelines/filters), so a person who signs in with the same admin role still alerts.
-
-```sigma live targets="splunk,esql" focus="7-16"
+```sigma live focus="7-16"
 title: Conditional Access policy or security defaults changed
 id: 3b0f6f2e-8f2c-4a51-9d0e-6c2a1e7d4b90
 logsource:
@@ -230,7 +231,7 @@ filter:
 
 The emergency access rule needs no filter. Name the accounts so a prefix match finds them, and send the alert to a channel someone reads at 3am.
 
-```sigma live targets="kusto,splunk,esql" focus="7-10"
+```sigma live focus="7-10"
 title: Emergency access account sign-in
 id: 7c2e1d4a-5b6f-4e3a-8d9c-0a1b2c3d4e5f
 logsource:

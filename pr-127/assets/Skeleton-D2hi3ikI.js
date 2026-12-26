@@ -1,0 +1,2 @@
+import{Er as e,L as t,ci as n,nr as r,sr as i,ui as a}from"./app-B5DHLHYk.js";var o=i({__name:`Skeleton`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(i){let o=i;return(i,s)=>(e(),r(`div`,{"data-slot":`skeleton`,class:a(n(t)(`animate-pulse rounded-md bg-primary/10`,o.class))},null,2))}});export{o as t};
+//# sourceMappingURL=Skeleton-D2hi3ikI.js.map

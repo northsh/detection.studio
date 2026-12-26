@@ -10,7 +10,7 @@ Source: https://detection.studio/docs/sources/github
 > 3. Alert on every change that weakens 2FA, SSO, push protection, branch protection or Actions policy. SigmaHQ's push protection rule misses the repository-level switch, so use the fixed rule below.
 > 4. Alert when the audit log stream is paused, changed or deleted.
 
-GitHub holds your source, your build pipelines and the secrets those pipelines use, so an attacker with an owner's session or a stolen token can ship code to production. In March 2025 a popular third-party action, tj-actions/changed-files, was compromised, and the CVE record says versions before 46 let attackers read secrets from Actions logs. Public repositories that ran it printed their secrets in build logs anyone could read. The audit log is where you'll see who changed the settings that would have contained that.
+GitHub holds your source, your build pipelines and the secrets those pipelines use. An attacker with an owner's session or a stolen token can ship code to production. In March 2025 a popular third-party action, tj-actions/changed-files, was compromised. The CVE record says versions before 46 let attackers read secrets from Actions logs. Public repositories that ran it printed their secrets in build logs anyone could read. The audit log is where you'll see who changed the settings that would have contained that.
 
 ## Collecting the audit log
 
@@ -24,15 +24,15 @@ The organisation audit log is visible to owners in the web interface on every pl
 | GraphQL API | 90 to 120 days | No | Use REST for Git events |
 | Audit log streaming | Your SIEM's retention | Yes | Enterprise only, two streams at most, not retroactive |
 
-Streaming is the copy you should build on. It sends audit and Git events for every organisation in the enterprise to Splunk, Azure Event Hubs, Azure Blob Storage, Amazon S3, Google Cloud Storage or Datadog. API request events, which record calls to security-relevant REST endpoints, only reach the stream, and only once you tick "Enable API Request Events". GitHub's org audit log page warns that without streaming, API request events and IP disclosure, your responders will have gaps in any incident.
+Streaming is the copy you should build on, as it sends audit and Git events for every organisation in the enterprise to Splunk, Azure Event Hubs, Azure Blob Storage, Amazon S3, Google Cloud Storage or Datadog. API request events, which record calls to security-relevant REST endpoints, only reach the stream, and only once you tick "Enable API Request Events". GitHub's org audit log page warns that without streaming, API request events and IP disclosure, your responders will have gaps in any incident.
 
-A paused stream keeps a seven-day buffer and resumes from one week back, and one paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream, which then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts). The [API and webhook sources](https://detection.studio/docs/sources#api-and-webhook-sources) section covers checkpoints and 429s if you poll the REST API instead.
+A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts). The [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources) section covers checkpoints and 429s if you poll the REST API instead.
 
-Git events have two gaps. `git.clone`, `git.fetch` and `git.push` only record Git protocol traffic, so a merge in the web interface or a push through the REST API doesn't appear as a Git event. And with a seven-day window in GitHub, a mass clone you spot on day eight is gone unless it was streamed.
+Git events have two gaps. `git.clone`, `git.fetch` and `git.push` only record Git protocol traffic. A merge in the web interface or a push through the REST API doesn't appear as a Git event. And with a seven-day window in GitHub, a mass clone you spot on day eight is gone unless it was streamed.
 
 ## Fields and the Sigma logsource
 
-SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on the `action` field. None of the pySigma backends ship a GitHub pipeline, so Splunk gets the raw field names and Elastic needs a [pipeline](https://detection.studio/docs/pipelines). Elastic's GitHub integration writes to `logs-github.audit-*` and renames a few fields.
+SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on the `action` field. None of the pySigma backends ship a GitHub pipeline, so Splunk gets the raw field names and Elastic needs a [pipeline](https://detection.studio/docs/data-quality/field-mapping). Elastic's GitHub integration writes to `logs-github.audit-*` and renames a few fields.
 
 | GitHub field | Elastic field | Use it for |
 | --- | --- | --- |
@@ -44,11 +44,11 @@ SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on 
 | `hashed_token`, `token_id`, `programmatic_access_type` | `github.hashed_token`, `github.token_id`, `github.programmatic_access_type` | Which token made the call, and its type |
 | `repo`, `visibility`, `previous_visibility` | `github.repo`, `github.visibility`, `github.previous_visibility` | Which repository, and whether it went public |
 
-`hashed_token` is the field you'll want first in an incident. Hash a leaked token with `echo -n TOKEN | openssl dgst -sha256 -binary | base64`, then search for `hashed_token:"VALUE"`, with the quotes, and every action that token took comes back in one result set. GitHub's own search skips Git events, so run the same search on your streamed copy. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
+`hashed_token` is the field you'll want first in an incident. Hash a leaked token with `echo -n TOKEN | openssl dgst -sha256 -binary | base64`, then search for `hashed_token:"VALUE"`, with the quotes. Every action that token took comes back in one result set. GitHub's own search skips Git events, so run the same search on your streamed copy. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
 
 ## Hardening controls and their events
 
-The controls below come from GitHub's own security documentation and its Actions secure use reference, and CIS publishes a GitHub benchmark that covers most of them. The action is how you'll see someone turn a control off, with names taken from GitHub's audit log event catalogue.
+The controls below come from GitHub's own security documentation and its Actions secure use reference. CIS publishes a GitHub benchmark that covers most of them. The action is how you'll see someone turn a control off, with names taken from GitHub's audit log event catalogue.
 
 | Control | Actions that show it weakened |
 | --- | --- |
@@ -69,7 +69,7 @@ The controls below come from GitHub's own security documentation and its Actions
 | Private repositories stay private | `repo.access` with `visibility` set to `public` |
 | Logs leaving GitHub | `audit_log_streaming.update`, `audit_log_streaming.destroy` |
 
-Pin third-party actions to a full commit SHA, as GitHub's secure use reference says. That would have kept the moved tj-actions tag out of your builds. The audit log can't show a workflow pinned to a tag, so check pins in [CI](https://detection.studio/docs/ci) with Scorecard's Pinned-Dependencies check instead.
+Pin third-party actions to a full commit SHA, as GitHub's secure use reference says, which would have kept the moved tj-actions tag out of your builds. The audit log can't show a workflow pinned to a tag, so check pins in [CI](https://detection.studio/docs/detection-as-code/deployment) with Scorecard's Pinned-Dependencies check instead.
 
 ## Hardening guides
 
@@ -94,7 +94,7 @@ Start with GitHub's own supply chain guides. They use the same setting names as 
 
 SigmaHQ's push protection rule lists the enterprise and organisation switches and the custom pattern events. The rule below is its detection as it ships.
 
-```sigma live exercise targets="splunk,esql" focus="6-14"
+```sigma live exercise focus="6-14"
 title: GitHub push protection disabled
 logsource:
   product: github
@@ -143,9 +143,10 @@ Before reading on, try to make the first two events alert. Any repository admin 
 
 ## How to fix it
 
-Add `repository_secret_scanning_push_protection.disable` and the two bypass list actions. The fixed rule now fires on your platform team's GitHub App too, if it manages security settings across repositories. Exclude it in a [filter file](https://detection.studio/docs/pipelines/filters) by app name and `actor_is_bot`, so a person who signs in with a look-alike username still alerts.
+> [!SUCCESS]- Show the answer
+> Add `repository_secret_scanning_push_protection.disable` and the two bypass list actions. The fixed rule now fires on your platform team's GitHub App too, if it manages security settings across repositories. Exclude it in a [filter file](https://detection.studio/docs/filtering) by app name and `actor_is_bot`, so a person who signs in with a look-alike username still alerts.
 
-```sigma live targets="splunk,esql" focus="7-18"
+```sigma live focus="7-18"
 title: GitHub push protection weakened
 id: 3f7d2a8e-5b1c-4e9a-9c61-2d4b8f0a7e15
 logsource:
@@ -192,7 +193,7 @@ filter:
 
 Your stream needs the same treatment. An enterprise owner can pause or delete it before doing anything else, and GitHub logs a pause as `audit_log_streaming.update`.
 
-```sigma live targets="splunk,esql" focus="7-10"
+```sigma live focus="7-10"
 title: GitHub audit log stream changed or deleted
 id: 8c2e4b91-7a3d-4f06-b5e8-1d9c6a2f4b73
 logsource:
@@ -220,7 +221,7 @@ This rule only fires if the event reaches you before the stream stops. Poll the 
 
 | Hunt | Search |
 | --- | --- |
-| Secrets handed to a job | `workflows.prepared_workflow_job` lists the secrets given to each job. A workflow that starts receiving a deploy secret it didn't get last month is worth a look, and it's the event you'd search after a compromised action |
+| Secrets handed to a job | `workflows.prepared_workflow_job` lists the secrets given to each job. A workflow that starts receiving a deploy secret it didn't get last month should be investigated, and it's the event you'd search after a compromised action |
 | Push protection bypasses | `secret_scanning_push_protection.bypass` carries `push_protection_bypass_reason` and `secret_type`. Count bypasses per actor, and read every one marked as a false positive |
 | Private repositories made public | `repo.access` where `previous_visibility` is `private` or `internal` and `visibility` is `public` |
 | Mass clones | Count distinct `repo` values per `hashed_token` in `git.clone` events over an hour. Seven days in GitHub makes this a streaming-only hunt. [Credential sweeps](https://detection.studio/docs/deeper/secrets-sweeps) shows the same distinct-count shape |

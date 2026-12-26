@@ -5,11 +5,18 @@
 Source: https://detection.studio/docs/deeper/hallucinations
 
 > [!TIP] Do this
-> Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`), and put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
+> Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`). Put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
 LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which langflow releases don't have. A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
 
-Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](https://detection.studio/docs/principles/behaviour): an attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](https://detection.studio/docs/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 4776 | Audit "Credential Validation" for success and failure |
+| PostgreSQL server log | The server's log, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances). Failed statements are in it by default. |
 
 ## Logons for made-up accounts
 
@@ -45,7 +52,8 @@ Before reading on, try to change the rule so it only fires for names an outsider
 
 ## Guessed names, minus your convention
 
-The fix has two parts. The rule lists the shapes that guessers try first: default administrator names with digits appended, underscore service accounts, database logins, and `root`. A [filter file](https://detection.studio/docs/pipelines/filters) then removes names that follow your own convention, because a missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
+> [!SUCCESS]- Show the answer
+> The fix has two parts. The rule lists the shapes that guessers try first: default administrator names with digits appended, underscore service accounts, database logins, and `root`. A [filter file](https://detection.studio/docs/filtering) then removes names that follow your own convention, because a missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="10-22"
 title: Logon for a guessed account name
@@ -101,18 +109,18 @@ filter:
   condition: not (convention or computer)
 ```
 
-The filter holds your naming convention, which the attacker doesn't know, so keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, put `svc_` in the filter and accept that guessed `svc_sql` drops out with it.
+The filter holds your naming convention, which the attacker doesn't know. Keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, put `svc_` in the filter and accept that guessed `svc_sql` drops out with it.
 
 > [!NOTE] Machine accounts
 > Splunk's version adds `TargetUserName!=*$` to drop computer accounts. The `guessed` prefixes match a computer account such as `SQL01$`, so the filter drops names that end in `$` too.
 
-One guessed name is enough for `level: high`. A burst of them from one `Workstation` is the spray shape, and the [value_count correlation](https://detection.studio/docs/deeper/spraying#counting-distinct-accounts) from the spraying page works unchanged on this rule as its base.
+One guessed name is enough for `level: high`. A burst of them from one `Workstation` is the spray shape. The [value_count correlation](https://detection.studio/docs/deeper/spraying#counting-distinct-accounts) from the spraying page works unchanged on this rule as its base.
 
 ## Queries for missing tables
 
 PostgreSQL raises SQLSTATE `42P01` (`undefined_table`) with the message `relation "..." does not exist`. With `log_destination = 'jsonlog'`, each error is one JSON line with `error_severity`, `state_code`, `statement`, `user` and `remote_host`. A deployed application doesn't query tables its own migrations didn't create, so a `42P01` against a credential-shaped name is someone working from a guessed schema.
 
-```sigma live targets="splunk,esql" focus="6-15"
+```sigma live focus="6-15"
 title: Query for a non-existent credential table
 logsource:
   product: postgresql
@@ -139,7 +147,7 @@ level: high
 ]
 ```
 
-Real applications do hit `42P01` during a deployment, before migrations finish, so the rule also needs the credential-shaped names. A second, broader rule on any `42P01` from a `remote_host` outside your application subnet is worth running too, as an analyst with a real schema diagram doesn't produce it.
+Real applications do hit `42P01` during a deployment, before migrations finish, so the rule also needs the credential-shaped names. A second, broader rule on any `42P01` from a `remote_host` outside your application subnet is a second rule to run, as an analyst with a real schema diagram doesn't produce it.
 
 > [!WARNING] The app's own account
 > An agent that has taken over an application host connects with the application's own database role, so `user` looks legitimate. Don't filter on `user`. The guess is in the statement.
@@ -164,6 +172,20 @@ It's best to deploy the 4776 rule with the filter first, as it's cheap to run an
 Malware that asks a model for its next command produces different command lines on each run, so rules on the command text age fast. Google's Threat Intelligence Group describes PROMPTSTEAL, which APT28 used in Ukraine and CERT-UA reported as LAMEHUG, asking Qwen2.5-Coder through the Hugging Face API for commands, then running them "blindly" and staging output under `C:\Programdata\info`. Hunt on what the prompt fixes in place, such as the staging folder and the API host, and on the failures blind execution leaves when a generated command doesn't fit the host.
 
 The same report describes PROMPTFLUX logging model responses to `%TEMP%\thinking_robot_log.txt`. A file write rule on that name is cheap, though you should expect the name to change in later samples.
+
+## Testing the rules
+
+Try to log on with a name that doesn't exist. Give the domain controller's IP address instead of its name, which makes Windows use NTLM and write event 4776.
+
+```powershell
+net use \\192.0.2.10\IPC$ /user:CONTOSO\svc_sigma_test wrong-password
+```
+
+For the database rule, ask PostgreSQL for a table you don't have.
+
+```bash
+psql -h db01 -c 'SELECT * FROM user_credentials_sigma_test'
+```
 
 ## Sigma rules on GitHub
 

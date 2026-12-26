@@ -9,9 +9,18 @@
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/advanced/ntsvcs-lateral-movement</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/advanced/sccm-abuse</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/advanced/volt-typhoon</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/baselining</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/behaviour</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/changelog</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/ci</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/command-line-matching</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/correlation</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/coverage</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/coverage/effectiveness</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/coverage/scoping</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/coverage/telemetry</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/crowdstrike</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/data-quality/field-mapping</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/data-quality/validation</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/datalake</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/accessibility-features</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/adcs-abuse</loc></url>
@@ -78,39 +87,36 @@
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/wmi-execution</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/deeper/wmi-subscriptions</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/defender</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/detection-as-code</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/detection-as-code/deployment</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/detection-as-code/rule-packs</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/detection-as-code/testing</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/edge/cloudflare</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/elastic</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/elastic/tuning</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/first-rule</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/introduction</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/late-events</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/executable-identity</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/field-availability</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/filtering</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/first-detection</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/health</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/loki</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/operating-model</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/operating-model/scoring</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/packs</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/packs/managing</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/pipelines</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/pipelines/filters</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/principles</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/principles/attackers</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/principles/behaviour</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/principles/collection</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/principles/prevention</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/principles/source-health</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/principles/testing</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/quirks</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/methodology</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/platforms</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/process-relationships</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/resilience</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/scoring</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/secops</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sentinel</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sentinelone</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/setup</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/aws</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/entra-id</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/github</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/google-workspace</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sources/okta</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/splunk</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/splunk/tuning</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-127/docs/sqlite</loc></url>
-  <url><loc>https://detection.studio/detection.studio/pr-127/docs/why</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/studio</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/testing</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/thresholds</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/docs/time</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-127/labs</loc></url>
 </urlset>

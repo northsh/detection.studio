@@ -5,10 +5,18 @@
 Source: https://detection.studio/docs/advanced/sccm-abuse
 
 > [!TIP] Do this
-> 1. Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/pipelines/filters). The workstation name in the event can't tell you, as a relay copies it.
+> 1. Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/filtering). The workstation name in the event can't tell you, as a relay copies it.
 > 2. Alert when `CcmExec.exe` or `Ccm32BitLauncher.exe` starts a program from a network share. Real deployments run from `ccmcache`.
 > 3. Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
 > 4. Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they're the only record of who created a deployment.
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Security 4624 | Audit "Logon" for success |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+| PowerShell script blocks, event 4104 | [Script block logging](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
 
 ## The campaign
 
@@ -31,15 +39,15 @@ Mandiant's November 2025 report on UNC1549, an Iran-nexus actor targeting aerosp
 ## Attack chain
 
 <Flow title="Domain user to SYSTEM on every client" :steps="[
-  { label: 'Domain user', sub: 'adds a computer account', icon: 'start' },
-  { label: 'Fake client', sub: 'auto-approved registration', via: 'HTTP', group: 'Management point' },
-  { label: 'NAA policy', sub: 'credentials deobfuscated', group: 'Management point' },
-  { label: 'Client push', sub: 'DDR names relay host', via: 'SharpSCCM', group: 'Site server' },
-  { label: 'NTLM relay', via: 'SMB or HTTP', branches: [
-    { label: 'Push account', sub: 'local admin on clients' },
-    { label: 'Site server account', sub: 'admin on site systems' },
+  { label: 'Domain user', kind: 'account', sub: 'adds a computer account' },
+  { label: 'Fake client', kind: 'action', sub: 'auto-approved registration', via: 'HTTP', group: 'Management point' },
+  { label: 'NAA policy', kind: 'action', sub: 'credentials deobfuscated', group: 'Management point' },
+  { label: 'Client push', kind: 'action', sub: 'DDR names relay host', via: 'SharpSCCM', group: 'Site server' },
+  { label: 'NTLM relay', kind: 'action', via: 'SMB or HTTP', branches: [
+    { label: 'Push account', kind: 'account', sub: 'local admin on clients' },
+    { label: 'Site server account', kind: 'account', sub: 'admin on site systems' },
   ] },
-  { label: 'Deployment', sub: 'app or script as SYSTEM', icon: 'target', accent: true },
+  { label: 'Deployment', kind: 'action', sub: 'app or script as SYSTEM', accent: true },
 ]" />
 
 The relay step is a [coercion](https://detection.studio/docs/deeper/coercion) attack that Configuration Manager starts for you. The deployment step is [remote service execution](https://detection.studio/docs/deeper/remote-services) with a trusted parent process.
@@ -48,7 +56,7 @@ The relay step is a [coercion](https://detection.studio/docs/deeper/coercion) at
 
 SpecterOps' DETECT-1 and DETECT-3 tell you to watch the site server's computer account and the push account for logons from other hosts. The obvious rule compares the workstation name with the site server's name. Try it against these events, where `CM01` at 192.0.2.20 is the site server and 203.0.113.50 is the attacker's relay.
 
-```sigma live exercise targets="splunk,esql@ecs_windows,kusto@azure_monitor"
+```sigma live exercise
 title: Site server accounts log on from another workstation
 logsource:
   product: windows
@@ -78,9 +86,10 @@ The rule misses the relayed computer account and fires on a Kerberos logon from 
 
 ## How to fix it
 
-NTLM puts the client's workstation name inside the authentication message, and a relay forwards that message untouched. The DETECT-1 example shows `Workstation Name: SCCM` with the attacker's address in `Source Network Address`. The source IP comes from the TCP connection, so you should key on `IpAddress` and keep the site server's addresses in a filter file.
+> [!SUCCESS]- Show the answer
+> NTLM puts the client's workstation name inside the authentication message, and a relay forwards that message untouched. The DETECT-1 example shows `Workstation Name: SCCM` with the attacker's address in `Source Network Address`. The source IP comes from the TCP connection, so you should key on `IpAddress` and keep the site server's addresses in a filter file.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@azure_monitor" focus="7-14"
+```sigma live focus="7-14"
 title: Site server accounts log on from a new address
 id: 3f6d2a91-8c47-4b0e-a5d2-7e19c4b86f05
 logsource:
@@ -120,13 +129,13 @@ filter:
   condition: not selection
 ```
 
-The rule needs logons from every client, as the push account logs on to whichever host the attacker names. Forward 4624 for these two accounts from your workstations as well as your servers, or the relay to a workstation goes unseen.
+The rule needs logons from every client, as the push account logs on to whichever host the attacker names. Forward 4624 for these two accounts from your workstations as well as your servers, or the relay to a workstation raises no alert.
 
 ### Deployments from a share
 
 SpecterOps' EXEC-1 notes that an application can point at any UNC path, including the attacker's own share. Legitimate installs run from the client cache in `C:\Windows\ccmcache\`, so a deployment child process that starts from `\\` stands out.
 
-```sigma live targets="splunk,esql@ecs_windows,kusto@microsoft_xdr" focus="6-16"
+```sigma live focus="6-16"
 title: Configuration Manager runs a program from a network share
 id: 8b2e4c17-5d9a-4f63-b0e8-2a7c91d4e356
 logsource:
@@ -159,7 +168,7 @@ Script deployment (EXEC-2) runs a file from the client's script store, so the co
 
 CRED-3 reads `CCM_NetworkAccessAccount` from the `root\ccm\policy\Machine\ActualConfig` namespace. When it's done from PowerShell, script block logging records the class name.
 
-```sigma live targets="splunk,esql@ecs_windows"
+```sigma live
 title: Network access account read from the client
 logsource:
   product: windows

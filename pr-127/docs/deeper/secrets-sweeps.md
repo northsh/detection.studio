@@ -6,12 +6,18 @@ Source: https://detection.studio/docs/deeper/secrets-sweeps
 
 > [!TIP] Do this
 > 1. Put an auditd read watch on each credential store, with one key per store: `cred_aws`, `cred_kube`, `cred_ssh` and so on.
-> 2. Exclude each store's owning tool from its own store with a [filter file](https://detection.studio/docs/pipelines/filters), pinned to full paths.
+> 2. Exclude each store's owning tool from its own store with a [filter file](https://detection.studio/docs/filtering), pinned to full paths.
 > 3. Alert when one login identity on one host reads 3 or more distinct stores within 10 minutes.
 
 An intruder on a developer laptop or a build worker reads every secret within reach before doing anything else. Humans do it with a script, and autonomous agents list the home directory, `cat` whatever looks like a key and try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
 
-The signal sits high on the [Pyramid of Pain](https://detection.studio/docs/principles/behaviour). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
+The signal sits high on the [Pyramid of Pain](https://detection.studio/docs/behaviour). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| auditd records | auditd, with an audit rule for each file or system call the detection reads |
 
 ## Watch the stores
 
@@ -33,7 +39,7 @@ Watches take fixed paths, so you'll want to generate these lines per user from y
 
 The first rule you'd write alerts on any read of the AWS credentials file. Three reads arrive in a morning: the AWS CLI, the Terraform AWS provider, and `cat` run by an agent.
 
-```sigma live exercise targets="splunk,esql" focus="6-9"
+```sigma live exercise focus="6-9"
 title: AWS credentials file read
 logsource:
   product: linux
@@ -59,9 +65,10 @@ An allowlist of `exe` values handles the CLI. It cannot handle Python, because `
 
 ## Count distinct stores
 
-A sweep reads many stores, and a working engineer reads one or two through the tools that own them. So the base rule matches a read of any store, a filter removes each owning tool reading its own store, and a `value_count` correlation counts distinct keys per identity and host. The [password spraying](https://detection.studio/docs/deeper/spraying) page explains `value_count`, `group-by` and the bucket effect of `timespan`.
+> [!SUCCESS]- Show the answer
+> A sweep reads many stores, and a working engineer reads one or two through the tools that own them. So the base rule matches a read of any store, a filter removes each owning tool reading its own store, and a `value_count` correlation counts distinct keys per identity and host. The [password spraying](https://detection.studio/docs/deeper/spraying) page explains `value_count`, `group-by` and the bucket effect of `timespan`.
 
-```sigma live targets="splunk,esql" focus="7-10,13-24"
+```sigma live focus="7-10,13-24"
 title: Credential store read
 id: 6f1c2a4e-8b3d-4c7a-9e2f-1d5b7c9a3e60
 name: credential_store_read
@@ -126,6 +133,23 @@ filter:
     exe: '/usr/bin/ssh'
   condition: not 1 of owner_*
 ```
+```json replay
+[
+  {"note": "One account reads three stores in four seconds", "alert": true, "every": "2s", "events": [
+    {"type": "SYSCALL", "key": "cred_aws", "exe": "/usr/bin/cat", "auid": "1000", "node": "dev01.contoso.com"},
+    {"type": "SYSCALL", "key": "cred_kube", "exe": "/usr/bin/python3", "auid": "1000", "node": "dev01.contoso.com"},
+    {"type": "SYSCALL", "key": "cred_ssh", "exe": "/usr/bin/cat", "auid": "1000", "node": "dev01.contoso.com"}
+  ]},
+  {"note": "A developer uses aws, kubectl and git, each reading its own store", "alert": false, "every": "20s", "events": [
+    {"type": "SYSCALL", "key": "cred_aws", "exe": "/usr/local/aws-cli/v2/2.22.0/dist/aws", "auid": "1000", "node": "dev01.contoso.com"},
+    {"type": "SYSCALL", "key": "cred_kube", "exe": "/usr/bin/kubectl", "auid": "1000", "node": "dev01.contoso.com"},
+    {"type": "SYSCALL", "key": "cred_git", "exe": "/usr/lib/git-core/git-credential-store", "auid": "1000", "node": "dev01.contoso.com"}
+  ]},
+  {"note": "A backup script reads the AWS store thirty times", "alert": false, "every": "10s", "events": [
+    {"_times": 30, "type": "SYSCALL", "key": "cred_aws", "exe": "/usr/bin/tar", "auid": "1000", "node": "dev01.contoso.com"}
+  ]}
+]
+```
 
 The test events check which reads reach the count. The threshold runs in the converted query, because counting needs a time series. Each filter selection pairs a tool with its own store, so `kubectl` reading `~/.ssh` still counts, and a copy of `kubectl` in `/tmp` fails the pinned path. Python stays in the count on purpose. `gcloud` and a boto3 script add one store each, and an agent reading three stores through Python crosses the threshold.
 
@@ -148,6 +172,28 @@ A sweep that also uses a scanner such as `trufflehog` shows up in process creati
 TruffleHog checks every AWS key it finds by calling `sts:GetCallerIdentity`, and its source replaces the AWS SDK's user agent with `TruffleHog`. That call shows up in the CloudTrail of the account that owns the key, from the attacker's machine, even when the sweep ran on a host you can't see, such as a contractor laptop or a CI runner you don't own. SigmaHQ's TruffleHog STS rule below catches it unless the operator passes `--no-verification`, and it's one of the few signals you get from a sweep that happened outside your estate.
 
 File reads are only half of a modern sweep. Microsoft's Shai-Hulud 2.0 analysis lists `~/.aws/credentials` and `~/.aws/config` next to probes of the instance metadata service at `169.254.169.254`, the ECS endpoint at `169.254.170.2`, and a shell under Bun running `az account get-access-token` and `azd auth token`. You should pair this page's count with a process rule for token-printing CLI commands under a package manager or script runtime, and with the [metadata credential](https://detection.studio/docs/deeper/metadata-credentials) rules.
+
+## Prevention and testing
+
+A sweep gains little from a token that has already expired. Sign in to AWS through IAM Identity Center, so the credentials on disk expire within hours, and move Docker and Git passwords into the system keychain with a credential helper.
+
+To test the count, open three watched files from one session. `head -c 0` opens a file and prints none of it.
+
+```bash
+head -c 0 ~/.aws/credentials
+head -c 0 ~/.kube/config
+head -c 0 ~/.docker/config.json
+```
+
+The rule should alert once, with three different keys. The Atomic Red Team tests for T1552.001 that start with `find` only list the paths. They open nothing, so a watch on reads stays quiet.
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Find AWS credentials](https://detection.studio/labs/replay?test=T1552.001-1) | 2, up to medium |
+| [Find GCP credentials](https://detection.studio/labs/replay?test=T1552.001-16) | 3, up to medium |
+| [Find HashiCorp Vault token files](https://detection.studio/labs/replay?test=T1552.001-22) | 3, up to medium |
 
 ## Sigma rules on GitHub
 

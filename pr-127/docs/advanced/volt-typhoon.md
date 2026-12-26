@@ -7,8 +7,14 @@ Source: https://detection.studio/docs/advanced/volt-typhoon
 > [!TIP] Do this
 > 1. Write each built-in tool habit (ntdsutil IFM, netsh port proxy, WMIC discovery, Security log searches, log clearing) as its own `level: informational` rule with a `name`.
 > 2. Page on a `value_count` correlation when 3 different habits appear for one host and account within 24 hours.
-> 3. Keep your AD backup job and monitoring agents in a [filter file](https://detection.studio/docs/pipelines/filters) by account and output path, so a stolen admin account still counts.
+> 3. Keep your AD backup job and monitoring agents in a [filter file](https://detection.studio/docs/filtering) by account and output path, so a stolen admin account still counts.
 > 4. Send domain controller and VPN appliance logs to your SIEM first, as the intrusion starts at the appliance and ends on the domain controller.
+
+## Logs to collect
+
+| Log | Setting |
+| --- | --- |
+| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
 
 ## The campaign
 
@@ -17,7 +23,7 @@ Volt Typhoon is a People's Republic of China (PRC) state-sponsored group that CI
 > [!FIELD] CISA AA24-038A, 2024
 > The actor moved laterally to the domain controller over RDP with a domain administrator account, ran `vssadmin` to create volume shadow copies, and enumerated accounts with `net user` and `quser`. It used `netsh` to add a PortProxy entry on a server running PRTG, kept a keylogger output file named `rult3uil.log` on domain controllers, and selectively cleared Windows event logs to remove evidence. Its traffic left through end-of-life Cisco and NETGEAR SOHO routers running the KV botnet malware.
 
-The 2023 advisory (AA23-144A) adds the discovery side. Volt Typhoon ran `Get-EventLog security -instanceid 4624` and `wevtutil` to find which accounts had signed in where, and `netsh interface portproxy show all` to read existing forwards. Microsoft's write-up names Fortinet FortiGuard devices as the initial access route and `ntdsutil` install-from-media (IFM) as the way it copied the Active Directory database.
+The 2023 advisory adds discovery. In AA23-144A, Volt Typhoon ran `Get-EventLog security -instanceid 4624` and `wevtutil` to find which accounts had signed in where, and `netsh interface portproxy show all` to read existing forwards. Microsoft's write-up names Fortinet FortiGuard devices as the initial access route and `ntdsutil` install-from-media (IFM) as the way it copied the Active Directory database.
 
 | Tradecraft | Built-in tool | Page with the single-technique rule |
 | --- | --- | --- |
@@ -29,15 +35,15 @@ The 2023 advisory (AA23-144A) adds the discovery side. Volt Typhoon ran `Get-Eve
 
 ## Attack chain
 
-<Flow :steps="[{ label: 'Edge appliance', sub: 'Fortinet, Ivanti, Citrix', icon: 'edge' }, { label: 'Valid account', sub: 'VPN, then RDP', icon: 'onboard', via: 'stolen credentials' }, { label: 'Discovery', sub: 'wmic, net, Get-EventLog', icon: 'hunt', group: 'Domain controller' }, { label: 'ntdsutil IFM', sub: 'AD database copy', icon: 'database', group: 'Domain controller', accent: true }, { label: 'Cover and relay', icon: 'stream', branches: [{ label: 'Port proxy', sub: 'netsh portproxy add' }, { label: 'Log clearing', sub: 'selected event logs' }, { label: 'SOHO routers', sub: 'KV botnet exit' }] }]" />
+<Flow :steps="[{ label: 'Edge appliance', kind: 'host', sub: 'Fortinet, Ivanti, Citrix' }, { label: 'Valid account', kind: 'account', sub: 'VPN, then RDP', via: 'stolen credentials' }, { label: 'Discovery', kind: 'action', sub: 'wmic, net, Get-EventLog', group: 'Domain controller' }, { label: 'ntdsutil IFM', kind: 'process', sub: 'AD database copy', group: 'Domain controller', accent: true }, { label: 'Cover and relay', kind: 'action', branches: [{ label: 'Port proxy', kind: 'action', sub: 'netsh portproxy add' }, { label: 'Log clearing', kind: 'action', sub: 'selected event logs' }, { label: 'SOHO routers', kind: 'host', sub: 'KV botnet exit' }] }]" />
 
 Every step after the appliance runs a signed Microsoft binary with an administrator's token. Your endpoint detection and response (EDR) tool sees each one, and almost none of them is malicious alone.
 
 ## Common rule failures
 
-The first rule most teams write after reading the advisory alerts on the tools themselves when they run on a domain controller. Try the events below against it.
+The first rule most teams write after reading the advisory alerts on the tools themselves when they run on a domain controller. Try these events.
 
-```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr"
+```sigma live exercise
 title: Built-in admin tool on a domain controller
 logsource:
   product: windows
@@ -65,9 +71,10 @@ It pages on the firewall check and the Configuration Manager schedule, and it mi
 
 ## How to fix it
 
-Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](https://detection.studio/docs/operating-model/scoring#chaining-weak-signals), and the [scoring rules](https://detection.studio/docs/principles/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out. A 24-hour window suits an operator who types a few commands an hour.
+> [!SUCCESS]- Show the answer
+> Each habit becomes a quiet rule, and a correlation pages when one account on one host shows several of them. The pattern is the same as [Weak signals](https://detection.studio/docs/correlation#chaining-weak-signals), and the [scoring rules](https://detection.studio/docs/behaviour#scoring-rules) table explains the field choice. `OriginalFileName` and the IFM verb score at level 3 and 4, where an attacker can't rename their way out, and a 24-hour window suits an operator who types a few commands an hour.
 
-```sigma live targets="splunk,esql" focus="90-107"
+```sigma live focus="90-107"
 title: ntdsutil install-from-media snapshot
 id: 3f6a2c10-7b4e-4d2a-9c51-8e0d1b7a4f01
 name: vt_ntds_ifm
@@ -200,10 +207,27 @@ filter:
     CommandLine|contains: ' D:\IFMBackup\'
   condition: not selection
 ```
+```json replay
+[
+  {"note": "Three of the habits from one account, two hours apart", "alert": true, "every": "2h", "events": [
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\netsh.exe", "CommandLine": "netsh i p a v l=9999 listena=0.0.0.0 connectp=8443 c=192.0.2.20"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\ntdsutil.exe", "CommandLine": "ntdsutil \"ac i ntds\" i \"c full C:\\Windows\\Temp\\pss\" q q"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\wevtutil.exe", "CommandLine": "wevtutil cl \"Windows PowerShell\""}
+  ]},
+  {"note": "An admin checks disks all day, which is one habit", "alert": false, "every": "30m", "events": [
+    {"_times": 16, "Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-mpatel", "Image": "C:\\Windows\\System32\\wbem\\WMIC.exe", "CommandLine": "wmic logicaldisk get caption,freespace,size"}
+  ]},
+  {"note": "The same three habits spread over three days", "alert": false, "every": "30h", "events": [
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\netsh.exe", "CommandLine": "netsh i p a v l=9999 listena=0.0.0.0 connectp=8443 c=192.0.2.20"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\ntdsutil.exe", "CommandLine": "ntdsutil \"ac i ntds\" i \"c full C:\\Windows\\Temp\\pss\" q q"},
+    {"Computer": "DC01.contoso.com", "User": "CONTOSO\\adm-jlee", "Image": "C:\\Windows\\System32\\wevtutil.exe", "CommandLine": "wevtutil cl \"Windows PowerShell\""}
+  ]}
+]
+```
 
-`DC01` reaches four habits for `adm-jlee` and pages. `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. As on Weak signals, the threshold runs only in the converted query, and the events bar checks what each base rule passes to the count.
+`DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. In the last replayed run, the same three habits spread over three days stay under the 24-hour window, so an operator that patient needs a second correlation with a longer one.
 
-You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](https://detection.studio/docs/pipelines) that maps it to `User` before you trust the count.
+You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](https://detection.studio/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
 
 ## Hunting tips
 
@@ -216,7 +240,7 @@ You should group by `User` as well as `Computer`, as several admins work on the 
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step runs on a lab domain controller with Sysmon, command-line auditing (4688) and PowerShell script block logging (4104) turned on, and the recorded telemetry goes back into the rules above.
+> Lab runs follow this plan. Each step runs on a lab domain controller with Sysmon, command-line auditing (4688) and PowerShell script block logging (4104) turned on, and the recorded telemetry goes back into the rules above.
 
 | Step | Command | Telemetry expected | Rule that should fire |
 | --- | --- | --- | --- |
@@ -230,6 +254,13 @@ You should group by `User` as well as `Computer`, as several admins work on the 
 | 8 | Steps 2 to 7 as one account within an hour | All of the above | `vt_lotl_combination` |
 
 Run step 8 a second time spread over 20 hours, so the lab also shows whether the 24-hour window holds up against a slower operator.
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Dump Active Directory Database with NTDSUtil](https://detection.studio/labs/replay?test=T1003.003-3) | 1, up to medium |
+| [Create Volume Shadow Copy remotely with WMI](https://detection.studio/labs/replay?test=T1003.003-5) | 1, up to medium |
 
 ## Sigma rules on GitHub
 
