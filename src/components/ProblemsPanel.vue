@@ -1,20 +1,21 @@
 <script setup lang="ts">
 /**
- * Every problem in the workspace's files, under the editor: a count that is
- * always there, and a list that opens. In a folder workspace that is the whole
- * folder. A click goes to the line.
+ * Every problem in the workspace's files, which in a folder workspace is the
+ * whole folder. A click goes to the line. The status bar shows the count.
  */
 import { computed, ref } from "vue";
 import { useVirtualizer } from "@tanstack/vue-virtual";
-import { ChevronUp, CircleAlert, Download, TriangleAlert } from "lucide-vue-next";
-import { Button } from "@/components/ui/button";
+import { CircleAlert, Download, TriangleAlert } from "lucide-vue-next";
+import { PhWarningCircle } from "@phosphor-icons/vue";
+import Pane from "@/components/workbench/Pane.vue";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { problemsOpen as open, useProblems } from "@/composables/useProblems";
+import { injectProblems } from "@/composables/useProblems";
+import { setPane } from "@/composables/useWorkbench";
 import { download } from "@/lib/bulkExport";
 import type { Problem } from "@/lib/problems/check";
 import { problemsJson, problemsSarif } from "@/lib/problems/export";
 
-const { problems, checked, goTo } = useProblems();
+const { problems, checked, goTo } = injectProblems();
 
 const errors = computed(() => problems.value.filter((p) => p.severity === "error").length);
 const warnings = computed(() => problems.value.length - errors.value);
@@ -60,39 +61,25 @@ function save(kind: "json" | "sarif") {
 </script>
 
 <template>
-  <!-- A phone has no room for a bar that is always there: the palette opens the list -->
-  <section class="mt-1 shrink-0 rounded-lg border text-xs" :class="!open && 'hidden sm:block'" aria-label="Problems" data-test-id="problems">
-    <div class="flex h-7 items-center gap-2 pr-1">
-      <button
-        type="button"
-        class="flex h-full shrink-0 items-center gap-3 rounded-lg px-3 text-left hover:bg-muted/50"
-        :aria-expanded="open"
-        @click="open = !open"
-      >
-        <ChevronUp class="size-3.5 shrink-0 text-muted-foreground" :class="open && 'rotate-180'" />
-        <span v-if="!checked" class="text-muted-foreground">Problems</span>
-        <span v-else-if="!problems.length" class="truncate text-muted-foreground">No problems in {{ count(checked, "file") }}</span>
-        <template v-else>
-          <span v-if="errors" class="flex shrink-0 items-center gap-1 text-red-700 dark:text-red-400">
-            <CircleAlert class="size-3.5" />{{ count(errors, "error") }}
-          </span>
-          <span v-if="warnings" class="flex shrink-0 items-center gap-1 text-amber-700 dark:text-amber-400">
-            <TriangleAlert class="size-3.5" />{{ count(warnings, "warning") }}
-          </span>
-          <span class="hidden truncate text-muted-foreground sm:inline">in {{ count(checked, "file") }} checked</span>
-        </template>
-      </button>
-      <template v-if="open && problems.length">
+  <Pane id="problems" title="Problems" :icon="PhWarningCircle" can-maximise closable data-test-id="problems" @close="setPane('problems', false)">
+    <template #bar>
+      <span v-if="checked" class="truncate tabular-nums">
+        <template v-if="!problems.length">None in {{ count(checked, "file") }}</template>
+        <template v-else>{{ count(errors, "error") }}, {{ count(warnings, "warning") }} in {{ count(checked, "file") }}</template>
+      </span>
+    </template>
+    <template #actions>
+      <template v-if="problems.length">
         <input
           v-model="query"
           type="search"
           placeholder="Filter by file, message or check"
           aria-label="Filter problems"
-          class="ml-auto h-6 min-w-0 max-w-64 flex-1 rounded-md border bg-transparent px-2 text-base outline-none placeholder:text-muted-foreground focus:border-ring sm:text-xs"
+          class="mr-1 h-5 w-56 min-w-0 shrink rounded-sm border bg-background px-1.5 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-ring max-md:w-28 sm:text-xs"
         />
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
-            <Button size="sm" variant="ghost" class="h-6 shrink-0 gap-1.5 px-2 text-xs"><Download class="size-3.5" />Export</Button>
+            <button type="button" class="pane-button" title="Export" aria-label="Export problems"><Download /></button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem @click="save('json')">All problems as JSON</DropdownMenuItem>
@@ -100,10 +87,11 @@ function save(kind: "json" | "sarif") {
           </DropdownMenuContent>
         </DropdownMenu>
       </template>
-    </div>
+    </template>
 
-    <div v-if="open && problems.length" ref="scroller" class="h-44 overflow-y-auto border-t">
-      <p v-if="!rows.length" class="px-3 py-2 text-muted-foreground">These words match nothing in the list.</p>
+    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto text-xs">
+      <p v-if="checked && !problems.length" class="px-3 py-2 text-muted-foreground">The files pass every check.</p>
+      <p v-else-if="problems.length && !rows.length" class="px-3 py-2 text-muted-foreground">These words match nothing in the list.</p>
       <ul class="relative" :style="{ height: `${virtual.getTotalSize()}px` }">
         <li
           v-for="{ at, row } in virtual.getVirtualItems().flatMap((at) => (rows[at.index] ? [{ at, row: rows[at.index] }] : []))"
@@ -132,5 +120,5 @@ function save(kind: "json" | "sarif") {
         </li>
       </ul>
     </div>
-  </section>
+  </Pane>
 </template>

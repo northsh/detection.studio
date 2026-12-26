@@ -13,6 +13,17 @@ export interface SearchResult {
   error?: string;
 }
 
+/** Everything a conversion of the active rule depends on */
+export interface ConversionInput {
+  rule: string;
+  target: string;
+  pipelines: string[];
+  pipelineYamls: string[];
+  filterYaml: string;
+  format: string;
+  options: Record<string, unknown>;
+}
+
 export interface SigmaStore {
   /** Begin converting and evaluating this workspace. The Studio calls it for the workspace it shows. */
   start: () => void;
@@ -35,6 +46,11 @@ export interface SigmaStore {
   renameField: (field: string, output: string) => { kind: "existing" | "update" | "create"; fileId: string; fileName: string; key: string; scope: string };
   ejectPipeline: (name: string) => Promise<{ success: boolean; fileId?: string; skipped?: string[]; error?: string }>;
   getAvailablePipelines: (target: string) => Promise<{ success: boolean; pipelines: string[]; error?: string }>;
+  /** Targets shown beside the selected one */
+  compare_targets: Ref<string[]>;
+  /** The built-in pipeline each of those targets uses */
+  compare_pipelines: Ref<Record<string, string>>;
+  conversionFor: (target: string) => ConversionInput;
   siem_query: Ref<string>;
   siem_conversion_error: Ref<string>;
   selected_siem: Ref<string>;

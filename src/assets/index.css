@@ -3,6 +3,7 @@
 @source "../../packages/diagrams/src";
 
 @import "tw-animate-css";
+@import "./workbench.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

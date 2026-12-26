@@ -1,12 +1,9 @@
 /** Problems in the files of the workspace on screen, checked again shortly after an edit or a look at the folder */
-import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
+import { computed, inject, onScopeDispose, provide, ref, shallowRef, watch, type InjectionKey } from "vue";
 import type { Problem, ProblemFile } from "@/lib/problems/check";
 import { folderOf, openEntry } from "@/lib/folder/session";
 import { revealLine } from "@/lib/reveal";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
-
-/** Whether the list is open under the editor. The palette opens it too. */
-export const problemsOpen = ref(false);
 
 export function useProblems() {
   const store = useWorkspaceStore();
@@ -79,3 +76,12 @@ export function useProblems() {
 
   return { problems, checked, goTo };
 }
+
+const KEY: InjectionKey<ReturnType<typeof useProblems>> = Symbol("problems");
+/** One check for the page: the status bar counts what the pane lists */
+export function provideProblems() {
+  const all = useProblems();
+  provide(KEY, all);
+  return all;
+}
+export const injectProblems = () => inject(KEY)!;

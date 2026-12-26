@@ -3,7 +3,7 @@ import { computed, onScopeDispose, ref, watch } from "vue";
 import { computedAsync, useOnline } from "@vueuse/core";
 
 import type { FileItem } from "@/types/types.ts";
-import type { SigmaStore } from "@/types/SigmaStore";
+import type { ConversionInput, SigmaStore } from "@/types/SigmaStore";
 import type { RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
 import type { ValidationMetadata } from "@/stores/CreateDataStore";
 import { useSettingsStore } from "@/stores/SettingsStore";
@@ -77,13 +77,9 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
 
       // Pipeline files that apply to the selected SIEM (see pipelineAppliesTo),
       // used for both rsigma evaluation and conversion.
-      const pipeline_files = computed<FileItem[]>(() => {
-        return (
-          fs.value?.files.filter(
-            (f: FileItem) => f.type === "pipeline" && !f.off && !!f.content?.trim() && pipelineAppliesTo(f.content, selected_siem.value),
-          ) || []
-        );
-      });
+      const pipelineFilesFor = (siem: string): FileItem[] =>
+        fs.value?.files.filter((f: FileItem) => f.type === "pipeline" && !f.off && !!f.content?.trim() && pipelineAppliesTo(f.content, siem)) || [];
+      const pipeline_files = computed<FileItem[]>(() => pipelineFilesFor(selected_siem.value));
       const pipeline_yamls = computed(() => pipeline_files.value.map((f) => f.content));
 
       // Pipelines rsigma could not use, skipped for sample-data evaluation only
@@ -576,6 +572,25 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         },
       });
 
+      // ── Targets beside the selected one ────────────────────────────
+      /** Shown in columns next to the query */
+      const compare_targets = ref<string[]>([]);
+      /** The built-in pipeline each of them uses */
+      const compare_pipelines = ref<Record<string, string>>({});
+      /** What this workspace's active rule converts with for any target: its own remembered settings, and the files that apply to it */
+      function conversionFor(target: string): ConversionInput {
+        const selected = target === selected_siem.value;
+        return {
+          rule: file_content.value ?? "",
+          target,
+          pipelines: selected ? selected_pipelines.value : compare_pipelines.value[target] ? [compare_pipelines.value[target]] : [],
+          pipelineYamls: pipelineFilesFor(target).map((f) => f.content),
+          filterYaml: filter_yaml.value,
+          format: output_formats.value[target] || DEFAULT_OUTPUT_FORMATS[target] || "default",
+          options: backend_options.value[target] ?? {},
+        };
+      }
+
       // What the selected SIEM's backend offers (formats, options). Loaded
       // once the engine is ready; describing installs the backend if needed.
       const backend_description = ref<BackendDescription | null>(null);
@@ -788,6 +803,9 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         start,
         convert,
         getAvailablePipelines,
+        compare_targets,
+        compare_pipelines,
+        conversionFor,
         ejectPipeline,
         siem_fields,
         addExclusion,
@@ -823,7 +841,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
     {
       persist: {
         // Only persist user settings, not transient evaluation state
-        pick: ["selected_siem", "selected_pipelines", "output_formats", "backend_options", "active_sigma_rule_file_id"],
+        pick: ["selected_siem", "selected_pipelines", "output_formats", "backend_options", "compare_targets", "compare_pipelines", "active_sigma_rule_file_id"],
       },
     },
   );

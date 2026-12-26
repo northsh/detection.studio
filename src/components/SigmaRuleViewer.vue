@@ -1,282 +1,89 @@
-<template>
-  <div v-if="!currentRule" class="flex flex-col items-center justify-center h-full gap-4 px-8 text-center">
-    <div class="rounded-full bg-muted p-4">
-      <ShieldCheck class="h-8 w-8 text-muted-foreground" />
-    </div>
-    <div class="flex flex-col gap-1">
-      <h3 class="text-sm font-semibold">No rule selected</h3>
-      <p class="text-xs text-muted-foreground max-w-[240px]">Select a rule from the list on the left to view its details and import it into your workspace.</p>
-    </div>
-  </div>
-
-  <ScrollArea v-else class="h-full">
-    <div v-if="isLoadingIndividualRule" class="flex flex-col">
-      <div class="border-b p-6 bg-card shadow-xs">
-        <!-- Skeleton title section -->
-        <div class="flex items-start justify-between">
-          <Skeleton class="h-8 w-64" />
-          <div class="flex gap-2">
-            <Skeleton class="h-5 w-20" />
-          </div>
-        </div>
-
-        <!-- Skeleton logsource section -->
-        <div class="mt-4 bg-muted/30 p-3 rounded-md border border-muted">
-          <div class="flex flex-wrap gap-3 items-center">
-            <Skeleton class="h-4 w-24" />
-            <div class="flex flex-wrap gap-2">
-              <Skeleton class="h-6 w-32" />
-              <Skeleton class="h-6 w-36" />
-              <Skeleton class="h-6 w-28" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Skeleton description -->
-        <Skeleton class="h-4 w-full mt-4" />
-        <Skeleton class="h-4 w-5/6 mt-2" />
-        <Skeleton class="h-4 w-4/6 mt-2 mb-6" />
-
-        <!-- Skeleton tags section -->
-        <div class="mb-6">
-          <div class="flex flex-wrap gap-1.5">
-            <Skeleton class="h-5 w-16" />
-            <Skeleton class="h-5 w-24" />
-            <Skeleton class="h-5 w-20" />
-            <Skeleton class="h-5 w-18" />
-          </div>
-        </div>
-
-        <!-- Skeleton metadata section -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 border-t border-muted pt-4">
-          <div class="flex flex-col">
-            <Skeleton class="h-3 w-16 mb-2" />
-            <Skeleton class="h-4 w-24" />
-          </div>
-          <div class="flex flex-col">
-            <Skeleton class="h-3 w-16 mb-2" />
-            <Skeleton class="h-4 w-20" />
-          </div>
-          <div class="flex flex-col">
-            <Skeleton class="h-3 w-16 mb-2" />
-            <Skeleton class="h-4 w-24" />
-          </div>
-          <div class="flex flex-col">
-            <Skeleton class="h-3 w-16 mb-2" />
-            <Skeleton class="h-4 w-32" />
-          </div>
-        </div>
-
-        <!-- Skeleton references section -->
-        <div class="mt-6 border-t border-gray-100 pt-4">
-          <Skeleton class="h-3 w-24 mb-3" />
-          <div class="flex flex-col gap-2">
-            <Skeleton class="h-4 w-64" />
-            <Skeleton class="h-4 w-72" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Skeleton code editor -->
-      <div class="flex flex-col h-[400px]">
-        <div class="px-6 py-3 dark:bg-[#0D1116] border-b dark:border-gray-800 shrink-0">
-          <Skeleton class="h-4 w-32 dark:bg-gray-700/20" />
-        </div>
-        <div class="flex-1 dark:bg-[#0D1116] p-4">
-          <Skeleton class="h-full w-full dark:bg-gray-700/20" />
-        </div>
-      </div>
-
-      <div class="border-t p-4 flex justify-between bg-card">
-        <Skeleton class="h-9 w-28" />
-        <Skeleton class="h-9 w-28" />
-      </div>
-    </div>
-
-    <template v-else>
-      <div class="border-b p-6 bg-card shadow-xs">
-        <!-- Title section with level and status badges -->
-        <div class="flex items-start justify-between">
-          <h2 class="text-2xl font-bold">{{ currentRule.title }}</h2>
-          <div class="flex gap-2">
-            <Badge v-if="currentRule.level" :class="getLevelBadgeClass(currentRule.level)" class="uppercase font-semibold text-[10px] tracking-wider">
-              {{ currentRule.level }}
-            </Badge>
-            <Badge v-if="currentRule.status" class="uppercase font-semibold text-[10px] tracking-wider">
-              {{ currentRule.status }}
-            </Badge>
-          </div>
-        </div>
-
-        <!-- Logsource section - styled prominently below title -->
-        <div v-if="currentRule.logsource" class="py-2">
-          <div class="flex flex-wrap gap-3 items-center">
-            <span class="uppercase text-xs font-semibold text-gray-500 tracking-wider">Logsource</span>
-            <div class="flex flex-wrap gap-2">
-              <Badge v-if="currentRule.logsource.product" class="px-3 py-0.5" variant="secondary">
-                <span class="font-semibold">Product:</span> {{ currentRule.logsource.product }}
-              </Badge>
-              <Badge v-if="currentRule.logsource.category" class="px-3 py-0.5" variant="secondary">
-                <span class="font-semibold">Category:</span> {{ currentRule.logsource.category }}
-              </Badge>
-              <Badge v-if="currentRule.logsource.service" class="px-3 py-0.5" variant="secondary">
-                <span class="font-semibold">Service:</span> {{ currentRule.logsource.service }}
-              </Badge>
-            </div>
-          </div>
-        </div>
-
-        <!-- Description - more space and better typography -->
-        <p class="text-muted-foreground mt-4 mb-6 leading-relaxed">{{ currentRule.description }}</p>
-
-        <!-- Tags section - improved styling with modern look -->
-        <div class="mb-6">
-          <div class="flex flex-wrap gap-1.5">
-            <Badge v-for="tag in currentRule.tags" :key="tag" class="" variant="outline">
-              {{ tag }}
-            </Badge>
-            <span v-if="!currentRule.tags || currentRule.tags.length === 0" class="text-sm text-gray-500"> No tags </span>
-          </div>
-        </div>
-
-        <!-- Metadata section - redesigned with better visual hierarchy -->
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div class="flex flex-col">
-            <span class="text-[10px] uppercase tracking-wider text-card-foreground mb-1">Author</span>
-            <span class="text-sm">{{ currentRule.author || "Unknown" }}</span>
-          </div>
-          <div v-if="currentRule.date" class="flex flex-col">
-            <span class="text-[10px] uppercase tracking-wider text-card-foreground mb-1">Created</span>
-            <span class="text-sm">{{ formatDate(currentRule.date) }}</span>
-          </div>
-          <div v-if="currentRule.modified" class="flex flex-col">
-            <span class="text-[10px] uppercase tracking-wider text-card-foreground mb-1">Modified</span>
-            <span class="text-sm">{{ formatDate(currentRule.modified) }}</span>
-          </div>
-          <div v-if="currentRule.id" class="flex flex-col">
-            <span class="text-[10px] uppercase tracking-wider text-card-foreground mb-1">ID</span>
-            <span class="text-sm opacity-60 font-mono truncate">{{ currentRule.id }}</span>
-          </div>
-        </div>
-
-        <!-- References section - improved link styling -->
-        <div v-if="currentRule.references && currentRule.references.length > 0" class="mt-3 border-t border-secondary pt-4">
-          <span class="text-[10px] uppercase tracking-wider text-card-foreground mb-1 block">References</span>
-          <div class="flex flex-col gap-2">
-            <a
-              v-for="ref in currentRule.references"
-              :key="ref"
-              :href="ref"
-              class="text-sm text-primary hover:text-primary-foreground transition-colors hover:underline flex items-center gap-1 group"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <ExternalLink class="h-3 w-3 mr-3 text-secondary-foreground opacity-70 group-hover:opacity-100" />
-              {{ formatReferenceLink(ref) }}
-            </a>
-          </div>
-        </div>
-      </div>
-      <!-- Action buttons -->
-      <div class="border-b p-4 flex justify-between bg-card">
-        <Button class="gap-1.5" variant="outline" @click="copyRule">
-          <Clipboard class="h-4 w-4" />
-          Copy Rule
-        </Button>
-        <Button :disabled="isImporting" class="gap-1.5" variant="default" @click="importRule">
-          <Download v-if="!isImporting" class="h-4 w-4" />
-          <Loader2 v-else class="h-4 w-4" />
-          {{ isImporting ? "Importing..." : "Import to Studio" }}
-        </Button>
-      </div>
-
-      <!-- Rule Definition with code editor -->
-      <div class="flex flex-col h-[400px]">
-        <div class="px-6 py-3 dark:bg-[#0D1116] border-b dark:border-gray-800 shrink-0">
-          <span class="text-xs uppercase tracking-wider font-medium">YAML Definition</span>
-        </div>
-        <div class="flex-1 dark:bg-[#0D1116]">
-          <PrismEditor
-            v-model="currentRuleContent"
-            :insert-spaces="true"
-            :line-numbers="true"
-            :read-only="true"
-            :word-wrap="true"
-            class="text-xs md:text-sm h-full w-full"
-            language="yaml"
-          />
-        </div>
-      </div>
-    </template>
-  </ScrollArea>
-</template>
-
 <script lang="ts" setup>
-import { computed, ref } from "vue";
-import { useSigmaRulesStore } from "../stores/SigmaBrowserStore.ts";
-import { Badge } from "./ui/badge";
-import { Button } from "./ui/button";
-import { Skeleton } from "./ui/skeleton";
-import PrismEditor from "./PrismEditor.vue";
-import { toast } from "vue-sonner";
-import { Clipboard, Download, ExternalLink, Loader2, ShieldCheck } from "lucide-vue-next";
+/** One SigmaHQ rule: its YAML, and beside it where it comes from, what set it off and which rules are like it */
+import { computed, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "vue-sonner";
+import { PhBookOpen, PhCopy, PhFileText, PhGithubLogo, PhGitDiff, PhLink, PhMonitorPlay, PhPalette, PhShieldCheck } from "@phosphor-icons/vue";
+import { Button } from "@/components/ui/button";
+import PrismEditor from "./PrismEditor.vue";
+import LevelMark from "@/components/workbench/LevelMark.vue";
+import Pane from "@/components/workbench/Pane.vue";
+import Rollout from "@/components/workbench/Rollout.vue";
+import { readRule } from "@/composables/useInspector";
+import { ORDER } from "@/docs/nav";
+import { loadCorpus, type SimilarRule } from "@/lib/insights/corpus";
+import { techniquesOf } from "@/lib/insights/recordings";
+import { attackUrl, loadLabsIndex, replayLink, sentenceCase, type LabsTest } from "@/lib/labs";
+import { productName, sourceName, tacticsOf } from "@/lib/ruleTree";
+import { useSigmaRulesStore, type SigmaRule } from "@/stores/SigmaBrowserStore";
 
 const router = useRouter();
-
 const sigmaRulesStore = useSigmaRulesStore();
 const isImporting = ref(false);
 
 const currentRule = computed(() => sigmaRulesStore.currentRule);
 const currentRuleContent = computed(() => sigmaRulesStore.currentRuleContent);
-const isLoadingIndividualRule = computed(() => sigmaRulesStore.isLoadingIndividualRule);
+const loading = computed(() => sigmaRulesStore.isLoadingIndividualRule);
+const yaml = computed(() => (loading.value ? undefined : readRule(currentRuleContent.value).rule));
+const strings = (value: unknown) => (Array.isArray(value) ? value : value ? [value] : []).map(String);
+const references = computed(() => strings(yaml.value?.references));
+const falsePositives = computed(() => strings(yaml.value?.falsepositives).filter((f) => !/^(unknown|none|unlikely)$/i.test(f)));
+const techniques = computed(() => techniquesOf(currentRule.value?.tags));
+const pages = computed(() =>
+  ORDER.filter((p) =>
+    (p.frontmatter.attack ?? []).some((a: string) => techniques.value.some((t) => a === t || a.startsWith(`${t}.`) || t.startsWith(`${a}.`))),
+  ),
+);
 
-// Format date if it exists
-function formatDate(dateString?: string): string {
-  if (!dateString) return "Not specified";
-
-  try {
-    const date = new Date(dateString);
-    return date.toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch (e) {
-    return dateString;
-  }
+function date(text: string): string {
+  const d = new Date(`${text}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) ? text : d.toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 }
-
-// Format reference links to show a more user-friendly version
-function formatReferenceLink(url: string): string {
+function shortUrl(url: string): string {
   try {
-    // Extract domain and path for cleaner display
-    const urlObj = new URL(url);
-    const domain = urlObj.hostname.replace("www.", "");
-    const path = urlObj.pathname.slice(0, 30);
-    return `${domain}${path}${path.length > 29 ? "..." : ""}`;
-  } catch (e) {
-    // If URL parsing fails, just return the original URL
+    const { hostname, pathname } = new URL(url);
+    return hostname.replace("www.", "") + pathname.replace(/\/$/, "");
+  } catch {
     return url;
   }
 }
+const isLink = (text: string) => /^https?:\/\//.test(text);
 
-// Copy rule content to clipboard
+const recorded = shallowRef<LabsTest[]>([]);
+const similar = shallowRef<SimilarRule[] | null>(null);
+watch(
+  currentRule,
+  async (rule) => {
+    recorded.value = [];
+    if (!rule?.labs) return;
+    const index = await loadLabsIndex().catch(() => null);
+    if (index && rule === currentRule.value) recorded.value = index.tests.filter((t) => rule.labs!.includes(t.id));
+  },
+  { immediate: true },
+);
+watch(
+  yaml,
+  async (rule) => {
+    similar.value = null;
+    if (!rule) return;
+    const corpus = await loadCorpus().catch(() => null);
+    if (corpus && rule === yaml.value) similar.value = corpus.compare(rule).similar;
+  },
+  { immediate: true },
+);
+
+function open(rule: SigmaRule) {
+  sigmaRulesStore.setCurrentRule(rule);
+  router.replace({ query: { ...router.currentRoute.value.query, ruleId: rule.id || rule.path } });
+}
+
 async function copyRule() {
-  if (!currentRuleContent.value) return;
-
   try {
     await navigator.clipboard.writeText(currentRuleContent.value);
-    toast("Rule copied to clipboard", {
-      description: currentRule.value?.title || "Sigma rule",
-      duration: 3000,
-    });
+    toast("Rule copied", { description: currentRule.value?.title });
   } catch (err) {
     console.error("Failed to copy rule to clipboard:", err);
-    toast.error("Failed to copy rule", {
-      description: "Could not access clipboard",
-    });
+    toast.error("The rule was not copied", { description: "The browser refused access to the clipboard." });
   }
 }
 
@@ -385,17 +192,153 @@ async function importRule() {
     isImporting.value = false;
   }
 }
-
-// Get badge class based on rule level for the badge styling
-function getLevelBadgeClass(level: string): string {
-  const lowerLevel = level.toLowerCase();
-
-  if (lowerLevel === "critical") return "bg-red-600 hover:bg-red-700";
-  if (lowerLevel === "high") return "bg-red-500 hover:bg-red-600";
-  if (lowerLevel === "medium") return "bg-amber-500 hover:bg-amber-600";
-  if (lowerLevel === "low") return "bg-blue-500 hover:bg-blue-600";
-  if (lowerLevel === "informational") return "bg-green-500 hover:bg-green-600";
-
-  return "bg-gray-500 hover:bg-gray-600";
-}
 </script>
+
+<template>
+  <Pane id="rule" :title="currentRule ? 'Rule' : 'No rule open'" :icon="PhFileText" data-test-id="rule-viewer">
+    <template v-if="currentRule" #bar>
+      <LevelMark :level="currentRule.level" />
+      <span class="truncate max-md:hidden">{{ currentRule.title }}</span>
+    </template>
+    <template v-if="currentRule" #actions>
+      <button type="button" class="pane-button" :disabled="!currentRuleContent" aria-label="Copy the rule" title="Copy the rule" @click="copyRule">
+        <PhCopy />
+      </button>
+      <a
+        class="pane-button"
+        :href="`https://github.com/SigmaHQ/sigma/blob/master/${currentRule.path}`"
+        target="_blank"
+        rel="noopener"
+        title="Open on GitHub"
+        aria-label="Open on GitHub"
+        ><PhGithubLogo
+      /></a>
+      <Button class="ml-1 h-5.5 gap-1.5 rounded-sm px-2 text-xs" size="sm" :disabled="isImporting || !currentRuleContent" @click="importRule"
+        ><PhPalette class="size-3.5" />Import to Studio</Button
+      >
+    </template>
+
+    <p v-if="!currentRule" class="m-auto max-w-72 px-6 text-center text-xs text-muted-foreground">
+      Pick a rule from the list. The arrow keys move through it, and left and right close and open a group.
+    </p>
+    <!-- Beside each other where there is room, one above the other in a phone's drawer -->
+    <div v-else class="@container flex min-h-0 flex-1">
+      <div class="flex min-h-0 w-full flex-col overflow-y-auto @3xl:flex-row @3xl:overflow-hidden">
+        <div class="order-2 min-h-80 min-w-0 flex-1 bg-(--code-tab) transition-opacity @3xl:order-1 @3xl:min-h-0" :class="loading && 'opacity-50'">
+          <p v-if="sigmaRulesStore.error" class="p-4 text-sm text-destructive">{{ sigmaRulesStore.error }}</p>
+          <PrismEditor
+            v-else
+            :model-value="currentRuleContent"
+            :insert-spaces="true"
+            :line-numbers="true"
+            :read-only="true"
+            :word-wrap="true"
+            class="h-full w-full overflow-auto text-xs"
+            language="yaml"
+          />
+        </div>
+        <aside class="order-1 shrink-0 border-b @3xl:order-2 @3xl:w-80 @3xl:overflow-y-auto @3xl:border-b-0 @3xl:border-l" data-test-id="rule-facts">
+          <Rollout id="browse-about" title="About" :icon="PhShieldCheck">
+            <h1 class="text-sm leading-snug font-semibold">{{ currentRule.title }}</h1>
+            <p class="mt-1.5 leading-relaxed whitespace-pre-line text-muted-foreground">{{ currentRule.description.trim() }}</p>
+            <dl class="mt-2.5 grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 gap-y-1">
+              <template
+                v-for="[name, value] in [
+                  ['Severity', sentenceCase(currentRule.level)],
+                  ['Status', sentenceCase(currentRule.status)],
+                  ['Log source', `${productName(currentRule.logsource?.product)}, ${sourceName(currentRule)}`],
+                  ['Changed', currentRule.modified && date(currentRule.modified)],
+                  ['Created', currentRule.date !== currentRule.modified && currentRule.date && date(currentRule.date)],
+                  ['Author', currentRule.author],
+                ].filter((r) => r[1])"
+                :key="String(name)"
+              >
+                <dt class="text-muted-foreground">{{ name }}</dt>
+                <dd class="min-w-0 break-words">{{ value }}</dd>
+              </template>
+              <template v-if="tacticsOf(currentRule).length">
+                <dt class="text-muted-foreground">Tactics</dt>
+                <dd>{{ tacticsOf(currentRule).map(sentenceCase).join(", ") }}</dd>
+              </template>
+              <template v-if="techniques.length">
+                <dt class="text-muted-foreground">Techniques</dt>
+                <dd class="flex flex-wrap gap-x-2">
+                  <a
+                    v-for="t in techniques"
+                    :key="t"
+                    :href="attackUrl(t)"
+                    target="_blank"
+                    rel="noopener"
+                    class="underline decoration-border underline-offset-2 hover:decoration-current"
+                    >{{ t }}</a
+                  >
+                </dd>
+              </template>
+            </dl>
+            <template v-if="falsePositives.length">
+              <p class="mt-2.5 font-medium">Known false positives</p>
+              <ul class="mt-0.5 list-disc pl-4 text-muted-foreground">
+                <li v-for="f in falsePositives" :key="f">{{ f }}</li>
+              </ul>
+            </template>
+          </Rollout>
+
+          <Rollout v-if="recorded.length" id="browse-recordings" title="Attack recordings" :icon="PhMonitorPlay" :summary="String(recorded.length)">
+            <p class="mb-1.5 text-muted-foreground">These attacks set the rule off in Labs.</p>
+            <ul class="-mx-1.5">
+              <li v-for="t in recorded.slice(0, 10)" :key="t.id">
+                <router-link :to="replayLink(t.id)" class="block rounded-sm px-1.5 py-1 hover:bg-muted/60"
+                  ><span class="line-clamp-2">{{ t.name }}</span
+                  ><span class="text-muted-foreground">{{ t.id }}</span></router-link
+                >
+              </li>
+            </ul>
+            <p v-if="recorded.length > 10" class="mt-1 text-muted-foreground">And {{ recorded.length - 10 }} more.</p>
+          </Rollout>
+
+          <Rollout id="browse-similar" title="Rules like it" :icon="PhGitDiff" :summary="similar ? String(similar.length || 'None') : ''">
+            <p v-if="similar && !similar.length" class="text-muted-foreground">SigmaHQ's other rules look for different values.</p>
+            <ul class="-mx-1.5">
+              <li v-for="s in similar" :key="s.rule.path">
+                <button
+                  type="button"
+                  class="flex w-full items-start gap-2 rounded-sm px-1.5 py-1 text-left hover:bg-muted/60"
+                  :title="`Both look for:\n${s.shared.join('\n')}`"
+                  @click="open(s.rule)"
+                >
+                  <LevelMark :level="s.rule.level" class="mt-0.5" /><span class="min-w-0 flex-1 leading-snug">{{ s.rule.title }}</span>
+                  <span class="shrink-0 tabular-nums text-muted-foreground">{{ Math.round(s.score * 100) }}%</span>
+                </button>
+              </li>
+            </ul>
+          </Rollout>
+
+          <Rollout v-if="pages.length" id="browse-handbook" title="Handbook" :icon="PhBookOpen" :summary="String(pages.length)">
+            <ul class="space-y-1">
+              <li v-for="p in pages" :key="p.path">
+                <router-link :to="p.url" class="hover:underline">{{ p.frontmatter.title }}</router-link>
+              </li>
+            </ul>
+          </Rollout>
+
+          <Rollout v-if="references.length" id="browse-references" title="References" :icon="PhLink" :summary="String(references.length)">
+            <ul class="space-y-1">
+              <li v-for="r in references" :key="r" class="min-w-0">
+                <a
+                  v-if="isLink(r)"
+                  :href="r"
+                  :title="r"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="block truncate text-primary underline-offset-2 hover:underline"
+                  >{{ shortUrl(r) }}</a
+                >
+                <span v-else class="break-words">{{ r }}</span>
+              </li>
+            </ul>
+          </Rollout>
+        </aside>
+      </div>
+    </div>
+  </Pane>
+</template>

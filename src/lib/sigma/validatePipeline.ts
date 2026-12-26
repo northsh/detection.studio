@@ -155,7 +155,7 @@ function escape(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function nearest(word: string, options: string[]): string | undefined {
+export function nearest(word: string, options: string[]): string | undefined {
   // Cheap edit-distance suggestion for typos ("feild_name_mapping"), or a
   // name that starts the word ("concatenate" → "concat").
   const prefix = options.find((o) => o.length >= 4 && (word.startsWith(o) || o.startsWith(word)));

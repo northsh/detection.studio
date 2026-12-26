@@ -38,6 +38,7 @@ src/lib/rsigma-wasm/pkg/
 /test-results/
 /playwright-report/
 public/sigma-rules-index.json
+public/sigma-rules-facts.json
 /.vite-ssg-temp/
 /.playwright-mcp/
 /.jq-xbuildenv/

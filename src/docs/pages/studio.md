@@ -6,7 +6,7 @@ description: The Studio editor, workspaces, conversion targets, sample data, sha
 
 The Studio at [detection.studio](/) is where every live block in these docs comes from. It converts Sigma rules with the same pySigma backends you'd run in CI, and evaluates them against sample events in your browser. Other pages link here for the buttons.
 
-<Screenshot capture src="/images/docs/studio/overview.png" alt="The Studio with a workspace holding a filters folder with docs_filter.yml and a rules folder with the domain admin enumeration rule, the rule in the editor, the Splunk query below it with the filter's NOT clause, and a sample data summary of 3 records, 2 matches and 3/3 as expected" caption="The filtering page's first example opened in the Studio. The filter file sits beside the rule, the Splunk query carries its NOT clause, and the sample data panel compares the matches with the page's expected results." />
+<Screenshot capture src="/images/docs/studio/overview.png" alt="The Studio with a workspace holding a filters folder with docs_filter.yml and a rules folder with the domain admin enumeration rule, the rule in the editor, the Splunk query below it with the filter's NOT clause, a sample data summary of 3 events, 2 matched and 3/3 as expected, and the Inspector on the right with field use and similar SigmaHQ rules" caption="The filtering page's first example opened in the Studio. The filter file sits beside the rule, the Splunk query carries its NOT clause, and the sample data pane compares the matches with the page's expected results. The Inspector sets the rule beside SigmaHQ's." />
 
 ## Editor and files
 
@@ -23,6 +23,21 @@ A workspace holds four kinds of file, added from the file list.
 
 The Settings page holds a default author, a default SIEM and the theme.
 
+## Panes and menus
+
+Each pane has its own colour and title bar. Drag the gap between two panes to resize them, and double-click a title bar to fill the window with that pane. The layout is remembered. **View, Reset the layout** brings back the first one.
+
+| Pane | Holds |
+| --- | --- |
+| Files | The workspace's rules, filters and pipelines |
+| Editor | The open files, a tab each |
+| Output | The converted query, a comparison of targets, or every target |
+| Sample data | Events, and which of them the rule matches |
+| Problems | Errors and warnings in every file |
+| Inspector | The active rule beside SigmaHQ, Labs and this handbook |
+
+The menu bar and the search box (Ctrl K, or ⌘K) run the same commands and show their shortcuts. The status bar at the bottom counts problems and matched events, and names the converter and its version.
+
 ## Workspaces
 
 A workspace is a named set of files, a selected target, pipelines, output format and backend options, plus one sample data set. Create, rename and delete workspaces from the sidebar, and duplicate files within one.
@@ -31,7 +46,7 @@ In Chrome and Edge, "Open a folder" in the workspace menu works on a rule reposi
 
 ## Problems in rules and folders
 
-The bar under the editor counts the errors and warnings in every file of the workspace. In a folder workspace it covers the whole folder, with your unsaved edits. Open it and click a problem to go to its line.
+The status bar counts the errors and warnings in every file of the workspace. In a folder workspace it covers the whole folder, with your unsaved edits. Click the count to open the Problems pane, and a problem to go to its line.
 
 An error is something pySigma refuses, such as `|contains: 443` without quotes or a CIDR with host bits set. A warning converts and is probably a mistake:
 
@@ -48,6 +63,26 @@ The target picker in the header lists every backend in `packages/pysigma-node/sr
 Beside the query, the output format menu switches between the backend's formats, such as Splunk `savedsearches` or Elastic `siem_rule_ndjson`. Cloudflare opens in its `terraform` format, which [Cloudflare WAF](/docs/edge/cloudflare#deploy-with-terraform) deploys. Backend options are passed to the backend as written, and an empty field keeps the default.
 
 The pipeline picker adds the backend's built-in pipelines, such as `microsoft_xdr` for Kusto. Pipeline and filter files in the workspace apply as well.
+
+## Comparing targets
+
+**Compare** in the Output pane puts two or more targets side by side. Each column has its own built-in pipelines, and the pin makes its target the Studio's. **Every target** converts the rule for all of them and lists the ones that refuse it, with the backend's reason.
+
+A refusal concerns the backend, such as a modifier it can't write. A converted query says nothing about whether the fields exist in your logs, so check the pipeline as in [Field mapping and normalisation](/docs/data-quality/field-mapping).
+
+## Inspector
+
+The Inspector reads the active rule after each edit.
+
+| Section | Shows |
+| --- | --- |
+| Rule | Severity and status, which you can change here, plus log source, techniques and ID |
+| Fields | The share of SigmaHQ rules for the same log source that read each field. A likely typo gets a button with the usual name |
+| Attack recordings | The rule run on the events [Labs](/labs) recorded for its ATT&CK techniques. A recording's events load into the sample data pane |
+| SigmaHQ rules like it | Published rules that look for the same values |
+| Handbook | The pages here about its techniques |
+
+The recordings hold only events that a published rule matched. A rule that finds something new can therefore show no match, so before you drop it, test it on events from your own systems.
 
 ## Sample data and evaluation
 
@@ -85,7 +120,11 @@ The same examples are searchable from "New from a docs example" in the workspace
 - `/?example=deeper/dcsync&section=<heading-id>` opens the first example under that heading.
 - `/?rule=<GitHub URL>` opens a Sigma rule file from GitHub in a new workspace.
 
-The rules browser at [/browser](/browser) lists SigmaHQ rules and fetches each rule file from jsDelivr.
+## Rule browser
+
+The [rule browser](/browser) holds SigmaHQ's rules in groups that open and close, by log source, tactic, severity or last change. The arrow keys move through the list, and left and right close and open a group. Filters cover severity, status, test events and attack recordings.
+
+Beside the YAML are the rule's references, the recorded attacks that set it off and the rules that resemble it. **Import to Studio** adds the rule to your workspace, with its test events if SigmaHQ has them.
 
 ## Sharing
 

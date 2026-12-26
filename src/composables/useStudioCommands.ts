@@ -1,10 +1,31 @@
 /** Commands of the Studio page: files, conversion and sharing */
 import { computed } from "vue";
-import { CircleAlert, Copy, Database, Download, FilePlus, FolderInput, Import, ListChecks, Replace, Save, Share, Trash, Undo2, X } from "lucide-vue-next";
+import {
+  CircleAlert,
+  Columns3,
+  Copy,
+  Database,
+  Download,
+  FilePlus,
+  Files,
+  FolderInput,
+  Import,
+  LayoutDashboard,
+  ListChecks,
+  ListTodo,
+  Maximize2,
+  PanelRight,
+  Replace,
+  Save,
+  Share,
+  Trash,
+  Undo2,
+  X,
+} from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import { useNewFile } from "@/composables/useNewFile";
 import { useCommands, type Command } from "@/lib/commands";
-import { problemsOpen } from "@/composables/useProblems";
+import { maximise, resetLayout, setOutput, togglePane, workbench } from "@/composables/useWorkbench";
 import { isUnsaved } from "@/lib/folder/files";
 import { askToMove, deleteRequest, refreshFolder, revertFile, saveAll, saveFile, unsavedFiles } from "@/lib/folder/session";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
@@ -16,6 +37,8 @@ export interface StudioActions {
   share: () => void;
   importLink: () => void;
   uploadData: () => void;
+  inspectorOpen: () => boolean;
+  toggleInspector: () => void;
 }
 
 export function useStudioCommands(actions: StudioActions) {
@@ -111,12 +134,73 @@ export function useStudioCommands(actions: StudioActions) {
     fresh("pipeline", "New pipeline", "pipeline", "", "sigma field mapping"),
     { id: "convert.all", title: "Convert all rules…", group: "Convert", keywords: "bulk export queries", icon: ListChecks, run: actions.convertAll },
     {
+      id: "view.files",
+      title: "File list",
+      group: "View",
+      keywords: "show hide pane explorer",
+      icon: Files,
+      checked: () => workbench.open.files,
+      run: () => togglePane("files"),
+    },
+    {
+      id: "view.inspector",
+      title: "Inspector",
+      group: "View",
+      keywords: "show hide pane fields similar recordings sigmahq insight",
+      icon: PanelRight,
+      shortcut: "mod+i",
+      checked: () => actions.inspectorOpen(),
+      run: actions.toggleInspector,
+    },
+    {
       id: "problems",
-      title: "Show problems",
-      group: "File",
-      keywords: "errors warnings lint validate check sarif",
+      title: "Problems",
+      group: "View",
+      keywords: "show hide pane errors warnings lint validate check sarif",
       icon: CircleAlert,
-      run: () => (problemsOpen.value = true),
+      checked: () => workbench.open.problems,
+      run: () => togglePane("problems"),
+    },
+    {
+      id: "view.data",
+      title: "Sample data",
+      group: "View",
+      keywords: "show hide pane events",
+      icon: Database,
+      disabled: () => (workspace.value.dataStore().current_data_frame ? undefined : "The workspace has no sample data."),
+      checked: () => workbench.open.data && !!workspace.value.dataStore().current_data_frame,
+      run: () => togglePane("data"),
+    },
+    {
+      id: "view.maximise",
+      title: "Fill the window with the pane in use",
+      group: "View",
+      keywords: "maximise maximize zoom restore full",
+      icon: Maximize2,
+      shortcut: "mod+shift+f",
+      checked: () => !!workbench.maximised,
+      disabled: () =>
+        workbench.maximised || ["editor", "output", "data", "problems", "inspector"].includes(workbench.active ?? "") ? undefined : "Click a pane first.",
+      run: () => maximise(workbench.maximised ?? workbench.active),
+    },
+    { id: "view.reset", title: "Reset the layout", group: "View", keywords: "panes default sizes", icon: LayoutDashboard, run: resetLayout },
+    {
+      id: "convert.compare",
+      title: "Compare targets side by side",
+      group: "Convert",
+      keywords: "columns split siem",
+      icon: Columns3,
+      checked: () => workbench.output === "compare",
+      run: () => setOutput(workbench.output === "compare" ? "query" : "compare"),
+    },
+    {
+      id: "convert.every",
+      title: "Check the rule against every target",
+      group: "Convert",
+      keywords: "support backends siem",
+      icon: ListTodo,
+      checked: () => workbench.output === "all",
+      run: () => setOutput(workbench.output === "all" ? "query" : "all"),
     },
     { id: "data.upload", title: "Upload sample data", group: "Convert", keywords: "events json csv test", icon: Database, run: actions.uploadData },
     ...supportedSiems.map((s): Command => ({
@@ -125,6 +209,7 @@ export function useStudioCommands(actions: StudioActions) {
       group: "Convert",
       keywords: `${s.company ?? ""} ${s.id} siem target`,
       icon: s.icon as unknown as Command["icon"],
+      checked: () => workspace.value.sigmaStore().selected_siem === s.id,
       run: () => (workspace.value.sigmaStore().selected_siem = s.id),
     })),
     { id: "workspace.share", title: "Share the workspace as a link", group: "Workspace", keywords: "url copy", icon: Share, run: actions.share },

@@ -20,6 +20,8 @@ export interface Command {
   hidden?: boolean;
   /** Another component answers the keys; the palette only shows them */
   keysElsewhere?: boolean;
+  /** For a command that switches something: whether it is on. Menus show a tick */
+  checked?: () => boolean;
   /** Why it cannot run now, or nothing when it can */
   disabled?: () => string | undefined;
   run: () => unknown;
@@ -27,6 +29,7 @@ export interface Command {
 
 const registry = shallowReactive(new Map<string, Command>());
 export const allCommands = () => [...registry.values()];
+export const findCommand = (id: string) => registry.get(id);
 
 /** Adds commands and returns a function that takes them away again */
 export function registerCommands(commands: Command[]): () => void {

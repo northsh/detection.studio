@@ -3,9 +3,9 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import Editor from "@/components/Editor.vue";
-import { BookOpen, Github, MoreVertical, Share, Download, PlusIcon, ListChecks } from "lucide-vue-next";
+import { BookOpen, MoreVertical, Share, Download, PanelRight, PlusIcon, ListChecks } from "lucide-vue-next";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore.ts";
-import { computed, onMounted } from "vue";
+import { computed, nextTick, onMounted } from "vue";
 import ShareButton from "@/components/ShareWorkspaceButton.vue";
 import DataView from "@/components/DataView.vue";
 import SIEMSelector from "@/components/SIEMSelector.vue";
@@ -16,7 +16,6 @@ import { useOverflowItems } from "@/composables/useOverflowItems";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useHead } from "@unhead/vue";
 import ExportButton from "@/components/ExportButton.vue";
 import BulkConvertDialog from "@/components/BulkConvertDialog.vue";
@@ -31,13 +30,19 @@ import { Label } from "@/components/ui/label";
 import { useWorkspaceSharingStore } from "@/stores/ShareStore";
 import { useClipboard } from "@vueuse/core";
 import { ref } from "vue";
-import { Badge } from "@/components/ui/badge";
 import { useRoute, useRouter } from "vue-router";
 import { watch } from "vue";
 import { toast } from "vue-sonner";
 import { openExampleLink } from "@/lib/openDocsExample";
 import FolderDialogs from "@/components/FolderDialogs.vue";
 import ProblemsPanel from "@/components/ProblemsPanel.vue";
+import Pane from "@/components/workbench/Pane.vue";
+import MenuBar from "@/components/workbench/MenuBar.vue";
+import StatusBar from "@/components/workbench/StatusBar.vue";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { PhMagnifyingGlassPlus } from "@phosphor-icons/vue";
+import { provideProblems } from "@/composables/useProblems";
+import { layoutVersion, moveLayout, restoreWorkbench, setPane, togglePane, workbench } from "@/composables/useWorkbench";
 import { useStudioCommands } from "@/composables/useStudioCommands";
 import { converterReady, getConverter } from "@/lib/sigmaEngine";
 import { syncOffline } from "@/lib/offline";
@@ -188,18 +193,47 @@ const LabPanel = defineAsyncComponent(() => import("@/components/lab/LabPanel.vu
 const labOpen = computed(() => ["test", "vm"].includes(workspaceStore.currentWorkspace?.fileStore().getActiveFile()?.type ?? ""));
 const labSeen = ref(false);
 watch(labOpen, (open) => open && (labSeen.value = true), { immediate: true });
-// With sample data or the lab the lower half holds tables, so it opens taller
-const tall = computed(() => hasData.value || labSeen.value);
-
 // A phone has room for one pane under the editor: the query (or the lab) and the data take turns
 const isPhone = useMediaQuery("(max-width: 639px)");
-const phonePane = ref<"output" | "data">("output");
+const phonePane = ref<"output" | "data" | "inspector">("output");
 // New data comes to the front, but a lab run's events wait behind its verdict
 watch(hasData, (has) => (phonePane.value = has && !labOpen.value ? "data" : "output"), { immediate: true });
 // Opening a test or VM file is a request for the lab
 watch(labOpen, (open) => open && (phonePane.value = "output"));
 
 const openDataUpload = useDataUpload();
+// Data that was just loaded is meant to be seen
+watch(
+  () => workspaceStore.currentWorkspace?.dataStore()?.current_data_frame,
+  (frame, before) => frame && !before && (workbench.open.data = true),
+);
+
+// ── Panes ───────────────────────────────────────────────────────
+provideProblems();
+onMounted(restoreWorkbench);
+const Inspector = defineAsyncComponent(() => import("@/components/workbench/Inspector.vue"));
+// Beside three other panes the Inspector needs a wide window. In a narrower one it slides over them
+const isWide = useMediaQuery("(min-width: 1280px)");
+const inspectorDocked = computed(() => isWide.value && workbench.open.inspector);
+const inspectorSheet = ref(false);
+function toggleInspector() {
+  if (isPhone.value) phonePane.value = phonePane.value === "inspector" ? "output" : "inspector";
+  else if (isWide.value) togglePane("inspector");
+  else inspectorSheet.value = !inspectorSheet.value;
+}
+const dataOpen = computed(() => hasData.value && workbench.open.data);
+/** Sizes before anybody drags: the editor and the tables get the most room */
+const rows = computed(() => {
+  const share = { editor: 50, problems: workbench.open.problems ? 18 : 0, output: labOpen.value ? 45 : 24, data: dataOpen.value ? 34 : 0 };
+  const total = share.editor + share.problems + share.output + share.data;
+  return Object.fromEntries(Object.entries(share).map(([k, v]) => [k, (v / total) * 100])) as typeof share;
+});
+// The lab's terminal and steps need more height than a query
+const outputPanel = ref<InstanceType<typeof ResizablePanel> & { getSize: () => number; resize: (size: number) => void }>();
+watch(labOpen, async (open) => {
+  await nextTick();
+  if (open && (outputPanel.value?.getSize() ?? 100) < 45) moveLayout(() => outputPanel.value?.resize(45));
+});
 
 // Share dialog state
 const LONG_LINK = 4000;
@@ -268,6 +302,8 @@ useStudioCommands({
   share: openShareDialog,
   importLink: () => (importDialogOpen.value = true),
   uploadData: () => openDataUpload(),
+  inspectorOpen: () => inspectorDocked.value || inspectorSheet.value,
+  toggleInspector,
 });
 
 // Header overflow.
@@ -283,7 +319,6 @@ type HeaderItem = { id: string; priority: number };
 const headerItems: HeaderItem[] = [
   { id: "pipeline", priority: 20 },
   { id: "docs", priority: 25 },
-  { id: "github", priority: 10 },
   { id: "share", priority: 40 },
   { id: "export", priority: 30 },
 ];
@@ -305,7 +340,7 @@ const bindHeaderRow = (el: unknown) => (headerRowRef.value = el as HTMLElement |
 const bindHeaderMeasure = (el: unknown) => (headerMeasureRef.value = el as HTMLElement | null);
 
 const leftIds = new Set(["pipeline"]);
-const rightIds = new Set(["docs", "github", "share", "export"]);
+const rightIds = new Set(["docs", "share", "export"]);
 const visibleLeft = computed(() => visibleHeaderItems.value.filter((i) => leftIds.has(i.id)));
 const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => rightIds.has(i.id)));
 </script>
@@ -316,16 +351,20 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
     phone, and a hidden overflow can still be scrolled (iOS did, to follow the
     caret), shifting the whole page sideways.
   -->
-  <!-- contain: a long line in the editor or a wide table must not widen the page past the sidebar -->
+  <!-- contain: the shell stretches this box to the window, and nothing inside it (a long line, a wide table, a long list) may stretch it further -->
   <div
-    class="flex flex-col h-screen w-full max-w-full overflow-clip [contain:inline-size]"
+    class="flex flex-col w-full max-w-full overflow-clip bg-(--chassis) [contain:size]"
     data-test-id="studio"
     :data-sentry-mask="workspaceStore.currentWorkspace?.folder ? '' : undefined"
   >
+    <div class="flex h-7 shrink-0 items-center border-b px-2 max-md:hidden">
+      <MenuBar />
+      <span class="mx-auto truncate px-4 text-xs text-muted-foreground">{{ workspaceStore.currentWorkspace?.name }}</span>
+    </div>
     <!-- Header -->
-    <header class="flex h-14 shrink-0 items-center">
+    <header class="flex h-11 shrink-0 items-center">
       <!-- Outer row: fixed anchors + flex-1 overflow zone + fixed ⋮ button -->
-      <div class="w-full flex items-center gap-2 px-4">
+      <div class="w-full flex items-center gap-2 px-2">
         <!-- Fixed anchors — not part of overflow measurement -->
         <SidebarTrigger class="shrink-0" />
         <Separator class="h-4! shrink-0" orientation="vertical" />
@@ -342,9 +381,6 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             <div :ref="(el) => setHeaderItemRef('pipeline', el as HTMLElement | null)"><PipelineSelector /></div>
             <div :ref="(el) => setHeaderItemRef('docs', el as HTMLElement | null)">
               <Button size="sm" variant="ghost"><BookOpen class="h-4 w-4 text-primary" />Docs</Button>
-            </div>
-            <div :ref="(el) => setHeaderItemRef('github', el as HTMLElement | null)">
-              <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
             </div>
             <div :ref="(el) => setHeaderItemRef('share', el as HTMLElement | null)"><ShareButton /></div>
             <div :ref="(el) => setHeaderItemRef('export', el as HTMLElement | null)"><ExportButton /></div>
@@ -363,9 +399,6 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             <router-link v-if="item.id === 'docs'" to="/docs" data-test-id="header-docs">
               <Button size="sm" variant="ghost"><BookOpen class="h-4 w-4 text-primary" />Docs</Button>
             </router-link>
-            <a v-else-if="item.id === 'github'" href="https://github.com/northsh/detection.studio/" target="_blank">
-              <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
-            </a>
             <ShareButton v-else-if="item.id === 'share'" @click="openShareDialog" />
             <ExportButton v-else-if="item.id === 'export'" @convert-all="convertAll()" />
           </template>
@@ -392,12 +425,6 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
                 Docs
               </router-link>
             </DropdownMenuItem>
-            <DropdownMenuItem v-if="overflowHeaderItems.some((i) => i.id === 'github')" as-child>
-              <a href="https://github.com/northsh/detection.studio/" target="_blank" class="flex items-center gap-2 cursor-pointer">
-                <Github class="h-4 w-4" />
-                GitHub
-              </a>
-            </DropdownMenuItem>
             <DropdownMenuItem v-if="overflowHeaderItems.some((i) => i.id === 'share')" @click="openShareDialog" class="flex items-center gap-2 cursor-pointer">
               <Share class="h-4 w-4" />
               Share
@@ -422,109 +449,103 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Button
+          size="icon"
+          variant="ghost"
+          class="size-8 shrink-0 max-sm:hidden"
+          title="Inspector"
+          aria-label="Show or hide the Inspector"
+          :aria-pressed="inspectorDocked || inspectorSheet"
+          @click="toggleInspector"
+        >
+          <PanelRight class="size-4" />
+        </Button>
       </div>
     </header>
 
-    <!-- Main Content - Flexbox layout with three sections -->
-    <div class="flex flex-col flex-1 h-[calc(100vh-3.5rem)] max-h-[calc(100vh-3.5rem)] min-h-0 w-full overflow-hidden">
-      <!-- Use ResizablePanelGroup for vertical layout -->
-      <!-- With sample data the lower half holds a table, so it opens taller and remembers its own size -->
-      <ResizablePanelGroup
-        :key="tall ? 'data' : 'plain'"
-        :auto-save-id="tall ? 'studio-rows-data' : 'studio-bottom'"
-        class="h-full min-h-0 w-full"
-        direction="vertical"
-      >
-        <ResizablePanel :default-size="tall ? (labSeen ? 40 : 50) : 70" :min-size="20" class="p-1 min-h-0 flex flex-col">
-          <div class="h-full w-full overflow-hidden flex flex-col">
-            <Editor @convert="convertAll" />
-            <ProblemsPanel />
-          </div>
-        </ResizablePanel>
-
-        <!-- Resize Handle -->
-        <ResizableHandle with-handle />
-
-        <!-- Bottom Section - Takes ~40% of the space -->
-        <ResizablePanel :default-size="tall ? (labSeen ? 60 : 50) : 30" :min-size="10" class="p-1 min-h-0 flex flex-col">
-          <div v-if="isPhone" class="flex h-full min-h-0 w-full flex-col gap-1" data-test-id="studio-phone-panes">
-            <div v-if="hasData" class="flex shrink-0 gap-1 rounded-md bg-muted p-0.5 text-xs" role="tablist">
-              <button
-                v-for="pane in ['output', 'data'] as const"
-                :key="pane"
-                role="tab"
-                :aria-selected="phonePane === pane"
-                class="h-7 flex-1 rounded px-2"
-                :class="phonePane === pane ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'"
-                @click="phonePane = pane"
-              >
-                {{ pane === "data" ? "Sample data" : labOpen ? "Lab" : "Query" }}
-              </button>
-            </div>
-            <div v-show="!hasData || phonePane === 'output'" class="flex min-h-0 flex-1 flex-col">
-              <SiemOutputQuery v-show="!labOpen" class="border" />
-              <LabPanel v-if="labSeen" v-show="labOpen" />
-            </div>
-            <DataView v-if="hasData" v-show="phonePane === 'data'" class="min-h-0 w-full flex-1 border" />
-            <Button v-else variant="outline" size="sm" class="shrink-0 text-xs" @click="openDataUpload()"
-              ><PlusIcon class="size-3.5" />Upload sample data</Button
-            >
-          </div>
-
-          <!-- Nested ResizablePanelGroup for the bottom section -->
-          <ResizablePanelGroup v-else auto-save-id="studio-output-data" class="h-full min-h-0 w-full" direction="vertical">
-            <!-- SIEM Query Output - Compact - Takes only 35% -->
-            <ResizablePanel
-              :default-size="hasData ? (labSeen ? 50 : 30) : 100"
-              :max-size="!hasData ? 100 : labOpen ? 90 : 50"
-              :min-size="15"
-              class="min-h-0 flex flex-col"
-            >
-              <SiemOutputQuery v-show="!labOpen" class="border" />
-              <LabPanel v-if="labSeen" v-show="labOpen" />
+    <!-- relative: a pane that fills the window fills this box -->
+    <div class="relative mx-1 mb-1 min-h-0 flex-1">
+      <ResizablePanelGroup :key="layoutVersion.n" auto-save-id="studio-columns" direction="horizontal" class="h-full min-h-0">
+        <ResizablePanel id="main" :order="1" :default-size="inspectorDocked ? 76 : 100" :min-size="40" class="min-h-0">
+          <ResizablePanelGroup auto-save-id="studio-rows-4" direction="vertical" class="h-full min-h-0">
+            <ResizablePanel id="editor-row" :order="1" :default-size="rows.editor" :min-size="15" class="min-h-0">
+              <Editor @convert="convertAll" />
             </ResizablePanel>
 
-            <!-- Resize Handle + DataView panel: only when data is loaded -->
-            <template v-if="hasData">
-              <ResizableHandle with-handle class="my-1" />
-              <ResizablePanel :default-size="70" :min-size="10" class="min-h-0 flex flex-col">
-                <DataView class="h-full w-full border" />
-              </ResizablePanel>
+            <template v-if="workbench.open.problems">
+              <ResizableHandle id="problems-gap" class="pane-gap" />
+              <ResizablePanel id="problems-row" :order="2" :default-size="rows.problems" :min-size="8" class="min-h-0"><ProblemsPanel /></ResizablePanel>
             </template>
 
-            <!-- Upload button: when no data is loaded -->
+            <ResizableHandle id="output-gap" class="pane-gap" />
+            <ResizablePanel id="output-row" ref="outputPanel" :order="3" :default-size="rows.output" :min-size="10" class="flex min-h-0 flex-col">
+              <div v-if="isPhone" class="flex h-full min-h-0 w-full flex-col gap-1" data-test-id="studio-phone-panes">
+                <div class="flex shrink-0 rounded-sm bg-(--pane-bar) p-0.5 text-xs" role="tablist">
+                  <button
+                    v-for="pane in ['output', 'data', 'inspector'] as const"
+                    :key="pane"
+                    type="button"
+                    role="tab"
+                    :aria-selected="phonePane === pane"
+                    class="h-7 flex-1 rounded-sm px-2"
+                    :class="phonePane === pane ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'"
+                    @click="phonePane = pane"
+                  >
+                    {{ pane === "data" ? "Sample data" : pane === "inspector" ? "Inspector" : labOpen ? "Lab" : "Query" }}
+                  </button>
+                </div>
+                <div v-show="phonePane === 'output'" class="flex min-h-0 flex-1 flex-col">
+                  <SiemOutputQuery v-show="!labOpen" />
+                  <LabPanel v-if="labSeen" v-show="labOpen" />
+                </div>
+                <template v-if="phonePane === 'data' || hasData">
+                  <DataView v-if="hasData" v-show="phonePane === 'data'" class="min-h-0 w-full flex-1" />
+                  <Button v-else variant="outline" size="sm" class="shrink-0 text-xs" @click="openDataUpload()"
+                    ><PlusIcon class="size-3.5" />Upload sample data</Button
+                  >
+                </template>
+                <Pane v-if="phonePane === 'inspector'" id="inspector" title="Inspector" :icon="PhMagnifyingGlassPlus" class="min-h-0 flex-1"
+                  ><Inspector
+                /></Pane>
+              </div>
+              <template v-else>
+                <SiemOutputQuery v-show="!labOpen" />
+                <LabPanel v-if="labSeen" v-show="labOpen" />
+              </template>
+            </ResizablePanel>
+
+            <template v-if="dataOpen && !isPhone">
+              <ResizableHandle id="data-gap" class="pane-gap" />
+              <ResizablePanel id="data-row" :order="4" :default-size="rows.data" :min-size="10" class="min-h-0"><DataView /></ResizablePanel>
+            </template>
+            <!-- Without data there is nothing to show, so its pane is one line -->
             <button
-              v-else
-              class="mx-1 mb-1 mt-1 h-12 w-full rounded-lg bg-gradient-to-t from-muted to-muted/60 border border-muted-foreground/10 flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground hover:from-muted hover:to-muted/40 transition-colors cursor-pointer"
+              v-else-if="!hasData && !isPhone"
+              type="button"
+              class="mt-1 flex h-7 shrink-0 items-center justify-center gap-2 rounded-sm bg-(--pane-bar) text-xs text-muted-foreground hover:bg-(--pane-bar-active) hover:text-foreground"
+              data-test-id="upload-data"
               @click="openDataUpload()"
             >
-              <PlusIcon class="h-3.5 w-3.5" />
-              Upload Sample Data
-              <Badge variant="default">New</Badge>
+              <PlusIcon class="size-3.5" />Upload sample data
             </button>
           </ResizablePanelGroup>
         </ResizablePanel>
+
+        <template v-if="inspectorDocked">
+          <ResizableHandle id="inspector-gap" class="pane-gap" />
+          <ResizablePanel id="inspector" :order="2" :default-size="24" :min-size="16" :max-size="45" class="min-h-0">
+            <Pane id="inspector" title="Inspector" :icon="PhMagnifyingGlassPlus" can-maximise closable @close="setPane('inspector', false)"><Inspector /></Pane>
+          </ResizablePanel>
+        </template>
       </ResizablePanelGroup>
     </div>
+    <StatusBar />
 
-    <!-- Mobile View Sheet for small viewports -->
-    <Sheet v-if="false" side="bottom">
-      <SheetTrigger as-child>
-        <Button class="md:hidden fixed bottom-4 right-4 z-50" variant="outline"> View Sample Data </Button>
-      </SheetTrigger>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>SIEM Sample Data</SheetTitle>
-          <SheetDescription> Examine sample data to test your SIEM queries </SheetDescription>
-        </SheetHeader>
-        <div class="py-4">
-          <DataView />
-        </div>
-        <SheetFooter>
-          <SheetClose as-child>
-            <Button type="button"> Close </Button>
-          </SheetClose>
-        </SheetFooter>
+    <Sheet v-model:open="inspectorSheet">
+      <SheetContent side="right" class="w-96 gap-0 p-0 [&>button]:hidden" :data-sentry-mask="workspaceStore.currentWorkspace?.folder ? '' : undefined">
+        <SheetTitle class="sr-only">Inspector</SheetTitle>
+        <SheetDescription class="sr-only">The active rule beside SigmaHQ, Labs and the handbook</SheetDescription>
+        <Pane id="inspector" title="Inspector" :icon="PhMagnifyingGlassPlus" closable @close="inspectorSheet = false"><Inspector /></Pane>
       </SheetContent>
     </Sheet>
 
@@ -577,7 +598,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
 
 <style>
 /* Remove active line styling from SIEM query editor - only custom CSS we need to keep */
-#siem-query-editor .pce-line.active-line:after {
+[data-pane="output"] .pce-line.active-line:after {
   content: none;
 }
 </style>

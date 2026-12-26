@@ -6,6 +6,7 @@ import {
   Filter as BrowserIcon,
   FlaskConical,
   FolderOpen,
+  Github,
   Layers2,
   Monitor,
   Moon,
@@ -39,6 +40,7 @@ export function useShellCommands(openChangelog: () => void) {
     group: "View",
     keywords: "theme colour color mode",
     icon,
+    checked: () => settings.theme === value,
     run: () => settings.setTheme(value),
   });
   const pageIcons: Record<string, Command["icon"]> = { "/docs": BookOpen, "/browser": BrowserIcon, "/labs": FlaskConical };
@@ -89,6 +91,7 @@ export function useShellCommands(openChangelog: () => void) {
       icon: PanelLeft,
       shortcut: "mod+b",
       keysElsewhere: true,
+      checked: () => store.sidebarOpen,
       run: () => (store.sidebarOpen = !store.sidebarOpen),
     },
     theme("light", "Use the light theme", Sun),
@@ -111,6 +114,14 @@ export function useShellCommands(openChangelog: () => void) {
       run: () => router.push("/settings"),
     },
     { id: "help.changelog", title: "Changelog", group: "Help", keywords: "release new", icon: BookOpen, run: openChangelog },
+    {
+      id: "help.github",
+      title: "Source code on GitHub",
+      group: "Help",
+      keywords: "repository open source",
+      icon: Github,
+      run: () => window.open("https://github.com/northsh/detection.studio/", "_blank", "noopener"),
+    },
     { id: "help.bug", title: "Report a bug", group: "Help", keywords: "feedback", icon: Bug, run: reportBug },
   ]);
   useCommandKeys();

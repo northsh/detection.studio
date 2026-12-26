@@ -1,0 +1,261 @@
+/* The Studio's panes: a dark frame, flush panels with a title bar each, and one hue per kind of pane */
+:root {
+  --chassis: oklch(0.925 0.012 281);
+  --pane-bar: oklch(0.968 0.007 281);
+  --pane-bar-active: oklch(0.992 0.003 281);
+  --code-tab: #f6f8fa;
+  --pane-l: 0.55;
+  --pane-c: 0.16;
+}
+.dark {
+  --chassis: oklch(0.09 0.014 281);
+  --pane-bar: oklch(0.175 0.024 281);
+  --pane-bar-active: oklch(0.225 0.034 281);
+  --code-tab: #0d1116;
+  --pane-l: 0.74;
+  --pane-c: 0.14;
+}
+
+.pane {
+  --pane-accent: oklch(var(--pane-l) var(--pane-c) var(--pane-hue, 281));
+  position: relative;
+  display: flex;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+[data-pane="files"] {
+  --pane-hue: 75;
+}
+[data-pane="editor"],
+[data-pane="rule"] {
+  --pane-hue: 285;
+}
+[data-pane="output"],
+[data-pane="rules"] {
+  --pane-hue: 235;
+}
+[data-pane="data"] {
+  --pane-hue: 160;
+}
+[data-pane="problems"] {
+  --pane-hue: 30;
+}
+[data-pane="inspector"] {
+  --pane-hue: 340;
+}
+[data-pane="lab"] {
+  --pane-hue: 110;
+}
+
+.pane-bar {
+  display: flex;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--pane-bar);
+  padding: 0 4px 0 9px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  user-select: none;
+  transition: background-color 160ms;
+}
+.pane-bar h2 {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+.pane-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  color: var(--pane-accent);
+}
+/* The pane in use: a lit bar, and an edge that runs across its top when it takes over */
+.pane::before {
+  content: "";
+  position: absolute;
+  z-index: 11;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--pane-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 160ms;
+}
+.pane[data-active]::before {
+  transform: scaleX(1);
+  opacity: 1;
+}
+.pane[data-active] > .pane-bar {
+  background: var(--pane-bar-active);
+  color: var(--foreground);
+}
+.pane[data-maximised] {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+}
+.pane-button {
+  display: inline-flex;
+  height: 22px;
+  min-width: 22px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 3px;
+  padding: 0 4px;
+  color: var(--muted-foreground);
+}
+.pane-button:hover,
+.pane-button[aria-expanded="true"] {
+  background: color-mix(in oklab, var(--foreground) 9%, transparent);
+  color: var(--foreground);
+}
+.pane-button:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.pane-button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.pane-button svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* A choice between views, drawn into the bar */
+.pane-tabs {
+  display: flex;
+  align-self: stretch;
+  gap: 2px;
+}
+.pane-tabs > button {
+  position: relative;
+  padding: 0 7px;
+  white-space: nowrap;
+}
+.pane-tabs > button::after {
+  content: "";
+  position: absolute;
+  inset: auto 5px -1px;
+  height: 2px;
+  background: transparent;
+}
+.pane-tabs > button:hover {
+  color: var(--foreground);
+}
+.pane-tabs > button:is([aria-selected="true"], [data-state="active"]) {
+  color: var(--foreground);
+  font-weight: 500;
+}
+.pane-tabs > button:is([aria-selected="true"], [data-state="active"])::after {
+  background: var(--pane-accent);
+}
+
+/* The gap between panes is the handle that moves them */
+[data-slot="resizable-handle"].pane-gap {
+  background: transparent;
+  transition: background-color 120ms;
+}
+[data-slot="resizable-handle"].pane-gap[data-orientation="horizontal"] {
+  width: 5px;
+}
+[data-slot="resizable-handle"].pane-gap[data-orientation="vertical"] {
+  height: 5px;
+}
+[data-slot="resizable-handle"].pane-gap:is(:hover, [data-resize-handle-active]) {
+  background: color-mix(in oklab, var(--primary) 70%, transparent);
+}
+
+/* Panes glide to their place when the layout changes (moveLayout) */
+:root[data-layout-moving] {
+  view-transition-name: none;
+}
+:root[data-layout-moving] [data-pane="files"] {
+  view-transition-name: pane-files;
+}
+:root[data-layout-moving] [data-pane="editor"] {
+  view-transition-name: pane-editor;
+}
+:root[data-layout-moving] [data-pane="problems"] {
+  view-transition-name: pane-problems;
+}
+:root[data-layout-moving] [data-pane="output"] {
+  view-transition-name: pane-output;
+}
+:root[data-layout-moving] [data-pane="data"] {
+  view-transition-name: pane-data;
+}
+:root[data-layout-moving] [data-pane="inspector"] {
+  view-transition-name: pane-inspector;
+}
+:root[data-layout-moving]::view-transition-group(*) {
+  animation-duration: 210ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The text of a pane that changes size is uncovered, not stretched */
+:root[data-layout-moving]::view-transition-image-pair(*) {
+  overflow: clip;
+}
+:root[data-layout-moving]::view-transition-old(*),
+:root[data-layout-moving]::view-transition-new(*) {
+  height: 100%;
+  width: 100%;
+  object-fit: none;
+  object-position: left top;
+  animation-duration: 140ms;
+}
+:root[data-layout-moving]::view-transition-new(pane-inspector):only-child {
+  animation: pane-from-right 210ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-layout-moving]::view-transition-old(pane-inspector):only-child {
+  animation: pane-from-right 160ms ease-in reverse forwards;
+}
+:root[data-layout-moving]::view-transition-new(pane-files):only-child {
+  animation: pane-from-left 210ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-layout-moving]::view-transition-new(pane-problems):only-child,
+:root[data-layout-moving]::view-transition-new(pane-data):only-child {
+  animation: pane-from-below 210ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-layout-moving]::view-transition-old(pane-problems):only-child,
+:root[data-layout-moving]::view-transition-old(pane-data):only-child {
+  animation: pane-from-below 160ms ease-in reverse forwards;
+}
+@keyframes pane-from-right {
+  from {
+    transform: translateX(40%);
+    opacity: 0;
+  }
+}
+@keyframes pane-from-left {
+  from {
+    transform: translateX(-40%);
+    opacity: 0;
+  }
+}
+@keyframes pane-from-below {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pane::before,
+  .pane-bar {
+    transition: none;
+  }
+}

@@ -4,6 +4,8 @@
  * verdict, and the guest's terminal. The workspace's rule files grade the
  * steps, and the events a run records become the workspace's sample data.
  */
+import { PhFlask } from "@phosphor-icons/vue";
+import { workbench } from "@/composables/useWorkbench";
 import { computed, ref, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import { Check, CircleAlert, LoaderCircle, Play, RotateCcw, X } from "lucide-vue-next";
@@ -93,10 +95,17 @@ const lineCount = (text: string) => text.trim().split("\n").length;
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-md border bg-background [contain:inline-size]" data-test-id="lab-panel">
+  <div
+    class="pane [contain:inline-size]"
+    data-pane="lab"
+    :data-active="workbench.active === 'lab' ? '' : undefined"
+    data-test-id="lab-panel"
+    @pointerdown.capture="workbench.active = 'lab'"
+  >
     <!-- One row: which test, how it went, the guest's state, and the two actions -->
     <div class="flex h-10 shrink-0 items-center gap-3 border-b px-3">
-      <span class="shrink-0 text-xs font-medium">Lab</span>
+      <PhFlask weight="duotone" class="pane-icon" />
+      <h2 class="shrink-0 text-xs font-semibold">Lab</h2>
       <Select v-if="tests.length > 1" :model-value="test?.id" @update:model-value="chosenId = String($event)">
         <SelectTrigger class="h-7 w-48 text-xs" size="sm"><SelectValue /></SelectTrigger>
         <SelectContent>

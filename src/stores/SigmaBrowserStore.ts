@@ -22,8 +22,9 @@ export interface SigmaRule {
   path: string;
   logsource?: SigmaLogsource;
   rawContent?: string;
-  references?: string[];
   regression_tests_path?: string;
+  /** Labs tests that set this rule off by themselves */
+  labs?: string[];
 }
 
 export const useSigmaRulesStore = defineStore("sigmaRules", () => {
@@ -74,7 +75,9 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     }
   }
 
+  let latest = "";
   async function fetchRuleContent(rulePath: string) {
+    latest = rulePath;
     isLoadingIndividualRule.value = true;
     error.value = null;
 
@@ -84,13 +87,16 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
       if (!response.ok) {
         throw new Error(`Failed to fetch rule: ${response.status} ${response.statusText}`);
       }
-      currentRuleContent.value = await response.text();
+      const text = await response.text();
+      // Another rule was picked meanwhile
+      if (latest === rulePath) currentRuleContent.value = text;
     } catch (err) {
+      if (latest !== rulePath) return;
       console.error(`Error fetching rule content for ${rulePath}:`, err);
       error.value = err instanceof Error ? err.message : "Failed to fetch rule content";
       currentRuleContent.value = "";
     } finally {
-      isLoadingIndividualRule.value = false;
+      if (latest === rulePath) isLoadingIndividualRule.value = false;
     }
   }
 
