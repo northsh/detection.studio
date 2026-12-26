@@ -311,6 +311,10 @@ sudo iptables -D OUTPUT -d 192.0.2.99 -j DROP
 sudo systemctl restart rsyslog
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1686-1 T1686-5 T1686-18" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

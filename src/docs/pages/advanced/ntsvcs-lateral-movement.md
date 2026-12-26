@@ -222,6 +222,10 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 | Rename over DCOM | `Invoke-CimMethod` on `CIM_DataFile` with `-MethodName Rename` and a DCOM session | Rename by `WmiPrvSE.exe` in EDR file events | WMI renames a file to an executable |
 | Create the service | An RPC client bound to `\pipe\ntsvcs` calling `RCreateServiceW` and `RStartServiceW` | 5145 for `ntsvcs`, 7045 with the profile path, Zeek `endpoint: svcctl` | The fixed pipe rule, the interface rule and the user folder rule. The SigmaHQ rule should stay silent |
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1569.002-2 T1569.002-5" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

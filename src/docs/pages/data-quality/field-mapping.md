@@ -168,7 +168,7 @@ A mapping only renames the fields it knows, and pySigma passes every other name 
 
 Before reading on, try to make this rule convert.
 
-```sigma live targets="splunk" focus="8"
+```sigma live targets="splunk" fails="splunk" focus="8"
 title: Certutil download
 logsource:
   product: windows
@@ -212,7 +212,7 @@ You can run sigma-cli without installing it with `uvx --from sigma-cli --with py
 
 Strict mapping still trusts the mapping you gave it. That mapping can be right in general and wrong for your data. Elastic's `ecs_windows` maps `OriginalFileName` to `process.pe.original_file_name`, but an index filled by your own parser may not have that field at all. An allow-list built from the [exported field list](#mappings-from-your-field-list) catches this at conversion time.
 
-```sigma live targets="esql@ecs_windows" focus="8"
+```sigma live targets="esql@ecs_windows" fails="esql@ecs_windows" focus="8"
 title: Certutil download
 logsource:
   product: windows

@@ -163,6 +163,10 @@ Invoke-AtomicTest T1552.005 -TestGuids $guid
 Invoke-AtomicTest T1552.005 -TestGuids $guid -Cleanup
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1552.005-3" />
+
 ## Sigma rules on GitHub
 
 The corpus of public Sigma repositories this page draws on holds two rules for this technique, both over CloudTrail.

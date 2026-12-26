@@ -410,6 +410,10 @@ rm -f /var/log/messages.sigma-test
 
 The same `rm` tests the macOS rule. Test event 1102 only on a disposable machine, since it takes clearing the Security log.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1685.005-2 T1685.001-3 T1685.004-2" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

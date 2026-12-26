@@ -136,6 +136,11 @@ jobs:
             - name: Run the lab scenarios in the guest
               run: bun scripts/lab-run.ts
 
+            # Every live rule in the docs, converted by each backend it shows, against
+            # the recorded result. A backend release that changes one fails here.
+            - name: Convert the docs' rules on every backend
+              run: bun run docs:targets --check
+
             - name: Type-check the app
               run: bun run typecheck
 

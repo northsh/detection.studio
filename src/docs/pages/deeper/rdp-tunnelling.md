@@ -162,6 +162,10 @@ ssh.exe -N -R 13389:127.0.0.1:3389 nobody@192.0.2.10
 
 [Atomic Red Team](/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s T1572 test for ngrok runs `ngrok.exe tcp 3389`, which that rule doesn't cover. You catch ngrok when somebody logs on through it, with the loopback rule.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1572-4 T1021.001-1" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

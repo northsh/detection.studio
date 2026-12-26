@@ -164,6 +164,10 @@ Move the keys out of the users' reach. With this line in `sshd_config`, sshd rea
 AuthorizedKeysFile /etc/ssh/authorized_keys/%u
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1098.004-1" />
+
 ## Sigma rules on GitHub
 
 Public Sigma repositories have little for this technique. None of SigmaHQ, mdecrevoisier, joesecurity, mbabinski, tsale or the other repositories checked has a host rule for `authorized_keys`, `sshd_config` or `.ssh/rc`, so the auditd and file rules on this page fill that gap.

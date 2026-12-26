@@ -134,6 +134,10 @@ Invoke-AtomicTest T1003.003 -TestGuids $vssadmin
 Invoke-AtomicTest T1003.003 -TestGuids $ntdsutil -Cleanup
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1003.003-3 T1003.003-1 T1003.003-9" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

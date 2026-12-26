@@ -111,6 +111,10 @@ Run this from PowerShell. A `cmd.exe` prompt would strip the carets before they 
 cmd.exe /c 'c^ertu^til -?'
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1027-7 T1027-11" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

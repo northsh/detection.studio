@@ -172,6 +172,10 @@ sc.exe delete sigma-test
 
 The driver rule needs a real load. Atomic Red Team's [T1068 test](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1068/T1068.md) loads a vulnerable Intel driver, so run it only on a machine you can wipe. It loads from the Atomics folder, which isn't one of the paths in the rule, so only the hash can match.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1068-2" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

@@ -187,6 +187,10 @@ head -c 0 ~/.docker/config.json
 
 The rule should alert once, with three different keys. The Atomic Red Team tests for T1552.001 that start with `find` only list the paths. They open nothing, so a watch on reads stays quiet.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1552.001-1 T1552.001-16 T1552.001-22" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

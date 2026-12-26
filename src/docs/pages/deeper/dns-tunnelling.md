@@ -169,6 +169,10 @@ Invoke-AtomicTest T1071.004 -TestGuids $longLabels
 Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1071.004-3 T1071.004-1 T1071.004-4" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

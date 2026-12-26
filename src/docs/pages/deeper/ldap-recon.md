@@ -175,6 +175,10 @@ Invoke-AtomicTest T1087.002 -TestGuids $guid -GetPrereqs
 Invoke-AtomicTest T1087.002 -TestGuids $guid
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1087.002-6 T1482-5 T1069.002-8" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

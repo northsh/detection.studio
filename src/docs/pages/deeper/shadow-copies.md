@@ -177,6 +177,10 @@ Invoke-AtomicTest T1490 -TestGuids $vssadmin -GetPrereqs
 Invoke-AtomicTest T1490 -TestGuids $vssadmin, $wmi
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1490-5 T1490-3 T1490-4" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

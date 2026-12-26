@@ -159,6 +159,10 @@ Get-ADObject -SearchBase $dkm @query | Select-Object Name
 
 Test the federation rule in a spare tenant, because changing a live domain locks its users out.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1552.004-10 T1552.004-11" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

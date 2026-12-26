@@ -201,6 +201,10 @@ $url = @{ powershell_command = 'Write-Host https://example.com' }
 Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1059.001-17 T1059.001-15" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

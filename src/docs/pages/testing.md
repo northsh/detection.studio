@@ -124,7 +124,7 @@ Regressions also arrive without a commit to `rules/`. A backend release rewrites
 
 Models write SPL and KQL in seconds, and Microsoft's own documentation asks you to [review the generated query](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-security-copilot-query-assistant) before acting on it. That review is far easier on a short Sigma rule than on 891 characters of generated query. Models also mix schemas, and the draft below shows the usual result, with sensible tags and level and a field name that exists nowhere.
 
-```sigma live exercise targets="kusto@microsoft_xdr,splunk,esql" focus="9-12"
+```sigma live exercise targets="kusto@microsoft_xdr,splunk,esql" fails="kusto@microsoft_xdr" focus="9-12"
 title: Certutil downloads a file
 tags:
   - attack.command-and-control

@@ -170,6 +170,10 @@ bash -c 'exec -a "python3 -m ipykernel_launcher" bash -c "whoami; true"'
 
 The rule should alert on `/usr/bin/whoami` under a parent whose command line contains `ipykernel_launcher`. The same trick works for an attacker, so a filter should pin `ParentImage`, as the one above does.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1505.003-1" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

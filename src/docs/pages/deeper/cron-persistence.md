@@ -156,6 +156,10 @@ Invoke-AtomicTest T1053.003 -TestGuids 078e69eb-d9fb-450e-b9d0-2e118217c846
 Invoke-AtomicTest T1053.006 -TestGuids f4983098-bb13-44fb-9b2c-46149961807b
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1053.003-3 T1053.003-4 T1053.006-1" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

@@ -250,6 +250,10 @@ mshta http://localhost/test.hta
 
 [Atomic Red Team](/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s RunMRU test writes the registry value from PowerShell. The registry rule expects Explorer to write it, so that test won't alert.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1566.002-1 T1204.002-13 T1204.002-12" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

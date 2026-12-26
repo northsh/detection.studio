@@ -8,6 +8,7 @@ import { join, relative, resolve, sep } from "node:path";
 import type { Plugin } from "vite";
 import { parse as parseYaml } from "yaml";
 import { expandLogs } from "../../docs/logsToCollect.ts";
+import { expandRecordings } from "../../docs/recordings.ts";
 import {
   buildLlmsFull,
   buildLlmsTxt,
@@ -31,7 +32,7 @@ export function readExportPages(pagesDir: string): ExportPage[] {
         const fm = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
         const data = (fm ? parseYaml(fm[1]) : {}) as { title?: string; description?: string };
         const path = docsPathOf(relative(pagesDir, full).split(sep).join("/"));
-        pages.push({ path, title: data.title ?? path, description: data.description, body: expandLogs(stripFrontmatter(source)) });
+        pages.push({ path, title: data.title ?? path, description: data.description, body: expandRecordings(expandLogs(stripFrontmatter(source))) });
       }
     }
   };

@@ -147,6 +147,10 @@ Invoke-AtomicTest T1558.004 -TestGuids $guid
 Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1558.004-1 T1558.004-3" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

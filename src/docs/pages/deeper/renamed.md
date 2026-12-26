@@ -180,6 +180,10 @@ Invoke-AtomicTest T1036.003 -TestGuids $wscript -GetPrereqs
 Invoke-AtomicTest T1036.003 -TestGuids $wscript
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1036.003-1 T1036.003-4 T1036.003-7" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

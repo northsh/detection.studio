@@ -255,6 +255,10 @@ You should group by `User` as well as `Computer`, as several admins work on the 
 
 Run step 8 a second time spread over 20 hours, so the lab also shows whether the 24-hour window holds up against a slower operator.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1003.003-3 T1003.003-5" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

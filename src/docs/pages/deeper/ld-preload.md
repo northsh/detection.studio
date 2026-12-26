@@ -166,6 +166,10 @@ bash -c 'LD_PRELOAD= ls /dev/null'
 
 If the first line created the file, remove it afterwards. The Atomic Red Team test for this file loads a real library into every new process on the host, so keep that one for a disposable machine.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1574.006-1" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

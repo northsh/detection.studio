@@ -290,6 +290,10 @@ Expect the command-line rule and a 4616 from `powershell.exe`. On Linux, setting
 sudo date -s "$(date)"
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1070.006-10" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

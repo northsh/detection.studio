@@ -142,6 +142,10 @@ Your next question after an alert is what the borrowed credentials ran. mdecrevo
 runas /netonly /user:EXAMPLE\nobody cmd.exe
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1550.002-1 T1550.002-3" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

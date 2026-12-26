@@ -190,6 +190,10 @@ Invoke-AtomicTest T1553.005 -TestGuids $guid -Cleanup
 
 It mounts the image from PowerShell, so Explorer writes nothing to the Recent folder. Double-click `AllTheThings.iso` in `C:\AtomicRedTeam\atomics\T1553.005\bin` to test the image-open rule.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1553.005-2 T1553.005-4" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

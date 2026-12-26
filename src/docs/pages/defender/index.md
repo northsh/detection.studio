@@ -147,7 +147,7 @@ detection:
 
 `DeviceEvents` holds antivirus events, named pipes, PowerShell commands and more, each with its own `ActionType` and details in the `AdditionalFields` JSON string. The pipeline sends Sysmon pipe and WMI events there but cannot reach inside `AdditionalFields`, so the rule below fails to convert: `PipeName` is not a column.
 
-```sigma live targets="kusto@microsoft_xdr" focus="6-8" [Named pipe]
+```sigma live targets="kusto@microsoft_xdr" fails="kusto@microsoft_xdr" focus="6-8" [Named pipe]
 title: PsExec service pipe
 logsource:
   product: windows

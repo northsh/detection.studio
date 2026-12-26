@@ -202,6 +202,10 @@ Invoke-AtomicTest T1218.011 -TestGuids $guid
 
 The alert should name a public GitHub address. If your endpoints reach the internet through a proxy, `DestinationIp` holds the proxy's internal address and the rule stays quiet.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1218.011-1" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

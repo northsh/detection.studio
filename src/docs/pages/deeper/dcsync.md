@@ -132,6 +132,10 @@ The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-
 Invoke-AtomicTest T1003.006 -TestGuids 129efd28-8497-4c87-a1b0-73b9a870ca3e
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1003.006-2" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

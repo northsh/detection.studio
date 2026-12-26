@@ -154,6 +154,10 @@ Start-Process "$dst\GUP.exe"
 
 The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the calculator and delete the folder when you're done.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1574.001-4 T1574.001-1 T1574.001-6" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

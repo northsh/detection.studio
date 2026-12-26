@@ -167,6 +167,10 @@ Invoke-AtomicTest T1053.005 -TestGuids $calc
 Invoke-AtomicTest T1053.005 -TestGuids $encoded, $calc -Cleanup
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1053.005-7 T1053.005-4 T1053.005-10" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

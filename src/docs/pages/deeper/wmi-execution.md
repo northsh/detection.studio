@@ -148,6 +148,10 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 
 [Atomic Red Team](/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s T1047 tests start `notepad.exe` by default, which the rule ignores.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1047-6 T1047-7 T1047-11" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

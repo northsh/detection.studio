@@ -148,6 +148,10 @@ Invoke-AtomicTest T1569.002 -TestGuids $guid
 Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1569.002-1 T1569.002-2 T1569.002-5" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |
