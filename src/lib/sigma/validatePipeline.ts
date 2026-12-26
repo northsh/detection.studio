@@ -79,6 +79,18 @@ export const RSIGMA_TRANSFORMATION_KEYS: Record<string, readonly string[]> = {
   nest: ["items", "transformations"],
 };
 
+/** Transformations a backend adds to pySigma's. The Loki backend 0.17 registers this one in `sigma/pipelines/loki/loki.py`. */
+const BACKEND_TRANSFORMATIONS: Record<string, PipelineBlock> = {
+  set_custom_log_source: {
+    doc: "Sets the stream selector of a LogQL query.",
+    params: [
+      { name: "selection", required: true, type: "dict" },
+      { name: "case_insensitive", required: false, type: "bool", values: [true, false] },
+      { name: "template", required: false, type: "bool", values: [true, false] },
+    ],
+  },
+};
+
 /** Condition types rsigma 0.24 understands. */
 export const RSIGMA_CONDITION_TYPES = {
   rule_conditions: [
@@ -174,7 +186,7 @@ function distance(a: string, b: string): number {
   return dp[b.length];
 }
 
-function didYouMean(word: string, options: string[]): string {
+export function didYouMean(word: string, options: string[]): string {
   const hint = nearest(word, options);
   return hint ? ` Did you mean '${hint}'?` : "";
 }
@@ -303,7 +315,7 @@ export function validatePipeline(text: string): PipelineDiagnostic[] {
   }
 
   const sections = [
-    ["transformations", PIPELINE_SCHEMA.transformations, true],
+    ["transformations", { ...PIPELINE_SCHEMA.transformations, ...BACKEND_TRANSFORMATIONS }, true],
     ["postprocessing", PIPELINE_SCHEMA.postprocessing, false],
     ["finalizers", PIPELINE_SCHEMA.finalizers, false],
   ] as const;

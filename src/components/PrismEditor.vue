@@ -204,12 +204,13 @@ function textPosition(line: HTMLElement, column: number): number | null {
   return null;
 }
 
-function goToLine(line: number) {
-  if (!editor) return;
+function goToLine(line: number): boolean {
+  if (!editor) return false;
   const lines = editor.value.split("\n");
   const target = Math.min(Math.max(line, 1), lines.length);
   const offset = lines.slice(0, target - 1).reduce((sum, l) => sum + l.length + 1, 0);
   selectAndShow(offset, offset + lines[target - 1].length);
+  return true;
 }
 
 /** Select the value of a YAML key (its last occurrence), for quick edits. */

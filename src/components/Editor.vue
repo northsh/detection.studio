@@ -49,7 +49,7 @@ const autoSaveId = computed(() => (isDesktop.value ? "editor-desktop" : "editor-
 
 const { isDark } = useAppColorMode();
 // Editor instances by file, so problems can move the cursor
-type EditorHandle = { goToLine: (line: number) => void; selectValue: (key: string) => boolean };
+type EditorHandle = { goToLine: (line: number) => boolean; selectValue: (key: string) => boolean };
 const editors = new Map<string, EditorHandle>();
 function bindEditor(fileId: string, el: unknown) {
   if (el) editors.set(fileId, el as EditorHandle);
@@ -67,7 +67,8 @@ watch(revealRequest, async (request) => {
   for (let i = 0; i < 20; i++) {
     await nextTick();
     await new Promise((r) => requestAnimationFrame(r));
-    if (editors.get(request.fileId)?.selectValue(request.key)) return;
+    const editor = editors.get(request.fileId);
+    if ("line" in request ? editor?.goToLine(request.line) : editor?.selectValue(request.key)) return;
   }
 });
 

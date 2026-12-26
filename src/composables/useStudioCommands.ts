@@ -1,9 +1,10 @@
 /** Commands of the Studio page: files, conversion and sharing */
 import { computed } from "vue";
-import { Copy, Database, Download, FilePlus, FolderInput, Import, ListChecks, Replace, Save, Share, Trash, Undo2, X } from "lucide-vue-next";
+import { CircleAlert, Copy, Database, Download, FilePlus, FolderInput, Import, ListChecks, Replace, Save, Share, Trash, Undo2, X } from "lucide-vue-next";
 import { toast } from "vue-sonner";
 import { useNewFile } from "@/composables/useNewFile";
 import { useCommands, type Command } from "@/lib/commands";
+import { problemsOpen } from "@/composables/useProblems";
 import { isUnsaved } from "@/lib/folder/files";
 import { askToMove, deleteRequest, refreshFolder, revertFile, saveAll, saveFile, unsavedFiles } from "@/lib/folder/session";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
@@ -109,6 +110,14 @@ export function useStudioCommands(actions: StudioActions) {
     fresh("filter", "New filter", "filter", "", "sigma exclusion"),
     fresh("pipeline", "New pipeline", "pipeline", "", "sigma field mapping"),
     { id: "convert.all", title: "Convert all rules…", group: "Convert", keywords: "bulk export queries", icon: ListChecks, run: actions.convertAll },
+    {
+      id: "problems",
+      title: "Show problems",
+      group: "File",
+      keywords: "errors warnings lint validate check sarif",
+      icon: CircleAlert,
+      run: () => (problemsOpen.value = true),
+    },
     { id: "data.upload", title: "Upload sample data", group: "Convert", keywords: "events json csv test", icon: Database, run: actions.uploadData },
     ...supportedSiems.map((s): Command => ({
       id: `convert.${s.id}`,

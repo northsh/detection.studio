@@ -279,3 +279,49 @@ describe("validateSigmaRule: YAML as pySigma reads it", () => {
     expect(validateSigmaRule(text)).toEqual({ valid: false, errors: ["Rule must be a YAML mapping"] });
   });
 });
+
+describe("values and modifiers (pySigma 2.5.0 refuses the same ones)", () => {
+  const errors = (item: string) => validateSigmaRule(`title: T\nlogsource:\n  product: windows\ndetection:\n  sel:\n    A${item}\n  condition: sel\n`).errors;
+
+  it.each([
+    "|cidr: 10.0.0.0/8",
+    "|cidr: 10.0.0.1",
+    "|cidr: 0.0.0.0/0",
+    "|cidr: 2001:db8::/32",
+    "|cidr: ::1/128",
+    "|cidr: 10.0.0.0/255.0.0.0",
+    "|re|i|m: a",
+    "|re|all: [a, b]",
+    "|gt: 5",
+    "|gt: 1_000",
+    "|exists: yes",
+    "|contains: '5'",
+    "|fieldref: B",
+    ": 5",
+    ": ~",
+  ])("accepts A%s", (item) => {
+    expect(errors(item)).toEqual([]);
+  });
+
+  it.each([
+    ["|cidr: 10.0.0.5/8", /bits set after \/8/],
+    ["|cidr: 2001:db8::1/32", /bits set after \/32/],
+    ["|cidr: 10.0.0.0/33", /prefix length \(0 to 32\)/],
+    ["|cidr: 1::2::3/64", /not a network/],
+    ["|cidr: [10.0.0.0/8, x]", /^x is not a network/],
+    ["|i: a", /setting of 're'/],
+    ["|contains|re: a", /'re' goes first/],
+    ["|re|cased: a", /does not take 'cased'/],
+    ["|re: 5", /Put 5 in quotes/],
+    ["|contains: [a, 5]", /Put 5 in quotes/],
+    ["|contains: ~", /value is empty/],
+    ["|gt: '5'", /Remove the quotes around 5/],
+    ["|gt: abc", /needs a number, not 'abc'/],
+    ["|exists: maybe", /true or false/],
+    ["|Contains: a", /Did you mean 'contains'/],
+    ["|: a", /no modifier after it/],
+    [": {b: 1}", /mapping or a list/],
+  ])("rejects A%s", (item, message) => {
+    expect(errors(item)).toEqual([expect.stringMatching(message)]);
+  });
+});

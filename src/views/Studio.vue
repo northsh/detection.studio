@@ -37,6 +37,7 @@ import { watch } from "vue";
 import { toast } from "vue-sonner";
 import { openExampleLink } from "@/lib/openDocsExample";
 import FolderDialogs from "@/components/FolderDialogs.vue";
+import ProblemsPanel from "@/components/ProblemsPanel.vue";
 import { useStudioCommands } from "@/composables/useStudioCommands";
 import { connectFolder, followFiles, refreshOnReturn } from "@/lib/folder/session";
 import { fetchRule, rawRuleUrl, ruleSeed } from "@/lib/githubRule";
@@ -422,6 +423,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
         <ResizablePanel :default-size="tall ? (labSeen ? 40 : 50) : 70" :min-size="20" class="p-1 min-h-0 flex flex-col">
           <div class="h-full w-full overflow-hidden flex flex-col">
             <Editor @convert="convertAll" />
+            <ProblemsPanel />
           </div>
         </ResizablePanel>
 

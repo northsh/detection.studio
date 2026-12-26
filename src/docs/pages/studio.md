@@ -27,6 +27,20 @@ The Settings page holds a default author, a default SIEM and the theme.
 
 A workspace is a named set of files, a selected target, pipelines, output format and backend options, plus one sample data set. Create, rename and delete workspaces from the sidebar, and duplicate files within one.
 
+In Chrome and Edge, "Open a folder" in the workspace menu works on a rule repository in place. The files stay on your disk, edits are written back when you save, and a file that changed on disk in the meantime is asked about first. Filters in the folder apply from the start, and pipelines once you turn them on.
+
+## Problems in rules and folders
+
+The bar under the editor counts the errors and warnings in every file of the workspace. In a folder workspace it covers the whole folder, with your unsaved edits. Open it and click a problem to go to its line.
+
+An error is something pySigma refuses, such as `|contains: 443` without quotes or a CIDR with host bits set. A warning converts and is probably a mistake:
+
+- a selection missing from the condition
+- an id or name that two files share
+- a filter whose log source doesn't cover the rule it names
+
+Export writes the list as JSON, or as SARIF for GitHub code scanning. To stop a pull request on the same mistakes, run `sigma check` as in [Automated testing](/docs/detection-as-code/testing).
+
 ## Targets and output formats
 
 The target picker in the header lists every backend in `packages/pysigma-node/src/targets.ts`, from Splunk, ES|QL, Lucene, EQL and Loki to Kusto, SecOps, CrowdStrike LogScale, SentinelOne, the SQL engines and Cloudflare WAF. Each target pins its backend version and its own pySigma stack, so the query matches what that backend release produces.
@@ -75,7 +89,7 @@ The rules browser at [/browser](/browser) lists SigmaHQ rules and fetches each r
 
 ## Sharing
 
-Share copies a link that carries the workspace in the URL fragment: its files, open tabs, target, pipelines, output format and backend options. It leaves out sample data and evaluation results. The fragment is base64url JSON and is not sent to the server when the link is opened, but anyone holding the link can decode it, so treat it like the rules themselves. A shared workspace opens alongside the recipient's own, named with "(Imported)". Paste a link into "Import" to open it without following it.
+Share copies a link that carries the workspace in the URL fragment: its files, open tabs, target, pipelines, output format and backend options. It leaves out sample data and evaluation results. The fragment is compressed JSON and is not sent to the server when the link is opened, but anyone holding the link can decode it, so treat it like the rules themselves. A shared workspace opens alongside the recipient's own, named with "(Imported)". Paste a link into "Import" to open it without following it.
 
 ## Exports
 
