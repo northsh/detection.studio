@@ -72,7 +72,13 @@ function sanitizeFileState(state: Record<string, any>) {
   };
 }
 
-/** base64url of the UTF-8 JSON of a share. */
+/** Compressed links start with the number of their dictionary and a dot, which older links cannot hold (lib/share/link.ts) */
+export const isPackedLink = (hash: string) => /^\d+\.[\w-]+$/.test(hash);
+
+/**
+ * base64url of the UTF-8 JSON of a share: the format of every link made before
+ * compression, which has to stay readable.
+ */
 export function encodeSharePayload(shareData: WorkspaceShare): string {
   const utf8Bytes = new TextEncoder().encode(JSON.stringify(shareData));
   const binaryString = Array.from(utf8Bytes, (byte) => String.fromCharCode(byte)).join("");
@@ -175,26 +181,27 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
     };
   }
 
-  // Generate shareable URL
-  function generateShareableUrl(workspace: Workspace): string {
+  /** The link to a workspace, compressed (lib/share/link.ts) */
+  async function generateShareableUrl(workspace: Workspace): Promise<string> {
     const serialized = serializeWorkspace(workspace);
-
-    const shareData: WorkspaceShare = {
-      workspace: serialized,
-      timestamp: Date.now(),
-      version: "1.0",
-    };
-
-    // base64url of the UTF-8 JSON
-    const base64url = encodeSharePayload(shareData);
-
-    // Generate the URL with the encoded data
-    return `${window.location.origin}${import.meta.env.BASE_URL}#${base64url}`;
+    let hash: string | null = null;
+    try {
+      hash = (await import("@/lib/share/link")).packLink(serialized);
+    } catch (e) {
+      console.warn("The compressor did not load, so the link is a long one:", e);
+    }
+    // The format before compression, which every version of the Studio opens
+    hash ??= encodeSharePayload({ workspace: serialized, timestamp: Date.now(), version: "1.0" });
+    return `${window.location.origin}${import.meta.env.BASE_URL}#${hash}`;
   }
 
-  // Reconstruct workspace from URL parameter; throws if it is not a share
-  function reconstructFromUrl(shareParam: string): Workspace {
-    const shareData = decodeSharePayload(shareParam);
+  /**
+   * The workspace in a link's hash. Throws if it holds none. A hash in the
+   * format before compression is read at once, without loading anything.
+   */
+  function reconstructFromUrl(hash: string): Workspace | Promise<Workspace> {
+    if (isPackedLink(hash)) return import("@/lib/share/link").then(({ unpackLink }) => deserializeWorkspace({ id: "", plan: "free", ...unpackLink(hash) }));
+    const shareData = decodeSharePayload(hash);
 
     // Check version compatibility if needed
     if (shareData.version !== "1.0") {

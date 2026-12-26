@@ -186,18 +186,16 @@ watch(labOpen, (open) => open && (phonePane.value = "output"));
 const openDataUpload = useDataUpload();
 
 // Share dialog state
+const LONG_LINK = 4000;
 const shareDialogOpen = ref(false);
-const shareUrl = computed(() => {
-  return shareStore.generateShareableUrl(workspaceStore.currentWorkspace);
-});
-const { copy, isSupported } = useClipboard({ source: shareUrl });
+const shareUrl = ref("");
+const { copy, copied, isSupported } = useClipboard({ source: shareUrl });
 
-function openShareDialog() {
+/** Links are made when they are asked for: compressing on every key press would be wasted work */
+async function openShareDialog() {
+  shareUrl.value = "";
   shareDialogOpen.value = true;
-}
-
-function handleShare() {
-  copy(shareUrl.value);
+  shareUrl.value = await shareStore.generateShareableUrl(workspaceStore.currentWorkspace);
 }
 
 // Import workspace from URL
@@ -205,7 +203,7 @@ const importDialogOpen = ref(false);
 const importUrl = ref("");
 const importError = ref("");
 
-function handleImport() {
+async function handleImport() {
   importError.value = "";
   const raw = importUrl.value.trim();
   if (!raw) {
@@ -225,7 +223,7 @@ function handleImport() {
       return;
     }
 
-    workspaceStore.importWorkspace(hash);
+    await workspaceStore.importWorkspace(hash);
     importDialogOpen.value = false;
   } catch (e) {
     importError.value = "Invalid workspace URL. Make sure you paste the full share link.";
@@ -352,7 +350,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             <a v-else-if="item.id === 'github'" href="https://github.com/northsh/detection.studio/" target="_blank">
               <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
             </a>
-            <ShareButton v-else-if="item.id === 'share'" />
+            <ShareButton v-else-if="item.id === 'share'" @click="openShareDialog" />
             <ExportButton v-else-if="item.id === 'export'" @convert-all="convertAll()" />
           </template>
         </div>
@@ -533,18 +531,25 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
 
     <!-- Share Dialog for mobile dropdown -->
     <Dialog v-model:open="shareDialogOpen">
-      <DialogContent class="sm:max-w-[425px]">
+      <DialogContent class="sm:max-w-[425px]" data-test-id="share-dialog">
         <DialogHeader>
-          <DialogTitle> Share workspace </DialogTitle>
-          <DialogDescription> Share your detection.studio workspace with others by sending them the link below. </DialogDescription>
+          <DialogTitle>Share workspace</DialogTitle>
+          <DialogDescription>
+            <template v-if="workspaceStore.currentWorkspace?.folder"
+              >The link holds the text of the open files, and of the filters and pipelines that apply. Other files in the folder stay out of it.</template
+            >
+            <template v-else>The link holds the workspace's files and settings. Sample data stays out of it.</template>
+          </DialogDescription>
         </DialogHeader>
         <div class="flex flex-col gap-2">
-          <Label for="share-url"> Shareable URL </Label>
-          <Input id="share-url" :model-value="shareUrl" class="col-span-3" disabled />
-          <Button v-if="isSupported" class="w-full" type="submit" variant="outline" @click="handleShare"> Copy </Button>
-          <div v-else class="flex flex-col gap-2">
-            <DialogDescription> Your browser does not support copying to clipboard. </DialogDescription>
-          </div>
+          <Label for="share-url">Link</Label>
+          <Input id="share-url" :model-value="shareUrl" readonly @focus="($event.target as HTMLInputElement).select()" />
+          <p v-if="shareUrl.length > LONG_LINK" class="text-xs text-muted-foreground">
+            The link is {{ shareUrl.length.toLocaleString("en") }} characters long, and some chat and mail apps cut links that long. Share fewer files, or send
+            an export.
+          </p>
+          <Button v-if="isSupported" :disabled="!shareUrl" variant="outline" @click="copy()">{{ copied ? "Copied" : "Copy" }}</Button>
+          <p v-else class="text-sm text-muted-foreground">This browser cannot copy for you. Select the link and copy it.</p>
         </div>
       </DialogContent>
     </Dialog>

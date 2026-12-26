@@ -1,9 +1,10 @@
 import { defineStore, getActivePinia, type StoreDefinition } from "pinia";
+import { toast } from "vue-sonner";
 import { computed, type ComputedRef, onMounted, type Ref, ref } from "vue";
 import { createSigmaStore } from "@/stores/CreateSigmaStore";
 import { createFileStore, type FileStore } from "@/stores/CreateFileStore";
 import { createDataStore, type DataStoreInterface } from "@/stores/CreateDataStore";
-import { importedWorkspaceName, useWorkspaceSharingStore } from "@/stores/ShareStore.ts";
+import { importedWorkspaceName, isPackedLink, useWorkspaceSharingStore } from "@/stores/ShareStore.ts";
 import { useSettingsStore } from "@/stores/SettingsStore.ts";
 import type { SigmaStore } from "@/types/SigmaStore.ts";
 import { forgetHandle } from "@/lib/folder/disk";
@@ -75,23 +76,32 @@ export const useWorkspaceStore = defineStore(
      */
     const shareStore = useWorkspaceSharingStore();
 
-    function loadWorkspaceFromHash() {
+    async function loadWorkspaceFromHash() {
       const hash = window.location.hash.slice(1);
       if (!hash) return;
 
       // A hash that is not a share (a page anchor, a truncated link) is left alone
       try {
-        importWorkspace(hash);
+        await importWorkspace(hash);
       } catch (e) {
         console.error("Could not import the workspace in the URL:", e);
+        if (isPackedLink(hash)) {
+          const newer = (e as Error).name === "NewerLinkError";
+          toast.error("The share link did not open", {
+            description: newer
+              ? "A newer version of the Studio made it. Reload the page to get that version."
+              : "Part of it is missing or changed. Ask for the link again, and copy all of it.",
+          });
+        }
         return;
       }
       removeHash();
     }
 
     /** Add the workspace a share link's hash holds and switch to it. Throws when it is not a share. */
-    function importWorkspace(hash: string): Workspace {
-      const workspace = shareStore.reconstructFromUrl(hash);
+    async function importWorkspace(hash: string): Promise<Workspace> {
+      const read = shareStore.reconstructFromUrl(hash);
+      const workspace = read instanceof Promise ? await read : read;
       workspace.name = importedWorkspaceName(
         workspace.name,
         availableWorkspaces.value.map((w) => w.name),
