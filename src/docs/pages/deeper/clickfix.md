@@ -277,7 +277,7 @@ mshta http://localhost/test.hta
 - [Malwarebytes: ClickFix finds a new way to infect Macs](https://www.malwarebytes.com/blog/news/2026/04/clickfix-finds-new-way-to-infect-macs)
 - [Elastic: Potential TerminalFix attack via remote Base64 encoded payload](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/macos/initial_access_potential_terminalfix_attack_via_remote_base64_encoded_payload.toml)
 - [Proofpoint: Security brief on the ClickFix social engineering technique](https://www.proofpoint.com/us/blog/threat-insight/security-brief-clickfix-social-engineering-technique-floods-threat-landscape)
-- [Proofpoint: Around the world in 90 days, state-sponsored actors try ClickFix](https://www.proofpoint.com/jp/blog/threat-insight/around-world-90-days-state-sponsored-actors-try-clickfix)
+- [Proofpoint: Around the world in 90 days, state-sponsored actors try ClickFix](https://www.proofpoint.com/us/blog/threat-insight/around-world-90-days-state-sponsored-actors-try-clickfix)
 - [mr.d0x: FileFix, a ClickFix alternative](https://mrd0x.com/filefix-clickfix-alternative/)
 - [Check Point: FileFix, the new social engineering attack building on ClickFix, tested in the wild](https://blog.checkpoint.com/research/filefix-the-new-social-engineering-attack-building-on-clickfix-tested-in-the-wild/)
 - [Expel: Cache smuggling, when a picture isn't a thousand words](https://expel.com/blog/cache-smuggling-when-a-picture-isnt-a-thousand-words/)

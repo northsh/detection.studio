@@ -7,9 +7,7 @@ The research agents could not open these sources from the cloud container, so ea
 Files: sources/okta.md
 
 - Log Streaming: two delivery attempts before Okta deactivates the stream, and no replay (help.okta.com was blocked, so this rests on a search summary; the sentence says 'Okta's help pages describe')
-- Okta support-breach figures (134 customers, 28 Sep to 17 Oct 2023, 5 hijacked sessions) in the FIELD callout come from a search summary of sec.okta.com's root cause analysis. sec.okta.com was blocked
-- Cross-tenant advisory details: help desks reset super admin MFA, the IdP was added for impersonation, and the suggested query eventType sw "system.idp.lifecycle" (search summary only)
-- Admin session binding to the AS number, protected actions, and the support article suggesting user.session.access_admin_app (search summaries of sec.okta.com/protectingadminsessions and support.okta.com)
+- The support article suggesting user.session.access_admin_app (search summary of support.okta.com)
 - ASD Blueprint requiring phishing-resistant MFA for privileged users (search summary of blueprint.asd.gov.au)
 - Microsoft Sentinel content hub solution name 'Okta Single Sign-On' (the Azure-Sentinel Solutions folder exists, but its table names weren't checked)
 - Splunk add-on sourcetype OktaIM2:log (taken from the existing saas-hunting page, not checked again)
@@ -19,7 +17,7 @@ Files: sources/okta.md
 Files: deeper/ntp-hijacking.md
 
 - No published in-the-wild case for T1547.003 or for rogue NTP repointing was found, so the page has no FIELD callout. It says ATT&CK lists no procedure examples, which was checked against mitre/cti.
-- These rest on memory because learn.microsoft.com was blocked: the w32tm /config /manualpeerlist /syncfromflags:manual /update syntax, the W32Time Parameters NtpServer and Type values (NT5DS, NTP), the Policies\Microsoft\W32Time\Parameters GPO path, MaxPos/NegPhaseCorrection as a cap on how far one sync moves the clock, and the Kerberos five-minute default skew.
+- These rest on memory because learn.microsoft.com was blocked: the Policies\Microsoft\W32Time\Parameters GPO path and the Kerberos five-minute default skew.
 - The Linux paths also rest on memory: /etc/chrony.conf, /etc/chrony/chrony.conf, /etc/ntpsec/ntp.conf, /etc/systemd/timesyncd.conf, chrony's sources.d and conf.d drop-ins, and chronyc sources.
 - The Timeroasting details come from search summaries only: unauthenticated MS-SNTP MACs derived from computer-account passwords, and the Secura whitepaper's authorship and content. The Secura, Huntress, Rapid7, Elastic docs, ATT&CK and Microsoft KB 884776 URLs were seen verbatim in search results but could not be opened (hosts blocked).
 - The Elastic VMware Tools exclusion (msiexec.exe writing vmwTimeProvider.dll) was confirmed from elastic/detection-rules on raw.githubusercontent.com. The scottlundgren/w32time and Atomic Red Team URLs were confirmed with curl.
@@ -29,10 +27,8 @@ Files: deeper/ntp-hijacking.md
 Files: deeper/adcs-abuse.md
 
 - Symantec LockFile/PetitPotam report (www.security.com URL and the August 2021 claim) seen only in search results; host blocked, so no FIELD callout
-- specterops.io/research/certified-pre-owned/ URL seen only in search results (specterops.io and medium.com blocked); ESC1/ESC8 conditions verified via the PSPKIAudit README instead
 - KB5005413 contents (EPA, require HTTPS) and KB5014754 Kdcsvc events 39 and 41 rest on search summaries (support.microsoft.com and msrc.microsoft.com not opened)
 - Certify leaving the 4887 Attributes field empty (the sample event shows ""). PSPKIAudit confirms Certify puts the SAN in the CSR extension, but the exact Attributes value is assumed
-- PreAuthType 16 = PKINIT (PA-PK-AS-REQ) in event 4768, from memory and RFC 4556
 - That Windows Hello for Business sign-ins also produce PKINIT 4768 events, phrased cautiously
 - The attacker.mitre.org T1649 link was not opened (host blocked). The T1649 tag comes from the SigmaHQ rules
 
@@ -40,7 +36,6 @@ Files: deeper/adcs-abuse.md
 
 Files: deeper/shadow-credentials.md
 
-- %%14675 as the 5136 OperationType code for 'Value Deleted' (only %%14674 'Value Added' is confirmed, from a SigmaHQ rule comment); the events use it for Certipy's restore step
 - Whether a Certipy restore (LDAP replace) logs a 5136 'Value Deleted' for the removed key
 - Event 4768 certificate fields (CertIssuerName, CertThumbprint) being populated for key trust / shadow credential PKINIT logons, and what issuer a self-signed Whisker cert shows there (search summaries only; the hunting tip is phrased conditionally)
 - Computers can self-write msDS-KeyCredentialLink only when no key exists (Metasploit snippet in search only; page says only that relay can add a credential to the computer's own object, per FalconForce)
@@ -56,7 +51,6 @@ Files: deeper/coercion.md
 - Symantec LockFile report details (Exchange entry, PetitPotam, SYSVOL drop, August 2021). security.com was blocked, so these rest on search summaries. The URL appeared verbatim in the results
 - CVE-2021-36942 (August 2021) blocking the anonymous EFSRPC call. The page phrases this as 'is reported to'
 - KB5005413 content (EPA, HTTPS on web enrollment). support.microsoft.com was blocked
-- SpecterOps Certified Pre-Owned recommending removal of the web enrollment role. Seen in search summaries only
 - Microsoft techcommunity (PetitPotam and DFSCoerce MDI posts) and the Akamai RPC filter guide. These URLs appeared verbatim in search results but could not be opened
 - That only permit RPC filters can carry audit=enable, and that RPC audit events go to the Security log (event 5712). This comes from search summaries and the RPCFilterManager page. 5712 is not named on the page
 - That IIS on the CA logs a relayed NTLM logon as 4624 type 3 for DC01$ with the relay host's IpAddress. This rests on memory
@@ -67,7 +61,6 @@ Files: deeper/coercion.md
 Files: deeper/device-code-phishing.md
 
 - Volexity post (volexity.com blocked): URL and content seen only in search results, cited cautiously
-- Proofpoint 'Access granted' post (proofpoint.com blocked): late-2025 financially motivated actors and kits rest on a search summary
 - Sentinel's OriginalTransferMethod column value 'deviceCodeFlow' comes from the Graph enum and a community KQL query, not a Log Analytics sample
 - Advice to delete the rogue device before revokeSignInSessions comes from Elastic's rule triage guide
 - That Sentinel writes the broker refresh to AADNonInteractiveUserSignInLogs and that the default Sigma signinlogs mapping covers only SigninLogs
@@ -77,7 +70,6 @@ Files: deeper/device-code-phishing.md
 
 Files: deeper/clickfix.md
 
-- Proofpoint ClickFix security brief and 'Around the world in 90 days' URLs and content (proofpoint.com blocked; URLs seen verbatim in search results only; North Korea/Iran/Russia actors claim from search summaries)
 - mr.d0x FileFix post (mrd0x.com blocked): June 2025 date, Ctrl+L instruction, padding and # decoy path rest on search summaries; URL taken from SigmaHQ rule references
 - Check Point FileFix, Expel cache smuggling, Zscaler COLDRIVER BAITSWITCH/SIMPLEFIX and JohnHammond/recaptcha-phish URLs were not opened; taken verbatim from SigmaHQ rule references
 - ATT&CK T1204.004 name 'Malicious Copy and Paste' and the attack.mitre.org URL (blocked; tag confirmed only via SigmaHQ rules)
@@ -91,10 +83,8 @@ Files: deeper/com-hijacking.md
 
 - ESET WinRAR CVE-2025-8088 write-up: the shortcut setting a per-user InprocServer32 to %TEMP%\msedge.dll is from a search summary only. The URL and the msedge.dll filename are confirmed in ESET's malware-ioc GitHub repository. The CLSID was left out
 - The Kaspersky ForumTroll reference card title 'ForumTroll and Dante spyware' is paraphrased. The URL is confirmed from a search result and the SigmaHQ rule
-- SpecterOps 'Revisiting COM Hijacking' and the VirusTotal 2024 blog URLs come from search results. Neither page could be opened (host blocked)
 - The bohops Part 2 content (ScriptletURL as a key under the CLSID, fetched by scrobj.dll) rests on a search summary and on SigmaHQ and Elastic rule descriptions
 - UsrClass.dat loading as HKEY_USERS\<SID>_Classes, and Sysmon logging HKCU\Software\Classes writes as HKU\<SID>_Classes, rest on memory plus the path examples in SigmaHQ rule comments
-- Finding hijackable CLSIDs with Process Monitor NAME NOT FOUND lookups is from general tradecraft and search summaries
 - The filter file's paths (OneDrive, OneDriveSetup, classic Teams, per-user Chrome) and the OneDrive and Teams CLSIDs in the test events are illustrative. The noisy process names are confirmed from Elastic's rule
 - Microsoft Knotweed blog URL and title come from the SigmaHQ rule's references and were not opened
 
@@ -117,7 +107,6 @@ Files: deeper/inbox-rules.md
 
 - UpdateInboxRules as the audit operation for Outlook desktop rule changes (search summaries only; the page tells readers to confirm it in their tenant, and SigmaHQ's rule matches it)
 - Compass Security 2018 hidden inbox rules via blanked MAPI properties, and Get-InboxRule -IncludeHidden now listing them (search summaries only; blog.compass-security.com blocked)
-- The outbound spam policy default 'Automatic - System-controlled' equals Off (search summary; learn.microsoft.com and techcommunity blocked). The reference URL learn.microsoft.com/en-us/defender-office-365/outbound-spam-policies-external-email-forwarding was shown verbatim in search results but not opened
 - RecordType 1 named ExchangeAdmin (RecordType 1 confirmed from Splunk attack_data sample, the name rests on memory)
 - DeliverToMailboxAndForward as a Set-Mailbox parameter appearing in audit Parameters (memory, used only in an example event)
 - Red Canary email hiding rules report (redcanary.com blocked); the page credits Red Canary only through mbabinski's rule files
@@ -138,9 +127,6 @@ Files: deeper/golden-saml.md
 
 Files: deeper/dll-sideloading.md
 
-- The DFIR Report Bumblebee/Akira 2025 details (staged consent.exe beside msimg32.dll) come from search summaries only; thedfirreport.com is blocked. The page says 'Search summaries of that report say' and the card URL is copied from a search result.
-- DeviceFileCertificateInfo fields (IsSigned, SHA1 join key, kind=leftouter advice) and the learn.microsoft.com URL rest on search results; the raw MicrosoftDocs copy was not found.
-- The DeviceImageLoadEvents 'no signature column' claim rests on the microsoft_xdr pipeline rejecting Signed, not on Microsoft's schema page.
 - attack.mitre.org/techniques/T1574/001/ was not opened; the revocation of T1574.002 into T1574.001 and the name 'DLL' were confirmed from mitre/cti enterprise-attack.json.
 - learn.microsoft.com Sysmon URL was not opened directly; its content (event 7 off by default, volume warning) was verified from MicrosoftDocs/sysinternals on raw.githubusercontent.com.
 
@@ -166,7 +152,6 @@ Files: deeper/iso-lnk-delivery.md, deeper/wmi-execution.md, deeper/secrets-sweep
 
 Files: deeper/encoded.md, deeper/pass-the-hash.md, deeper/metadata-credentials.md, deeper/iam-persistence.md
 
-- pass-the-hash.md: SpecterOps 'Pass-the-Hash Is Dead: Long Live LocalAccountTokenFilterPolicy' card. The title and URL appear verbatim in search results, but specterops.io and posts.specterops.io are blocked, so the page makes no claim from it.
 - metadata-credentials.md: the meaning of ec2RoleDelivery '1.0' (IMDSv1). Only a search summary of the AWS Security Blog says this, because aws.amazon.com is blocked. The page only says 'any other value than 2.0'.
 - iam-persistence.md: the Stratus Red Team card points to the GitHub doc source I opened (DataDog/stratus-red-team docs/...iam-backdoor-user.md), not the stratus-red-team.cloud site.
 - iam-persistence.md: adding AddUserToGroup on admin groups is my inference. Datadog's post names AttachUserPolicy and AttachGroupPolicy.
@@ -177,10 +162,8 @@ Files: deeper/windash.md, deeper/rdp-tunnelling.md, deeper/ldap-recon.md, deeper
 
 - Wietze Beukema blog URL https://www.wietzebeukema.nl/blog/bypassing-detections-with-command-line-obfuscation (search result only, host blocked)
 - argfuscator.net card (URL taken from the Invoke-ArgFuscator README, not opened)
-- The DFIR Report Bumblebee/AdaptixC2/Akira URL (2025-08-05, search result only, host blocked)
 - Huntress 'From Code to Coverage' Part 5B and Part 6 URLs and titles (search results only, host blocked)
 - Unit 42 LDAP-based attacks URL and title (search result only)
-- Okta Security 'Everything is Yes' at sec.okta.com/everythingisyes (search result only, host blocked)
 - ServiceNow Security Lab number-challenge phishing post and CISA number-matching fact sheet URLs (search results only)
 - mdecrevoisier ngrok rule's '::%' address prefix rests only on that rule's comment
 
@@ -198,11 +181,8 @@ Files: deeper/lolbin-downloads.md, deeper/named-pipes.md, deeper/log-tampering.m
 
 Files: deeper/obfuscation.md, deeper/uac-bypass.md, deeper/time-tampering.md, deeper/oauth-consent.md
 
-- Red Canary windows-command-shell and obfuscated-files-information URLs: seen verbatim in search results only (redcanary.com blocked). The eight-character threshold comes from the mbabinski rule file, which was read
 - DEVCORE WorstFit (obfuscation.md): devco.re was blocked. The best-fit claims and the CVE-2024-4577 link rest on search summaries, and the sentence is phrased as 'reports'
 - Elastic Security Labs UAC bypass article URL: search result only (elastic.co blocked). The tips cite the elastic/protections-artifacts rule files, which were cloned and read
-- w32tm /config /manualpeerlist (time-tampering.md): from search summaries of the Microsoft Windows Time service page. learn.microsoft.com was blocked
-- ConsentFix (oauth-consent.md): pushsecurity.com, blog.nviso.eu and bleepingcomputer were blocked. The mechanism (Azure CLI first-party app, localhost URL carrying the auth code, no consent event) rests on search summaries. The hunting advice on the sign-in log is our own suggestion
 
 ## Batch deeper 7
 
@@ -219,8 +199,6 @@ Files: deeper/renamed.md, deeper/accessibility-features.md, deeper/silent-hosts.
 Files: deeper/masquerading.md, deeper/spraying.md, deeper/defender-tampering.md, deeper/ssh-keys.md
 
 - BleepingComputer 'Bypassing Windows 10 UAC with mock folders and DLL hijacking' card (masquerading): host blocked, URL and title seen only in search results. The mock-folder tip itself rests on the SigmaHQ TrustedPath rule text.
-- Entra sign-in logs carry the lockout code in ResultType as 50053 (spraying): the doc I opened says AADSTS50053. The field name comes from SigmaHQ's Account Lockout rule, not from Microsoft docs.
-- Kerberos 4771 Status 0x18 as the wrong-password code (spraying): this comes from a comment in a SigmaHQ rule, not from Microsoft docs.
 - Event 5013 meaning and the settings it records (defender-tampering): this comes from SigmaHQ rule comments, because the Microsoft defender-docs raw paths returned 404.
 - The claim that the SigmaHQ rule set has no host rule for authorized_keys (ssh-keys) covers only the local corpus clones.
 
@@ -228,7 +206,6 @@ Files: deeper/masquerading.md, deeper/spraying.md, deeper/defender-tampering.md,
 
 Files: deeper/kerberoasting.md, deeper/byovd.md, deeper/lineage.md, deeper/reverse-shells.md
 
-- TrustedSec Orpheus blog (trustedsec.com blocked): the claim that earlier Kerberoast detections keyed on one Ticket Options value comes from a search summary only. The Orpheus GitHub README was opened and confirms it changes the KDC options and the encryption type
 - Rubeus /nopreauth: the page says not to count on a 4769 for this path. That is inferred from the README's 'sending AS-REQ's' and was not confirmed in a DC event
 - Check Point Research Truesight.sys (research.checkpoint.com, blog.checkpoint.com and virusbulletin.com all blocked): the 2,500+ builds, version 2.0.2, the exemption for drivers signed before 29 July 2015 and Microsoft's December 2024 blocklist update all rest on search summaries
 - Microsoft Defender Experts techcommunity article on vulnerable driver attacks: the reference card URL comes from a search result; the page could not be opened (host blocked)
@@ -261,7 +238,6 @@ Files: deeper/scheduled-tasks.md, deeper/dcsync.md, deeper/egress.md, deeper/con
 
 Files: deeper/bits-jobs.md, deeper/hive-dumps.md, deeper/dns-tunnelling.md, deeper/machine-speed.md
 
-- hive-dumps: 'Event 5145 comes from the Detailed File Share audit subcategory' is from memory. The MicrosoftDocs raw path I tried returned nothing.
 - dns-tunnelling: the DNS blog posts from Unit 42, Talos and Infoblox were blocked, so the new cards point at the iodine and dnscat2 docs on GitHub instead.
 - machine-speed: the Palisade README confirms that hidden ANSI text in recon command output is a working trap. The /etc/motd canary is an extension of that idea and has not been tested. arxiv and lesswrong were blocked, so the paper's timing threshold is not cited.
 
@@ -271,7 +247,6 @@ Files: deeper/wmi-subscriptions.md, deeper/ntds.md, deeper/identity-grouping.md,
 
 - ESENT event 325 meaning ('new database created') rests on the SigmaHQ rule comment only. learn.microsoft.com and the HTB, Semperis and Trellix write-ups were blocked.
 - wbemcons.dll and scrcons.exe DLL-load behaviour rests on the SigmaHQ image_load rules, not on a Microsoft source.
-- The GTIG November 2026 tracker came through WebFetch. Its quotes ('trade stealth for velocity', 'recognizable identifiers', CyberStrikeAI, HexStrike AI, PentAGI, and credentials reused from many IPs sharing one User-Agent) were not cross-checked.
 - These hosts were blocked, so their posts could not be cited: sysdig.com, elastic.co, sans.org, semperis.com, hackthebox.com, thedfirreport.com, trellix.com, unit42.paloaltonetworks.com, blackhat.com, darkoperator.com.
 
 ## Batch guides 1
@@ -302,7 +277,6 @@ Files: method/index.md, method/coverage.md, method/baselines.md, method/weak-sig
 
 Files: splunk/index.md, splunk/tuning.md, elastic/index.md, elastic/tuning.md, defender/index.md, sentinel/index.md
 
-- Splunk blog 'Schedule windows vs. skewing' prefers schedule_window (search summary only; splunk.com blocked). The allow_skew facts come from the savedsearches.conf.spec I opened
 - Splunk 'Are you skipping? Please read' card URL and title come from search results only
 - ASD's ACSC 'Best practices for event logging and threat detection' card (cyber.gov.au blocked). Only the link is cited, with no facts from it
 - FalconForce MDE internals 0x02 (medium.com blocked): the claim that audit policy gaps leave MDE telemetry missing and that the post shares a check script rests on a search summary
@@ -362,7 +336,6 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - 'Update authorization policy' covering consent, app registration and guest settings, and the PermissionGrantPolicyIdsAssignedToDefaultUserRole property name (from memory)
 - Conditional Access report-only state value enabledForReportingButNotEnforced appearing in modifiedProperties (from memory)
 - ASD Blueprint Conditional Access design page: seen only in search results (blueprint.asd.gov.au is blocked). Cited but not quoted
-- ResultType 50126 as the invalid-password error (from memory)
 - Defender XDR advanced hunting retention and table details were not fetched (defender-docs raw paths 404). The page links to /docs/sentinel instead
 
 ### src/docs/pages/sources/aws.md
@@ -371,7 +344,6 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - The event names PutAccountPublicAccessBlock and DeleteAccountPublicAccessBlock come from search summaries of the AWS S3 docs and Datadog. DeleteBucketPublicAccessBlock is inferred from SigmaHQ's PutBucketPublicAccessBlock naming. The requestParameters shape for the account-level put is assumed to match the bucket-level one.
 - Security Hub FSBP control mappings other than EC2.8 (CloudTrail, GuardDuty, root, S3 Block Public Access, Config) and the CIS mappings (90-day key rotation, flow logs) are from memory. The page names the standards but no control numbers, apart from EC2.8.
 - ModifyInstanceMetadataOptions with HttpTokens set to optional: the API semantics are from search summaries. The exact CloudTrail field path was not seen.
-- These CloudTrail event names are from memory: DisassociateFromAdministratorAccount, DeleteResolverQueryLogConfig, DisassociateResolverQueryLogConfig, ModifyInstanceMetadataDefaults, DeactivateMFADevice, and Organizations DetachPolicy/UpdatePolicy/DeletePolicy/LeaveOrganization.
 - Collectors per SIEM (Splunk Add-on for AWS SQS-based S3 input, the Sentinel 'Amazon Web Services S3' connector name), GuardDuty billing by log volume, Config billing per configuration item, CloudTrail Lake billing, and the AKIA/ASIA key prefixes are from memory.
 - The ASD event logging recommendation (log control plane operations, including reads, writes, admin changes and sign-ins) comes from a search summary. cyber.gov.au is blocked.
 - Live blocks have not been run in the rsigma evaluator. The events use JSON booleans against YAML `false` values, and errorCode|exists. Check them with docs-check.cjs.
@@ -400,7 +372,6 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 ### method/start.md
 
 - The Red Canary 2026 report URL comes from search results only (redcanary.com is blocked).
-- The SpecterOps "Detection Spectrum" and "Detection in Depth" URLs come from search results only.
 - The Detection Engineering Weekly substack URL comes from search results only.
 - The claim that most intrusions start with a stolen session or phished login rests on memory.
 - The rule counts, tier numbers and retirement thresholds are my opinions.
@@ -429,7 +400,6 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - Enhanced HTTP replaces the network access account.
 - The Run Scripts command line in the example event, and that it runs from `C:\Windows\CCM\ScriptStore\`.
 - Which process starts an attacker's UNC-path deployment (`CcmExec.exe` or `Ccm32BitLauncher.exe`).
-- The `addcomputer.py` syntax in the lab table.
 - That SCCMVNC's settings changes are visible as client remote control changes.
 - The real-world case (Mandiant UNC1549) covers SCCM remote control only. I found no intrusion report of theft of the network access account or relay of client push.
 
@@ -438,7 +408,6 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - The 4769 field shapes for S4U2Self and S4U2Proxy: TargetUserName as the impersonated user, and the TransmittedServices format.
 - Unconstrained hosts caching TGTs.
 - 4738 or 4742 when msDS-AllowedToDelegateTo changes.
-- The flags for Impacket addcomputer.py, rbcd.py and getST.py.
 - The RBCD SDDL value format.
 - KrbRelayUp coming out in 2022 (search summary). Netwrix and GuidePoint references come from search results only.
 - learn.microsoft.com and shenaniganslabs.io are blocked.

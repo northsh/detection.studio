@@ -168,7 +168,7 @@ The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules c
 
 ## Prevention and testing
 
-Block external auto-forwarding in the outbound spam policy. Microsoft's documentation describes the default "Automatic - System-controlled" setting as equal to Off. Set Off explicitly, so a later change shows up as a policy edit you can alert on.
+Block external auto-forwarding in the outbound spam policy, and set it to Off explicitly. The default, "Automatic - System-controlled", [has meant Off since 2021](https://learn.microsoft.com/en-us/defender-office-365/outbound-spam-policies-external-email-forwarding) for new organizations and for those that weren't using it, but a tenant that was already forwarding under that value can still have forwarding on. An explicit Off also makes a later change show up as a policy edit you can alert on.
 
 Test with a rule in a mailbox you own. It deletes only messages whose subject holds a phrase you won't receive, and the condition matches on `DeleteMessage`.
 

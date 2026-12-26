@@ -195,6 +195,6 @@ Run it again with number matching on. The push count should stay the same, while
 - [Sigma: Correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [ATT&CK T1621: Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/)
 - [Okta: Hunt on failed number challenge](https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_number_challenge.yml)
-- [Okta Security: Detecting and preventing MFA fatigue attacks](https://sec.okta.com/everythingisyes)
+- [Okta Security: Using Workflows to respond to anomalous push requests](https://sec.okta.com/articles/pushfatigueworkflows/)
 - [ServiceNow Security Lab: Defeating MFA number challenges through phishing](https://securitylab.servicenow.com/research/2023-09-06-defeating-mfa-number-challenges/)
 - [CISA: Implementing number matching in MFA applications](https://www.cisa.gov/sites/default/files/publications/fact-sheet-implement-number-matching-in-mfa-applications-508c.pdf)

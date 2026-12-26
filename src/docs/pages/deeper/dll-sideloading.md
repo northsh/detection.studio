@@ -24,7 +24,7 @@ ATT&CK revoked DLL Side-Loading (T1574.002) and merged it into [T1574.001](https
 > [!FIELD] Google Threat Intelligence Group, 2025
 > UNC6384 delivered an MSI that held `cnmpaui.exe`, described as the Canon IJ Printer Assistant Tool, and a loader named `cnmpaui.dll` that GTIG tracks as CANONSTAGER. Running the Canon tool sideloaded the loader, which deployed SOGU.SEC, also known as PlugX, in memory. A Run key value named `CanonPrinter` pointed at `%APPDATA%\cnmpaui.exe` to start it again at logon.
 
-The DFIR Report described the same pattern in a 2025 Bumblebee intrusion that ended in Akira ransomware. Search summaries of that report say the trojanized installer staged a copy of `consent.exe` beside a malicious `msimg32.dll`, so the real `msimg32.dll` in `System32` was skipped.
+The DFIR Report described the same pattern in a [2025 Bumblebee intrusion](https://thedfirreport.com/2025/08/05/from-bing-search-to-ransomware-bumblebee-and-adaptixc2-deliver-akira/) that ended in Akira ransomware. A trojanized `ManageEngine-OpManager.msi` installed the real product and loaded Bumblebee as `msimg32.dll` through `consent.exe`. The people who ran it were IT administrators looking for the tool on Bing.
 
 <Screenshot src="/images/docs/dll-sideloading/planted-dll.png" alt="File Explorer showing consent.exe and msimg32.dll side by side in a Temp folder under AppData with the same modified time, above the Properties dialogs of both files" caption="A copy of consent.exe (1) sits in a Temp folder beside msimg32.dll (2), and both were written in the same minute. The program carries a valid Microsoft Windows signature, while the DLL has no Digital Signatures tab at all (3), which is the pairing the fixed rule below looks for." />
 
