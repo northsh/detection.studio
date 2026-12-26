@@ -227,7 +227,7 @@ Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
 
 - [SigmaHQ: Dumping of Sensitive Hives Via Reg.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reg_dumping_sensitive_hives.yml)
 - [SigmaHQ: Sensitive File Access Via Volume Shadow Copy Backup](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml)
-- [SigmaHQ: Sensitive File Copy Via Esentutl](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_esentutl_sensitive_file_copy.yml)
+- [SigmaHQ: Copying Sensitive Files with Credential Data](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_esentutl_sensitive_file_copy.yml)
 - [Impacket: secretsdump.py](https://github.com/fortra/impacket/blob/master/examples/secretsdump.py)
 - [Mandiant: Left On Read, Telegram malware spotted in latest Iranian cyber espionage activity](https://cloud.google.com/blog/topics/threat-intelligence/telegram-malware-iranian-espionage)
 - [Mandiant: Zero-day exploits in SonicWall Email Security lead to enterprise compromise](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-exploits-in-sonicwall-email-security-lead-to-compromise)

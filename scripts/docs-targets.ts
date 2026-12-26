@@ -6,7 +6,8 @@
  *   bun run docs:targets          convert the blocks that have no entry yet
  *   bun run docs:targets --all    convert every block again, after a backend upgrade
  *   bun run docs:targets --check  convert every live block, those that name targets too, and fail when a
- *                                 result differs from the recorded one (CI)
+ *                                 result differs from the recorded one, or when the SQLite query finds
+ *                                 other events than the page says (docs-sql.ts). For CI
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -16,6 +17,7 @@ import { blockKey, candidates, pagePath, unusable, type RecordedTargets } from "
 import { ALL_PLATFORMS, type PlatformId } from "../src/docs/pagePlatforms";
 import { parseTarget } from "../src/lib/docsTarget";
 import { extractLiveBlocks, type LiveBlock } from "../src/lib/docsExamples";
+import { openSql } from "./docs-sql";
 
 const ROOT = join(import.meta.dir, "../src/docs");
 const FILE = join(ROOT, "liveTargets.json");
@@ -44,17 +46,23 @@ for (const file of readdirSync(join(ROOT, "pages"), { recursive: true }) as stri
 }
 
 const problems: string[] = [];
+let graded = 0;
 const stackOf = (spec: string) => DEFAULT_TARGETS.find((t) => t.id === spec.split("@")[0])?.stack ?? "default";
 if (todo.size) {
   const engine = new PyodideSigmaEngine();
+  const gradeSql = check ? await openSql() : undefined;
   // Every conversion of one stack before the next: switching reinstalls pySigma
   const results = new Map<string, boolean>();
   const jobs = [
     ...[...todo].flatMap(([key, { block }]) => PLATFORMS.flatMap((id) => candidates(id, block).map((spec) => ({ key, block, spec })))),
     ...named.flatMap(({ block, page }, i) => block.targets.map((spec) => ({ key: `named ${i}`, block, spec, page }))),
-  ] as { key: string; block: LiveBlock; spec: string; page?: string }[];
+    // Correlations that show other platforms are still counted by a database
+    ...named.flatMap(({ block, page }, i) =>
+      /^correlation:/m.test(block.rule) && !block.targets.includes("sqlite") ? [{ key: `named ${i}`, block, spec: "sqlite", page, extra: true }] : [],
+    ),
+  ] as { key: string; block: LiveBlock; spec: string; page?: string; extra?: boolean }[];
   jobs.sort((a, b) => stackOf(a.spec).localeCompare(stackOf(b.spec)) || a.spec.localeCompare(b.spec));
-  for (const { key, block, spec, page } of jobs) {
+  for (const { key, block, spec, page, extra } of jobs) {
     const { target, pipelines } = parseTarget(spec);
     const { result, success, error } = await engine.convert({
       rule: block.rule,
@@ -64,7 +72,18 @@ if (todo.size) {
       filterYml: block.filters.join("\n---\n"),
     });
     results.set(`${key} ${spec}`, success && !unusable(spec, String(result ?? "")));
-    if (page === undefined || success !== block.fails.includes(spec)) continue;
+    if (gradeSql && success && target === "sqlite") {
+      const at = page ?? todo.get(key)!.page;
+      try {
+        const queries = Array.isArray(result) ? (result as string[]) : [String(result)];
+        const wrong = gradeSql(block, queries);
+        if (wrong) graded++;
+        for (const w of wrong ?? []) problems.push(`${at}: "${block.title}" in SQLite ${w}`);
+      } catch (e) {
+        problems.push(`${at}: "${block.title}" in SQLite: ${(e as Error).message}`);
+      }
+    }
+    if (extra || page === undefined || success !== block.fails.includes(spec)) continue;
     const reason = String(error ?? "")
       .trim()
       .split("\n")
@@ -94,7 +113,7 @@ if (todo.size) {
 
 if (check) {
   for (const p of problems) console.log(process.env.GITHUB_ACTIONS ? `::error title=Docs rule conversion::${p}` : p);
-  console.log(`${todo.size + named.length} live blocks converted, ${problems.length} problems`);
+  console.log(`${todo.size + named.length} live blocks converted, ${graded} run in SQLite, ${problems.length} problems`);
   if (problems.length) console.log("After a backend upgrade, run `bun run docs:targets --all` and review the difference.");
   process.exit(problems.length ? 1 : 0);
 }

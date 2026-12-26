@@ -162,7 +162,7 @@ The public Sigma repositories searched for this table hold rules for the command
 
 | Rule | Repository | Covers |
 | --- | --- | --- |
-| [Linux Webshell Indicators](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_webshell_detection.yml) | SigmaHQ/sigma | Recon binaries such as `whoami` and `ip` started by a web server, the foothold in the first test event |
+| [Suspicious Web Server Child Process - Linux](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_webserver_child_process.yml) | SigmaHQ/sigma | Recon binaries such as `whoami` and `ip` started by a web server, the foothold in the first test event |
 | [Print History File Contents](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_history_recon.yml) | SigmaHQ/sigma | `cat`, `head` or `tail` on shell history files, a common first read for an agent |
 | [Container Residence Discovery Via Proc Virtual FS](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_container_residence_discovery.yml) | SigmaHQ/sigma | Reads of `/proc/*/cgroup` and `/proc/2/` to check for a container |
 | [Linux Recon Indicators](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_recon_indicators.yml) | SigmaHQ/sigma | `find` for SUID binaries and `.htpasswd` files |
