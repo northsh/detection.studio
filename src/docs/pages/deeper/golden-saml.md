@@ -27,7 +27,11 @@ The certificate sits encrypted in the AD FS configuration database. Mandiant exp
 
 ## Common rule failures
 
-The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object under `CN=ADFS,CN=Microsoft,CN=Program Data` in your domain. A domain controller logs a read of it as event 4662, but only when two things are in place. Neither is on by default.
+The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object under `CN=ADFS,CN=Microsoft,CN=Program Data` in your domain.
+
+<Screenshot src="/images/docs/golden-saml/dkm-container.png" alt="ADSI Edit open on the ADFS container under Program Data, listing two contact objects, above the Attribute Editor of one of them with a binary thumbnailPhoto value" caption="The ADFS container (1) holds a container named with a GUID, and the contacts are inside it. The one that isn't CryptoPolicy (2) keeps the secret as raw bytes in thumbnailPhoto (3), an attribute meant for a contact's picture." />
+
+A domain controller logs a read of it as event 4662, but only when two things are in place. Neither is on by default.
 
 | Requirement | Where |
 | --- | --- |

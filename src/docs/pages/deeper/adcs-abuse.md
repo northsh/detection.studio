@@ -26,6 +26,8 @@ Active Directory Certificate Services (AD CS) issues certificates that domain co
 
 ESC1 needs a template with `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT`, an authentication EKU, no manager approval and enrolment rights for low-privileged users, per [PSPKIAudit](https://github.com/GhostPack/PSPKIAudit). ESC8 needs only the web enrollment role with NTLM authentication turned on. Either way, the certificate stays valid after the victim's password changes, which makes it persistence as well as escalation.
 
+<Screenshot src="/images/docs/adcs-abuse/template-properties.png" alt="Two Properties dialogs for a certificate template called VPN User. The Subject Name tab has Supply in the request selected, and the Security tab allows Enroll for Domain Users" caption="Two settings on one template make ESC1. Supply in the request (1) sets the enrollee-supplies-subject flag, so the requester types the name on the certificate. Enroll for Domain Users (2) lets any account do it. The Extensions tab, not shown, holds the authentication EKU." />
+
 Symantec reported in August 2021 that LockFile ransomware operators used PetitPotam to take over domain controllers after getting in through Exchange, which is the ESC8 chain in a real intrusion.
 
 ## Events on the CA and DCs

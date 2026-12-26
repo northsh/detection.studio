@@ -317,6 +317,10 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - Okta Verify push text 'Did you just try to sign in?' and the location line are approximations from memory
 - Run dialog scrolling to the end of pasted text so only the lure comment shows is from memory
 
+### src/docs/pages/deeper/shadow-copies.md, src/docs/pages/deeper/adcs-abuse.md, src/docs/pages/deeper/golden-saml.md
+
+- Dialog wording from memory: the Previous Versions tab, the certificate template's Subject Name and Security tabs, and ADSI Edit's Attribute Editor columns. The DKM container layout is confirmed (Threat Hunter Playbook, AADInternals)
+
 ### src/docs/pages/sources/github.md
 
 - The 'Common rule failures' broken rule is SigmaHQ github_push_protection_disabled.yml detection verbatim; the fix adds repository_secret_scanning_push_protection.disable and the two bypass_list.add actions (names from github/docs enterprise.json)

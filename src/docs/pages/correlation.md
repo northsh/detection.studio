@@ -191,6 +191,7 @@ The [Studio](/docs/studio#sample-data-and-evaluation) counts events in a sliding
 
 ## References
 
+- [Sigma: Correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [Sysdig: AI agent at the wheel](https://www.sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots)
 - [Elastic: About building block rules](https://www.elastic.co/guide/en/security/current/building-block-rule.html)

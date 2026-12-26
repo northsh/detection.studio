@@ -28,6 +28,8 @@ Before encrypting, most ransomware deletes local snapshots, the backup catalog a
 | bcdedit | `bcdedit.exe /set {default} recoveryenabled no` |
 | vssadmin | `vssadmin resize shadowstorage /For=C: /On=C: /MaxSize=20%`, which shrinks storage until Windows drops old snapshots |
 
+<Screenshot src="/images/docs/shadow-copies/previous-versions.png" alt="Two Properties dialogs for a Finance share on FS01, both on the Previous Versions tab. The left one lists four dated versions, the right one says there are no previous versions available" caption="The same share on a file server that takes snapshots twice a day, before the attack (1) and after any command in the table that deletes them (2). The tab shows no error, so an empty list on a server with a snapshot schedule is worth checking." />
+
 ## Common rule failures
 
 If you're writing this rule for the first time, you'll probably take the famous `vssadmin` line from a ransomware report and stop there.

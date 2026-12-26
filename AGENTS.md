@@ -195,9 +195,7 @@ Keep this list current. When something ships, take it out of here and add a line
 
 - **Technique page review (0l, 0f):** read each page again for claims that are wrong, repeated or useless to a senior engineer. The pages scheduled for the 2026-12-19 pass and never reached were 21 technique pages and 6 SIEM guides. All have been rewritten since. com-hijacking, scheduled-tasks and bits-jobs were reread on 2026-12-26 with nothing to fix.
 - **Phrasing (0d, 0z, 0a):** matched sets of three, the vague "you" and abstraction where a product or field name fits. CI cannot see these. Vale and dslop catch the rest.
-- **Sigma docs cards (0a):** cards out to sigmahq.io where a page explains Sigma itself.
 - **Claims in `UNVERIFIED.md` (0h, 0i, 0j)** and item 3 below.
-- **More illustrations (0i):** shadow copies, AD CS templates, Golden SAML.
 - **Labs plan (0s, `plans/labs-plan.md`):** rules as files with manifests and `sigma live src=`; `sources`, `config`, `atomics`, `datasets`, `owner` and `last_verified` in the frontmatter; a pinned sync for the "Sigma rules on GitHub" tables; labs as a matrix of logging profiles; generated rules behind four gates.
 - **Docs rewrite, phases 3 to 5 (0r, `plans/docs-rewrite.md`):** the efficacy report and about 100 techniques.
 - **Real iPhone (0ab, 1h):** white space in live blocks and the highlight in the data pane. Only Chromium emulation runs here.

@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="screen-width" content="980">
+<link rel="stylesheet" href="../base.css">
+<style>
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 924px; align-items: stretch; }
+.props { font-size: 12.5px; display: flex; flex-direction: column; }
+.props .tabsrow { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid #d1d5db; }
+.props .tabsrow span { padding: 5px 10px; color: #4b5563; white-space: nowrap; }
+.props .tabsrow .on { background: #fff; border: 1px solid #d1d5db; border-bottom-color: #fff; border-radius: 4px 4px 0 0; margin-bottom: -1px; color: #111827; }
+.props .body { padding: 14px 16px; flex: 1; }
+.list { border: 1px solid #d1d5db; border-radius: 3px; }
+.list table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.list th { text-align: left; font-weight: 500; color: #6b7280; padding: 5px 10px; border-bottom: 1px solid #e5e7eb; }
+.list td { padding: 5px 10px; white-space: nowrap; }
+.list tr.hl td { background: #fef3c7; }
+.muted { color: #6b7280; }
+.pin { transform: scale(.9); vertical-align: middle; margin-left: 8px; }
+.lead { margin: 0 0 12px; color: #374151; }
+.versions { height: 172px; margin: 8px 0 12px; }
+.empty { display: grid; place-items: center; height: 100%; color: #6b7280; }
+.folder { display: inline-block; width: 17px; height: 12px; background: #e8b84a; border-radius: 2px; margin-right: 8px; vertical-align: -1px; }
+.btn.off { color: #9ca3af; }
+</style>
+</head><body>
+<div id="screen" class="desktop"><div class="pair">
+  <div class="win props">
+    <div class="titlebar"><span class="title">Finance (\\FS01) Properties</span><span class="controls"><span>&#10005;</span></span></div>
+    <div class="tabsrow"><span>General</span><span>Sharing</span><span>Security</span><span class="on">Previous Versions</span><span>Customize</span></div>
+    <div class="body"><p class="lead">Previous versions come from File History or restore points.</p>
+      <div>Folder versions:<span class="pin">1</span></div>
+      <div class="list versions"><table><tr><th>Name</th><th>Date modified</th></tr><tr><td><span class="folder"></span>Finance</td><td>Tuesday, December 1, 2026, 12:00 PM</td></tr><tr><td><span class="folder"></span>Finance</td><td>Tuesday, December 1, 2026, 7:00 AM</td></tr><tr><td><span class="folder"></span>Finance</td><td>Monday, November 30, 2026, 12:00 PM</td></tr><tr><td><span class="folder"></span>Finance</td><td>Monday, November 30, 2026, 7:00 AM</td></tr></table></div>
+      <div class="buttons"><span class="btn">Open</span><span class="btn">Restore</span></div>
+    </div>
+  </div>
+  <div class="win props">
+    <div class="titlebar"><span class="title">Finance (\\FS01) Properties</span><span class="controls"><span>&#10005;</span></span></div>
+    <div class="tabsrow"><span>General</span><span>Sharing</span><span>Security</span><span class="on">Previous Versions</span><span>Customize</span></div>
+    <div class="body"><p class="lead">Previous versions come from File History or restore points.</p>
+      <div>Folder versions:<span class="pin">2</span></div>
+      <div class="list versions"><div class="empty">There are no previous versions available</div></div>
+      <div class="buttons"><span class="btn off">Open</span><span class="btn off">Restore</span></div>
+    </div>
+  </div>
+</div></div>
+</body></html>

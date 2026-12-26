@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="screen-width" content="980">
+<link rel="stylesheet" href="../base.css">
+<style>
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 924px; align-items: stretch; }
+.props { font-size: 12.5px; display: flex; flex-direction: column; }
+.props .tabsrow { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid #d1d5db; }
+.props .tabsrow span { padding: 5px 10px; color: #4b5563; white-space: nowrap; }
+.props .tabsrow .on { background: #fff; border: 1px solid #d1d5db; border-bottom-color: #fff; border-radius: 4px 4px 0 0; margin-bottom: -1px; color: #111827; }
+.props .body { padding: 14px 16px; flex: 1; }
+.list { border: 1px solid #d1d5db; border-radius: 3px; }
+.list table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.list th { text-align: left; font-weight: 500; color: #6b7280; padding: 5px 10px; border-bottom: 1px solid #e5e7eb; }
+.list td { padding: 5px 10px; white-space: nowrap; }
+.list tr.hl td { background: #fef3c7; }
+.muted { color: #6b7280; }
+.pin { transform: scale(.9); vertical-align: middle; margin-left: 8px; }
+.opt { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.opt.gap { margin-top: 20px; }
+.opt .pin { margin-left: 2px; }
+.radio { width: 14px; height: 14px; border: 1.5px solid #6b7280; border-radius: 50%; background: #fff; flex: none; }
+.radio.on { border: 4px solid #2563eb; }
+.sub { margin: 0 0 8px 23px; color: #374151; line-height: 1.4; }
+.sub.off { color: #9ca3af; }
+.cb { display: inline-block; width: 13px; height: 13px; border: 1.5px solid #9ca3af; border-radius: 3px; background: #fff; vertical-align: -2px; margin-right: 8px; }
+.cb.on { background: #2563eb; border-color: #2563eb; position: relative; }
+.cb.on::after { content: ""; position: absolute; left: 3px; top: 0; width: 3px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.c { text-align: center !important; width: 60px; }
+.c .cb { margin: 0; }
+.who { margin: 6px 0 12px; }
+.who div { padding: 4px 10px; }
+.who .sel { background: #dbeafe; }
+.list td .pin { margin-top: -4px; margin-bottom: -4px; }
+</style>
+</head><body>
+<div id="screen" class="desktop"><div class="pair">
+  <div class="win props">
+    <div class="titlebar"><span class="title">VPN User Properties</span><span class="controls"><span>&#10005;</span></span></div>
+    <div class="tabsrow"><span>General</span><span>Request Handling</span><span class="on">Subject Name</span><span>Security</span></div>
+    <div class="body">
+      <div class="opt"><span class="radio on"></span><span class="mark">Supply in the request</span><span class="pin">1</span></div>
+      <div class="sub off"><span class="cb"></span>Use subject information from existing certificates for autoenrollment renewal requests</div>
+      <div class="opt gap"><span class="radio"></span>Build from this Active Directory information</div>
+      <div class="sub off">Select this option to enforce consistency among subject names and to simplify certificate administration.</div>
+      <div class="sub off">Include this information in alternate subject name:</div>
+      <div class="sub off"><span class="cb"></span>DNS name</div>
+      <div class="sub off"><span class="cb"></span>User principal name (UPN)</div>
+    </div>
+  </div>
+  <div class="win props">
+    <div class="titlebar"><span class="title">VPN User Properties</span><span class="controls"><span>&#10005;</span></span></div>
+    <div class="tabsrow"><span>General</span><span>Request Handling</span><span>Subject Name</span><span class="on">Security</span></div>
+    <div class="body">
+      <div>Group or user names:</div>
+      <div class="list who"><div>Authenticated Users</div><div>Domain Admins (CONTOSO\Domain Admins)</div><div class="sel">Domain Users (CONTOSO\Domain Users)</div></div>
+      <div class="list"><table><tr><th>Permissions for Domain Users</th><th class="c">Allow</th><th class="c">Deny</th></tr><tr><td>Full Control</td><td class="c"><span class="cb"></span></td><td class="c"><span class="cb"></span></td></tr><tr><td>Read</td><td class="c"><span class="cb on"></span></td><td class="c"><span class="cb"></span></td></tr><tr><td>Write</td><td class="c"><span class="cb"></span></td><td class="c"><span class="cb"></span></td></tr><tr class=hl><td>Enroll<span class="pin">2</span></td><td class="c"><span class="cb on"></span></td><td class="c"><span class="cb"></span></td></tr><tr><td>Autoenroll</td><td class="c"><span class="cb"></span></td><td class="c"><span class="cb"></span></td></tr></table></div>
+    </div>
+  </div>
+</div></div>
+</body></html>

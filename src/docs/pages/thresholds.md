@@ -199,6 +199,7 @@ Several engines estimate distinct counts once a group gets large. A threshold of
 
 ## References
 
+- [Sigma: Correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [AWS: CloudTrail log entries for Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/cloudtrail-logging-understanding-s3-entries.html)
 - [Microsoft: dcount() aggregation function](https://learn.microsoft.com/en-us/kusto/query/dcount-aggfunction)
