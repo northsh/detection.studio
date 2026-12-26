@@ -1,6 +1,6 @@
 import { defineStore, type StoreDefinition } from "pinia";
 import { computed, onScopeDispose, ref, watch } from "vue";
-import { computedAsync } from "@vueuse/core";
+import { computedAsync, useOnline } from "@vueuse/core";
 
 import type { FileItem } from "@/types/types.ts";
 import type { SigmaStore } from "@/types/SigmaStore";
@@ -13,6 +13,7 @@ import { dropFieldPipeline, exclusionFilter, ruleInfo, withRuleId, type Exclusio
 import { pipelineAppliesTo } from "@/lib/pipelineScope";
 import { DEFAULT_OUTPUT_FORMATS } from "@/types/SIEMs";
 import { converterReady, evaluatorReady, getConverter, getEvaluator } from "@/lib/sigmaEngine";
+import { offlineProblem } from "@/lib/offline";
 import { correlateData, correlationYaml } from "@/lib/correlationRules";
 import { createFileStore } from "@/stores/CreateFileStore";
 import { createDataStore } from "@/stores/CreateDataStore";
@@ -680,11 +681,15 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           .join("\n---\n"),
       );
 
+      const online = useOnline();
       // Async computed property for SIEM query
       const siem_query = computedAsync(async () => {
         if (!started.value || !file_content.value) {
           return "";
         }
+
+        // A conversion that failed for want of a connection runs again with one
+        void online.value;
 
         // Get pipeline and filter YAML content from files
         const pipelineYmls = pipeline_yamls.value;
@@ -720,7 +725,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
           const result = await converter.convert(rule, target, pipeline, pipelineYmls, filterYml, format, "", backendOptions);
 
           if (result.error) {
-            siem_conversion_error.value = result.error;
+            siem_conversion_error.value = offlineProblem(target, converter.getStatus().installedBackends, result.error) ?? result.error;
             return siem_query.value;
           }
 
@@ -751,7 +756,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
             "",
             selected_backend_options.value,
           );
-          return result.error ? { error: result.error } : { query: result.query ?? "" };
+          if (!result.error) return { query: result.query ?? "" };
+          return { error: offlineProblem(selected_siem.value, converter.getStatus().installedBackends, result.error) ?? result.error };
         } catch (e) {
           return { error: e instanceof Error ? e.message : String(e) };
         }

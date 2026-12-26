@@ -102,7 +102,14 @@ export function useShellCommands(openChangelog: () => void) {
       icon: pageIcons[l.to],
       run: () => router.push(l.to),
     })),
-    { id: "go.settings", title: "Settings", group: "Go to", keywords: "preferences author default", icon: Settings, run: () => router.push("/settings") },
+    {
+      id: "go.settings",
+      title: "Settings",
+      group: "Go to",
+      keywords: "preferences author default offline download",
+      icon: Settings,
+      run: () => router.push("/settings"),
+    },
     { id: "help.changelog", title: "Changelog", group: "Help", keywords: "release new", icon: BookOpen, run: openChangelog },
     { id: "help.bug", title: "Report a bug", group: "Help", keywords: "feedback", icon: Bug, run: reportBug },
   ]);

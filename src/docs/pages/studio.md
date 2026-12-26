@@ -100,6 +100,15 @@ Share copies a link that carries the workspace in the URL fragment: its files, o
 
 To run the export in CI, follow [Automated testing](/docs/detection-as-code/testing).
 
+## Working offline
+
+The Studio keeps itself in the browser after the first visit, about 26 MB with one target. Opened again without a connection, from a tab or as an installed app, it edits, converts and tests rules as before.
+
+- A target works offline once you have used it. **Download the other targets** under [Settings](/settings), Offline use, stores the rest, a few megabytes more.
+- With a connection you get the current version of the site. The stored one is for when the network fails or takes over 4 seconds.
+- The rest of the site needs a connection: this handbook, the rule browser, Labs, and rules opened from GitHub.
+- Clearing the browser's site data removes the stored copy along with your workspaces. To remove only the copy, untick **Keep the Studio on this computer** in the same place.
+
 ## Privacy and network calls
 
 Conversion and evaluation run on your machine. Workspaces, files, sample data and settings are stored in the browser's local storage and are not uploaded. The Studio does make these network requests:
@@ -107,7 +116,7 @@ Conversion and evaluation run on your machine. Workspaces, files, sample data an
 | Request | Host | Sends |
 | --- | --- | --- |
 | Pyodide runtime | cdn.jsdelivr.net | Nothing of yours |
-| Backend packages for the selected target | pypi.org | Package names and versions |
+| Backend packages for the selected target | pypi.org, files.pythonhosted.org | Package names and versions |
 | SigmaHQ rules and regression events | cdn.jsdelivr.net | The rule path requested |
 | A rule opened with `?rule=` | raw.githubusercontent.com | The rule's URL |
 | Error and performance monitoring | Sentry | See below |

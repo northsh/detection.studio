@@ -42,3 +42,5 @@ declare module "virtual:app-releases" {
 declare const __LAB_VM_REV__: string;
 /** The commit the build was made from, set in vite.config.ts. See `versioned` in src/lib/versioned.ts. */
 declare const __BUILD_REV__: string;
+/** Pyodide release the converter runs on */
+declare const __PYODIDE_VERSION__: string;

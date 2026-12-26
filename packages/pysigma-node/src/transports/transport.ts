@@ -19,6 +19,8 @@ export interface SigmaTransport {
   describeBackend(target: string): Promise<BackendDescriptionResult>;
   /** Write a built-in pipeline out as editable YAML. */
   exportPipeline(target: string, name: string): Promise<PipelineExportResult>;
+  /** URLs the engine has downloaded (Pyodide, wheels, package indexes). Only known for a worker. */
+  resourceUrls?(): Promise<string[]>;
   /** Release any resources held by the transport. */
   dispose(): void;
 }

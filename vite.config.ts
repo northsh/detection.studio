@@ -13,6 +13,7 @@ import docsMarkdownPlugin from "./src/lib/plugins/docsMarkdownPlugin.ts";
 import docsOgPlugin from "./src/lib/plugins/docsOgPlugin.ts";
 import docsGitPlugin from "./src/lib/plugins/docsGitPlugin.ts";
 import { dropWorkerPreloads, writeSiteFiles } from "./src/lib/plugins/siteFiles.ts";
+import { writeServiceWorker } from "./src/lib/plugins/offline.ts";
 import { transformHtmlTemplate } from "@unhead/vue/server";
 import tailwindcss from "@tailwindcss/vite";
 import Markdown from "unplugin-vue-markdown/vite";
@@ -47,7 +48,11 @@ function buildRev(): string {
 }
 
 export default defineConfig({
-  define: { __LAB_VM_REV__: JSON.stringify(labVmRev), __BUILD_REV__: JSON.stringify(buildRev()) },
+  define: {
+    __LAB_VM_REV__: JSON.stringify(labVmRev),
+    __BUILD_REV__: JSON.stringify(buildRev()),
+    __PYODIDE_VERSION__: JSON.stringify(JSON.parse(readFileSync("node_modules/pyodide/package.json", "utf8")).version),
+  },
   plugins: [
     vue({ include: [/\.vue$/, /\.md$/] }),
     // Docs pages: markdown compiled to Vue components (see src/docs/markdown.ts)
@@ -117,7 +122,11 @@ export default defineConfig({
     mock: true,
     // The app uses unhead v3 and vite-ssg renders with v2, so apply the page's head here
     onPageRendered: async (_route, html, ctx) => dropWorkerPreloads(ctx.head ? await transformHtmlTemplate(ctx.head as never, html) : html),
-    // sitemap.xml and robots.txt
-    onFinished: () => writeSiteFiles("dist", "src/docs/pages", base),
+    onFinished: async () => {
+      // sitemap.xml and robots.txt
+      await writeSiteFiles("dist", "src/docs/pages", base);
+      // sw.js: the Studio without a connection
+      await writeServiceWorker("dist");
+    },
   },
 }) as UserConfig;

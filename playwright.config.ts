@@ -20,6 +20,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     trace: "on-first-retry",
+    // Requests a service worker answers do not reach the network cache in tests/test.ts
+    serviceWorkers: "block",
     // Use a preinstalled Chromium (e.g. in a container) instead of the
     // one matching this Playwright release.
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {},

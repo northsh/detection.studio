@@ -39,6 +39,8 @@ import { openExampleLink } from "@/lib/openDocsExample";
 import FolderDialogs from "@/components/FolderDialogs.vue";
 import ProblemsPanel from "@/components/ProblemsPanel.vue";
 import { useStudioCommands } from "@/composables/useStudioCommands";
+import { converterReady, getConverter } from "@/lib/sigmaEngine";
+import { syncOffline } from "@/lib/offline";
 import { connectFolder, followFiles, refreshOnReturn } from "@/lib/folder/session";
 import { fetchRule, rawRuleUrl, ruleSeed } from "@/lib/githubRule";
 
@@ -163,6 +165,19 @@ useEventListener("focus", () => refreshOnReturn(workspaceStore.currentWorkspace)
 watch(
   () => workspaceStore.currentWorkspace?.fileStore().openFiles.join(),
   () => followFiles(workspaceStore.currentWorkspace),
+);
+
+// Once a conversion ran, what it downloaded is stored for the next visit without a connection
+onMounted(() =>
+  watch(
+    converterReady,
+    (ready) => {
+      if (!ready) return;
+      const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 1500));
+      idle(() => void syncOffline(getConverter()));
+    },
+    { immediate: true },
+  ),
 );
 
 const hasData = computed(() => !!workspaceStore.currentWorkspace?.dataStore()?.current_data_frame);

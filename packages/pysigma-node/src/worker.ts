@@ -25,6 +25,8 @@ declare const self: DedicatedWorkerGlobalScope;
  * loaded as a worker; exported so consumers can pass engine options.
  */
 export function startSigmaWorker(options: PyodideSigmaOptions = {}): void {
+  // The default of 250 entries is too few once every backend is installed
+  performance.setResourceTimingBufferSize?.(5000);
   const engine = new PyodideSigmaEngine({
     ...options,
     onStatus: (status) => {
@@ -64,6 +66,9 @@ export function startSigmaWorker(options: PyodideSigmaOptions = {}): void {
         case "preload":
           engine.preload(message.targets);
           result = null;
+          break;
+        case "resources":
+          result = performance.getEntriesByType("resource").map((entry) => entry.name);
           break;
         default:
           throw new Error(`Unknown message type: ${(message as { type: string }).type}`);

@@ -13,7 +13,8 @@ export type WorkerRequest =
   | { id: number; type: "get_pipelines"; target: string }
   | { id: number; type: "describe_backend"; target: string }
   | { id: number; type: "export_pipeline"; target: string; name: string }
-  | { id: number; type: "preload"; targets: string[] };
+  | { id: number; type: "preload"; targets: string[] }
+  | { id: number; type: "resources" };
 
 export interface WorkerResponse {
   id: number;

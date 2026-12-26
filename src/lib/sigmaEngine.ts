@@ -17,6 +17,14 @@ export const converterReady = shallowRef(false);
 /** Whether the evaluator's WASM module has loaded, or failed for good (evaluations then return the error). */
 export const evaluatorReady = shallowRef(false);
 
+/** A converter with a Python runtime of its own. Dispose of it after use. */
+export const newConverter = (preload?: string) =>
+  new SigmaConverter({
+    worker: new Worker(new URL("@northsh/pysigma-node/worker", import.meta.url), { type: "module" }),
+    targets: SIGMA_TARGETS,
+    preloadTargets: preload ? [preload] : [],
+  });
+
 /**
  * The shared converter, or null while prerendering. `preload` is a target whose
  * backend is installed during boot, so its first conversion does not wait for a
@@ -25,11 +33,7 @@ export const evaluatorReady = shallowRef(false);
 export function getConverter(preload?: string): SigmaConverter | null {
   if (typeof Worker === "undefined") return null;
   if (!converter) {
-    converter = new SigmaConverter({
-      worker: new Worker(new URL("@northsh/pysigma-node/worker", import.meta.url), { type: "module" }),
-      targets: SIGMA_TARGETS,
-      preloadTargets: preload ? [preload] : [],
-    });
+    converter = newConverter(preload);
     converter.addReadinessListener((ready) => (converterReady.value = ready));
   }
   return converter;

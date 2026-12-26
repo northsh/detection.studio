@@ -80,6 +80,21 @@ describe("installStaleChunkReload", () => {
     return { go: (fullPath: string) => before({ fullPath }), arrive: () => after(), reload, fail };
   }
 
+  it("does not reload the open page while there is no connection", () => {
+    try {
+      const { go, reload, fail } = setup();
+      vi.stubGlobal("navigator", { onLine: false });
+      expect(fail().defaultPrevented).toBe(false);
+      expect(reload).not.toHaveBeenCalled();
+      // The page that was asked for is the service worker's to answer
+      go("/settings");
+      fail();
+      expect(reload).toHaveBeenCalledWith("/base/settings");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("reloads into the page that was asked for", () => {
     try {
       const { go, reload, fail } = setup();

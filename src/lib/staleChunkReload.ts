@@ -87,6 +87,9 @@ export function installStaleChunkReload(router: RouterLike, env: ReloadEnv = bro
   router.afterEach(() => void (target = undefined));
 
   const reload = (path?: string) => {
+    // Without a connection a part of the page is missing, not old: reloading does not bring it. A page the
+    // reader asked for is still loaded, and the service worker answers for it.
+    if (path === undefined && globalThis.navigator?.onLine === false) return false;
     const started = reloadForStaleChunk(env, path === undefined ? undefined : router.resolve(path).href);
     if (started) reloading = true;
     return started;
