@@ -49,6 +49,9 @@ function pick(state: Record<string, any> | undefined, keys: readonly string[]): 
   return out;
 }
 
+/** What a link holds of a file. Its path and saved text belong to the folder on this computer. */
+const sharedFile = (f: FileItem): FileItem => ({ id: f.id, name: f.name, content: f.content, type: f.type, ...(f.off === true && { off: true }) });
+
 /** Files of a shared file state that are well-formed, and open ids that exist. */
 function sanitizeFileState(state: Record<string, any>) {
   const files: FileItem[] = (Array.isArray(state.files) ? state.files : [])
@@ -56,7 +59,7 @@ function sanitizeFileState(state: Record<string, any>) {
       (f: unknown): f is FileItem =>
         isObject(f) && typeof f.id === "string" && typeof f.name === "string" && typeof f.content === "string" && FILE_TYPES.includes(f.type),
     )
-    .map((f: FileItem) => ({ id: f.id, name: f.name, content: f.content, type: f.type }));
+    .map(sharedFile);
   const ids = new Set(files.map((f) => f.id));
   const openFiles: string[] = (Array.isArray(state.openFiles) ? state.openFiles : []).filter((id: unknown) => typeof id === "string" && ids.has(id));
   let currentlyOpenFileId: string | null =
@@ -114,6 +117,12 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
   function serializeWorkspace(workspace: Workspace): SerializedWorkspace {
     const sigmaState = pick(workspace.sigmaStore()?.$state, SHARED_SIGMA_KEYS);
     const fileState = pick(workspace.fileStore()?.$state, SHARED_FILE_KEYS);
+    if (fileState) {
+      // Of a folder, only what is on screen or changes the query: tabs, and the filters and pipelines that apply
+      const files: FileItem[] = fileState.files ?? [];
+      const inUse = (f: FileItem) => fileState.openFiles?.includes(f.id) || (!f.off && (f.type === "filter" || f.type === "pipeline"));
+      fileState.files = (workspace.folder ? files.filter(inUse) : files).map(sharedFile);
+    }
 
     return {
       id: workspace.id,

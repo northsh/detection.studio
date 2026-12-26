@@ -9,6 +9,7 @@ import FileList from "./FileList.vue";
 import PipelineProblems from "./PipelineProblems.vue";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { computed, type ComputedRef, nextTick, ref, watch } from "vue";
+import { unsavedFiles } from "@/lib/folder/session";
 import { revealRequest } from "@/lib/reveal";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { breakpointsTailwind, useBreakpoints, useElementSize, useWindowSize } from "@vueuse/core";
@@ -16,9 +17,14 @@ import { useAppColorMode } from "@/composables/useAppColorMode";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SplitterPanel } from "reka-ui";
 
+const emit = defineEmits<{ convert: [dir: string] }>();
+
 const workspace = useWorkspaceStore();
 const fs = computed(() => workspace.currentWorkspace!.fileStore());
 const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
+
+// Only a folder on disk has something to save to
+const unsaved = computed(() => new Set(unsavedFiles(workspace.currentWorkspace).map((f) => f.id)));
 
 /**
  * File Store Panel
@@ -80,7 +86,7 @@ const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
 <template>
   <ResizablePanelGroup :auto-save-id="autoSaveId" class="h-full w-full min-h-0 flex-1 rounded-lg border" direction="horizontal">
     <ResizablePanel ref="fileStorePanelRef" :default-size="isDesktop ? 20 : 60" :max-size="isDesktop ? 30 : 90" :min-size="isDesktop ? 20 : 60" collapsible>
-      <FileList />
+      <FileList @convert="(dir) => emit('convert', dir)" />
     </ResizablePanel>
     <ResizableHandle with-handle />
     <ResizablePanel :default-size="isDesktop ? 80 : 40" as-child class="h-full min-h-0 overflow-hidden">
@@ -117,6 +123,7 @@ const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
                   <TabsTrigger :value="fileId" as-child class="flex-none h-8 gap-2 cursor-pointer select-none">
                     <span>
                       {{ fs.files.find((f) => f.id === fileId)?.name }}
+                      <span v-if="unsaved.has(fileId)" class="size-2 rounded-full bg-foreground/60"><span class="sr-only">Unsaved edits</span></span>
                       <Tooltip>
                         <TooltipTrigger>
                           <span v-if="sigma.active_sigma_rule_file_id === fileId" class="block rounded-full bg-sky-500 h-2 w-2"></span>

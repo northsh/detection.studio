@@ -77,7 +77,11 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       // Pipeline files that apply to the selected SIEM (see pipelineAppliesTo),
       // used for both rsigma evaluation and conversion.
       const pipeline_files = computed<FileItem[]>(() => {
-        return fs.value?.files.filter((f: FileItem) => f.type === "pipeline" && !!f.content?.trim() && pipelineAppliesTo(f.content, selected_siem.value)) || [];
+        return (
+          fs.value?.files.filter(
+            (f: FileItem) => f.type === "pipeline" && !f.off && !!f.content?.trim() && pipelineAppliesTo(f.content, selected_siem.value),
+          ) || []
+        );
       });
       const pipeline_yamls = computed(() => pipeline_files.value.map((f) => f.content));
 
@@ -89,7 +93,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       const filter_yamls = computed(() => {
         return (
           fs.value?.files
-            .filter((f: FileItem) => f.type === "filter")
+            .filter((f: FileItem) => f.type === "filter" && !f.off)
             .map((f: FileItem) => f.content)
             .filter((c: string) => c && c.trim().length > 0) || []
         );
@@ -630,6 +634,8 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         let fileId = existing?.id;
         if (existing) {
           fs.value.updateFile(existing.id, content);
+          // The action is meant to change the query, so a file that was turned off applies again
+          existing.off = false;
         } else {
           const previous = fs.value.currentlyOpenFileId;
           fileId = fs.value.addFile({ name: fileName, content, type });
@@ -655,7 +661,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
        * planRename). Returns the file and the key whose value is the new name.
        */
       function renameField(field: string, output: string) {
-        const pipelines = (fs.value?.files ?? []).filter((f: FileItem) => f.type === "pipeline");
+        const pipelines = (fs.value?.files ?? []).filter((f: FileItem) => f.type === "pipeline" && !f.off);
         const plan = planRename(pipelines, field, output, suggestName(field), {
           rule: parseRule(fs.value.getFile(active_sigma_rule_file_id.value)?.content ?? ""),
           siem: selected_siem.value,
@@ -669,7 +675,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       // Every filter file, as one YAML stream
       const filter_yaml = computed(() =>
         (fs.value?.files ?? [])
-          .filter((f: FileItem) => f.type === "filter")
+          .filter((f: FileItem) => f.type === "filter" && !f.off)
           .map((f) => f.content)
           .join("\n---\n"),
       );

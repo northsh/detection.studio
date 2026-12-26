@@ -23,12 +23,20 @@ import IconTile from "@/components/docs/IconTile.vue";
 import { SITE_LINKS } from "@/lib/siteLinks";
 import ReportBugButton from "@/components/ReportBugButton.vue";
 import ExamplePicker from "@/components/ExamplePicker.vue";
+import PaletteButton from "@/components/PaletteButton.vue";
 
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import WorkspaceSelection from "@/components/WorkspaceSelection.vue";
 import ChangelogDialog from "@/components/ChangelogDialog.vue";
-import { ref } from "vue";
+import { defineAsyncComponent, ref, watch } from "vue";
+import { useShellCommands } from "@/composables/useShellCommands";
+import { palette } from "@/lib/commands";
 import { Toaster } from "@/components/ui/sonner";
+
+// Loads with the first ⌘K, and stays for the next ones
+const CommandPalette = defineAsyncComponent(() => import("@/components/CommandPalette.vue"));
+const paletteSeen = ref(false);
+watch(palette, (open) => open && (paletteSeen.value = true));
 
 const workStore = useWorkspaceStore();
 const changelogDialogRef = ref<InstanceType<typeof ChangelogDialog>>();
@@ -36,6 +44,8 @@ const changelogDialogRef = ref<InstanceType<typeof ChangelogDialog>>();
 function openChangelog() {
   changelogDialogRef.value?.openDialog();
 }
+
+useShellCommands(openChangelog);
 </script>
 
 <template>
@@ -70,6 +80,7 @@ function openChangelog() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
+              <PaletteButton />
               <!-- The same links, in the same order, as the top of the docs sidebar -->
               <SidebarMenuItem v-for="link in SITE_LINKS" :key="link.to">
                 <router-link v-slot="{ href, isExactActive, navigate }" custom :to="link.to">
@@ -133,4 +144,5 @@ function openChangelog() {
   <!-- Changelog Dialog with auto-show for new releases -->
   <ChangelogDialog ref="changelogDialogRef" :auto-show="true" />
   <ExamplePicker />
+  <CommandPalette v-if="paletteSeen" />
 </template>

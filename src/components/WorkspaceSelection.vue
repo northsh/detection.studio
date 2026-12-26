@@ -13,11 +13,14 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogFooter } f
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ChevronsUpDown, Edit2, FlaskConical, Layers2, Plus, Trash2 } from "lucide-vue-next";
+import { ChevronsUpDown, Edit2, FlaskConical, FolderOpen, Layers2, Plus, Trash2 } from "lucide-vue-next";
 import { examplePickerOpen } from "@/lib/openDocsExample";
 import { computed, ref } from "vue";
 import { useWorkspaceStore, type Workspace } from "@/stores/WorkspaceStore.ts";
 import { supportedSiems } from "@/types/SIEMs.ts";
+import { allCommands } from "@/lib/commands";
+import { canOpenFolders } from "@/lib/folder/disk";
+import { unsavedFiles } from "@/lib/folder/session";
 
 import splunk_svg from "@/images/splunk.svg?component";
 import loki_svg from "@/images/grafana.svg?component";
@@ -34,6 +37,11 @@ function createWorkspace() {
   workStore.newWorkspace("New Workspace", "Free");
 }
 
+const openFolder = () =>
+  allCommands()
+    .find((c) => c.id === "folder.open")
+    ?.run();
+
 // State for rename operation
 const isRenameDialogOpen = ref(false);
 const workspaceToRename = ref("");
@@ -43,6 +51,8 @@ const newWorkspaceName = ref("");
 const isDeleteDialogOpen = ref(false);
 const workspaceToDelete = ref("");
 const workspaceNameToDelete = ref("");
+const deleting = computed(() => workStore.availableWorkspaces.find((w) => w.id === workspaceToDelete.value));
+const unsavedCount = computed(() => unsavedFiles(deleting.value).length);
 
 // Start rename operation
 function startRename(workspace: Workspace) {
@@ -143,6 +153,7 @@ function handleKeydown(e: KeyboardEvent) {
               <Layers2 v-else class="h-4 shrink-0" />
             </div>
             <span>{{ workspace.name }}</span>
+            <span v-if="workspace.folder" class="text-xs text-muted-foreground">folder</span>
           </div>
 
           <!-- Actions only appear for the active workspace -->
@@ -177,6 +188,12 @@ function handleKeydown(e: KeyboardEvent) {
         </div>
         <div class="font-medium text-muted-foreground">New from a docs example</div>
       </DropdownMenuItem>
+      <DropdownMenuItem v-if="canOpenFolders()" class="gap-2 p-2" @click="openFolder">
+        <div class="flex size-6 items-center justify-center rounded-md border bg-background">
+          <FolderOpen class="size-4" />
+        </div>
+        <div class="font-medium text-muted-foreground">Open a folder…</div>
+      </DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>
 
@@ -198,7 +215,14 @@ function handleKeydown(e: KeyboardEvent) {
   <Dialog :open="isDeleteDialogOpen" @update:open="isDeleteDialogOpen = $event">
     <DialogContent class="sm:max-w-md">
       <DialogTitle>Delete Workspace</DialogTitle>
-      <DialogDescription>This deletes the rules and sample data in "{{ workspaceNameToDelete }}" from this browser. It cannot be undone.</DialogDescription>
+      <DialogDescription v-if="deleting?.folder">
+        This closes the folder. The files stay on your computer<template v-if="unsavedCount"
+          >, but {{ unsavedCount }} with unsaved edits {{ unsavedCount === 1 ? "loses" : "lose" }} them</template
+        >.
+      </DialogDescription>
+      <DialogDescription v-else
+        >This deletes the rules and sample data in "{{ workspaceNameToDelete }}" from this browser. It cannot be undone.</DialogDescription
+      >
       <DialogFooter class="mt-4">
         <Button variant="outline" @click="cancelDelete">Cancel</Button>
         <Button variant="destructive" @click="confirmDelete">Delete</Button>

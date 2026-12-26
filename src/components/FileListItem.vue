@@ -14,8 +14,14 @@ const fs = computed(() => workspace.currentWorkspace?.fileStore());
 const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
 
 const props = defineProps<{
-  file: Pick<FileItem, "id" | "name">;
+  file: FileItem;
 }>();
+
+/** A filter or pipeline can stay in the workspace without changing the query */
+function toggle() {
+  const file = fs.value.files.find((f) => f.id === props.file.id);
+  if (file) file.off = !file.off;
+}
 
 const inputRef = useTemplateRef("rename-input");
 const { focused } = useFocus(computed(() => inputRef?.value?.$el));
@@ -62,10 +68,11 @@ const debounceFocus = useDebounceFn(() => {
               @keyup.esc="fs.cancelRename"
             />
           </span>
-          <span v-else class="truncate" @dblclick="fs.startRename(file.id)">
+          <span v-else class="truncate" :class="file.off && 'text-muted-foreground'" @dblclick="fs.startRename(file.id)">
             {{ file.name }}<span class="pl-0.5 text-muted-foreground/70 truncate">.yml</span>
           </span>
           <div class="grow"></div>
+          <span v-if="file.off" class="text-xs text-muted-foreground">off</span>
 
           <Tooltip>
             <TooltipTrigger>
@@ -85,6 +92,7 @@ const debounceFocus = useDebounceFn(() => {
       <ContextMenuItem disabled>Create Field Mapping Pipeline</ContextMenuItem>
       <ContextMenuItem disabled>Create Logsource Pipeline</ContextMenuItem>
       <ContextMenuSeparator />
+      <ContextMenuItem v-if="file.type === 'filter' || file.type === 'pipeline'" @click="toggle">{{ file.off ? "Turn on" : "Turn off" }}</ContextMenuItem>
       <ContextMenuItem @click="fs.duplicateFile(file.id)">Duplicate</ContextMenuItem>
       <ContextMenuItem @click="fs.startRename(file.id)">Rename</ContextMenuItem>
       <ContextMenuItem class="text-red-600" @click="fs.deleteFile(file.id)">Delete</ContextMenuItem>

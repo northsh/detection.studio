@@ -6,6 +6,7 @@ import { createDataStore, type DataStoreInterface } from "@/stores/CreateDataSto
 import { importedWorkspaceName, useWorkspaceSharingStore } from "@/stores/ShareStore.ts";
 import { useSettingsStore } from "@/stores/SettingsStore.ts";
 import type { SigmaStore } from "@/types/SigmaStore.ts";
+import { forgetHandle } from "@/lib/folder/disk";
 import { seedFingerprint, type ExampleSeed, type SeedState } from "@/lib/docsExamples";
 
 /** `name`, or "name (2)", "name (3)"... when a workspace already has it. */
@@ -28,6 +29,8 @@ export type Workspace = {
   origin?: string;
   /** seedFingerprint() of what the docs example put in it, to reuse it while it is unedited */
   seed?: string;
+  /** Name of the folder on this computer that holds the files (lib/folder/session.ts) */
+  folder?: string;
 };
 
 type SerializedWorkspace = Omit<Workspace, "sigmaStore" | "fileStore" | "dataStore">;
@@ -171,6 +174,21 @@ export const useWorkspaceStore = defineStore(
       return newWorkspace;
     }
 
+    /** A workspace over a folder on this computer, named after it */
+    function newFolderWorkspace(folder: string): Workspace {
+      newWorkspace(
+        uniqueWorkspaceName(
+          folder,
+          availableWorkspaces.value.map((w) => w.name),
+        ),
+        "free",
+      );
+      // The entry in the array is the reactive one
+      const workspace = availableWorkspaces.value[availableWorkspaces.value.length - 1];
+      workspace.folder = folder;
+      return workspace;
+    }
+
     /** What a workspace holds of the parts a docs example fills in */
     function seedState(workspace: Workspace): SeedState {
       const sigma = workspace.sigmaStore();
@@ -271,6 +289,7 @@ export const useWorkspaceStore = defineStore(
       }
 
       removeStores(workspace);
+      if (workspace.folder) forgetHandle(workspace.id).catch((e) => console.warn("The folder is still remembered:", e));
       return true;
     }
 
@@ -290,6 +309,7 @@ export const useWorkspaceStore = defineStore(
       availableWorkspaces,
       setCurrentWorkspace,
       newWorkspace,
+      newFolderWorkspace,
       workspaceFromExample,
       currentWorkspace,
       deleteWorkspace,

@@ -12,29 +12,19 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Files, Filter, FlaskConical, Folder, Plus, Server, TextCursor, Trash, Workflow } from "lucide-vue-next";
-import sigmaTemplate from "@/templates/SigmaRuleTemplate";
-import sigmaNetworkTemplate from "@/templates/SigmaNetworkTemplate";
-import sigmaRegistryTemplate from "@/templates/SigmaRegistryTemplate";
-import sigmaFileEventTemplate from "@/templates/SigmaFileEventTemplate";
-import eventCountCorrelationTemplate from "@/templates/CorrelationRules/EventCountTemplate";
-import valueCountCorrelationTemplate from "@/templates/CorrelationRules/ValueCountTemplate";
-import temporalCorrelationTemplate from "@/templates/CorrelationRules/TemporalTemplate";
-import sigmaFilterTemplate from "@/templates/SigmaFilterTemplate";
-import sigmaPipelineTemplate from "@/templates/SigmaPipelineTemplate";
-import { examplesFor } from "@/templates/pipelines/catalog";
+import { Files, Filter, FlaskConical, Folder, Plus, Save, Server, TextCursor, Trash, Workflow } from "lucide-vue-next";
 import { pipelineExampleIcon } from "@/templates/pipelines/icons";
-import { supportedSiems } from "@/types/SIEMs";
 import { computed, ref } from "vue";
 import LabAtomicDialog from "@/components/lab/LabAtomicDialog.vue";
 import { LAB_EXAMPLES } from "@/composables/useStudioLab";
-import { TEST_TEMPLATE, VM_TEMPLATE, scenarioFiles } from "@/lib/lab/files";
+import { TEST_TEMPLATE, VM_TEMPLATE } from "@/lib/lab/files";
+import { useNewFile } from "@/composables/useNewFile";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import FileListItem from "./FileListItem.vue";
-import type { FileType } from "@/types/types.ts";
+import FolderTree from "./FolderTree.vue";
+import { askToMove, deleteRequest, saveFile, unsavedFiles } from "@/lib/folder/session";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
-import { useSettingsStore } from "@/stores/SettingsStore";
 import SigmaLogo from "@/images/sigma.svg?component";
 import { DropdownMenuPortal } from "reka-ui";
 
@@ -43,81 +33,28 @@ import { DropdownMenuPortal } from "reka-ui";
  */
 
 const workspace = useWorkspaceStore();
-const settings = useSettingsStore();
 const fs = computed(() => workspace.currentWorkspace?.fileStore());
-const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
+const emit = defineEmits<{ convert: [dir: string] }>();
+const unsaved = computed(() => unsavedFiles(workspace.currentWorkspace));
 
-const templates: Record<string, () => string> = {
-  sigma: () => sigmaTemplate(settings.defaultAuthor),
-  process_creation: () => sigmaTemplate(settings.defaultAuthor),
-  network_connection: () => sigmaNetworkTemplate(settings.defaultAuthor),
-  registry_event: () => sigmaRegistryTemplate(settings.defaultAuthor),
-  file_event: () => sigmaFileEventTemplate(settings.defaultAuthor),
-  correlation: eventCountCorrelationTemplate,
-  filter: () => sigmaFilterTemplate(fs.value.getFile(sigma.value.active_sigma_rule_file_id)),
-  pipeline: () => sigmaPipelineTemplate(fs.value.getFile(sigma.value.active_sigma_rule_file_id)),
-  eventCount: eventCountCorrelationTemplate,
-  valueCount: valueCountCorrelationTemplate,
-  temporal: temporalCorrelationTemplate,
-};
+/** New files of a folder get their name when they are saved */
+function renameOpenFile() {
+  const file = fs.value.getActiveFile();
+  if (!file) return;
+  if (file.path) askToMove(workspace.currentWorkspace, file.path);
+  else if (workspace.currentWorkspace.folder) void saveFile(workspace.currentWorkspace, file.id);
+  else fs.value.startRename(file.id);
+}
 
-const newFile = (rule_type: FileType, template: string = "") => {
-  // Use the user's default template preference when creating a sigma rule with no explicit template
-  const resolvedTemplate = rule_type === "sigma" && !template ? (settings.defaultTemplate !== "default" ? settings.defaultTemplate : "sigma") : template;
+/** The trash button: a file on disk is asked about first */
+function deleteOpenFile() {
+  const file = fs.value.getActiveFile();
+  if (file?.path) deleteRequest.value = { workspace: workspace.currentWorkspace, path: file.path };
+  else if (file) fs.value.deleteFile(file.id);
+}
 
-  fs.value.addFile({
-    name: `new_${rule_type}_rule`,
-    content: (templates[resolvedTemplate] ?? templates[rule_type] ?? templates["sigma"])() as string,
-    type: rule_type,
-  });
-};
-
-/**
- * Pipeline examples for the selected SIEM, plus the generic ones.
- */
-const selectedSiem = computed(() => sigma.value?.selected_siem as string | undefined);
-const selectedSiemInfo = computed(() => supportedSiems.find((s) => s.id === selectedSiem.value));
-const selectedSiemName = computed(() => selectedSiemInfo.value?.name ?? selectedSiem.value);
-const pipelineExamples = computed(() => examplesFor(selectedSiem.value));
-
-const newPipeline = (exampleId: string) => {
-  const siem = selectedSiem.value || "splunk";
-  const example = [...pipelineExamples.value.specific, ...pipelineExamples.value.generic].find((e) => e.id === exampleId);
-  // "splunk-stats" → "splunk_stats_pipeline", "sql-table" on ClickHouse →
-  // "clickhouse_table_pipeline", "rename-fields" → "rename_fields_pipeline".
-  const base = example?.siems ? `${siem}-${exampleId.replace(/^[^-]+-/, "")}` : exampleId;
-  fs.value.addFile({
-    name: `${base.replace(/-/g, "_")}_pipeline`,
-    content: sigmaPipelineTemplate(fs.value.getFile(sigma.value.active_sigma_rule_file_id), siem, exampleId),
-    type: "pipeline",
-  });
-};
-
-/**
- * Lab tests and the VM they run in. An example brings its rule along, so it
- * can be run and graded as it is.
- */
+const { newFile, newPipeline, newLabExample, newLabFile, selectedSiemInfo, selectedSiemName, pipelineExamples } = useNewFile();
 const atomicOpen = ref(false);
-
-function uniqueName(type: FileType, stem: string) {
-  const taken = new Set(fs.value.files.filter((f) => f.type === type).map((f) => f.name));
-  let name = stem;
-  for (let n = 2; taken.has(name); n++) name = `${stem}_${n}`;
-  return name;
-}
-
-function newLabExample(id: string) {
-  const example = LAB_EXAMPLES.find((e) => e.id === id);
-  if (!example) return;
-  const { test, rules } = scenarioFiles(example.scenario);
-  const ruleIds = rules.map((rule) => fs.value.addFile({ name: uniqueName(rule.type, rule.name), content: rule.content, type: rule.type }));
-  // The rule is the one the query and the sample data pane follow, though the test file is the one in view
-  if (ruleIds.length) sigma.value.active_sigma_rule_file_id = ruleIds[0];
-  // Added last, so the test is the open file and the lab panel shows
-  fs.value.addFile({ name: uniqueName("test", test.name), content: test.content, type: "test" });
-}
-
-const newLabFile = (type: "test" | "vm", name: string, content: string) => fs.value.addFile({ name: uniqueName(type, name), content, type });
 
 const groupedFiles = computed(function () {
   const config = fs.value.files.filter((f) => f.type === "pipeline");
@@ -304,9 +241,26 @@ const groupedFiles = computed(function () {
             </DropdownMenuContent>
           </DropdownMenu>
 
+          <Tooltip v-if="workspace.currentWorkspace?.folder">
+            <TooltipTrigger>
+              <Button
+                class="h-6 w-6"
+                size="icon"
+                variant="ghost"
+                aria-label="Save the file"
+                :disabled="!unsaved.some((f) => f.id === fs.currentlyOpenFileId)"
+                @click="fs.currentlyOpenFileId && saveFile(workspace.currentWorkspace, fs.currentlyOpenFileId)"
+              >
+                <Save class="text-muted-foreground h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent align="start" side="bottom">
+              <p>Save the file</p>
+            </TooltipContent>
+          </Tooltip>
           <Tooltip>
             <TooltipTrigger>
-              <Button class="h-6 w-6" size="icon" variant="ghost" @click="fs.startRename(fs.currentlyOpenFileId)">
+              <Button class="h-6 w-6" size="icon" variant="ghost" @click="renameOpenFile">
                 <TextCursor class="text-muted-foreground h-4 w-4" />
               </Button>
             </TooltipTrigger>
@@ -328,7 +282,7 @@ const groupedFiles = computed(function () {
 
           <Tooltip>
             <TooltipTrigger>
-              <Button class="h-6 w-6" size="icon" variant="ghost" @click="fs.currentlyOpenFileId && fs.deleteFile(fs.currentlyOpenFileId)">
+              <Button class="h-6 w-6" size="icon" variant="ghost" @click="deleteOpenFile">
                 <Trash class="text-muted-foreground h-4 w-4" />
               </Button>
             </TooltipTrigger>
@@ -338,7 +292,7 @@ const groupedFiles = computed(function () {
           </Tooltip>
         </TooltipProvider>
       </div>
-      <div class="min-h-0">
+      <div v-if="!workspace.currentWorkspace?.folder" class="min-h-0">
         <ScrollArea class="h-full">
           <div class="space-y-1 p-2">
             <template v-for="(files, type) in groupedFiles" :key="type">
@@ -356,6 +310,7 @@ const groupedFiles = computed(function () {
         </ScrollArea>
       </div>
     </div>
+    <FolderTree v-if="workspace.currentWorkspace?.folder" :key="workspace.currentWorkspace.id" class="flex-1 pt-1.5" @convert="(dir) => emit('convert', dir)" />
     <LabAtomicDialog v-model:open="atomicOpen" @imported="(file) => newLabFile('test', file.name, file.content)" />
   </div>
 </template>

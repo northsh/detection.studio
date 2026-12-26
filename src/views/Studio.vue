@@ -10,7 +10,7 @@ import ShareButton from "@/components/ShareWorkspaceButton.vue";
 import DataView from "@/components/DataView.vue";
 import SIEMSelector from "@/components/SIEMSelector.vue";
 import PipelineSelector from "@/components/PipelineSelector.vue";
-import { useMediaQuery } from "@vueuse/core";
+import { useEventListener, useMediaQuery } from "@vueuse/core";
 import { useDataUpload } from "@/composables/useDataUpload";
 import { useOverflowItems } from "@/composables/useOverflowItems";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -36,6 +36,9 @@ import { useRoute, useRouter } from "vue-router";
 import { watch } from "vue";
 import { toast } from "vue-sonner";
 import { openExampleLink } from "@/lib/openDocsExample";
+import FolderDialogs from "@/components/FolderDialogs.vue";
+import { useStudioCommands } from "@/composables/useStudioCommands";
+import { connectFolder, followFiles, refreshOnReturn } from "@/lib/folder/session";
 import { fetchRule, rawRuleUrl, ruleSeed } from "@/lib/githubRule";
 
 /**
@@ -146,6 +149,21 @@ onMounted(() =>
   ),
 );
 
+// A folder workspace is read when it comes on screen, and again when the reader returns to the tab
+onMounted(() =>
+  watch(
+    () => workspaceStore.currentWorkspace?.id,
+    () => connectFolder(workspaceStore.currentWorkspace),
+    { immediate: true },
+  ),
+);
+useEventListener("focus", () => refreshOnReturn(workspaceStore.currentWorkspace));
+// Opened files bring the rules they count, and closed ones leave memory
+watch(
+  () => workspaceStore.currentWorkspace?.fileStore().openFiles.join(),
+  () => followFiles(workspaceStore.currentWorkspace),
+);
+
 const hasData = computed(() => !!workspaceStore.currentWorkspace?.dataStore()?.current_data_frame);
 
 // The lab panel takes the SIEM query's place while a test or VM file is open.
@@ -223,6 +241,21 @@ function exportFiles() {
   if (fs.value) exportWorkspace(fs.value.files, workspaceStore.currentWorkspace?.sigmaStore().selected_siem, labFiles(fs.value.files));
 }
 
+/** Rules of one directory, or null for all of them */
+const bulkDir = ref<string | null>(null);
+function convertAll(dir: string | null = null) {
+  bulkDir.value = dir;
+  bulkConvertOpen.value = true;
+}
+
+useStudioCommands({
+  convertAll,
+  exportFiles,
+  share: openShareDialog,
+  importLink: () => (importDialogOpen.value = true),
+  uploadData: () => openDataUpload(),
+});
+
 // Header overflow.
 // containerRef on the full row (no overflow-hidden) so ResizeObserver sees the real width.
 // reservedWidth: SidebarTrigger 28px + Separator 1px + 2 gaps at 8px + grow spacer 0px
@@ -270,7 +303,11 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
     caret), shifting the whole page sideways.
   -->
   <!-- contain: a long line in the editor or a wide table must not widen the page past the sidebar -->
-  <div class="flex flex-col h-screen w-full max-w-full overflow-clip [contain:inline-size]" data-test-id="studio">
+  <div
+    class="flex flex-col h-screen w-full max-w-full overflow-clip [contain:inline-size]"
+    data-test-id="studio"
+    :data-sentry-mask="workspaceStore.currentWorkspace?.folder ? '' : undefined"
+  >
     <!-- Header -->
     <header class="flex h-14 shrink-0 items-center">
       <!-- Outer row: fixed anchors + flex-1 overflow zone + fixed ⋮ button -->
@@ -316,7 +353,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
               <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
             </a>
             <ShareButton v-else-if="item.id === 'share'" />
-            <ExportButton v-else-if="item.id === 'export'" @convert-all="bulkConvertOpen = true" />
+            <ExportButton v-else-if="item.id === 'export'" @convert-all="convertAll()" />
           </template>
         </div>
         <!-- end overflow zone -->
@@ -354,7 +391,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             <DropdownMenuItem
               v-if="overflowHeaderItems.some((i) => i.id === 'export')"
               @click="exportFiles"
-              :disabled="!fs?.files.length"
+              :disabled="!fs?.files.length || !!workspaceStore.currentWorkspace?.folder"
               class="flex items-center gap-2 cursor-pointer"
             >
               <Download class="h-4 w-4" />
@@ -362,8 +399,8 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             </DropdownMenuItem>
             <DropdownMenuItem
               v-if="overflowHeaderItems.some((i) => i.id === 'export')"
-              @click="bulkConvertOpen = true"
-              :disabled="!hasRules"
+              @click="convertAll()"
+              :disabled="!hasRules && !workspaceStore.currentWorkspace?.folder"
               class="flex items-center gap-2 cursor-pointer"
             >
               <ListChecks class="h-4 w-4" />
@@ -386,7 +423,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
       >
         <ResizablePanel :default-size="tall ? (labSeen ? 40 : 50) : 70" :min-size="20" class="p-1 min-h-0 flex flex-col">
           <div class="h-full w-full overflow-hidden flex flex-col">
-            <Editor />
+            <Editor @convert="convertAll" />
           </div>
         </ResizablePanel>
 
@@ -511,7 +548,8 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
         </div>
       </DialogContent>
     </Dialog>
-    <BulkConvertDialog v-model:open="bulkConvertOpen" />
+    <BulkConvertDialog v-model:open="bulkConvertOpen" :dir="bulkDir" />
+    <FolderDialogs />
   </div>
 </template>
 
