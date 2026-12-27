@@ -274,6 +274,24 @@
 
 /* Bars and buttons for fingers */
 @media (pointer: coarse) {
+  /* A finger sees where to drag */
+  [data-slot="resizable-handle"].pane-gap[data-orientation="vertical"] {
+    height: 14px;
+  }
+  [data-slot="resizable-handle"].pane-gap[data-orientation="horizontal"] {
+    width: 14px;
+  }
+  .pane-gap::before {
+    content: "";
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in oklab, var(--foreground) 25%, transparent);
+  }
+  .pane-gap[data-orientation="horizontal"]::before {
+    width: 4px;
+    height: 36px;
+  }
   .pane-bar {
     height: 40px;
     font-size: 13px;
