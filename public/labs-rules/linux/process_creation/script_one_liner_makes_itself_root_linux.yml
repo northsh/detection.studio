@@ -1,0 +1,23 @@
+title: Script One-Liner Makes Itself Root - Linux
+id: 07914166-58a3-5e1e-a9dc-9e4ce2ee5133
+status: experimental
+description: Detects a one-line script that sets its own user to root. This only works if the interpreter, often
+  a hidden copy, has the root bit or the matching capability, so it is the last step of a prepared back door.
+references:
+- https://unit42.paloaltonetworks.com/ai-campaign-targets-linux-infrastructure/
+- https://attack.mitre.org/techniques/T1548/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.privilege-escalation
+- attack.t1548.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: \s-(c|e|r)\s.*(os\.|posix\.|POSIX::|posix_|Process::Sys\.|process\.|\s|;|")set(res|re|e)?[ug]id\s*\(\s*0
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

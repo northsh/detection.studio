@@ -1,0 +1,24 @@
+title: Access List Replaced by Cacls With Answer Piped to It
+id: dee2dcd8-c42e-4a66-8f9c-93c7fabb8591
+status: experimental
+description: Detects cacls being run with the answer to its question piped in from echo, to open a file to everyone or to lock it. Miners of the Panda and BuleHero kind use this old form in tasks and scripts to guard their files and lock out others.
+references:
+- https://blog.talosintelligence.com/panda-evolution/
+- https://attack.mitre.org/techniques/T1222/001/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.t1222.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_echo:
+    CommandLine|re: (?i)\becho[\s.]+["']?(y|yes|j)["']?\s*\|\s*["']?([^|"'\s]*\\)?cacls(\.exe)?["']?\s
+  selection_change:
+    CommandLine|re: (?i)\s[/-][pdg]\s
+  condition: all of selection_*
+falsepositives:
+- Old set-up and logon scripts
+level: medium

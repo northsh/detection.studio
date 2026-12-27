@@ -1,0 +1,33 @@
+title: MSBuild Loads Logger Library From Command Line
+id: a5afb2fa-6ea7-58e3-9c6a-92bb14a2f5d6
+status: experimental
+description: Detects MSBuild being told to load a logger from a library. The library runs inside a program signed
+  by Microsoft, whatever the project contains.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1127.001/T1127.001.md
+- https://attack.mitre.org/techniques/T1127/001/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1127.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \MSBuild.exe
+  - OriginalFileName: MSBuild.exe
+  selection_cli:
+    CommandLine|re: (?i)[/-](logger|l|distributedlogger|dl):.*\.(dll|exe)
+  filter_build_servers:
+    CommandLine|contains:
+    - \Microsoft Visual Studio\
+    - \dotnet\sdk\
+    - Microsoft.TeamFoundation.DistributedTask.MSBuild.Logger.dll
+    - JetBrains.BuildServer.MSBuildLoggers
+  condition: all of selection_* and not filter_build_servers
+falsepositives:
+- Build servers with a logger of their own
+level: medium

@@ -122,9 +122,11 @@ The same examples are searchable from "New from a docs example" in the workspace
 
 ## Rule browser
 
-The [rule browser](/browser) holds SigmaHQ's rules in groups that open and close, by log source, tactic, severity or last change. The arrow keys move through the list, and left and right close and open a group. Filters cover severity, status, test events and attack recordings.
+The [rule browser](/browser) holds SigmaHQ's rules and those of [Labs](/labs) in groups that open and close, by log source, tactic, severity or last change. The arrow keys move through the list, and left and right close and open a group. Filters cover the publisher, severity, status, test events and attack recordings.
 
 Beside the YAML are the rule's references, the recorded attacks that set it off and the rules that resemble it. **Import to Studio** adds the rule to your workspace, with its test events if SigmaHQ has them.
+
+Labs' rules are drafts for behaviour that no SigmaHQ rule matched in its recordings. An AI assistant wrote them, all are `experimental`, and each says whether an attack recorded in Labs set it off. Test one against your own logs before you deploy it.
 
 ## Sharing
 

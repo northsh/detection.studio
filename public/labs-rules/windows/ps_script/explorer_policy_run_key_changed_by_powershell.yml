@@ -1,0 +1,27 @@
+title: Explorer Policy Run Key Changed by PowerShell
+id: 8d1099eb-33e3-5602-8db6-f7ddb1c24261
+status: experimental
+description: Detects a script that adds a program to the Run key below the Explorer policies, which starts it at
+  logon and is rarely looked at.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.001/T1547.001.md
+- https://attack.mitre.org/techniques/T1547/001/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1547.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_set:
+    ScriptBlockText|contains:
+    - Set-ItemProperty
+    - New-ItemProperty
+  selection_key:
+    ScriptBlockText|contains:
+    - \Policies\Explorer\Run
+  condition: all of selection_*
+falsepositives:
+- Group policy migration scripts
+level: high

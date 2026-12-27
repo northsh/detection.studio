@@ -1,0 +1,28 @@
+title: Remote Registry Service Turned On From Command Line
+id: 128ad4b0-1269-569a-90b7-7c95a55f1150
+status: experimental
+description: Detects the service for remote access to the registry being turned on or started from the command line.
+  It is off on normal computers. With it, an intruder reads passwords and changes settings of another computer.
+references:
+- https://blog.talosintelligence.com/byovd-loader-deadlock-ransomware/
+- https://attack.mitre.org/techniques/T1021/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.lateral-movement
+- attack.defense-impairment
+- attack.t1021
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)(sc(\.exe)?"?\s+(\\\\\S+\s+)?(config\s+"?remoteregistry"?\s+start=\s*(auto|demand|delayed-auto)|start\s+"?remoteregistry)|net1?(\.exe)?"?\s+start\s+"?(remoteregistry|remote
+      registry)|(Set|Start)-Service\s.*RemoteRegistry)
+  filter_main_off:
+    CommandLine|re: (?i)StartupType\s+Disabled
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators and inventory tools
+level: medium

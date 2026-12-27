@@ -1,0 +1,41 @@
+title: Windows Program Run Outside Its Folder Beside Planted Library
+id: 07c9db1d-4aba-560c-9b1f-8e8a0c2a4676
+status: experimental
+description: Detects one of several signed programs that attackers copied to another folder together with a planted
+  library, as described in reports of the last years. The program loads the library from its own folder and runs
+  the code.
+references:
+- https://www.reversinglabs.com/blog/moggyday-hub-the-operation-behind-the-fake-gta-vi-launchers
+- https://www.bitdefender.com/en-us/blog/labs/fake-gta-vi-pc-client-malware-clickfix
+- https://www.zscaler.com/blogs/security-research/dbatloader-actively-distributing-malwares-targeting-european-businesses
+- https://asec.ahnlab.com/en/88025/
+- https://attack.mitre.org/techniques/T1574/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1574.001
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+    - \unlodctr.exe
+    - \lodctr.exe
+    - \easinvoker.exe
+    - \printfilterpipelinesvc.exe
+    - \waitfor.exe
+  filter_main_folders:
+    Image|contains:
+    - \Windows\System32\
+    - \Windows\SysWOW64\
+    - \Windows\WinSxS\
+    - \$WINDOWS.~BT\
+    - \Windows\SoftwareDistribution\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Unlikely
+level: high

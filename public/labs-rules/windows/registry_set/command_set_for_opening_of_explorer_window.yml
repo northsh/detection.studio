@@ -1,0 +1,46 @@
+title: Command Set for Opening of Explorer Window
+id: 42bfd9cc-936d-523c-bb50-064368334041
+status: experimental
+description: Detects a command set for the Windows and E keys, which also runs when Explorer opens a new window.
+  The class belongs to Explorer, and only replacements for the file manager change it.
+references:
+- https://www.hexacorn.com/blog/2017/12/08/beyond-good-ol-run-key-part-68/
+- https://attack.mitre.org/techniques/T1546/015/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.015
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \shell\opennewwindow\command
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \setuphost.exe
+    - \SetupHost.exe
+    - \mighost.exe
+  filter_main_empty:
+    Details:
+    - (Empty)
+    - ''
+  filter_main_program_folders:
+    Details|contains:
+    - :\Windows\System32\
+    - :\Windows\SysWOW64\
+    - :\Program Files\
+    - :\Program Files (x86)\
+    - '%SystemRoot%\'
+    - '%windir%\'
+    - '%ProgramFiles%'
+    - \SystemRoot\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- File managers that take the place of Explorer
+level: high

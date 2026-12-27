@@ -1,0 +1,33 @@
+title: Accounts Without Kerberos Pre-Authentication Searched Using PowerView
+id: 367b0294-580f-5032-9bea-4eb181a2891e
+status: experimental
+description: Detects a PowerShell script that calls the PowerView function Get-DomainUser for accounts that need
+  no Kerberos pre-authentication. Anyone can request a ticket for such an account and try to break its password
+  offline (AS-REP roasting). Text of the module itself, which holds the option in its help, is left out.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1087.002/T1087.002.md
+- https://attack.mitre.org/techniques/T1087/002/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.discovery
+- attack.credential-access
+- attack.t1087.002
+- attack.t1558.004
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains|all:
+    - Get-DomainUser
+    - -PreauthNotRequired
+  filter_main_module_source:
+    ScriptBlockText|contains:
+    - .SYNOPSIS
+    - .EXAMPLE
+    - .PARAMETER
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Authorized security tests
+level: high

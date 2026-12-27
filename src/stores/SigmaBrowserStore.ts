@@ -25,7 +25,19 @@ export interface SigmaRule {
   regression_tests_path?: string;
   /** Labs tests that set this rule off by themselves */
   labs?: string[];
+  /** Labs' own rule, served from this site. The others are SigmaHQ's */
+  source?: "labs";
+  /** A rule of Labs: whether an attack recorded there set it off */
+  fired?: boolean;
 }
+
+/** Where the text of a rule is */
+const rawUrl = (rule: SigmaRule) =>
+  rule.source === "labs" ? versioned(`${import.meta.env.BASE_URL}${rule.path}`) : `https://cdn.jsdelivr.net/gh/SigmaHQ/sigma@master/${rule.path}`;
+export const githubUrl = (rule: SigmaRule) =>
+  rule.source === "labs"
+    ? `https://github.com/northsh/detection.studio/blob/main/public/${rule.path}`
+    : `https://github.com/SigmaHQ/sigma/blob/master/${rule.path}`;
 
 export const useSigmaRulesStore = defineStore("sigmaRules", () => {
   const rules = ref<SigmaRule[]>([]);
@@ -76,14 +88,14 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
   }
 
   let latest = "";
-  async function fetchRuleContent(rulePath: string) {
+  async function fetchRuleContent(rule: SigmaRule) {
+    const rulePath = rule.path;
     latest = rulePath;
     isLoadingIndividualRule.value = true;
     error.value = null;
 
     try {
-      const cdnPath = `https://cdn.jsdelivr.net/gh/SigmaHQ/sigma@master/${rulePath}`;
-      const response = await fetch(cdnPath);
+      const response = await fetch(rawUrl(rule));
       if (!response.ok) {
         throw new Error(`Failed to fetch rule: ${response.status} ${response.statusText}`);
       }
@@ -102,7 +114,7 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
 
   async function setCurrentRule(rule: SigmaRule) {
     currentRule.value = rule;
-    await fetchRuleContent(rule.path);
+    await fetchRuleContent(rule);
   }
 
   async function searchRules(query: string) {

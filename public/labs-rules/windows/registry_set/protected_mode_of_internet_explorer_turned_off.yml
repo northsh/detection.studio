@@ -1,0 +1,28 @@
+title: Protected Mode of Internet Explorer Turned Off
+id: 06f2acf1-5696-43ff-a7a7-17e5c8078a32
+status: experimental
+description: Detects protected mode being switched off for the internet or restricted zone, or the warning about it being silenced. Banking trojans do so in order to inject into the browser without a sandbox in the way.
+references:
+- https://www.fortinet.com/blog/threat-research/deep-analysis-of-the-online-banking-botnet-trickbot
+- https://attack.mitre.org/techniques/T1685/
+- https://attack.mitre.org/techniques/T1112/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.t1685
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_zone:
+    TargetObject|re: (?i)\\Internet Settings\\(Lockdown_)?Zones\\[34]\\2500$
+    Details: DWORD (0x00000003)
+  selection_banner:
+    TargetObject|endswith: \Microsoft\Internet Explorer\Main\NoProtectedModeBanner
+    Details: DWORD (0x00000001)
+  condition: 1 of selection_*
+falsepositives:
+- Old business sites and test tools for browsers that need protected mode off
+level: medium

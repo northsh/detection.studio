@@ -1,0 +1,22 @@
+title: Remote Desktop Client Extension DLL Path Changed
+id: bc038754-d5ff-5ed2-b0cc-3e688b1b930c
+status: experimental
+description: Detects a change of the ClxDllPath value, which names a library that the Remote Desktop client loads
+  when it starts.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1546/T1546.md
+- https://attack.mitre.org/techniques/T1546/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1546
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Terminal Server Client\ClxDllPath
+  condition: selection
+falsepositives:
+- Installation of Citrix software
+level: high

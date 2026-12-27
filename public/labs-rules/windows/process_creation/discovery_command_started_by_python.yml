@@ -1,0 +1,29 @@
+title: Discovery Command Started by Python
+id: 5056fdfc-a033-5c44-b6c6-9bd7dc04a0bb
+status: experimental
+description: Detects Python starting commands that show the user, the connections, the accounts or the system. Remote
+  shells and implants written in Python, and web services with a code injection flaw, look like this.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1059.006/T1059.006.md
+- https://attack.mitre.org/techniques/T1059/006/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.execution
+- attack.discovery
+- attack.t1033
+- attack.t1082
+- attack.t1059.006
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|re: (?i)\\pythonw?[\d.]*\.exe$
+  selection_cli:
+    CommandLine|re: (?i)(whoami|systeminfo|quser|query\s+user|net1?(\.exe)?"?\s+(user|localgroup|group|view|accounts)|nltest|netstat|tasklist|cmdkey\s+/list)
+  condition: all of selection_*
+falsepositives:
+- Inventory
+- monitoring and test software written in Python
+level: medium

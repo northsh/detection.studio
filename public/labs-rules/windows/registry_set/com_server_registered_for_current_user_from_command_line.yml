@@ -1,0 +1,34 @@
+title: COM Server Registered for Current User From Command Line
+id: 81cead9f-dd28-5a50-80a7-d39f88e32c3d
+status: experimental
+description: Detects a command line tool that registers a COM library for the current user, which takes precedence
+  over the one of the system.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1546.015/T1546.015.md
+- https://attack.mitre.org/techniques/T1546/015/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1546.015
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_key:
+    TargetObject|contains: _Classes\CLSID\
+    TargetObject|endswith:
+    - \InprocServer32\(Default)
+    - \LocalServer32\(Default)
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \reg.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  condition: all of selection_*
+falsepositives:
+- Installation of software for one user
+level: medium

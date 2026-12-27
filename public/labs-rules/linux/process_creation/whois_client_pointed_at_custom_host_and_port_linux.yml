@@ -1,0 +1,26 @@
+title: Whois Client Pointed at Custom Host and Port - Linux
+id: 48d13961-9cec-5496-8a3c-ba9bacccdb43
+status: experimental
+description: Detects whois with its own server and port, a known way to move data through an allowed client.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1105/T1105.md
+- https://attack.mitre.org/techniques/T1105/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1105
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /whois
+  selection_cli:
+    CommandLine|contains|all:
+    - ' -h '
+    - ' -p '
+  condition: all of selection_*
+falsepositives:
+- Queries to a private registry
+level: medium

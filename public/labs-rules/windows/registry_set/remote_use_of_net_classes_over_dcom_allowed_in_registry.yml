@@ -1,0 +1,39 @@
+title: Remote Use of .NET Classes Over DCOM Allowed in Registry
+id: 48df1a06-8d18-54b1-af8f-49efed86e63f
+status: experimental
+description: Detects the setting that lets a caller from the network reach any .NET class through a remote component.
+  Attackers set it to run code in memory on another machine without a file.
+references:
+- https://www.ibm.com/think/x-force/fileless-lateral-movement-trapped-com-objects
+- https://www.outflank.nl/blog/2025/07/29/accelerating-offensive-research-with-llm/
+- https://attack.mitre.org/techniques/T1021/003/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.lateral-movement
+- attack.defense-impairment
+- attack.t1021.003
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \.NETFramework\AllowDCOMReflection
+    Details: DWORD (0x00000001)
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \setuphost.exe
+    - \SetupHost.exe
+    - \mighost.exe
+  filter_main_empty:
+    Details:
+    - (Empty)
+    - ''
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Unlikely
+level: high

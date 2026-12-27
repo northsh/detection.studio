@@ -186,6 +186,7 @@ export const allKeys = (groups: RuleGroup[]): string[] => groups.flatMap((g) => 
 
 // ── Filters ─────────────────────────────────────────────────────
 export interface RuleFilters {
+  source: string[];
   level: string[];
   status: string[];
   /** Only rules with events to test them on */
@@ -193,9 +194,12 @@ export interface RuleFilters {
   /** Only rules that an attack recorded in Labs set off */
   recorded: boolean;
 }
-export const noFilters = (): RuleFilters => ({ level: [], status: [], tested: false, recorded: false });
+export const noFilters = (): RuleFilters => ({ source: [], level: [], status: [], tested: false, recorded: false });
+
+export const publisher = (rule: SigmaRule) => (rule.source === "labs" ? "Labs" : "SigmaHQ");
 
 const passes = (rule: SigmaRule, f: RuleFilters) =>
+  (!f.source.length || f.source.includes(publisher(rule))) &&
   (!f.level.length || f.level.includes(rule.level)) &&
   (!f.status.length || f.status.includes(rule.status)) &&
   (!f.tested || !!rule.regression_tests_path) &&
@@ -210,6 +214,7 @@ export function facetCounts(rules: SigmaRule[], f: RuleFilters) {
     return counts;
   };
   return {
+    source: count(filterRules(rules, { ...f, source: [] }), publisher),
     level: count(filterRules(rules, { ...f, level: [] }), (r) => r.level),
     status: count(filterRules(rules, { ...f, status: [] }), (r) => r.status),
     tested: filterRules(rules, { ...f, tested: true }).length,

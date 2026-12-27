@@ -1,0 +1,26 @@
+title: Print Processor Registered in Registry
+id: bdf41c82-6821-5cdb-90d0-145929968648
+status: experimental
+description: Detects a new print processor, a library that the print spooler loads as SYSTEM.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.012/T1547.012.md
+- https://attack.mitre.org/techniques/T1547/012/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1547.012
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains|all:
+    - \Print\Environments\
+    - \Print Processors\
+    TargetObject|endswith: \Driver
+  filter:
+    Details: winprint.dll
+  condition: selection and not filter
+falsepositives:
+- Installation of printer drivers
+level: medium

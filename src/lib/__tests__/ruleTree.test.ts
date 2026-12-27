@@ -23,6 +23,18 @@ const rules = [
 ];
 const shape = (groups: ReturnType<typeof buildTree>): unknown => groups.map((g) => [g.label, g.count, ...(g.groups.length ? [shape(g.groups)] : [])]);
 
+describe("filtering by publisher", () => {
+  const mixed = [rule(1), rule(2, { source: "labs" }), rule(3, { source: "labs", level: "high" })];
+
+  it("tells Labs' rules from SigmaHQ's", () => {
+    expect(filterRules(mixed, { ...noFilters(), source: ["Labs"] })).toEqual(mixed.slice(1));
+    expect(filterRules(mixed, { ...noFilters(), source: ["SigmaHQ"] })).toEqual(mixed.slice(0, 1));
+  });
+  it("counts each publisher under the other filters", () => {
+    expect(facetCounts(mixed, { ...noFilters(), source: ["Labs"], level: ["medium"] }).source).toEqual({ SigmaHQ: 1, Labs: 1 });
+  });
+});
+
 describe("buildTree", () => {
   it("splits a large product by log source and leaves a small one whole, the largest first", () => {
     expect(shape(buildTree(rules, "logsource", "title"))).toEqual([

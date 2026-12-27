@@ -1,0 +1,102 @@
+title: Job or Start File Changed by Unusual Program - Linux
+id: 6d2c7f70-2150-5e14-a1d1-a2f5a3881964
+status: experimental
+description: Detects a file in the folders of cron, systemd, init or the login shells being created or changed
+  by something other than a package manager, an editor, crontab or systemctl, for example a shell, a copy or
+  download tool, a program of the intruder, or a network service such as a database or a web server that was
+  made to write there. What stands in these files is run later, mostly as root.
+references:
+- https://attack.mitre.org/techniques/T1053/003/
+- https://attack.mitre.org/techniques/T1543/002/
+- https://attack.mitre.org/techniques/T1546/004/
+- https://github.com/Neo23x0/auditd/blob/master/audit.rules
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1053.003
+- attack.t1543.002
+- attack.t1546.004
+logsource:
+  product: linux
+  service: auditd
+  definition: >-
+    Needs audit rules that watch these folders for writes and changed attributes (-p wa), under one of the keys named below, for example
+    -w /etc/cron.d -p wa -k cron
+detection:
+  selection:
+    type: SYSCALL
+    success: 'yes'
+    key:
+    - cron
+    - cronjobs
+    - systemd
+    - init
+    - shell_profiles
+  filter_main_tools:
+    exe|endswith:
+    - /apt
+    - /apt-get
+    - /dpkg
+    - /dpkg-deb
+    - /dpkg-divert
+    - /rpm
+    - /yum
+    - /dnf
+    - /dnf5
+    - /zypper
+    - /pacman
+    - /apk
+    - /packagekitd
+    - /snapd
+    - /flatpak
+    - /crontab
+    - /cron
+    - /crond
+    - /anacron
+    - /at
+    - /atd
+    - /systemctl
+    - /ucf
+    - /rm
+    - /vi
+    - /vim
+    - /vim.basic
+    - /vim.tiny
+    - /nvim
+    - /nano
+    - /emacs
+    - /ed
+    - /puppet
+    - /chef-client
+  filter_main_systemd:
+    exe|startswith:
+    - /usr/lib/systemd/
+    - /lib/systemd/
+    - /usr/lib/snapd/
+    - /snap/snapd/
+  filter_main_scripts:  # scripts of packages and configuration management: the program is Perl, Python or Ruby
+    comm:
+    - deb-systemd-hel
+    - update-rc.d
+    - dnf
+    - yum
+    - unattended-upgr
+    - cloud-init
+    - puppet
+    - chef-client
+    - salt-minion
+  python:
+    exe|contains: /python
+  started_by_service:  # not by somebody who signed in, as Ansible does
+    auid:
+    - '4294967295'
+    - '-1'
+    - unset
+  condition: selection and not 1 of filter_main_* and (not python or started_by_service)
+falsepositives:
+- Installers from outside the package manager that write a unit or a job, such as those of agents
+- Administrators who copy a job or unit into place
+- Scripts of packages that move their old files
+level: medium

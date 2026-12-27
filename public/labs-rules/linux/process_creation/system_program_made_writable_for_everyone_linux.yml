@@ -1,0 +1,32 @@
+title: System Program Made Writable for Everyone - Linux
+id: c6d215b8-7185-48e1-b58a-8f7198807d16
+status: experimental
+description: Detects full rights for every user being given to a file in the folders for system programs or libraries. Anyone
+  can then replace the program that root runs. Careless droppers do it when they put their malware there.
+references:
+- https://www.sophos.com/en-us/blog/chalubo-botnet-wants-to-ddos-from-your-server-or-iot-device
+- https://attack.mitre.org/techniques/T1222/002/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1222.002
+- attack.t1574
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /chmod
+    - /busybox
+    - /sh
+    - /bash
+    - /dash
+  selection_cli:
+    CommandLine|re: (^|[\s;|&"\x27(/])chmod\s+(-\S+\s+)*([0-7]?777|[0-7]?757|[0-7]?776|a\+rwx|a\+w|o\+w|o\+rwx|\+rwx)\s+(\S+\s+)*?/(usr/)?(s?bin|lib(64)?|lib/systemd)/[^\s/]+
+  condition: all of selection_*
+falsepositives:
+- Sloppy install scripts of single products
+level: medium

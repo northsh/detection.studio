@@ -1,0 +1,49 @@
+title: Boot Loader Settings Written by Shell or Script - Linux
+id: d6d27b63-aa75-5624-9cc8-90baa18dc8f2
+status: experimental
+description: Detects a shell, download tool or script language writing the settings from which the boot menu of
+  GRUB is built. An added kernel option such as init= starts a program of the attacker as the first process, before
+  any security software. Packages write these files themselves.
+references:
+- https://www.elastic.co/security-labs/threat-command/the-grand-finale-on-linux-persistence
+- https://attack.mitre.org/techniques/T1542/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1542
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|startswith:
+    - /etc/default/grub
+    - /etc/grub.d/
+    - /boot/grub/
+    - /boot/grub2/
+  selection_writer:
+    Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  condition: all of selection_*
+falsepositives:
+- Setup scripts that write this file with a shell command instead of a package
+- Administrators who change kernel options with tee or a heredoc
+level: medium

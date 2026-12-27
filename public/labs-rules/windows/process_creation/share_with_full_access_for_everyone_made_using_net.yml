@@ -1,0 +1,33 @@
+title: Share With Full Access for Everyone Made Using Net
+id: bd606252-b0fa-5daa-b7ae-0f350c87522d
+status: experimental
+description: Detects a shared folder made so that everyone may read and change everything in it. Intruders spread
+  programs or gather data through it and often remove it soon after.
+references:
+- https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
+- https://securelist.com/toddycat-keep-calm-and-check-logs/110696/
+- https://attack.mitre.org/techniques/T1021/002/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.lateral-movement
+- attack.collection
+- attack.t1021.002
+- attack.t1074.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  selection_cli:
+    CommandLine|re: (?i)\sshare\s.*=.*/grant:"?(everyone|jeder|tout le monde|\*S-1-1-0)"?,\s*full
+  condition: all of selection_*
+falsepositives:
+- Setup of file servers and scanners
+level: high

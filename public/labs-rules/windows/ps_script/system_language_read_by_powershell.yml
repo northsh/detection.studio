@@ -1,0 +1,28 @@
+title: System Language Read by PowerShell
+id: 13a62bf2-8bd5-506c-9604-9fb9f9194ace
+status: experimental
+description: Detects a script that reads the region of the system together with the languages of the user.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1614.001/T1614.001.md
+- https://attack.mitre.org/techniques/T1614/001/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1614.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_system:
+    ScriptBlockText|contains:
+    - Get-WinSystemLocale
+    - Get-Culture
+  selection_user:
+    ScriptBlockText|contains:
+    - Get-WinUserLanguageList
+    - Get-WinUILanguageOverride
+    - Get-UICulture
+  condition: all of selection_*
+falsepositives:
+- Configuration of languages
+level: low

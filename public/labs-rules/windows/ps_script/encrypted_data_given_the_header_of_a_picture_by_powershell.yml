@@ -1,0 +1,31 @@
+title: Encrypted Data Given the Header of a Picture by PowerShell
+id: 25def5a3-b90e-55e5-a388-774cb81cd6b0
+status: experimental
+description: Detects a script that encrypts data and holds the first bytes of a picture file. With them in front,
+  collected data passes for a picture when it is stored or sent.
+references:
+- https://www.bitdefender.com/en-us/blog/businessinsights/curly-comrades-new-threat-actor-targeting-geopolitical-hotbeds
+- https://attack.mitre.org/techniques/T1560/003/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.collection
+- attack.t1560.003
+- attack.stealth
+- attack.t1027.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_header:
+    ScriptBlockText|re: (?i)(0x89\s*,\s*0x50\s*,\s*0x4E\s*,\s*0x47|\b137\s*,\s*80\s*,\s*78\s*,\s*71\b|0xFF\s*,\s*0xD8\s*,\s*0xFF|\b255\s*,\s*216\s*,\s*255\b|0x47\s*,\s*0x49\s*,\s*0x46\s*,\s*0x38|89504E47|iVBORw0KGgo)
+  selection_encrypt:
+    ScriptBlockText|contains:
+    - CreateEncryptor
+    - EncryptCbc
+    - ProtectedData]::Protect
+    - -bxor
+  condition: all of selection_*
+falsepositives:
+- Scripts with a window whose pictures are stored in the script, if they encrypt settings too
+level: high

@@ -8,6 +8,7 @@
       <a href="https://github.com/SigmaHQ/sigma" target="_blank" rel="noopener" class="text-xs text-muted-foreground hover:text-foreground max-sm:hidden"
         >SigmaHQ</a
       >
+      <router-link to="/labs" class="text-xs text-muted-foreground hover:text-foreground max-sm:hidden">Labs</router-link>
       <div class="ml-auto"><ShareSigmaRuleButton /></div>
     </header>
 

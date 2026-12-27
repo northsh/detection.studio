@@ -1,0 +1,39 @@
+title: Kernel Module Loaded by Hand With Modprobe - Linux
+id: 703aca97-275f-5b01-96bc-c3504d1c4ab8
+status: experimental
+description: Detects modprobe being run to insert a kernel module, as is done to load a kernel rootkit or driver that was
+  copied into the module tree. Calls made by the kernel itself and by systemd at boot, which use fixed quiet options, and
+  calls that only list, simulate or remove are left out. Loading with insmod is covered by SigmaHQ.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.006/T1547.006.md
+- https://attack.mitre.org/techniques/T1547/006/
+author: Detection Studio Labs
+date: '2026-12-23'
+modified: '2026-12-24'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1547.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /kmod
+    - /modprobe
+  selection_cli:
+    CommandLine|contains: 'modprobe '
+  filter_main_automatic:
+    CommandLine|contains:
+    - ' -q -- '
+    - ' -abq '
+  filter_main_other_action:
+    CommandLine|re: \s(-[a-zA-Z]*[rnDcV]|--(remove|dry-run|show|show-depends|showconfig|version|show-config|show-modversions|dump-modversions|resolve-alias|help))(\s|$)
+  filter_main_packet_filter:  # a firewall script tries each of these standard modules
+    CommandLine|re: ^(\S*/)?modprobe -q (nf_(conntrack|nat)(_(amanda|broadcast|ftp|h323|irc|netbios_ns|netlink|pptp|proto_(dccp|gre|sctp|udplite)|sane|sip|snmp|snmp_basic|tftp))?|nf_log_(arp|common|ipv4|ipv6|syslog)|(ip6?t|xt)_LOG|xt_NFLOG|nfnetlink_log)( sip_direct_media=[01])?$
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators loading a driver by hand
+- Firewall, VPN, container or file system tools and package installation scripts that load a module they need
+level: medium

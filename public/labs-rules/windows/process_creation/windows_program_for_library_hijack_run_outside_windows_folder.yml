@@ -1,0 +1,64 @@
+title: Windows Program for Library Hijack Run Outside Windows Folder
+id: 2a310c55-a197-5c7c-a347-13b6aed9f15d
+status: experimental
+description: Detects one of several little watched Windows programs run from another folder than its own. Each loads
+  a library or starts a helper by name from the folder it lies in, so attackers copy it beside a planted file. The
+  signed program then runs the code.
+references:
+- https://www.hexacorn.com/blog/2025/11/04/1-little-known-secret-of-cliconfg-exe/
+- https://www.hexacorn.com/blog/2025/12/06/1-little-secret-of-cliconfg-dll/
+- https://www.hexacorn.com/blog/2024/01/01/1-little-known-secret-of-hdwwiz-exe/
+- https://www.hexacorn.com/blog/2024/01/06/1-little-known-secret-of-fondue-exe/
+- https://attack.mitre.org/techniques/T1574/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1574.001
+- attack.t1036.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|endswith:
+    - \cliconfg.exe
+    - \hdwwiz.exe
+    - \fondue.exe
+    - \wsreset.exe
+    - \ieunatt.exe
+    - \change.exe
+    - \chgusr.exe
+    - \chglogon.exe
+    - \chgport.exe
+    - \query.exe
+    - \reset.exe
+    - \runonce.exe
+    - \lpksetup.exe
+    - \baaupdate.exe
+    - \iscsicli.exe
+    - \launchtm.exe
+    - \eudcedit.exe
+    - \odbcad32.exe
+    - \ocsetup.exe
+    - \setupugc.exe
+    - \dxpserver.exe
+    - \ftp.exe
+    - \certreq.exe
+    - \bdeunlock.exe
+  filter_main_windows:
+    Image|startswith:
+    - C:\Windows\System32\
+    - C:\Windows\SysWOW64\
+    - C:\Windows\WinSxS\
+    - C:\$WINDOWS.~BT\
+    - C:\Windows\SoftwareDistribution\
+    - C:\Windows\servicing\
+    - C:\Windows\UUS\
+  filter_main_mounted:
+    Image|contains: \Windows\WinSxS\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Programs of other makers with the same name
+level: high

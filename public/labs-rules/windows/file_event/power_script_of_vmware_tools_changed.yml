@@ -1,0 +1,34 @@
+title: Power Script of VMware Tools Changed
+id: 7ad412a9-11a1-50a4-9e0b-9eaae3369e75
+status: experimental
+description: Detects a change to one of the scripts that VMware Tools runs as system when a virtual machine is turned
+  on, turned off, paused or resumed. A command in it returns at each start, also in every copy of the machine.
+references:
+- https://www.hexacorn.com/blog/2017/01/14/beyond-good-ol-run-key-part-53/
+- https://attack.mitre.org/techniques/T1546/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|endswith:
+    - \VMware Tools\poweron-vm-default.bat
+    - \VMware Tools\poweroff-vm-default.bat
+    - \VMware Tools\resume-vm-default.bat
+    - \VMware Tools\suspend-vm-default.bat
+  filter_main_setup:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \msiexec.exe
+    - \poqexec.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who use these scripts
+level: high

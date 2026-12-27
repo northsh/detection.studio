@@ -1,0 +1,31 @@
+title: Log or Shell History File Overwritten Using Dd - Linux
+id: 4958cb7a-9a89-4002-8cd5-a8ec22a9c62c
+status: experimental
+description: Detects dd writing zeros or random data over a file in /var/log or over the command history of a
+  shell. The file stays in place while its content is destroyed, which removes traces less visibly than
+  deleting it.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.002/T1070.002.md
+- https://attack.mitre.org/techniques/T1070/002/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.stealth
+- attack.t1070.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /dd
+    CommandLine|contains:
+    - if=/dev/zero
+    - if=/dev/null
+    - if=/dev/random
+    - if=/dev/urandom
+  selection_file:
+    CommandLine|re: \sof=\S*(/var/log/\S|/\.(bash|zsh|sh|ash)_history)
+  condition: all of selection_*
+falsepositives:
+- Tests of disk speed or alerting that write a file below /var/log
+level: high
