@@ -32,6 +32,9 @@ export interface SigmaRule {
   fired?: boolean;
 }
 
+/** A connection that drops once is common on a phone */
+const fetchTwice = (url: string) => fetch(url).catch(() => fetch(url));
+
 export const useSigmaRulesStore = defineStore("sigmaRules", () => {
   const rules = ref<SigmaRule[]>([]);
   const isLoading = ref(false);
@@ -40,7 +43,10 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
   const currentRuleContent = ref<string>("");
   const searchQuery = ref("");
   const searchResults = ref<SigmaRule[]>([]);
+  /** The list did not load */
   const error = ref<string | null>(null);
+  /** The text of the open rule did not load */
+  const ruleError = ref<string | null>(null);
 
   const isRulesLoaded = ref(false);
 
@@ -85,11 +91,11 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     const rulePath = rule.path;
     latest = rulePath;
     isLoadingIndividualRule.value = true;
-    error.value = null;
+    ruleError.value = null;
 
     try {
       const url = rawUrl(rule, import.meta.env.BASE_URL);
-      const response = await fetch(rule.source === "labs" ? versioned(url) : url);
+      const response = await fetchTwice(rule.source === "labs" ? versioned(url) : url);
       if (!response.ok) {
         throw new Error(`Failed to fetch rule: ${response.status} ${response.statusText}`);
       }
@@ -99,7 +105,7 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     } catch (err) {
       if (latest !== rulePath) return;
       console.error(`Error fetching rule content for ${rulePath}:`, err);
-      error.value = err instanceof Error ? err.message : "Failed to fetch rule content";
+      ruleError.value = err instanceof Error ? err.message : "Failed to fetch rule content";
       currentRuleContent.value = "";
     } finally {
       if (latest === rulePath) isLoadingIndividualRule.value = false;
@@ -150,6 +156,7 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     searchQuery,
     searchResults,
     error,
+    ruleError,
     filteredRules,
     isSearching: searchWorker.isSearching,
     fetchRules,
