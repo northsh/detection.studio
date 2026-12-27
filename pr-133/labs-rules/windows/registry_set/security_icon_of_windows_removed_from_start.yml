@@ -1,0 +1,41 @@
+title: Security Icon of Windows Removed From Start
+id: 7aac4748-9fc3-5f9b-9e50-cc1ae10c6cb8
+status: experimental
+description: Detects the start entry of the Windows Security icon being emptied or turned off by a command line
+  tool or a program in a user folder. The user then sees neither the icon nor its warnings.
+references:
+- https://www.zscaler.com/blogs/security-research/threat-actors-distribute-malicious-vpn-apps-masquerading-popular-vendors
+- https://securelist.com/incidents-at-brazilian-educational-institutions/120803/
+- https://attack.mitre.org/techniques/T1685/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+    - \CurrentVersion\Run\SecurityHealth
+    - \StartupApproved\Run\SecurityHealth
+  selection_img:
+  - Image|endswith:
+    - \reg.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \cmd.exe
+    - \wscript.exe
+    - \regedit.exe
+  - Image|contains:
+    - \AppData\
+    - \ProgramData\
+    - \Users\Public\
+    - \Windows\Temp\
+    - \Temp\
+    - \Downloads\
+  condition: selection and all of selection_*
+falsepositives:
+- Tools that speed up the start of Windows
+level: medium

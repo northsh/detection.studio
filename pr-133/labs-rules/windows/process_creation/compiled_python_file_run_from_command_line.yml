@@ -1,0 +1,31 @@
+title: Compiled Python File Run From Command Line
+id: 5511db0d-406d-5d03-ac0b-ba54693cdf63
+status: experimental
+description: Detects Python being started with a compiled file instead of a script. Python makes such files for
+  itself and loads them from its cache; handing over one by name keeps the readable source off the machine.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1059.006/T1059.006.md
+- https://attack.mitre.org/techniques/T1059/006/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.execution
+- attack.stealth
+- attack.t1027
+- attack.t1059.006
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|re: (?i)\\pythonw?[\d.]*\.exe$
+  selection_cli:
+    CommandLine|re: (?i)\.pyc("|\s|$)
+  filter_cache:
+    CommandLine|contains:
+    - \__pycache__\
+    - \site-packages\
+  condition: all of selection_* and not filter_cache
+falsepositives:
+- Commercial software that is delivered as compiled Python files
+level: medium

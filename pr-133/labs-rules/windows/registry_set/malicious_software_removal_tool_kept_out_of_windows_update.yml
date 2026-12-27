@@ -1,0 +1,26 @@
+title: Malicious Software Removal Tool Kept Out of Windows Update
+id: eb7d2bfc-d12f-4195-93c1-7480d9074237
+status: experimental
+description: Detects the policy value that stops Windows Update from offering the Malicious Software Removal Tool. Malware sets it so that this monthly clean-up never runs.
+references:
+- https://www.zscaler.com/blogs/security-research/nodeloader-exposed-node-js-malware-evading-detection
+- https://attack.mitre.org/techniques/T1685/
+- https://attack.mitre.org/techniques/T1112/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.t1685
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Policies\Microsoft\MRT\DontOfferThroughWUAU
+    Details: DWORD (0x00000001)
+  condition: selection
+falsepositives:
+- Administrators who hand out the tool in another way
+- Tuning tools for Windows
+level: medium

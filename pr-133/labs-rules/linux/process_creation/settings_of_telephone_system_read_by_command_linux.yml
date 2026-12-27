@@ -1,0 +1,25 @@
+title: Settings of Telephone System Read by Command - Linux
+id: fb4b9ba1-44f5-4ab7-8bdc-d39bf881d11f
+status: experimental
+description: Detects the settings files of FreePBX, Elastix, Issabel or Asterisk being printed. They hold the passwords
+  of extensions, trunks and the database. Groups that sell stolen telephone calls read them through a web shell.
+references:
+- https://unit42.paloaltonetworks.com/digium-phones-web-shell/
+- https://www.fortinet.com/blog/threat-research/unveiling-the-weaponized-web-shell-encystphp
+- https://attack.mitre.org/techniques/T1552/001/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.t1552.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"\x27(/])(cat|tac|less|more|head|tail|nl|base64|strings)\s+(.*\s)?/etc/(amportal\.conf|freepbx\.conf|elastix\.conf|issabel\.conf|asterisk/((sip|pjsip|iax|extensions)[\w.\-]*|manager[\w.\-]*|voicemail|amportal)\.conf)
+  condition: selection
+falsepositives:
+- Administrators of the telephone system
+- Support scripts that collect settings
+level: medium

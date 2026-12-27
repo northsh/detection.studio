@@ -1,0 +1,26 @@
+title: Windows Fast Startup Setting Changed by PowerShell
+id: ef7d9e9e-54c0-522e-aa0f-7d10263deca7
+status: experimental
+description: Detects a script that changes whether Windows uses fast startup.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1653/T1653.md
+- https://attack.mitre.org/techniques/T1653/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1653
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_name:
+    ScriptBlockText|contains:
+    - HiberbootEnabled
+  selection_set:
+    ScriptBlockText|contains:
+    - Set-ItemProperty
+    - New-ItemProperty
+  condition: all of selection_*
+falsepositives:
+- Configuration scripts
+level: low

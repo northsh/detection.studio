@@ -1,0 +1,30 @@
+title: Outlook Warning About Other Programs Turned Off
+id: e06c6d89-094b-58cf-beae-2a1883acbc27
+status: experimental
+description: Detects the settings with which Outlook no longer asks when another program reads addresses or sends
+  mail. Malware that spreads by mail turns the question off.
+references:
+- https://blog.talosintelligence.com/lemon-duck-brings-cryptocurrency-miners/
+- https://attack.mitre.org/techniques/T1685/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.collection
+- attack.t1685
+- attack.t1114.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \Outlook\Security\
+    TargetObject|endswith:
+    - \ObjectModelGuard
+    - \PromptOOMSend
+    - \PromptOOMAddressInformationAccess
+    Details: DWORD (0x00000002)
+  condition: selection
+falsepositives:
+- Programs that send mail through Outlook
+level: high

@@ -1,0 +1,38 @@
+title: Script Placed in Systemd Unit Directory - Linux
+id: 99a07256-3b91-4313-811f-90a2b888da96
+status: experimental
+description: Detects a script being copied, moved or downloaded into the directory of systemd units, or made
+  executable there. The directory is meant for unit files. Malware puts the program next to the unit that
+  starts it, where it looks like a part of the system.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1543.002/T1543.002.md
+- https://attack.mitre.org/techniques/T1543/002/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1543.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_written:
+    Image|endswith:
+    - /curl
+    - /tee
+    - /wget
+    CommandLine|re: (/\.config/systemd/user|/etc/systemd/(system|user))/(\S*/)?[^\s/]+\.(py|sh|pl|rb|js|php)(\s|$)
+  selection_copied:  # the target is the last argument
+    Image|endswith:
+    - /cp
+    - /install
+    - /mv
+    CommandLine|re: (/\.config/systemd/user|/etc/systemd/(system|user))/(\S*/)?[^\s/]+\.(py|sh|pl|rb|js|php)\s*$|\.(py|sh|pl|rb|js|php)\s+\S*(/\.config/systemd/user|/etc/systemd/(system|user))/?\s*$
+  selection_made_executable:
+    Image|endswith: /chmod
+    CommandLine|re: \s([ugoa]*\+[rwst]*x\S*|[0-7]*[1357][0-7]*)\s.*(/\.config/systemd/user|/etc/systemd/(system|user))/(\S*/)?[^\s/]+\.(py|sh|pl|rb|js|php)(\s|$)
+  condition: 1 of selection_*
+falsepositives:
+- Administrators who keep the script of their own service next to its unit file
+level: medium

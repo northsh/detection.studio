@@ -1,0 +1,24 @@
+title: Files of Host or Other Container Reached Through Process Folder - Linux
+id: 509a3326-3fba-5c1f-90a8-f5afb3970bc1
+status: experimental
+description: Detects a file command that uses the root folder of another process below /proc. From a container that
+  sees the processes of the host, this leads to the files of the host without a mount.
+references:
+- https://www.sysdig.com/blog/jadepuffer-evolves-the-agentic-threat-actor-deploys-ransomware-built-to-destroy-ai-models
+- https://attack.mitre.org/techniques/T1611/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.privilege-escalation
+- attack.t1611
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: ^(\S*/)?((ba|da)?sh\s+-c\s+)?(\S*/)?(cp|mv|cat|tar|chroot|tee|ln|install|rsync|find|ls)\s+(.*\s)?/proc/\d+/root(/|\s|$)
+  condition: selection
+falsepositives:
+- Debugging of containers without a shell
+- Monitoring agents
+level: medium

@@ -1,0 +1,31 @@
+title: System Time Read by PowerShell Command Alone
+id: e3ada2c1-d026-5212-b927-6f3820d6d7e4
+status: experimental
+description: Detects a PowerShell script block that does nothing but show the system time or time zone. Scripts
+  use these calls as part of a longer block, so a block with only the call points to someone looking at the clock
+  by hand. Useful only next to other discovery activity.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1124/T1124.md
+- https://attack.mitre.org/techniques/T1124/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.discovery
+- attack.t1124
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText:
+    - Get-Date
+    - Get-TimeZone
+    - '[DateTime]::Now'
+    - '[System.DateTime]::Now'
+    - '[TimeZoneInfo]::Local'
+    - '[System.TimeZoneInfo]::Local'
+  condition: selection
+falsepositives:
+- Administrators checking the time in a PowerShell session
+- Management tools that ask a host for its time
+level: informational

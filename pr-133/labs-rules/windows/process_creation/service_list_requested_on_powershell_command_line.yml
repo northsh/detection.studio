@@ -1,0 +1,31 @@
+title: Service List Requested on PowerShell Command Line
+id: 0371be8f-465f-5124-adf2-415ccfdc8c60
+status: experimental
+description: Detects PowerShell started with a command line that calls Get-Service. Listing the services of a computer
+  shows which security products and server roles it runs. An administrator normally types the cmdlet in an open
+  session, while a command shell, a batch file or an implant passes it on the command line.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1007/T1007.md
+- https://attack.mitre.org/techniques/T1007/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.discovery
+- attack.t1007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  selection_cli:
+    CommandLine|contains: Get-Service
+  condition: all of selection_*
+falsepositives:
+- Monitoring agents and administration scripts that check the state of a service
+level: low

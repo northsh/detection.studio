@@ -1,0 +1,42 @@
+title: Electron Application Code Replaced by Command-Line Tool - macOS
+id: b6cce6dd-a1cf-475e-940d-5848ecbf6c93
+status: experimental
+description: Detects the code archive of an installed Electron program being written by a shell, copy or download tool. Stealers replace this file in wallet programs to ask the victim for the recovery phrase.
+references:
+- https://www.huntress.com/blog/macsync-stealer-rat-reverse-engineering
+- https://www.huntress.com/blog/amos-stealer-chatgpt-grok-ai-trust
+- https://attack.mitre.org/techniques/T1554/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.credential-access
+- attack.t1554
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|contains: /Applications/
+    TargetFilename|endswith: .app/Contents/Resources/app.asar
+  selection_img:
+  - Image|endswith:
+    - /bash
+    - /cp
+    - /curl
+    - /ditto
+    - /mv
+    - /node
+    - /osascript
+    - /perl
+    - /rsync
+    - /sh
+    - /tar
+    - /unzip
+    - /zsh
+  - Image|contains: /python
+  condition: all of selection_*
+falsepositives:
+- Users who change an Electron program on purpose with a theme or plug-in tool
+- Scripts or package managers that install programs by copying them
+level: medium

@@ -1,0 +1,36 @@
+title: Print Job File Written by Program Other Than Print Spooler
+id: 11d4449f-ccaa-4fdb-8a82-44632aae9e42
+status: experimental
+description: 'Detects a program other than the print spooler writing a job file into the spool folder. Attackers place a crafted job there so that the spooler writes a file of their choice with system rights after a restart.'
+references:
+- https://attack.mitre.org/techniques/T1068/
+- https://attack.mitre.org/techniques/T1547/012/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1068
+- attack.t1547.012
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains: '\System32\spool\PRINTERS\'
+    TargetFilename|endswith:
+    - '.spl'
+    - '.shd'
+  filter_main_spooler:
+    Image|endswith:
+    - '\spoolsv.exe'
+    - '\printfilterpipelinesvc.exe'
+    - '\splwow64.exe'
+    - '\PrintIsolationHost.exe'
+  filter_main_remote:
+    Image: 'System'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Print management software that handles job files itself
+- Restore of a print server from backup
+level: high

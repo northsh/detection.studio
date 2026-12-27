@@ -1,0 +1,35 @@
+title: AWS EC2 Instance With High-End GPU Launched
+id: 1d6c14c5-7934-4d30-bf3a-4e63d6c95357
+status: experimental
+description: Detects the start of a very expensive EC2 machine with graphics processors for AI training. Intruders with stolen keys launch these to mine or to train models, which can cost the victim thousands per day.
+references:
+- https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes
+- https://attack.mitre.org/techniques/T1496/001/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.impact
+- attack.t1496.001
+- attack.t1578.002
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: ec2.amazonaws.com
+    eventName: RunInstances
+    requestParameters.instanceType|startswith:
+    - p3.
+    - p3dn.
+    - p4d.
+    - p4de.
+    - p5.
+    - p5e.
+    - p5en.
+    - p6-
+  filter_main_service:  # started by AWS services such as Auto Scaling, Batch or EKS on behalf of a set-up workload
+    userAgent|endswith: .amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Machine learning teams that start such machines by hand
+level: medium

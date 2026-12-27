@@ -1,0 +1,29 @@
+title: Key Folder of Windows Machine Copied or Made Visible
+id: f90c0299-fe89-5756-9980-9fa534dd85f8
+status: experimental
+description: Detects a command that copies, packs or makes visible the folder in which Windows keeps its own master
+  keys. With them an attacker opens stored passwords of services, tasks and wireless networks.
+references:
+- https://itm4n.github.io/peap-credentials-wired-connections/
+- https://www.synacktiv.com/en/publications/windows-secrets-extraction-a-summary.html
+- https://attack.mitre.org/techniques/T1555/004/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.credential-access
+- attack.t1555.004
+- attack.t1552.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_folder:
+    CommandLine|contains:
+    - \Microsoft\Protect\S-1-5-18
+    - \Microsoft\Protect\S-1-5-20
+  selection_action:
+    CommandLine|re: (?i)\b(copy|xcopy|robocopy|attrib|cp|copy-item|compress-archive|tar|7z|7za|rar|esentutl|move|type|get-content|makecab|out-file)\b
+  condition: all of selection_*
+falsepositives:
+- Backup programs that use a command line tool
+level: high

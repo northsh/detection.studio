@@ -1,0 +1,25 @@
+title: System-Wide Zshenv File Created - macOS
+id: 2225f530-e347-411f-9bcf-a7439db410b7
+status: experimental
+description: Detects a write to the zsh start-up file in /etc that every zsh process reads, including the ones Apple's installer starts as root. macOS does not ship this file, and intruders use it to run code with higher rights.
+references:
+- https://www.microsoft.com/en-us/security/blog/2021/10/28/microsoft-finds-new-macos-vulnerability-shrootless-that-could-bypass-system-integrity-protection/
+- https://attack.mitre.org/techniques/T1546/004/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.004
+logsource:
+  product: macos
+  category: file_event
+detection:
+  selection:
+    TargetFilename:
+    - /etc/zshenv
+    - /private/etc/zshenv
+  condition: selection
+falsepositives:
+- Package managers such as Nix and administrators who set the shell for all users
+level: medium

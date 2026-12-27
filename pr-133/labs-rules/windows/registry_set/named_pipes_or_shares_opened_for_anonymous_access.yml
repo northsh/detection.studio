@@ -1,0 +1,34 @@
+title: Named Pipes or Shares Opened for Anonymous Access
+id: 9c17e475-9bda-438f-879e-e90d3c3fc3dd
+status: experimental
+description: 'Detects a change to the list of named pipes or shares that can be reached without a logon. Attackers add the pipe of their backdoor so that they can reach it over the network without an account.'
+references:
+- https://attack.mitre.org/techniques/T1112/
+- https://attack.mitre.org/techniques/T1559/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1112
+- attack.t1559
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+    - '\LanmanServer\Parameters\NullSessionPipes'
+    - '\LanmanServer\Parameters\NullSessionShares'
+  filter_main_services:
+    Image:
+    - 'C:\Windows\System32\services.exe'
+    - 'C:\Windows\System32\lsass.exe'
+    - 'C:\Windows\servicing\TrustedInstaller.exe'
+  filter_main_empty:
+    Details: '(Empty)'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Security policy that sets the list on many hosts
+- Old server software that needs anonymous access to a pipe
+level: medium

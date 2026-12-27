@@ -1,0 +1,84 @@
+title: Boot Tracing Session Set Up or Weakened in Registry
+id: ff50a276-6e70-5792-8eff-c424da4950ad
+status: experimental
+description: 'Detects Windows tracing that starts with the machine being misused through the registry: the global logger is switched
+  on or given a file, a session writes to a file that is no trace file, or a script, a shell or a program in a user folder
+  changes or deletes a session that Defender or the event log lives on.'
+references:
+- https://attack.mitre.org/techniques/T1685/
+- https://learn.microsoft.com/en-us/windows/win32/etw/configuring-and-starting-an-autologger-session
+- https://learn.microsoft.com/en-us/windows/win32/etw/configuring-and-starting-the-global-logger-session
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.t1685
+- attack.persistence
+logsource:
+  product: windows
+  category: registry_event
+detection:
+  selection_global:
+    EventType: SetValue
+    TargetObject|contains: \Control\WMI\GlobalLogger\
+    TargetObject|endswith:
+    - \Start
+    - \FileName
+  filter_global_off:
+    Details: DWORD (0x00000000)
+  selection_file:
+    EventType: SetValue
+    TargetObject|contains: \Control\WMI\Autologger\
+    TargetObject|endswith: \FileName
+  filter_file_trace:
+    Details|contains: .etl
+  filter_file_empty:
+    Details:
+    - ''
+    - (Empty)
+  selection_security_session:
+    TargetObject|contains:
+    - \Control\WMI\Autologger\Defender
+    - \Control\WMI\Autologger\EventLog-
+  selection_security_writer:
+  - Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \reg.exe
+    - \regedit.exe
+    - \regini.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \python.exe
+    - \WmiPrvSE.exe
+  - Image|contains:
+    - :\Users\
+    - :\Windows\Temp\
+    - :\Temp\
+    - :\PerfLogs\
+  selection_security_change:
+  - EventType:
+    - DeleteKey
+    - DeleteValue
+    - RenameKey
+  - EventType: SetValue
+    TargetObject|endswith:
+    - \EnableLevel
+    - \EnableProperty
+    - \MatchAnyKeyword
+    - \MatchAllKeyword
+    - \FileName
+    - \FileMax
+    - \MaxFileSize
+    - \LogFileMode
+    - \BufferSize
+    - \MaximumBuffers
+    - \Guid
+  condition: (selection_global and not filter_global_off) or (selection_file and not 1 of filter_file_*) or all of selection_security_*
+falsepositives:
+- Driver developers who trace the start of Windows with the global logger
+- Hardening or tuning scripts that change what an event log session records
+level: high

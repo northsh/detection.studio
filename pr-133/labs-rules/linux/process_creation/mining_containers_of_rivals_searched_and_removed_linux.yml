@@ -1,0 +1,24 @@
+title: Mining Containers of Rivals Searched and Removed - Linux
+id: d34a0936-241f-4e48-b2db-0c9dd9825e98
+status: experimental
+description: Detects a search in the list of containers or images for names of miners, followed by their removal. Mining
+  groups that live on open Docker services make room for themselves this way.
+references:
+- https://blog.talosintelligence.com/xanthe-docker-aware-miner/
+- https://attack.mitre.org/techniques/T1489/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.impact
+- attack.t1489
+- attack.t1496.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\b(docker|podman|crictl)\s+(ps|images?|container\s+ls|inspect)\b.*(grep|awk|filter).*(xmr|miner|monero|kinsing|kdevtmp|pocosow|gakeaws|azulu|cryptonight|minexmr|nanopool|pool\.).*\b(docker|podman|crictl)\s+(rm|rmi|kill|stop|image\s+rm)\b
+  condition: selection
+falsepositives:
+- Clean-up after an incident
+level: high

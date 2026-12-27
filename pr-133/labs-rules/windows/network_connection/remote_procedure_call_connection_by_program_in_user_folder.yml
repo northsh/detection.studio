@@ -1,0 +1,33 @@
+title: Remote Procedure Call Connection by Program in User Writable Folder
+id: 464c0e4a-97ce-4c52-b9fe-42a53cb708d6
+status: experimental
+description: 'Detects a program in a user profile, public or temporary folder connecting to the endpoint mapper of another computer. Attack tools do this to reach DCOM, WMI, services or scheduled tasks on a remote host.'
+references:
+- https://attack.mitre.org/techniques/T1021/003/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.lateral-movement
+- attack.discovery
+- attack.t1021.003
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Image|contains:
+    - '\Users\'
+    - '\ProgramData\'
+    - '\Windows\Temp\'
+    - '\Perflogs\'
+    Initiated: 'true'
+    DestinationPort: 135
+  filter_main_local:
+    DestinationIp:
+    - '127.0.0.1'
+    - '::1'
+    - '0:0:0:0:0:0:0:1'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Portable administration and network inventory tools
+level: medium

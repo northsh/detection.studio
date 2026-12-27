@@ -1,0 +1,27 @@
+title: Autostart Entry With Empty or Hidden Name
+id: 88596ba8-c3ee-405e-bbc2-46174a8f7ef5
+status: experimental
+description: 'Detects a value without a visible name written to a Run key. Attackers start the name with a null character so that the registry editor and many tools cannot show the autostart entry.'
+references:
+- https://attack.mitre.org/techniques/T1547/001/
+- https://attack.mitre.org/techniques/T1564/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1547.001
+- attack.t1564
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+    - '\Windows\CurrentVersion\Run\'
+    - '\Windows\CurrentVersion\RunOnce\'
+    - '\CurrentVersion\Policies\Explorer\Run\'
+  condition: selection
+falsepositives:
+- Unlikely
+level: high
