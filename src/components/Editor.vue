@@ -72,9 +72,11 @@ watch(revealRequest, async (request) => {
 // Opening a file on a phone hands the width to the editor
 watch(
   () => fs.value.currentlyOpenFileId,
-  (id) => {
+  async (id) => {
     phoneFiles.value = false;
     if (!id) fileHistory.open = false;
+    await nextTick();
+    document.querySelector('.editor-tabs [data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   },
 );
 

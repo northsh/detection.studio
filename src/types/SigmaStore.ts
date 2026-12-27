@@ -67,6 +67,7 @@ export interface SigmaStore {
   backend_description: Ref<BackendDescription | null>;
   backend_description_error: Ref<string>;
   active_sigma_rule_file_id: Ref<string>;
+  followOpenRule: () => void;
   updateSelectedPipelines: (pipelines: string[]) => void;
   isReady: Readonly<Ref<boolean>>;
 

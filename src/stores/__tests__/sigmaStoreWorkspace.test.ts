@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { nextTick } from "vue";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useWorkspaceSharingStore } from "@/stores/ShareStore";
+import { createFileStore } from "@/stores/CreateFileStore";
+import { createSigmaStore } from "@/stores/CreateSigmaStore";
 import type { FileType } from "@/types/types";
 
 // The stores register lifecycle hooks; outside a component Vue only warns.
@@ -168,4 +170,9 @@ describe("SigmaHQ validation data lands with the rule it was fetched for", () =>
       vi.useRealTimers();
     }
   });
+});
+
+it("follows a rule that was opened before the store started", () => {
+  const id = createFileStore("phone")().addFile({ name: "imported", content: "title: a", type: "sigma" });
+  expect(createSigmaStore("phone")().active_sigma_rule_file_id).toBe(id);
 });

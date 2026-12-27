@@ -53,6 +53,8 @@ import { converterReady, getConverter } from "@/lib/sigmaEngine";
 import { syncOffline } from "@/lib/offline";
 import { connectFolder, followFiles, refreshOnReturn } from "@/lib/folder/session";
 import { fetchRule, rawRuleUrl, ruleSeed } from "@/lib/githubRule";
+import { PLACEHOLDERS_FILE } from "@/lib/placeholders";
+import { placeholderToast } from "@/composables/usePlaceholders";
 
 /**
  * Head
@@ -144,7 +146,9 @@ watch(
       return;
     }
     try {
-      workspaceStore.workspaceFromExample(ruleSeed(await fetchRule(raw), raw));
+      const workspace = workspaceStore.workspaceFromExample(ruleSeed(await fetchRule(raw), raw));
+      const lists = workspace.fileStore().files.find((f) => f.type === "pipeline" && f.name === PLACEHOLDERS_FILE);
+      if (lists) toast.info("Pipeline added for this rule", placeholderToast(workspace, lists.id));
     } catch (e) {
       console.error(e);
       toast.error(e instanceof Error ? e.message : "The rule did not load.");

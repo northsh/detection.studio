@@ -35,17 +35,12 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       const active_sigma_rule_file_id = ref("");
       const file_content = computed(() => fs.value?.getFile(active_sigma_rule_file_id.value)?.content);
 
-      // Watch for changes in active file
-      watch(
-        () => fs.value.getActiveFile(),
-        (file) => {
-          if (file) {
-            if (["sigma", "correlation"].includes(file?.type ?? "")) {
-              active_sigma_rule_file_id.value = file.id;
-            }
-          }
-        },
-      );
+      /** The query follows the open file, unless that is a filter, a pipeline or a test */
+      function followOpenRule() {
+        const file = fs.value.getActiveFile();
+        if (file && ["sigma", "correlation"].includes(file.type)) active_sigma_rule_file_id.value = file.id;
+      }
+      watch(() => fs.value.getActiveFile(), followOpenRule, { immediate: true });
 
       // SIEM conversion settings — default to user's preferred SIEM from settings
       const settingsStore = useSettingsStore();
@@ -817,6 +812,7 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
         siem_conversion_error,
         selected_siem,
         active_sigma_rule_file_id,
+        followOpenRule,
         selected_pipelines,
         updateSelectedPipelines,
         output_formats,
@@ -842,6 +838,9 @@ export function createSigmaStore(id: string): StoreDefinition<string, SigmaStore
       persist: {
         // Only persist user settings, not transient evaluation state
         pick: ["selected_siem", "selected_pipelines", "output_formats", "backend_options", "compare_targets", "compare_pipelines", "active_sigma_rule_file_id"],
+        // A rule imported before this store started is open, though the saved id is still the last
+        // one's. Changes are saved only once the store is set up, so this waits for that.
+        afterHydrate: ({ store }) => queueMicrotask(() => store.followOpenRule()),
       },
     },
   );
