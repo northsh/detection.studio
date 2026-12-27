@@ -8,6 +8,7 @@ import { importedWorkspaceName, isPackedLink, useWorkspaceSharingStore } from "@
 import { useSettingsStore } from "@/stores/SettingsStore.ts";
 import type { SigmaStore } from "@/types/SigmaStore.ts";
 import { forgetHandle } from "@/lib/folder/disk";
+import { forgetWorkspace } from "@/lib/history/history";
 import { seedFingerprint, type ExampleSeed, type SeedState } from "@/lib/docsExamples";
 
 /** `name`, or "name (2)", "name (3)"... when a workspace already has it. */
@@ -299,6 +300,7 @@ export const useWorkspaceStore = defineStore(
       }
 
       removeStores(workspace);
+      forgetWorkspace(workspace.id).catch((e) => console.warn("The versions of its files are still stored:", e));
       if (workspace.folder) forgetHandle(workspace.id).catch((e) => console.warn("The folder is still remembered:", e));
       return true;
     }

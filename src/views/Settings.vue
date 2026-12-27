@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { supportedSiems } from "@/types/SIEMs";
+import HistorySettings from "@/components/HistorySettings.vue";
 import OfflineSettings from "@/components/OfflineSettings.vue";
 import { useSettingsStore, type Theme } from "@/stores/SettingsStore";
 
@@ -153,6 +154,7 @@ onBeforeRouteLeave(() => {
           </CardContent>
         </Card>
 
+        <HistorySettings />
         <OfflineSettings />
       </div>
     </div>

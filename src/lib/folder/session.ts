@@ -9,6 +9,7 @@ import { reactive, ref, shallowReactive } from "vue";
 import { toast } from "vue-sonner";
 import { useWorkspaceStore, type Workspace } from "@/stores/WorkspaceStore";
 import type { FileItem } from "@/types/types";
+import { record, rekey } from "@/lib/history/history";
 import { hasPermission, loadHandle, moveEntry, pickFolder, readEntry, readFolder, removeEntry, saveHandle, writeEntry } from "./disk";
 import { checkPath, followFolder, isUnsaved, parents, stem, suggestPath, type FolderEntry } from "./files";
 
@@ -319,6 +320,7 @@ export async function moveFile(workspace: Workspace, from: string, to: string): 
       setEntry(session, to, entry, from);
       const file = workspace.fileStore().files.find((f) => f.path === from);
       if (file) patchFile(workspace, file.id, { path: to, name: stem(to) });
+      await rekey(workspace.id, from, to).catch(() => {});
       for (const dir of parents(to)) session.open.add(dir);
     });
   } catch (e) {
@@ -334,10 +336,13 @@ export async function deleteFromDisk(workspace: Workspace, path: string) {
   if (!session?.handle || !(await writable(session))) return;
   try {
     await inTurn(session, async () => {
+      const last = session.entries.get(path);
       await removeEntry(session.handle!, path);
       setEntry(session, path, null);
       const file = workspace.fileStore().files.find((f) => f.path === path);
+      // The history hears of an open file's deletion from the store
       if (file) workspace.fileStore().deleteFile(file.id);
+      else if (last?.type) await record(workspace.id, { id: path, path, name: stem(path), type: last.type }, last.text, "deleted");
     });
   } catch (e) {
     toast.error("Not deleted", { description: message(e) });

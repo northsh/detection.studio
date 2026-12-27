@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { X } from "lucide-vue-next";
-import { PhFiles, PhPencilSimpleLine } from "@phosphor-icons/vue";
+import { PhClockCounterClockwise, PhFiles, PhPencilSimpleLine } from "@phosphor-icons/vue";
 import { TabsList, TabsTrigger } from "reka-ui";
 import Pane from "@/components/workbench/Pane.vue";
 import { layoutVersion, moveLayout, setPane, workbench } from "@/composables/useWorkbench";
@@ -9,12 +9,15 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import FileList from "./FileList.vue";
 import PipelineProblems from "./PipelineProblems.vue";
-import { computed, type ComputedRef, nextTick, ref, watch } from "vue";
+import { computed, type ComputedRef, defineAsyncComponent, nextTick, ref, watch } from "vue";
+import { fileHistory, showHistory } from "@/composables/useFileHistory";
 import { unsavedFiles } from "@/lib/folder/session";
 import { revealRequest } from "@/lib/reveal";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
 import { useAppColorMode } from "@/composables/useAppColorMode";
+
+const FileHistory = defineAsyncComponent(() => import("@/components/workbench/FileHistory.vue"));
 
 const emit = defineEmits<{ convert: [dir: string] }>();
 
@@ -55,6 +58,7 @@ watch(revealRequest, async (request) => {
   revealRequest.value = null;
   // On a phone the file list takes most of the width: make room to type
   phoneFiles.value = false;
+  fileHistory.open = false;
   fs.value.openFile(request.fileId);
   // The tab's editor mounts and takes the new content over a few frames
   for (let i = 0; i < 20; i++) {
@@ -68,7 +72,10 @@ watch(revealRequest, async (request) => {
 // Opening a file on a phone hands the width to the editor
 watch(
   () => fs.value.currentlyOpenFileId,
-  () => (phoneFiles.value = false),
+  (id) => {
+    phoneFiles.value = false;
+    if (!id) fileHistory.open = false;
+  },
 );
 
 const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
@@ -114,31 +121,49 @@ const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
               </TabsTrigger>
             </TabsList>
           </template>
+          <template #actions>
+            <button
+              v-if="fs.openFiles.length"
+              type="button"
+              class="pane-button"
+              :class="fileHistory.open && 'bg-foreground/10 text-foreground!'"
+              title="History of the file"
+              aria-label="History of the file"
+              :aria-pressed="fileHistory.open"
+              @click="showHistory(!fileHistory.open)"
+            >
+              <PhClockCounterClockwise />
+            </button>
+          </template>
 
-          <TabsContent
-            v-for="fileId in fs.openFiles"
-            :key="fileId"
-            :style="{ backgroundColor: editorBg }"
-            :value="fileId"
-            class="mt-0! flex min-h-0 flex-1 flex-col"
-          >
-            <PrismEditor
-              :ref="(el) => bindEditor(fileId, el)"
-              v-model="fs.files.find((f) => f.id === fileId)!.content"
-              :insert-spaces="true"
-              :line-numbers="true"
-              :enable-autocompletion="true"
-              class="text-xs md:text-sm flex-1 min-h-0 w-full overflow-auto"
-              language="yaml"
-              @update:modelValue="(content) => fs.updateFile(fileId, content)"
-            />
-            <PipelineProblems
-              v-if="fs.files.find((f) => f.id === fileId)?.type === 'pipeline'"
-              :content="fs.files.find((f) => f.id === fileId)!.content"
-              @go-to-line="(line) => editors.get(fileId)?.goToLine(line)"
-            />
-          </TabsContent>
-          <p v-if="!fs.openFiles.length" class="m-auto px-6 text-center text-sm text-muted-foreground">Open a file from the list, or make a new one.</p>
+          <FileHistory v-if="fileHistory.open" />
+          <!-- Kept while the history is open, with its cursor and scroll position -->
+          <div v-show="!fileHistory.open" class="flex min-h-0 flex-1 flex-col">
+            <TabsContent
+              v-for="fileId in fs.openFiles"
+              :key="fileId"
+              :style="{ backgroundColor: editorBg }"
+              :value="fileId"
+              class="mt-0! flex min-h-0 flex-1 flex-col"
+            >
+              <PrismEditor
+                :ref="(el) => bindEditor(fileId, el)"
+                v-model="fs.files.find((f) => f.id === fileId)!.content"
+                :insert-spaces="true"
+                :line-numbers="true"
+                :enable-autocompletion="true"
+                class="text-xs md:text-sm flex-1 min-h-0 w-full overflow-auto"
+                language="yaml"
+                @update:modelValue="(content) => fs.updateFile(fileId, content)"
+              />
+              <PipelineProblems
+                v-if="fs.files.find((f) => f.id === fileId)?.type === 'pipeline'"
+                :content="fs.files.find((f) => f.id === fileId)!.content"
+                @go-to-line="(line) => editors.get(fileId)?.goToLine(line)"
+              />
+            </TabsContent>
+            <p v-if="!fs.openFiles.length" class="m-auto px-6 text-center text-sm text-muted-foreground">Open a file from the list, or make a new one.</p>
+          </div>
         </Pane>
       </Tabs>
     </ResizablePanel>
