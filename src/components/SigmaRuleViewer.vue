@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 /** One published rule: its YAML, and beside it where it comes from, what set it off and which rules are like it */
+import { fillPlaceholders } from "@/composables/usePlaceholders";
+import { placeholdersOf } from "@/lib/placeholders";
 import { computed, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -31,7 +33,7 @@ const strings = (value: unknown) => (Array.isArray(value) ? value : value ? [val
 const references = computed(() => strings(yaml.value?.references));
 const falsePositives = computed(() => strings(yaml.value?.falsepositives).filter((f) => !/^(unknown|none|unlikely)$/i.test(f)));
 /** Values the publisher left open, such as %admin_accounts% */
-const placeholders = computed(() => (/\|expand\b/.test(currentRuleContent.value) ? [...new Set(currentRuleContent.value.match(/%\w+%/g))] : []));
+const placeholders = computed(() => [...placeholdersOf(currentRuleContent.value).keys()]);
 const techniques = computed(() => techniquesOf(currentRule.value?.tags));
 const pages = computed(() =>
   ORDER.filter((p) =>
@@ -149,6 +151,7 @@ async function importRule() {
     if (duplicateFile) {
       // Open the existing file instead of importing a duplicate
       fileStore.openFile(duplicateFile.id);
+      const lists = fillPlaceholders(workspaceStore.currentWorkspace, duplicateFile.content);
 
       // Show a notification that we found an existing rule
       toast.info("Rule already exists", {
@@ -157,6 +160,7 @@ async function importRule() {
           label: "Viewing",
           onClick: () => {},
         },
+        ...lists,
       });
 
       // Navigate to the studio view
@@ -176,6 +180,7 @@ async function importRule() {
 
     // Set this rule as the active file in the file store
     fileStore.openFile(fileId);
+    const lists = fillPlaceholders(workspaceStore.currentWorkspace, currentRuleContent.value);
 
     // Show success toast with rule details
     toast.success("Rule imported to Studio", {
@@ -184,6 +189,7 @@ async function importRule() {
         label: "Dismiss",
         onClick: () => {},
       },
+      ...lists,
     });
 
     console.log("Rule imported successfully:", fileName);
@@ -295,7 +301,7 @@ async function importRule() {
               {{ currentRule.fired ? "It fired on an attack recorded in Labs." : "It was written without a Labs recording to test it on." }}
             </p>
             <p v-if="placeholders.length" class="mt-2.5 border-l-2 pl-2 leading-relaxed text-muted-foreground">
-              Fill in {{ placeholders.join(", ") }} with a pipeline before you convert this rule.
+              This rule needs your own values for {{ placeholders.join(", ") }}. Importing it adds a pipeline with a list for each.
             </p>
             <template v-if="falsePositives.length">
               <p class="mt-2.5 font-medium">Known false positives</p>

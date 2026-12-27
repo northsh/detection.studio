@@ -68,7 +68,11 @@ watch(revealRequest, async (request) => {
 // Opening a file on a phone hands the width to the editor
 watch(
   () => fs.value.currentlyOpenFileId,
-  () => (phoneFiles.value = false),
+  async () => {
+    phoneFiles.value = false;
+    await nextTick();
+    document.querySelector('.editor-tabs [data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  },
 );
 
 const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));

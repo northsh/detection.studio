@@ -41,3 +41,10 @@ const props = defineProps<ToasterProps>();
     </template>
   </Sonner>
 </template>
+
+<style>
+/* The library's own grey is meant for its light theme, and is unreadable on ours */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-description] {
+  color: var(--muted-foreground);
+}
+</style>
