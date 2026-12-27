@@ -1,0 +1,2 @@
+import{gi as e,hr as t}from"./app-DDw7sl9I.js";import{Q as n}from"./PopperRoot-OV8gZEu1.js";function r(e,t=-1/0,n=1/0){return Math.min(n,Math.max(t,e))}function i(r){let i=n({nonce:e()});return t(()=>r?.value||i.nonce?.value)}export{r as n,i as t};
+//# sourceMappingURL=useNonce-B3XIXY-C.js.map
