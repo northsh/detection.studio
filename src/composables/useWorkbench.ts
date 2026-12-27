@@ -63,7 +63,10 @@ export function moveLayout(change: () => void) {
 }
 
 export function setPane(pane: Toggled, open: boolean) {
-  if (workbench.open[pane] === open && !workbench.maximised) return;
+  if (workbench.open[pane] === open && !workbench.maximised) {
+    if (open) workbench.active = pane;
+    return;
+  }
   moveLayout(() => {
     workbench.open[pane] = open;
     // A pane that opens behind a maximised one would not be seen
@@ -84,7 +87,10 @@ export function maximise(pane: PaneId | null) {
 }
 
 export function setOutput(mode: OutputMode) {
-  if (workbench.output === mode) return;
+  if (workbench.output === mode) {
+    workbench.active = "output";
+    return;
+  }
   moveLayout(() => {
     workbench.output = mode;
     workbench.active = "output";

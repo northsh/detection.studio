@@ -4,6 +4,7 @@
  * repository holds thousands of them.
  */
 import { computed, nextTick, ref, watch } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import { ChevronDown, ChevronRight, FileText, Filter, FlaskConical, RefreshCw, Server, Workflow } from "lucide-vue-next";
 import { Button } from "@/components/ui/button";
@@ -29,17 +30,21 @@ const loaded = computed(() => new Map(fs.value.files.filter((f) => f.path).map((
 const active = computed(() => fs.value.getActiveFile());
 const rows = computed(() => (session.value ? treeRows(session.value.entries.values(), session.value.open, query.value) : []));
 
-const ROW = 26;
+// A finger needs taller rows than a pointer
+const touch = useMediaQuery("(pointer: coarse)");
+const rowHeight = computed(() => (touch.value ? 40 : 26));
 const scroller = ref<HTMLElement | null>(null);
 const virtual = useVirtualizer(
   computed(() => ({
     count: rows.value.length,
     getScrollElement: () => scroller.value,
-    estimateSize: () => ROW,
+    estimateSize: () => rowHeight.value,
     overscan: 12,
     getItemKey: (i) => rows.value[i].path,
   })),
 );
+
+watch(rowHeight, () => virtual.value.measure());
 
 const ICONS: Record<FileType, unknown> = { sigma: FileText, correlation: FileText, filter: Filter, pipeline: Workflow, test: FlaskConical, vm: Server };
 
@@ -109,7 +114,7 @@ function openHistory(path: string) {
             v-for="f in fresh"
             :key="f.id"
             type="button"
-            class="flex h-[26px] w-full items-center gap-1.5 rounded px-2 text-left hover:bg-muted/50"
+            class="flex h-[26px] pointer-coarse:h-10 w-full items-center gap-1.5 rounded px-2 text-left hover:bg-muted/50"
             :class="active?.id === f.id && 'bg-muted'"
             @click="fs.openFile(f.id)"
             @contextmenu="target = { file: f }"
@@ -124,7 +129,7 @@ function openHistory(path: string) {
               <button
                 v-if="rows[v.index]"
                 type="button"
-                class="absolute inset-x-0 top-0 flex h-[26px] items-center gap-1.5 rounded pr-2 text-left hover:bg-muted/50"
+                class="absolute inset-x-0 top-0 flex h-[26px] pointer-coarse:h-10 items-center gap-1.5 rounded pr-2 text-left hover:bg-muted/50"
                 :class="active?.path === rows[v.index].path && 'bg-muted'"
                 :style="{ transform: `translateY(${v.start}px)`, paddingLeft: `${8 + rows[v.index].depth * 12}px` }"
                 :aria-expanded="rows[v.index].kind === 'dir' ? (rows[v.index] as { open: boolean }).open : undefined"

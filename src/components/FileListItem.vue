@@ -60,7 +60,7 @@ const debounceFocus = useDebounceFn(() => {
       <div class="group relative">
         <Button
           :class="[
-            'w-full justify-start h-6 rounded-sm px-2 text-xs hover:bg-muted/50 flex gap-1.5 outline-primary/30',
+            'w-full justify-start h-6 pointer-coarse:h-10 pointer-coarse:text-sm rounded-sm px-2 text-xs hover:bg-muted/50 flex gap-1.5 outline-primary/30',
             fs.currentlyOpenFileId == file.id && 'bg-muted outline-1',
           ]"
           variant="ghost"

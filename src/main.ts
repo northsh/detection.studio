@@ -134,6 +134,8 @@ export const createApp = ViteSSG(
   ({ app, router, isClient }) => {
     // Initialize Sentry for error tracking and performance monitoring
     if (isClient) {
+      // Older iOS versions pinch in spite of touch-action. A trackpad's gesture is left alone
+      if (matchMedia("(pointer: coarse)").matches) document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
       // Tabs opened before a deploy reference chunk files that no longer
       // exist; reload once instead of leaving a broken route.
       installStaleChunkReload(router);
