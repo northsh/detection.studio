@@ -149,7 +149,13 @@ const short = (value: string) => (value.length > 34 ? `${value.slice(0, 32)}…`
       >
         <p v-if="comparisonError" class="text-destructive">{{ comparisonError }}</p>
         <p v-else-if="!comparison" class="text-muted-foreground">
-          {{ rule.detection ? "Reading SigmaHQ's rules" : "A correlation reads its fields through other rules." }}
+          {{
+            rule.detection
+              ? "Reading SigmaHQ's rules"
+              : rule.correlation
+                ? "A correlation reads its fields through other rules."
+                : "The rule has no detection to compare."
+          }}
         </p>
         <template v-else>
           <p class="mb-2 text-muted-foreground">

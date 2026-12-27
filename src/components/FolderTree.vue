@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { isConflict, isUnsaved, treeRows, type TreeRow } from "@/lib/folder/files";
+import { showHistory } from "@/composables/useFileHistory";
 import { askToMove, chooseFolderAgain, connectFolder, deleteRequest, folderOf, openEntry, refreshFolder, revertFile, saveFile } from "@/lib/folder/session";
 import { canOpenFolders, MAX_FILES } from "@/lib/folder/disk";
 import type { FileItem, FileType } from "@/types/types";
@@ -68,6 +69,11 @@ watch(
     if (at >= 0) virtual.value.scrollToIndex(at, { align: "auto" });
   },
 );
+
+function openHistory(path: string) {
+  openEntry(workspace.value, path);
+  showHistory(true);
+}
 </script>
 
 <template>
@@ -169,6 +175,7 @@ watch(
           >
           <template v-if="target.row">
             <ContextMenuItem @click="askToMove(workspace, target.row!.path)">Rename or move…</ContextMenuItem>
+            <ContextMenuItem @click="openHistory(target.row!.path)">History</ContextMenuItem>
             <ContextMenuItem class="text-red-600" @click="deleteRequest = { workspace, path: target.row!.path }">Delete…</ContextMenuItem>
           </template>
           <ContextMenuItem v-else class="text-red-600" @click="target.file && fs.deleteFile(target.file.id)">Discard</ContextMenuItem>

@@ -7,6 +7,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator,
 import { computed, useTemplateRef, watchEffect } from "vue";
 import { useDebounceFn, useFocus } from "@vueuse/core";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { showHistory } from "@/composables/useFileHistory";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 
 const workspace = useWorkspaceStore();
@@ -21,6 +22,11 @@ const props = defineProps<{
 function toggle() {
   const file = fs.value.files.find((f) => f.id === props.file.id);
   if (file) file.off = !file.off;
+}
+
+function openHistory() {
+  fs.value.openFile(props.file.id);
+  showHistory(true);
 }
 
 const inputRef = useTemplateRef("rename-input");
@@ -98,6 +104,7 @@ const debounceFocus = useDebounceFn(() => {
       <ContextMenuItem v-if="file.type === 'filter' || file.type === 'pipeline'" @click="toggle">{{ file.off ? "Turn on" : "Turn off" }}</ContextMenuItem>
       <ContextMenuItem @click="fs.duplicateFile(file.id)">Duplicate</ContextMenuItem>
       <ContextMenuItem @click="fs.startRename(file.id)">Rename</ContextMenuItem>
+      <ContextMenuItem @click="openHistory">History</ContextMenuItem>
       <ContextMenuItem class="text-red-600" @click="fs.deleteFile(file.id)">Delete</ContextMenuItem>
     </ContextMenuContent>
   </ContextMenu>
