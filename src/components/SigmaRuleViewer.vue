@@ -223,7 +223,10 @@ async function importRule() {
     <div v-else class="@container flex min-h-0 flex-1">
       <div class="flex min-h-0 w-full flex-col overflow-y-auto @3xl:flex-row @3xl:overflow-hidden">
         <div class="order-2 min-h-80 min-w-0 flex-1 bg-(--code-tab) transition-opacity @3xl:order-1 @3xl:min-h-0" :class="loading && 'opacity-50'">
-          <p v-if="sigmaRulesStore.error" class="p-4 text-sm text-destructive">{{ sigmaRulesStore.error }}</p>
+          <div v-if="sigmaRulesStore.ruleError" class="p-4 text-sm">
+            <p class="text-destructive">The rule did not load: {{ sigmaRulesStore.ruleError }}</p>
+            <Button class="mt-3" size="sm" @click="sigmaRulesStore.setCurrentRule(currentRule)">Try again</Button>
+          </div>
           <PrismEditor
             v-else
             :model-value="currentRuleContent"
