@@ -22,6 +22,10 @@ describe("planPrune", () => {
     expect(planPrune(remote, local, NOW)).toEqual({ remove: ["assets/app-OLD.js", "docs/removed/index.html"], kept: 3 });
   });
 
+  it("leaves the rule pages, which another script writes", () => {
+    expect(planPrune([{ path: "rules/a.html", changed: NOW - 90 * DAY }], local, NOW)).toEqual({ remove: [], kept: 0 });
+  });
+
   it("leaves every file of the new build", () => {
     expect(
       planPrune(

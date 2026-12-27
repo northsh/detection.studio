@@ -7,12 +7,13 @@ import { Share } from "lucide-vue-next";
 import { computed } from "vue";
 import { useClipboard } from "@vueuse/core";
 import { useRouter } from "vue-router";
+import { ruleShareUrl } from "@/lib/rulePages";
+import { useSigmaRulesStore } from "@/stores/SigmaBrowserStore";
 
 const router = useRouter();
+const store = useSigmaRulesStore();
 
-const shareUrl = computed(() => {
-  return window.location.origin + router.resolve(router.currentRoute.value.fullPath).href;
-});
+const shareUrl = computed(() => ruleShareUrl(store.currentRule, new URL(router.resolve(router.currentRoute.value.fullPath).href, window.location.origin)));
 
 const { copy, isSupported } = useClipboard({
   source: "",

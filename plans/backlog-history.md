@@ -95,3 +95,4 @@ The full backlog as it stood on 2026-12-26, with every request in the user's own
 - 2026-12-27, "Only thing is to show the query and the rule together, rest is fine": the Rule tab on a phone holds both, with a divider.
 - 2026-12-27, "Can you also start to include the northsh/labs rules into detection studio rule browser?": 928 rules imported with that repository's own cleaning code and scanner, a filter by publisher, and a note on each about its origin and evidence.
 - 2026-12-27, "Any other rule repos that we can include that have the correct license?" and "Yes, add all six and deploy": SigmaHQ's emerging threat, hunting and compliance folders, ThreatDefence, Rustinel, Nebulock, 1Password and Huntress, with a filter by purpose and the license on each rule.
+- 2026-12-27, "Can we also do OG Images on rule browser?": a preview image for the browser and one per rule, behind the Share button.

@@ -18,7 +18,8 @@ import type { Plugin } from "vite";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import { parse as parseYaml } from "yaml";
-import { OG_IMAGE_DIR, ogImageFile } from "../ogImage.ts";
+import { BROWSER_OG_IMAGE, OG_IMAGE_DIR, ogImageFile } from "../ogImage.ts";
+import { publisher } from "../ruleSources.ts";
 import { extractLiveBlocks } from "../docsExamples.ts";
 
 export interface OgCard {
@@ -36,6 +37,10 @@ export interface OgCard {
   logo?: string;
   /** The `detection:` lines of the page's first live rule, for pages that are not a platform's */
   rule?: string[];
+  /** The part of the site, where it is not the handbook */
+  area?: string;
+  /** The line at the bottom, in place of the page's address */
+  footer?: string;
 }
 
 /** Logo files in src/images, with the colour that replaces currentColor on the dark card */
@@ -92,6 +97,8 @@ const MUTED = "#9b9db1";
 const DIM = "#707289";
 const BORDER = "#1a1b2e";
 const PRIMARY = "#9598f5";
+/** The green of the rule browser's icon in the sidebar */
+export const BROWSER_ACCENT = "#34d399";
 
 /**
  * NAV from src/docs/nav.ts, read as text: nav.ts imports Vite virtual modules,
@@ -141,9 +148,11 @@ export function readableAccent(hex: string): string {
 const RULE_LINES = 8;
 export function ruleLines(markdown: string): string[] | undefined {
   const rule = extractLiveBlocks(markdown)[0]?.rule;
-  if (!rule) return undefined;
-  const lines = rule.split("\n");
-  const start = lines.findIndex((l) => /^detection:\s*$/.test(l));
+  return rule ? blockLines(rule, "detection") : undefined;
+}
+export function blockLines(rule: string, block: "detection" | "correlation"): string[] | undefined {
+  const lines = rule.split(/\r?\n/);
+  const start = lines.findIndex((l) => l.trimEnd() === `${block}:`);
   if (start < 0) return undefined;
   const body: string[] = [];
   for (const line of lines.slice(start)) {
@@ -151,7 +160,8 @@ export function ruleLines(markdown: string): string[] | undefined {
     const clean = line.replace(/\s+#.*$/, "");
     if (clean.trim()) body.push(clean);
   }
-  return body.length > RULE_LINES ? [...body.slice(0, RULE_LINES - 1), "  …"] : body;
+  // No mark for the lines left out: at the size of a preview it reads as a stray dash
+  return body.slice(0, RULE_LINES);
 }
 
 /** One card per markdown page, with its nav section, group and accent. */
@@ -253,6 +263,7 @@ const attackLabel = (url: string, ids: string[]) => {
 };
 /** Title size steps down with length so titles up to about 70 characters fit on two or three lines. */
 const titleSize = (title: string, narrow: boolean) => {
+  if (narrow && title.length > 60) return 44;
   const steps = narrow ? [70, 60, 52] : [84, 70, 58];
   return title.length <= (narrow ? 22 : 28) ? steps[0] : title.length <= (narrow ? 40 : 48) ? steps[1] : steps[2];
 };
@@ -347,7 +358,7 @@ function yamlLine(line: string, accent: string): Node {
     const d = /^(\s*)(- )?(.*)$/.exec(line)!;
     span(d[1], FG);
     if (d[2]) span(d[2], DIM);
-    span(d[3], d[3].trim() === "…" ? DIM : FG);
+    span(d[3], FG);
   } else {
     span(m[1], FG);
     if (m[2]) span(m[2], DIM);
@@ -383,7 +394,7 @@ function ruleCard(lines: string[], accent: string): Node {
 }
 
 export function cardTree(card: OgCard): Node {
-  const url = `detection.studio/docs${card.path ? `/${card.path}` : ""}`;
+  const url = card.footer ?? `detection.studio/docs${card.path ? `/${card.path}` : ""}`;
   const text = card.logo ? INNER - SIDE - 72 : card.rule ? INNER - CODE - 80 : INNER - 40;
   const attack = card.attack?.length ? attackLabel(url, card.attack) : undefined;
   return h(
@@ -411,7 +422,7 @@ export function cardTree(card: OgCard): Node {
         img(brand(), 38),
         h("span", { marginLeft: 14, color: FG, fontWeight: 600, letterSpacing: "-0.02em" }, "detection"),
         h("span", { color: DIM, fontWeight: 600, letterSpacing: "-0.02em" }, ".studio"),
-        h("span", { marginLeft: 18, paddingLeft: 18, borderLeft: `2px solid ${BORDER}`, color: MUTED, fontWeight: 500 }, "Handbook"),
+        h("span", { marginLeft: 18, paddingLeft: 18, borderLeft: `2px solid ${BORDER}`, color: MUTED, fontWeight: 500 }, card.area ?? "Handbook"),
         h(
           "span",
           {
@@ -440,7 +451,7 @@ export function cardTree(card: OgCard): Node {
               fontWeight: 600,
               lineHeight: 1.04,
               letterSpacing: "-0.04em",
-              lineClamp: 3,
+              lineClamp: card.title.length > 60 ? 4 : 3,
               textWrap: "balance",
             },
             card.title,
@@ -489,7 +500,7 @@ export async function renderOgImage(card: OgCard, fonts = loadFonts()): Promise<
 
 let designCache: string | undefined;
 /** Everything besides the card's text that changes the picture: this file, the fonts and the logo. */
-function design(): string {
+export function design(): string {
   if (designCache) return designCache;
   const hash = createHash("sha256").update(readFileSync(fileURLToPath(import.meta.url)));
   for (const font of loadFonts()) hash.update(font.data);
@@ -537,8 +548,27 @@ export async function renderAllOgImages(pagesDir: string, navFile: string, cache
   return { files: out, rendered };
 }
 
+/** The rule browser's own card, with how many rules each publisher has */
+export function browserCard(indexFile: string): OgCard {
+  const counts = new Map<string, number>();
+  if (existsSync(indexFile))
+    for (const rule of JSON.parse(readFileSync(indexFile, "utf8"))) counts.set(publisher(rule), (counts.get(publisher(rule)) ?? 0) + 1);
+  const number = (n: number) => n.toLocaleString("en");
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  return {
+    path: "",
+    area: "Rule browser",
+    title: "Sigma Rule Explorer",
+    description: `Search ${total ? number(total) : "thousands of"} rules, read where each comes from, and convert one for your SIEM.`,
+    label: counts.size ? `${counts.size} publishers` : "Sigma",
+    accent: BROWSER_ACCENT,
+    footer: "detection.studio/browser",
+    ...(total ? { rule: [...counts].sort((a, b) => b[1] - a[1]).map(([name, n]) => `${name}: ${number(n)}`) } : {}),
+  };
+}
+
 /** Vite plugin: emits the PNGs into the client build, and renders them on request in dev. */
-export default function docsOgPlugin(opts: { pagesDir: string; navFile: string; cacheDir?: string }): Plugin {
+export default function docsOgPlugin(opts: { pagesDir: string; navFile: string; cacheDir?: string; ruleIndex?: string }): Plugin {
   let ssr = false;
   return {
     name: "docs-og-images",
@@ -550,6 +580,7 @@ export default function docsOgPlugin(opts: { pagesDir: string; navFile: string; 
       const started = performance.now();
       const { files, rendered } = await renderAllOgImages(opts.pagesDir, opts.navFile, opts.cacheDir);
       for (const [fileName, source] of files) this.emitFile({ type: "asset", fileName, source });
+      if (opts.ruleIndex) this.emitFile({ type: "asset", fileName: BROWSER_OG_IMAGE, source: await renderOgImage(browserCard(opts.ruleIndex)) });
       this.info(
         `${files.length} social preview images (${rendered} rendered, ${files.length - rendered} cached) in ${Math.round(performance.now() - started)} ms`,
       );

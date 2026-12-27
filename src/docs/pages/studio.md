@@ -124,7 +124,7 @@ The same examples are searchable from "New from a docs example" in the workspace
 
 The [rule browser](/browser) holds about 5,600 Sigma rules from seven publishers in groups that open and close, by log source, tactic, severity or last change. The arrow keys move through the list, and left and right close and open a group. Filters cover the publisher, purpose, severity, status, test events and attack recordings.
 
-Beside the YAML are the rule's references, the recorded attacks that set it off and the rules that resemble it. **Import to Studio** adds the rule to your workspace, with its test events if SigmaHQ has them.
+Beside the YAML are the rule's references, the recorded attacks that set it off and the rules that resemble it. **Share** gives a link that shows the rule in a chat, with its title, severity and detection. **Import to Studio** adds the rule to your workspace, with its test events if SigmaHQ has them.
 
 | Publisher | Rules | License |
 | --- | --- | --- |

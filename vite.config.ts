@@ -76,6 +76,7 @@ export default defineConfig({
     docsOgPlugin({
       pagesDir: path.resolve(import.meta.dirname, "src/docs/pages"),
       navFile: path.resolve(import.meta.dirname, "src/docs/nav.ts"),
+      ruleIndex: path.resolve(import.meta.dirname, "public/sigma-rules-index.json"),
       // Kept between CI runs by actions/cache (deploy.yml)
       cacheDir: path.resolve(import.meta.dirname, "node_modules/.cache/docs-og"),
     }),
