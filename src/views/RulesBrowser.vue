@@ -5,10 +5,9 @@
       <SidebarTrigger />
       <Separator class="h-4!" orientation="vertical" />
       <span class="text-sm font-semibold">Rule browser</span>
-      <a href="https://github.com/SigmaHQ/sigma" target="_blank" rel="noopener" class="text-xs text-muted-foreground hover:text-foreground max-sm:hidden"
-        >SigmaHQ</a
+      <router-link to="/docs/studio#rule-browser" class="text-xs text-muted-foreground hover:text-foreground max-sm:hidden"
+        >Publishers and licenses</router-link
       >
-      <router-link to="/labs" class="text-xs text-muted-foreground hover:text-foreground max-sm:hidden">Labs</router-link>
       <div class="ml-auto"><ShareSigmaRuleButton /></div>
     </header>
 
@@ -68,7 +67,7 @@ useHead({
   meta: [
     {
       name: "description",
-      content: "Browse and Import Sigma rules from different available repos.",
+      content: "Browse Sigma rules from SigmaHQ, ThreatDefence, Rustinel, Nebulock, 1Password, Huntress and Labs, and import them into the Studio.",
     },
   ],
 });

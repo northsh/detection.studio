@@ -1,3 +1,4 @@
+import { rawUrl } from "@/lib/ruleSources";
 import { versioned } from "@/lib/versioned";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
@@ -25,19 +26,11 @@ export interface SigmaRule {
   regression_tests_path?: string;
   /** Labs tests that set this rule off by themselves */
   labs?: string[];
-  /** Labs' own rule, served from this site. The others are SigmaHQ's */
-  source?: "labs";
+  /** Who published it: Labs, or an id in ruleSources.ts. None is SigmaHQ */
+  source?: string;
   /** A rule of Labs: whether an attack recorded there set it off */
   fired?: boolean;
 }
-
-/** Where the text of a rule is */
-const rawUrl = (rule: SigmaRule) =>
-  rule.source === "labs" ? versioned(`${import.meta.env.BASE_URL}${rule.path}`) : `https://cdn.jsdelivr.net/gh/SigmaHQ/sigma@master/${rule.path}`;
-export const githubUrl = (rule: SigmaRule) =>
-  rule.source === "labs"
-    ? `https://github.com/northsh/detection.studio/blob/main/public/${rule.path}`
-    : `https://github.com/SigmaHQ/sigma/blob/master/${rule.path}`;
 
 export const useSigmaRulesStore = defineStore("sigmaRules", () => {
   const rules = ref<SigmaRule[]>([]);
@@ -95,7 +88,8 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     error.value = null;
 
     try {
-      const response = await fetch(rawUrl(rule));
+      const url = rawUrl(rule, import.meta.env.BASE_URL);
+      const response = await fetch(rule.source === "labs" ? versioned(url) : url);
       if (!response.ok) {
         throw new Error(`Failed to fetch rule: ${response.status} ${response.statusText}`);
       }

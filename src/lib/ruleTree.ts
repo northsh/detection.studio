@@ -1,6 +1,7 @@
 /** The rule browser's tree: rules in groups, groups in groups, and only the open ones as rows */
 import { logName, sentenceCase } from "@/lib/labs";
 import { LEVELS } from "@/lib/ruleLevels";
+import { publisher, purpose } from "@/lib/ruleSources";
 import type { SigmaRule } from "@/stores/SigmaBrowserStore";
 
 export type GroupBy = "logsource" | "tactic" | "level" | "changed";
@@ -53,6 +54,7 @@ const PRODUCTS: Record<string, string> = {
   sql: "SQL",
   onelogin: "OneLogin",
   fortigate: "FortiGate",
+  "1password": "1Password",
   "": "Any product",
 };
 export const productName = (product = "") => PRODUCTS[product] ?? sentenceCase(product);
@@ -187,6 +189,7 @@ export const allKeys = (groups: RuleGroup[]): string[] => groups.flatMap((g) => 
 // ── Filters ─────────────────────────────────────────────────────
 export interface RuleFilters {
   source: string[];
+  purpose: string[];
   level: string[];
   status: string[];
   /** Only rules with events to test them on */
@@ -194,12 +197,11 @@ export interface RuleFilters {
   /** Only rules that an attack recorded in Labs set off */
   recorded: boolean;
 }
-export const noFilters = (): RuleFilters => ({ source: [], level: [], status: [], tested: false, recorded: false });
-
-export const publisher = (rule: SigmaRule) => (rule.source === "labs" ? "Labs" : "SigmaHQ");
+export const noFilters = (): RuleFilters => ({ source: [], purpose: [], level: [], status: [], tested: false, recorded: false });
 
 const passes = (rule: SigmaRule, f: RuleFilters) =>
   (!f.source.length || f.source.includes(publisher(rule))) &&
+  (!f.purpose.length || f.purpose.includes(purpose(rule))) &&
   (!f.level.length || f.level.includes(rule.level)) &&
   (!f.status.length || f.status.includes(rule.status)) &&
   (!f.tested || !!rule.regression_tests_path) &&
@@ -215,6 +217,7 @@ export function facetCounts(rules: SigmaRule[], f: RuleFilters) {
   };
   return {
     source: count(filterRules(rules, { ...f, source: [] }), publisher),
+    purpose: count(filterRules(rules, { ...f, purpose: [] }), purpose),
     level: count(filterRules(rules, { ...f, level: [] }), (r) => r.level),
     status: count(filterRules(rules, { ...f, status: [] }), (r) => r.status),
     tested: filterRules(rules, { ...f, tested: true }).length,

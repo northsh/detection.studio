@@ -30,6 +30,10 @@ describe("filtering by publisher", () => {
     expect(filterRules(mixed, { ...noFilters(), source: ["Labs"] })).toEqual(mixed.slice(1));
     expect(filterRules(mixed, { ...noFilters(), source: ["SigmaHQ"] })).toEqual(mixed.slice(0, 1));
   });
+  it("tells hunting rules from detections", () => {
+    const hunt = rule(4, { path: "rules-threat-hunting/a.yml" });
+    expect(filterRules([...mixed, hunt], { ...noFilters(), purpose: ["Threat hunting"] })).toEqual([hunt]);
+  });
   it("counts each publisher under the other filters", () => {
     expect(facetCounts(mixed, { ...noFilters(), source: ["Labs"], level: ["medium"] }).source).toEqual({ SigmaHQ: 1, Labs: 1 });
   });

@@ -145,9 +145,9 @@ export function loadCorpus(): Promise<Corpus> {
       return res.json();
     };
     corpus = Promise.all([get("sigma-rules-index.json"), get("sigma-rules-facts.json")]).then(([index, facts]) =>
-      // SigmaHQ's rules come first, in step with the facts. Labs' own are no measure of what is usual
+      // SigmaHQ's detection rules come first, in step with the facts. The others are no measure of what is usual
       createCorpus(
-        index.filter((r: SigmaRule) => r.source !== "labs"),
+        index.filter((r: SigmaRule) => !r.source && r.path.startsWith("rules/")),
         facts,
       ),
     );

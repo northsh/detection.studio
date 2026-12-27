@@ -101,7 +101,7 @@ export default defineConfig({
   },
   server: {
     watch: {
-      ignored: ["**/.sigma-repo/**"],
+      ignored: ["**/.sigma-repo/**", "**/.rule-sources/**"],
     },
   },
   optimizeDeps: {

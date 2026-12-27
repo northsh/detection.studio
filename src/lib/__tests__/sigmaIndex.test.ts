@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { buildSigmaIndex } from "../plugins/sigmaIndex";
+import { RULE_SOURCES } from "../ruleSources";
 
 const yaml = (title: string, id: string) =>
   `title: ${title}\nid: ${id}\nlogsource:\n  product: windows\ndetection:\n  selection:\n    Image: ${title}.exe\n  condition: selection\n`;
@@ -29,5 +30,29 @@ describe("buildSigmaIndex", () => {
     expect(labs.filter((r) => r.fired).length).toBeGreaterThan(400);
     // A recorded attack that set a rule off is linked from it
     expect(labs.filter((r) => r.labs?.length).length).toBeGreaterThan(100);
+  });
+
+  it("adds the other publishers' rules, without those that SigmaHQ has too", async () => {
+    const nebulock = RULE_SOURCES.find((s) => s.id === "nebulock")!;
+    const dir = path.join(repo, "sources");
+    const root = path.join(dir, `nebulock-${nebulock.ref.slice(0, 12)}`);
+    await mkdir(path.join(root, "rules"), { recursive: true });
+    const rule = (title: string, n: number) => yaml(title, `00000000-0000-0000-0000-00000000000${n}`);
+    await writeFile(path.join(root, "rules/same-id.yml"), rule("renamed", 1));
+    await writeFile(path.join(root, "rules/same-title.yml"), rule("Theirs", 2));
+    await writeFile(path.join(root, "rules/new.yml"), `${rule("new", 3)}level: High\ntags: [attack.Lateral_Movement]\nregression_tests_path: x\n`);
+    await writeFile(path.join(root, "rules/broken.yml"), "title: [");
+    // The correlation is the rule to list, with the log of the rule it counts
+    await writeFile(path.join(root, "rules/burst.yml"), `${rule("base", 4)}---\ntitle: burst\nid: b\ncorrelation:\n  type: event_count\n`);
+
+    const { rules, facts } = await buildSigmaIndex(repo, path.join(repo, "none"), dir);
+    expect(facts.rules).toHaveLength(1);
+    expect(rules.slice(1)).toMatchObject([
+      { title: "burst", source: "nebulock", path: "nebulock/rules/burst.yml", logsource: { product: "windows" } },
+      { title: "new", source: "nebulock", level: "high", tags: ["attack.lateral-movement"] },
+    ]);
+    expect(rules).toHaveLength(3);
+    // Test events are read from SigmaHQ's repository, which does not have theirs
+    expect(rules[2].regression_tests_path).toBeUndefined();
   });
 });
