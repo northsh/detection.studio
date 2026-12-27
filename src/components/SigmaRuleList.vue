@@ -5,6 +5,7 @@
  * matches first, with each rule's log source under its title.
  */
 import { computed, onMounted, ref, watch } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import { useRoute, useRouter } from "vue-router";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/vue-virtual";
 import { ChevronRight, X } from "lucide-vue-next";
@@ -119,11 +120,14 @@ const closeAll = () => (open.value = new Set());
 // ── The list ────────────────────────────────────────────────────
 const scroller = ref<HTMLElement | null>(null);
 const stuck = ref(-1);
+// A finger needs taller rows than a pointer
+const touch = useMediaQuery("(pointer: coarse)");
+const rowHeight = computed(() => (searched.value ? 40 : 26) + (touch.value ? 14 : 0));
 const virtual = useVirtualizer(
   computed(() => ({
     count: rows.value.length,
     getScrollElement: () => scroller.value,
-    estimateSize: () => (searched.value ? 40 : 26),
+    estimateSize: () => rowHeight.value,
     getItemKey: (i: number) => rows.value[i]?.key ?? i,
     overscan: 12,
     // The outermost group of the rows on top stays in view
@@ -137,7 +141,7 @@ const virtual = useVirtualizer(
     },
   })),
 );
-watch(searched, () => {
+watch(rowHeight, () => {
   virtual.value.measure();
   scroller.value?.scrollTo({ top: 0 });
 });
@@ -174,7 +178,7 @@ function moveTo(index: number) {
 }
 function onKey(e: KeyboardEvent) {
   const row = rows.value[at.value];
-  const page = Math.floor((scroller.value?.clientHeight ?? 300) / 26) - 1;
+  const page = Math.floor((scroller.value?.clientHeight ?? 300) / rowHeight.value) - 1;
   const step: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: page, PageUp: -page };
   if (e.key in step) moveTo(at.value + step[e.key]);
   else if (e.key === "Home") moveTo(0);
@@ -264,13 +268,13 @@ const count = (n: number) => n.toLocaleString("en");
           v-model="query"
           type="text"
           placeholder="Search across rules..."
-          class="h-8 w-full bg-transparent pr-8 pl-8 text-base outline-none placeholder:text-muted-foreground focus:bg-muted/40 md:text-xs"
+          class="h-8 pointer-coarse:h-10 w-full bg-transparent pr-8 pl-8 text-base outline-none placeholder:text-muted-foreground focus:bg-muted/40 md:text-xs"
           @keydown.down="toList"
           @keydown.esc="query = ''"
         />
         <button v-if="query" type="button" class="pane-button absolute right-1" aria-label="Clear the search" @click="query = ''"><X /></button>
       </div>
-      <div class="flex h-8 items-center gap-1 pr-1 pl-2 text-muted-foreground">
+      <div class="flex h-8 pointer-coarse:h-10 items-center gap-1 pr-1 pl-2 text-muted-foreground">
         <span v-if="searched" class="truncate">Best matches first</span>
         <template v-else>
           <Select
@@ -283,7 +287,7 @@ const count = (n: number) => n.toLocaleString("en");
             @update:model-value="s.name === 'Group' ? (groupBy = $event as GroupBy) : (sortBy = $event as SortBy)"
           >
             <SelectTrigger
-              class="h-6! min-w-0 gap-1 border-0 bg-transparent px-1 py-0 text-xs shadow-none hover:text-foreground dark:bg-transparent"
+              class="h-6! pointer-coarse:h-9! min-w-0 gap-1 border-0 bg-transparent px-1 py-0 text-xs shadow-none hover:text-foreground dark:bg-transparent"
               :aria-label="`${s.name} by`"
             >
               <span class="truncate"
@@ -361,7 +365,7 @@ const count = (n: number) => n.toLocaleString("en");
     <div
       v-else
       ref="scroller"
-      class="min-h-0 flex-1 overflow-y-auto text-xs outline-none"
+      class="min-h-0 flex-1 overflow-y-auto text-xs outline-none pointer-coarse:text-sm"
       role="tree"
       aria-label="Sigma rules"
       tabindex="0"

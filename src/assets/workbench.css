@@ -259,3 +259,42 @@
     transition: none;
   }
 }
+
+/* A screen of panes is as tall as what a phone shows, under its toolbar or without it. 100vh counts the part behind the toolbar, and the page scrolled */
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
+  .app-screen {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  html:has(.app-screen) {
+    overscroll-behavior: none;
+  }
+}
+
+/* Bars and buttons for fingers */
+@media (pointer: coarse) {
+  .pane-bar {
+    height: 40px;
+    font-size: 13px;
+  }
+  .pane-button {
+    height: 36px;
+    min-width: 36px;
+  }
+  .pane-button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .pane-tabs {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  .pane-tabs > button {
+    flex-shrink: 0;
+    padding: 0 9px;
+  }
+  .pane-tabs > button::after {
+    bottom: 0;
+  }
+}

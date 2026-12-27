@@ -11,6 +11,9 @@ import DataView from "@/components/DataView.vue";
 import SIEMSelector from "@/components/SIEMSelector.vue";
 import PipelineSelector from "@/components/PipelineSelector.vue";
 import { useEventListener, useMediaQuery } from "@vueuse/core";
+import { usePhone, type PhonePane } from "@/composables/usePhone";
+import PhoneTabs from "@/components/workbench/PhoneTabs.vue";
+import { revealRequest } from "@/lib/reveal";
 import { useDataUpload } from "@/composables/useDataUpload";
 import { useOverflowItems } from "@/composables/useOverflowItems";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -42,7 +45,7 @@ import StatusBar from "@/components/workbench/StatusBar.vue";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { PhMagnifyingGlassPlus } from "@phosphor-icons/vue";
 import { provideProblems } from "@/composables/useProblems";
-import { layoutVersion, moveLayout, restoreWorkbench, setPane, togglePane, workbench } from "@/composables/useWorkbench";
+import { layoutVersion, moveLayout, restoreWorkbench, setPane, togglePane, workbench, type PaneId } from "@/composables/useWorkbench";
 import { useStudioCommands } from "@/composables/useStudioCommands";
 import { converterReady, getConverter } from "@/lib/sigmaEngine";
 import { syncOffline } from "@/lib/offline";
@@ -193,19 +196,43 @@ const LabPanel = defineAsyncComponent(() => import("@/components/lab/LabPanel.vu
 const labOpen = computed(() => ["test", "vm"].includes(workspaceStore.currentWorkspace?.fileStore().getActiveFile()?.type ?? ""));
 const labSeen = ref(false);
 watch(labOpen, (open) => open && (labSeen.value = true), { immediate: true });
-// A phone has room for one pane under the editor: the query (or the lab) and the data take turns
-const isPhone = useMediaQuery("(max-width: 639px)");
-const phonePane = ref<"output" | "data" | "inspector">("output");
-// New data comes to the front, but a lab run's events wait behind its verdict
-watch(hasData, (has) => (phonePane.value = has && !labOpen.value ? "data" : "output"), { immediate: true });
+// A phone shows one pane at a time and starts on the rule
+const isPhone = usePhone();
+const phonePane = ref<PhonePane>("editor");
 // Opening a test or VM file is a request for the lab
-watch(labOpen, (open) => open && (phonePane.value = "output"));
+watch(labOpen, (open) => open && (phonePane.value = "output"), { immediate: true });
+// A command or a problem that opens a pane brings it to the front
+const PHONE_PANES: Partial<Record<PaneId, PhonePane>> = {
+  files: "editor",
+  editor: "editor",
+  output: "output",
+  lab: "output",
+  data: "data",
+  problems: "problems",
+  inspector: "inspector",
+};
+watch(
+  () => workbench.active,
+  (pane) => pane && PHONE_PANES[pane] && (phonePane.value = PHONE_PANES[pane]),
+);
+watch(revealRequest, (request) => request && (phonePane.value = "editor"));
 
-const openDataUpload = useDataUpload();
+const uploadData = useDataUpload();
+let uploading = false;
+function openDataUpload() {
+  uploading = true;
+  uploadData();
+}
 // Data that was just loaded is meant to be seen
 watch(
   () => workspaceStore.currentWorkspace?.dataStore()?.current_data_frame,
-  (frame, before) => frame && !before && (workbench.open.data = true),
+  (frame, before) => {
+    if (!frame || before) return;
+    workbench.open.data = true;
+    // Not for data that came with the page or a workspace: the rule is read first
+    if (uploading) phonePane.value = "data";
+    uploading = false;
+  },
 );
 
 // ── Panes ───────────────────────────────────────────────────────
@@ -217,7 +244,7 @@ const isWide = useMediaQuery("(min-width: 1280px)");
 const inspectorDocked = computed(() => isWide.value && workbench.open.inspector);
 const inspectorSheet = ref(false);
 function toggleInspector() {
-  if (isPhone.value) phonePane.value = phonePane.value === "inspector" ? "output" : "inspector";
+  if (isPhone.value) phonePane.value = phonePane.value === "inspector" ? "editor" : "inspector";
   else if (isWide.value) togglePane("inspector");
   else inspectorSheet.value = !inspectorSheet.value;
 }
@@ -357,7 +384,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
     data-test-id="studio"
     :data-sentry-mask="workspaceStore.currentWorkspace?.folder ? '' : undefined"
   >
-    <div class="flex h-7 shrink-0 items-center border-b px-2 max-md:hidden">
+    <div class="flex h-7 shrink-0 items-center border-b px-2 max-md:hidden [@media(max-height:500px)]:hidden">
       <MenuBar />
       <span class="mx-auto truncate px-4 text-xs text-muted-foreground">{{ workspaceStore.currentWorkspace?.name }}</span>
     </div>
@@ -465,7 +492,19 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
 
     <!-- relative: a pane that fills the window fills this box -->
     <div class="relative mx-1 mb-1 min-h-0 flex-1">
-      <ResizablePanelGroup :key="layoutVersion.n" auto-save-id="studio-columns" direction="horizontal" class="h-full min-h-0">
+      <div v-if="isPhone" class="flex h-full min-h-0 flex-col" data-test-id="studio-phone-panes">
+        <Editor v-show="phonePane === 'editor'" @convert="convertAll" />
+        <SiemOutputQuery v-show="phonePane === 'output' && !labOpen" />
+        <LabPanel v-if="labSeen" v-show="phonePane === 'output' && labOpen" />
+        <DataView v-if="hasData" v-show="phonePane === 'data'" class="min-h-0 w-full flex-1" />
+        <div v-else-if="phonePane === 'data'" class="m-auto flex flex-col items-center gap-3 px-8 text-center text-sm text-muted-foreground">
+          <p>Upload events to see which ones the rule matches. They stay in the browser.</p>
+          <Button variant="outline" @click="openDataUpload()"><PlusIcon class="size-4" />Upload sample data</Button>
+        </div>
+        <ProblemsPanel v-if="phonePane === 'problems'" />
+        <Pane v-if="phonePane === 'inspector'" id="inspector" title="Inspector" :icon="PhMagnifyingGlassPlus"><Inspector /></Pane>
+      </div>
+      <ResizablePanelGroup v-else :key="layoutVersion.n" auto-save-id="studio-columns" direction="horizontal" class="h-full min-h-0">
         <ResizablePanel id="main" :order="1" :default-size="inspectorDocked ? 76 : 100" :min-size="40" class="min-h-0">
           <ResizablePanelGroup auto-save-id="studio-rows-4" direction="vertical" class="h-full min-h-0">
             <ResizablePanel id="editor-row" :order="1" :default-size="rows.editor" :min-size="15" class="min-h-0">
@@ -479,48 +518,17 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
 
             <ResizableHandle id="output-gap" class="pane-gap" />
             <ResizablePanel id="output-row" ref="outputPanel" :order="3" :default-size="rows.output" :min-size="10" class="flex min-h-0 flex-col">
-              <div v-if="isPhone" class="flex h-full min-h-0 w-full flex-col gap-1" data-test-id="studio-phone-panes">
-                <div class="flex shrink-0 rounded-sm bg-(--pane-bar) p-0.5 text-xs" role="tablist">
-                  <button
-                    v-for="pane in ['output', 'data', 'inspector'] as const"
-                    :key="pane"
-                    type="button"
-                    role="tab"
-                    :aria-selected="phonePane === pane"
-                    class="h-7 flex-1 rounded-sm px-2"
-                    :class="phonePane === pane ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'"
-                    @click="phonePane = pane"
-                  >
-                    {{ pane === "data" ? "Sample data" : pane === "inspector" ? "Inspector" : labOpen ? "Lab" : "Query" }}
-                  </button>
-                </div>
-                <div v-show="phonePane === 'output'" class="flex min-h-0 flex-1 flex-col">
-                  <SiemOutputQuery v-show="!labOpen" />
-                  <LabPanel v-if="labSeen" v-show="labOpen" />
-                </div>
-                <template v-if="phonePane === 'data' || hasData">
-                  <DataView v-if="hasData" v-show="phonePane === 'data'" class="min-h-0 w-full flex-1" />
-                  <Button v-else variant="outline" size="sm" class="shrink-0 text-xs" @click="openDataUpload()"
-                    ><PlusIcon class="size-3.5" />Upload sample data</Button
-                  >
-                </template>
-                <Pane v-if="phonePane === 'inspector'" id="inspector" title="Inspector" :icon="PhMagnifyingGlassPlus" class="min-h-0 flex-1"
-                  ><Inspector
-                /></Pane>
-              </div>
-              <template v-else>
-                <SiemOutputQuery v-show="!labOpen" />
-                <LabPanel v-if="labSeen" v-show="labOpen" />
-              </template>
+              <SiemOutputQuery v-show="!labOpen" />
+              <LabPanel v-if="labSeen" v-show="labOpen" />
             </ResizablePanel>
 
-            <template v-if="dataOpen && !isPhone">
+            <template v-if="dataOpen">
               <ResizableHandle id="data-gap" class="pane-gap" />
               <ResizablePanel id="data-row" :order="4" :default-size="rows.data" :min-size="10" class="min-h-0"><DataView /></ResizablePanel>
             </template>
             <!-- Without data there is nothing to show, so its pane is one line -->
             <button
-              v-else-if="!hasData && !isPhone"
+              v-else-if="!hasData"
               type="button"
               class="mt-1 flex h-7 shrink-0 items-center justify-center gap-2 rounded-sm bg-(--pane-bar) text-xs text-muted-foreground hover:bg-(--pane-bar-active) hover:text-foreground"
               data-test-id="upload-data"
@@ -539,7 +547,8 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
         </template>
       </ResizablePanelGroup>
     </div>
-    <StatusBar />
+    <PhoneTabs v-if="isPhone" v-model="phonePane" :lab="labOpen" />
+    <StatusBar v-else />
 
     <Sheet v-model:open="inspectorSheet">
       <SheetContent side="right" class="w-96 gap-0 p-0 [&>button]:hidden" :data-sentry-mask="workspaceStore.currentWorkspace?.folder ? '' : undefined">

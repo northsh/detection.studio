@@ -28,7 +28,8 @@ import PaletteButton from "@/components/PaletteButton.vue";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import WorkspaceSelection from "@/components/WorkspaceSelection.vue";
 import ChangelogDialog from "@/components/ChangelogDialog.vue";
-import { defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import { useShellCommands } from "@/composables/useShellCommands";
 import { palette } from "@/lib/commands";
 import { Toaster } from "@/components/ui/sonner";
@@ -39,6 +40,9 @@ const paletteSeen = ref(false);
 watch(palette, (open) => open && (paletteSeen.value = true));
 
 const workStore = useWorkspaceStore();
+// The Studio and the rule browser are screens, not pages: their panes scroll and the page does not
+const route = useRoute();
+const fixed = computed(() => route.path === "/" || route.path.startsWith("/browser"));
 const changelogDialogRef = ref<InstanceType<typeof ChangelogDialog>>();
 
 function openChangelog() {
@@ -49,7 +53,7 @@ useShellCommands(openChangelog);
 </script>
 
 <template>
-  <SidebarProvider v-model:open="workStore.sidebarOpen" class="flex min-h-screen">
+  <SidebarProvider v-model:open="workStore.sidebarOpen" class="flex min-h-screen" :class="fixed && 'app-screen'">
     <Sidebar collapsible="icon" variant="inset" class="-mr-1">
       <SidebarHeader>
         <SidebarMenu>

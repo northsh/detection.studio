@@ -75,74 +75,84 @@ const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
 </script>
 
 <template>
-  <ResizablePanelGroup :key="layoutVersion.n" :auto-save-id="autoSaveId" class="h-full w-full min-h-0 flex-1" direction="horizontal">
-    <template v-if="filesOpen">
-      <ResizablePanel id="files" :order="1" :default-size="isDesktop ? 20 : 60" :max-size="isDesktop ? 40 : 90" :min-size="isDesktop ? 12 : 40">
-        <FileList @close="showFiles(false)" @convert="(dir) => emit('convert', dir)" />
-      </ResizablePanel>
-      <ResizableHandle id="files-gap" class="pane-gap" />
-    </template>
-    <ResizablePanel id="editor" :order="2" :default-size="isDesktop ? 80 : 40" class="h-full min-h-0 overflow-hidden">
-      <Tabs :model-value="fs.currentlyOpenFileId ?? undefined" class="contents" @update:model-value="(id) => (fs.currentlyOpenFileId = String(id))">
-        <Pane id="editor" title="Editor" :icon="PhPencilSimpleLine" can-maximise>
-          <template #bar>
-            <button v-if="!filesOpen" type="button" class="pane-button" title="Show the files" aria-label="Show the files" @click="showFiles(true)">
-              <PhFiles />
-            </button>
-            <!-- The files take the bar: each is a tab, as in the editors people come from -->
-            <TabsList class="editor-tabs" aria-label="Open files">
-              <!-- The close button lives inside the tab, so the tab can't be a <button> itself -->
-              <TabsTrigger v-for="fileId in fs.openFiles" :key="fileId" :value="fileId" as-child>
-                <span class="group/tab" @auxclick.middle.prevent="fs.closeFile(fileId)">
-                  <span
-                    v-if="sigma.active_sigma_rule_file_id === fileId"
-                    class="size-1.5 shrink-0 bg-(--pane-accent)"
-                    title="The rule being converted"
-                    aria-hidden="true"
-                  ></span>
-                  {{ fs.files.find((f) => f.id === fileId)?.name }}
-                  <span v-if="unsaved.has(fileId)" class="size-1.5 shrink-0 rounded-full bg-foreground/60"><span class="sr-only">Unsaved edits</span></span>
-                  <button
-                    type="button"
-                    class="rounded-xs p-0.5 opacity-0 group-hover/tab:opacity-70 group-data-[state=active]/tab:opacity-70 hover:bg-foreground/10 hover:opacity-100! focus-visible:opacity-100"
-                    @click.stop="fs.closeFile(fileId)"
-                  >
-                    <X class="size-3" />
-                    <span class="sr-only">Close</span>
-                  </button>
-                </span>
-              </TabsTrigger>
-            </TabsList>
-          </template>
+  <div class="flex h-full min-h-0 w-full flex-1 flex-col">
+    <!-- A narrow screen has no room for both: the list covers the editor until a file is picked -->
+    <FileList v-if="filesOpen && !isDesktop" class="min-h-0 flex-1" @close="showFiles(false)" @convert="(dir) => emit('convert', dir)" />
+    <ResizablePanelGroup
+      v-show="isDesktop || !filesOpen"
+      :key="layoutVersion.n"
+      :auto-save-id="autoSaveId"
+      class="h-full w-full min-h-0 flex-1"
+      direction="horizontal"
+    >
+      <template v-if="filesOpen && isDesktop">
+        <ResizablePanel id="files" :order="1" :default-size="20" :max-size="40" :min-size="12">
+          <FileList @close="showFiles(false)" @convert="(dir) => emit('convert', dir)" />
+        </ResizablePanel>
+        <ResizableHandle id="files-gap" class="pane-gap" />
+      </template>
+      <ResizablePanel id="editor" :order="2" :default-size="isDesktop ? 80 : 100" class="h-full min-h-0 overflow-hidden">
+        <Tabs :model-value="fs.currentlyOpenFileId ?? undefined" class="contents" @update:model-value="(id) => (fs.currentlyOpenFileId = String(id))">
+          <Pane id="editor" title="Editor" :icon="PhPencilSimpleLine" can-maximise>
+            <template #bar>
+              <button v-if="!filesOpen" type="button" class="pane-button" title="Show the files" aria-label="Show the files" @click="showFiles(true)">
+                <PhFiles />
+              </button>
+              <!-- The files take the bar: each is a tab, as in the editors people come from -->
+              <TabsList class="editor-tabs" aria-label="Open files">
+                <!-- The close button lives inside the tab, so the tab can't be a <button> itself -->
+                <TabsTrigger v-for="fileId in fs.openFiles" :key="fileId" :value="fileId" as-child>
+                  <span class="group/tab" @auxclick.middle.prevent="fs.closeFile(fileId)">
+                    <span
+                      v-if="sigma.active_sigma_rule_file_id === fileId"
+                      class="size-1.5 shrink-0 bg-(--pane-accent)"
+                      title="The rule being converted"
+                      aria-hidden="true"
+                    ></span>
+                    {{ fs.files.find((f) => f.id === fileId)?.name }}
+                    <span v-if="unsaved.has(fileId)" class="size-1.5 shrink-0 rounded-full bg-foreground/60"><span class="sr-only">Unsaved edits</span></span>
+                    <button
+                      type="button"
+                      class="rounded-xs p-0.5 pointer-coarse:p-2 opacity-0 group-hover/tab:opacity-70 group-data-[state=active]/tab:opacity-70 hover:bg-foreground/10 hover:opacity-100! focus-visible:opacity-100"
+                      @click.stop="fs.closeFile(fileId)"
+                    >
+                      <X class="size-3" />
+                      <span class="sr-only">Close</span>
+                    </button>
+                  </span>
+                </TabsTrigger>
+              </TabsList>
+            </template>
 
-          <TabsContent
-            v-for="fileId in fs.openFiles"
-            :key="fileId"
-            :style="{ backgroundColor: editorBg }"
-            :value="fileId"
-            class="mt-0! flex min-h-0 flex-1 flex-col"
-          >
-            <PrismEditor
-              :ref="(el) => bindEditor(fileId, el)"
-              v-model="fs.files.find((f) => f.id === fileId)!.content"
-              :insert-spaces="true"
-              :line-numbers="true"
-              :enable-autocompletion="true"
-              class="text-xs md:text-sm flex-1 min-h-0 w-full overflow-auto"
-              language="yaml"
-              @update:modelValue="(content) => fs.updateFile(fileId, content)"
-            />
-            <PipelineProblems
-              v-if="fs.files.find((f) => f.id === fileId)?.type === 'pipeline'"
-              :content="fs.files.find((f) => f.id === fileId)!.content"
-              @go-to-line="(line) => editors.get(fileId)?.goToLine(line)"
-            />
-          </TabsContent>
-          <p v-if="!fs.openFiles.length" class="m-auto px-6 text-center text-sm text-muted-foreground">Open a file from the list, or make a new one.</p>
-        </Pane>
-      </Tabs>
-    </ResizablePanel>
-  </ResizablePanelGroup>
+            <TabsContent
+              v-for="fileId in fs.openFiles"
+              :key="fileId"
+              :style="{ backgroundColor: editorBg }"
+              :value="fileId"
+              class="mt-0! flex min-h-0 flex-1 flex-col"
+            >
+              <PrismEditor
+                :ref="(el) => bindEditor(fileId, el)"
+                v-model="fs.files.find((f) => f.id === fileId)!.content"
+                :insert-spaces="true"
+                :line-numbers="true"
+                :enable-autocompletion="true"
+                class="text-xs md:text-sm flex-1 min-h-0 w-full overflow-auto"
+                language="yaml"
+                @update:modelValue="(content) => fs.updateFile(fileId, content)"
+              />
+              <PipelineProblems
+                v-if="fs.files.find((f) => f.id === fileId)?.type === 'pipeline'"
+                :content="fs.files.find((f) => f.id === fileId)!.content"
+                @go-to-line="(line) => editors.get(fileId)?.goToLine(line)"
+              />
+            </TabsContent>
+            <p v-if="!fs.openFiles.length" class="m-auto px-6 text-center text-sm text-muted-foreground">Open a file from the list, or make a new one.</p>
+          </Pane>
+        </Tabs>
+      </ResizablePanel>
+    </ResizablePanelGroup>
+  </div>
 </template>
 
 <style>

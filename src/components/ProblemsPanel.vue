@@ -75,7 +75,7 @@ function save(kind: "json" | "sarif") {
           type="search"
           placeholder="Filter by file, message or check"
           aria-label="Filter problems"
-          class="mr-1 h-5 w-56 min-w-0 shrink rounded-sm border bg-background px-1.5 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-ring max-md:w-28 sm:text-xs"
+          class="mr-1 h-5 pointer-coarse:h-8 w-56 min-w-0 shrink rounded-sm border bg-background px-1.5 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-ring max-md:w-28 sm:text-xs"
         />
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
@@ -89,7 +89,7 @@ function save(kind: "json" | "sarif") {
       </template>
     </template>
 
-    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto text-xs">
+    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto text-xs pointer-coarse:text-[13px]">
       <p v-if="checked && !problems.length" class="px-3 py-2 text-muted-foreground">The files pass every check.</p>
       <p v-else-if="problems.length && !rows.length" class="px-3 py-2 text-muted-foreground">These words match nothing in the list.</p>
       <ul class="relative" :style="{ height: `${virtual.getTotalSize()}px` }">
@@ -108,7 +108,7 @@ function save(kind: "json" | "sarif") {
           <button
             v-else
             type="button"
-            class="flex w-full items-start gap-2 py-0.5 pl-3 pr-3 text-left hover:bg-muted/50"
+            class="flex w-full items-start gap-2 py-0.5 pointer-coarse:py-2.5 pl-3 pr-3 text-left hover:bg-muted/50"
             :data-code="row.problem.code"
             @click="goTo(row.problem)"
           >

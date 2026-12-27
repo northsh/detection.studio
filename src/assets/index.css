@@ -291,4 +291,23 @@
   body {
     @apply bg-background text-foreground;
   }
+  /*
+    Touch screens scroll and never zoom: iOS ignores the viewport's
+    maximum-scale for a pinch, and a double tap would zoom an editor by
+    accident. Mouse and trackpad zoom stay.
+  */
+  @media (pointer: coarse) {
+    html {
+      touch-action: pan-x pan-y;
+    }
+    * {
+      scrollbar-width: none;
+    }
+    *::-webkit-scrollbar {
+      display: none;
+    }
+    [data-slot="scroll-area-scrollbar"] {
+      display: none;
+    }
+  }
 }

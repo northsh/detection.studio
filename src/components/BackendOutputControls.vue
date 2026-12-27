@@ -80,7 +80,12 @@ function resetOptions() {
 <template>
   <div v-if="description" class="ml-auto flex items-center gap-1.5">
     <Select v-if="formats.length > 1" v-model="format">
-      <SelectTrigger size="sm" class="h-6! text-xs px-2 py-0 bg-background/60 max-w-44" data-test-id="output-format" aria-label="Output format">
+      <SelectTrigger
+        size="sm"
+        class="h-6! pointer-coarse:h-8! text-xs px-2 py-0 bg-background/60 max-w-44 max-sm:max-w-24"
+        data-test-id="output-format"
+        aria-label="Output format"
+      >
         <SelectValue placeholder="Format"
           ><span class="font-mono">{{ format }}</span></SelectValue
         >
