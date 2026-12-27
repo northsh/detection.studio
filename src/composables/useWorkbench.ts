@@ -99,7 +99,7 @@ export function setOutput(mode: OutputMode) {
 }
 
 /** Splitter positions are saved by reka-ui under these keys */
-const SIZES = ["studio-rows-4", "studio-columns", "editor-desktop", "editor-mobile"];
+const SIZES = ["studio-phone", "studio-phone-wide", "studio-rows-4", "studio-columns", "editor-desktop", "editor-mobile"];
 export const layoutVersion = reactive({ n: 0 });
 export function resetLayout() {
   moveLayout(() => {

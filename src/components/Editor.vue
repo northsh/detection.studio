@@ -76,8 +76,10 @@ const editorBg = computed(() => (isDark.value ? "#0D1116" : "#f6f8fa"));
 
 <template>
   <div class="flex h-full min-h-0 w-full flex-1 flex-col">
-    <!-- A narrow screen has no room for both: the list covers the editor until a file is picked -->
-    <FileList v-if="filesOpen && !isDesktop" class="min-h-0 flex-1" @close="showFiles(false)" @convert="(dir) => emit('convert', dir)" />
+    <!-- A narrow screen has no room for both: the list covers the panes until a file is picked -->
+    <div v-if="filesOpen && !isDesktop" class="absolute inset-0 z-20 flex flex-col bg-(--chassis)">
+      <FileList class="min-h-0 flex-1" @close="showFiles(false)" @convert="(dir) => emit('convert', dir)" />
+    </div>
     <ResizablePanelGroup
       v-show="isDesktop || !filesOpen"
       :key="layoutVersion.n"

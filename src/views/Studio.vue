@@ -196,17 +196,18 @@ const LabPanel = defineAsyncComponent(() => import("@/components/lab/LabPanel.vu
 const labOpen = computed(() => ["test", "vm"].includes(workspaceStore.currentWorkspace?.fileStore().getActiveFile()?.type ?? ""));
 const labSeen = ref(false);
 watch(labOpen, (open) => open && (labSeen.value = true), { immediate: true });
-// A phone shows one pane at a time and starts on the rule
+// A phone shows the rule above its query, or one other pane
 const isPhone = usePhone();
-const phonePane = ref<PhonePane>("editor");
+const phonePane = ref<PhonePane>("rule");
+const isUpright = useMediaQuery("(orientation: portrait)");
 // Opening a test or VM file is a request for the lab
-watch(labOpen, (open) => open && (phonePane.value = "output"), { immediate: true });
+watch(labOpen, (open) => (phonePane.value = open ? "lab" : phonePane.value === "lab" ? "rule" : phonePane.value), { immediate: true });
 // A command or a problem that opens a pane brings it to the front
 const PHONE_PANES: Partial<Record<PaneId, PhonePane>> = {
-  files: "editor",
-  editor: "editor",
-  output: "output",
-  lab: "output",
+  files: "rule",
+  editor: "rule",
+  output: "rule",
+  lab: "lab",
   data: "data",
   problems: "problems",
   inspector: "inspector",
@@ -215,7 +216,7 @@ watch(
   () => workbench.active,
   (pane) => pane && PHONE_PANES[pane] && (phonePane.value = PHONE_PANES[pane]),
 );
-watch(revealRequest, (request) => request && (phonePane.value = "editor"));
+watch(revealRequest, (request) => request && (phonePane.value = "rule"));
 
 const uploadData = useDataUpload();
 let uploading = false;
@@ -244,7 +245,7 @@ const isWide = useMediaQuery("(min-width: 1280px)");
 const inspectorDocked = computed(() => isWide.value && workbench.open.inspector);
 const inspectorSheet = ref(false);
 function toggleInspector() {
-  if (isPhone.value) phonePane.value = phonePane.value === "inspector" ? "editor" : "inspector";
+  if (isPhone.value) phonePane.value = phonePane.value === "inspector" ? "rule" : "inspector";
   else if (isWide.value) togglePane("inspector");
   else inspectorSheet.value = !inspectorSheet.value;
 }
@@ -493,9 +494,20 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
     <!-- relative: a pane that fills the window fills this box -->
     <div class="relative mx-1 mb-1 min-h-0 flex-1">
       <div v-if="isPhone" class="flex h-full min-h-0 flex-col" data-test-id="studio-phone-panes">
-        <Editor v-show="phonePane === 'editor'" @convert="convertAll" />
-        <SiemOutputQuery v-show="phonePane === 'output' && !labOpen" />
-        <LabPanel v-if="labSeen" v-show="phonePane === 'output' && labOpen" />
+        <ResizablePanelGroup
+          v-show="phonePane === 'rule'"
+          :key="`${isUpright}${layoutVersion.n}`"
+          :auto-save-id="isUpright ? 'studio-phone' : 'studio-phone-wide'"
+          :direction="isUpright ? 'vertical' : 'horizontal'"
+          class="min-h-0 flex-1"
+        >
+          <ResizablePanel id="phone-rule" :order="1" :default-size="60" :min-size="20" class="min-h-0"><Editor @convert="convertAll" /></ResizablePanel>
+          <template v-if="!labOpen">
+            <ResizableHandle id="phone-gap" class="pane-gap" />
+            <ResizablePanel id="phone-query" :order="2" :default-size="40" :min-size="15" class="flex min-h-0 flex-col"><SiemOutputQuery /></ResizablePanel>
+          </template>
+        </ResizablePanelGroup>
+        <LabPanel v-if="labSeen" v-show="phonePane === 'lab'" />
         <DataView v-if="hasData" v-show="phonePane === 'data'" class="min-h-0 w-full flex-1" />
         <div v-else-if="phonePane === 'data'" class="m-auto flex flex-col items-center gap-3 px-8 text-center text-sm text-muted-foreground">
           <p>Upload events to see which ones the rule matches. They stay in the browser.</p>
