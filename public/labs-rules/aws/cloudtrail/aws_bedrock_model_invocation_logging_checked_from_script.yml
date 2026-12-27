@@ -1,0 +1,35 @@
+title: AWS Bedrock Model Invocation Logging Checked From Script
+id: bf476248-c372-4995-8ec1-2b46234ac851
+status: experimental
+description: Detects a script or command-line client asking whether Amazon Bedrock saves prompts and answers. Tools for abusing stolen cloud keys check this first and avoid accounts where they would be recorded.
+references:
+- https://www.sysdig.com/blog/llmjacking-stolen-cloud-credentials-used-in-new-ai-attack
+- https://www.sysdig.com/blog/ai-assisted-cloud-intrusion-achieves-admin-access-in-8-minutes
+- https://cloud.google.com/blog/topics/threat-intelligence/llmjacking-monetizing-compromised-cloud-models
+- https://attack.mitre.org/techniques/T1526/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.discovery
+- attack.t1526
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: bedrock.amazonaws.com
+    eventName: GetModelInvocationLoggingConfiguration
+  filter_main_browser:  # the AWS console reads this setting whenever its Bedrock settings page is opened
+    userAgent|contains:
+    - console.amazonaws.com
+    - Mozilla/
+  filter_main_service:  # AWS Config and other AWS services
+    userAgent|endswith: .amazonaws.com
+  filter_main_iac:  # infrastructure tools read the current state on every run
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Cloud security posture scanners that read this setting
+level: low

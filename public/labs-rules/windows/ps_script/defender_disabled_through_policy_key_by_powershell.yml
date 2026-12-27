@@ -1,0 +1,45 @@
+title: Defender Disabled Through Policy Key by PowerShell
+id: d343b4bd-399e-52e8-b313-720cb1200e96
+status: experimental
+description: Detects a script that turns off parts of Defender through the policy key in the registry.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1685/T1685.md
+- https://attack.mitre.org/techniques/T1685/
+author: Detection Studio Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1685
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_set:
+  - ScriptBlockText|contains:
+    - Set-ItemProperty
+    - New-ItemProperty
+    - .SetValue(
+    - ::SetValue(
+  - ScriptBlockText|re: (?i)(^|[\s;{|(])sp\s
+  - ScriptBlockText|re: (?i)reg(\.exe)?["']?\s+add\s
+  selection_key:
+    ScriptBlockText|contains: \Policies\Microsoft\Windows Defender
+  selection_name:
+    ScriptBlockText|contains:
+    - DisableAntiSpyware
+    - DisableAntiVirus
+    - DisableRealtimeMonitoring
+    - DisableBehaviorMonitoring
+    - DisableIOAVProtection
+    - DisableScriptScanning
+    - DisableOnAccessProtection
+    - DisableScanOnRealtimeEnable
+    - DisableRoutinelyTakingAction
+    - DisableBlockAtFirstSeen
+    - SpynetReporting
+    - SubmitSamplesConsent
+  condition: all of selection_*
+falsepositives:
+- Installation of another antivirus product
+- Scripts that apply a privacy or test configuration
+level: high

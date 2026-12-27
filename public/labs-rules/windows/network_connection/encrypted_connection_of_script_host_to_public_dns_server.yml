@@ -1,0 +1,35 @@
+title: Encrypted Connection of Script Host to Public DNS Server
+id: 530dc7e7-1d01-5c84-80f4-9a4859bec353
+status: experimental
+description: Detects a script host that connects to the HTTPS port of a public DNS server.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1572/T1572.md
+- https://attack.mitre.org/techniques/T1572/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1572
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection_img:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  selection_net:
+    DestinationIp:
+    - 8.8.8.8
+    - 8.8.4.4
+    - 1.1.1.1
+    - 1.0.0.1
+    - 9.9.9.9
+    - 149.112.112.112
+    DestinationPort: 443
+  condition: all of selection_*
+falsepositives:
+- Network diagnosis
+level: high

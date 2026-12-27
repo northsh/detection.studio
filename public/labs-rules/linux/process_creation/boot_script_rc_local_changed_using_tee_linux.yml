@@ -1,0 +1,33 @@
+title: Boot Script rc.local Changed Using Tee - Linux
+id: 4c977125-a723-526c-ac34-92fd2585de9b
+status: experimental
+description: Detects tee or an in-place sed writing to rc.local, rc.common or a file in rc.d. These scripts run
+  as root at every start of the system, so a line added there keeps an attacker's program running after a reboot.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1037.004/T1037.004.md
+- https://attack.mitre.org/techniques/T1037/004/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1037.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_tool:
+  - Image|endswith: /tee
+  - Image|endswith: /sed
+    CommandLine|contains:
+    - ' -i'
+    - --in-place
+  selection_file:
+    CommandLine|contains:
+    - /etc/rc.local
+    - /etc/rc.common
+    - /etc/rc.d/
+  condition: all of selection_*
+falsepositives:
+- Administrators and setup scripts that add their own commands to the boot script
+level: medium

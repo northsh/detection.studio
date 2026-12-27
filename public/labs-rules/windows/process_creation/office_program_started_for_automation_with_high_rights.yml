@@ -1,0 +1,33 @@
+title: Office Program Started for Automation With High Rights
+id: 02327ec7-180a-4853-abf2-c2a6d1e7b199
+status: experimental
+description: 'Detects Excel, Word or PowerPoint started through COM automation with administrative or system rights. Attackers with administrative rights on a remote host make the office program run macros or load add-ins this way.'
+references:
+- https://attack.mitre.org/techniques/T1021/003/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.lateral-movement
+- attack.execution
+- attack.t1021.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith: '\svchost.exe'
+    Image|endswith:
+    - '\excel.exe'
+    - '\winword.exe'
+    - '\powerpnt.exe'
+    CommandLine|contains|all:
+    - '/automation'
+    - '-Embedding'
+    IntegrityLevel:
+    - 'High'
+    - 'System'
+  condition: selection
+falsepositives:
+- Server applications that create reports through Office
+- Scripts run by an administrator that open Office documents
+level: medium

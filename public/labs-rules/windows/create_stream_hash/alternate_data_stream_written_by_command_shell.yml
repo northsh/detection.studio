@@ -1,0 +1,26 @@
+title: Alternate Data Stream Written by Command Shell
+id: fdf8a84c-80dd-5ef3-9474-e21f2dbe001c
+status: experimental
+description: Detects cmd.exe writing an alternate data stream of a file. Data in such a stream does not show in
+  folder listings. Attackers keep commands and programs there and run them from the stream.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1564.004/T1564.004.md
+- https://attack.mitre.org/techniques/T1564/004/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.stealth
+- attack.t1564.004
+logsource:
+  product: windows
+  category: create_stream_hash
+detection:
+  selection:
+    Image|endswith: \cmd.exe
+    TargetFilename|re: ^[A-Za-z]:\\.+:[^\\:]+$
+  filter_main_zone:
+    TargetFilename|endswith: :Zone.Identifier
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Batch files that keep notes in a stream
+level: high

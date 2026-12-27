@@ -1,0 +1,52 @@
+title: Library With Ending of Picture or Document Loaded Seen by AppLocker
+id: e0047216-510d-5a72-96d9-814f90df4d7b
+status: experimental
+description: Detects a library whose file name ends like a picture, document or archive. AppLocker lists it as a
+  library because a program loaded it as one. Attackers give the file a harmless ending and start it with Rundll32
+  or Regsvr32. Needs the library rules of AppLocker.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1218.011/T1218.011.md
+- https://attack.mitre.org/techniques/T1218/011/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1218.011
+- attack.t1036.008
+logsource:
+  product: windows
+  service: applocker
+detection:
+  selection:
+    EventID:
+    - 8002
+    - 8003
+    - 8004
+    PolicyName: DLL
+    FullFilePath|endswith:
+    - .png
+    - .jpg
+    - .jpeg
+    - .gif
+    - .bmp
+    - .ico
+    - .txt
+    - .log
+    - .pdf
+    - .doc
+    - .docx
+    - .xls
+    - .xlsx
+    - .zip
+    - .rar
+    - .mp3
+    - .mp4
+    - .htm
+    - .html
+    - .css
+    - .json
+    - .xml
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

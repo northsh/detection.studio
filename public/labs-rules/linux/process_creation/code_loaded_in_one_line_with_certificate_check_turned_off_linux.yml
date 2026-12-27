@@ -1,0 +1,25 @@
+title: Code Loaded in One Line With Certificate Check Turned Off - Linux
+id: a35a91a7-edb7-55e3-ba73-5b4865ce35c5
+status: experimental
+description: Detects Python or PHP loading code from the web in one line, without a check of the certificate, and
+  running it. Attack tools hand out this line to get into a computer.
+references:
+- https://blog.talosintelligence.com/new-persistent-attacks-japan/
+- https://attack.mitre.org/techniques/T1059/006/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.execution
+- attack.command-and-control
+- attack.t1059.006
+- attack.t1105
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (python\S*\s+-c\s.*(_create_unverified_context|CERT_NONE|verify\s*=\s*False).*exec\s*\(|python\S*\s+-c\s.*exec\s*\(.*(_create_unverified_context|CERT_NONE|verify\s*=\s*False)|php\S*\s+.*-r\s.*eval\s*\(.*file_get_contents.*verify_peer)
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

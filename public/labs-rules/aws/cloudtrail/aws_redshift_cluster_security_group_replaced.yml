@@ -1,0 +1,30 @@
+title: AWS Redshift Cluster Security Group Replaced
+id: e09b1544-5dcc-466f-8f20-b9343900b8bb
+status: experimental
+description: Detects the network rules of a Redshift data warehouse being swapped for others. Intruders attach their own open security group to a cluster to reach its database directly from the internet.
+references:
+- https://www.fortinet.com/blog/threat-research/from-ci-cd-to-cloud-data-how-shai-hulud-persistence-leads-to-redshift-breach
+- https://attack.mitre.org/techniques/T1686/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.t1686
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: redshift.amazonaws.com
+    eventName: ModifyCluster
+    requestParameters.vpcSecurityGroupIds|exists: true
+  filter_main_iac:  # planned changes made by infrastructure code
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+  filter_main_cloudformation:  # planned changes made by CloudFormation
+    userAgent: cloudformation.amazonaws.com
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who move a cluster to other network rules by hand
+level: medium

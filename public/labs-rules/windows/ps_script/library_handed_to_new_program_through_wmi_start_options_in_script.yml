@@ -1,0 +1,27 @@
+title: Library Handed to New Program Through WMI Start Options in Script
+id: 64d3705f-0556-50be-97a7-1378eaa59442
+status: experimental
+description: Detects a script that starts a program through WMI and gives it the variables with which .NET loads
+  a library first. The harmless program then runs the code of the attacker, also on another computer.
+references:
+- https://specterops.io/blog/2024/06/11/lateral-movement-with-the-net-profiler/
+- https://attack.mitre.org/techniques/T1574/012/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1574.012
+- attack.t1047
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains: Win32_ProcessStartup
+  selection_var:
+    ScriptBlockText|re: (?is)EnvironmentVariables.{0,300}(COR_PROFILER|COR_ENABLE_PROFILING|CORECLR_PROFILER|DOTNET_STARTUP_HOOKS)
+  condition: selection and all of selection_*
+falsepositives:
+- Unlikely
+level: high

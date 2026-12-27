@@ -1,0 +1,27 @@
+title: Service on Another Computer Controlled Using Sc
+id: 1d150d54-0b8c-441a-983b-f7b6927bc4a1
+status: experimental
+description: 'Detects the sc tool given the name of another computer. Attackers create, change or start a service on a remote host this way to run their program there.'
+references:
+- https://attack.mitre.org/techniques/T1021/002/
+- https://attack.mitre.org/techniques/T1569/002/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.lateral-movement
+- attack.execution
+- attack.t1021.002
+- attack.t1569.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: '\sc.exe'
+  - OriginalFileName: 'sc.exe'
+  selection_cli:
+    CommandLine|re: '(?i)\bsc(\.exe)?["'']?\s+\\\\[^\s\\]+\s+(create|config|start|sdset|failure)\b'
+  condition: all of selection_*
+falsepositives:
+- Administrators and deployment scripts that manage services from one host
+level: medium

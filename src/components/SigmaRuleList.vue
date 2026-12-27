@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 /**
- * SigmaHQ's rules as a tree: groups that open and close, one line a rule. The
+ * SigmaHQ's rules and Labs' own as a tree: groups that open and close, one line a rule. The
  * arrow keys walk it as they do in a file explorer. A search lists the best
  * matches first, with each rule's log source under its title.
  */
@@ -94,13 +94,14 @@ const statuses = computed(() =>
 const active = computed(() => {
   const f = filters.value;
   return [
+    ...f.source.map((v) => ({ key: v, label: v, off: () => toggle("source", v) })),
     ...f.level.map((v) => ({ key: v, label: v, off: () => toggle("level", v) })),
     ...f.status.map((v) => ({ key: v, label: v, off: () => toggle("status", v) })),
     ...(f.tested ? [{ key: "tested", label: "With test events", off: () => (f.tested = false) }] : []),
     ...(f.recorded ? [{ key: "recorded", label: "With a recording", off: () => (f.recorded = false) }] : []),
   ];
 });
-function toggle(facet: "level" | "status", value: string) {
+function toggle(facet: "source" | "level" | "status", value: string) {
   const list = filters.value[facet];
   filters.value = { ...filters.value, [facet]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value] };
 }
@@ -308,6 +309,7 @@ const count = (n: number) => n.toLocaleString("en");
           <PopoverContent align="end" class="w-64 p-0 text-xs">
             <fieldset
               v-for="facet in [
+                { id: 'source', name: 'Published by', values: ['SigmaHQ', 'Labs'] },
                 { id: 'level', name: 'Severity', values: [...LEVELS].reverse() },
                 { id: 'status', name: 'Status', values: statuses },
               ] as const"
@@ -318,7 +320,7 @@ const count = (n: number) => n.toLocaleString("en");
               <label v-for="v in facet.values" :key="v" class="clear-both flex h-6 items-center gap-2 rounded-sm px-1 hover:bg-muted">
                 <input type="checkbox" class="accent-primary" :checked="(filters[facet.id] as string[]).includes(v)" @change="toggle(facet.id, v)" />
                 <LevelMark v-if="facet.id === 'level'" :level="v" aria-hidden="true" />
-                <span class="capitalize">{{ v }}</span>
+                <span :class="facet.id !== 'source' && 'capitalize'">{{ v }}</span>
                 <span class="ml-auto tabular-nums text-muted-foreground">{{ count(facets[facet.id][v] ?? 0) }}</span>
               </label>
             </fieldset>
@@ -356,7 +358,7 @@ const count = (n: number) => n.toLocaleString("en");
       <p class="mt-1 text-muted-foreground">{{ store.error }}</p>
       <Button class="mt-3" size="sm" @click="store.fetchRules(true)">Try again</Button>
     </div>
-    <p v-else-if="!store.rules.length" class="p-3 text-xs text-muted-foreground">Loading SigmaHQ's rules</p>
+    <p v-else-if="!store.rules.length" class="p-3 text-xs text-muted-foreground">Loading the rules</p>
     <p v-else-if="!rows.length" class="p-3 text-xs text-muted-foreground">
       The {{ searched ? "search" : "filters" }} left nothing to list.<template v-if="searched && active.length">
         Some matches may be hidden by the filters.</template
@@ -409,6 +411,7 @@ const count = (n: number) => n.toLocaleString("en");
                 >{{ productName(row.rule.logsource?.product) }}, {{ sourceName(row.rule) }}</span
               >
             </span>
+            <span v-if="row.rule.source === 'labs'" class="shrink-0 text-[11px] text-muted-foreground">Labs</span>
             <PhFlask v-if="row.rule.regression_tests_path" class="size-3.5 shrink-0 text-muted-foreground" aria-label="With test events" />
             <PhMonitorPlay v-if="row.rule.labs" class="size-3.5 shrink-0 text-muted-foreground" aria-label="With an attack recording" />
           </template>

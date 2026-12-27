@@ -1,0 +1,52 @@
+title: Shell or Program in User Folder Started by Measuring Tool for Developers
+id: c6ac5cf5-2984-548e-8862-5c46fae8182c
+status: experimental
+description: Detects a shell or a program in a user folder started by a tool of Microsoft that measures or records
+  other programs. These signed tools start anything, and so hide who really started it.
+references:
+- https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OtherMSBinaries/Logger.yml
+- https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OtherMSBinaries/dotnet-trace.yml
+- https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OtherMSBinaries/dotnet-counters.yml
+- https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OtherMSBinaries/Pixtool.yml
+- https://attack.mitre.org/techniques/T1127/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1127
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \dotnet-counters.exe
+    - \dotnet-trace.exe
+    - \pixtool.exe
+    - \IntelliTrace.exe
+    - \Microsoft.CodeCoverage.Console.exe
+    - \CodeCoverage.exe
+    - \xbootmgr.exe
+    - \appcert.exe
+    - \TextTransform.exe
+    - \TextTransformCore.exe
+  selection_child:
+  - Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  - Image|contains:
+    - \AppData\Local\Temp\
+    - \Downloads\
+    - \Users\Public\
+    - \ProgramData\
+  condition: all of selection_*
+falsepositives:
+- Developers who measure their own program
+level: medium

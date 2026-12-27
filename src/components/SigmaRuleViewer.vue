@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-/** One SigmaHQ rule: its YAML, and beside it where it comes from, what set it off and which rules are like it */
+/** One published rule: its YAML, and beside it where it comes from, what set it off and which rules are like it */
 import { computed, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { toast } from "vue-sonner";
@@ -14,8 +14,8 @@ import { ORDER } from "@/docs/nav";
 import { loadCorpus, type SimilarRule } from "@/lib/insights/corpus";
 import { techniquesOf } from "@/lib/insights/recordings";
 import { attackUrl, loadLabsIndex, replayLink, sentenceCase, type LabsTest } from "@/lib/labs";
-import { productName, sourceName, tacticsOf } from "@/lib/ruleTree";
-import { useSigmaRulesStore, type SigmaRule } from "@/stores/SigmaBrowserStore";
+import { productName, publisher, sourceName, tacticsOf } from "@/lib/ruleTree";
+import { githubUrl, useSigmaRulesStore, type SigmaRule } from "@/stores/SigmaBrowserStore";
 
 const router = useRouter();
 const sigmaRulesStore = useSigmaRulesStore();
@@ -204,13 +204,7 @@ async function importRule() {
       <button type="button" class="pane-button" :disabled="!currentRuleContent" aria-label="Copy the rule" title="Copy the rule" @click="copyRule">
         <PhCopy />
       </button>
-      <a
-        class="pane-button"
-        :href="`https://github.com/SigmaHQ/sigma/blob/master/${currentRule.path}`"
-        target="_blank"
-        rel="noopener"
-        title="Open on GitHub"
-        aria-label="Open on GitHub"
+      <a class="pane-button" :href="githubUrl(currentRule)" target="_blank" rel="noopener" title="Open on GitHub" aria-label="Open on GitHub"
         ><PhGithubLogo
       /></a>
       <Button class="ml-1 h-5.5 gap-1.5 rounded-sm px-2 text-xs" size="sm" :disabled="isImporting || !currentRuleContent" @click="importRule"
@@ -244,12 +238,13 @@ async function importRule() {
             <dl class="mt-2.5 grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 gap-y-1">
               <template
                 v-for="[name, value] in [
+                  ['Published by', publisher(currentRule)],
                   ['Severity', sentenceCase(currentRule.level)],
                   ['Status', sentenceCase(currentRule.status)],
                   ['Log source', `${productName(currentRule.logsource?.product)}, ${sourceName(currentRule)}`],
                   ['Changed', currentRule.modified && date(currentRule.modified)],
                   ['Created', currentRule.date !== currentRule.modified && currentRule.date && date(currentRule.date)],
-                  ['Author', currentRule.author],
+                  ['Author', currentRule.source !== 'labs' && currentRule.author],
                 ].filter((r) => r[1])"
                 :key="String(name)"
               >
@@ -275,6 +270,11 @@ async function importRule() {
                 </dd>
               </template>
             </dl>
+            <!-- Labs says so itself: its rules are drafts until somebody read them -->
+            <p v-if="currentRule.source === 'labs'" class="mt-2.5 border-l-2 pl-2 leading-relaxed text-muted-foreground" data-test-id="labs-origin">
+              An AI assistant wrote this rule for Labs, and it still needs a person's review.
+              {{ currentRule.fired ? "It fired on an attack recorded in Labs." : "It was written without a Labs recording to test it on." }}
+            </p>
             <template v-if="falsePositives.length">
               <p class="mt-2.5 font-medium">Known false positives</p>
               <ul class="mt-0.5 list-disc pl-4 text-muted-foreground">
@@ -297,7 +297,9 @@ async function importRule() {
           </Rollout>
 
           <Rollout id="browse-similar" title="Rules like it" :icon="PhGitDiff" :summary="similar ? String(similar.length || 'None') : ''">
-            <p v-if="similar && !similar.length" class="text-muted-foreground">SigmaHQ's other rules look for different values.</p>
+            <p v-if="similar && !similar.length" class="text-muted-foreground">
+              SigmaHQ's {{ currentRule.source ? "" : "other " }}rules look for different values.
+            </p>
             <ul class="-mx-1.5">
               <li v-for="s in similar" :key="s.rule.path">
                 <button

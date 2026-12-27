@@ -144,7 +144,13 @@ export function loadCorpus(): Promise<Corpus> {
       if (!res.ok) throw new Error(`${name} did not load (${res.status})`);
       return res.json();
     };
-    corpus = Promise.all([get("sigma-rules-index.json"), get("sigma-rules-facts.json")]).then(([index, facts]) => createCorpus(index, facts));
+    corpus = Promise.all([get("sigma-rules-index.json"), get("sigma-rules-facts.json")]).then(([index, facts]) =>
+      // SigmaHQ's rules come first, in step with the facts. Labs' own are no measure of what is usual
+      createCorpus(
+        index.filter((r: SigmaRule) => r.source !== "labs"),
+        facts,
+      ),
+    );
     corpus.catch(() => (corpus = undefined));
   }
   return corpus;

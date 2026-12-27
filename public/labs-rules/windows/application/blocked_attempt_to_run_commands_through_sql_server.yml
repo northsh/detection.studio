@@ -1,0 +1,26 @@
+title: Blocked Attempt to Run Commands Through SQL Server
+id: 7d67b309-315e-4b10-82ac-dfc188bd0bf0
+status: experimental
+description: 'Detects SQL Server refusing a call of the procedure that runs operating system commands because it is switched off. Attackers with access to a database try the call before they switch the procedure on.'
+references:
+- https://attack.mitre.org/techniques/T1059/
+- https://attack.mitre.org/techniques/T1505/001/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.execution
+- attack.t1059
+- attack.t1505.001
+logsource:
+  product: windows
+  service: application
+detection:
+  selection:
+    Provider_Name|contains: 'MSSQL'
+    EventID: 15281
+    Data|contains: 'xp_cmdshell'
+  condition: selection
+falsepositives:
+- Old database jobs that still call the procedure
+- Vulnerability scanners
+level: medium

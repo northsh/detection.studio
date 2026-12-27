@@ -1,0 +1,30 @@
+title: Processor Type Read From Start of System Program - Linux
+id: 68c889f6-c84f-4764-b8fb-64a032b929b9
+status: experimental
+description: Detects the first bytes of a system program being read with dd or head. They tell which processor the program
+  was built for. Bots do this to fetch the matching version of themselves on small devices that lack other tools.
+references:
+- https://unit42.paloaltonetworks.com/unit42-iot-malware-evolves-harvest-bots-exploiting-zero-day-home-router-vulnerability/
+- https://attack.mitre.org/techniques/T1082/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.discovery
+- attack.t1082
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_dd:
+    CommandLine|re:
+    - \bdd\s+.*\bif=/(usr/)?s?bin/\S+.*\bbs=(4|5|8|16|18|19|20|22|24|32|40|52|64)\s+.*\bcount=1\b
+    - \bdd\s+.*\bbs=(4|5|8|16|18|19|20|22|24|32|40|52|64)\s+.*\bcount=1\b.*\bif=/(usr/)?s?bin/\S+
+    - \bdd\s+.*\bcount=1\s.*\bbs=(4|5|8|16|18|19|20|22|24|32|40|52|64)\b.*\bif=/(usr/)?s?bin/\S+
+  selection_head:
+    CommandLine|re: \bhead\s+(-c\s*|--bytes[=\s])(18|19|20|22|24|32|40|52|64)\s+/(usr/)?s?bin/\S+
+  selection_loop:
+    CommandLine|re: while\s+read\s+(-r\s+)?\w+;\s*do\s+.*echo\s.*done\s*<\s*/(usr/)?bin/(busybox|echo|ls|sh|cat)\b
+  condition: 1 of selection_*
+falsepositives:
+- Install scripts for several processor types that do not use uname
+level: medium

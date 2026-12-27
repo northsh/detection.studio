@@ -1,0 +1,31 @@
+title: Systemd User Service Enabled or Kept Running After Logout - Linux
+id: f7010fa4-612e-5780-bbfe-3f14379d673c
+status: experimental
+description: Detects a service being enabled in the systemd instance of a user, or lingering being switched on so
+  that the services of a user run from boot and without a login. User units need no root rights and live in the
+  home folder, where they are easily overlooked. Malware uses them to start again after a reboot.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1543.002/T1543.002.md
+- https://attack.mitre.org/techniques/T1543/002/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1543.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_enable:
+    Image|endswith: /systemctl
+    CommandLine|contains|all:
+    - ' --user '
+    - ' enable '
+  selection_linger:
+    Image|endswith: /loginctl
+    CommandLine|contains: ' enable-linger'
+  condition: 1 of selection_*
+falsepositives:
+- Users and installers of desktop or rootless container software that set up user services
+level: low

@@ -1,0 +1,33 @@
+title: Root Program Started Without Arguments by Script or From Temporary Folder - Linux
+id: 9182886a-96bc-524e-9fe6-b078dee37770
+status: experimental
+description: Detects su, pkexec, passwd or a similar root program started without any argument by a script language
+  or by a program in a temporary folder. Local exploits for the kernel change such a program in memory and then
+  start it to become root. People start su from their shell.
+references:
+- https://www.elastic.co/security-labs/threat-command/linux-privilege-escalation-detection-framework
+- https://www.elastic.co/security-labs/threat-command/copy-fail-dirtyfrag-linux-page-bugs-in-the-wild
+- https://www.qualys.com/2025/three-bypasses-of-Ubuntu-unprivileged-user-namespace-restrictions.txt
+- https://attack.mitre.org/techniques/T1068/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.privilege-escalation
+- attack.t1068
+- attack.t1548.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_program:
+    CommandLine|re: ^(\S*/)?(su|pkexec|passwd|chsh|newgrp|mount|umount|gpasswd|chfn)$
+  selection_parent:
+  - ParentImage|re: /(python|perl|ruby|php|node)[\d.]*$
+  - ParentImage|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+  condition: all of selection_*
+falsepositives:
+- Tools written in Python that list mounted disks
+level: high

@@ -1,0 +1,46 @@
+title: Program With Name of Windows Process Run Elsewhere Seen by AppLocker
+id: 0085bf00-45cf-5d0e-9187-f787b76012c6
+status: experimental
+description: Detects a program that has the name of a core Windows process but does not lie in the Windows folder.
+  Malware takes such a name so that it does not stand out in a list of processes. This works without Sysmon wherever
+  AppLocker logs, in audit mode too.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1036.005/T1036.005.md
+- https://attack.mitre.org/techniques/T1036/005/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1036.005
+- attack.t1036.003
+logsource:
+  product: windows
+  service: applocker
+detection:
+  selection:
+    EventID:
+    - 8002
+    - 8003
+    - 8004
+    PolicyName: EXE
+    FullFilePath|endswith:
+    - \svchost.exe
+    - \lsass.exe
+    - \lsm.exe
+    - \csrss.exe
+    - \smss.exe
+    - \services.exe
+    - \wininit.exe
+    - \winlogon.exe
+    - \spoolsv.exe
+    - \taskhostw.exe
+    - \dllhost.exe
+    - \conhost.exe
+    - \explorer.exe
+    - \runtimebroker.exe
+  filter_main_windows:
+    FullFilePath|contains: :\Windows\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Mounted images or copies of a Windows installation from which programs are started
+level: high
