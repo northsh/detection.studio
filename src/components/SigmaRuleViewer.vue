@@ -14,12 +14,14 @@ import { ORDER } from "@/docs/nav";
 import { loadCorpus, type SimilarRule } from "@/lib/insights/corpus";
 import { techniquesOf } from "@/lib/insights/recordings";
 import { attackUrl, loadLabsIndex, replayLink, sentenceCase, type LabsTest } from "@/lib/labs";
-import { productName, publisher, sourceName, tacticsOf } from "@/lib/ruleTree";
-import { githubUrl, useSigmaRulesStore, type SigmaRule } from "@/stores/SigmaBrowserStore";
+import { githubUrl, license, publisher, purpose } from "@/lib/ruleSources";
+import { productName, sourceName, tacticsOf } from "@/lib/ruleTree";
+import { useSigmaRulesStore, type SigmaRule } from "@/stores/SigmaBrowserStore";
 
 const router = useRouter();
 const sigmaRulesStore = useSigmaRulesStore();
 const isImporting = ref(false);
+const base = import.meta.env.BASE_URL;
 
 const currentRule = computed(() => sigmaRulesStore.currentRule);
 const currentRuleContent = computed(() => sigmaRulesStore.currentRuleContent);
@@ -28,6 +30,8 @@ const yaml = computed(() => (loading.value ? undefined : readRule(currentRuleCon
 const strings = (value: unknown) => (Array.isArray(value) ? value : value ? [value] : []).map(String);
 const references = computed(() => strings(yaml.value?.references));
 const falsePositives = computed(() => strings(yaml.value?.falsepositives).filter((f) => !/^(unknown|none|unlikely)$/i.test(f)));
+/** Values the publisher left open, such as %admin_accounts% */
+const placeholders = computed(() => (/\|expand\b/.test(currentRuleContent.value) ? [...new Set(currentRuleContent.value.match(/%\w+%/g))] : []));
 const techniques = computed(() => techniquesOf(currentRule.value?.tags));
 const pages = computed(() =>
   ORDER.filter((p) =>
@@ -239,6 +243,7 @@ async function importRule() {
               <template
                 v-for="[name, value] in [
                   ['Published by', publisher(currentRule)],
+                  ['Purpose', purpose(currentRule) !== 'Detection' && purpose(currentRule)],
                   ['Severity', sentenceCase(currentRule.level)],
                   ['Status', sentenceCase(currentRule.status)],
                   ['Log source', `${productName(currentRule.logsource?.product)}, ${sourceName(currentRule)}`],
@@ -251,6 +256,17 @@ async function importRule() {
                 <dt class="text-muted-foreground">{{ name }}</dt>
                 <dd class="min-w-0 break-words">{{ value }}</dd>
               </template>
+              <dt class="text-muted-foreground">License</dt>
+              <dd>
+                <a
+                  :href="license(currentRule, base).url"
+                  target="_blank"
+                  rel="noopener"
+                  class="underline decoration-border underline-offset-2 hover:decoration-current"
+                  data-test-id="rule-license"
+                  >{{ license(currentRule, base).name }}</a
+                >
+              </dd>
               <template v-if="tacticsOf(currentRule).length">
                 <dt class="text-muted-foreground">Tactics</dt>
                 <dd>{{ tacticsOf(currentRule).map(sentenceCase).join(", ") }}</dd>
@@ -274,6 +290,9 @@ async function importRule() {
             <p v-if="currentRule.source === 'labs'" class="mt-2.5 border-l-2 pl-2 leading-relaxed text-muted-foreground" data-test-id="labs-origin">
               An AI assistant wrote this rule for Labs, and it still needs a person's review.
               {{ currentRule.fired ? "It fired on an attack recorded in Labs." : "It was written without a Labs recording to test it on." }}
+            </p>
+            <p v-if="placeholders.length" class="mt-2.5 border-l-2 pl-2 leading-relaxed text-muted-foreground">
+              Fill in {{ placeholders.join(", ") }} with a pipeline before you convert this rule.
             </p>
             <template v-if="falsePositives.length">
               <p class="mt-2.5 font-medium">Known false positives</p>

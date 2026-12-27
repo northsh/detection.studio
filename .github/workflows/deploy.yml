@@ -253,6 +253,30 @@ jobs:
                   STORAGE_KEY: ${{ secrets.STORAGE_KEY }}
                   ZONE_ID: ${{ secrets.ZONE_ID }}
 
+    # A page and a preview image per rule, for links to a rule (scripts/rule-pages.ts).
+    # After the deploy, so that it never holds the site back. Most runs write a
+    # few rules. A change of the design writes all of them.
+    rule-pages:
+        name: Rule pages and previews
+        runs-on: blacksmith-4vcpu-ubuntu-2604
+        needs: deploy
+        timeout-minutes: 25
+
+        steps:
+            - name: Checkout repository
+              uses: useblacksmith/checkout@v1
+
+            - name: Prepare the workspace
+              uses: ./.github/actions/prepare
+
+            - name: Write what changed to BunnyCDN
+              run: bun scripts/rule-pages.ts
+              env:
+                  STORAGE_NAME: ${{ secrets.STORAGE_NAME }}
+                  STORAGE_PASSWORD: ${{ secrets.STORAGE_PASSWORD }}
+                  STORAGE_KEY: ${{ secrets.STORAGE_KEY }}
+                  ZONE_ID: ${{ secrets.ZONE_ID }}
+
     # Every pull request from this repository gets a preview at
     # https://<owner>.github.io/<repo>/pr-<number>/, published to the gh-pages
     # branch, and every claude/* branch one at .../branch/<name with dashes>/.

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 /**
- * SigmaHQ's rules and Labs' own as a tree: groups that open and close, one line a rule. The
+ * SigmaHQ's rules, Labs' own and other publishers' as a tree: groups that open and close, one line a rule. The
  * arrow keys walk it as they do in a file explorer. A search lists the best
  * matches first, with each rule's log source under its title.
  */
@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import RuleGroupIcon from "@/components/sigma/RuleGroupIcon.vue";
 import LevelMark from "@/components/workbench/LevelMark.vue";
 import Pane from "@/components/workbench/Pane.vue";
+import { PUBLISHERS, SIGMAHQ_DIRS, publisher } from "@/lib/ruleSources";
 import { LEVELS } from "@/lib/ruleLevels";
 import {
   allKeys,
@@ -95,13 +96,14 @@ const active = computed(() => {
   const f = filters.value;
   return [
     ...f.source.map((v) => ({ key: v, label: v, off: () => toggle("source", v) })),
+    ...f.purpose.map((v) => ({ key: v, label: v, off: () => toggle("purpose", v) })),
     ...f.level.map((v) => ({ key: v, label: v, off: () => toggle("level", v) })),
     ...f.status.map((v) => ({ key: v, label: v, off: () => toggle("status", v) })),
     ...(f.tested ? [{ key: "tested", label: "With test events", off: () => (f.tested = false) }] : []),
     ...(f.recorded ? [{ key: "recorded", label: "With a recording", off: () => (f.recorded = false) }] : []),
   ];
 });
-function toggle(facet: "source" | "level" | "status", value: string) {
+function toggle(facet: "source" | "purpose" | "level" | "status", value: string) {
   const list = filters.value[facet];
   filters.value = { ...filters.value, [facet]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value] };
 }
@@ -306,10 +308,11 @@ const count = (n: number) => n.toLocaleString("en");
               <PhFunnel :weight="active.length ? 'fill' : 'regular'" />Filter
             </button>
           </PopoverTrigger>
-          <PopoverContent align="end" class="w-64 p-0 text-xs">
+          <PopoverContent align="end" class="max-h-(--reka-popover-content-available-height) w-64 overflow-y-auto p-0 text-xs">
             <fieldset
               v-for="facet in [
-                { id: 'source', name: 'Published by', values: ['SigmaHQ', 'Labs'] },
+                { id: 'source', name: 'Published by', values: PUBLISHERS },
+                { id: 'purpose', name: 'Purpose', values: Object.values(SIGMAHQ_DIRS) },
                 { id: 'level', name: 'Severity', values: [...LEVELS].reverse() },
                 { id: 'status', name: 'Status', values: statuses },
               ] as const"
@@ -320,7 +323,7 @@ const count = (n: number) => n.toLocaleString("en");
               <label v-for="v in facet.values" :key="v" class="clear-both flex h-6 items-center gap-2 rounded-sm px-1 hover:bg-muted">
                 <input type="checkbox" class="accent-primary" :checked="(filters[facet.id] as string[]).includes(v)" @change="toggle(facet.id, v)" />
                 <LevelMark v-if="facet.id === 'level'" :level="v" aria-hidden="true" />
-                <span :class="facet.id !== 'source' && 'capitalize'">{{ v }}</span>
+                <span :class="(facet.id === 'level' || facet.id === 'status') && 'capitalize'">{{ v }}</span>
                 <span class="ml-auto tabular-nums text-muted-foreground">{{ count(facets[facet.id][v] ?? 0) }}</span>
               </label>
             </fieldset>
@@ -411,7 +414,7 @@ const count = (n: number) => n.toLocaleString("en");
                 >{{ productName(row.rule.logsource?.product) }}, {{ sourceName(row.rule) }}</span
               >
             </span>
-            <span v-if="row.rule.source === 'labs'" class="shrink-0 text-[11px] text-muted-foreground">Labs</span>
+            <span v-if="row.rule.source" class="shrink-0 text-[11px] text-muted-foreground">{{ publisher(row.rule) }}</span>
             <PhFlask v-if="row.rule.regression_tests_path" class="size-3.5 shrink-0 text-muted-foreground" aria-label="With test events" />
             <PhMonitorPlay v-if="row.rule.labs" class="size-3.5 shrink-0 text-muted-foreground" aria-label="With an attack recording" />
           </template>

@@ -67,6 +67,7 @@ const PRODUCTS: Record<string, Component> = {
   fortigate: PhShieldCheck,
   rpc_firewall: PhShieldCheck,
   onelogin: PhKey,
+  "1password": PhKey,
 };
 const TACTICS: Record<string, Component> = {
   reconnaissance: PhCompass,

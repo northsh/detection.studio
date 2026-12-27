@@ -134,9 +134,21 @@ The same examples are searchable from "New from a docs example" in the workspace
 
 ## Rule browser
 
-The [rule browser](/browser) holds SigmaHQ's rules and those of [Labs](/labs) in groups that open and close, by log source, tactic, severity or last change. The arrow keys move through the list, and left and right close and open a group. Filters cover the publisher, severity, status, test events and attack recordings.
+The [rule browser](/browser) holds about 5,600 Sigma rules from seven publishers in groups that open and close, by log source, tactic, severity or last change. The arrow keys move through the list, and left and right close and open a group. Filters cover the publisher, purpose, severity, status, test events and attack recordings.
 
-Beside the YAML are the rule's references, the recorded attacks that set it off and the rules that resemble it. **Import to Studio** adds the rule to your workspace, with its test events if SigmaHQ has them.
+Beside the YAML are the rule's references, the recorded attacks that set it off and the rules that resemble it. **Share** gives a link that shows the rule in a chat, with its title, severity and detection. **Import to Studio** adds the rule to your workspace, with its test events if SigmaHQ has them.
+
+| Publisher | Rules | License |
+| --- | --- | --- |
+| [SigmaHQ](https://github.com/SigmaHQ/sigma) | Detections, emerging threats, threat hunting and compliance | DRL 1.1 |
+| [Labs](/labs) | Behaviour in Labs' attack recordings | MIT |
+| [ThreatDefence](https://github.com/ThreatDefence/agentic-attack-detections) | AI agent attack frameworks | MIT |
+| [Rustinel](https://github.com/Karib0u/rustinel-rules) | Windows, Linux and macOS endpoints | DRL 1.1 |
+| [Nebulock](https://github.com/Nebulock-Inc/macos-coresigma) | macOS | MIT |
+| [1Password](https://github.com/1Password/1password-secops-detections) | 1Password's audit and sign-in logs | MIT or Apache 2.0 |
+| [Huntress](https://github.com/huntresslabs/threat-intel) | Incidents they wrote about | MIT |
+
+A rule that a publisher also gave to SigmaHQ is listed once, as SigmaHQ's. Hunting rules match ordinary activity too, so read their results by hand before you alert on one. Some 1Password rules have placeholders such as `%sensitive_vault_ids%`, which a [pipeline](/docs/pipelines) fills in.
 
 Labs' rules are drafts for behaviour that no SigmaHQ rule matched in its recordings. An AI assistant wrote them, all are `experimental`, and each says whether an attack recorded in Labs set it off. Test one against your own logs before you deploy it.
 

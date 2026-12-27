@@ -5,10 +5,9 @@
       <SidebarTrigger />
       <Separator class="h-4!" orientation="vertical" />
       <span class="text-sm font-semibold">Rule browser</span>
-      <a href="https://github.com/SigmaHQ/sigma" target="_blank" rel="noopener" class="text-xs text-muted-foreground hover:text-foreground max-sm:hidden"
-        >SigmaHQ</a
+      <router-link to="/docs/studio#rule-browser" class="text-xs text-muted-foreground hover:text-foreground max-sm:hidden"
+        >Publishers and licenses</router-link
       >
-      <router-link to="/labs" class="text-xs text-muted-foreground hover:text-foreground max-sm:hidden">Labs</router-link>
       <div class="ml-auto"><ShareSigmaRuleButton /></div>
     </header>
 
@@ -58,18 +57,31 @@ import { useMediaQuery } from "@vueuse/core";
 import { computed, ref } from "vue";
 import { useSigmaRulesStore } from "@/stores/SigmaBrowserStore";
 import { useHead } from "@unhead/vue";
+import { BROWSER_OG_IMAGE } from "@/lib/ogImage";
+import { absoluteUrl } from "@/lib/sitemap";
 import ShareSigmaRuleButton from "@/components/ShareSigmaRuleButton.vue";
 
 /**
  * Head
  */
+const title = "Rule browser | detection.studio";
+const description = "Browse Sigma rules from SigmaHQ, ThreatDefence, Rustinel, Nebulock, 1Password, Huntress and Labs, and import them into the Studio.";
+const image = absoluteUrl(`/${BROWSER_OG_IMAGE}`);
 useHead({
-  title: "Sigma Browser | detection.studio",
+  title,
   meta: [
-    {
-      name: "description",
-      content: "Browse and Import Sigma rules from different available repos.",
-    },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:url", content: absoluteUrl("/browser") },
+    { property: "og:image", content: image },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:image:alt", content: "Rule browser" },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+    { name: "twitter:image", content: image },
   ],
 });
 
