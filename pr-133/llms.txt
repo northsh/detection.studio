@@ -80,8 +80,15 @@
 
 ## Log sources
 
+- [Windows Security log](https://detection.studio/docs/sources/windows-security.md): Exact triggers, audit settings and gaps for logon, scheduled task, share access, clock, log clearing and filtering platform events in the Security log.
+- [Domain controller events](https://detection.studio/docs/sources/active-directory.md): Exact triggers, audit settings and gaps for the Kerberos, NTLM, directory and certificate events that domain controllers and CAs write to the Security log.
+- [Sysmon and EDR events](https://detection.studio/docs/sources/windows-endpoint.md): The exact circumstances in which Sysmon and EDR sensors write process, network, file, registry, pipe and WMI events, and the settings that suppress them.
+- [Other Windows channels](https://detection.studio/docs/sources/windows-channels.md): Exact triggers, settings and gaps for the System, PowerShell, Defender, Windows Firewall, BITS and LDAP client events that Sigma rules read.
+- [Linux and macOS logs](https://detection.studio/docs/sources/linux-macos.md): The syscalls, daemon messages and sensor hooks behind Linux and macOS events, and the activity that leaves no event at all.
+- [Server and network logs](https://detection.studio/docs/sources/servers.md): The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, vCenter events and Zeek DCE-RPC records.
 - [Okta](https://detection.studio/docs/sources/okta.md): Collect the Okta System Log without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your tenant.
 - [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id.md): Route every Entra ID sign-in and audit log to your SIEM, map the Sentinel and Elastic field names for Sigma, and alert when someone weakens Conditional Access, PIM or consent settings.
+- [Microsoft 365](https://detection.studio/docs/sources/microsoft-365.md): The user and admin actions that Microsoft 365 writes to the unified audit log, the Exchange mailbox events inside it, and the settings and delays that leave gaps.
 - [Google Workspace](https://detection.studio/docs/sources/google-workspace.md): Pull the Workspace Reports API into your SIEM with the lag in mind, map its fields for Sigma, and alert when someone weakens 2SV, app access, sharing or mail settings.
 - [AWS](https://detection.studio/docs/sources/aws.md): Collect CloudTrail and the AWS logs around it without gaps, map its fields for Sigma, and alert when someone weakens the controls that protect your accounts.
 - [GitHub](https://detection.studio/docs/sources/github.md): Stream the GitHub audit log before you need it, map its fields for Sigma, and alert when someone weakens the controls on your organisation.

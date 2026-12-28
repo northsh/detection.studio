@@ -11,9 +11,9 @@ Source: https://detection.studio/docs/deeper/scheduled-tasks
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4698 | Audit "Other Object Access Events" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4698](https://detection.studio/docs/sources/windows-security#4698-scheduled-tasks-created) | A new scheduled task is registered through the Task Scheduler, whichever tool asked for it | Audit "Other Object Access Events" for success |
 
 ## Tasks without schtasks
 

@@ -12,11 +12,11 @@ Source: https://detection.studio/docs/advanced/delegation-abuse
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4741, on domain controllers | Audit "Computer Account Management" for success |
-| Security 4769, on domain controllers | Audit "Kerberos Service Ticket Operations" for success |
-| Security 5136, on domain controllers | Audit "Directory Service Changes" for success, plus an auditing entry on the object |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 5136, on domain controllers](https://detection.studio/docs/sources/active-directory#5136-directory-object-changes) | An attribute of an Active Directory object is written and the object's SACL audits writes to that attribute | Audit "Directory Service Changes" for success, plus an auditing entry on the object |
+| [Security 4741, on domain controllers](https://detection.studio/docs/sources/active-directory#4741-computer-accounts-created) | A new computer object is created in the domain, by a domain join, an admin tool or an attacker's script | Audit "Computer Account Management" for success |
+| [Security 4769, on domain controllers](https://detection.studio/docs/sources/active-directory#4769-service-tickets) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | Audit "Kerberos Service Ticket Operations" for success |
 
 ## Delegation types
 
@@ -24,11 +24,11 @@ Kerberos delegation lets a service act as a user towards another service. There 
 
 | Type | Configured on | Attribute or flag | Change event | Attacker use |
 | --- | --- | --- | --- | --- |
-| Unconstrained | The front-end host | `TRUSTED_FOR_DELEGATION` in `userAccountControl` | 4742 with `%%2093` | Caches the TGT of every user who connects, a coerced DC's included |
+| Unconstrained | The front-end host | `TRUSTED_FOR_DELEGATION` in `userAccountControl` | 4742 with `%%2093` | Caches the TGT of users who connect, a coerced DC's included |
 | Constrained | The front-end account | `msDS-AllowedToDelegateTo` | 4742 or 4738, 5136 | S4U tickets to the SPNs in the list |
 | Resource-based (RBCD) | The back-end resource | `msDS-AllowedToActOnBehalfOfOtherIdentity` | 5136 | Any writer picks who may impersonate users to the host |
 
-RBCD is the one attackers reach first. Writing the attribute needs write access to the target computer object, which the computer account itself has, and the account named in it needs an SPN, which any new computer account gets. With those two pieces, the attacker's account asks the domain controller for an S4U2Self ticket as `Administrator`, then turns it into an S4U2Proxy ticket for `host/` or `cifs/` on the target.
+RBCD is the one an ordinary account can set up, because the other two need `SeEnableDelegationPrivilege`. Writing the attribute needs write access to the target computer object, which the computer account itself has, and the account named in it normally needs an SPN, which any new computer account gets. With those two pieces, the attacker's account asks the domain controller for an S4U2Self ticket as `Administrator`, then turns it into an S4U2Proxy ticket for `host/` or `cifs/` on the target.
 
 ## The campaign
 

@@ -31,6 +31,20 @@ Integrations for each SIEM poll for you. Splunk's add-on writes the sourcetype `
 
 Okta keeps 90 days. A query that reaches further back succeeds, but only returns the events inside the window, and a `since` more than 180 days old fails. An incident you find on day 91 is gone from Okta, so your SIEM's retention for this source should be a year or more.
 
+## System Log event triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user signs in or verifies a factor, Okta evaluates a sign-on policy, or an admin or API token changes the org |
+| Not written when | A user reuses an active Identity Engine session without another factor check, for `user.authentication.verify` |
+| Setting | `security.threat.detected` depends on ThreatInsight, in its log mode or its log and enforce mode |
+
+`user.session.start` records an attempt. `FAILURE` includes requests a policy blocked before Okta checked any credentials, and `SUCCESS` can come before another factor prompt or a later denial. Confirm access with `policy.evaluate_sign_on`.
+
+The values of `outcome.result` depend on the event. `policy.evaluate_sign_on` uses `ALLOW`, `CHALLENGE` and `DENY`, so a rule on `FAILURE` misses a policy denial. `user.authentication.sso` is `SUCCESS` every time, even if the app then rejects the user. A denied push is `user.mfa.okta_verify.deny_push` in Classic Engine, and `user.authentication.auth_via_mfa` with reason `INVALID_CREDENTIALS` in Identity Engine.
+
+Rules that read it: [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue), [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting).
+
 ## Fields and the Sigma logsource
 
 Sigma's Okta rules use `product: okta` and `service: okta`, with field names written as dotted paths into Okta's JSON. Splunk keeps those names, and Elastic renames them, so you'll need a [pipeline](https://detection.studio/docs/data-quality/field-mapping) for Elastic. [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting) shows a pipeline for each SIEM.

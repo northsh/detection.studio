@@ -11,9 +11,9 @@ Source: https://detection.studio/docs/deeper/kerberoasting
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4769, on domain controllers | Audit "Kerberos Service Ticket Operations" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4769, on domain controllers](https://detection.studio/docs/sources/active-directory#4769-service-tickets) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | Audit "Kerberos Service Ticket Operations" for success |
 
 ## Event 4769 during a roast
 
@@ -27,7 +27,7 @@ Kerberoasting works because Kerberos lets any domain user request a service tick
 | `Status` | `0x0` | A failed request returns no ticket to crack |
 | `IpAddress` | `::ffff:198.51.100.40` | The client host |
 
-Most RC4 tickets in a real domain are for computer accounts and `krbtgt`, whose passwords are long and random. Attackers don't bother cracking them, so the tickets are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
+Computer accounts and `krbtgt` have long random passwords that attackers don't bother cracking, so RC4 tickets for them are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
 
 ```sigma live exercise focus="6-13"
 title: Kerberoasting with RC4 tickets
@@ -121,7 +121,7 @@ Leave `TicketOptions` out of the rule. TrustedSec's write-up on Orpheus describe
 
 Rubeus chooses its targets around this rule. Its README says `/rc4opsec` filters out AES-enabled accounts, and `/usetgtdeleg` "requests RC4 for AES accounts". Every RC4-only account in your filter file is the account an operator using `/rc4opsec` roasts, so setting AES on it beats any exclusion. `/nopreauth` roasts through an account without Kerberos preauthentication by sending AS-REQs, so you shouldn't count on a 4769 for it. Removing that flag from every account, as the [AS-REP roasting](https://detection.studio/docs/deeper/asrep-roasting) page says, closes the path.
 
-Updated domain controllers on Windows Server 2019, 2022 and 2025 add three fields to events 4768 and 4769: the account's `msds-SupportedEncryptionTypes`, its available keys and the session encryption type. An RC4 ticket for a service whose available keys include AES is a client asking for a downgrade, the `/usetgtdeleg` case. It alerts with less noise than the plain RC4 rule. In [December 2025](https://www.microsoft.com/en-us/windows-server/blog/2025/12/03/beyond-rc4-for-windows-authentication/) Microsoft announced a change to the domain controller's default encryption types for accounts with no `msds-SupportedEncryptionTypes` value, and it recommends AES for that default. Check which of your domain controllers have the update, as your RC4 baseline shrinks on each one that does.
+Domain controllers on Windows Server 2016 or later, with the January 2025 update, add three fields to events 4768 and 4769: the account's `msds-SupportedEncryptionTypes`, its available keys and the session encryption type. An RC4 ticket for a service whose available keys include AES is a client asking for a downgrade, the `/usetgtdeleg` case. It alerts with less noise than the plain RC4 rule. Windows updates from April 2026 on [change the domain controller's default](https://support.microsoft.com/kb/5073381) to AES for accounts with no `msds-SupportedEncryptionTypes` value, and the July 2026 updates remove the setting that rolls it back. Check which of your domain controllers have the update, as your RC4 baseline shrinks on each one that does.
 
 ## Prevention and testing
 

@@ -12,29 +12,29 @@ Source: https://detection.studio/docs/deeper/ntp-hijacking
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows registry values | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
-| Linux file creation | Sysmon for Linux event 11, or an EDR sensor |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows registry values](https://detection.studio/docs/sources/windows-endpoint#registry-values) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
+| [Linux file creation](https://detection.studio/docs/sources/linux-macos#linux-file-creation) | A program creates a new regular file through `open`, `openat` or `creat` | Sysmon for Linux event 11, which covers new files only, or an EDR sensor |
 
 ## Windows Time as a target
 
-The Windows Time service gives an attacker two things. The first is a persistence slot. Time providers are DLLs registered under `HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\`, and the service loads every enabled one at startup, so a new subkey with a `DllName` pointing at a payload runs it inside `svchost.exe` as Local Service. That's [T1547.003](https://attack.mitre.org/techniques/T1547/003), and Metasploit ships a module for it. ATT&CK lists no procedure examples for it, so you won't find much threat intel to tune against, and the rule has to stand on the registry data alone.
+The Windows Time service gives an attacker two things. The first is a persistence slot. Time providers are DLLs registered under `HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\`, and the service loads every enabled one at startup, so a new subkey with a `DllName` pointing at a payload runs it inside `svchost.exe` as Local Service. That's [T1547.003](https://attack.mitre.org/techniques/T1547/003), and Metasploit ships a module for it. ATT&CK lists no procedure examples for it, so the rule has to stand on the registry data alone.
 
 The second is the clock itself. Repointing a host or a domain at a time server you control shifts its clock without a single `Set-Date`, and every consumer of time on that host follows along:
 
 | Consumer | What a shifted clock does |
 | --- | --- |
-| Kerberos | Tickets fail once the skew passes the domain's tolerance (five minutes by default), which locks the host out of the domain |
-| TLS and code signing | Expired or revoked certificates look valid again, and new ones look not yet valid |
+| Kerberos | Authentication can fail once the skew passes the domain's tolerance (five minutes by default) |
+| TLS and code signing | Expired certificates look valid again, and new ones look not yet valid |
 | TOTP codes | Codes drift out of the accepted window, or an old captured code falls back inside it |
 | SIEM scheduled searches | Events carry the false time and fall outside the search window |
 
-The last row is the same problem [time tampering](https://detection.studio/docs/deeper/time-tampering) covers for direct clock changes, including the index-time check that catches it from any cause. The rules below catch the configuration side, which is quieter. A source change produces no 4616 at the moment of the change, and the clock moves later, through the Windows Time service, which that page's 4616 rule excludes as noise.
+The last row is the same problem [time tampering](https://detection.studio/docs/deeper/time-tampering) covers for direct clock changes, including the index-time check that catches a rollback from any cause. The rules below catch the configuration side, which is quieter. A source change produces no 4616 at the moment of the change, and the clock moves later, through the Windows Time service, which that page's 4616 rule excludes as noise.
 
 ## Common rule failures
 
-Most hand-rolled time provider rules exclude the three built-in provider keys (`NtpClient`, `NtpServer` and `VMICTimeProvider`) by path, on the idea that the attack is a new subkey. The rule below does that, against Sysmon event 13.
+An obvious first version excludes the three built-in provider keys (`NtpClient`, `NtpServer` and `VMICTimeProvider`) by path, on the idea that the attack is a new subkey. The rule below does that with Sysmon event 13.
 
 ```sigma live exercise focus="6-14"
 title: New time provider registered
@@ -109,16 +109,16 @@ filter:
   condition: not selection
 ```
 
-The VMware exclusion follows Elastic's prebuilt rule, which allows that exact DLL only when `msiexec.exe` writes it. Pinning the writer matters here: an attacker who copies their payload over `vmwTimeProvider.dll` still has to write the registry value from somewhere, and you want that write in front of you. Keep hypervisor tools in the filter file so the rule stays identical across the fleet and each team adds its own guest tools.
+The VMware exclusion follows Elastic's prebuilt rule, which allows that exact DLL only when `msiexec.exe` writes it. Pinning the writer keeps the alert when any other process writes that value. An attacker who overwrites a registered `vmwTimeProvider.dll` on disk writes no registry value, so this rule misses it and a file event on that path has to cover it. Keep hypervisor tools in the filter file so the rule stays identical across the fleet and each team adds its own guest tools.
 
 ## Hunting time source changes
 
 The registry rule covers persistence. For repointed clocks, these are the places to look.
 
-- `w32tm /config /manualpeerlist:<server> /syncfromflags:manual /update` is the normal way to set a peer, and admins run it on the PDC emulator and almost nowhere else. A process rule on `w32tm.exe` with `/manualpeerlist` or `/syncfromflags` is quiet enough to alert on, and you should treat a hit on any host other than the PDC emulator as hostile until someone owns it.
+- `w32tm /config /manualpeerlist:<server> /syncfromflags:manual /update` is the normal way to set a peer, and in a domain it belongs on the PDC emulator. A process rule on `w32tm.exe` with `/manualpeerlist` or `/syncfromflags` is quiet enough to alert on. Treat a hit on any host other than the PDC emulator as hostile until someone owns it.
 - The same settings live under `W32Time\Parameters` (`NtpServer` and `Type`), and Group Policy writes its copy under `HKLM\SOFTWARE\Policies\Microsoft\W32Time\Parameters`. A domain member switched from `NT5DS` (sync from the domain hierarchy) to `NTP` with a public peer has left the domain's time chain.
 - On the PDC emulator, an upstream change moves the whole domain, since every member follows the hierarchy. Check the `MaxPosPhaseCorrection` and `MaxNegPhaseCorrection` values there as well, as they cap how far one sync can move the clock, and a widened cap is a setup step for a large jump.
-- On Linux, watch writes to `/etc/chrony.conf`, `/etc/chrony/chrony.conf`, `/etc/ntp.conf` and `/etc/systemd/timesyncd.conf`, and run `chronyc sources` on a suspect host to see the live peer. The rule below covers the files from auditd or an EDR (endpoint detection and response) file sensor.
+- On Linux, watch writes to `/etc/chrony.conf`, `/etc/chrony/chrony.conf`, `/etc/ntp.conf` and `/etc/systemd/timesyncd.conf`, and run `chronyc sources` on a suspect host to see the live peer. The rule below needs an EDR (endpoint detection and response) file sensor that reports changes to existing files. Sysmon for Linux [reports new files only](https://detection.studio/docs/sources/linux-macos#linux-file-creation), so it misses an in-place edit of any of these. Put an auditd `-p wa` watch on them instead.
 
 ```sigma live focus="5-12"
 title: Time sync configuration changed on Linux
@@ -153,7 +153,7 @@ The Windows Time service has a credential angle too. Domain controllers answer M
 
 ## Prevention and testing
 
-Set the time service from Group Policy, so a peer changed on one host goes back at the next refresh, and let servers send UDP 123 only to your own time sources.
+Set the time service from Group Policy, so the policy values overwrite a peer set on one host, and let servers send UDP 123 only to your own time sources.
 
 This [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers `C:\Users\Public\AtomicTest.dll` as a new time provider and restarts the service. The registry rule should alert on `DllName`.
 

@@ -9,7 +9,7 @@ Source: https://detection.studio/docs/deeper/device-code-phishing
 > 2. Raise a high alert when a device code token reaches the Device Registration Service through the Microsoft Authentication Broker.
 > 3. Turn on a Conditional Access policy that blocks the device code flow under Authentication flows. Run it in report-only mode for a week first.
 
-Device code phishing hands the attacker your user's tokens without a fake login page. The attacker starts the OAuth device code flow from their own machine, gets a short user code, and sends it to the target as a "meeting code" for a Teams call. The target opens `microsoft.com/devicelogin`, which is Microsoft's real page, types the code, and signs in with their own MFA. The attacker's machine has been polling the token endpoint the whole time. It now holds an access token and a refresh token for that user. You'll find it filed under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
+Device code phishing hands the attacker your user's tokens without a fake login page. The attacker starts the OAuth device code flow from their own machine, gets a short user code, and sends it to the target as a "meeting code" for a Teams call. The target opens `microsoft.com/devicelogin`, which is Microsoft's real page, types the code, and signs in with their own MFA. The attacker's machine has been polling the token endpoint the whole time. It now holds an access token and a refresh token for that user. ATT&CK files it under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
 <Screenshot src="https://detection.studio/images/docs/device-code-phishing/lure-message.png" alt="A chat from an external sender inviting Amira to a panel, telling her to open microsoft.com/devicelogin and enter the meeting code KQ7R4XW2N within 15 minutes" caption="The code at pin 1 came from Microsoft's own device code endpoint, so nothing in it looks forged. The external-sender banner and the 15-minute deadline at pin 2 are the parts your users can learn to spot." />
 
@@ -24,13 +24,13 @@ The code expires after 15 minutes, so these lures arrive minutes before the "mee
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Entra ID sign-in log | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `SignInLogs` |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Entra ID sign-in log](https://detection.studio/docs/sources/entra-id#sign-in-log-triggers) | A user, service principal or managed identity requests a token from Entra ID, including failed and interrupted sign-ins | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `SignInLogs` |
 
 ## Common rule failures
 
-SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) is the first rule most teams copy. It matches `properties.message: Device Code`. [Sentinel's](https://detection.studio/docs/sentinel) `SigninLogs` table has no column by that name. The table stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.
+SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) matches `properties.message: Device Code`, but [Sentinel's](https://detection.studio/docs/sentinel) `SigninLogs` table has no column by that name and stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.
 
 ```sigma live exercise focus="6-7"
 title: Device code sign-in
@@ -48,11 +48,11 @@ level: medium
   {"_expect": true, "_note": "The target types the attacker's code at microsoft.com/devicelogin and completes MFA", "UserPrincipalName": "amira.haddad@contoso.com", "AppId": "29d9ed98-a469-4536-ade2-f981bc1d605e", "AppDisplayName": "Microsoft Authentication Broker", "ResourceDisplayName": "Microsoft Graph", "AuthenticationProtocol": "deviceCode", "ResultType": "0", "IPAddress": "203.0.113.44", "IsInteractive": true},
   {"_expect": true, "_note": "A Teams Rooms device in the Sydney office signs in with a device code", "UserPrincipalName": "mtr-syd-level3@contoso.com", "AppDisplayName": "Microsoft Teams", "ResourceDisplayName": "Microsoft Teams Services", "AuthenticationProtocol": "deviceCode", "ResultType": "0", "IPAddress": "198.51.100.20", "IsInteractive": true},
   {"_expect": false, "_note": "A user signs in to Outlook on the web with the authorization code flow", "UserPrincipalName": "amira.haddad@contoso.com", "AppDisplayName": "Office 365 Exchange Online", "ResourceDisplayName": "Office 365 Exchange Online", "AuthenticationProtocol": "oAuth2", "ResultType": "0", "IPAddress": "198.51.100.31", "IsInteractive": true},
-  {"_expect": false, "_note": "The target enters an expired code and the sign-in fails", "UserPrincipalName": "liam.oconnor@contoso.com", "AppDisplayName": "Microsoft Office", "ResourceDisplayName": "Microsoft Graph", "AuthenticationProtocol": "deviceCode", "ResultType": "50199", "IPAddress": "203.0.113.44", "IsInteractive": true}
+  {"_expect": false, "_note": "The target enters an expired code and the sign-in fails", "UserPrincipalName": "liam.oconnor@contoso.com", "AppDisplayName": "Microsoft Office", "ResourceDisplayName": "Microsoft Graph", "AuthenticationProtocol": "deviceCode", "ResultType": "70019", "IPAddress": "203.0.113.44", "IsInteractive": true}
 ]
 ```
 
-The rule matches none of the events, so you get the quiet of a dead rule. Before reading on, try to rewrite the selection so the phishing sign-in alerts and the failed attempt doesn't, then think about where the meeting room device belongs.
+The rule matches none of the events. Before reading on, try to rewrite the selection so the phishing sign-in alerts and the failed attempt doesn't, then think about where the meeting room device belongs.
 
 ## How to fix it
 
@@ -78,7 +78,7 @@ level: medium
   {"_expect": false, "_note": "A Teams Rooms device in the Sydney office signs in with a device code", "UserPrincipalName": "mtr-syd-level3@contoso.com", "AppDisplayName": "Microsoft Teams", "ResourceDisplayName": "Microsoft Teams Services", "AuthenticationProtocol": "deviceCode", "ResultType": "0", "IPAddress": "198.51.100.20", "IsInteractive": true},
   {"_expect": true, "_note": "An attacker signs in with a phished meeting room account from a hosting provider", "UserPrincipalName": "mtr-syd-level3@contoso.com", "AppDisplayName": "Microsoft Office", "ResourceDisplayName": "Microsoft Graph", "AuthenticationProtocol": "deviceCode", "ResultType": "0", "IPAddress": "192.0.2.77", "IsInteractive": true},
   {"_expect": false, "_note": "A user signs in to Outlook on the web with the authorization code flow", "UserPrincipalName": "amira.haddad@contoso.com", "AppDisplayName": "Office 365 Exchange Online", "ResourceDisplayName": "Office 365 Exchange Online", "AuthenticationProtocol": "oAuth2", "ResultType": "0", "IPAddress": "198.51.100.31", "IsInteractive": true},
-  {"_expect": false, "_note": "The target enters an expired code and the sign-in fails", "UserPrincipalName": "liam.oconnor@contoso.com", "AppDisplayName": "Microsoft Office", "ResourceDisplayName": "Microsoft Graph", "AuthenticationProtocol": "deviceCode", "ResultType": "50199", "IPAddress": "203.0.113.44", "IsInteractive": true}
+  {"_expect": false, "_note": "The target enters an expired code and the sign-in fails", "UserPrincipalName": "liam.oconnor@contoso.com", "AppDisplayName": "Microsoft Office", "ResourceDisplayName": "Microsoft Graph", "AuthenticationProtocol": "deviceCode", "ResultType": "70019", "IPAddress": "203.0.113.44", "IsInteractive": true}
 ]
 ```
 ```yaml filter focus="8-11"
@@ -95,7 +95,7 @@ filter:
   condition: not meeting_rooms
 ```
 
-Device code alerts are rare in a tenant that doesn't run Azure CLI logins or shared displays. You can run this at medium and page on it. If your developers use `az login --use-device-code`, add them to the filter by group and named range, and don't drop the rule to low.
+Device code sign-ins are rare in a tenant that doesn't run Azure CLI logins or shared displays, so there you can page on this rule. If your developers use `az login --use-device-code`, add their accounts and office range to the filter, and export the account list from their Entra ID group, as `SigninLogs` holds no group membership.
 
 ### Device registration through the broker
 
@@ -123,18 +123,18 @@ level: high
 ]
 ```
 
-Refresh-token redemptions are non-interactive, and Sentinel writes those to `AADNonInteractiveUserSignInLogs`. Check that your Sigma pipeline sends the `signinlogs` source to both tables, or this rule misses the second event.
+Refresh-token redemptions are non-interactive, and Sentinel writes those to `AADNonInteractiveUserSignInLogs`. Check that your Sigma pipeline sends the `signinlogs` source to both tables, or this rule misses the attacker's event above.
 
 ## Hunting tips
 
-- Run the blocking policy in report-only mode first, then read the "Report-only: Failure" results in the sign-in logs. That list is your filter file.
+- During the policy's report-only week, read the "Report-only: Failure" results in the sign-in logs. The accounts you can explain go into the filter file.
 - Microsoft's [authentication flows guide](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-authentication-flows) says a policy on all resources also blocks device registration by device code. Exclude the Device Registration Service (`01cb2876-7ebd-4aa4-9cc9-d28bd4d359a9`) only if you register kiosks that way.
 - Blocked refreshes from a protocol-tracked session fail with `AADSTS530036`. Read each one after you enable the policy, as some may come from tokens an attacker already holds.
 - Microsoft's Storm-2372 hunting query looks for an error code of 50199 followed by 0 for the same user in a short window, joined to a risky sign-in. Copy that pattern into your own SIEM before you trust a single success event.
 - Look for clicks on `microsoft.com/devicelogin` or `login.microsoftonline.com/common/oauth2/deviceauth` in your email and Teams URL logs, and join the user to the next device code sign-in.
 - Compare the IP and autonomous system of the first device code sign-in with the later non-interactive sign-ins. Storm-2372 used proxies near the target, so compare autonomous systems per user, as the country often matches.
 - Check the Entra audit log for `Register device` with a default `DESKTOP-` name right after a broker sign-in. [Elastic's chain rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/azure/persistence_entra_id_device_registration_to_prt_chain.toml) correlates the three steps.
-- When you respond, delete the rogue device before you call `revokeSignInSessions`, as a device-bound PRT survives the revocation. The same advice applies to [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent) grants, which outlive a password reset too.
+- When you respond, delete the rogue device before you call `revokeSignInSessions`, as a device-bound PRT survives the revocation. Remove any [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent) grants as well, as they outlive a password reset too.
 
 ## Testing the rule
 

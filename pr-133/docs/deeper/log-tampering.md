@@ -5,22 +5,22 @@
 Source: https://detection.studio/docs/deeper/log-tampering
 
 > [!TIP] Do this
-> 1. Page on Windows events 1102 and 104. They fire whatever tool cleared the log.
+> 1. Page on Windows events 1102 and 104. They fire whatever tool called the clearing API.
 > 2. On Linux, alert on auditd `CONFIG_CHANGE` records and on journald reporting a deleted journal, then lock the audit rules with `-e 2`.
 > 3. On macOS, alert on `log erase` and on file deletion under `/var/log`, `/var/audit` and `/var/db/diagnostics`.
 > 4. Ship all three off the host as they are written, because a local copy goes with the wipe.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 1102 | Written by default |
-| System 104 | Written by default |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
-| auditd records | auditd, with no audit rule needed |
-| Linux system log | rsyslog or journald, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
-| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
-| macOS process creation | An EDR sensor that reads Apple's Endpoint Security events |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 1102](https://detection.studio/docs/sources/windows-security#1102-security-log-cleared) | An account clears the Security log on this computer, by any tool | Written whatever the audit policy says |
+| [System 104](https://detection.studio/docs/sources/windows-channels#system-104-log-cleared) | Someone clears an event log, and the event names the cleared log and the account | Written by default |
+| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| [auditd records](https://detection.studio/docs/sources/linux-macos#auditd-records) | A syscall matches a loaded audit rule, or the kernel, systemd, sshd or auditd reports an event of its own | auditd, with no audit rule needed |
+| [Linux system log](https://detection.studio/docs/sources/linux-macos#linux-system-log) | A daemon, the kernel or a command such as `logger` sends a message to syslog or the systemd journal | rsyslog or journald, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
+| [Linux process creation](https://detection.studio/docs/sources/linux-macos#linux-process-creation) | A process calls `execve` or `execveat` successfully and starts running another program | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+| [macOS process creation](https://detection.studio/docs/sources/linux-macos#macos-process-creation) | A Mac process starts a program through `execve` or `posix_spawn` while a sensor subscribes to Endpoint Security exec events | An EDR sensor that reads Apple's Endpoint Security events |
 
 ## Evidence per platform
 
@@ -48,7 +48,7 @@ Windows records its own clearing. Wiping the Security log writes event 1102 into
 
 ### The cleared-log events
 
-You should deploy these two Windows rules first. They don't depend on a command line, so they also catch an attacker who calls the clearing API from their own binary.
+Deploy these two Windows rules first. They don't depend on a command line, so they also catch an attacker who calls the clearing API from their own binary.
 
 ```sigma live focus="6-9"
 title: Security event log cleared
@@ -94,7 +94,7 @@ SigmaHQ's 104 rule excludes the Security, System, PowerShell and Sysmon channels
 
 ### Clearing from the command line
 
-The cleared-log events only help where you forward the log. You should add a process rule for hosts that don't ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
+The cleared-log events only help where you forward the log. Add a process rule for hosts that don't ship their System log, and for `auditpol`, which clears nothing. The rule below is a simplified [Suspicious Eventlog Clearing or Configuration Change Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_eventlog_clear.yml) plus [Audit Policy Tampering Via Auditpol](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_auditpol_susp_execution.yml).
 
 ```sigma live exercise focus="6-8"
 title: Event log cleared or audit policy disabled
@@ -114,6 +114,8 @@ detection:
     CommandLine|contains:
       - 'disable'
       - 'clear'
+      - 'remove'
+      - 'restore'
   condition: 1 of selection_*
 level: high
 ```
@@ -127,7 +129,7 @@ level: high
 ]
 ```
 
-The long verb alerts, but the short one, which most people type, gets through. Before reading on, try to fix `selection_wevtutil` so that `wevtutil cl` matches and `wevtutil qe` still does not.
+The long verb alerts, but the short one gets through. Before reading on, try to fix `selection_wevtutil` so that `wevtutil cl` matches and `wevtutil qe` still does not.
 
 ### Short verbs and renamed copies
 
@@ -159,6 +161,8 @@ detection:
     CommandLine|contains:
       - 'disable'
       - 'clear'
+      - 'remove'
+      - 'restore'
   condition: all of selection_wevtutil_* or selection_powershell or selection_auditpol
 level: high
 ```
@@ -186,13 +190,13 @@ filter:
   condition: not selection
 ```
 
-The filter compares the full parent path, and writing to that path needs administrator rights. You shouldn't apply this filter to the 1102 and 104 rules, though. A cleared log on a production host needs a person to explain it, so those two should page you every time.
+The filter compares the full parent path, and writing to that path needs administrator rights. Keep this filter away from the 1102 and 104 rules. A cleared log on a production host needs a person to explain it.
 
 ### Quieter ways to stop logging
 
-[Phant0m](https://github.com/hlldz/Phant0m) leaves the Event Log service running and kills its threads inside `svchost.exe`, found either by the service tag in each thread's thread environment block (TEB) or by threads that use `wevtsvc.dll`. The service still looks healthy, nothing writes 1102, 104 or the 1100 shutdown event, and the host goes quiet. You'll catch the tool itself with Sysmon event 10, where SigmaHQ's [Suspicious Svchost Process Access](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_svchost_susp_access_request.yml) looks for full access to `svchost.exe` from a call trace with `UNKNOWN` frames. Catch the result with a [silent hosts](https://detection.studio/docs/deeper/silent-hosts) rule, since that one fires whatever stopped the logging.
+[Phant0m](https://github.com/hlldz/Phant0m) leaves the Event Log service running and kills its threads inside `svchost.exe`, found either by the service tag in each thread's thread environment block (TEB) or by threads that use `wevtsvc.dll`. The service still looks healthy, nothing writes 1102, 104 or the 1100 shutdown event, and the host goes quiet. Sysmon event 10 can catch the tool itself, where SigmaHQ's [Suspicious Svchost Process Access](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_svchost_susp_access_request.yml) looks for full access to `svchost.exe` from a call trace with `UNKNOWN` frames. Catch the result with a [silent hosts](https://detection.studio/docs/deeper/silent-hosts) rule, since that one fires whatever stopped the logging.
 
-A careful operator avoids clearing, because there are quieter options. `wevtutil sl Security /e:false` turns a channel off, and `wevtutil sl Security /ms:` with a small size makes new events overwrite old ones. A `MiniNt` key under `HKLM\SYSTEM\CurrentControlSet\Control` stops the Event Log service writing events after the next reboot. The process rule above misses all three, as it only looks for `cl` and `clear-log`. SigmaHQ's registry rule for the channel `Enabled` value excludes `wevtutil.exe` to keep manifest installs quiet, so you should add mdecrevoisier's command-line rule for `sl` from the table below instead of relying on the registry event.
+An operator can also stop logging without clearing anything. `wevtutil sl Security /e:false` turns a channel off, and `wevtutil sl Security /ms:` with a small size makes new events overwrite old ones. A `MiniNt` key under `HKLM\SYSTEM\CurrentControlSet\Control` stops the Event Log service writing events after the next reboot. The process rule above misses all three, as it only looks for `cl` and `clear-log`. SigmaHQ's registry rule for the channel `Enabled` value excludes `wevtutil.exe` to keep manifest installs quiet, so add mdecrevoisier's command-line rule for `sl` from the table below.
 
 ## Linux journal, syslog and auditd
 
@@ -393,11 +397,11 @@ level: high
 ]
 ```
 
-`/var` is a link to `/private/var` on macOS, and `contains` matches either spelling. Elastic says Apple's `newsyslog`, `logd` and `auditd` rotate these stores without launching any of the listed tools, which leaves device management as the main source of noise. Scripts pushed by Jamf or Kandji run through a shell, so the parent you see is `/bin/sh`, and you should filter on the script's exact command line. A redirect such as `echo '' > /var/log/system.log` hides from this rule for the same reason it does on Linux.
+`/var` is a link to `/private/var` on macOS, and `contains` matches either spelling. Elastic says Apple's `newsyslog`, `logd` and `auditd` rotate these stores without launching any of the listed tools, which leaves device management as the main source of noise. Scripts pushed by Jamf or Kandji run through a shell, so the parent is `/bin/sh`. Filter on the script's exact command line. A redirect such as `echo '' > /var/log/system.log` hides from this rule for the same reason it does on Linux.
 
 ## Prevention and testing
 
-An administrator can clear any local log, so the copy that counts is the one in your SIEM. Forward events as they happen instead of in batches, and limit who holds the "Manage auditing and security log" right on servers. On Linux, `-e 2` as the last audit rule means a reboot before anyone can change the rules.
+An administrator can clear any local log, so the copy that counts is the one in your SIEM. Forward events as they happen instead of in batches, and limit who holds the "Manage auditing and security log" right on servers.
 
 These commands set off the rules without destroying evidence. On Windows, clear a log you don't use. The process rule should alert on `cl`, and event 104 should follow in the System log.
 

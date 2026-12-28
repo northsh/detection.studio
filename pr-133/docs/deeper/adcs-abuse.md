@@ -6,19 +6,19 @@ Source: https://detection.studio/docs/deeper/adcs-abuse
 
 > [!TIP] Do this
 > 1. Turn on CA auditing with `certutil -setreg CA\AuditFilter 127` and the "Certification Services" audit subcategory, then restart `CertSvc`. Without both, events 4886 and 4887 don't exist.
-> 2. Alert on event 4768 with `PreAuthType` 16 on your domain controllers. Every abused certificate has to be used for a Kerberos logon to be worth anything.
+> 2. Alert on event 4768 with `PreAuthType` 16 on your domain controllers. It covers the Kerberos route whichever template or relay produced the certificate. LDAP logons with a certificate need [their own hunt](#hunting-tips-for-ad-cs).
 > 3. Allow your smart card CA by name in a [filter file](https://detection.studio/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4768, on domain controllers | Audit "Kerberos Authentication Service" for success |
-| Security 4887, on the CA | Audit "Certification Services" for success, plus `CA\AuditFilter` |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4887, on the CA](https://detection.studio/docs/sources/active-directory#4887-certificates-issued) | An AD CS certification authority approves a certificate request and issues the certificate | Audit "Certification Services" for success, plus `CA\AuditFilter` |
+| [Security 4768, on domain controllers](https://detection.studio/docs/sources/active-directory#4768-ticket-granting-tickets) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | Audit "Kerberos Authentication Service" for success |
 
 ## Certificates as credentials
 
-Active Directory Certificate Services (AD CS) issues certificates that domain controllers accept for Kerberos logon through PKINIT. SpecterOps' [Certified Pre-Owned](https://specterops.io/research/certified-pre-owned/) research named the ways this breaks ESC1 to ESC8, and two of them turn up in almost every assessment.
+Active Directory Certificate Services (AD CS) issues certificates that domain controllers accept for Kerberos logon through PKINIT. SpecterOps' [Certified Pre-Owned](https://specterops.io/research/certified-pre-owned/) research named the ways this breaks ESC1 to ESC8. The two below start from an ordinary domain account or from the network alone.
 
 | Path | Attacker move | Result |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ The rule catches Certipy, since Certipy writes the SAN as a `SAN:upn=` request a
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Event 4887 can't show a CSR extension SAN. Watch the logon instead. The stolen certificate is only useful once the attacker trades it for a ticket, and the domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only, and you'll want users too, as ESC1 targets `administrator`.
+> Event 4887 can't show a CSR extension SAN. Watch the logon instead. Certipy, Certify and the relay all lead to a certificate that gets traded for a ticket, and the domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only, and you'll want users too, as ESC1 targets `administrator`.
 
 ```sigma live focus="7-13"
 title: Kerberos TGT requested with a certificate
@@ -124,6 +124,7 @@ These go past the two rules above, with the cheapest first.
 - PSPKIAudit's `Get-CertRequest -HasSAN` pulls every issued request with a SAN and shows `RequesterProcessName`, which reads `Certify.exe` in its own example. Run it on a schedule and diff the output.
 - Certipy's web request posts to `/certsrv/certfnsh.asp`. A `POST` there whose `cs-username` ends in `$` is a machine account requesting a certificate through a browser page, which is rare outside a relay.
 - An NTLM network logon (event 4624, logon type 3) for a domain controller's machine account on the CA, from an address that isn't that domain controller, is the relay itself. The [pass-the-hash page](https://detection.studio/docs/deeper/pass-the-hash) covers the same NTLM fields.
+- [PassTheCert](https://github.com/AlmondOffSec/PassTheCert) skips Kerberos and signs in to LDAP over TLS with the certificate, so no 4768 follows. Look for event 4624 on domain controllers with `LogonProcessName` `Schannel`, and check each account and address against your known certificate users.
 - PetitPotam reaches the domain controller over the `lsarpc` pipe, and SigmaHQ has rules for it on event 5145 and in Zeek DCE/RPC logs (listed below).
 - Events 4898 and 4899 carry the template content, and a template that gains `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT` with a client authentication EKU has just become ESC1.
 - Since KB5014754, domain controllers log `Kdcsvc` events in the System log when a certificate has no strong mapping (39) or carries a SID for a different account (41), per Microsoft's KB.

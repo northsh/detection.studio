@@ -18,7 +18,7 @@ Start from what's on by default. CloudTrail Event history keeps 90 days of manag
 
 | Log | Default | Delay | Cost and limits |
 | --- | --- | --- | --- |
-| CloudTrail management events | Event history only, 90 days | About 5 minutes on average, with no guarantee | The first copy of management events in a trail is free, and each extra copy is billed |
+| CloudTrail management events | Event history only, 90 days | See [event triggers](#cloudtrail-event-triggers) | The first copy of management events in a trail is free, and each extra copy is billed |
 | CloudTrail data events (S3 object reads, Lambda invokes) | Off | Same as management events | Billed per 100,000 events, with no free copy |
 | CloudTrail Insights | Off | Up to 36 hours for the first Insights event | Billed per event analyzed, single region |
 | CloudTrail Lake | Off | Minutes | Billed for ingestion and per query, with retention up to 2,557 days (7 years) |
@@ -52,6 +52,22 @@ Every SIEM reads the trail's bucket the same way: S3 sends an event notification
 | Amazon Security Lake | Native source | OCSF in Parquet, queried with Athena, see [Data lakes](https://detection.studio/docs/datalake) |
 
 GuardDuty findings arrive through EventBridge or Security Hub, so collect them separately and keep them even if a CloudTrail pipeline breaks. GuardDuty only reads CloudTrail, VPC Flow Logs and DNS logs from AWS's own feeds, so its findings keep coming when you've turned your own flow logs off.
+
+## CloudTrail event triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | An identity or AWS service calls a supported API, or someone signs in to the AWS console, whether or not it succeeds |
+| Not written when | The call is a data event, such as S3 `GetObject` or Lambda `Invoke`, and no event selector covers it |
+| Written on | The Region of the call. IAM, CloudFront and global-endpoint STS calls go to `us-east-1`, and regional STS calls stay in their Region |
+| Setting | A multi-Region trail for management events. Add event selectors for data events |
+| Volume | High for KMS, where `Encrypt`, `Decrypt` and `GenerateDataKey` are over 99% of KMS events |
+
+CloudTrail delivers an event about 5 minutes after the call on average, with no guarantee. A single-Region trail outside `us-east-1` misses new IAM users and access keys.
+
+A failed API call keeps its `eventName` and adds an `errorCode`, so `CreateAccessKey` alone also matches denied attempts. A failed `ConsoleLogin` has no `errorCode`. It sets `errorMessage` to `Failed authentication` and `responseElements.ConsoleLogin` to `Failure`, so a filter on `errorCode` keeps the failed sign-ins.
+
+Rules that read it: [CloudTrail and GuardDuty tampering](https://detection.studio/docs/deeper/cloudtrail-stopped), [Group by identity](https://detection.studio/docs/deeper/identity-grouping), [Honey credentials and canaries](https://detection.studio/docs/deeper/honeytokens), [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence).
 
 ## Fields and the Sigma logsource
 
@@ -243,3 +259,5 @@ Every rule on this page fires only while the trail delivers. Pair them with a [s
 - [ASD: Best practices for event logging and threat detection](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/best-practices-for-event-logging-and-threat-detection)
 - [Wiz: Using service control policies to protect security baselines](https://www.wiz.io/blog/using-service-control-policies-to-protect-security-baselines)
 - [SigmaHQ: AWS CloudTrail rules](https://github.com/SigmaHQ/sigma/tree/master/rules/cloud/aws/cloudtrail)
+- [AWS: CloudTrail concepts](https://github.com/awsdocs/aws-cloudtrail-user-guide/blob/master/doc_source/cloudtrail-concepts.md)
+- [AWS: Console sign-in events](https://github.com/awsdocs/aws-cloudtrail-user-guide/blob/master/doc_source/cloudtrail-event-reference-aws-console-sign-in-events.md)

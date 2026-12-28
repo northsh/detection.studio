@@ -28,7 +28,19 @@ Streaming is the copy you should build on, as it sends audit and Git events for 
 
 A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts). The [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources) section covers checkpoints and 429s if you poll the REST API instead.
 
-Git events have two gaps. `git.clone`, `git.fetch` and `git.push` only record Git protocol traffic. A merge in the web interface or a push through the REST API doesn't appear as a Git event. And with a seven-day window in GitHub, a mass clone you spot on day eight is gone unless it was streamed.
+## Audit log event triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | A person, app or token changes an organization, repository or security setting, or runs a Git clone, fetch or push |
+| Not written when | A push made in the web interface or through the REST or GraphQL API writes no Git event |
+| Setting | None for web and Git events. `api.request` needs "Enable API Request Events" on an enterprise stream |
+
+`git.clone`, `git.fetch` and `git.push` record Git protocol traffic. Merging a pull request in the browser writes `pull_request.merge` and no `git.push`, so a rule on changes to a branch needs both. A source code archive leaves as `repo.download_zip`. GitHub drops Git events after seven days, so a mass clone you spot on day eight is gone unless it was streamed.
+
+GitHub's event catalogue lists no `actor_is_bot` field on the three Git events, so exclude automation there by `actor` or `programmatic_access_type`. A stream can deliver an event twice, so count distinct `_document_id` values in a threshold rule.
+
+
 
 ## Fields and the Sigma logsource
 

@@ -11,10 +11,10 @@ Source: https://detection.studio/docs/deeper/bits-jobs
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| BITS client | The `Microsoft-Windows-Bits-Client/Operational` channel, written by default |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `ParentCommandLine`. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [BITS client](https://detection.studio/docs/sources/windows-channels#bits-client) | The BITS service creates a transfer job for any program that asks for one (event 3) | The `Microsoft-Windows-Bits-Client/Operational` channel, written by default |
+| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `ParentCommandLine`. |
 
 ## Downloads that outlive the process
 

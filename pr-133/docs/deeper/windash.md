@@ -10,13 +10,13 @@ Source: https://detection.studio/docs/deeper/windash
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
 
 ## Switches with many spellings
 
-Windows hands each program its command line as one string and leaves the parsing to the program. Every tool decides for itself what a switch looks like. Many built-in tools accept `-`, `/` and several Unicode dashes interchangeably, and [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that do. When you write a rule, that means one switch can be spelled five ways, and the `windash` modifier expands a value into all five.
+Windows hands each program its command line as one string and leaves the parsing to the program. Every tool decides for itself what a switch looks like. Many built-in tools accept `-`, `/` and several Unicode dashes interchangeably, and [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that do. That leaves five ways to spell one switch. The `windash` modifier expands a value into all of them.
 
 | Character | Code point | Example |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Windows hands each program its command line as one string and leaves the parsing
 | Em dash | U+2014 | `certutil —urlcache` |
 | Horizontal bar | U+2015 | `certutil ―urlcache` |
 
-The rule below is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) for [T1105](https://attack.mitre.org/techniques/T1105/), written with a hyphen the way you'd probably type it. Four of the test events are the same download with a different switch character each time.
+The rule below is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) for [T1105](https://attack.mitre.org/techniques/T1105/), written with a hyphen. Four of the test events are the same download with a different switch character each time.
 
 ```sigma live exercise focus="10-13"
 title: Certutil downloads a file
@@ -61,7 +61,7 @@ Only the hyphen version and the harmless dump come out right. Before reading on,
 ## The `windash` fix
 
 > [!SUCCESS]- Show the answer
-> `CommandLine|windash|contains` writes each value once per switch character, so the two values in the rule become ten patterns in the converted query. That catches the attacks, and it also flags a deployment agent that runs `certutil -urlcache` against an internal server. You might be tempted to exclude the internal host name, but the last test event is an attacker who appends that name to their own command, so you should key the exclusion on the parent process in a filter file instead.
+> `CommandLine|windash|contains` writes each value once per switch character, so the two values in the rule become ten patterns in the converted query. That catches the attacks, and it also flags a deployment agent that runs `certutil -urlcache` against an internal server. An exclusion on the internal host name would let through the last test event, where an attacker appends that name to their own command, so you should key the exclusion on the parent process in a filter file instead.
 
 ```sigma live focus="10-13"
 title: Certutil downloads a file
@@ -106,7 +106,7 @@ filter:
   condition: not selection
 ```
 
-The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while any user can drop a `deploy-agent.exe` in a download folder. It's best to use `windash` on every Windows switch you write, even for tools you believe accept only one form, as the extra patterns are cheap and you rarely know every parser. SigmaHQ does the same across its `certutil` rules.
+The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while any user can drop a `deploy-agent.exe` in a download folder. Use `windash` on every Windows switch you write, even for tools you believe accept only one form, as the extra patterns are cheap. SigmaHQ does the same in its `certutil` rules for encoding, decoding and exporting.
 
 > [!WARNING] A filter with one `windash` value and nothing else
 > In `sigma-cli` with pySigma 2.5.0, `not filter` leaves the brackets out for Splunk, ES|QL, CrowdStrike, SentinelOne PowerQuery and ClickHouse. Splunk gets `NOT CommandLine="* -q*" OR CommandLine="* /q*"`, which excludes ` -q` and still alerts on ` /q`. Add a second field to the filter, such as the parent image, and the brackets come back. The Studio and the queries on this site are already corrected.
@@ -115,7 +115,7 @@ The filter compares the full parent path, because writing to `C:\Program Files` 
 
 `windash` only rewrites the switch's first character. Beukema's `analyse_obfuscation` tool tests four more tricks that defeat a `contains` match: character substitution (`reg eˣport`), character insertion (`wevtutil gࢯli`), quote insertion (`netsh ad"vfi"rewall`) and shorthands (`powershell /encod`). Before you ship a rule for a built-in tool, run its command line through [Invoke-ArgFuscator](https://github.com/wietze/Invoke-ArgFuscator) or ArgFuscator.net and see which variants still run. Shorter values absorb some of them. SigmaHQ's own [download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) matches `urlcache ` with a trailing space and no prefix, which survives every switch character. A quote inside the switch name still gets past it.
 
-You should pair `windash` with a rule on the odd characters themselves, as an en dash in a `certutil` command line has no innocent reason to be there. SigmaHQ's Unicode obfuscation rules list the em dash and the horizontal bar but not the en dash (U+2013), so the third test event on this page passes both. Add `–` to your copy of either rule.
+Pair `windash` with a rule on the odd characters themselves. An en dash in a `certutil` command line is rare. SigmaHQ's Unicode obfuscation rules list the em dash and the horizontal bar but not the en dash (U+2013), so the third test event on this page passes both. Add `–` to your copy of the threat-hunting rule. It covers any process, while the other one reads shells and script hosts and skips `certutil`.
 
 ## Testing the rule
 

@@ -11,16 +11,16 @@ Source: https://detection.studio/docs/deeper/uac-bypass
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows registry values | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows registry values](https://detection.studio/docs/sources/windows-endpoint#registry-values) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
+| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
 
 ## Auto-elevation and the user's classes
 
 User Account Control (UAC) gives a member of the local Administrators group two tokens and runs programs with the filtered one until a consent prompt says otherwise. A few signed Windows binaries carry the `autoElevate` flag in their manifest, so they get the full token with no prompt. `fodhelper.exe` and `ComputerDefaults.exe` are two of them, and when they start they open the `ms-settings:` protocol through the shell.
 
-The shell looks up a protocol handler in `HKCU\Software\Classes` before `HKLM`, and a standard user can write to `HKCU`. So the operator writes their payload as the `ms-settings\shell\open\command` default value, adds an empty `DelegateExecute` value so the shell runs the command instead of the COM handler, and starts `fodhelper.exe`. The payload starts as a child of `fodhelper.exe` with a high integrity token, and the operator deletes the key a second later.
+The shell looks up a protocol handler in `HKCU\Software\Classes` before `HKLM`, and a standard user can write to `HKCU`. So the operator writes their payload as the `ms-settings\shell\open\command` default value, adds an empty `DelegateExecute` value so the shell runs the command instead of the COM handler, and starts `fodhelper.exe`. The payload starts as a child of `fodhelper.exe` with a high integrity token, and the operator can delete the key straight after.
 
 ```bat
 reg add HKCU\Software\Classes\ms-settings\shell\open\command /ve /d "C:\Users\Public\p.exe" /f
@@ -28,7 +28,7 @@ reg add HKCU\Software\Classes\ms-settings\shell\open\command /v DelegateExecute 
 fodhelper.exe
 ```
 
-Microsoft doesn't treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert. A high integrity process appearing without a consent prompt is one of the clearest signs that an interactive session is being driven by malware.
+Microsoft doesn't treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert, because a legitimate program has no reason to rewrite this handler.
 
 ## Common rule failures
 
@@ -60,7 +60,7 @@ CurVer gets through. `CurVer` tells the shell to use another ProgID's handler, s
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The `CurVer` value sits under `ms-settings`, so it's the write to match, and SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first two writes but not `CurVer`. The ProgID it points to can be any name, so the fourth event stays a non-match here and is left to the process rule below.
+> The `CurVer` value sits under `ms-settings`, so it's the write to match. SigmaHQ's [Shell Open Registry Keys Manipulation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_event/registry_event_shell_open_keys_manipulation.yml) covers the first write. It skips `CurVer`, and it filters out empty values, so the empty `DelegateExecute` gets past it. The ProgID it points to can be any name, so the fourth event stays a non-match here and is left to the process rule below.
 
 ```sigma live focus="7-10"
 title: ms-settings protocol handler hijack
@@ -129,7 +129,7 @@ filter:
 
 The filter compares the full image path in `System32`, which belongs to TrustedInstaller, so the payload named `WerFault.exe` in `C:\Users\Public` still alerts. An operator can run the payload through `cmd.exe /c start` to put one more process between it and `fodhelper.exe`, but `cmd.exe` is then the child, and the rule fires on that instead.
 
-The better fix is outside the SIEM. If you set UAC to `Always notify`, you stop most auto-elevation bypasses, and a user who isn't a local administrator has no full token to steal.
+Setting UAC to `Always notify` stops most auto-elevation bypasses, and a user who isn't a local administrator has no full token to steal.
 
 ## Severity
 
@@ -137,7 +137,7 @@ The registry rule and the child-process rule both run at high, and either is eno
 
 ## Hunting tips
 
-Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml) joins the two signals on this page as a `sequence with maxspan=3m` of a registry write to `*\ms-settings*` under `HKEY_USERS`, then a child of `fodhelper.exe` whose token integrity is `high`, excluding `WerFault.exe`. If you run Sysmon, its `IntegrityLevel` field gives you the same check. A child at `Medium` means the bypass failed, for example under `Always notify`, and you can route it at a lower severity than a `High` one.
+Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml) joins the two signals on this page as a `sequence with maxspan=3m` of a registry write to `*\ms-settings*` under `HKEY_USERS`, then a child of `fodhelper.exe` whose token integrity is `high`, excluding `WerFault.exe`. If you run Sysmon, its `IntegrityLevel` field gives you the same check. A child at `Medium` didn't get the full token, so route it at a lower severity than a `High` one.
 
 The same user-hive trick works on environment variables. SilentCleanup is an auto-elevated scheduled task that runs `%windir%\system32\cleanmgr.exe`, so an operator sets `HKCU\Environment\windir` to a command and starts the task. SigmaHQ's SilentCleanup rule below alerts on any `\Environment\windir` value other than `%SystemRoot%`, and Elastic's [windir or systemroot rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml) covers `systemroot` as well. Both writes are rare enough on a workstation to page on.
 

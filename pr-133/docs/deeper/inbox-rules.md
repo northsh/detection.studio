@@ -7,20 +7,20 @@ Source: https://detection.studio/docs/deeper/inbox-rules
 > [!TIP] Do this
 > 1. Alert on `New-InboxRule` and `Set-InboxRule` when the rule deletes, forwards or redirects mail, or moves it to a folder users rarely open, such as RSS Feeds, Conversation History or Archive.
 > 2. Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](https://detection.studio/docs/filtering).
-> 3. Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". Attackers often match on the sender's domain instead.
+> 3. Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". An attacker can match on the sender's domain instead, as in the case below.
 
-Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions, so ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
+Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions. ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
 
 > [!FIELD] Microsoft Threat Intelligence, 2022
 > In an adversary-in-the-middle phishing campaign, the attacker started payment fraud as little as five minutes after stealing the session cookie. They created an inbox rule that moved every message from the fraud target's domain to Archive and marked it as read. They added domains to the rule as they found new targets.
 
-The rule in that case had no finance keyword in it. It matched the sender's address. Rules built on keyword lists, such as Red Canary's finance words or the warning words in Sentinel's [Malicious Inbox Rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20365/Analytic%20Rules/Malicious_Inbox_Rule.yaml), would miss it. This page fixes that gap. The sign-in side of the same intrusion belongs to [device code phishing](https://detection.studio/docs/deeper/device-code-phishing) and [MFA fatigue](https://detection.studio/docs/deeper/mfa-fatigue), and app-based mailbox access to [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
+The rule in that case had no finance keyword in it. It matched the sender's address. Rules built on keyword lists, such as Red Canary's finance words or the warning words in Sentinel's [Malicious Inbox Rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20365/Analytic%20Rules/Malicious_Inbox_Rule.yaml), would miss it, as the domain is the only condition in the attacker's rule. The sign-in side of the same intrusion belongs to [device code phishing](https://detection.studio/docs/deeper/device-code-phishing) and [MFA fatigue](https://detection.studio/docs/deeper/mfa-fatigue), and app-based mailbox access to [illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent).
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Microsoft 365 unified audit log | The Office 365 Management Activity API, or your SIEM's Microsoft 365 connector |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Microsoft 365 unified audit log](https://detection.studio/docs/sources/microsoft-365#unified-audit-log) | A user or admin completes an audited action in Exchange, SharePoint, OneDrive, Teams or another Microsoft 365 service | The Office 365 Management Activity API, or your SIEM's Microsoft 365 connector |
 
 ## Inbox rules in the audit log
 
@@ -155,7 +155,7 @@ filter:
   condition: not offboarding
 ```
 
-The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules created by that account still alert, so a stolen service account can't hide behind its own exception. `Parameters.Name` and `Parameters.Value` are matched independently, so "Archive" in any parameter counts, a rule named "Archive" included. You'll accept that noise in exchange for one rule that each backend can run. The Splunk tab maps the paths to the add-on's `Parameters{}.Name` form through the page pipeline, and other SIEMs need their own mapping for the same array.
+The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules created by that account still alert, so a stolen service account can't hide behind its own exception. `Parameters.Name` and `Parameters.Value` are matched independently, so "Archive" in any parameter counts, a rule named "Archive" included. Accept that as noise. Tying a name to its value needs a different query in each SIEM. The Splunk tab maps the paths to the add-on's `Parameters{}.Name` form through the page pipeline, and other SIEMs need their own mapping for the same array.
 
 ## Hunting tips
 

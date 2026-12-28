@@ -14,12 +14,19 @@ Every detection depends on one log, a few fields in it and a delay it can tolera
 
 ## Source guides
 
-Identity and cloud control planes get their own pages, each pairing collection with the hardening controls an attacker turns off first and the events that show it.
+Each page below says exactly when a log's events are written, when they are missing and which setting controls them, and lists the technique pages whose rules read them. The identity and cloud pages add the hardening controls an attacker turns off first.
 
 | Source | Covers |
 | --- | --- |
+| [Windows Security log](https://detection.studio/docs/sources/windows-security) | Logons, scheduled tasks, share access, clock changes and filtering platform events |
+| [Domain controller events](https://detection.studio/docs/sources/active-directory) | Kerberos, NTLM, directory objects and issued certificates |
+| [Sysmon and EDR events](https://detection.studio/docs/sources/windows-endpoint) | Sysmon or endpoint detection and response (EDR) events for processes, network, files, registry, pipes and WMI |
+| [Other Windows channels](https://detection.studio/docs/sources/windows-channels) | System log, PowerShell, Defender, firewall, BITS and LDAP client |
+| [Linux and macOS](https://detection.studio/docs/sources/linux-macos) | auditd, Sysmon for Linux, syslog, sshd and Endpoint Security |
+| [Servers and network](https://detection.studio/docs/sources/servers) | Kubernetes, web servers, PostgreSQL, ESXi, vCenter and Zeek |
 | [Okta](https://detection.studio/docs/sources/okta) | System Log polling and streaming, and alerts on policy, zone and admin changes |
 | [Microsoft Entra ID](https://detection.studio/docs/sources/entra-id) | Sign-in and audit logs through diagnostic settings, and Conditional Access, PIM and consent changes |
+| [Microsoft 365](https://detection.studio/docs/sources/microsoft-365) | Unified audit log and Exchange mailbox events |
 | [Google Workspace](https://detection.studio/docs/sources/google-workspace) | Reports API lag, and 2SV, app access, sharing and mail settings |
 | [AWS](https://detection.studio/docs/sources/aws) | CloudTrail, GuardDuty and flow logs, and the calls that weaken an account's guardrails |
 | [GitHub](https://detection.studio/docs/sources/github) | Audit log streaming, and 2FA, token, Actions and branch protection changes |
@@ -66,10 +73,10 @@ PowerShell 7 writes 4104 to a different channel, so make sure your agent collect
 
 | Sigma log source | Produced by | Must be enabled |
 | --- | --- | --- |
-| `windows / process_creation` | Sysmon event 1, or Security 4688 | Sysmon, or 4688 with command lines |
-| `windows / ps_script` | PowerShell event 4104 | Script block logging, per PowerShell version |
-| `windows / security` | The Security channel | The relevant audit subcategories |
-| `windows / sysmon` | The Sysmon channel | Sysmon installed with a configuration |
+| [`windows / process_creation`](https://detection.studio/docs/sources/windows-endpoint#process-creation) | Sysmon event 1, or Security 4688 | Sysmon, or 4688 with command lines |
+| [`windows / ps_script`](https://detection.studio/docs/sources/windows-channels#powershell-4104-script-blocks) | PowerShell event 4104 | Script block logging, per PowerShell version |
+| [`windows / security`](https://detection.studio/docs/sources/windows-security) | The Security channel | The relevant audit subcategories |
+| [`windows / sysmon`](https://detection.studio/docs/sources/windows-endpoint) | The Sysmon channel | Sysmon installed with a configuration |
 
 The default logs are also small. Yamato Security, the team behind Hayabusa, estimates that the default Windows audit settings support only about 10 to 20% of Sigma rules. Their README also points out that the classic Security, System and Application logs default to 20 MB and most other channels to 1 MB. If your agent stops for longer than the log takes to wrap, the events it missed are gone. Their [EnableWindowsLogSettings](https://github.com/yamato-security/enablewindowslogsettings) scripts raise the sizes (128 MB or more for most channels) and turn on the audit policy, and you should copy the values into Group Policy rather than run a script per host.
 
@@ -93,7 +100,7 @@ Start from one of three public configurations.
 | [Neo23x0/sysmon-config](https://github.com/Neo23x0/sysmon-config) | Florian Roth's fork. It merged the open pull requests of the original and adds coverage such as Cobalt Strike named pipes |
 | [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular) | One module per technique, merged into a config. Easier to review and maintain |
 
-Both sysmon-config READMEs say to test on a few hosts first and to exclude your own noise, such as your antivirus. The best start is Florian Roth's fork, run on a pilot group for a week. Then add exclusions for the backup agent, endpoint detection and response (EDR) sensor and deployment tooling based on what that week shows.
+Both sysmon-config READMEs say to test on a few hosts first and to exclude your own noise, such as your antivirus. The best start is Florian Roth's fork, run on a pilot group for a week. Then add exclusions for the backup agent, EDR sensor and deployment tooling based on what that week shows.
 
 A model speeds up that tuning. Give it the configuration and a sample of your noisiest events, ask for exclusions that are as narrow as possible (full path plus signer or parent, not a bare process name), and review each one as you would a [filter](https://detection.studio/docs/filtering). Keep the configuration in Git too, so every exclusion has a reviewer and a reason.
 

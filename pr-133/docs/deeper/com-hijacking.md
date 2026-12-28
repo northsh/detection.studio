@@ -11,9 +11,9 @@ Source: https://detection.studio/docs/deeper/com-hijacking
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows registry values | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows registry values](https://detection.studio/docs/sources/windows-endpoint#registry-values) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
 
 ## Per-user classes win
 

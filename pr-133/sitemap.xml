@@ -107,11 +107,18 @@
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/secops</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/sentinel</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/sentinelone</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/active-directory</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/aws</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/entra-id</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/github</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/google-workspace</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/linux-macos</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/microsoft-365</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/okta</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/servers</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/windows-channels</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/windows-endpoint</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-133/docs/sources/windows-security</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/splunk</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/sqlite</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-133/docs/studio</loc></url>

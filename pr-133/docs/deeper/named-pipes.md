@@ -11,26 +11,26 @@ Source: https://detection.studio/docs/deeper/named-pipes
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows named pipes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) events 17 and 18 |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows named pipes](https://detection.studio/docs/sources/windows-endpoint#named-pipes) | Sysmon event 17 when a process creates a named pipe, and event 18 when a client connects to one | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) events 17 and 18 |
 
 ## Pipes in post-exploitation
 
-Most command and control (C2) frameworks talk over named pipes in two places. An SMB beacon on a host with no internet access relays its traffic through a pipe to a beacon that has it, and the "fork and run" jobs such as `mimikatz` or `screenshot` start a sacrificial process that sends its output back to the beacon through a pipe. Cobalt Strike ships with fixed names for both, and those names are in every public Sysmon configuration and SigmaHQ's [CobaltStrike Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike.yml) rule.
+Most command and control (C2) frameworks talk over named pipes in two places. An SMB beacon on a host with no internet access relays its traffic through a pipe to a beacon that has it, and the "fork and run" jobs such as `mimikatz` or `screenshot` start a sacrificial process that sends its output back to the beacon through a pipe. Cobalt Strike ships with default names for both, and those names are in the SwiftOnSecurity Sysmon configuration and SigmaHQ's [CobaltStrike Named Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike.yml) rule.
 
 | Use | Default name | Created by |
 | --- | --- | --- |
-| Default artifact (stager) | `\MSSE-1234-server` | The beacon process |
+| Default Artifact Kit payload | `\MSSE-1234-server` | The beacon process |
 | SMB beacon listener | `\msagent_4f` | The beacon process |
 | Fork-and-run job output | `\postex_a1b2` | The sacrificial process, often `rundll32.exe` |
-| Older versions' job status | `\status_4f` | The beacon process |
+| SMB payload staging, as in `jump psexec_psh` | `\status_4f` | The stager on the target |
 
-Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. The SwiftOnSecurity configuration only logs a list of known-bad names, so you should check your Sysmon config before you trust any rule on this page. It's best to log every pipe event and filter at the SIEM, as the renamed pipes below only show up if you collect the ones you didn't expect.
+Sysmon records a pipe's creation as event 17 and a client connecting to it as event 18, with the pipe name and the process `Image`. The SwiftOnSecurity configuration only logs a list of known-bad names, so check your Sysmon config before you trust any rule on this page. Log every pipe event and filter at the SIEM, as that list drops the renamed pipes below.
 
 ## Common rule failures
 
-This rule matches the defaults, which is where you'd probably stop.
+This rule matches the default names.
 
 ```sigma live exercise focus="6-14"
 title: Cobalt Strike named pipe
@@ -61,14 +61,14 @@ level: critical
 ]
 ```
 
-The two renamed pipes get through. Every name in this rule comes from a profile setting, `pipename` for the SMB listener and `post-ex.pipename` for jobs, so a red team changes them before their first engagement against you. Before reading on, try to catch the `mojo` pipe without matching Chrome, and the `wkssvc_5d` pipe without matching the real service.
+The two renamed pipes get through. The `msagent_`, `status_` and `postex_` names are defaults of the profile settings `pipename`, `pipename_stager` and `post-ex.pipename`, so a careful operator changes them before an engagement. Before reading on, try to catch the `mojo` pipe without matching Chrome, and the `wkssvc_5d` pipe without matching the real service.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> A renamed pipe still has to be created by some process, and the operator cannot hide that as easily. Chromium names its IPC pipes `\mojo.<pid>.<tid>.<random>`, so a mojo pipe from `dllhost.exe` or `rundll32.exe` is a beacon wearing a browser's clothes. The real Windows service pipes such as `\wkssvc`, `\ntsvcs` and `\spoolss` have no suffix at all, so the same names with two hex digits on the end are lookalikes, which is the idea behind SigmaHQ's [CobaltStrike Named Pipe Pattern Regex](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_re.yml).
+> A renamed pipe still has to be created by some process, and the operator cannot hide that as easily. Chromium names its IPC pipes `\mojo.<pid>.<tid>.<random>`, so a mojo pipe from `dllhost.exe` or `rundll32.exe` points to a beacon copying them. The real Windows service pipes such as `\wkssvc`, `\ntsvcs` and `\spoolss` have no suffix at all, so the same names with two hex digits on the end are lookalikes, which is the idea behind SigmaHQ's [CobaltStrike Named Pipe Pattern Regex](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_re.yml).
 >
-> Contoso runs Visual Studio Code, an Electron app built on Chromium, and the new Microsoft Teams, which renders through Edge WebView2, so both create mojo pipes all day. Most of the Teams pipes come from `msedgewebview2.exe`, which the rule already treats as a browser, and the filter covers `ms-teams.exe` itself. Teams installs as an MSIX package into a versioned folder such as `MSTeams_25153.1010.3727.5483_x64__8wekyb3d8bbwe`, so the filter matches the folder's prefix under `WindowsApps`, which only TrustedInstaller can write to. VS Code is excluded by its full machine-wide path. Per-user installs in `AppData` stay in scope, because any user can write there, and pushing those apps to a machine-wide install is the better fix than excluding a writable path.
+> Contoso runs Visual Studio Code, an Electron app built on Chromium, and the new Microsoft Teams, which renders through Edge WebView2, so both create mojo pipes all day. Most of the Teams pipes come from `msedgewebview2.exe`, which the rule already treats as a browser, and the filter covers `ms-teams.exe` itself. Teams installs as an MSIX package into a versioned folder such as `MSTeams_25153.1010.3727.5483_x64__8wekyb3d8bbwe`, so the filter matches the folder's prefix under `WindowsApps`, which standard users can't write to. VS Code is excluded by its full machine-wide path. Per-user installs in `AppData` stay in scope, because any user can write there, and pushing those apps to a machine-wide install is the better fix than excluding a writable path.
 
 ```sigma live focus="16-30"
 title: Cobalt Strike named pipe
@@ -140,17 +140,17 @@ The browser list in the rule matches on `endswith` because browsers install to s
 | Use a TCP beacon for peer-to-peer | No SMB listener pipe | Network connections between workstations on an unusual port |
 | Run post-exploitation as a beacon object file (BOF) | No fork and run, so no job pipe | The behaviour of the job itself, such as [Kerberoasting](https://detection.studio/docs/deeper/kerberoasting) or [DCSync](https://detection.studio/docs/deeper/dcsync) |
 
-The second row is where most mature red teams end up, and it is why the name rules count as the cheap layer. The durable signal is a process that does not normally create pipes creating one, so after your first week of collecting events 17 and 18, you'll want to list the pipe-creating images per host group and alert on new ones.
+Name rules can't catch the second row. The signal that survives a rename is a process creating pipes when it normally creates none, so after your first week of collecting events 17 and 18, list the pipe-creating images per host group and alert on new ones.
 
 ## Severity
 
-The default names stay at critical. No legitimate software uses them, and a hit means an operator with a beacon on the host. The mojo and lookalike selections can share that level once the Electron and WebView2 filter is in place, though if you cannot install apps machine-wide they will need a week of tuning at high first.
+The default names stay at critical, the level SigmaHQ gives them with no known false positives. The mojo and lookalike selections can share that level once the Electron and WebView2 filter is in place, though if you cannot install apps machine-wide they will need a week of tuning at high first.
 
 ## Hunting tips
 
-An operator who starts from a public malleable profile inherits its pipe names, so the names in those profiles belong in a rule. The [threatexpress profile walkthrough](https://github.com/threatexpress/malleable-c2/blob/master/MalleableExplained.md) sets the post-exploitation pipe to `Winsock2\CatalogChangeListener-###-0,`, a copy of a real Windows pipe name with a trailing comma. SigmaHQ's [CobaltStrike Named Pipe Patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_susp_pipe_patterns.yml) rule keys on that `-0,` ending, which the pipes Windows creates don't have. You should grep the public profile collections for other names that differ from a real pipe by one character, as each one is a selection with almost no false positives.
+An operator who starts from a public malleable profile inherits its pipe names, so the names in those profiles belong in a rule. The [threatexpress profile walkthrough](https://github.com/threatexpress/malleable-c2/blob/master/MalleableExplained.md) sets the post-exploitation pipe to `Winsock2\CatalogChangeListener-###-0,`, a copy of a real Windows pipe name with a trailing comma. SigmaHQ's [CobaltStrike Named Pipe Patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_hktl_cobaltstrike_susp_pipe_patterns.yml) rule keys on that `-0,` ending, which the pipes Windows creates don't have. Grep the public profile collections for other names that differ from a real pipe by one character and add each as a selection.
 
-The PowerShell runtime creates a pipe whose name starts with `\PSHost` in whichever process hosts it. SigmaHQ's [Alternate PowerShell Hosts Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_powershell_alternate_host_pipe.yml) alerts when that process isn't `powershell.exe`, `pwsh.exe` or one of a short list of Microsoft hosts, which is how unmanaged PowerShell inside a sacrificial `rundll32.exe` shows up. A State Farm red team write-up reports that the pipe name also carries the host's process ID and name, so you can tie the pipe back to its process even where event 17 is enriched poorly.
+The PowerShell runtime creates a pipe whose name starts with `\PSHost` in whichever process hosts it. SigmaHQ's [Alternate PowerShell Hosts Pipe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/pipe_created/pipe_created_powershell_alternate_host_pipe.yml) alerts when that process isn't `powershell.exe`, `pwsh.exe` or one of a short list of Microsoft hosts, which is how unmanaged PowerShell inside a sacrificial `rundll32.exe` shows up. A State Farm red team write-up reports that the pipe name also carries the host's process ID and name, so you can tie the pipe back to its process from the name alone.
 
 ## Testing with Atomic Red Team
 

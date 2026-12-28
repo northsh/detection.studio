@@ -8,10 +8,10 @@ A password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)) t
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4625 | Audit "Logon" for failure |
-| sshd logins | `/var/log/auth.log` or `/var/log/secure`, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4625](https://detection.studio/docs/sources/windows-security#4625-failed-logons) | A logon attempt on this computer fails, for any logon type and any reason | Audit "Logon" for failure |
+| [sshd logins](https://detection.studio/docs/sources/linux-macos#sshd-logins) | sshd accepts or rejects a login, meets an unknown user name, or loses the client before it logs in | `/var/log/auth.log` or `/var/log/secure`, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
 
 ## A spray in the Windows logs
 
@@ -228,13 +228,14 @@ An SSH spray has the same shape as a Windows one, one source and many accounts, 
 | Line from sshd | Meaning |
 | --- | --- |
 | `Failed password for root from 203.0.113.9 port 40112 ssh2` | The account exists and the password was wrong |
-| `Failed password for invalid user admin from 203.0.113.9 port 40114 ssh2` | The account doesn't exist |
-| `Invalid user admin from 203.0.113.9 port 40114` | The same, and written on key-only servers too |
+| `Failed password for invalid user admin from 203.0.113.9 port 40114 ssh2` | The account doesn't exist, or `AllowUsers`, `DenyUsers` or its shell [shuts it out](https://detection.studio/docs/sources/linux-macos#sshd-logins) |
+| `Invalid user admin from 203.0.113.9 port 40114` | The account doesn't exist. Key-only servers write this too |
+| `PAM: Authentication failure for root from 203.0.113.9` | A wrong password at a keyboard-interactive prompt |
 | `Connection closed by authenticating user root 203.0.113.9 port 40116 [preauth]` | The client left without logging in, often because the server takes keys only |
 
-A rule on `Failed password` alone goes blind once you turn password logins off, though the spraying carries on. This base rule takes all four lines and needs `user` and `src_ip` extracted from the message, which Splunk's Linux add-on and Elastic's system integration do under their own field names.
+A rule on `Failed password` alone goes blind once you turn password logins off, though the spraying carries on. This base rule takes all five lines and needs `user` and `src_ip` extracted from the message, which Splunk's Linux add-on and Elastic's system integration do under their own field names.
 
-```sigma live focus="8-13,16-27"
+```sigma live focus="8-14,17-28"
 title: Failed SSH logon
 id: 2f8c6a05-b7d3-4e19-a640-9c1e5d8b3f72
 name: failed_ssh_logon
@@ -245,6 +246,7 @@ detection:
   selection:
     message|contains:
       - 'Failed password for '
+      - 'PAM: Authentication failure for '
       - 'Invalid user '
       - ' authenticating user '
   condition: selection
@@ -267,6 +269,7 @@ level: high
 ```json events
 [
   {"_expect": true, "_note": "The spray tries root", "message": "Failed password for root from 203.0.113.9 port 40112 ssh2", "user": "root", "src_ip": "203.0.113.9", "host": "web01.contoso.com"},
+  {"_expect": true, "_note": "A guess at a keyboard-interactive prompt", "message": "PAM: Authentication failure for backup from 203.0.113.9", "user": "backup", "src_ip": "203.0.113.9", "host": "web01.contoso.com"},
   {"_expect": true, "_note": "The spray tries an account that doesn't exist", "message": "Invalid user admin from 203.0.113.9 port 40114", "user": "admin", "src_ip": "203.0.113.9", "host": "web01.contoso.com"},
   {"_expect": true, "_note": "The spray reaches a key-only server", "message": "Connection closed by authenticating user root 203.0.113.9 port 40116 [preauth]", "user": "root", "src_ip": "203.0.113.9", "host": "db01.contoso.com"},
   {"_expect": false, "_note": "An engineer logs in with a key", "message": "Accepted publickey for jdoe from 192.0.2.44 port 51022 ssh2: ED25519 SHA256:example", "user": "jdoe", "src_ip": "192.0.2.44", "host": "web01.contoso.com"},

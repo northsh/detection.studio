@@ -11,10 +11,10 @@ Source: https://detection.studio/docs/deeper/asrep-roasting
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4738, on domain controllers | Audit "User Account Management" for success |
-| Security 4768, on domain controllers | Audit "Kerberos Authentication Service" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4768, on domain controllers](https://detection.studio/docs/sources/active-directory#4768-ticket-granting-tickets) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | Audit "Kerberos Authentication Service" for success |
+| [Security 4738, on domain controllers](https://detection.studio/docs/sources/active-directory#4738-user-account-changes) | An attribute of a user account changes, in the domain or in a computer's local account database | Audit "User Account Management" for success |
 
 ## The attack
 

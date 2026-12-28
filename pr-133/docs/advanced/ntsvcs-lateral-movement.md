@@ -12,12 +12,12 @@ Source: https://detection.studio/docs/advanced/ntsvcs-lateral-movement
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 5145 | Audit "Detailed File Share" for success |
-| Zeek `dce_rpc.log` | A Zeek sensor that sees traffic between your hosts |
-| System 7045 | Written by default |
-| Windows file renames | An EDR sensor. Sysmon has no event for a rename. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 5145](https://detection.studio/docs/sources/windows-security#5145-share-access-checks) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | Audit "Detailed File Share" for success |
+| [Zeek `dce_rpc.log`](https://detection.studio/docs/sources/servers#zeek-dce-rpc-log) | Zeek sees the response to an RPC call whose interface it saw the client bind to, over TCP or an SMB pipe | A Zeek sensor that sees traffic between your hosts |
+| [System 7045](https://detection.studio/docs/sources/windows-channels#system-7045-service-installs) | The Service Control Manager installs a new service or driver service, before anything starts it | Written by default |
+| [Windows file renames](https://detection.studio/docs/sources/windows-endpoint#file-renames) | A process renames a file on a host whose EDR records renames, because Sysmon has no file rename event | An EDR sensor. Sysmon has no event for a rename. |
 
 ## The technique
 
@@ -27,7 +27,7 @@ Jan Kopecký published this lateral movement method on 18 December 2026, without
 | --- | --- | --- |
 | Pipe name | Opens `\pipe\ntsvcs` instead of `\pipe\svcctl`. Windows lists `svcctl` as an alias of `ntsvcs`, so both reach the Service Control Manager | Rules that match `RelativeTargetName: svcctl` |
 | Staged binary | Copies the payload over SMB as `WinRTService.abc`, then renames it to `checkupdate.exe` with `CIM_DataFile.Rename` over DCOM or WinRM | Correlations of an `.exe` written over SMB followed by a service that runs it |
-| Timing | Waits about two minutes between steps, through a custom RPC client that also adds unrelated calls | Sequence rules with short windows |
+| Timing | Waits about two minutes between steps, through a custom RPC client that can also add unrelated calls | Sequence rules with short windows |
 
 The author reports no Defender for Endpoint alert two hours after the run, while the service creation and the `ntsvcs` access were both logged.
 
@@ -111,7 +111,7 @@ The article shows `ntsvcs REG_MULTI_SZ svcctl` from this key.
 
 ### Matching the RPC interface
 
-A rule on the pipe name follows whatever name the client picks. Zeek's `dce_rpc.log` names the RPC interface in `endpoint`, from the interface the client binds to, so a service created over `ntsvcs` still logs `endpoint: svcctl`. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
+A rule on the pipe name follows whatever name the client picks. Zeek's `dce_rpc.log` names the RPC interface in `endpoint`, from the interface the client binds to, so a service created over `ntsvcs` still logs `endpoint: svcctl`. SMB encryption hides the call from Zeek. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
 
 ```sigma live focus="8-12"
 title: Service created over the network from any pipe

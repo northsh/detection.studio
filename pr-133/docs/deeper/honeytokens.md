@@ -5,7 +5,7 @@
 Source: https://detection.studio/docs/deeper/honeytokens
 
 > [!TIP] Do this
-> Create a user account with a believable SPN, a random password of 30 or more characters and no rights. Alert on any service ticket for it (event 4769, `ServiceName` is the decoy) and on any logon with it. No threshold and no allowlist: nothing legitimate ever asks for that ticket.
+> Create a user account with a believable SPN, a random password of 30 or more characters and no rights. Alert on any service ticket for it (event 4769, `ServiceName` is the decoy) and on any logon with it. Use no threshold and no allowlist, because no service uses that ticket.
 
 ```sigma live focus="6-16"
 title: Kerberos activity for a decoy account
@@ -41,20 +41,22 @@ The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4624 and 4625 | Audit "Logon" for success and failure |
-| Security 4768 and 4771, on domain controllers | Audit "Kerberos Authentication Service" for success and failure |
-| Security 4769, on domain controllers | Audit "Kerberos Service Ticket Operations" for success |
-| CloudTrail management events | [A multi-region trail](https://detection.studio/docs/sources/aws#collecting-the-aws-logs) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4769, on domain controllers](https://detection.studio/docs/sources/active-directory#4769-service-tickets) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | Audit "Kerberos Service Ticket Operations" for success |
+| [Security 4768, on domain controllers](https://detection.studio/docs/sources/active-directory#4768-ticket-granting-tickets) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | Audit "Kerberos Authentication Service" for success |
+| [Security 4771, on domain controllers](https://detection.studio/docs/sources/active-directory#4771-failed-pre-authentication) | A domain controller refuses a ticket-granting ticket because the client's proof of identity failed, such as a wrong or expired password | Audit "Kerberos Authentication Service" for failure |
+| [Security 4624](https://detection.studio/docs/sources/windows-security#4624-successful-logons) | Windows creates a logon session on this computer for a user, computer or service | Audit "Logon" for success |
+| [Security 4625](https://detection.studio/docs/sources/windows-security#4625-failed-logons) | A logon attempt on this computer fails, for any logon type and any reason | Audit "Logon" for failure |
+| [CloudTrail management events](https://detection.studio/docs/sources/aws#cloudtrail-event-triggers) | An identity or AWS service calls a supported API, or someone signs in to the AWS console, whether or not it succeeds | [A multi-region trail](https://detection.studio/docs/sources/aws#collecting-the-aws-logs) |
 
 ## Decoys on the Pyramid of Pain
 
 <PyramidExplorer />
 
-Most detections sit in the middle of the [Pyramid of Pain](https://detection.studio/docs/behaviour), because they describe how a tool behaves and a new tool changes the behaviour. A decoy sits at the top, because it describes what the attacker is after rather than how they get it. An attacker who wants service account hashes must request service tickets, and an attacker who enumerates every SPN in the domain cannot tell the decoy from a real one without asking for it.
+Most detections sit in the middle of the [Pyramid of Pain](https://detection.studio/docs/behaviour), because they describe how a tool behaves and a new tool changes the behaviour. A decoy sits at the top, because it describes what the attacker is after. An attacker who wants service account hashes must request service tickets, and the decoy is in the SPN list with the real accounts. A careful one checks `lastLogonTimestamp` and `pwdLastSet` first, so reuse a retired service account if you have one, with its group memberships removed and a new password.
 
-That makes decoys a good fit for you against automated and AI-driven intrusions, which enumerate whatever they can reach. A human operator might pick two promising targets by hand, but an agent told to "find credentials" runs the query, gets every SPN account and roasts each one, because from its point of view skipping one gains nothing. An agent that [sweeps credential stores](https://detection.studio/docs/deeper/secrets-sweeps) and tests each key it finds, or opens every file called `passwords.xlsx`. The more thorough the attacker, the more certain the alert.
+That makes decoys a good fit against automated and AI-driven intrusions, which enumerate whatever they can reach. A human operator might pick two promising targets by hand, but an agent told to "find credentials" runs the query, gets every SPN account and roasts each one, because from its point of view skipping one gains nothing. An agent that [sweeps credential stores](https://detection.studio/docs/deeper/secrets-sweeps) tests each key it finds and opens every file called `passwords.xlsx`.
 
 The rule also needs no tuning, since there is no ticket encryption to reason about, no request rate and no baseline. The rule above has no `filter_*` block, and adding one would only hide attackers.
 
@@ -118,14 +120,14 @@ Two events are wrong. The old HR app alerts, because it is not in the filter yet
 | `description` | Something plausible, such as `SQL reporting, do not disable` | Real admins leave passwords there, so attackers read it closely |
 | Audit | Kerberos Service Ticket Operations and Authentication Service, success and failure, on every DC | Without the audit policy the rule cannot fire |
 
-You should keep the decoy's name out of every allowlist, filter file and dashboard an attacker could read from a compromised share, as a decoy the attacker knows about is only an account. Then request a ticket for it yourself once a quarter from a test host and confirm the alert arrives, as on the [testing page](https://detection.studio/docs/first-detection#prove-it-with-events).
+Keep the decoy's name out of every allowlist, filter file and dashboard an attacker could read from a compromised share.
 
 > [!NOTE] Built-in support
 > Microsoft Defender for Identity has a [Honeytoken entity tag](https://github.com/MicrosoftDocs/ATADocs/blob/main/ATPDocs/entity-tags.md). Its documentation says any authentication associated with a tagged account triggers an alert. The Sigma rule above gives you the same alert in any SIEM that collects Security events.
 
 ## The same idea elsewhere
 
-The SPN account is one instance of a general pattern, a credential or file with one unique value and a rule that matches that value with no threshold. You can use the same pattern across your estate.
+The SPN account is one instance of a general pattern, a credential or file with one unique value and a rule that matches that value with no threshold.
 
 | Decoy | Where to plant it | Signal |
 | --- | --- | --- |
@@ -134,7 +136,7 @@ The SPN account is one instance of a general pattern, a credential or file with 
 | File | `passwords.xlsx` on a file share | 4663 on the file, with a SACL that audits read access |
 | Browser credential | Saved password for an internal site that does not exist | DNS or proxy request for that host |
 
-The cloud key is the one you should add next. Create an IAM user with no policies, issue a key, plant it where an intruder will look, and alert on that key. The key below is the AWS documentation example.
+Add the cloud key next. Create an IAM user with no policies, issue a key, plant it where an intruder will look, and alert on that key. The key below is the AWS documentation example.
 
 ```sigma live focus="6-8"
 title: Decoy AWS access key used
@@ -155,17 +157,17 @@ level: high
 ]
 ```
 
-Pay attention to the second event. A decoy key has no permissions, so every call made with it fails, and a rule that only looks at successful calls would miss each one. How each SIEM stores CloudTrail fields is on the [AWS sources page](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs). If you would rather not run the infrastructure, [Thinkst Canarytokens](https://github.com/thinkst/canarytokens) issues AWS keys, documents and DNS tokens that alert for you.
+A decoy key has no permissions, so most calls made with it fail like the second event, and a rule that only looks at successful calls would miss them. `GetCallerIdentity` is the exception, as AWS answers it without any permissions. How each SIEM stores CloudTrail fields is on the [AWS sources page](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs). If you would rather not run the infrastructure, [Thinkst Canarytokens](https://github.com/thinkst/canarytokens) issues AWS keys, documents and DNS tokens that alert for you.
 
 ## Hunting tips
 
-Put a decoy object in Active Directory as well as a decoy account. Give a fake user or group a SACL that audits reads, then alert on event 4662 whose `ObjectName` is that object's GUID. BloodHound and other LDAP collectors read every object, so the decoy fires during enumeration, hours before anyone requests a ticket. mdecrevoisier's rules below show both halves, the 4662 read and any 4624, 4768, 4769 or 5145 that names the decoy account.
+Put a decoy object in Active Directory as well as a decoy account. Give a fake user or group a SACL that audits reads, then alert on event 4662 whose `ObjectName` is that object's GUID. BloodHound and other LDAP collectors read every object, so the decoy fires during enumeration, before anyone requests a ticket. mdecrevoisier's rules below show both halves, the 4662 read and any 4624, 4768, 4769 or 5145 that names the decoy account.
 
 Mint your AWS decoy keys in an account you own. Truffle Security says TruffleHog decodes the account ID inside an access key offline and flags keys that belong to known canarytokens.org accounts, so a careful intruder can spot a free canary key without calling AWS. A key from your own empty account looks like any other leaked key.
 
 ## Testing the decoys
 
-Use each decoy once after you plant it, and again whenever the log pipeline changes. A decoy whose alert is broken looks the same as one that hasn't been touched.
+Use each decoy once after you plant it, then every quarter and whenever the log pipeline changes. A decoy whose alert is broken looks the same as one that hasn't been touched.
 
 The first command requests a service ticket for the decoy account, as a Kerberoasting tool would. The second makes one AWS call with the decoy key, from a profile you create for the test.
 

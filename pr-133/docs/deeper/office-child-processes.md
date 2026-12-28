@@ -11,14 +11,14 @@ Source: https://detection.studio/docs/deeper/office-child-processes
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
-| Windows image loads | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 7, which is off by default, or an EDR sensor |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| [Windows image loads](https://detection.studio/docs/sources/windows-endpoint#image-loads) | Sysmon event 7: a process loads a module, such as a DLL, that the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 7, which is off by default, or an EDR sensor |
 
 ## Office as a parent process
 
-A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is one of the few process trees that rarely happens on a normal working day. That rarity justifies a high severity for this rule on most estates. Red teams put a lot of effort into breaking the parent link.
+A phishing document still needs to run something, and the cheapest way to do that from a macro is `Shell` or `CreateObject("WScript.Shell").Run`. Both make the Office process the parent of whatever runs next, so `WINWORD.EXE` starting `powershell.exe` is rare enough on most estates to justify a high severity. Red teams put a lot of effort into breaking the parent link.
 
 | Operator's launch method | Parent of the payload | What still catches it |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ A phishing document still needs to run something, and the cheapest way to do tha
 | COM `ShellWindows` or `ShellBrowserWindow` | `explorer.exe` | Office loading the WMI or COM scripting DLLs, as a hunt |
 | An XLL add-in or a DLL loaded in process | None, the code runs inside Excel | Image loads and network connections from `EXCEL.EXE` |
 
-The first two rows are the ones a commodity loader uses, and they are what this page's rule covers. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. Expect the WMI row first, as it's a one-line change to the macro, and its `WmiPrvSE.exe` parent is easy to alert on.
+The first two rows are the ones a commodity loader uses, and they are what this page's rule covers. The last three are what a red team switches to once they have seen your rule fire in an earlier exercise. The WMI row is the cheapest, as it's a one-line change to the macro, and its `WmiPrvSE.exe` parent is easy to alert on.
 
 ## Common rule failures
 
@@ -76,7 +76,7 @@ Two of the attacks get through. Before reading on, try to change the rule so tha
 >
 > Contoso's finance team has one workbook whose macro runs a month-end PowerShell script installed under `C:\Program Files\Contoso\Finance`. The filter excludes that exact command line. An attacker who can reproduce it character for character would be running the finance team's own script, and only an administrator can change that script.
 
-```sigma live focus="8-14,16-34"
+```sigma live focus="8-14,16-35"
 title: Office application starts a script host or LOLBin
 id: 4c1e8a2f-6b3d-4e7a-9f05-8d2c7b6a1e93
 logsource:
@@ -105,6 +105,7 @@ detection:
     - OriginalFileName:
         - 'Cmd.Exe'
         - 'PowerShell.EXE'
+        - 'pwsh.dll'
         - 'MSHTA.EXE'
         - 'RUNDLL32.EXE'
         - 'REGSVR32.EXE'
@@ -146,7 +147,7 @@ The attacker who appends a second command to the approved one still fires. The f
 
 A red team that has been caught by this rule once will move the launch into WMI. `Win32_Process.Create` hands the new process to `WmiPrvSE.exe` and the Office parent disappears from the process tree. The child then shows up in the [WMI execution](https://detection.studio/docs/deeper/wmi-execution) rule instead, so make sure that rule covers script hosts as well as `cmd.exe`.
 
-To tie the launch back to the document, hunt for Office loading the WMI scripting library. SigmaHQ deprecated its rule for this, [Windows Management Instrumentation DLL Loaded Via Microsoft Word](https://github.com/SigmaHQ/sigma/blob/master/deprecated/windows/image_load_susp_winword_wmidll_load.yml), because add-ins and Office telemetry load these DLLs too. Run it as a weekly hunt over `wbemdisp.dll`, the scripting interface a macro needs for `GetObject("winmgmts:")`, and join the hits to `WmiPrvSE.exe` children on the same host within a minute.
+To tie the launch back to the document, hunt for Office loading the WMI scripting library. SigmaHQ deprecated its rule for this, [Windows Management Instrumentation DLL Loaded Via Microsoft Word](https://github.com/SigmaHQ/sigma/blob/master/deprecated/windows/image_load_susp_winword_wmidll_load.yml), which it had set to informational with a note about too many false positives from `wbemsvc.dll`. Run it as a weekly hunt over `wbemdisp.dll`, the scripting interface a macro needs for `GetObject("winmgmts:")`, and join the hits to `WmiPrvSE.exe` children on the same host within a minute.
 
 ```sigma live focus="7-13"
 title: Office loads the WMI scripting library
@@ -175,7 +176,7 @@ Image loads are expensive to collect, and many Sysmon configurations only log th
 
 ## Severity and blocking
 
-The fixed rule stays at high and goes to a person. On a typical estate it fires a few times a month, and each hit is either a phishing document or a business macro the security team should know about. Microsoft's attack surface reduction rule "Block all Office applications from creating child processes" stops the same tree before it runs, so where it is in block mode this rule becomes a check that the block is still on. Where it only audits, which is common on finance and legal machines with old workbooks, this rule is the control.
+The fixed rule stays at high and goes to a person. A hit is usually a phishing document or a business macro the security team should know about. Microsoft's attack surface reduction rule "Block all Office applications from creating child processes" stops the same tree for Word, Excel, PowerPoint, OneNote and Access before it runs, so where it is in block mode this rule becomes a check that the block is still on. Outlook has a rule of its own, "Block Office communication application from creating child processes". Where it only audits, which is common on finance and legal machines with old workbooks, this rule is the control.
 
 Since Microsoft blocked macros in files from the internet, many phishing campaigns moved to disk images and shortcut files, which do not start Office. [ISO and LNK delivery](https://detection.studio/docs/deeper/iso-lnk-delivery) covers that route.
 
@@ -183,7 +184,7 @@ Since Microsoft blocked macros in files from the internet, many phishing campaig
 
 Add `EQNEDT32.EXE` to your parent list on estates that still carry old Office builds. Equation Editor exploits such as CVE-2017-11882 run inside `EQNEDT32.EXE`, which Office starts as its own process, so a rule keyed on `WINWORD.EXE` as the parent misses the payload it launches. SigmaHQ lists it as a parent in its [user directory rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_spawn_exe_from_users_directory.yml) and alerts on any [network connection from it](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_eqnedt.yml).
 
-You'll also catch payloads your LOLBin list doesn't name if you add a second selection for any `.exe` under `C:\Users\` started by an Office app. Dropped loaders get random or harmless-looking names, but they tend to be written to the user profile, the folder an unelevated Office process can write to. SigmaHQ's rule leaves `OUTLOOK.EXE` out because of false positives, so test Outlook separately before you add it.
+To catch payloads your LOLBin list doesn't name, add a second selection for any `.exe` under `C:\Users\` started by an Office app. Dropped loaders get random or harmless-looking names, but they tend to be written to the user profile, where an unelevated Office process can write. SigmaHQ's rule leaves `OUTLOOK.EXE` out because of false positives, so test Outlook separately before you add it.
 
 ## Testing with Atomic Red Team
 

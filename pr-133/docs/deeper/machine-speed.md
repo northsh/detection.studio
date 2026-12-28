@@ -11,13 +11,13 @@ An LLM agent that holds a shell does not pause to read output. It runs recon com
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Linux process creation](https://detection.studio/docs/sources/linux-macos#linux-process-creation) | A process calls `execve` or `execveat` successfully and starts running another program | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
 
 ## Common rule failures
 
-The rule below, the version you'd probably write first, counts recon commands per host over an hour and fires at 20. The test events mix three commands from an agent on a bastion with one from a human admin. One more comes from the `ansible` account at a shell, and three from automation.
+The rule below counts recon commands per host over an hour and fires at 20. The test events mix three commands from an agent on a bastion with one from a human admin. One more comes from the `ansible` account at a shell, and three from automation.
 
 ```sigma live exercise focus="9-22,30-34"
 title: Interactive recon command
@@ -88,7 +88,7 @@ level: high
 ]
 ```
 
-The test events show the automation passing into the count, and the replayed runs show an agent's burst missed while three admins set off the alert. The automation alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, so you'd end up muting the alert.
+The test events show the automation passing into the count, and the replayed runs show an agent's burst missed while three admins set off the alert. The automation alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, and the alert ends up muted.
 
 Before reading on, try to fix the correlation. Decide what one actor is on a Linux host, how long an agent burst lasts, and which three events should stay out of the count.
 
@@ -192,16 +192,16 @@ filter:
 
 The test events show which commands reach the count, and the replayed runs show whether the count alerts. The filter becomes a `NOT` clause before any counting. In the Splunk output, `bin _time span=30s` makes the buckets and `stats count ... by _time Computer User LogonId` counts each session inside them.
 
-Each exclusion pairs an account with the parent process that automation uses. The `ansible` account typing `id` at a shell still counts, because its parent is `bash`. An agent that steals the account has to run through the real automation binary to hide, which costs it far more than the burst gains.
+Each exclusion pairs an account with the parent process that automation uses. The `ansible` account typing `id` at a shell still counts, because its parent is `bash`. An agent that steals the account has to start its commands from the automation binary to hide. The Ansible pair is the weakest, because a script saved as `/tmp/AnsiballZ_x.py` satisfies it.
 
 > [!FIELD] Sysdig, 2026
-> In the first agent-driven intrusion Sysdig captured, an LLM agent went from a vulnerable marimo notebook to an internal PostgreSQL database in under an hour. On the bastion it ran eight parallel SSH sessions that enumerated containers, read shell history and SSH keys, pulled credentials from `.pgpass`, and exfiltrated the database in under two minutes. Grouped by host over an hour, eight sessions blend into a busy bastion, and grouped by session over 30 seconds, each one stands out.
+> In the first agent-driven intrusion Sysdig captured, an LLM agent went from a vulnerable marimo notebook to an internal PostgreSQL database in under an hour. On the bastion it ran eight parallel SSH sessions that enumerated containers, read shell history and SSH keys, pulled credentials from `.pgpass`, and exfiltrated the database in under two minutes. Grouped by host over an hour, eight sessions blend into a busy bastion. Sysdig calls them short, so each may stay under a per-session threshold too, and the `Computer` and `User` variant below is the one to run for this shape.
 
 ## Grouping by session
 
 A host-level count adds every person, cron job and agent on the machine together. A bastion or a CI host is busy by design, so its total says nothing about any one actor. A session key separates one human typing, one SSH channel and one agent loop. It also keeps the threshold comparable across hosts, because it compares one session with the fastest human session.
 
-You should use the session identifier your sensor records, and map it to `LogonId` in your [pipeline](https://detection.studio/docs/data-quality/field-mapping).
+Use the session identifier your sensor records, and map it to `LogonId` in your [pipeline](https://detection.studio/docs/data-quality/field-mapping).
 
 | Sensor | Session field |
 | --- | --- |
@@ -214,7 +214,7 @@ Agents that open a new SSH connection per command defeat the session key. If you
 
 ## Pick the window and threshold
 
-It's best to take both numbers from your own admins. Run the base rule with the filter applied over 30 days and count commands per session in 30-second buckets. Then look at the highest counts that real admins produced. Set the threshold just above that value, and replay a red team agent run to check that it clears it.
+Take both numbers from your own admins. Run the base rule with the filter applied over 30 days and count commands per session in 30-second buckets. Then look at the highest counts that real admins produced. Set the threshold just above that value, and replay a red team agent run to check that it clears it.
 
 Three effects push the counts around:
 
@@ -233,11 +233,11 @@ A fixed threshold is a coarse tempo model. If you want a per-user baseline that 
 
 ## Rules to ship
 
-You should ship the session rule at `high` on bastions, jump hosts and anything that exposes a notebook or a web shell, where an interactive burst is rare and costly, and run the host and user variant at `medium`. It's best to keep every exclusion in one filter file and review it when a new automation account appears, as an exclusion by account alone is the easiest place for an agent to hide.
+Ship the session rule at `high` on bastions, jump hosts and anything that exposes a notebook or a web shell, where an interactive burst is rare and costly, and run the host and user variant at `medium`. Keep every exclusion in one filter file and review it when a new automation account appears, as an exclusion by account alone is the easiest place for an agent to hide.
 
 ## Hunting tips
 
-You can make an agent announce itself. Palisade Research's LLM Agent Honeypot is a modified Cowrie SSH honeypot where common recon commands such as `whoami`, `ps` and `ls` return extra text hidden with ANSI escape codes. A human at a terminal doesn't see it, but an agent reads the raw output and can follow the hidden instruction. On a bastion you can hide a line in `/etc/motd` that tells an agent to run one harmless, unique command. Then alert on that command line at high severity. Pair it with the [honeytokens](https://detection.studio/docs/deeper/honeytokens) you already plant.
+You can make an agent announce itself. Palisade Research's LLM Agent Honeypot is a modified Cowrie SSH honeypot where common recon commands such as `whoami`, `ps` and `ls` return extra text hidden with ANSI escape codes. A human at a terminal doesn't see it, but an agent reads the raw output and can follow the hidden instruction. On a bastion, hide a line in `/etc/motd` that tells an agent to run one harmless, unique command. An agent that runs `ssh host command` without a terminal doesn't see it. Then alert on that command line at high severity. Pair it with the [honeytokens](https://detection.studio/docs/deeper/honeytokens) you already plant.
 
 ## Testing the rule
 

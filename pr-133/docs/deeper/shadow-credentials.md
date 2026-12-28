@@ -5,15 +5,15 @@
 Source: https://detection.studio/docs/deeper/shadow-credentials
 
 > [!TIP] Do this
-> 1. Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user objects as well as computers.
+> 1. Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user and computer objects.
 > 2. Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](https://detection.studio/docs/filtering).
 > 3. Hunt event 4768 for certificate logons by accounts with no smart card or Windows Hello for Business enrollment, and join them to the 5136 on the same object.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 5136, on domain controllers | Audit "Directory Service Changes" for success, plus an auditing entry on the object |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 5136, on domain controllers](https://detection.studio/docs/sources/active-directory#5136-directory-object-changes) | An attribute of an Active Directory object is written and the object's SACL audits writes to that attribute | Audit "Directory Service Changes" for success, plus an auditing entry on the object |
 
 ## Keys in msDS-KeyCredentialLink
 
@@ -106,8 +106,8 @@ filter:
 
 The filter follows the two exclusions in Elastic's [prebuilt rule](https://github.com/elastic/detection-rules/blob/main/rules/windows/credential_access_shadow_credentials.toml), the Entra Connect account and `msDS-Device` objects, with the sync account pinned by name. If you run on-premises key trust through AD FS, add that service account by exact name too. Keep the deletion events out of this rule and use them in the hunt below, where a delete seconds after an add is the Certipy signature.
 
-> [!WARNING] User objects need their own audit entry
-> SigmaHQ's rule notes that the default audit policy doesn't cover user objects. Without an audit entry on the domain root, this rule only sees writes to computers, and a key added to an admin user goes unlogged. OTRF's [Set-AuditRule](https://github.com/OTRF/Set-AuditRule) adds the entry from PowerShell.
+> [!WARNING] Users and computers need an audit entry
+> SigmaHQ's rule notes that the default audit policy doesn't cover user objects, and Microsoft's schema reference lists [no default audit entry](https://detection.studio/docs/sources/active-directory#5136-directory-object-changes) on computers either. Without one on the domain root, a key added to an admin user or a server goes unlogged. OTRF's [Set-AuditRule](https://github.com/OTRF/Set-AuditRule) adds the entry from PowerShell.
 
 ## Hunting tips
 
@@ -130,7 +130,7 @@ To test the rule, write one to a spare account with [Whisker](https://github.com
 .\Whisker.exe remove /target:keytest /deviceid:<DeviceID from the list>
 ```
 
-If no 5136 arrives, the audit entry for user objects is missing.
+If no 5136 arrives, the audit entry is missing.
 
 ## Sigma rules on GitHub
 

@@ -11,11 +11,11 @@ Source: https://detection.studio/docs/deeper/hive-dumps
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
-| Windows file creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 11, or an EDR sensor |
-| Security 5145 | Audit "Detailed File Share" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| [Windows file creation](https://detection.studio/docs/sources/windows-endpoint#file-creation) | Sysmon event 11: a process creates a file or overwrites an existing one, in a path the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 11, or an EDR sensor |
+| [Security 5145](https://detection.studio/docs/sources/windows-security#5145-share-access-checks) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | Audit "Detailed File Share" for success |
 
 ## Three hives, two routes
 
@@ -190,7 +190,7 @@ Keep both rules. An older Impacket build on the attacker's laptop still writes t
 
 ## Severity
 
-The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation. The filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. You should treat a hit on either as a confirmed credential dump. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](https://detection.studio/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
+The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation. The filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. Unless the process rule fired on a SYSTEM subkey alone, treat its hit as a confirmed credential dump. A hit on the file rule becomes one once the file turns out to be a hive. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](https://detection.studio/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
 
 ## Hunting tips
 

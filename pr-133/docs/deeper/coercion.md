@@ -12,10 +12,10 @@ Source: https://detection.studio/docs/deeper/coercion
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4624 | Audit "Logon" for success |
-| Security 5145 | Audit "Detailed File Share" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 5145](https://detection.studio/docs/sources/windows-security#5145-share-access-checks) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | Audit "Detailed File Share" for success |
+| [Security 4624](https://detection.studio/docs/sources/windows-security#4624-successful-logons) | Windows creates a logon session on this computer for a user, computer or service | Audit "Logon" for success |
 
 ## Forced authentication to a relay
 

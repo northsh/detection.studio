@@ -6,7 +6,7 @@ Source: https://detection.studio/docs/deeper/mfa-fatigue
 
 > [!TIP] Do this
 > 1. Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
-> 2. Alert on every `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` and new factor enrolment that follows a burst of pushes.
+> 2. Alert on any `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` or new factor enrolment that follows a burst of pushes.
 > 3. Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
 
 Push bombing needs a valid password and patience. The attacker signs in as the victim over and over, and each attempt sends an Okta Verify push to the victim's phone. Sooner or later the victim taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used it against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
@@ -19,16 +19,16 @@ The Okta System Log records each step under its own `eventType`. The field names
 | Event type | Meaning |
 | --- | --- |
 | `system.push.send_factor_verify_push` | Okta sent a push to the user's device |
-| `user.authentication.auth_via_mfa` | The user answered an MFA challenge, with `outcome.result` `SUCCESS` or `FAILURE` |
-| `user.mfa.okta_verify.deny_push` | The user pressed Deny on a push, as used by Elastic's [MFA bombing rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/okta/credential_access_okta_mfa_bombing_via_push_notifications.toml) |
+| `user.authentication.auth_via_mfa` | The outcome of an MFA challenge, with `outcome.result` `SUCCESS` or `FAILURE`, or `UNANSWERED` or `ABANDONED` once MFA abandonment reporting is on |
+| `user.mfa.okta_verify.deny_push` | The user pressed Deny on a push, in Okta Classic Engine only, as used by Elastic's [MFA bombing rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/okta/credential_access_okta_mfa_bombing_via_push_notifications.toml) |
 | `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` | Someone removed the user's factors |
-| `user.account.report_suspicious_activity_by_enduser` | The user pressed "report suspicious activity" on the push |
+| `user.account.report_suspicious_activity_by_enduser` | The user pressed "report suspicious activity" in an Okta security email |
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Okta System Log | [Polling or log streaming](https://detection.studio/docs/sources/okta#collecting-the-system-log) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Okta System Log](https://detection.studio/docs/sources/okta#system-log-event-triggers) | A user signs in or verifies a factor, Okta evaluates a sign-on policy, or an admin or API token changes the org | [Polling or log streaming](https://detection.studio/docs/sources/okta#collecting-the-system-log) |
 
 ## Counting denials
 
@@ -134,7 +134,7 @@ level: high
 ]
 ```
 
-Five pushes in ten minutes is a sensible starting point: a user who mistypes their password, closes the tab and tries again rarely gets past three, and the bombing in public reports runs to dozens. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
+Five pushes in ten minutes is a starting point that leaves room for a user who mistypes their password, closes the tab and tries again. Look at your own 99th percentile of pushes per user per ten minutes before you settle on a number.
 
 ## The service desk filter
 
@@ -157,11 +157,11 @@ Keep that range tight. An attacker on the service desk's network is who you want
 
 ## The factor reset that follows
 
-An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into a permanent foothold. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same `actor.alternateId` in the previous hour. You can link the two with a `temporal` correlation or in your SIEM's [risk scoring](https://detection.studio/docs/baselining#scoring-anomalies-in-python).
+An attacker who gets one approval rarely stops there. The next move is to enrol their own phone or ask the help desk to reset the victim's factors, which turns a single approved push into lasting access. SigmaHQ's [Okta MFA Reset or Deactivated](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml) catches the reset on its own, and [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting#resetting-a-users-mfa) runs it live. Its severity should rise to high whenever a push-bombing alert fired for the same user in the previous hour. When the service desk resets the factors, `actor.alternateId` holds the service desk account and the victim is in `target`, so join the push event's `actor` to the reset's `target` in a scheduled search or in your SIEM's [risk scoring](https://detection.studio/docs/baselining#scoring-anomalies-in-python).
 
 ## Severity and blind spots
 
-Your push count catches noisy bombing well. It does nothing against an attacker who sends one push at 09:05, when the victim is expecting it. It also misses adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance end both attacks. You should push for that change before tuning this rule further.
+The push count does nothing against an attacker who sends one push at 09:05, when the victim is expecting it. It also misses adversary-in-the-middle phishing that relays the number challenge in real time. Those show up as a successful sign-in from a new device and address, which is a different rule. Phishing-resistant factors such as FIDO2 security keys or Okta FastPass with phishing resistance stop both attacks, so push for that change before tuning this rule further.
 
 ## Hunting tips
 
@@ -169,11 +169,11 @@ Okta sends each push to every push-capable device the user has enrolled. [Okta's
 
 Number matching moves the denial signal to a new field. On `user.authentication.auth_via_mfa`, a plain push that the user denies carries `debugContext.debugData.pushOnlyResponseType` `OV_RESPONSE_DENY`, while a number challenge answered with the wrong number carries `debugContext.debugData.pushWithNumberChallengeResponseType` `OV_WITH_CHALLENGE_RESPONSE_INVALID`. Okta publishes both as [hunts](https://github.com/okta/customer-detections/blob/master/hunts/hunt_failed_number_challenge.yml). Once number matching is on, alert on the wrong-number value, as a user who keeps picking the wrong number is often guessing at a prompt they didn't start.
 
-Pushes the victim ignores show up too. [Okta's MFA abandonment detection](https://github.com/okta/customer-detections/blob/master/detections/suspicious_mfa_abandonment.yml) counts `auth_via_mfa` events with `outcome.result` `UNANSWERED` or `ABANDONED` by `client.ipAddress`, and alerts when one address abandons MFA for more than five users within an hour. That's a password spray that has already reached the push stage, which a per-user count misses.
+Pushes the victim ignores show up too. [Okta's MFA abandonment detection](https://github.com/okta/customer-detections/blob/master/detections/suspicious_mfa_abandonment.yml) counts `auth_via_mfa` events with `outcome.result` `UNANSWERED` or `ABANDONED` by `client.ipAddress` over an hour. It alerts on more than five for one user, on more than five users, and on any from a proxy. The multi-user case is a password spray that has reached the push stage, which a per-user count misses. Okta listed both outcomes as early access in April 2025.
 
 ## Testing the rule
 
-Enrol a test user in Okta Verify on one phone. Start five sign-ins within ten minutes and deny each push. The correlation should alert once for that user, and the denial rule five times.
+Enrol a test user in Okta Verify on one phone. Start five sign-ins within ten minutes and deny each push. The correlation should alert once for that user. So should the first rule on this page, because you denied all five.
 
 Run it again with number matching on. The push count should stay the same, while the denials move to the fields described above.
 
@@ -181,7 +181,7 @@ Run it again with number matching on. The push count should stay the same, while
 
 | Rule | Repository | Covers |
 | --- | --- | --- |
-| [Okta Suspicious Activity Reported by End-user](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_suspicious_activity_enduser_report.yml) | SigmaHQ/sigma | The user pressing "report suspicious activity", a high-confidence push-bombing signal |
+| [Okta Suspicious Activity Reported by End-user](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_suspicious_activity_enduser_report.yml) | SigmaHQ/sigma | The user pressing "report suspicious activity" in an Okta security email |
 | [Multifactor Authentication Denied](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_mfa_denies.yml) | SigmaHQ/sigma | The Entra ID equivalent, a sign-in with `MFA Denied` in `Status` |
 | [Multifactor Authentication Interrupted](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_mfa_interrupted.yml) | SigmaHQ/sigma | Entra ID result codes 50074 and 500121, an attacker with the password stuck at MFA |
 | [Okta FastPass Phishing Detection](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_fastpass_phishing_detection.yml) | SigmaHQ/sigma | FastPass refusing a phishing site, the adversary-in-the-middle case the push count misses |
