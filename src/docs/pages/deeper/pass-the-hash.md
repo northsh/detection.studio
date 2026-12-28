@@ -17,7 +17,13 @@ attack: ["T1550.002"]
 
 ## The attack
 
-With an NT hash from a [hive dump](/docs/deeper/hive-dumps) or LSASS, an attacker can authenticate as that account without ever cracking it. Mimikatz does it with `sekurlsa::pth /user:adm_jdoe /domain:contoso /ntlm:<hash> /run:cmd.exe`, which starts a process whose network credentials are the stolen ones while the local session stays as the attacker's current user. Cobalt Strike's `pth` command wraps the same call. Windows logs that new session on the attacker's host as event 4624 with logon type 9 (NewCredentials) and logon process `seclogo`, which is the same event `runas /netonly` produces, so an administrator using `runas` for a lab domain looks the same.
+With an NT hash from a [hive dump](/docs/deeper/hive-dumps) or LSASS, an attacker can authenticate as that account without ever cracking it. Mimikatz starts a process whose network credentials are the stolen ones while the local session stays as the attacker's current user:
+
+```text
+sekurlsa::pth /user:adm_jdoe /domain:contoso /ntlm:<hash> /run:cmd.exe
+```
+
+Cobalt Strike's `pth` command wraps the same call. Windows logs that new session on the attacker's host as event 4624 with logon type 9 (NewCredentials) and logon process `seclogo`, which is the same event `runas /netonly` produces, so an administrator using `runas` for a lab domain looks the same.
 
 Event 4624 names two accounts here, and the difference decides whether a filter works. `TargetUserName` is the account that ran the tool on the local host, and `TargetOutboundUserName` is the account named in `/user:`, the one whose hash is being passed.
 
@@ -126,7 +132,11 @@ level: low
 
 ## Severity and blind spots
 
-The type 9 rule belongs at `high` because little besides `runas /netonly` creates that logon. It misses passes made from outside Windows, and it misses overpass-the-hash with Rubeus `asktgt`, which turns the hash into a Kerberos ticket and shows up instead as an RC4 event 4768 from a host that normally asks for AES. The [Kerberoasting](/docs/deeper/kerberoasting) page covers reading encryption types on the domain controller. The lasting fix sits outside the SIEM, with unique local administrator passwords through LAPS and NTLM restricted for admin accounts, which leaves the hunt above with less noise to read through.
+The type 9 rule belongs at `high` because little besides `runas /netonly` creates that logon. It misses passes made from outside Windows, and it misses overpass-the-hash with Rubeus `asktgt`, which turns the hash into a Kerberos ticket and shows up instead as an RC4 event 4768 from a host that normally asks for AES. The lasting fix sits outside the SIEM, with unique local administrator passwords through LAPS and NTLM restricted for admin accounts, which leaves the hunt above with less noise to read through.
+
+<Cards>
+<Card href="/docs/deeper/kerberoasting">Read encryption types on the domain controller.</Card>
+</Cards>
 
 ## Hunting tips
 

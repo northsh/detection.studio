@@ -143,7 +143,11 @@ The false positives come from backup products, which create a snapshot, read fro
 
 Run this rule at `high` on every Windows host and route it to whoever on your team can isolate a host within minutes. Treat hits on two hosts in the same minute as an incident. Ransomware that deletes snapshots from its own process, through COM, gets past this rule, and the [next section](#closing-the-remaining-gaps) covers it.
 
-Shadow copies are also a read path, because an operator who creates one can copy the locked SAM, SYSTEM and SECURITY hives out of it. [Registry hive dumps](/docs/deeper/hive-dumps) covers that route.
+Shadow copies are also a read path, because an operator who creates one can copy the locked SAM, SYSTEM and SECURITY hives out of it.
+
+<Cards>
+<Card href="/docs/deeper/hive-dumps">The same hives, copied from a snapshot or saved with reg.exe.</Card>
+</Cards>
 
 ## Closing the remaining gaps
 

@@ -11,7 +11,11 @@ badges: ["aws", "CloudTrail", "hardening", "filters"]
 > - Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
 > - Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
 
-An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads. Stopping the trail itself has its own page, [CloudTrail and GuardDuty tampering](/docs/deeper/cloudtrail-stopped).
+An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads.
+
+<Cards>
+<Card href="/docs/deeper/cloudtrail-stopped">Attackers who stop the trail itself.</Card>
+</Cards>
 
 ## Collecting the AWS logs
 
@@ -86,7 +90,11 @@ SigmaHQ's AWS rules use `product: aws` and `service: cloudtrail`, with field nam
 | `requestParameters`, `responseElements` | The call's input and output, with a shape that varies by API |
 | `recipientAccountId` | The account the event belongs to, the field to group an organization trail by |
 
-Match the role by `sessionIssuer.arn`, not `userIdentity.arn`. An attacker who assumes your Terraform role picks the session name, so a filter on the session name is a filter the attacker controls. [IAM user backdoors](/docs/deeper/iam-persistence) explains why you should compare `responseElements` instead of `requestParameters` for key creation.
+Match the role by `sessionIssuer.arn`, not `userIdentity.arn`. An attacker who assumes your Terraform role picks the session name, so a filter on the session name is a filter the attacker controls.
+
+<Cards>
+<Card href="/docs/deeper/iam-persistence">Why key creation rules compare responseElements instead of requestParameters.</Card>
+</Cards>
 
 ## Hardening controls and their events
 

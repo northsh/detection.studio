@@ -45,7 +45,7 @@ Pulled sources add a delay equal to the polling interval. Pushed sources lose ev
 
 ## Windows hosts
 
-A default Windows install writes process creation without command lines, no script blocks and no Sysmon events, into logs small enough to overwrite themselves during an agent outage. [Windows logging](/docs/sources/windows) sets the audit policy and log sizes and lists the agent settings that lose events. [Sysmon setup](/docs/sources/windows-endpoint) covers the configuration file.
+A default Windows install writes process creation without command lines, no script blocks and no Sysmon events, into logs small enough to overwrite themselves during an agent outage.
 
 | Sigma log source | Produced by | Must be enabled |
 | --- | --- | --- |
@@ -53,6 +53,11 @@ A default Windows install writes process creation without command lines, no scri
 | [`windows / ps_script`](/docs/sources/windows-channels#powershell-4104-script-blocks) | PowerShell event 4104 | [Script block logging](/docs/sources/windows#audit-policy), per PowerShell version |
 | `windows / security` | The Security channel | The relevant [audit subcategories](/docs/sources/windows#audit-policy) |
 | `windows / sysmon` | The Sysmon channel | [Sysmon](/docs/sources/windows-endpoint) installed with a configuration |
+
+<Cards>
+<Card href="/docs/sources/windows-endpoint">The configuration file, and the categories it can turn off.</Card>
+<Card href="/docs/sources/windows">Audit policy, log sizes and the agent settings that lose events.</Card>
+</Cards>
 
 ## SIEM agents
 
@@ -209,7 +214,11 @@ Check the polling interval before you set a rule's look-back. Elastic's Okta int
 
 ## Hunting in SaaS logs
 
-The collection path decides an identity provider's field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and Loki's built-in pipeline prefixes every field with `event_`. [Okta System Log hunts](/docs/deeper/saas-hunting) converts SigmaHQ's MFA reset rule for all three and lists the hunts to run first.
+The collection path decides an identity provider's field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and Loki's built-in pipeline prefixes every field with `event_`.
+
+<Cards>
+<Card href="/docs/deeper/saas-hunting">SigmaHQ's MFA reset rule for Splunk, Elastic and Loki, and the hunts to run first.</Card>
+</Cards>
 
 ## Cloud audit logs
 
@@ -283,7 +292,11 @@ A stopped trail looks the same as a quiet account, so pair each cloud rule with 
   ] },
 ]" />
 
-Edge logs follow the same push pattern. Logpush filters records and pushes them in batches, and field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. To enforce at the edge instead of alerting in the SIEM, the [Cloudflare](/docs/edge/cloudflare) page converts rules into WAF rules.
+Edge logs follow the same push pattern. Logpush filters records and pushes them in batches, and field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them.
+
+<Cards>
+<Card href="/docs/edge/cloudflare">Convert rules into WAF rules that act at the edge.</Card>
+</Cards>
 
 ## References
 

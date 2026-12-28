@@ -13,7 +13,9 @@ A threshold rule makes three choices: what it counts, whose events it counts tog
 | How much? | Sum of a number | `value_sum` | The field is missing or arrives as text |
 | What share? | Failures divided by attempts | None, [write it natively](#ratios-and-small-samples) | An entity has three events in total |
 
-[Correlation and sequencing](/docs/correlation) covers time windows, sequences and which backends convert each type.
+<Cards>
+<Card href="/docs/correlation">Time windows, sequences and which backends convert each type.</Card>
+</Cards>
 
 ## Volume and the group field
 

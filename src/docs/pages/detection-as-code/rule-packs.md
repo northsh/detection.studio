@@ -364,7 +364,9 @@ MIT and Apache 2.0 ask for the notice to travel with the content. The [Elastic L
 
 For step 5, the Azure-Sentinel rule [CertUtil Used for File Download](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Endpoint%20Threat%20Protection%20Essentials/Analytic%20Rules/Certutil-Download-Abuse.yaml) excludes any command line containing one of four Microsoft hosts, so an attacker URL with `download.microsoft.com` in its path is excluded too.
 
-[Writing detections](/docs/command-line-matching) has two worked vetting exercises, a third-party rule that matches nothing and one that matches too much.
+<Cards>
+<Card href="/docs/command-line-matching">Two worked vetting exercises: a rule that matches nothing and one that matches too much.</Card>
+</Cards>
 
 ## References
 

@@ -21,7 +21,14 @@ attack: ["T1684.001", "T1021.004", "T1059.012", "T1529", "T1486"]
 Scattered Spider (UNC3944, Octo Tempest) doesn't need an exploit for vSphere. The actor phones your help desk as an employee, gets a password reset, and finds the name of a vSphere admin on SharePoint or a wiki. Then it calls again as that admin. With those rights it adds an account to `ESX Admins`, logs in to vCenter, enables SSH on each ESXi host and resets root. The hypervisor has no EDR (endpoint detection and response) agent. The last steps run where your Windows telemetry can't see them.
 
 > [!FIELD] Google Threat Intelligence Group, 2025
-> UNC3944 pushed its encryptor to `/tmp` over SCP, powered off every VM with `vim-cmd`, and listed the VMs to skip in `list.txt`. It started the payload with `nohup sh -c 'sleep 14400 && /encrypt_.out -pass [REDACTED] -skip_vms /list.txt' &` and turned the kernel guard off with `esxcli system settings kernel set -s execInstalledOnly -v FALSE`, which applies after a reboot. Before encrypting, it powered off a domain controller, attached its disk to an orphaned VM and copied `NTDS.dit`.
+> UNC3944 pushed its encryptor to `/tmp` over SCP, powered off every VM with `vim-cmd`, and listed the VMs to skip in `list.txt`. It turned the kernel guard off, which applies after a reboot, and started the payload with a four-hour delay.
+>
+> ```bash
+> esxcli system settings kernel set -s execInstalledOnly -v FALSE
+> nohup sh -c 'sleep 14400 && /encrypt_.out -pass [REDACTED] -skip_vms /list.txt' &
+> ```
+>
+> Before encrypting, it powered off a domain controller, attached its disk to an orphaned VM and copied `NTDS.dit`.
 
 CISA's July 2025 update to advisory AA23-320A names DragonForce as the group's latest ransomware. It says DragonForce encrypts VMware ESXi servers. Microsoft reported in 2024 that Storm-0506, Storm-1175, Octo Tempest and Manatee Tempest used the `ESX Admins` group (CVE-2024-37085). It gave them full admin on domain-joined hosts before they deployed Akira or Black Basta. The [NTDS theft](/docs/deeper/ntds) and [backup deletion](/docs/deeper/shadow-copies) in these intrusions have their own pages.
 
@@ -222,8 +229,13 @@ Test this one first. The `vim.event` names come from Google's UNC3944 guidance a
 - Look for `nohup` with `sleep` in `shell.log`. A delayed start on a hypervisor has few admin uses, and UNC3944 waited four hours.
 - Count `vmsvc/power.off` per host per minute. One is a fix, twenty is an outage.
 - Chain `VmPoweredOffEvent` on a domain controller VM, a `VmReconfiguredEvent` on another VM that attaches its `.vmdk`, and `VmPoweredOnEvent` on the domain controller. It's the disk swap. After a clean shutdown, Windows also logs 6006 and 6005 inside the guest.
-- Alert when ESXi syslog stops or its target changes. SigmaHQ's syslog rule has the same logsource problem, and [log tampering](/docs/deeper/log-tampering) and [silent hosts](/docs/deeper/silent-hosts) cover the rest.
+- Alert when ESXi syslog stops or its target changes. SigmaHQ's syslog rule has the same logsource problem.
 - Turn on ESXi audit records (`Syslog.global.auditRecord.storageEnable`). They record a blocked binary's exit status `126` when `execInstalledOnly` stops an encryptor.
+
+<Cards>
+<Card href="/docs/deeper/log-tampering">Logs that are cleared, emptied or switched off.</Card>
+<Card href="/docs/deeper/silent-hosts">Hosts and forwarders that stop sending.</Card>
+</Cards>
 
 ## Lab plan
 

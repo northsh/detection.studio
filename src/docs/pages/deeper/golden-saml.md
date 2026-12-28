@@ -135,7 +135,13 @@ level: high
 ]
 ```
 
-**Sign-ins with no issuance.** A forged token doesn't pass through AD FS, so Entra sees a federated sign-in that has no event 1202 (fresh credential validation) or 1200 (token issued) on your farm around the same time. MITRE's analytic for T1606.002 suggests this correlation, along with tokens whose lifetime, issuer or claims differ from your baseline. These events need extra setup on every AD FS server: the `Generate security audits` right for the AD FS service account, `auditpol /set /subcategory:"Application Generated" /success:enable /failure:enable`, and success and failure audits ticked in the Federation Service properties. `Set-AdfsProperties -AuditLevel` defaults to Basic, which still logs 1200 and 1202. Write this hunt as a SIEM join on user and a 10-minute window, as Sigma correlations can't express "absent".
+**Sign-ins with no issuance.** A forged token doesn't pass through AD FS, so Entra sees a federated sign-in that has no event 1202 (fresh credential validation) or 1200 (token issued) on your farm around the same time. MITRE's analytic for T1606.002 suggests this correlation, along with tokens whose lifetime, issuer or claims differ from your baseline. These events need extra setup on every AD FS server: the `Generate security audits` right for the AD FS service account, success and failure audits ticked in the Federation Service properties, and this audit subcategory:
+
+```batch
+auditpol /set /subcategory:"Application Generated" /success:enable /failure:enable
+```
+
+`Set-AdfsProperties -AuditLevel` defaults to Basic, which still logs 1200 and 1202. Write this hunt as a SIEM join on user and a 10-minute window, as Sigma correlations can't express "absent".
 
 **Other ways to the certificate.** The DKM read is one half of the theft, and the encrypted certificate is the other.
 

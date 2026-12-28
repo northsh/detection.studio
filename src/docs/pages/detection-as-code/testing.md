@@ -246,7 +246,11 @@ Plain `git diff` skips files git does not track yet, so `--intent-to-add` makes 
 
 ## Events to test with
 
-The checks above are only as good as the attack and benign files. [Testing detections](/docs/testing#recorded-attacks) covers where recorded attacks come from. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
+The checks above are only as good as the attack and benign files. For benign events, export a day from a quiet host or use [evtx-baseline](https://github.com/NextronSystems/evtx-baseline), which `sigma match` reads directly as EVTX.
+
+<Cards>
+<Card href="/docs/testing#recorded-attacks" title="Recorded attacks">Where recorded attacks come from.</Card>
+</Cards>
 
 > [!FIELD] SigmaHQ, 2025
 > SigmaHQ stores regression data next to its rules. The [certutil download rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) carries a `regression_tests_path` pointing at an EVTX sample and the match count it must produce, and every pull request also runs against the evtx-baseline false positive set.

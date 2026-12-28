@@ -51,7 +51,11 @@ index=windows source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" Event
 | timewrap 1w
 ```
 
-A source missing from the first search takes its techniques out of the [coverage count](/docs/coverage/scoping#techniques-your-logs-can-observe). For single hosts that stopped sending, [silent hosts](/docs/deeper/silent-hosts#hosts-that-stopped-sending) has a query per SIEM.
+A source missing from the first search takes its techniques out of the [coverage count](/docs/coverage/scoping#techniques-your-logs-can-observe).
+
+<Cards>
+<Card href="/docs/deeper/silent-hosts#hosts-that-stopped-sending" title="Hosts that stopped sending">A query per SIEM for single silent hosts.</Card>
+</Cards>
 
 ## Schema drift
 
@@ -59,7 +63,11 @@ An agent, integration or firmware upgrade can rename or drop a field with no err
 
 ## Proving the whole path
 
-A baseline shows that events arrive. It doesn't show that a rule fires and the alert reaches someone. A canary command on a test host times the path from collection to alert. [Detection health](/docs/health) has the procedure for managed platforms.
+A baseline shows that events arrive. It doesn't show that a rule fires and the alert reaches someone. A canary command on a test host times the path from collection to alert.
+
+<Cards>
+<Card href="/docs/health">The canary procedure on managed platforms.</Card>
+</Cards>
 
 ## References
 

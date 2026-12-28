@@ -60,7 +60,7 @@ async function load(id = technique.value) {
 
       <div v-if="skipped?.length" class="text-sm">
         <p class="font-medium">Imported. {{ skipped.length }} {{ skipped.length === 1 ? "test was" : "tests were" }} left out:</p>
-        <ul class="mt-1 max-h-40 space-y-0.5 overflow-y-auto text-muted-foreground">
+        <ul class="mt-1 max-h-40 list-disc space-y-0.5 pl-4 overflow-y-auto text-muted-foreground">
           <li v-for="s in skipped" :key="s.name">{{ s.name }} ({{ s.reason }})</li>
         </ul>
         <Button class="mt-3" size="sm" variant="outline" @click="open = false">Close</Button>

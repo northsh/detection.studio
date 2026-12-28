@@ -204,7 +204,11 @@ filter:
   condition: not selection
 ```
 
-The filter trusts the NTP daemon, so an attacker who repoints it at their own server gets through. [NTP hijacking](/docs/deeper/ntp-hijacking#hunting-time-source-changes) has the rule for that configuration change.
+The filter trusts the NTP daemon, so an attacker who repoints it at their own server gets through.
+
+<Cards>
+<Card href="/docs/deeper/ntp-hijacking#hunting-time-source-changes" title="Hunting time source changes">The rule for a changed time server.</Card>
+</Cards>
 
 ### Backward jumps in the journal
 
