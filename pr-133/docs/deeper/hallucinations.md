@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/deeper/hallucinations
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`). Put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
 LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
@@ -15,7 +15,7 @@ Neither that report nor Sysdig's write-up below publishes detections for these e
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4776](https://detection.studio/docs/sources/active-directory#4776-ntlm-validation) | A computer checks an NTLM logon, successful or not, against an account it holds | Audit "Credential Validation" for success and failure |
+| [Security 4776](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4776) | A computer checks an NTLM logon, successful or not, against an account it holds | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Credential Validation" for success and failure |
 | [PostgreSQL server log](https://detection.studio/docs/sources/servers#postgresql-server-log) | A statement raises an error, or a message reaches the `log_min_messages` level | The server's log, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances). Failed statements are in it by default. |
 
 ## Logons for made-up accounts

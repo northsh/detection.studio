@@ -4,19 +4,15 @@
 
 Source: https://detection.studio/docs/deeper/dcsync
 
-> [!TIP] Do this
-> 1. Audit the replication rights on the domain root, then alert on event 4662 with any of the replication GUIDs in `Properties`.
-> 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](https://detection.studio/docs/filtering). Don't exclude every account that ends in `$`.
-
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4662, on domain controllers](https://detection.studio/docs/sources/active-directory#4662-directory-object-access) | An account uses a right on an Active Directory object whose SACL audits that right for that account | Audit "Directory Service Access" for success, plus an auditing entry on the object |
+| [Security 4662, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4662) | An account uses a right on an Active Directory object whose SACL audits that right for that account | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Directory Service Access" for success, plus [an auditing entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on the object |
 
 ## Event 4662 during DCSync
 
-DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only for accounts that an auditing ACE on the domain root covers. The [default ACEs](https://detection.studio/docs/sources/active-directory#4662-directory-object-access) stop at Administrators and Domain Users, so check them before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, an ACE for `Everyone` on the domain root covering the first two rights in the table. Add the third by hand.
+DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only for accounts that an auditing ACE on the domain root covers. The [default ACEs](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) stop at Administrators and Domain Users, so check them before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, an ACE for `Everyone` on the domain root covering the first two rights in the table. Add the third by hand.
 
 | GUID in `Properties` | Right |
 | --- | --- |

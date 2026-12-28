@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/golden-saml
 
-> [!TIP] Do this
-> 1. Put an audit ACE on the AD FS DKM container, then alert on event 4662 reads of `thumbnailPhoto` on its contact objects by any account other than your AD FS service account.
-> 2. Alert on the Entra audit activities `Set federation settings on domain` and `Set domain authentication`.
-> 3. Turn on AD FS auditing so events 1200 and 1202 exist, then hunt for federated sign-ins that have no matching issuance on your AD FS farm.
-> 4. Watch the AD FS database pipe `\MICROSOFT##WID\tsql\query` and HTTP POSTs to `/adfs/services/policystoretransfer` from hosts outside the farm.
+> [!TIP] Page summary
+> - Put an audit ACE on the AD FS DKM container, then alert on event 4662 reads of `thumbnailPhoto` on its contact objects by any account other than your AD FS service account.
+> - Alert on the Entra audit activities `Set federation settings on domain` and `Set domain authentication`.
+> - Turn on AD FS auditing so events 1200 and 1202 exist, then hunt for federated sign-ins that have no matching issuance on your AD FS farm.
+> - Watch the AD FS database pipe `\MICROSOFT##WID\tsql\query` and HTTP POSTs to `/adfs/services/policystoretransfer` from hosts outside the farm.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4662, on domain controllers](https://detection.studio/docs/sources/active-directory#4662-directory-object-access) | An account uses a right on an Active Directory object whose SACL audits that right for that account | Audit "Directory Service Access" for success, plus an auditing entry on the object |
+| [Security 4662, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4662) | An account uses a right on an Active Directory object whose SACL audits that right for that account | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Directory Service Access" for success, plus [an auditing entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on the object |
 | [Entra ID audit log](https://detection.studio/docs/sources/entra-id#audit-log-triggers) | A user, admin or app changes a directory object such as an account, role, app, policy or domain, or tries to | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `AuditLogs` |
 
 ## Forged tokens from AD FS

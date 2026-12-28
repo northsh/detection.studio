@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/silent-hosts
 
-> [!TIP] Do this
-> 1. Run a silence check every 30 minutes that compares each host's last event with a list of hosts you expect to hear from.
-> 2. Cross-check every silent host against DHCP, DNS or firewall logs. A host that still leases addresses and resolves names has a blocked log path or a stopped agent.
-> 3. Add the host rules below for the commands that block your collector, and exclude your configuration management in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Run a silence check every 30 minutes that compares each host's last event with a list of hosts you expect to hear from.
+> - Cross-check every silent host against DHCP, DNS or firewall logs. A host that still leases addresses and resolves names has a blocked log path or a stopped agent.
+> - Add the host rules below for the commands that block your collector, and exclude your configuration management in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
 | [Windows Firewall](https://detection.studio/docs/sources/windows-channels#windows-firewall) | A rule is added to the host's Windows Defender Firewall rule list | The `Microsoft-Windows-Windows Firewall With Advanced Security/Firewall` channel, written by default |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 | [Linux process creation](https://detection.studio/docs/sources/linux-macos#linux-process-creation) | A process calls `execve` or `execveat` successfully and starts running another program | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
 | [auditd records](https://detection.studio/docs/sources/linux-macos#auditd-records) | A syscall matches a loaded audit rule, or the kernel, systemd, sshd or auditd reports an event of its own | auditd, with no audit rule needed |
 

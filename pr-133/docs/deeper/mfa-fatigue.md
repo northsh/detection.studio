@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/mfa-fatigue
 
-> [!TIP] Do this
-> 1. Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
-> 2. Alert on any `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` or new factor enrolment that follows a burst of pushes.
-> 3. Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
+> [!TIP] Page summary
+> - Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
+> - Alert on any `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` or new factor enrolment that follows a burst of pushes.
+> - Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
 
 Push bombing needs a valid password and patience. The attacker signs in as the victim over and over, and each attempt sends an Okta Verify push to the victim's phone. Sooner or later the victim taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used it against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
 

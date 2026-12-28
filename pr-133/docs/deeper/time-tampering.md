@@ -4,18 +4,18 @@
 
 Source: https://detection.studio/docs/deeper/time-tampering
 
-> [!TIP] Do this
-> 1. Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](https://detection.studio/docs/filtering).
-> 2. Add a process rule for `Set-Date`, `cmd /c date`, `cmd /c time` and `net time /set`.
-> 3. On Linux, alert on the auditd key `time` from anything but your NTP daemon, and on journald reporting a backward jump.
-> 4. In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a rollback of more than an hour, whatever tool or API made it.
+> [!TIP] Page summary
+> - Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](https://detection.studio/docs/filtering).
+> - Add a process rule for `Set-Date`, `cmd /c date`, `cmd /c time` and `net time /set`.
+> - On Linux, alert on the auditd key `time` from anything but your NTP daemon, and on journald reporting a backward jump.
+> - In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a rollback of more than an hour, whatever tool or API made it.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4616](https://detection.studio/docs/sources/windows-security#4616-system-time-changes) | Any process sets the system clock, including the routine corrections by the Windows Time service | Written whatever the audit policy says |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| [Security 4616](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4616) | Any process sets the system clock, including the routine corrections by the Windows Time service | Written whatever the audit policy says |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 | [auditd records](https://detection.studio/docs/sources/linux-macos#auditd-records) | A syscall matches a loaded audit rule, or the kernel, systemd, sshd or auditd reports an event of its own | auditd, with an audit rule for each file or system call the detection reads |
 | [Linux system log](https://detection.studio/docs/sources/linux-macos#linux-system-log) | A daemon, the kernel or a command such as `logger` sends a message to syslog or the systemd journal | rsyslog or journald, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
 

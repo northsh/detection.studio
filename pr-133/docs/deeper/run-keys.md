@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/run-keys
 
-> [!TIP] Do this
-> 1. Match `\CurrentVersion\Run` without a trailing backslash, so one value covers `Run`, `RunOnce` and `RunOnceEx`.
-> 2. Alert when the value's data points at a user-writable folder or a script host.
-> 3. Exclude named software in a [filter file](https://detection.studio/docs/filtering) that checks the writing process, the value name and the data together.
+> [!TIP] Page summary
+> - Match `\CurrentVersion\Run` without a trailing backslash, so one value covers `Run`, `RunOnce` and `RunOnceEx`.
+> - Alert when the value's data points at a user-writable folder or a script host.
+> - Exclude named software in a [filter file](https://detection.studio/docs/filtering) that checks the writing process, the value name and the data together.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows registry values](https://detection.studio/docs/sources/windows-endpoint#registry-values) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
+| [Windows registry values](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-13-registryevent-value-set) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 13 for the keys below, or an EDR sensor |
 
 ## Registry events for Run keys
 

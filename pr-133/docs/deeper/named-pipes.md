@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/named-pipes
 
-> [!TIP] Do this
-> 1. Collect Sysmon events 17 and 18 for every pipe, then alert on the default Cobalt Strike pipe names at critical severity.
-> 2. Alert on Chromium-style `\mojo.` pipes created by anything other than a browser or Electron app, and on Windows service pipe names with a hex suffix.
-> 3. Exclude Electron apps by their full install path under `Program Files` in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Collect Sysmon events 17 and 18 for every pipe, then alert on the default Cobalt Strike pipe names at critical severity.
+> - Alert on Chromium-style `\mojo.` pipes created by anything other than a browser or Electron app, and on Windows service pipe names with a hex suffix.
+> - Exclude Electron apps by their full install path under `Program Files` in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows named pipes](https://detection.studio/docs/sources/windows-endpoint#named-pipes) | Sysmon event 17 when a process creates a named pipe, and event 18 when a client connects to one | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) events 17 and 18 |
+| [Windows named pipes](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-17-pipeevent-pipe-created) | Sysmon event 17 when a process creates a named pipe, and event 18 when a client connects to one | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) events 17 and 18 |
 
 ## Pipes in post-exploitation
 

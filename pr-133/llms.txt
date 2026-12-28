@@ -26,6 +26,7 @@
 - [Thresholds and aggregation](https://detection.studio/docs/thresholds.md): Pick what a rule counts, which field it groups by and the number it alerts on, with event counts, distinct values, volume and ratios.
 - [Baselining and rarity](https://detection.studio/docs/baselining.md): Stack-count a behaviour rule across the fleet, approve what belongs with a filter keyed on fields an attacker can't produce, and score tempo where a query can't.
 - [Correlation and sequencing](https://detection.studio/docs/correlation.md): Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
+- [Context and enrichment](https://detection.studio/docs/enrichment.md): Join asset, identity and indicator data to a match, choose when the join runs, and keep hosts and accounts missing from the lookup in the results.
 - [Time and missing events](https://detection.studio/docs/time.md): Pick the time field a scheduled rule filters on, size its look-back against measured lag, and catch events stamped in the future or not sent at all.
 - [Detection resilience](https://detection.studio/docs/resilience.md): Block a technique where a control exists, keep the rule as the check that the control still holds, and tell a blocked attempt from a success and a disabled control.
 
@@ -80,9 +81,9 @@
 
 ## Log sources
 
-- [Windows Security log](https://detection.studio/docs/sources/windows-security.md): Exact triggers, audit settings and gaps for logon, scheduled task, share access, clock, log clearing and filtering platform events in the Security log.
-- [Domain controller events](https://detection.studio/docs/sources/active-directory.md): Exact triggers, audit settings and gaps for the Kerberos, NTLM, directory and certificate events that domain controllers and CAs write to the Security log.
-- [Sysmon and EDR events](https://detection.studio/docs/sources/windows-endpoint.md): The exact circumstances in which Sysmon and EDR sensors write process, network, file, registry, pipe and WMI events, and the settings that suppress them.
+- [Windows logging](https://detection.studio/docs/sources/windows.md): The channels, sensors and files Windows logs to, the settings that make Splunk, Elastic Agent and event forwarding miss events, and a check for each one.
+- [Domain controller logging](https://detection.studio/docs/sources/active-directory.md): Set up domain controllers and certificate authorities so DCSync, Kerberoasting and directory changes reach your SIEM, with a check for each setting.
+- [Sysmon setup](https://detection.studio/docs/sources/windows-endpoint.md): Choose a Sysmon configuration, roll it out, find what it excludes and check that its events reach your SIEM beside or instead of an endpoint sensor.
 - [Other Windows channels](https://detection.studio/docs/sources/windows-channels.md): Exact triggers, settings and gaps for the System, PowerShell, Defender, Windows Firewall, BITS and LDAP client events that Sigma rules read.
 - [Linux and macOS logs](https://detection.studio/docs/sources/linux-macos.md): The syscalls, daemon messages and sensor hooks behind Linux and macOS events, and the activity that leaves no event at all.
 - [Server and network logs](https://detection.studio/docs/sources/servers.md): The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, vCenter events and Zeek DCE-RPC records.

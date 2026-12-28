@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/dns-tunnelling
 
-> [!TIP] Do this
-> 1. Alert on any DNS query with a label of 50 or more characters: `QueryName|re: '[^.]{50,}'`.
-> 2. Exclude the few services that put hashes in DNS names with a [filter file](https://detection.studio/docs/filtering) that anchors on the parent domain.
-> 3. Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
+> [!TIP] Page summary
+> - Alert on any DNS query with a label of 50 or more characters: `QueryName|re: '[^.]{50,}'`.
+> - Exclude the few services that put hashes in DNS names with a [filter file](https://detection.studio/docs/filtering) that anchors on the parent domain.
+> - Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows DNS queries](https://detection.studio/docs/sources/windows-endpoint#dns-queries) | Sysmon event 22: a process runs a DNS query, whether it succeeds, fails or is answered from cache | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 22, or an EDR sensor |
+| [Windows DNS queries](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-22-dnsevent-dns-query) | Sysmon event 22: a process runs a DNS query, whether it succeeds, fails or is answered from cache | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 22, or an EDR sensor |
 
 ## DNS tunnel traffic
 

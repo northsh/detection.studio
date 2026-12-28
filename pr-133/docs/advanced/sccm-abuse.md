@@ -4,19 +4,19 @@
 
 Source: https://detection.studio/docs/advanced/sccm-abuse
 
-> [!TIP] Do this
-> 1. Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/filtering). The workstation name in the event can't tell you, as a relay copies it.
-> 2. Alert when `CcmExec.exe` or `Ccm32BitLauncher.exe` starts a program from a network share. Application installs run from `ccmcache`.
-> 3. Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
-> 4. Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they record who created a deployment.
+> [!TIP] Page summary
+> - Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/filtering). The workstation name in the event can't tell you, as a relay copies it.
+> - Alert when `CcmExec.exe` or `Ccm32BitLauncher.exe` starts a program from a network share. Application installs run from `ccmcache`.
+> - Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
+> - Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they record who created a deployment.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4624](https://detection.studio/docs/sources/windows-security#4624-successful-logons) | Windows creates a logon session on this computer for a user, computer or service | Audit "Logon" for success |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
-| [PowerShell script blocks, event 4104](https://detection.studio/docs/sources/windows-channels#powershell-4104-script-blocks) | PowerShell first runs a script block, after compiling it, whether typed, scripted or decoded at run time | [Script block logging](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+| [Security 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624) | Windows creates a logon session on this computer for a user, computer or service | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for success |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy) |
+| [PowerShell script blocks, event 4104](https://detection.studio/docs/sources/windows-channels#powershell-4104-script-blocks) | PowerShell first runs a script block, after compiling it, whether typed, scripted or decoded at run time | [Script block logging](https://detection.studio/docs/sources/windows#audit-policy) |
 
 ## The campaign
 

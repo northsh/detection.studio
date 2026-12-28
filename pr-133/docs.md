@@ -27,16 +27,41 @@ Readers should already know the common attack techniques well. It assumes you ha
 
 Most pages build a detection as a Sigma rule that converts in your browser to SPL, KQL, ES|QL, LogQL or SQL as you edit it, using the same pySigma backends and versions you would run in CI. Test events sit below each rule. Each is marked as one the rule must match or ignore, and the bar counts how many behave as expected. Change a modifier, delete an exclusion or edit an event, and the count moves. If your team writes native queries, the reasoning carries over, and every block opens in [Detection Studio](https://detection.studio/docs/studio) for your own events.
 
-## Sections
+## Getting started
 
-| Section | Contents |
-| --- | --- |
-| Getting started | The method, the Studio and [your first detection](https://detection.studio/docs/first-detection) |
-| The Basics | Matching skills that transfer between platforms, from [Windows switch spellings](https://detection.studio/docs/deeper/windash) to testing |
-| Digging deeper | [Behavioural detection](https://detection.studio/docs/behaviour), baselines, correlation, time and resilience |
-| Detection engineering | [Coverage](https://detection.studio/docs/coverage), data quality, detection as code, health and scoring |
-| Platforms | [Detection architectures](https://detection.studio/docs/platforms), eleven platform guides and five log sources |
-| Techniques | One attacker technique per page, starting with [Office child processes](https://detection.studio/docs/deeper/office-child-processes) |
+Read [Methodology](https://detection.studio/docs/methodology) for the argument, then follow [your first detection](https://detection.studio/docs/first-detection) from a CloudTrail event to a tested rule.
+
+<DocsMap section="Getting started" />
+
+## The Basics
+
+These matching skills transfer between platforms, from [Windows switch spellings](https://detection.studio/docs/deeper/windash) to [testing](https://detection.studio/docs/testing).
+
+<DocsMap section="The Basics" />
+
+## Digging deeper
+
+These pages go past single-event matches, into [behavioural detection](https://detection.studio/docs/behaviour), baselines, correlation, time and resilience.
+
+<DocsMap section="Digging deeper" />
+
+## Detection engineering
+
+Once you have more than a few rules, [coverage](https://detection.studio/docs/coverage), data quality, [detection as code](https://detection.studio/docs/detection-as-code) and health decide whether they keep working.
+
+<DocsMap section="Detection engineering" />
+
+## Platforms
+
+Compare the [detection architectures](https://detection.studio/docs/platforms) first, then open the guide for your SIEM and the setup pages for the logs it collects.
+
+<DocsMap section="Platforms" />
+
+## Techniques
+
+Most pages cover one attacker technique, with rules to fix and the events that test them. Start with [Office child processes](https://detection.studio/docs/deeper/office-child-processes).
+
+<DocsMap section="Techniques" />
 
 ## References
 

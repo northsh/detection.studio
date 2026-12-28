@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/office-child-processes
 
-> [!TIP] Do this
-> 1. Alert when Word, Excel, PowerPoint, OneNote or Outlook starts a shell, script host or LOLBin, and match the child on `OriginalFileName` as well as its path.
-> 2. Exclude the few macros your business depends on with an exact command line in a [filter file](https://detection.studio/docs/filtering) instead of `contains`.
-> 3. Turn on the Defender attack surface reduction rule that blocks Office child processes, and keep this rule for the hosts where it only audits.
+> [!TIP] Page summary
+> - Alert when Word, Excel, PowerPoint, OneNote or Outlook starts a shell, script host or LOLBin, and match the child on `OriginalFileName` as well as its path.
+> - Exclude the few macros your business depends on with an exact command line in a [filter file](https://detection.studio/docs/filtering) instead of `contains`.
+> - Turn on the Defender attack surface reduction rule that blocks Office child processes, and keep this rule for the hosts where it only audits.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
-| [Windows image loads](https://detection.studio/docs/sources/windows-endpoint#image-loads) | Sysmon event 7: a process loads a module, such as a DLL, that the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 7, which is off by default, or an EDR sensor |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
+| [Windows image loads](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-7-image-loaded) | Sysmon event 7: a process loads a module, such as a DLL, that the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 7, which is off by default, or an EDR sensor |
 
 ## Office as a parent process
 

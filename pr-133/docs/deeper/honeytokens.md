@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/deeper/honeytokens
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Create a user account with a believable SPN, a random password of 30 or more characters and no rights. Alert on any service ticket for it (event 4769, `ServiceName` is the decoy) and on any logon with it. Use no threshold and no allowlist, because no service uses that ticket.
 
 ```sigma live focus="6-16"
@@ -43,11 +43,11 @@ The `esql@ecs_windows` tab shows that the Elastic pipeline maps `ServiceName` to
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4769, on domain controllers](https://detection.studio/docs/sources/active-directory#4769-service-tickets) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | Audit "Kerberos Service Ticket Operations" for success |
-| [Security 4768, on domain controllers](https://detection.studio/docs/sources/active-directory#4768-ticket-granting-tickets) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | Audit "Kerberos Authentication Service" for success |
-| [Security 4771, on domain controllers](https://detection.studio/docs/sources/active-directory#4771-failed-pre-authentication) | A domain controller refuses a ticket-granting ticket because the client's proof of identity failed, such as a wrong or expired password | Audit "Kerberos Authentication Service" for failure |
-| [Security 4624](https://detection.studio/docs/sources/windows-security#4624-successful-logons) | Windows creates a logon session on this computer for a user, computer or service | Audit "Logon" for success |
-| [Security 4625](https://detection.studio/docs/sources/windows-security#4625-failed-logons) | A logon attempt on this computer fails, for any logon type and any reason | Audit "Logon" for failure |
+| [Security 4769, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Kerberos Service Ticket Operations" for success |
+| [Security 4768, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4768) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Kerberos Authentication Service" for success |
+| [Security 4771, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4771) | A domain controller refuses a ticket-granting ticket because the client's proof of identity failed, such as a wrong or expired password | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Kerberos Authentication Service" for failure |
+| [Security 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624) | Windows creates a logon session on this computer for a user, computer or service | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for success |
+| [Security 4625](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625) | A logon attempt on this computer fails, for any logon type and any reason | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for failure |
 | [CloudTrail management events](https://detection.studio/docs/sources/aws#cloudtrail-event-triggers) | An identity or AWS service calls a supported API, or someone signs in to the AWS console, whether or not it succeeds | [A multi-region trail](https://detection.studio/docs/sources/aws#collecting-the-aws-logs) |
 
 ## Decoys on the Pyramid of Pain

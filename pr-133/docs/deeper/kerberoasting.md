@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/kerberoasting
 
-> [!TIP] Do this
-> 1. Alert on event 4769 with `TicketEncryptionType` `0x17`, excluding services that end in `$` and `krbtgt`. Don't exclude on the requesting account.
-> 2. Allow each legacy RC4 client in a [filter file](https://detection.studio/docs/filtering) by service name and source IP, then set AES on that account.
-> 3. Plant a [honey SPN](https://detection.studio/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
+> [!TIP] Page summary
+> - Alert on event 4769 with `TicketEncryptionType` `0x17`, excluding services that end in `$` and `krbtgt`. Don't exclude on the requesting account.
+> - Allow each legacy RC4 client in a [filter file](https://detection.studio/docs/filtering) by service name and source IP, then set AES on that account.
+> - Plant a [honey SPN](https://detection.studio/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4769, on domain controllers](https://detection.studio/docs/sources/active-directory#4769-service-tickets) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | Audit "Kerberos Service Ticket Operations" for success |
+| [Security 4769, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Kerberos Service Ticket Operations" for success |
 
 ## Event 4769 during a roast
 

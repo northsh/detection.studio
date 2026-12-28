@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/iso-lnk-delivery
 
-> [!TIP] Do this
-> 1. Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](https://detection.studio/docs/filtering).
-> 2. Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
-> 3. Block automatic mounting of ISO and VHD files by file association on machines whose users do not need it.
+> [!TIP] Page summary
+> - Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](https://detection.studio/docs/filtering).
+> - Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
+> - Block automatic mounting of ISO and VHD files by file association on machines whose users do not need it.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `CurrentDirectory`. |
-| [Windows file creation](https://detection.studio/docs/sources/windows-endpoint#file-creation) | Sysmon event 11: a process creates a file or overwrites an existing one, in a path the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 11, or an EDR sensor |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `CurrentDirectory`. |
+| [Windows file creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-11-filecreate) | Sysmon event 11: a process creates a file or overwrites an existing one, in a path the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 11, or an EDR sensor |
 
 ## Images, shortcuts and Mark of the Web
 

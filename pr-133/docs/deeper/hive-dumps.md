@@ -4,18 +4,18 @@
 
 Source: https://detection.studio/docs/deeper/hive-dumps
 
-> [!TIP] Do this
-> 1. Alert on `reg save` or `reg export` of `HKLM\SAM`, `HKLM\SYSTEM` or `HKLM\SECURITY`, with either the short or the long root name, and match `reg.exe` by `OriginalFileName` too.
-> 2. In the same rule, alert on any command line that names a `HarddiskVolumeShadowCopy` device and a file under `\config\`.
-> 3. Exclude your backup agent by its full parent path in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on `reg save` or `reg export` of `HKLM\SAM`, `HKLM\SYSTEM` or `HKLM\SECURITY`, with either the short or the long root name, and match `reg.exe` by `OriginalFileName` too.
+> - In the same rule, alert on any command line that names a `HarddiskVolumeShadowCopy` device and a file under `\config\`.
+> - Exclude your backup agent by its full parent path in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
-| [Windows file creation](https://detection.studio/docs/sources/windows-endpoint#file-creation) | Sysmon event 11: a process creates a file or overwrites an existing one, in a path the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 11, or an EDR sensor |
-| [Security 5145](https://detection.studio/docs/sources/windows-security#5145-share-access-checks) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | Audit "Detailed File Share" for success |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
+| [Windows file creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-11-filecreate) | Sysmon event 11: a process creates a file or overwrites an existing one, in a path the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 11, or an EDR sensor |
+| [Security 5145](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5145) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Detailed File Share" for success |
 
 ## Three hives, two routes
 

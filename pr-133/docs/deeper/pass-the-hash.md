@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/pass-the-hash
 
-> [!TIP] Do this
-> 1. Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
-> 2. Allow admins who use `runas /netonly` in a [filter file](https://detection.studio/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
-> 3. Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
+> [!TIP] Page summary
+> - Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
+> - Allow admins who use `runas /netonly` in a [filter file](https://detection.studio/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
+> - Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4624](https://detection.studio/docs/sources/windows-security#4624-successful-logons) | Windows creates a logon session on this computer for a user, computer or service | Audit "Logon" for success |
+| [Security 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624) | Windows creates a logon session on this computer for a user, computer or service | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for success |
 
 ## The attack
 

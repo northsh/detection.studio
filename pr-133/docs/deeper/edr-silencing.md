@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/edr-silencing
 
-> [!TIP] Do this
-> 1. Turn on success auditing for Other Policy Change Events, which writes 5447 when a filter is added, and for Filtering Platform Policy Change, which writes 5441 for each persistent filter at boot. Microsoft advises against the first because Group Policy updates log many 5447 events, so test its volume.
-> 2. Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](https://detection.studio/docs/filtering).
-> 3. Run the [silent hosts](https://detection.studio/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
+> [!TIP] Page summary
+> - Turn on success auditing for Other Policy Change Events, which writes 5447 when a filter is added, and for Filtering Platform Policy Change, which writes 5441 for each persistent filter at boot. Microsoft advises against the first because Group Policy updates log many 5447 events, so test its volume.
+> - Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](https://detection.studio/docs/filtering).
+> - Run the [silent hosts](https://detection.studio/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 5447](https://detection.studio/docs/sources/windows-security#5447-filtering-platform-filters) | A Windows Filtering Platform filter is added or changed, by Windows Firewall or any other program | Audit "Other Policy Change Events" for success |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| [Security 5447](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5447) | A Windows Filtering Platform filter is added or changed, by Windows Firewall or any other program | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Other Policy Change Events" for success |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 
 ## Blocking the sensor's traffic
 

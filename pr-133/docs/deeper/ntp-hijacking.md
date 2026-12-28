@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/ntp-hijacking
 
-> [!TIP] Do this
-> 1. Alert on any write to a `DllName` value under `W32Time\TimeProviders`, and allow the two Microsoft DLLs by their exact registry data, not by key name.
-> 2. Allow hypervisor time providers in a [filter file](https://detection.studio/docs/filtering), pinned to the installer process and the full DLL path.
-> 3. Alert on `w32tm /config /manualpeerlist` and on edits to `chrony.conf`, `ntp.conf` and `timesyncd.conf` outside your config management.
-> 4. On the firewall, alert on UDP 123 from servers to anything other than your approved time sources.
+> [!TIP] Page summary
+> - Alert on any write to a `DllName` value under `W32Time\TimeProviders`, and allow the two Microsoft DLLs by their exact registry data, not by key name.
+> - Allow hypervisor time providers in a [filter file](https://detection.studio/docs/filtering), pinned to the installer process and the full DLL path.
+> - Alert on `w32tm /config /manualpeerlist` and on edits to `chrony.conf`, `ntp.conf` and `timesyncd.conf` outside your config management.
+> - On the firewall, alert on UDP 123 from servers to anything other than your approved time sources.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows registry values](https://detection.studio/docs/sources/windows-endpoint#registry-values) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
+| [Windows registry values](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-13-registryevent-value-set) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 13 for the keys below, or an EDR sensor |
 | [Linux file creation](https://detection.studio/docs/sources/linux-macos#linux-file-creation) | A program creates a new regular file through `open`, `openat` or `creat` | Sysmon for Linux event 11, which covers new files only, or an EDR sensor |
 
 ## Windows Time as a target

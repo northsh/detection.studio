@@ -4,20 +4,20 @@
 
 Source: https://detection.studio/docs/advanced/ntsvcs-lateral-movement
 
-> [!TIP] Do this
-> 1. Add `ntsvcs` next to `svcctl` in every rule that matches the service control pipe by name, and list the pipe aliases on one of your own builds with the `reg query` below.
-> 2. If you run Zeek, alert on `CreateService` calls by RPC interface (`endpoint: svcctl`), which doesn't depend on the pipe name.
-> 3. Alert on event 7045 when the service binary sits under `C:\Users\`, `C:\ProgramData\` or a `Temp` folder.
-> 4. Alert when `WmiPrvSE.exe` renames a file to `.exe`, `.dll` or `.sys`.
+> [!TIP] Page summary
+> - Add `ntsvcs` next to `svcctl` in every rule that matches the service control pipe by name, and list the pipe aliases on one of your own builds with the `reg query` below.
+> - If you run Zeek, alert on `CreateService` calls by RPC interface (`endpoint: svcctl`), which doesn't depend on the pipe name.
+> - Alert on event 7045 when the service binary sits under `C:\Users\`, `C:\ProgramData\` or a `Temp` folder.
+> - Alert when `WmiPrvSE.exe` renames a file to `.exe`, `.dll` or `.sys`.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 5145](https://detection.studio/docs/sources/windows-security#5145-share-access-checks) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | Audit "Detailed File Share" for success |
+| [Security 5145](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5145) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Detailed File Share" for success |
 | [Zeek `dce_rpc.log`](https://detection.studio/docs/sources/servers#zeek-dce-rpc-log) | Zeek sees the response to an RPC call whose interface it saw the client bind to, over TCP or an SMB pipe | A Zeek sensor that sees traffic between your hosts |
 | [System 7045](https://detection.studio/docs/sources/windows-channels#system-7045-service-installs) | The Service Control Manager installs a new service or driver service, before anything starts it | Written by default |
-| [Windows file renames](https://detection.studio/docs/sources/windows-endpoint#file-renames) | A process renames a file on a host whose EDR records renames, because Sysmon has no file rename event | An EDR sensor. Sysmon has no event for a rename. |
+| [Windows file renames](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefileevents-table) | A process renames a file on a host whose EDR records renames, because Sysmon has no file rename event | An EDR sensor. Sysmon has no event for a rename. |
 
 ## The technique
 

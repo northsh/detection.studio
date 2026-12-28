@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/wmi-execution
 
-> [!TIP] Do this
-> 1. Alert on a shell whose parent is `WmiPrvSE.exe`, matched with `endswith` so both the 64-bit and 32-bit provider hosts count.
-> 2. Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
-> 3. Exclude your management agent by its service account and script path in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on a shell whose parent is `WmiPrvSE.exe`, matched with `endswith` so both the 64-bit and 32-bit provider hosts count.
+> - Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
+> - Exclude your management agent by its service account and script path in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 
 ## Events on each side
 

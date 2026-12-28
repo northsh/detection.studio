@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/cloudtrail-stopped
 
-> [!TIP] Do this
-> 1. Alert at high severity on `StopLogging`, `DeleteTrail`, `UpdateTrail` and `PutEventSelectors`, on `PutBucketLifecycle` against the trail's bucket, and on GuardDuty `DeleteDetector`, `UpdateDetector` with `enable: false`, `CreateIPSet`, archive filters and leaving the administrator account.
-> 2. Exclude your infrastructure-as-code role by its role ARN in a [filter file](https://detection.studio/docs/filtering), not by session name or user agent.
-> 3. Run the rule from a second account that owns an organization trail, because a member account can't stop that trail.
+> [!TIP] Page summary
+> - Alert at high severity on `StopLogging`, `DeleteTrail`, `UpdateTrail` and `PutEventSelectors`, on `PutBucketLifecycle` against the trail's bucket, and on GuardDuty `DeleteDetector`, `UpdateDetector` with `enable: false`, `CreateIPSet`, archive filters and leaving the administrator account.
+> - Exclude your infrastructure-as-code role by its role ARN in a [filter file](https://detection.studio/docs/filtering), not by session name or user agent.
+> - Run the rule from a second account that owns an organization trail, because a member account can't stop that trail.
 
 An attacker who arrives with administrator keys in an AWS account usually wants two things before they start mining or copying S3 buckets: no CloudTrail record of what comes next, and no GuardDuty findings about it. Both are a single API call away. Stratus Red Team ships the CloudTrail half as ready-made techniques (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`), so expect a red team to run all four.
 

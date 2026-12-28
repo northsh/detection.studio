@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/sources/aws
 
-> [!TIP] Do this
-> 1. Create one multi-region organization trail from a separate logging account, deliver it to an S3 bucket with Object Lock, and read that bucket into your SIEM through SQS.
-> 2. Protect the trail, GuardDuty and Config with service control policies (SCPs), then alert on every call that would weaken them, as an SCP doesn't stop the management account or a service-linked role.
-> 3. Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
-> 4. Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
+> [!TIP] Page summary
+> - Create one multi-region organization trail from a separate logging account, deliver it to an S3 bucket with Object Lock, and read that bucket into your SIEM through SQS.
+> - Protect the trail, GuardDuty and Config with service control policies (SCPs), then alert on every call that would weaken them, as an SCP doesn't stop the management account or a service-linked role.
+> - Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
+> - Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
 
 An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads. Stopping the trail itself has its own page, [CloudTrail and GuardDuty tampering](https://detection.studio/docs/deeper/cloudtrail-stopped).
 

@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/masquerading
 
-> [!TIP] Do this
-> 1. Check system process names against exact folders with `startswith`, not `contains`.
-> 2. Check the parent against the one process that starts it.
-> 3. Put security product exceptions in a [filter file](https://detection.studio/docs/filtering) keyed on a full path in `C:\Program Files` and the parent.
-> 4. On Linux, alert on any process creation event whose command line is a name in square brackets.
+> [!TIP] Page summary
+> - Check system process names against exact folders with `startswith`, not `contains`.
+> - Check the parent against the one process that starts it.
+> - Put security product exceptions in a [filter file](https://detection.studio/docs/filtering) keyed on a full path in `C:\Program Files` and the parent.
+> - On Linux, alert on any process creation event whose command line is a name in square brackets.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy) |
 | [Linux process creation](https://detection.studio/docs/sources/linux-macos#linux-process-creation) | A process calls `execve` or `execveat` successfully and starts running another program | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
 
 ## Windows system processes

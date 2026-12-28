@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/sources/github
 
-> [!TIP] Do this
-> 1. Turn on audit log streaming at the enterprise level, then turn on API request events and IP address disclosure. Streaming isn't retroactive, so an incident you find before it's on stays half investigated.
-> 2. Keep the stream in your SIEM for a year or more. GitHub keeps web events for 180 days and Git events for seven.
-> 3. Alert on every change that weakens 2FA, SSO, push protection, branch protection or Actions policy. SigmaHQ's push protection rule misses the repository-level switch, so use the fixed rule below.
-> 4. Alert when the audit log stream is paused, changed or deleted.
+> [!TIP] Page summary
+> - Turn on audit log streaming at the enterprise level, then turn on API request events and IP address disclosure. Streaming isn't retroactive, so an incident you find before it's on stays half investigated.
+> - Keep the stream in your SIEM for a year or more. GitHub keeps web events for 180 days and Git events for seven.
+> - Alert on every change that weakens 2FA, SSO, push protection, branch protection or Actions policy. SigmaHQ's push protection rule misses the repository-level switch, so use the fixed rule below.
+> - Alert when the audit log stream is paused, changed or deleted.
 
 GitHub holds your source, your build pipelines and the secrets those pipelines use. An attacker with an owner's session or a stolen token can ship code to production. In March 2025 a popular third-party action, tj-actions/changed-files, was compromised. The CVE record says versions before 46 let attackers read secrets from Actions logs. Public repositories that ran it printed their secrets in build logs anyone could read. The audit log is where you'll see who changed the settings that would have contained that.
 

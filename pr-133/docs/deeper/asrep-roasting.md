@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/asrep-roasting
 
-> [!TIP] Do this
-> 1. Alert on successful event 4768 with `PreAuthType` `0`, and leave the encryption type out of the rule.
-> 2. Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
-> 3. Allow each legacy account that still needs it in a [filter file](https://detection.studio/docs/filtering), by account and source IP.
+> [!TIP] Page summary
+> - Alert on successful event 4768 with `PreAuthType` `0`, and leave the encryption type out of the rule.
+> - Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
+> - Allow each legacy account that still needs it in a [filter file](https://detection.studio/docs/filtering), by account and source IP.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4768, on domain controllers](https://detection.studio/docs/sources/active-directory#4768-ticket-granting-tickets) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | Audit "Kerberos Authentication Service" for success |
-| [Security 4738, on domain controllers](https://detection.studio/docs/sources/active-directory#4738-user-account-changes) | An attribute of a user account changes, in the domain or in a computer's local account database | Audit "User Account Management" for success |
+| [Security 4768, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4768) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Kerberos Authentication Service" for success |
+| [Security 4738, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4738) | An attribute of a user account changes, in the domain or in a computer's local account database | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "User Account Management" for success |
 
 ## The attack
 

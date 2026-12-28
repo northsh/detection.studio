@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/ntds
 
-> [!TIP] Do this
-> 1. Alert on `ntdsutil` with `ifm` and on any command line that names `\ntds\ntds.dit` or a `HarddiskVolumeShadowCopy` device path.
-> 2. Match `ntdsutil` by `OriginalFileName` as well as `Image`, so a renamed copy still fires.
-> 3. Exclude your AD backup job by account and output folder in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on `ntdsutil` with `ifm` and on any command line that names `\ntds\ntds.dit` or a `HarddiskVolumeShadowCopy` device path.
+> - Match `ntdsutil` by `OriginalFileName` as well as `Image`, so a renamed copy still fires.
+> - Exclude your AD backup job by account and output folder in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 
 ## Three ways to copy it
 

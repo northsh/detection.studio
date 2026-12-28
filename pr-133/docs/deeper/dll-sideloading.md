@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/dll-sideloading
 
-> [!TIP] Do this
-> 1. Turn on Sysmon image load events (event 7) for user-writable folders, as they're off by default.
-> 2. Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
-> 3. Put your per-user installs and in-house tools in a [filter file](https://detection.studio/docs/filtering), keyed on the full path of the process and the DLL folder.
+> [!TIP] Page summary
+> - Turn on Sysmon image load events (event 7) for user-writable folders, as they're off by default.
+> - Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
+> - Put your per-user installs and in-house tools in a [filter file](https://detection.studio/docs/filtering), keyed on the full path of the process and the DLL folder.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows image loads](https://detection.studio/docs/sources/windows-endpoint#image-loads) | Sysmon event 7: a process loads a module, such as a DLL, that the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 7, which is off by default, or an EDR sensor |
+| [Windows image loads](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-7-image-loaded) | Sysmon event 7: a process loads a module, such as a DLL, that the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 7, which is off by default, or an EDR sensor |
 
 ## Signed hosts and planted DLLs
 

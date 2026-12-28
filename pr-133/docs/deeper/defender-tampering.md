@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/defender-tampering
 
-> [!TIP] Do this
-> 1. Match `Set-MpPreference` and `Add-MpPreference` with a regex that covers short aliases, abbreviated parameter names and the colon form, and treat any `-Exclusion` parameter as tampering.
-> 2. Back it with events 5001 and 5007 from the Defender operational log, which fire however the setting changed.
-> 3. Allow your deployment tool's exclusions in a [filter file](https://detection.studio/docs/filtering) by parent and exact path.
-> 4. On Linux and macOS, alert on `mdatp` commands that disable a protection or add an exclusion.
+> [!TIP] Page summary
+> - Match `Set-MpPreference` and `Add-MpPreference` with a regex that covers short aliases, abbreviated parameter names and the colon form, and treat any `-Exclusion` parameter as tampering.
+> - Back it with events 5001 and 5007 from the Defender operational log, which fire however the setting changed.
+> - Allow your deployment tool's exclusions in a [filter file](https://detection.studio/docs/filtering) by parent and exact path.
+> - On Linux and macOS, alert on `mdatp` commands that disable a protection or add an exclusion.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy) |
 | [Defender Antivirus](https://detection.studio/docs/sources/windows-channels#defender-antivirus) | Real-time protection is turned off (5001), or a Defender Antivirus configuration value changes (5007) | The `Microsoft-Windows-Windows Defender/Operational` channel, written by default |
 | [Linux and macOS process creation](https://detection.studio/docs/sources/linux-macos#linux-process-creation) | A process calls `execve` or `execveat` successfully and starts running another program | An EDR sensor on both, or Sysmon for Linux event 1 |
 

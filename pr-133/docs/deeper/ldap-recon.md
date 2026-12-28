@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/ldap-recon
 
-> [!TIP] Do this
-> 1. Alert on AdFind and SharpHound by their switches, so a renamed binary still matches.
-> 2. Where you collect LDAP client traces, alert on the search filters that only attack tooling sends, such as `DONT_REQ_PREAUTH` and LAPS password reads.
-> 3. Turn on event 1644 on domain controllers with a high threshold and hunt in it weekly, because it is the only one of the three that sees a collector running from outside your endpoints.
+> [!TIP] Page summary
+> - Alert on AdFind and SharpHound by their switches, so a renamed binary still matches.
+> - Where you collect LDAP client traces, alert on the search filters that only attack tooling sends, such as `DONT_REQ_PREAUTH` and LAPS password reads.
+> - Turn on event 1644 on domain controllers with a high threshold and hunt in it weekly, because it is the only one of the three that sees a collector running from outside your endpoints.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy) |
 | [LDAP client traces, event 30](https://detection.studio/docs/sources/windows-channels#ldap-client-traces) | A program on the host sends an LDAP search through `wldap32.dll` while the debug trace is running (event 30) | An EDR sensor or SilkETW reading the `Microsoft-Windows-LDAP-Client` provider |
 
 ## The attack

@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/sources/windows-channels
 
-These events come from Windows components that write to their own channels, so the audit policy behind the [Security log](https://detection.studio/docs/sources/windows-security) doesn't switch them on or off. Most of them need no setting on the host, and your agent only has to collect the channel. PowerShell needs a policy for full coverage, and the LDAP client needs a debug trace. Yamato Security lists 1 MB as the default size of the Defender, BITS and firewall logs, so [raise the sizes](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) before you rely on them.
+These events come from Windows components that write to their own channels, so the audit policy behind the [Security log](https://detection.studio/docs/sources/windows#audit-policy) doesn't switch them on or off. Most of them need no setting on the host, and your agent only has to collect the channel. PowerShell needs a policy for full coverage, and the LDAP client needs a debug trace. Yamato Security lists 1 MB as the default size of the Defender, BITS and firewall logs, so [raise the sizes](https://detection.studio/docs/sources/windows#log-size-and-overwriting) before you rely on them.
 
 ## System 104 log cleared
 
@@ -14,7 +14,7 @@ These events come from Windows components that write to their own channels, so t
 | Written on | The host, in the System log |
 | Setting | None. Collect the System log |
 
-The event log service writes this event itself. A cleared Security log has [its own event, 1102](https://detection.studio/docs/sources/windows-security#1102-security-log-cleared), written to the Security log, so you need both channels to see every clear.
+The event log service writes this event itself. A cleared Security log has [its own event, 1102](https://detection.studio/docs/deeper/log-tampering#the-cleared-log-events), written to the Security log, so you need both channels to see every clear.
 
 The cleared log's name is in a `Channel` field under `UserData`. The event header has a `Channel` field too, which reads `System` on every 104. SigmaHQ's 104 rules compare `Channel` with names such as `Microsoft-Windows-PowerShell/Operational`, so they need the first one, and you should check that your agent keeps it. Windows 11 24H2 and Server 2025 define a second version of the event that adds `ClientProcessId`, the process that asked for the clear.
 
@@ -29,7 +29,7 @@ Rules that read it: [Log tampering](https://detection.studio/docs/deeper/log-tam
 | Written on | The host that got the service, even if the request came over the network |
 | Setting | None. Collect the System log |
 
-`CreateService` asks the Service Control Manager to add a key under `HKLM\SYSTEM\CurrentControlSet\Services`, and 7045 reports that request. A tool that writes the key itself makes no such request, so look for it in [registry values](https://detection.studio/docs/sources/windows-endpoint#registry-values) instead. Some [vulnerable driver](https://detection.studio/docs/deeper/byovd) loaders work that way.
+`CreateService` asks the Service Control Manager to add a key under `HKLM\SYSTEM\CurrentControlSet\Services`, and 7045 reports that request. A tool that writes the key itself makes no such request, so look for it in [registry values](https://detection.studio/docs/sources/windows-endpoint#categories-a-configuration-turns-off) instead. Some [vulnerable driver](https://detection.studio/docs/deeper/byovd) loaders work that way.
 
 The event carries `ServiceName`, `ImagePath`, `ServiceType`, `StartType` and `AccountName`. `AccountName` is the account the service runs as, which says nothing about who installed it. Windows translates some System log values into the host's language, so prefer `ImagePath` and `ServiceName` over text in `ServiceType` or `StartType`.
 
@@ -113,7 +113,7 @@ Rules that read it: [BITS jobs](https://detection.studio/docs/deeper/bits-jobs).
 
 Windows leaves debug channels off and hides them in Event Viewer, and turning one on clears the events already in it. Microsoft meant them for short troubleshooting sessions, so use an ETW consumer for permanent collection. Microsoft's own tracing steps also add a registry subkey per process name under `HKLM\System\CurrentControlSet\Services\ldap\Tracing`.
 
-`SearchFilter` is the filter text, `DistinguishedName` the search base and `AttributeList` the attributes requested. The event records the request, so it can't tell you what came back. It identifies the program only by `ProcessId`, so join it to [process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) for the image.
+`SearchFilter` is the filter text, `DistinguishedName` the search base and `AttributeList` the attributes requested. The event records the request, so it can't tell you what came back. It identifies the program only by `ProcessId`, so join it to [process creation](https://detection.studio/docs/sources/windows-endpoint) for the image.
 
 Rules that read it: [LDAP reconnaissance](https://detection.studio/docs/deeper/ldap-recon).
 

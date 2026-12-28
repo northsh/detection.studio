@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/bits-jobs
 
-> [!TIP] Do this
-> 1. Collect the `Microsoft-Windows-Bits-Client/Operational` log and alert on event 3 from any `processPath` outside a short allowlist.
-> 2. Keep that allowlist in a [filter file](https://detection.studio/docs/filtering) with full paths, built from a week of your own event 3 data.
-> 3. Treat any `bitsadmin /SetNotifyCmdLine` as high severity, whatever program it names.
+> [!TIP] Page summary
+> - Collect the `Microsoft-Windows-Bits-Client/Operational` log and alert on event 3 from any `processPath` outside a short allowlist.
+> - Keep that allowlist in a [filter file](https://detection.studio/docs/filtering) with full paths, built from a week of your own event 3 data.
+> - Treat any `bitsadmin /SetNotifyCmdLine` as high severity, whatever program it names.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
 | [BITS client](https://detection.studio/docs/sources/windows-channels#bits-client) | The BITS service creates a transfer job for any program that asks for one (event 3) | The `Microsoft-Windows-Bits-Client/Operational` channel, written by default |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `ParentCommandLine`. |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `ParentCommandLine`. |
 
 ## Downloads that outlive the process
 

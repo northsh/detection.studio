@@ -4,19 +4,19 @@
 
 Source: https://detection.studio/docs/advanced/delegation-abuse
 
-> [!TIP] Do this
-> 1. Alert on every 5136 that adds a value to `msDS-AllowedToActOnBehalfOfOtherIdentity`, machine account writers included, and keep the RBCD links your admins set up in a [filter file](https://detection.studio/docs/filtering).
-> 2. Alert on event 4741 from any account other than your domain join accounts, then set `ms-DS-MachineAccountQuota` to 0 so ordinary users can't create computers.
-> 3. Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
-> 4. Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
+> [!TIP] Page summary
+> - Alert on every 5136 that adds a value to `msDS-AllowedToActOnBehalfOfOtherIdentity`, machine account writers included, and keep the RBCD links your admins set up in a [filter file](https://detection.studio/docs/filtering).
+> - Alert on event 4741 from any account other than your domain join accounts, then set `ms-DS-MachineAccountQuota` to 0 so ordinary users can't create computers.
+> - Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
+> - Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 5136, on domain controllers](https://detection.studio/docs/sources/active-directory#5136-directory-object-changes) | An attribute of an Active Directory object is written and the object's SACL audits writes to that attribute | Audit "Directory Service Changes" for success, plus an auditing entry on the object |
-| [Security 4741, on domain controllers](https://detection.studio/docs/sources/active-directory#4741-computer-accounts-created) | A new computer object is created in the domain, by a domain join, an admin tool or an attacker's script | Audit "Computer Account Management" for success |
-| [Security 4769, on domain controllers](https://detection.studio/docs/sources/active-directory#4769-service-tickets) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | Audit "Kerberos Service Ticket Operations" for success |
+| [Security 5136, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5136) | An attribute of an Active Directory object is written and the object's SACL audits writes to that attribute | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Directory Service Changes" for success, plus [an auditing entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on the object |
+| [Security 4741, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4741) | A new computer object is created in the domain, by a domain join, an admin tool or an attacker's script | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Computer Account Management" for success |
+| [Security 4769, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769) | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Kerberos Service Ticket Operations" for success |
 
 ## Delegation types
 

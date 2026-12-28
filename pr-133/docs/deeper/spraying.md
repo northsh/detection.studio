@@ -10,7 +10,7 @@ A password spray ([T1110.003](https://attack.mitre.org/techniques/T1110/003/)) t
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4625](https://detection.studio/docs/sources/windows-security#4625-failed-logons) | A logon attempt on this computer fails, for any logon type and any reason | Audit "Logon" for failure |
+| [Security 4625](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4625) | A logon attempt on this computer fails, for any logon type and any reason | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for failure |
 | [sshd logins](https://detection.studio/docs/sources/linux-macos#sshd-logins) | sshd accepts or rejects a login, meets an unknown user name, or loses the client before it logs in | `/var/log/auth.log` or `/var/log/secure`, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
 
 ## A spray in the Windows logs

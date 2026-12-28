@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/com-hijacking
 
-> [!TIP] Do this
-> 1. Alert on writes to `InprocServer32`, `LocalServer32`, `TreatAs` and `ScriptletURL` under the user's class hive, which Sysmon logs as `HKU\<SID>_Classes\CLSID\`.
-> 2. Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
-> 3. Exclude OneDrive, Teams and browser updates in a [filter file](https://detection.studio/docs/filtering) that pairs the writing process with the DLL's folder.
+> [!TIP] Page summary
+> - Alert on writes to `InprocServer32`, `LocalServer32`, `TreatAs` and `ScriptletURL` under the user's class hive, which Sysmon logs as `HKU\<SID>_Classes\CLSID\`.
+> - Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
+> - Exclude OneDrive, Teams and browser updates in a [filter file](https://detection.studio/docs/filtering) that pairs the writing process with the DLL's folder.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows registry values](https://detection.studio/docs/sources/windows-endpoint#registry-values) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
+| [Windows registry values](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-13-registryevent-value-set) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 13 for the keys below, or an EDR sensor |
 
 ## Per-user classes win
 

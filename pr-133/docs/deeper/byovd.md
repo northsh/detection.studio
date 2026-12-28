@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/byovd
 
-> [!TIP] Do this
-> 1. Alert on Sysmon event 6 when a driver's hash is on the [LOLDrivers](https://www.loldrivers.io/) list, and regenerate that list from the project on a schedule instead of copying it once.
-> 2. Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
-> 3. Exclude vendor drivers by path and signer together in a [filter file](https://detection.studio/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
+> [!TIP] Page summary
+> - Alert on Sysmon event 6 when a driver's hash is on the [LOLDrivers](https://www.loldrivers.io/) list, and regenerate that list from the project on a schedule instead of copying it once.
+> - Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
+> - Exclude vendor drivers by path and signer together in a [filter file](https://detection.studio/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows driver loads](https://detection.studio/docs/sources/windows-endpoint#driver-loads) | Sysmon event 6: Windows loads a driver that no `DriverLoad` exclusion matches | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 6, or an EDR sensor |
-| [Windows process creation](https://detection.studio/docs/sources/windows-endpoint#process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| [Windows driver loads](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-6-driver-loaded) | Sysmon event 6: Windows loads a driver that no `DriverLoad` exclusion matches | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 6, or an EDR sensor |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 
 ## Signed drivers with known bugs
 

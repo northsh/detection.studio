@@ -10,7 +10,7 @@ Source: https://detection.studio/docs/deeper/egress
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Windows network connections](https://detection.studio/docs/sources/windows-endpoint#network-connections) | Sysmon event 3: a process makes or receives a TCP or UDP connection that the configuration includes | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 3, which is off by default, or an EDR sensor |
+| [Windows network connections](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-3-network-connection) | Sysmon event 3: a process makes or receives a TCP or UDP connection that the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 3, which is off by default, or an EDR sensor |
 
 ## Private address space
 

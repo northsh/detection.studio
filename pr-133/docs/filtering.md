@@ -13,10 +13,10 @@ An exception for your own software belongs to your environment, so keep it out o
   { label: 'Saved search', kind: 'query', sub: 'query with the exclusion applied', accent: true },
 ]" />
 
-> [!TIP] Do this
-> 1. Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
-> 2. Convert with `sigma convert -t splunk --filter filters/ rules/`, and fail CI when a filter names a rule ID that does not exist.
-> 3. Give each filter a `reason`, `owner` and `review` date, and list the overdue ones every month.
+> [!TIP] Page summary
+> - Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
+> - Convert with `sigma convert -t splunk --filter filters/ rules/`, and fail CI when a filter names a rule ID that does not exist.
+> - Give each filter a `reason`, `owner` and `review` date, and list the overdue ones every month.
 
 ## Filters for exclusions
 

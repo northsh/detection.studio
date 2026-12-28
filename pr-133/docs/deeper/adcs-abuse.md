@@ -4,17 +4,17 @@
 
 Source: https://detection.studio/docs/deeper/adcs-abuse
 
-> [!TIP] Do this
-> 1. Turn on CA auditing with `certutil -setreg CA\AuditFilter 127` and the "Certification Services" audit subcategory, then restart `CertSvc`. Without both, events 4886 and 4887 don't exist.
-> 2. Alert on event 4768 with `PreAuthType` 16 on your domain controllers. It covers the Kerberos route whichever template or relay produced the certificate. LDAP logons with a certificate need [their own hunt](#hunting-tips-for-ad-cs).
-> 3. Allow your smart card CA by name in a [filter file](https://detection.studio/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
+> [!TIP] Page summary
+> - Turn on CA auditing with `certutil -setreg CA\AuditFilter 127` and the "Certification Services" audit subcategory, then restart `CertSvc`. Without both, events 4886 and 4887 don't exist.
+> - Alert on event 4768 with `PreAuthType` 16 on your domain controllers. It covers the Kerberos route whichever template or relay produced the certificate. LDAP logons with a certificate need [their own hunt](#hunting-tips-for-ad-cs).
+> - Allow your smart card CA by name in a [filter file](https://detection.studio/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4887, on the CA](https://detection.studio/docs/sources/active-directory#4887-certificates-issued) | An AD CS certification authority approves a certificate request and issues the certificate | Audit "Certification Services" for success, plus `CA\AuditFilter` |
-| [Security 4768, on domain controllers](https://detection.studio/docs/sources/active-directory#4768-ticket-granting-tickets) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | Audit "Kerberos Authentication Service" for success |
+| [Security 4887, on the CA](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-certification-services) | An AD CS certification authority approves a certificate request and issues the certificate | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Certification Services" for success, plus [`CA\AuditFilter`](https://detection.studio/docs/sources/active-directory#certificate-authority-filter) |
+| [Security 4768, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4768) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Kerberos Authentication Service" for success |
 
 ## Certificates as credentials
 

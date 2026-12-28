@@ -4,16 +4,16 @@
 
 Source: https://detection.studio/docs/deeper/scheduled-tasks
 
-> [!TIP] Do this
-> 1. Turn on "Audit Other Object Access Events" and alert on Security event 4698 when the task XML points at a user-writable folder or a script host.
-> 2. Match the unexpanded forms too (`%LocalAppData%`, `%Temp%`, `%ComSpec%`), because PowerShell and the COM API store them as typed.
-> 3. Copy the rule for event 4702 so a hijacked Microsoft task is caught as well, and exclude per-user updaters in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Turn on "Audit Other Object Access Events" and alert on Security event 4698 when the task XML points at a user-writable folder or a script host.
+> - Match the unexpanded forms too (`%LocalAppData%`, `%Temp%`, `%ComSpec%`), because PowerShell and the COM API store them as typed.
+> - Copy the rule for event 4702 so a hijacked Microsoft task is caught as well, and exclude per-user updaters in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
 | Log | Written when | Setting |
 | --- | --- | --- |
-| [Security 4698](https://detection.studio/docs/sources/windows-security#4698-scheduled-tasks-created) | A new scheduled task is registered through the Task Scheduler, whichever tool asked for it | Audit "Other Object Access Events" for success |
+| [Security 4698](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4698) | A new scheduled task is registered through the Task Scheduler, whichever tool asked for it | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Other Object Access Events" for success |
 
 ## Tasks without schtasks
 
