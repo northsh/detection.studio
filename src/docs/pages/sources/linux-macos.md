@@ -2,7 +2,7 @@
 icon: platforms
 title: Linux and macOS logs
 description: The syscalls, daemon messages and sensor hooks behind Linux and macOS events, and the activity that leaves no event at all.
-badges: ["auditd", "Sysmon for Linux", "sshd", "Endpoint Security"]
+badges: ["auditd", "Sysmon for Linux", "Aurora Linux", "sshd", "Endpoint Security"]
 ---
 
 A fresh Linux server writes sshd logins and system messages, and records no process, file or network events until you install a sensor or load auditd rules. On a Mac those events come from an endpoint sensor built on Apple's Endpoint Security framework. The sections below follow the sensors' source code where it differs from what the event name suggests. Sysmon for Linux borrows its event IDs from [Sysmon on Windows](/docs/sources/windows-endpoint), but some of them fire on different conditions.
@@ -18,7 +18,7 @@ A fresh Linux server writes sshd logins and system messages, and records no proc
 
 A [`/dev/tcp` redirection](/docs/deeper/reverse-shells) or an `echo` typed at a prompt runs inside the shell, so the last event is the shell's own start. `CommandLine` shows the text only when another program passed it to `bash -c`. `Image` in Sysmon for Linux is the file the kernel loaded. A script started by its `#!` line appears as its interpreter, with the script's path in `CommandLine`.
 
-auditd supplies less. Its records carry a parent process ID with no parent path or command line, so a rule on `ParentImage` needs a sensor or collector that looks the parent up.
+A rule on `ParentImage` needs more than auditd. Its records carry a parent process ID with no parent path or command line. Use a sensor or collector that looks the parent up.
 
 <RulesReading source="linux/process_creation/" />
 
@@ -30,7 +30,7 @@ auditd supplies less. Its records carry a parent process ID with no parent path 
 | Not written when | No rule covers the syscall or path, or a `never,task` rule switches syscall auditing off |
 | Setting | Rules in `/etc/audit/rules.d/`, loaded with `augenrules --load`. `USER_LOGIN`, `SERVICE_STOP`, `CONFIG_CHANGE` and `DAEMON_END` need no rule while auditing is enabled |
 
-One syscall writes several records that share an event ID. `SYSCALL` holds `exe`, `auid` and the rule's `key`, `PATH` a file name, `EXECVE` the arguments as `a0` and `a1`, and `PROCTITLE` the command line cut at 128 bytes. A selection across two record types matches nothing until your collector merges them.
+A selection across two auditd record types matches nothing until your collector merges them. One syscall writes several records that share an event ID. `SYSCALL` holds `exe`, `auid` and the rule's `key`, `PATH` a file name, `EXECVE` the arguments as `a0` and `a1`, and `PROCTITLE` the command line cut at 128 bytes.
 
 `auid` is the account that logged in. PAM sets it for sshd and cron sessions, `sudo` leaves it alone, and daemons show `4294967295`, meaning unset. A `-p wa` watch counts a file opened for writing even if nothing is written. Many systems ship the `never,task` rule, so check `auditctl -l` on a quiet host.
 
@@ -44,7 +44,7 @@ One syscall writes several records that share an event ID. `SYSCALL` holds `exe`
 | Not written when | A program opens an existing file to append or truncate it, or renames a finished file into place |
 | Setting | Sysmon for Linux event 11, with a `FileCreate` rule in its configuration |
 
-Event 11 on Windows covers overwritten files too. The Linux version reports an `open` only if the file's access, change and modify times are identical and under 100 milliseconds old, which limits it to new files. Adding a line to an existing [`authorized_keys`](/docs/deeper/ssh-keys) or `/etc/chrony.conf` writes nothing. `sed -i` writes one event that names its temporary file, such as `/etc/sedh9TZt9`, because Sysmon has no hook on `rename`.
+Sysmon for Linux writes event 11 for new files only. Windows also covers overwritten ones. It reports an `open` only if the file's access, change and modify times are identical and under 100 milliseconds old. Adding a line to an existing [`authorized_keys`](/docs/deeper/ssh-keys) or `/etc/chrony.conf` writes nothing. `sed -i` writes one event that names its temporary file, such as `/etc/sedh9TZt9`, because Sysmon has no hook on `rename`.
 
 Put an auditd `-p wa` watch on files that already exist. A `TargetFilename` that starts with `+` lost its leading folders to a kernel limit, so `startswith` misses it.
 
@@ -58,11 +58,35 @@ Put an auditd `-p wa` watch on files that already exist. A `TargetFilename` that
 | Not written when | A TCP connection is refused or times out, or more data crosses a connection that is already open |
 | Setting | Sysmon for Linux event 3, with a `NetworkConnect` rule in its configuration. The event is optional |
 
-Sysmon notes the process that sends the first TCP packet and writes the event once the handshake finishes. That makes `Image` the program that opened the socket, which is `bash` for a `/dev/tcp` shell and `python3` for a script that hands its socket to `/bin/sh` afterwards. A scan of closed ports leaves no event 3.
+`Image` in event 3 is the program that opened the socket. That is `bash` for a `/dev/tcp` shell and `python3` for a script that hands its socket to `/bin/sh` afterwards. Sysmon notes the process that sends the first TCP packet and writes the event once the handshake finishes, so a scan of closed ports leaves no event 3.
 
-`Initiated` is `false` for connections the host accepted, so select `true` in a rule about outbound traffic. UDP events don't add up to a packet or query count, because repeats to the same address stay hidden for half an hour.
+Select `Initiated` as `true` in a rule about outbound traffic. It is `false` for connections the host accepted. UDP events don't add up to a packet or query count, because repeats to the same address stay hidden for half an hour.
 
 <RulesReading source="linux/network_connection/" />
+
+## Aurora Linux
+
+| Property | Detail |
+| --- | --- |
+| Written when | An event on the host matches a loaded Sigma rule or an indicator. Aurora evaluates rules on the server itself and writes alerts |
+| Not written when | The event matches none of the loaded rules, or the rule is below `--min-level`, which defaults to `medium` |
+| Setting | The [aurora-linux](https://github.com/Nextron-Labs/aurora-linux) service, run as root on kernel 5.8 or later with `/sys/kernel/btf/vmlinux` present |
+| Written to | `/var/log/aurora-linux/aurora.log` as JSON lines, or a TCP or UDP target |
+
+Nextron's open-source agent for Linux suits a server that sends nothing to a SIEM. Aurora keeps its alerts and drops the other events, so you'll need a separate process log for an investigation.
+
+It captures process starts, new and overwritten files, and TCP connections with eBPF. It also builds auditd-style records, so SigmaHQ's `linux/auditd` rules run with no auditd installed. Release 0.4.0 ships 244 SigmaHQ rules, and a default install loads 172 of them.
+
+| Rules | Why they stay quiet | Fix |
+| --- | --- | --- |
+| 61 low and informational rules | Skipped by `--min-level` | `--min-level info` on hosts where you can take the noise |
+| 11 rules on sshd, cron and other daemons | Syslog input is off | `--syslog-journal`, or `--syslog-log /var/log/auth.log` |
+| 3 network rules on `DestinationHostname` | The name comes from DNS answers over UDP. Aurora misses DNS over TLS or HTTPS, and containers with their own network | Match the address too |
+| Your rules with `windash`, or with a correlation | The engine refuses the modifier, and files that hold more than one rule | List both dashes, and count in your SIEM or [RSigma](/docs/rsigma) |
+
+Run `aurora --rules <folder> --dry-run` on your own rules in CI. It needs no root. The output names each rule it can't load and the command exits with an error, and `--strict-rules` extends that to rules that load but can't match, such as one that reads `Hashes`.
+
+Other eBPF tools can break when Aurora arrives. `--tamper-protection enforce` blocks Falco, Tetragon and bpftrace while Aurora runs, and on a kernel built without BTF the service stops at startup.
 
 ## Linux system log
 
@@ -72,9 +96,9 @@ Sysmon notes the process that sends the first TCP packet and writes the event on
 | Not written when | A service logs to its own file, or passes journald's limit of 10,000 messages in 30 seconds, which rises with free disk space |
 | Setting | On by default. rsyslog usually reads the journal files, so `Storage=none` in `journald.conf` cuts it off |
 
-The sender chooses the text, so any program that can log can trigger a rule on it. Check the journal's `_COMM` or `_EXE` field during triage, which journald fills in itself.
+Any program that can log can trigger a syslog rule. The sender chooses the text, so check the journal's `_COMM` or `_EXE` field during triage, which journald fills in itself.
 
-The lines about [clock changes](/docs/deeper/time-tampering) and [deleted journals](/docs/deeper/log-tampering) come from journald. It checks both when it stores the next message, so on a quiet host the line can trail the change. The wording belongs to systemd's source and can change between versions.
+Journald's lines about [clock changes](/docs/deeper/time-tampering) and [deleted journals](/docs/deeper/log-tampering) can trail the change on a quiet host. It checks both when it stores the next message. The wording belongs to systemd's source and can change between versions.
 
 <RulesReading source="linux//syslog" />
 
@@ -101,7 +125,7 @@ A wrong password at a PAM keyboard-interactive prompt logs `PAM: Authentication 
 | Not written when | A shell runs a builtin or forks without starting a program, or the sensor falls behind and the kernel drops events |
 | Setting | An EDR sensor with Apple's Endpoint Security entitlement, running as root and granted privacy approval |
 
-Each exec notification describes the process twice, as the program that made the call and as the program that replaced it. `Image` and `CommandLine` should come from the second, `event.exec.target`. The message gives the parent's process ID and audit token but no path or arguments. A rule on `ParentCommandLine`, such as the [ClickFix](/docs/deeper/clickfix) one, depends on the sensor remembering the parent's own start.
+On macOS, `Image` and `CommandLine` should come from `event.exec.target`, the program that replaced the caller. Each exec notification also describes the program that made the call. The message gives the parent's process ID and audit token but no path or arguments, so a rule on `ParentCommandLine`, such as the [ClickFix](/docs/deeper/clickfix) one, depends on the sensor remembering the parent's own start.
 
 The `script` field is filled for `./install.sh` and empty for `bash install.sh`. Sensors can spot dropped events from gaps in `seq_num`. Apple's `eslogger` command prints the raw events on a test Mac.
 
@@ -112,6 +136,7 @@ The `script` field is filled for `./install.sh` and empty for `bash install.sh`.
 - [Linux audit: rules, watches and hard-wired events](https://github.com/linux-audit/audit-userspace/blob/master/docs/audit.rules.7)
 - [Linux audit: watch permissions and default rules in auditctl](https://github.com/linux-audit/audit-userspace/blob/master/docs/auditctl.8)
 - [Linux kernel: how a syscall becomes audit records](https://github.com/torvalds/linux/blob/master/kernel/auditsc.c)
+- [Aurora Linux: event sources, fields and rule support](https://github.com/Nextron-Labs/aurora-linux/blob/master/docs/detection.md)
 - [Sysmon for Linux: the file creation check](https://github.com/microsoft/SysmonForLinux/blob/main/ebpfKern/sysmonFileOpen.c)
 - [Sysmon for Linux: TCP and UDP tracking](https://github.com/microsoft/SysmonForLinux/blob/main/networkTracker.cpp)
 - [OpenSSH: login messages in auth.c](https://github.com/openssh/openssh-portable/blob/master/auth.c)

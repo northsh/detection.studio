@@ -19,7 +19,7 @@ An attacker with AWS keys works through the same API your engineers use, so Clou
 
 ## Collecting the AWS logs
 
-Start from what's on by default. CloudTrail Event history keeps 90 days of management events in each region with no setup, and you can't turn it off. It's your fallback when your trail breaks, but it's per region, has no data events and only takes one filter attribute per search. You'll want a trail.
+CloudTrail Event history is only a fallback for when your trail breaks, as it's per region, has no data events and takes one filter attribute per search. It's on by default, keeps 90 days of management events and can't be turned off. You'll want a trail.
 
 | Log | Default | Delay | Cost and limits |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ aws cloudtrail create-trail --name org-trail --s3-bucket-name example-org-cloudt
 aws cloudtrail start-logging --name org-trail
 ```
 
-AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. That's the control that stops an attacker with administrator rights in one workload account from going dark, so put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](/docs/coverage/telemetry#cloud-audit-logs).
+An organization trail stops an attacker with administrator rights in one workload account from going dark. AWS's docs say member accounts can see it but can't remove or change it, and only the management account or delegated administrator can. Put the trail's bucket in a logging account the workload accounts can't delete from. The bucket retention and re-ingest steps are on [Cloud audit logs](/docs/coverage/telemetry#cloud-audit-logs).
 
 Treat S3 server access logs as a backup and use data events for detection. AWS calls their delivery best effort, so a rule over them can miss the one `GetObject` you care about. Data events for every S3 bucket in a busy account cost more than the rest of CloudTrail combined, so turn them on with advanced event selectors for the buckets that hold secrets, backups and customer data.
 
@@ -98,7 +98,7 @@ Match the role by `sessionIssuer.arn`, not `userIdentity.arn`. An attacker who a
 
 ## Hardening controls and their events
 
-Each control below comes from AWS's Foundational Security Best Practices (FSBP), the CIS AWS Foundations Benchmark, or ASD's guidance on event logging. The event names are how you'll see someone weaken it.
+You'll see someone weaken an AWS control by the `eventName` beside it in the table. The controls come from AWS's Foundational Security Best Practices (FSBP), the CIS AWS Foundations Benchmark and ASD's guidance on event logging.
 
 | Control | CloudTrail `eventName` that weakens it |
 | --- | --- |
@@ -113,11 +113,11 @@ Each control below comes from AWS's Foundational Security Best Practices (FSBP),
 | AWS Config recording (FSBP, CIS) | `StopConfigurationRecorder`, `DeleteDeliveryChannel` |
 | VPC Flow Logs and DNS query logging (CIS, ASD) | `DeleteFlowLogs`, `DeleteResolverQueryLogConfig`, `DisassociateResolverQueryLogConfig` |
 
-ASD's event logging guidance asks you to log control plane operations, including reads, writes, admin changes and sign-ins. That's a trail with management events for reads and writes. A trail that only records write events misses the `List*` and `Get*` calls attackers make while they look around.
+A trail that only records write events misses the `List*` and `Get*` calls attackers make while they look around. ASD's event logging guidance asks you to log control plane operations, including reads, writes, admin changes and sign-ins, so record management events for reads and writes.
 
 ## Hardening guides
 
-Start with the AWS Security Reference Architecture. It decides which account holds the trail, GuardDuty and Security Hub, and the controls above assume that layout. Then turn on FSBP in Security Hub CSPM to track drift, and use CIS when an auditor asks for it.
+Start with the AWS Security Reference Architecture, as it decides which account holds the trail, GuardDuty and Security Hub. The controls above assume that layout. Then turn on FSBP in Security Hub CSPM to track drift, and use CIS when an auditor asks for it.
 
 <Cards>
 <Card title="AWS: Security Reference Architecture" icon="shield" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/">The multi-account layout for AWS security services. Read the Log Archive and Security Tooling account sections first, since they decide where your detections run.</Card>
@@ -127,7 +127,7 @@ Start with the AWS Security Reference Architecture. It decides which account hol
 <Card title="AWS: SRA examples on GitHub" icon="shield" href="https://github.com/aws-samples/aws-security-reference-architecture-examples">CloudFormation and Terraform that deploy the reference architecture across an organization. Read it to see which delegated administrator each service gets.</Card>
 </Cards>
 
-These settings go beyond the table above, and each one adds CloudTrail events to write rules for.
+Five more AWS settings are worth turning on, and each one adds CloudTrail events to write rules for.
 
 - Attach resource control policies that deny access to S3 buckets, KMS keys and STS roles from principals outside your organization. They cap what a resource policy can grant, so a careless bucket policy can't open data to an outside account. See [AWS: Resource control policies](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_rcps.html).
 - Set the EC2 IMDS defaults with a declarative policy from the management account. Account administrators can't change the value, which closes the `ModifyInstanceMetadataDefaults` path in the table. See [AWS: Declarative policy syntax and examples](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_declarative_syntax.html).
@@ -223,7 +223,7 @@ filter:
   condition: not terraform
 ```
 
-The denied call in the test events gets its own alert at low severity. An SCP that blocks a weakening call is working, but the caller who tried it is still someone you'll want to look at.
+Write a second rule at `low` for the denied calls, which this one drops. An SCP that blocks a weakening call is working, but the caller who tried it is still someone you'll want to look at.
 
 ## Hunting tips
 

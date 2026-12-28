@@ -17,7 +17,7 @@ attack: ["T1548.002"]
 
 ## Auto-elevation and the user's classes
 
-User Account Control (UAC) gives a member of the local Administrators group two tokens and runs programs with the filtered one until a consent prompt says otherwise. A few signed Windows binaries carry the `autoElevate` flag in their manifest, so they get the full token with no prompt. `fodhelper.exe` and `ComputerDefaults.exe` are two of them, and when they start they open the `ms-settings:` protocol through the shell.
+`fodhelper.exe` and `ComputerDefaults.exe` get the full administrator token with no prompt, because these signed Windows binaries carry the `autoElevate` flag in their manifest. For most programs, User Account Control (UAC) gives a member of the local Administrators group a filtered token until a consent prompt says otherwise. When the two binaries start, they open the `ms-settings:` protocol through the shell.
 
 The shell looks up a protocol handler in `HKCU\Software\Classes` before `HKLM`, and a standard user can write to `HKCU`. So the operator writes their payload as the `ms-settings\shell\open\command` default value, adds an empty `DelegateExecute` value so the shell runs the command instead of the COM handler, and starts `fodhelper.exe`. The payload starts as a child of `fodhelper.exe` with a high integrity token, and the operator can delete the key straight after.
 
@@ -27,11 +27,11 @@ reg add HKCU\Software\Classes\ms-settings\shell\open\command /v DelegateExecute 
 fodhelper.exe
 ```
 
-Microsoft doesn't treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them. They still deserve an alert, because a legitimate program has no reason to rewrite this handler.
+A write to this handler deserves an alert, because a legitimate program has no reason to rewrite it. Microsoft doesn't treat UAC as a security boundary, so many of these bypasses stay unpatched, and the open-source UACME project catalogues dozens of them.
 
 ## Common rule failures
 
-Sysmon records the user's classes as `HKU\<SID>_Classes`, and the default value as `(Default)`.
+The first rule below matches only the `shell\open\command` path under `ms-settings`. Sysmon records the user's classes as `HKU\<SID>_Classes`, and the default value as `(Default)`.
 
 ```sigma live exercise focus="6-8"
 title: ms-settings protocol handler hijack
@@ -54,7 +54,7 @@ level: high
 ]
 ```
 
-CurVer gets through. `CurVer` tells the shell to use another ProgID's handler, so the command now lives under `.contoso`, a key name the operator chose. Before reading on, decide which of the two writes you can match without knowing that name.
+The `CurVer` write gets through, because it tells the shell to use another ProgID's handler. The command now lives under `.contoso`, a key name the operator chose. Before reading on, decide which of the two writes you can match without knowing that name.
 
 ## How to fix it
 
@@ -88,7 +88,7 @@ An operator who writes through the registry API from their own process still pro
 
 ## The elevated child
 
-Whatever key the operator writes, the payload ends up as a child of the auto-elevating binary, which is what SigmaHQ's [Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml) matches. `ComputerDefaults.exe` belongs in the same rule. Neither binary starts other programs in normal use, so the only expected noise is Windows Error Reporting when one of them crashes, which the filter removes by its full path.
+Whatever key the operator writes, the payload ends up as a child of the auto-elevating binary. SigmaHQ's [Bypass UAC via Fodhelper.exe](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_uac_bypass_fodhelper.yml) matches that child, and `ComputerDefaults.exe` belongs in the same rule. Neither binary starts other programs in normal use, so the only expected noise is Windows Error Reporting when one of them crashes, which the filter removes by its full path.
 
 ```sigma live focus="7-9"
 title: Child of an auto-elevating settings binary
@@ -136,7 +136,7 @@ The registry rule and the child-process rule both run at high, and either is eno
 
 ## Hunting tips
 
-Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml) joins the two signals on this page as a `sequence with maxspan=3m` of a registry write to `*\ms-settings*` under `HKEY_USERS`, then a child of `fodhelper.exe` whose token integrity is `high`, excluding `WerFault.exe`. If you run Sysmon, its `IntegrityLevel` field gives you the same check. A child at `Medium` didn't get the full token, so route it at a lower severity than a `High` one.
+You can join the two signals on this page into one sequence, as Elastic Defend's own [FodHelper rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_uac_bypass_via_fodhelper_execution_hijack.toml) does. Its `sequence with maxspan=3m` takes a registry write to `*\ms-settings*` under `HKEY_USERS`, then a child of `fodhelper.exe` whose token integrity is `high`, excluding `WerFault.exe`. If you run Sysmon, its `IntegrityLevel` field gives you the same check. A child at `Medium` didn't get the full token, so route it at a lower severity than a `High` one.
 
 The same user-hive trick works on environment variables. SilentCleanup is an auto-elevated scheduled task that runs `%windir%\system32\cleanmgr.exe`, so an operator sets `HKCU\Environment\windir` to a command and starts the task. SigmaHQ's SilentCleanup rule below alerts on any `\Environment\windir` value other than `%SystemRoot%`, and Elastic's [windir or systemroot rule](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/windows/privilege_escalation_privilege_escalation_via_windir_or_systemroot_environment_variable.toml) covers `systemroot` as well. Both writes are rare enough on a workstation to page on.
 

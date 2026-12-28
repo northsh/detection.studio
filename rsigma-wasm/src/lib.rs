@@ -385,6 +385,9 @@ fn correlate_inner(
         // The clock of a replay is the events' own: an event with no time
         // stays out of the windows instead of taking the time of the replay.
         timestamp_fallback: TimestampFallback::Skip,
+        // The check for times in the future reads the wall clock, which
+        // panics in the browser ("time not implemented on this platform").
+        clamp_future_timestamps: false,
         emit_detections: true,
         ..Default::default()
     };
@@ -405,7 +408,7 @@ fn correlate_inner(
 
     let mut collection =
         parse_sigma_yaml(rule_yaml).map_err(|e| format!("Failed to parse Sigma rule: {e}"))?;
-    if let Some(e) = collection.errors.first() {
+    if let Some(e) = collection.errors().next() {
         return Err(format!("Failed to parse Sigma rule: {e}"));
     }
     for (i, yaml) in yaml_list(filter_yamls, "filter_yamls")?.iter().enumerate() {

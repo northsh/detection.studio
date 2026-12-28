@@ -21,11 +21,11 @@ None of this is anti AI. Let it triage, let it summarise, let it write your firs
 
 This handbook covers the parts of detection engineering that practitioners usually learn from incidents and missed alerts. A command-line match misses a switch written with a slash instead of a dash, an exclusion for an admin account also removes the attacker who stole it, and a rule that returns nothing turns out to read a renamed field. Each article returns to the question set out in [Methodology](/docs/methodology), how do you know your detections work?
 
-Readers should already know the common attack techniques well. It assumes you have investigated incidents and write queries in your SIEM, but have rarely tested and maintained detections as a system. It doesn't teach Boolean logic, YAML, regular expressions or Git, and it links to the [Sigma documentation](https://sigmahq.io/docs/basics/rules.html) for the full language.
+You should already know the common attack techniques, have investigated incidents and write queries in your SIEM, but you may have rarely tested and maintained detections as a system. The handbook doesn't teach Boolean logic, YAML, regular expressions or Git, and it links to the [Sigma documentation](https://sigmahq.io/docs/basics/rules.html) for the full language.
 
 ## Interactive examples
 
-Most pages build a detection as a Sigma rule that converts in your browser to SPL, KQL, ES|QL, LogQL or SQL as you edit it, using the same pySigma backends and versions you would run in CI. Test events sit below each rule. Each is marked as one the rule must match or ignore, and the bar counts how many behave as expected. Change a modifier, delete an exclusion or edit an event, and the count moves. If your team writes native queries, the reasoning carries over, and every block opens in [Detection Studio](/docs/studio) for your own events.
+Most pages build a Sigma rule that converts in your browser to SPL, KQL, ES|QL, LogQL or SQL as you edit it. The conversion uses the same pySigma backends and versions you would run in CI. Test events sit below each rule. Each is marked as one the rule must match or ignore, and the bar counts how many behave as expected. Change a modifier, delete an exclusion or edit an event, and the count moves. If your team writes native queries, the reasoning carries over, and every block opens in [Detection Studio](/docs/studio) for your own events.
 
 ## Getting started
 
@@ -35,13 +35,13 @@ Read [Methodology](/docs/methodology) for the argument, then follow [your first 
 
 ## The Basics
 
-These matching skills transfer between platforms, from [Windows switch spellings](/docs/deeper/windash) to [testing](/docs/testing).
+Matching, filtering and [testing](/docs/testing) take the same skills on any SIEM, down to the [Windows switch spellings](/docs/deeper/windash).
 
 <DocsMap section="The Basics" />
 
 ## Digging deeper
 
-These pages go past single-event matches, into [behavioural detection](/docs/behaviour), baselines, correlation, time and resilience.
+Some attacks don't show in a single event. Look here for [behavioural detection](/docs/behaviour), baselines, correlation, time and resilience.
 
 <DocsMap section="Digging deeper" />
 

@@ -16,7 +16,7 @@ function* pages(dir: string): Generator<string> {
 }
 
 /** Platform guides and log source guides show no header logos */
-const GUIDES = new Set(PLATFORMS.map((p) => p.url.replace("/docs/", "")).concat("platforms"));
+const GUIDES = new Set(PLATFORMS.map((p) => p.url.replace("/docs/", "")).concat("platforms", "rsigma"));
 const isGuide = (path: string) => GUIDES.has(path) || path.startsWith("sources/");
 
 describe("docs platforms", () => {

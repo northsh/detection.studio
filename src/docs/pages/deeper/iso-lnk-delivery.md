@@ -17,7 +17,7 @@ attack: ["T1553.005", "T1204.002", "T1566.001"]
 
 ## Images, shortcuts and Mark of the Web
 
-Windows tags a downloaded file with a `Zone.Identifier` alternate data stream, the Mark of the Web, and SmartScreen, Office's macro block and the "are you sure" prompt all read it. Files inside a disk image historically did not inherit the mark when the image was mounted. An operator who wrapped a DLL and a shortcut in an ISO got past those checks with two double-clicks from the user, one on the image and one on the shortcut. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.
+Files inside a mounted disk image historically did not inherit the Mark of the Web, so a payload in an ISO skipped the checks that read it. The mark is a `Zone.Identifier` alternate data stream on a downloaded file, and SmartScreen, Office's macro block and the "are you sure" prompt all rely on it. An operator who wrapped a DLL and a shortcut in an ISO needed two double-clicks from the user, one on the image and one on the shortcut. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.
 
 The chain on the endpoint looks the same whatever the loader:
 
@@ -27,13 +27,13 @@ The chain on the endpoint looks the same whatever the loader:
 | Explorer mounts it as the next free drive letter, often `E:` | Event 4663 on `\Device\CdRom0\...` if removable storage auditing is on | Security log |
 | The user clicks `invoice.lnk` inside the image | `rundll32.exe E:\data\x.dll,Start` or `cmd.exe /c start x.bat`, parent `explorer.exe`, working directory `E:\` | Sysmon event 1, `process_creation` |
 
-The last row is where the alert belongs. The operator does not know which drive letter the image will get, so the shortcut usually calls its payload with a relative path and relies on Windows starting it in the image's root, which puts the mounted drive in `CurrentDirectory`.
+The alert belongs on the last row, the process the shortcut starts, because the mounted drive shows in its `CurrentDirectory`. The operator does not know which drive letter the image will get, so the shortcut usually calls its payload with a relative path and relies on Windows starting it in the image's root.
 
 <Screenshot src="/images/docs/iso-lnk-delivery/mounted-image.png" alt="File Explorer showing an image mounted as DVD Drive E with a hidden data folder and a shortcut named invoice with a PDF icon, next to the shortcut's Properties dialog whose target runs rundll32.exe on x.dll in the data folder" caption="The image mounts as drive E (1) with the payload in a hidden data folder (2). Explorer hides the .lnk extension, so the shortcut (3) reads as a PDF invoice, and its target (4) runs rundll32.exe on the DLL by a relative path." />
 
 ## Common rule failures
 
-This version assumes images mount at `D:` or `E:`, which is true on most desktops in a lab.
+Images mount at `D:` or `E:` on most desktops in a lab, so the first version of the rule checks those two letters.
 
 ```sigma live exercise focus="15-18"
 title: LOLBin started from a mounted image
@@ -71,9 +71,11 @@ Two of the three images are missed because they mounted at a later letter. Befor
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The fixed rule follows SigmaHQ's [LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml): it names the system drive and excludes it, so any other drive letter or network path matches. It also excludes an empty or missing `CurrentDirectory`, because some endpoint detection and response (EDR) products do not record the field. A null value would otherwise fire on every LOLBin.
+> The fixed rule excludes the system drive, so any other drive letter or network path matches. It follows SigmaHQ's [LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml). It also excludes an empty or missing `CurrentDirectory`, because some endpoint detection and response (EDR) products do not record the field. A null value would otherwise fire on every LOLBin.
 >
-> Contoso's application servers keep scheduled batch jobs on a `D:` data drive, which is the false positive SigmaHQ warns about. The filter excludes that one folder, and only on servers, so a workstation with an image mounted at `D:` still alerts. Mapped network drives are the other common source on workstations. A user who runs a script or a departmental tool from a home drive such as `H:` starts it with `H:\` as the working directory. Exclude those by the folder that holds the tool instead of the drive letter, since an image can mount at `H:` too when the letter is free.
+> The filter excludes one folder of scheduled batch jobs on the `D:` data drive of Contoso's application servers, the false positive SigmaHQ warns about. It applies only to those servers, so a workstation with an image mounted at `D:` still alerts.
+>
+> Mapped network drives are the other common source of false positives, on workstations. A user who runs a script or a departmental tool from a home drive such as `H:` starts it with `H:\` as the working directory. Exclude those by the folder that holds the tool instead of the drive letter, since an image can mount at `H:` too when the letter is free.
 
 ```sigma live focus="16-22"
 title: LOLBin started from a mounted image
@@ -124,13 +126,13 @@ filter:
   condition: not selection
 ```
 
-Host name exclusions are fragile. If your SIEM tags assets by role, filter on that tag instead of a name prefix.
+If your SIEM tags assets by role, filter on that tag instead of a host name prefix, which is fragile.
 
 The rule has no Defender XDR target because `DeviceProcessEvents` does not record the working directory, and the Kusto backend refuses `CurrentDirectory`. On Defender, the image-open rule below is the closest substitute.
 
 ## Red team variations
 
-Once an attacker knows this rule exists, they change the shortcut so the payload starts outside the image. The common moves and what still sees them:
+An attacker who knows about the working-directory rule changes the shortcut so the payload starts outside the image. The table lists the common moves and what still sees them.
 
 | Variation | Effect on the rule | What still catches it |
 | --- | --- | --- |
@@ -139,7 +141,7 @@ Once an attacker knows this rule exists, they change the shortcut so the payload
 | Ship the payload as a signed EXE inside the image, with no LOLBin at all | No match | Any process whose `Image` starts with a mounted drive letter, which is rare enough to hunt weekly |
 | Use a ZIP instead of an image | Explorer copies the file it runs from the archive into a `Temp1_<name>.zip` folder under `%TEMP%`, so `CurrentDirectory` is on `C:` | A LOLBin whose working directory contains `\Temp1_`, which is worth a hunt of its own |
 
-The mount leaves a trace that does not depend on the shortcut at all. When a user opens an image, Explorer writes a shortcut to it into the Recent folder. That file write is what SigmaHQ's [ISO or Image Mount Indicator in Recent Files](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_iso_file_recent.yml) catches.
+Opening an image leaves a trace that does not depend on the shortcut inside, because Explorer writes its own shortcut to the image into the Recent folder. That file write is what SigmaHQ's [ISO or Image Mount Indicator in Recent Files](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_iso_file_recent.yml) catches.
 
 ```sigma live focus="6-12"
 title: Disk image opened by a user
@@ -169,7 +171,7 @@ level: medium
 
 The mounted-drive rule belongs at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations. The image-open rule belongs at medium as context for it. If your business doesn't need to mount images, you can remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
 
-Images often carry a document as a decoy next to the shortcut. Some still carry a macro document, because a file inside a mounted image was the classic way around the Mark of the Web.
+Some images still carry a macro document, because a file inside a mounted image was the classic way around the Mark of the Web. Others carry a document as a decoy next to the shortcut.
 
 <Cards>
 <Card href="/docs/deeper/office-child-processes">What a macro launches.</Card>
@@ -177,13 +179,13 @@ Images often carry a document as a decoy next to the shortcut. Some still carry 
 
 ## Hunting tips
 
-Images rarely arrive as plain attachments. Mandiant's write-up of APT29's 2022 phishing describes ROOTSAW, an HTML attachment whose JavaScript decodes an embedded ISO or IMG and writes it to disk. So the process that creates the `.iso` is often your browser, saving into Downloads, a minute after the user opened an `.html` file from Outlook's attachment cache. SigmaHQ's temp-folder ISO rule below watches the Outlook cache and ZIP paths only, so hunt for browser processes writing `.iso` or `.img` files as well.
+Images rarely arrive as plain attachments, so hunt for browser processes writing `.iso` or `.img` files. Mandiant's write-up of APT29's 2022 phishing describes ROOTSAW, an HTML attachment whose JavaScript decodes an embedded ISO or IMG and writes it to disk. So the process that creates the `.iso` is often your browser, saving into Downloads, a minute after the user opened an `.html` file from Outlook's attachment cache. SigmaHQ's temp-folder ISO rule below watches the Outlook cache and ZIP paths only, so it misses that write.
 
-Mandiant found that APT29's 2022 LNK files shared an icon location, machine ID and MAC address with some from its 2021 campaigns. If your mail gateway or sandbox parses shortcut metadata, keep those fields and pivot on them. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, so a shortcut with a PDF icon fools users who check extensions.
+Shortcut metadata can tie campaigns together, so keep those fields and pivot on them if your mail gateway or sandbox parses them. Mandiant found that APT29's 2022 LNK files shared an icon location, machine ID and MAC address with some from its 2021 campaigns. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, so a shortcut with a PDF icon fools users who check extensions.
 
 ## Testing with Atomic Red Team
 
-This [test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) mounts an ISO and opens the shortcut inside it, which runs `cmd.exe /c start rundll32 AllTheThingsx64.dll,#2` from the mounted drive. The mounted-drive rule should alert.
+The [atomic test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) mounts an ISO and opens the shortcut inside, which runs `cmd.exe /c start rundll32 AllTheThingsx64.dll,#2` from the mounted drive. The mounted-drive rule should alert.
 
 ```powershell
 $guid = 'c2587b8d-743d-4985-aa50-c83394eaeb68'
@@ -192,7 +194,7 @@ Invoke-AtomicTest T1553.005 -TestGuids $guid
 Invoke-AtomicTest T1553.005 -TestGuids $guid -Cleanup
 ```
 
-It mounts the image from PowerShell, so Explorer writes nothing to the Recent folder. Double-click `AllTheThings.iso` in `C:\AtomicRedTeam\atomics\T1553.005\bin` to test the image-open rule.
+The image-open rule stays quiet, because the test mounts the image from PowerShell and Explorer writes nothing to the Recent folder. Double-click `AllTheThings.iso` in `C:\AtomicRedTeam\atomics\T1553.005\bin` to test it.
 
 ## Recordings in Labs
 

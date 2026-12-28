@@ -136,7 +136,7 @@ An address on a feed was malicious when someone reported it. Store the date, the
 
 ## Context on the alert
 
-The analyst who opens the credential alert will ask the questions below. Put the answers in the alert.
+Put the answers to the analyst's first questions in the alert. For the credential alert, those are the questions below.
 
 | Question | Field to add | Source |
 | --- | --- | --- |

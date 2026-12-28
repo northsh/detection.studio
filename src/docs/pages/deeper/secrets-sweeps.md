@@ -11,9 +11,9 @@ attack: ["T1552.001"]
 > - Exclude each store's owning tool from its own store with a [filter file](/docs/filtering), pinned to full paths.
 > - Alert when one login identity on one host reads 3 or more distinct stores within 10 minutes.
 
-An intruder on a developer laptop or a build worker often reads the secrets within reach first. Humans do it with a script, and autonomous agents list the home directory, `cat` whatever looks like a key and try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
+An intruder on a developer laptop or a build worker often reads the secrets within reach first. Humans do it with a script, and autonomous agents list the home directory, `cat` whatever looks like a key and try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)), and ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
 
-The signal sits high on the [Pyramid of Pain](/docs/behaviour). The attacker can rename the binary, switch from `cat` to Python, or encode every command. To get the secrets they still have to open the files, and the files live at fixed paths.
+Reads of the credential files are hard for an attacker to avoid. That puts them high on the [Pyramid of Pain](/docs/behaviour). The attacker can rename the binary, switch from `cat` to Python, or encode every command, but to get the secrets they still have to open files at fixed paths.
 
 ## Logs to collect
 
@@ -21,7 +21,7 @@ The signal sits high on the [Pyramid of Pain](/docs/behaviour). The attacker can
 
 ## Watch the stores
 
-Sigma has no `file_access` category for Linux. SigmaHQ's Linux rules split into `auditd`, `builtin`, `file_event`, `network_connection` and `process_creation`, and `file_event` covers file creation only. Reads come from auditd watches, matched through the `key` field, the same way SigmaHQ's [auditd rules](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/lnx_auditd_susp_c2_commands.yml) do.
+Credential file reads on Linux come from auditd watches, matched through the `key` field. Sigma has no `file_access` category there. SigmaHQ's Linux rules split into `auditd`, `builtin`, `file_event`, `network_connection` and `process_creation`, and `file_event` covers file creation only. Its [auditd rules](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/lnx_auditd_susp_c2_commands.yml) match on `key` the same way. The watches below give each store its own key.
 
 ```text
 -w /home/alice/.aws/credentials      -p r -k cred_aws
@@ -33,7 +33,7 @@ Sigma has no `file_access` category for Linux. SigmaHQ's Linux rules split into 
 -w /home/alice/.ssh                  -p r -k cred_ssh
 ```
 
-Watches take fixed paths, so generate these lines per user from your configuration management. Project `.env` files and browser profiles have no fixed path, so cover them with EDR (endpoint detection and response) file-open telemetry instead. The key appears on the `SYSCALL` record, which also carries `exe`, `auid` (the login identity, which survives `sudo` and new shells) and `node` (the host, when `name_format` is set).
+Watches take fixed paths. Generate these lines per user from your configuration management. Project `.env` files and browser profiles have no fixed path, so cover them with EDR (endpoint detection and response) file-open telemetry instead. The key appears on the `SYSCALL` record, which also carries `exe`, `auid` (the login identity, which survives `sudo` and new shells) and `node` (the host, when `name_format` is set).
 
 ## Common rule failures
 
@@ -59,9 +59,9 @@ level: high
 ]
 ```
 
-The AWS CLI and SDKs read that file whenever they load a profile, so this rule fires on routine work all day. Before reading on, try to make the two tool reads pass without losing the `cat` read. Then ask what your fix does when the agent runs `python3 -c "print(open(...).read())"` instead.
+The AWS CLI and SDKs read that file whenever they load a profile. This rule fires on routine work all day. Before reading on, try to make the two tool reads pass without losing the `cat` read, then ask what your fix does when the agent runs `python3 -c "print(open(...).read())"` instead.
 
-An allowlist of `exe` values handles the CLI. It cannot handle Python, because `gcloud`, boto3 scripts and the agent all run as `/usr/bin/python3`, and excluding the interpreter excludes the attacker. A blocklist of `cat`, `grep` and `head` fails the other way: the agent switches tool and the rule goes quiet, as [renamed binaries](/docs/deeper/renamed) shows. One read of one store cannot tell a sweep from a deploy.
+Filtering on `exe` doesn't fix this. One read of one store cannot tell a sweep from a deploy. An allowlist handles the CLI but not Python, because `gcloud`, boto3 scripts and the agent all run as `/usr/bin/python3`, and excluding the interpreter excludes the attacker. A blocklist of `cat`, `grep` and `head` fails the other way. The agent switches tool and the rule goes quiet, as [renamed binaries](/docs/deeper/renamed) shows.
 
 ## Count distinct stores
 
@@ -151,7 +151,7 @@ filter:
 ]
 ```
 
-The test events check which reads reach the count. The replay runs the threshold. Each filter selection pairs a tool with its own store, so `kubectl` reading `~/.ssh` still counts, and a copy of `kubectl` in `/tmp` fails the pinned path. Python stays in the count on purpose. `gcloud` and a boto3 script add one store each, and an agent reading three stores through Python crosses the threshold.
+Each filter selection pairs a tool with its own store, so `kubectl` reading `~/.ssh` still counts, and a copy of `kubectl` in `/tmp` fails the pinned path. The test events check which reads reach the count, and the replay runs the threshold. Python stays in the count on purpose. `gcloud` and a boto3 script add one store each, and an agent reading three stores through Python crosses the threshold.
 
 In the replay, one account reads AWS, Kubernetes and SSH secrets in four seconds, which is 3 distinct keys for `auid` 1000 on `dev01.contoso.com`. The engineer who ran the CLI, `kubectl` and `git` contributes nothing after the filter.
 
@@ -160,18 +160,18 @@ In the replay, one account reads AWS, Kubernetes and SSH secrets in four seconds
 
 ## Choosing the grouping
 
-Group the count by `auid`. Agents often start a new shell for every command, so each `cat` has a fresh PID and parent, and a per-process count stays at 1. The login identity stays the same for the whole session, including after `sudo`. On build workers and containers `auid` is often unset (`4294967295`), which groups every daemon on the host together. That suits a worker that should not read these stores at all, so you can drop the threshold to 1 there.
+You should group the count by `auid`. A per-process count stays at 1 when an agent starts a new shell for every command. Each `cat` then has a fresh PID and parent. The login identity stays the same for the whole session, including after `sudo`. On build workers and containers `auid` is often unset (`4294967295`), which groups every daemon on the host together. On a worker that should not read these stores at all, you can drop the threshold to 1.
 
 > [!FIELD] Elastic Security Labs, 2026
-> Elastic's [Hugging Face breach mapping](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach) argues for detections keyed on outcomes, such as credential paths, over trusting a whole tool or worker process tree. The agent ran across many short-lived sandboxes, so each host saw a short burst. A 10-minute window fits that burst. A slow human operator needs a second rule with a longer window.
+> Elastic's [Hugging Face breach mapping](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach) argues for detections keyed on outcomes, such as credential paths, over trusting a whole tool or worker process tree. The agent ran across many short-lived sandboxes, so each host saw a short burst, and a 10-minute window fits that burst. A slow human operator needs a second rule with a longer window.
 
 A sweep that also uses a scanner such as `trufflehog` shows up in process creation as well. SigmaHQ's [credential scanner rule](https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_susp_script_interpretor_spawn_credential_scanner.yml) covers that path from the Shai-Hulud npm worm, and pairs well with this count.
 
 ## Hunting tips
 
-TruffleHog checks every AWS key it finds by calling `sts:GetCallerIdentity`, and its source replaces the AWS SDK's user agent with `TruffleHog`. That call shows up in the CloudTrail of the account that owns the key, from the machine that ran the scan, even when that is a host you can't see, such as a contractor laptop or a CI runner you don't own. SigmaHQ's TruffleHog STS rule below catches it unless the operator passes `--no-verification`, and it's one of the few signals you get from a sweep that happened outside your estate.
+A TruffleHog scan on a host you can't see, such as a contractor laptop or a CI runner you don't own, still shows up in CloudTrail. TruffleHog checks every AWS key it finds by calling `sts:GetCallerIdentity`, and its source replaces the AWS SDK's user agent with `TruffleHog`. The call lands in the account that owns the key, from the machine that ran the scan. SigmaHQ's TruffleHog STS rule below catches it unless the operator passes `--no-verification`, and it's one of the few signals you get from a sweep that happened outside your estate.
 
-A file watch covers part of a sweep. Microsoft's Shai-Hulud 2.0 analysis lists `~/.aws/credentials` and `~/.aws/config` next to probes of the instance metadata service at `169.254.169.254`, the ECS endpoint at `169.254.170.2`, and a shell under Bun running `az account get-access-token` and `azd auth token`. Pair this page's count with a process rule for token-printing CLI commands under a package manager or script runtime, and with the [metadata credential](/docs/deeper/metadata-credentials) rules.
+A file watch misses the credentials that a sweep takes from metadata endpoints and CLI commands. Microsoft's Shai-Hulud 2.0 analysis lists `~/.aws/credentials` and `~/.aws/config` next to probes of the instance metadata service at `169.254.169.254`, the ECS endpoint at `169.254.170.2`, and a shell under Bun running `az account get-access-token` and `azd auth token`. Pair this page's count with a process rule for token-printing CLI commands under a package manager or script runtime, and with the [metadata credential](/docs/deeper/metadata-credentials) rules.
 
 ## Prevention and testing
 
