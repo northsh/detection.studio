@@ -1,0 +1,24 @@
+title: Start Page or Login Text of ESXi Replaced From Command Line - Linux
+id: 083c08ce-37cc-5bdc-ba43-070d723b9dc7
+status: experimental
+description: Detects the web start page of an ESXi host being overwritten. Ransomware shows its message there.
+references:
+- https://www.bleepingcomputer.com/news/security/massive-esxiargs-ransomware-attack-targets-vmware-esxi-servers-worldwide/
+- https://bleepingcomputer.com/news/security/linux-version-of-ransomhub-ransomware-targets-vmware-esxi-vms
+- https://research.checkpoint.com/2026/vect-ransomware-by-design-wiper-by-accident/
+- https://attack.mitre.org/techniques/T1491/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.impact
+- attack.t1491.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: ((cp|mv)\s+(-\w+\s+)*\S+\s+|>\s*)/usr/lib/vmware/hostd/docroot/(ui/)?index\.html
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

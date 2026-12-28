@@ -22,7 +22,7 @@ You've got three ways to get events out of Okta, and they fail in different ways
 | Path | Delay | Failure mode |
 | --- | --- | --- |
 | System Log API polling (`/api/v1/logs`) | One polling interval | Falls behind under rate limits, then catches up from its cursor |
-| Log Streaming to Amazon EventBridge or Splunk Cloud | Seconds | Okta's help pages describe two delivery attempts before the stream deactivates, with no replay |
+| Log Streaming to Amazon EventBridge or Splunk Cloud | Seconds | Okta makes [two delivery attempts](https://help.okta.com/en-us/content/topics/reports/log-streaming/about-log-streams.htm), then deactivates the stream until an admin turns it back on. It can't replay the gap, so alert on `system.log_stream.lifecycle.deactivate` from a second source |
 | Event hooks | Seconds | One retry after a 3-second timeout, and only a subset of event types |
 
 Polling is the copy you should trust. Okta's docs define a polling request as one with no `until` and `sortOrder=ASCENDING`, which returns every event in the order Okta committed it, and they tell you to follow the `next` link instead of paging with `since` and `until`, as that skips or repeats events. The [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources) section covers cursors, checkpoints and 429s for every SaaS source, so set your look-back from it and from [Late events](https://detection.studio/docs/time#late-events).
@@ -30,6 +30,20 @@ Polling is the copy you should trust. Okta's docs define a polling request as on
 Integrations for each SIEM poll for you. Splunk's add-on writes the sourcetype `OktaIM2:log`, Elastic's integration writes `logs-okta.system-*`, and Microsoft Sentinel's content hub has an Okta Single Sign-On solution. Give the collector its own API token. Okta's rate limit buckets are shared by every client in the org that calls the same endpoint, so a separate token at least tells you, through `transaction.detail.requestApiTokenId`, which integration used up the quota. Okta writes `system.org.rate_limit.warning` and `system.org.rate_limit.violation` to the System Log when that happens, so alert on those too.
 
 Okta keeps 90 days. A query that reaches further back succeeds, but only returns the events inside the window, and a `since` more than 180 days old fails. An incident you find on day 91 is gone from Okta, so your SIEM's retention for this source should be a year or more.
+
+## System Log event triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user signs in or verifies a factor, Okta evaluates a sign-on policy, or an admin or API token changes the org |
+| Not written when | A user reuses an active Identity Engine session without another factor check, for `user.authentication.verify` |
+| Setting | `security.threat.detected` depends on ThreatInsight, in its log mode or its log and enforce mode |
+
+`user.session.start` records an attempt. `FAILURE` includes requests a policy blocked before Okta checked any credentials, and `SUCCESS` can come before another factor prompt or a later denial. Confirm access with `policy.evaluate_sign_on`.
+
+The values of `outcome.result` depend on the event. `policy.evaluate_sign_on` uses `ALLOW`, `CHALLENGE` and `DENY`, so a rule on `FAILURE` misses a policy denial. `user.authentication.sso` is `SUCCESS` every time, even if the app then rejects the user. A denied push is `user.mfa.okta_verify.deny_push` in Classic Engine, and `user.authentication.auth_via_mfa` with reason `INVALID_CREDENTIALS` in Identity Engine.
+
+Rules that read it: [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue), [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting).
 
 ## Fields and the Sigma logsource
 

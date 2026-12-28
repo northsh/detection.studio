@@ -1,0 +1,28 @@
+title: Debugging Server Started With Command or Connection to Other Host
+id: 2685ee2a-b687-5888-ad04-8d6e7ac00ee5
+status: experimental
+description: Detects the debugging server of Microsoft started with a command, hidden, or with a connection out
+  to another machine. The other side then controls processes on this one through a signed program.
+references:
+- https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OtherMSBinaries/Dbgsrv.yml
+- https://attack.mitre.org/techniques/T1127/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.execution
+- attack.command-and-control
+- attack.t1127
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \dbgsrv.exe
+  - OriginalFileName: DbgSrv.exe
+  selection_cli:
+    CommandLine|re: (?i)(clicon=|\s-p?c\s|\bhidden\b)
+  condition: all of selection_*
+falsepositives:
+- Driver developers with a second machine
+level: high

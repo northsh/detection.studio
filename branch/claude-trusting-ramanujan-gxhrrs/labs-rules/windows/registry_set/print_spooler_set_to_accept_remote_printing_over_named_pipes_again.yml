@@ -1,0 +1,28 @@
+title: Print Spooler Set to Accept Remote Printing Over Named Pipes Again
+id: c76c336f-a505-4a5a-ad93-e28b19df58be
+status: experimental
+description: Detects the policy of the print spooler being changed so that it takes remote calls over named pipes again, as older Windows versions did. This reopens the way for driver attacks and for making a server log in to a chosen computer, and some guides recommend it against printing errors.
+references:
+- https://itm4n.github.io/printnightmare-not-over/
+- https://attack.mitre.org/techniques/T1112/
+- https://attack.mitre.org/techniques/T1210/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.lateral-movement
+- attack.t1112
+- attack.t1210
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Policies\Microsoft\Windows NT\Printers\RPC\RpcProtocols
+    Details:
+    - DWORD (0x00000003)
+    - DWORD (0x00000007)
+  condition: selection
+falsepositives:
+- Administrators repairing shared printers after a Windows update
+level: medium

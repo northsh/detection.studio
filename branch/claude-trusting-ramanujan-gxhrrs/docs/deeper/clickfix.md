@@ -6,17 +6,17 @@ Source: https://detection.studio/docs/deeper/clickfix
 
 > [!TIP] Do this
 > 1. Alert when `explorer.exe` writes a value under `RunMRU` that names a script host and carries a URL, an `iex`/`iwr` call or a `#` comment, and keep your IT team's own Run commands in a [filter file](https://detection.studio/docs/filtering).
-> 2. Add a process rule for PowerShell, mshta, cmd or curl started by `explorer.exe` or a browser with a URL or `#` in the command line. It's the only rule that sees the File Explorer and upload-dialog variants.
+> 2. Add a process rule for PowerShell, mshta, cmd or curl started by `explorer.exe` or a browser with a URL or `#` in the command line. The registry rule can't see the File Explorer and upload-dialog variants.
 > 3. Remove the Run dialog by Group Policy for staff who don't need it. Microsoft also suggests App Control rules that stop native binaries started from Run, which you can widen to script hosts for standard users.
 > 4. On Macs, alert on `curl` or `osascript` started by a shell with no arguments, and update to macOS 26.4 for its paste warning.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows registry values | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
-| macOS process creation | An EDR sensor that reads Apple's Endpoint Security events |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows registry values](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-13-registryevent-value-set) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 13 for the keys below, or an EDR sensor |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy) |
+| [macOS process creation](https://detection.studio/docs/sources/linux-macos#macos-process-creation) | A Mac process starts a program through `execve` or `posix_spawn` while a sensor subscribes to Endpoint Security exec events | An EDR sensor that reads Apple's Endpoint Security events |
 
 ## Paste-and-run lures
 
@@ -182,7 +182,7 @@ Expect some noise from browser-launched `cmd.exe` on developer machines and from
 
 ## macOS Terminal pastes
 
-The Mac version of the lure tells your user to open Terminal and paste a "fix" or an install command for a system utility. Microsoft has [tracked these campaigns](https://www.microsoft.com/en-us/security/blog/2026/05/06/clickfix-campaign-uses-fake-macos-utilities-lures-deliver-infostealers/) since February 2026, delivering the MacSync, SHub and AMOS stealers. Gatekeeper checks apps opened from Finder and skips a script started from Terminal, so until macOS 26.4 added its "Possible malware, Paste blocked" prompt nothing on the Mac questioned the paste. Patch older Macs first.
+The Mac version of the lure tells your user to open Terminal and paste a "fix" or an install command for a system utility. Microsoft has [tracked these campaigns](https://www.microsoft.com/en-us/security/blog/2026/05/06/clickfix-campaign-uses-fake-macos-utilities-lures-deliver-infostealers/) since February 2026, delivering the MacSync, SHub and AMOS stealers. Gatekeeper checks apps opened from Finder and skips a script started from Terminal, so until macOS 26.4 added its "Possible malware, Paste blocked" prompt, macOS didn't question the paste. Patch older Macs first.
 
 Macs have no `RunMRU`, and your logs won't hold the pasted line in one piece. A paste such as `echo '<base64>' | base64 -D | bash` starts one process per command, with the `echo` built into the shell, so you get `base64 -D`, a bare `bash`, and then whatever that `bash` starts as it reads the decoded script line by line from the pipe. Match the bare `bash`. A shell that reads its script from a pipe has no arguments, while the Terminal window's own login shell shows as `-zsh` and a script on disk shows its path.
 
@@ -235,12 +235,12 @@ Developer tools that install with `curl ... | sh`, rustup among them, match as w
 
 ## Hunting tips
 
-- Read the `RunMRU` values on any host where you've seen a stealer, ahead of the process tree. The lure comment is often the fastest way to tie a host to a campaign, and Microsoft suggests flagging fake CAPTCHA and verification strings there.
-- Hunt for long runs of spaces or Unicode spaces before a `#` in `RunMRU` and in command lines. SigmaHQ ships rules for both, and padding has no benign use there.
+- Read the `RunMRU` values on any host where you've seen a stealer, ahead of the process tree. The lure comment can tie a host to a campaign, and Microsoft suggests flagging fake CAPTCHA and verification strings there.
+- Hunt for long runs of spaces or Unicode spaces before a `#` in `RunMRU` and in command lines. SigmaHQ's whitespace padding rule covers the command lines.
 - Check `TypedPaths\url1` under the same Explorer key for FileFix on hosts with registry logging. SigmaHQ's FileFix rule reads it.
 - Watch for deletes of the `RunMRU` key. SigmaHQ's rule for it cites Zscaler's write-up on a COLDRIVER chain that used a ClickFix lure.
 - Follow the child process outward. The first stage is usually a [LOLBin download](https://detection.studio/docs/deeper/lolbin-downloads), often [encoded](https://detection.studio/docs/deeper/encoded) or [obfuscated](https://detection.studio/docs/deeper/obfuscation), so those rules are your second chance when the paste itself doesn't match.
-- Lures that tell you to open Windows Terminal or PowerShell first and paste there leave neither trace above. Only script block logging (event 4104) and the network connection catch those, so turn script block logging on before you need it.
+- Lures that tell you to open Windows Terminal or PowerShell first and paste there leave neither trace above. Script block logging (event 4104) records the pasted command, and the download shows up as a network connection, so turn script block logging on before you need it.
 
 ## Testing the rules
 
@@ -251,6 +251,14 @@ mshta http://localhost/test.hta
 ```
 
 [Atomic Red Team](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s RunMRU test writes the registry value from PowerShell. The registry rule expects Explorer to write it, so that test won't alert.
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Paste and run technique](https://detection.studio/labs/replay?test=T1566.002-1), 0:18 video | 8, up to high |
+| [Simulate Click-Fix via Downloaded BAT File](https://detection.studio/labs/replay?test=T1204.002-13), 0:16 video | 10, up to high |
+| [ClickFix Campaign - Abuse RunMRU to Launch mshta via PowerShell](https://detection.studio/labs/replay?test=T1204.002-12) | 5, up to high |
 
 ## Sigma rules on GitHub
 
@@ -275,7 +283,7 @@ mshta http://localhost/test.hta
 - [Malwarebytes: ClickFix finds a new way to infect Macs](https://www.malwarebytes.com/blog/news/2026/04/clickfix-finds-new-way-to-infect-macs)
 - [Elastic: Potential TerminalFix attack via remote Base64 encoded payload](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/macos/initial_access_potential_terminalfix_attack_via_remote_base64_encoded_payload.toml)
 - [Proofpoint: Security brief on the ClickFix social engineering technique](https://www.proofpoint.com/us/blog/threat-insight/security-brief-clickfix-social-engineering-technique-floods-threat-landscape)
-- [Proofpoint: Around the world in 90 days, state-sponsored actors try ClickFix](https://www.proofpoint.com/jp/blog/threat-insight/around-world-90-days-state-sponsored-actors-try-clickfix)
+- [Proofpoint: Around the world in 90 days, state-sponsored actors try ClickFix](https://www.proofpoint.com/us/blog/threat-insight/around-world-90-days-state-sponsored-actors-try-clickfix)
 - [mr.d0x: FileFix, a ClickFix alternative](https://mrd0x.com/filefix-clickfix-alternative/)
 - [Check Point: FileFix, the new social engineering attack building on ClickFix, tested in the wild](https://blog.checkpoint.com/research/filefix-the-new-social-engineering-attack-building-on-clickfix-tested-in-the-wild/)
 - [Expel: Cache smuggling, when a picture isn't a thousand words](https://expel.com/blog/cache-smuggling-when-a-picture-isnt-a-thousand-words/)

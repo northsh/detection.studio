@@ -1,0 +1,37 @@
+title: Install Script of npm Package Started
+id: 91a5aff0-ccaf-5aa0-8a75-2ededa3967ea
+status: experimental
+description: Detects npm starting a command of a package while it installs it. Malicious packages run their payload
+  in these preinstall and postinstall scripts, as soon as a developer installs them.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1204.005/T1204.005.md
+- https://attack.mitre.org/techniques/T1204/005/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.execution
+- attack.t1204.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith: \node.exe
+    ParentCommandLine|contains: npm-cli.js
+  selection_install:
+    ParentCommandLine|contains:
+    - '" install'
+    - '" i '
+    - '" ci'
+    - '" add '
+    - npm-cli.js install
+    - 'npm-cli.js i '
+    - npm-cli.js ci
+    - 'npm-cli.js add '
+  selection_shell:
+    Image|endswith: \cmd.exe
+    CommandLine|contains: /d /s /c
+  condition: all of selection_*
+falsepositives:
+- Packages that build native code or download a binary when they are installed, common on developer machines
+level: low

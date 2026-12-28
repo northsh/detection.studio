@@ -1,0 +1,49 @@
+title: Job, Key or Start File Left in Another Account Through su - Linux
+id: 2a05d237-d4fd-59f5-a3fb-a9ec70d37da9
+status: experimental
+description: Detects somebody turning into another account with su, sudo, runuser or doas only to give it a
+  cron job, a service of its own, an SSH key or a line in a start file of the shell, and a shell line that does
+  so for every home folder. Intruders with root spread over the accounts of a machine this way, so that they
+  keep access when one of them is cleaned.
+references:
+- https://attack.mitre.org/techniques/T1098/004/
+- https://attack.mitre.org/techniques/T1053/003/
+- https://attack.mitre.org/techniques/T1546/004/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.004
+- attack.t1053.003
+- attack.t1546.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  switch_su:
+    CommandLine|re: ^(\S*/)?(su|runuser)\s(.*\s)?(-c|--command|--session-command)[\s=]
+  switch_user:
+    CommandLine|re: ^(\S*/)?(sudo|doas|runuser|setpriv)\s+(.*\s)?(-[A-Za-z]*u\s*|--user[\s=]|--reuid[\s=])\S+\s
+  leaves_file:
+    CommandLine|re: (>\s*["']?\S*|[\s;|/"'](tee|cp|mv|ln|install|curl|wget|sed)\s.*)(authorized_keys|\.ssh/rc|[\s/"'>]\.(bashrc|bash_profile|bash_login|bash_logout|profile|zshrc|zprofile|config/(autostart|systemd)))
+  leaves_job:
+    CommandLine|re:
+    - (\|\s*|\s-c\s*["']?)(\S*/)?crontab\s*($|["';)&])  # reads the new jobs from its input
+    - (^|[\s;|/"'])crontab\s+-\s*($|["';)&])
+    - (^|[\s;|/"'])crontab\s+[^-\s;|&"')]
+  leaves_service:
+    CommandLine|re: systemctl\s(.*\s)?--user\s(.*\s)?(enable|link|edit)(\s|$)|systemctl\s(.*\s)?(enable|link)\s(.*\s)?--user(\s|$)
+  leaves_at_job:
+    CommandLine|re: \|\s*(\S*/)?(at|batch)(\s|$)
+  named_account:
+    CommandLine|re: ^(\S*/)?crontab\s+(-u\s*\S+\s+(-|[^-\s]\S*)|(-|[^-\s]\S*)\s+-u\s*\S+)\s*$
+  every_home:
+    CommandLine|re: (for\s+\w+\s+in\s|while\s.*read\s|xargs\s|find\s).*(/etc/passwd|/home|getent\s+passwd).*((>\s*["']?\S*|(tee|cp|install|sed)\s.*)(authorized_keys|/\.(bashrc|bash_profile|profile|zshrc))|crontab\s+-u\s*\S+\s+(-(\s|["';)])|[^-\s]))
+  filter_main_ansible:  # its cron module hands over a file with a random name
+    CommandLine|re: ^(\S*/)?crontab\s+-u\s*\S+\s+/tmp/crontab\w+\s*$
+  condition: (1 of switch_* and 1 of leaves_* or named_account or every_home) and not 1 of filter_main_*
+falsepositives:
+- Provisioning scripts that prepare an application account, for example a search path in .bashrc or a cron job
+- Deployment that installs the crontab of an application account
+level: medium

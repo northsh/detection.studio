@@ -1,0 +1,58 @@
+title: Program With Name of System Tool Placed in Own Program Folder of User - Linux
+id: f07fe964-fb63-5cfa-ac79-ec3d4602e61a
+status: experimental
+description: Detects a file with the name of a system tool in the program folder of a user, which comes first in
+  the search path. The user then starts a false top, crontab or sudo that hides the malware or records the password.
+references:
+- https://www.aquasec.com/blog/perfctl-a-stealthy-malware-targeting-millions-of-linux-servers/
+- https://attack.mitre.org/techniques/T1574/007/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.execution
+- attack.t1574.007
+- attack.t1036.005
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|endswith:
+    - /.local/bin/ls
+    - /.local/bin/ps
+    - /.local/bin/top
+    - /.local/bin/ss
+    - /.local/bin/lsof
+    - /.local/bin/ldd
+    - /.local/bin/crontab
+    - /.local/bin/netstat
+    - /.local/bin/find
+    - /.local/bin/ssh
+    - /.local/bin/sudo
+    - /.local/bin/su
+    - /.local/bin/passwd
+    - /.local/bin/systemctl
+    - /.local/bin/strace
+    - /.local/bin/htop
+    - /root/bin/ls
+    - /root/bin/ps
+    - /root/bin/top
+    - /root/bin/ss
+    - /root/bin/lsof
+    - /root/bin/ldd
+    - /root/bin/crontab
+    - /root/bin/netstat
+    - /root/bin/find
+    - /root/bin/ssh
+    - /root/bin/sudo
+    - /root/bin/su
+    - /root/bin/passwd
+    - /root/bin/systemctl
+    - /root/bin/strace
+    - /root/bin/htop
+  condition: selection
+falsepositives:
+- Users who install a newer copy of a tool or a wrapper for it
+level: high

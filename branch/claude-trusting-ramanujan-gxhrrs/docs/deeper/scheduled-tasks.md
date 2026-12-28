@@ -11,9 +11,9 @@ Source: https://detection.studio/docs/deeper/scheduled-tasks
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4698 | Audit "Other Object Access Events" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4698](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4698) | A new scheduled task is registered through the Task Scheduler, whichever tool asked for it | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Other Object Access Events" for success |
 
 ## Tasks without schtasks
 
@@ -166,6 +166,14 @@ Invoke-AtomicTest T1053.005 -TestGuids $encoded
 Invoke-AtomicTest T1053.005 -TestGuids $calc
 Invoke-AtomicTest T1053.005 -TestGuids $encoded, $calc -Cleanup
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Scheduled Task Executing Base64 Encoded Commands From Registry](https://detection.studio/labs/replay?test=T1053.005-7) | 8, up to high |
+| [Powershell Cmdlet Scheduled Task](https://detection.studio/labs/replay?test=T1053.005-4) | 5, up to medium |
+| [Scheduled Task ("Ghost Task") via Registry Key Manipulation](https://detection.studio/labs/replay?test=T1053.005-10) | 9, up to high |
 
 ## Sigma rules on GitHub
 

@@ -1,0 +1,30 @@
+title: Browser Encryption Key Read From Keychain Using Security - macOS
+id: a875731b-6ce3-498d-99b1-6505a579a6bd
+status: experimental
+description: Detects the security command reading a browser's Safe Storage key from the keychain. With this key an intruder can decrypt saved logins and cookies copied from the browser.
+references:
+- https://www.huntress.com/blog/macsync-stealer-rat-reverse-engineering
+- https://attack.mitre.org/techniques/T1555/001/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.credential-access
+- attack.t1555.001
+- attack.t1555.003
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /security
+  selection_cli:
+    CommandLine|contains:
+    - find-generic-password
+    - ' -g '
+  selection_key:
+    CommandLine|contains: Safe Storage
+  condition: all of selection_*
+falsepositives:
+- Developers debugging how a Chromium or Electron program stores its data
+- Tools that import cookies from a browser at the user's request
+level: high

@@ -1,0 +1,26 @@
+title: Contents of Found Files Appended to One File Using Find - Linux
+id: d8e762aa-a1cd-4587-888d-0b2e1824935b
+status: experimental
+description: Detects find starting a shell for every hit that prints the file and appends it to an output
+  file. Attackers gather configuration files and credentials from the whole disk in one place this way before
+  they take them away.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1552.001/T1552.001.md
+- https://attack.mitre.org/techniques/T1552/001/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.credential-access
+- attack.collection
+- attack.t1552.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: /find
+    CommandLine|re: \s-(exec|execdir)\s+\S*sh\s+-c\s.*\b(cat|base64|head|tail)\s.*>>
+  condition: selection
+falsepositives:
+- Support and build scripts that join configuration or log files
+level: medium

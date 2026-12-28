@@ -11,9 +11,9 @@ Source: https://detection.studio/docs/deeper/dns-tunnelling
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows DNS queries | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 22, or an EDR sensor |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows DNS queries](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-22-dnsevent-dns-query) | Sysmon event 22: a process runs a DNS query, whether it succeeds, fails or is answered from cache | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 22, or an EDR sensor |
 
 ## DNS tunnel traffic
 
@@ -28,7 +28,7 @@ SigmaHQ has no generic length rule, so you'll build one on this page. Its closes
 
 ## The first try
 
-The first attempt below uses Sysmon event 22 (`dns_query`) and looks for a long lowercase label at the start of the name, which is where most people expect the encoded data to be.
+The first attempt below uses Sysmon event 22 (`dns_query`) and looks for a long lowercase label at the start of the name. Event 22 covers lookups made through Windows, so a tool that builds its own DNS packets needs the same rule on resolver or Zeek logs.
 
 ```sigma live exercise focus="6-8"
 title: DNS query with a long encoded label
@@ -57,7 +57,7 @@ Two of the three tunnel queries pass unseen. Before reading on, try to change th
 > [!SUCCESS]- Show the answer
 > There are two problems. The anchor `^` ties the match to the first label, so the encoder only needs one short label in front to step past it, and the class `[a-z0-9]` misses uppercase base32, because the `re` modifier is case-sensitive unless you add `|i`. Both go away with a simpler pattern. A run of 50 characters that are not dots is one label of 50 or more, wherever it is in the name and whatever alphabet it uses.
 >
-> Long labels have a few legitimate users. Some security products look up file reputation by encoding a hash into a DNS name, and the filter uses `reputation.example.net` as a stand-in for one, so you should take the real domain from your product's documentation. The filter anchors on the end of the name, so an attacker who copies the vendor's domain into the middle of their own name still alerts.
+> Long labels have a few legitimate users. Some security products look up file reputation by encoding a hash into a DNS name, and the filter uses `reputation.example.net` as a stand-in for one, so take the real domain from your product's documentation. The filter anchors on the end of the name, so an attacker who copies the vendor's domain into the middle of their own name still alerts.
 
 ```sigma live focus="7-8"
 title: DNS query with a long label
@@ -94,11 +94,11 @@ filter:
   condition: not selection
 ```
 
-It's best to run it over 30 days of your own resolver logs before deploying it. Add each vendor you find to the filter with its parent domain. The label check belongs at `medium`, routed to triage, because a 50-character random label has almost no legitimate use outside those vendors.
+Run it over 30 days of your own resolver logs before deploying it, and add each vendor you find to the filter with its parent domain. Expect some cloud storage names as well, because an S3 bucket name can run to 63 characters and becomes one label. The label check belongs at `medium`, routed to triage.
 
 ## Short labels, many names
 
-A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule. It cannot hide the number of distinct names one process looks up in a short window. The correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because they resolve hundreds of names on a busy page.
+A careful tunnel keeps every label short and sends more queries instead, which defeats the length rule. It cannot hide the number of distinct names one process looks up in a short window. The correlation below counts distinct `QueryName` values per host and process. It removes browsers first, because a few busy pages can take them past the threshold.
 
 ```sigma live focus="7-14,18-28"
 title: DNS query from a non-browser process
@@ -149,13 +149,13 @@ level: medium
 ]
 ```
 
-You can tune `gte` and `timespan` from a week of your own data. Software updaters and endpoint agents are the usual top talkers, and they belong in `filter_browser` under a better name. The `ecs_windows` pipeline leaves `Computer` unmapped (`winlog.event_data.Computer`), so in Elastic group by `host.name` instead. Sysmon has no field for the parent domain, so this counts per process across all domains. If your DNS source has a registered-domain field, add it to `group-by` so each count covers one parent domain, and lower the threshold to match.
+Tune `gte` and `timespan` from a week of your own data. Software updaters and endpoint agents are the usual top talkers, and they belong in `filter_browser` under a better name. The `ecs_windows` pipeline leaves `Computer` unmapped (`winlog.event_data.Computer`), so in Elastic group by `host.name` instead. Sysmon has no field for the parent domain, so this counts per process across all domains. If your DNS source has a registered-domain field, add it to `group-by` so each count covers one parent domain, and lower the threshold to match.
 
 ## Hunting tips
 
 Tunnel tools pick record types that carry the most data back, and those types are rare in normal traffic. iodine's README names `NULL` and `PRIVATE` (type 65399) as its preferred query types for downstream bandwidth, falling back through `TXT`, `SRV`, `MX`, `CNAME` and `A`. If your resolver logs record the query type, as Zeek's `dns.log` does in `qtype_name`, a count of `NULL`, `TXT` and private-range queries per client is a cheap second rule that doesn't depend on label length.
 
-dnscat2 has a direct mode for operators without their own domain. The client sends queries straight to the attacker's server on UDP port 53. Every name starts with the static tag `dnscat.` instead of ending in a registered domain. Those queries bypass your resolver, so they're missing from resolver logs. You should alert on outbound port 53 from any host other than your resolvers in firewall or flow logs, and match the `dnscat.` prefix on any network sensor that parses DNS.
+dnscat2 has a direct mode for operators without their own domain. The client sends queries straight to the attacker's server on UDP port 53. Every name starts with the static tag `dnscat.` instead of ending in a registered domain. Those queries bypass your resolver, so they're missing from resolver logs. Alert on outbound port 53 from any host other than your resolvers in firewall or flow logs, and match the `dnscat.` prefix on any network sensor that parses DNS.
 
 ## Testing with Atomic Red Team
 
@@ -168,6 +168,14 @@ Invoke-AtomicTest T1071.004 -TestGuids $longLabels -GetPrereqs
 Invoke-AtomicTest T1071.004 -TestGuids $longLabels
 Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [DNS Long Domain Query](https://detection.studio/labs/replay?test=T1071.004-3) | 5, up to medium |
+| [DNS Large Query Volume](https://detection.studio/labs/replay?test=T1071.004-1) | 5, up to medium |
+| [DNS C2](https://detection.studio/labs/replay?test=T1071.004-4) | 14, up to high |
 
 ## Sigma rules on GitHub
 

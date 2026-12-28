@@ -1,0 +1,24 @@
+title: Exchange Transport Agent Installed by PowerShell
+id: df607856-71fb-5d2b-9396-54db24f1fc90
+status: experimental
+description: Detects a script that installs or enables a transport agent, code that sees every message on an Exchange
+  server.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1505.002/T1505.002.md
+- https://attack.mitre.org/techniques/T1505/002/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1505.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains:
+    - Install-TransportAgent
+    - Enable-TransportAgent
+  condition: selection
+falsepositives:
+- Installation of mail filtering software
+level: high

@@ -1,0 +1,54 @@
+title: Login Module or SSH Server Replaced by Copy or Build Tool - Linux
+id: 5352845f-a890-51da-8f64-0ac9f2060b8b
+status: experimental
+description: Detects a copy or build tool writing a login module of PAM or the SSH server into the system folders.
+  Attackers build these from the public source with a secret password or a password log added. Packages are unpacked
+  by the package manager and not by these tools.
+references:
+- https://www.elastic.co/security-labs/threat-command/approaching-the-summit-on-persistence
+- https://www.group-ib.com/blog/pam-harvesting-insight/
+- https://www.microsoft.com/en-us/security/blog/?p=130622
+- https://attack.mitre.org/techniques/T1556/003/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.defense-impairment
+- attack.credential-access
+- attack.t1556.003
+- attack.t1554
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+  - TargetFilename|re: /security/pam_[^/]+\.so$
+  - TargetFilename:
+    - /usr/sbin/sshd
+    - /usr/bin/ssh
+    - /usr/bin/sudo
+    - /usr/bin/su
+    - /usr/bin/login
+    - /bin/login
+    - /usr/bin/passwd
+  selection_writer:
+    Image|endswith:
+    - /cp
+    - /mv
+    - /install
+    - /make
+    - /ld
+    - /gcc
+    - /curl
+    - /wget
+    - /tee
+    - /tar
+    - /sh
+    - /bash
+    - /dash
+    - /scp
+    - /sftp-server
+  condition: all of selection_*
+falsepositives:
+- Administrators who build OpenSSH or a PAM module themselves
+level: high

@@ -26,7 +26,7 @@ The `timespan` and the threshold decide which bursts alert. So does the way the 
 
 Make each common behaviour a `level: informational` rule with a `name`, and count distinct rule names per host with `value_count`. Counting events or summing scores fails. One rule firing hundreds of times on admin work crosses any threshold.
 
-The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in about an hour. It reads output into its context, so it caps output and discards errors.
+The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in under an hour. It reads output into its context, so it caps output and discards errors.
 
 | Habit | Reason | Admins do it |
 | --- | --- | --- |
@@ -191,6 +191,7 @@ The [Studio](https://detection.studio/docs/studio#sample-data-and-evaluation) co
 
 ## References
 
+- [Sigma: Correlation rules](https://sigmahq.io/docs/meta/correlations.html)
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [Sysdig: AI agent at the wheel](https://www.sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots)
 - [Elastic: About building block rules](https://www.elastic.co/guide/en/security/current/building-block-rule.html)

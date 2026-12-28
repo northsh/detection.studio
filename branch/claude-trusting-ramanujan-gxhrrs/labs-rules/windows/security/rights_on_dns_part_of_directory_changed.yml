@@ -1,0 +1,31 @@
+title: Rights on DNS Part of Directory Changed
+id: dce62b3e-376e-5b0e-a618-48f0d8cbbbc3
+status: experimental
+description: Detects a change to the rights on the DNS container of the domain or on the group of DNS administrators.
+  Whoever may write there can make the DNS service of a domain controller load a library of the attacker. Needs
+  the audit setting for directory changes on domain controllers.
+references:
+- https://www.semperis.com/blog/dnsadmins-revisited/
+- https://attack.mitre.org/techniques/T1098/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1098
+- attack.t1222.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    AttributeLDAPDisplayName: nTSecurityDescriptor
+    OperationType: '%%14674'
+    ObjectDN|startswith:
+    - CN=MicrosoftDNS,CN=System
+    - CN=DnsAdmins,
+  condition: selection
+falsepositives:
+- Handing over of DNS work to another group
+level: high

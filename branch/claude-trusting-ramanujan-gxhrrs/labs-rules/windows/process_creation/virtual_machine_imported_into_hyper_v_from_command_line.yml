@@ -1,0 +1,30 @@
+title: Virtual Machine Imported Into Hyper-V From Command Line
+id: 48d91a37-a98b-5fbd-a0c5-47247ebea172
+status: experimental
+description: Detects PowerShell importing a prepared virtual machine from a data or user folder. An intruder brings
+  a small Linux with tools this way, which works out of sight of the security software.
+references:
+- https://www.bitdefender.com/en-us/blog/businessinsights/curly-comrades-evasion-persistence-hidden-hyper-v-virtual-machines
+- https://attack.mitre.org/techniques/T1564/006/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1564.006
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_verb:
+    CommandLine|re: (?i)import-vm\s
+  selection_path:
+    CommandLine|contains:
+    - \ProgramData\
+    - \Users\
+    - \Temp\
+    - \AppData\
+    - -GenerateNewId
+  condition: all of selection_*
+falsepositives:
+- Administrators who move a virtual machine
+level: medium

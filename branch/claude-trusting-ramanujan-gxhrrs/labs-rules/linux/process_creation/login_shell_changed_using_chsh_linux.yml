@@ -1,0 +1,28 @@
+title: Login Shell Changed Using Chsh - Linux
+id: a049f553-3060-5eb9-8c54-bcd74794c2e2
+status: experimental
+description: Detects chsh setting the login shell of an account. An intruder can turn an account without a usable
+  shell into one that can log in, or make a program of their own start at each login.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1098/T1098.md
+- https://attack.mitre.org/techniques/T1098/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.persistence
+- attack.t1098
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /chsh
+  selection_flag:
+    CommandLine|contains:
+    - ' -s'
+    - ' --shell'
+  condition: all of selection_*
+falsepositives:
+- Users and administrators who choose another login shell
+- Provisioning scripts that set up accounts
+level: low

@@ -1,0 +1,24 @@
+title: Command Line Auditing Turned Off in Registry
+id: c93fdab9-de10-549a-a417-c0d9315f8315
+status: experimental
+description: Detects the registry value that stops command lines from being recorded in process creation events (Security
+  4688), whichever program writes it. Implants change the registry themselves, and then no command shows the change.
+references:
+- https://attack.mitre.org/techniques/T1690/
+- https://github.com/OTRF/Security-Datasets/tree/master/datasets/atomic/windows/defense_evasion/host
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.defense-impairment
+- attack.t1690
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Policies\System\Audit\ProcessCreationIncludeCmdLine_Enabled
+    Details: DWORD (0x00000000)
+  condition: selection
+falsepositives:
+- Group policy that sets the value 0 on purpose
+level: high

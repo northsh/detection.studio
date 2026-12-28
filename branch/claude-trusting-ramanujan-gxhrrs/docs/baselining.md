@@ -20,7 +20,7 @@ A [behaviour rule](https://detection.studio/docs/behaviour) that matches every w
 
 ## Stack-counting the fleet
 
-This hand-written SPL covers 35 days so Patch Tuesday and month-end jobs appear, as Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests. The [Sentinel](https://detection.studio/docs/sentinel#filters-or-watchlists) and [Elastic](https://detection.studio/docs/elastic#hunting-with-esql) pages run the same hunt.
+This hand-written SPL covers 35 days so Patch Tuesday and month-end jobs appear. Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests 30 to 90 days for most sources, and a separate baseline for each group of similar systems, such as desktops and application servers. The [Sentinel](https://detection.studio/docs/sentinel#filters-or-watchlists) and [Elastic](https://detection.studio/docs/elastic#hunting-with-esql) pages run the same hunt.
 
 ```spl
 index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE earliest=-35d

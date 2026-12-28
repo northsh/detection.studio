@@ -11,15 +11,15 @@ Source: https://detection.studio/docs/deeper/wmi-subscriptions
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| WMI event subscriptions | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) events 19, 20 and 21 |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [WMI event subscriptions](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-19-wmievent-wmieventfilter-activity-detected) | Sysmon events 19, 20 and 21: a WMI event filter, a consumer, or the binding between them is registered | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) events 19, 20 and 21 |
 
 ## Persistence inside the repository
 
-A permanent WMI event subscription is three objects in the `root\subscription` namespace. An event filter is a WMI Query Language (WQL) query that says when to fire, an event consumer says what to run, and a binding joins the two. Once they're written, the WMI service runs the consumer as SYSTEM every time the query matches. You'll find nothing in a Run key, the Startup folder or the task list. The trigger operators like best is a few minutes after boot, written as a query on `Win32_PerfFormattedData_PerfOS_System` where `SystemUpTime` passes a threshold.
+A permanent WMI event subscription is three objects in the `root\subscription` namespace. An event filter is a WMI Query Language (WQL) query that says when to fire, an event consumer says what to run, and a binding joins the two. Once they're written, the WMI service runs the consumer as SYSTEM every time the query matches. Run keys, the Startup folder and Task Scheduler show nothing. A common trigger is a few minutes after boot, written as a query on `Win32_PerfFormattedData_PerfOS_System` where `SystemUpTime` passes a threshold.
 
-Two consumer classes can run code. `CommandLineEventConsumer` starts a process as a child of `WmiPrvSE.exe`, and `ActiveScriptEventConsumer` runs VBScript or JScript inside `scrcons.exe`, so no script host process appears. The operator can create all three objects with `Set-WmiInstance` in PowerShell, by compiling a MOF file with `mofcomp.exe`, or remotely over DCOM from another host. Sysmon logs the subscription on the target in each case.
+Two consumer classes can run code. `CommandLineEventConsumer` starts a process as a child of `WmiPrvSE.exe`, and `ActiveScriptEventConsumer` runs VBScript or JScript inside `scrcons.exe`, so no `wscript.exe` or `cscript.exe` appears. The operator can create all three objects with `Set-WmiInstance` in PowerShell, by compiling a MOF file with `mofcomp.exe`, or remotely over DCOM from another host. Sysmon logs the subscription on the target in each case.
 
 | Sysmon event | Object | Fields |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Two consumer classes can run code. `CommandLineEventConsumer` starts a process a
 | 20 | Event consumer | `Name`, `Type` (`Command Line` or `Script`), `Destination` |
 | 21 | Binding | `Consumer`, `Filter` |
 
-Every subscription produces all three, so you can alert on event 20 alone. You get one alert per subscription, and event 20 holds the part that runs.
+A new subscription writes all three. Alert on event 20 alone, which holds the part that runs and gives you one alert per consumer.
 
 ## Common rule failures
 
@@ -60,12 +60,12 @@ level: high
 ]
 ```
 
-You'll see two of the three attacks get through, as neither names a script host. Before reading on, decide whether you would add `WScript.Shell` and `ProgramData` to the list or drop the list altogether.
+Two of the three attacks get through, as neither contains a string on the list. Before reading on, decide whether you would add `WScript.Shell` and `ProgramData` to the list or drop the list altogether.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Your list will trail the fleet by one command. You'll rarely see new consumers on a managed fleet, since they come from a few agents and vendor drivers that install once. The fixed rule alerts on every new consumer and your filter names the ones you trust. SigmaHQ makes the same trade in [WMI Event Subscription](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_event_subscription.yml), whose only false positive is vetted local use.
+> A list of bad commands misses the next one an operator picks. New consumers are rare on a managed fleet, since they come from a few agents and vendor drivers that install once. The fixed rule alerts on every new consumer and your filter names the ones you trust. SigmaHQ makes the same trade in [WMI Event Subscription](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/wmi_event/sysmon_wmi_event_subscription.yml), which matches events 19, 20 and 21 at medium and lists vetted local use as its one false positive.
 
 ```sigma live focus="7-9"
 title: New WMI event consumer
@@ -104,7 +104,7 @@ filter:
   condition: not selection
 ```
 
-The filter compares the whole `Destination` string, with Sysmon's surrounding quotes, so an operator who appends their own command to the agent's string still alerts. You shouldn't filter on the consumer `Name`, as the operator chooses it and will copy whatever name your agent uses.
+The filter compares the whole `Destination` string, with Sysmon's surrounding quotes, so an operator who appends their own command to the agent's string still alerts. Don't filter on the consumer `Name`, as the operator chooses it and can copy your agent's.
 
 ## Cleaning up and hunting
 
@@ -114,17 +114,17 @@ At execution time, a `CommandLineEventConsumer` payload runs as a child of `WmiP
 
 ## Severity
 
-You should run the subscription rule at high. Outside a short list of management agents, which the filter file names by their full `Destination`, nothing on a workstation creates a permanent consumer, and each hit means code that will run as SYSTEM on the next matching event. The execution-time rules for `WmiPrvSE.exe` children and `scrcons.exe` are noisier on servers that run SCCM or monitoring scripts, so you're better off running them as medium-severity context next to this rule than as pages of their own.
+Run the subscription rule at high. Outside a short list of management agents, which the filter file names by their full `Destination`, few programs create a permanent consumer, and each hit means code that will run as SYSTEM on the next matching event. The execution-time rules for `WmiPrvSE.exe` children and `scrcons.exe` are noisier on servers that run SCCM or monitoring scripts, so run them at medium severity as context next to this rule instead of paging on them.
 
 ## Hunting tips
 
-If a host group can't run Sysmon, you can make WMI report on itself. Mandiant's [WMI vs. WMI](https://cloud.google.com/blog/topics/threat-intelligence/wmi-vs-wmi-monitor) registers a permanent subscription of its own that watches for new `__EventConsumer` instances and writes each one to the Application log through `NTEventLogEventConsumer`, so your Windows event forwarding picks it up. Their [WMI_Monitor](https://github.com/realparisi/WMI_Monitor) script does the setup. Deploy it before you need it, and check from your configuration management that it still exists, as an operator with SYSTEM can delete it like any other subscription.
+If a host group can't run Sysmon, you can make WMI report on itself. Mandiant's [WMI vs. WMI](https://cloud.google.com/blog/topics/threat-intelligence/wmi-vs-wmi-monitor) registers a permanent subscription of its own that watches for new `__EventConsumer` instances and writes each one to the Application log through `NTEventLogEventConsumer`, so your Windows event forwarding picks it up. Their [WMI_Monitor](https://github.com/realparisi/WMI_Monitor) script does the setup. Check from your configuration management that it still exists, as an operator with SYSTEM can delete it like any other subscription.
 
 A consumer also leaves a trace each time it fires. `WmiPrvSE.exe` loads `wbemcons.dll` to run a `CommandLineEventConsumer`, and `scrcons.exe` loads `vbscript.dll`, `wshom.ocx` or `scrrun.dll` for a script consumer, which the two image load rules in the table below match. Those loads show a subscription running even when it was created before you started collecting event 20. Run them as a hunt across the fleet on the day you turn on WMI logging.
 
 ## Prevention and testing
 
-Defender has an attack surface reduction (ASR) rule called "Block persistence through WMI event subscription". Start in audit mode, as monitoring agents create subscriptions too, then switch the action to `Enabled`. The CIS benchmark notes that the rule doesn't apply on hosts with the Configuration Manager client.
+Defender has an attack surface reduction (ASR) rule called "Block persistence through WMI event subscription". Start in audit mode, as monitoring agents create subscriptions too, then switch the action to `Enabled`. Microsoft asks for extensive testing in audit mode where you run Configuration Manager, because its client relies heavily on WMI.
 
 ```powershell
 $rule = 'e6db77e5-3df2-4cf1-b95a-636979351e5b'
@@ -139,6 +139,14 @@ $guid = '3c64f177-28e2-49eb-a799-d767b24dd1e0'
 Invoke-AtomicTest T1546.003 -TestGuids $guid
 Invoke-AtomicTest T1546.003 -TestGuids $guid -Cleanup
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Persistence via WMI Event Subscription - CommandLineEventConsumer](https://detection.studio/labs/replay?test=T1546.003-1) | 3, up to medium |
+| [Persistence via WMI Event Subscription - ActiveScriptEventConsumer](https://detection.studio/labs/replay?test=T1546.003-2) | 3, up to high |
+| [Turla WMI Persistence - Dual Filter with Base64 Payload](https://detection.studio/labs/replay?test=T1546.003-4) | 3, up to high |
 
 ## Sigma rules on GitHub
 

@@ -1,0 +1,27 @@
+title: Service Enumeration Using Systemctl - Linux
+id: 15a6b9aa-2297-5e50-93d3-e3c798eaa451
+status: experimental
+description: Detects systemctl listing the services of a host.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1007/T1007.md
+- https://attack.mitre.org/techniques/T1007/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1007
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /systemctl
+  selection_cli:
+    CommandLine|contains:
+    - list-units
+    - list-unit-files
+    - --type=service
+  condition: all of selection_*
+falsepositives:
+- Monitoring agents and administrators
+level: low

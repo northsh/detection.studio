@@ -1,0 +1,25 @@
+title: Settings of Appliance or Server Copied Into Web Folder - Linux
+id: a41ba900-986a-55ea-be32-8cb2d3440505
+status: experimental
+description: Detects a file with settings copied into a folder of the web server, or under the ending of a style
+  sheet or script. Intruders on a firewall then fetch it with an ordinary web request.
+references:
+- https://unit42.paloaltonetworks.com/cve-2024-3400/
+- https://www.volexity.com/blog/2024/04/12/zero-day-exploitation-of-unauthenticated-remote-code-execution-vulnerability-in-globalprotect-cve-2024-3400/
+- https://attack.mitre.org/techniques/T1505/003/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.collection
+- attack.t1505.003
+- attack.t1074.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: \b(cp|mv|cat)\s+.*(running-config|/etc/(passwd|shadow)|saved-configs|\.conf|config\.(xml|php|json)|\.env)\S*\s+(>\s*)?/(var/www|var/appweb|srv/www|usr/share/nginx|opt/lampp/htdocs|usr/local/nginx|var/lib/tomcat\S*)/\S*\.(css|js|txt|png|jpg|gif|ico|html?)\b
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

@@ -11,10 +11,10 @@ Source: https://detection.studio/docs/deeper/asrep-roasting
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4738, on domain controllers | Audit "User Account Management" for success |
-| Security 4768, on domain controllers | Audit "Kerberos Authentication Service" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4768, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4768) | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Kerberos Authentication Service" for success |
+| [Security 4738, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4738) | An attribute of a user account changes, in the domain or in a computer's local account database | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "User Account Management" for success |
 
 ## The attack
 
@@ -147,6 +147,13 @@ Invoke-AtomicTest T1558.004 -TestGuids $guid -GetPrereqs
 Invoke-AtomicTest T1558.004 -TestGuids $guid
 Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Rubeus asreproast](https://detection.studio/labs/replay?test=T1558.004-1) | 2, up to medium |
+| [WinPwn - PowerSharpPack - Kerberoasting Using Rubeus](https://detection.studio/labs/replay?test=T1558.004-3) | 9, up to high |
 
 ## Sigma rules on GitHub
 

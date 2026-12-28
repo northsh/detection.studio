@@ -11,20 +11,20 @@ Source: https://detection.studio/docs/deeper/identity-grouping
 > 4. Exclude known automation roles by role ARN and source range together, in a [filter file](https://detection.studio/docs/filtering).
 > 5. Keep IP grouping for pre-authentication attacks such as [password spraying](https://detection.studio/docs/deeper/spraying), where the attempt has no identity yet.
 
-An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers, Lambda URLs and residential proxies all give one per request. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation. On the [Pyramid of Pain](https://detection.studio/docs/behaviour) it sits at the level of tools and behaviour instead of IP addresses.
+An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers and residential proxies can both give a new one per request. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation. On the [Pyramid of Pain](https://detection.studio/docs/behaviour) it sits at the level of tools and behaviour instead of IP addresses.
 
 > [!FIELD] Sysdig, 2026
-> Sysdig's [AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) report describes an intrusion in May 2026 where an LLM agent ran the post-exploitation steps. It used Cloudflare Workers as a rotating egress pool and spread 12 cloud API calls across 11 IP addresses in 22 seconds. A rule that counts per source address sees one or two calls each and stays quiet.
+> Sysdig's [AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) report describes an intrusion in May 2026 where an LLM agent ran the post-exploitation steps. It used Cloudflare Workers as a rotating egress pool and spread 12 `GetSecretValue` calls across 11 IP addresses in 22 seconds. A rule that counts per source address sees one or two calls each and stays quiet. All 12 share one `eventName`, so the distinct-name count on this page misses that burst too. Cover it with a second correlation, an `event_count` of `GetSecretValue` per `userIdentity.arn`.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| CloudTrail management events | [A multi-region trail](https://detection.studio/docs/sources/aws#collecting-the-aws-logs) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [CloudTrail management events](https://detection.studio/docs/sources/aws#cloudtrail-event-triggers) | An identity or AWS service calls a supported API, or someone signs in to the AWS console, whether or not it succeeds | [A multi-region trail](https://detection.studio/docs/sources/aws#collecting-the-aws-logs) |
 
 ## Common rule failures
 
-The rule below is the shape you'd probably start with, because it mirrors the brute-force rules you already run. The base rule matches discovery calls and denied calls, the correlation counts distinct API names per `sourceIPAddress`, and the test events replay a short enumeration by one leaked key from rotating egress addresses.
+The rule below mirrors the brute-force rules you already run. The base rule matches discovery calls and denied calls, the correlation counts distinct API names per `sourceIPAddress`, and the test events replay a short enumeration by one leaked key from rotating egress addresses.
 
 ```sigma live exercise focus="29-30"
 title: AWS discovery or denied call
@@ -102,7 +102,7 @@ Before reading on, try to change one line so the twelve calls fall in one group.
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Group by `userIdentity.arn`. Every call signed by the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the 12 calls from the Sysdig case form one group with up to 12 distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
+> Group by `userIdentity.arn`. Every call signed by the leaked key carries `arn:aws:iam::111122223333:user/ci-deploy`, whichever Worker sent it, so the twelve calls in the replay form one group with twelve distinct names. The base rule and its `id` stay the same, so the filter file below still attaches to it.
 
 ```sigma live focus="29-30"
 title: AWS discovery or denied call
@@ -205,11 +205,11 @@ Your posture scanner, CSPM and inventory tools enumerate every account on a sche
 > [!TIP] Assumed roles
 > For an assumed role, `userIdentity.arn` ends in the session name, which the caller chooses on every `AssumeRole`. An attacker who re-assumes the role per request splits the count again. Add a second correlation grouped by `userIdentity.sessionContext.sessionIssuer.arn`, the role itself, with a higher threshold. `userIdentity.accessKeyId` also changes with each temporary session, so keep it for triage and out of `group-by`.
 
-The [AWS root login](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs) page maps these CloudTrail names to Elastic's ECS and Sentinel's `AWSCloudTrail` columns. Splunk's AWS add-on keeps them as they are, so the Splunk output runs unchanged.
+[Cloud logs per SIEM](https://detection.studio/docs/data-quality/field-mapping#cloud-logs-per-siem) maps CloudTrail names to Elastic's ECS and Sentinel's `AWSCloudTrail` columns. Splunk's AWS add-on keeps them as they are, so the Splunk output runs unchanged.
 
 ## IP grouping that still works
 
-You should group by the field the attacker pays to change. Before authentication there is no trusted identity, only a claimed user name, so the source is the only stable key and per-IP counting is right. After authentication the credential is the stable key and the address is free.
+Group by the field that costs the attacker most to change. Before authentication there is no trusted identity, only a claimed user name, so the source is the only stable key and per-IP counting is right. After authentication the credential is the stable key and the address is free.
 
 | Stage | Stable key | Example |
 | --- | --- | --- |
@@ -217,20 +217,20 @@ You should group by the field the attacker pays to change. Before authentication
 | After sign-in, cloud API | `userIdentity.arn`, role ARN | This page |
 | After sign-in, console session | User and session | Impossible travel, new ASN for a user |
 
-Per-IP grouping after sign-in still has one use as a second signal, since a known identity calling from 11 addresses in a minute is itself unusual, and a `value_count` of distinct `sourceIPAddress` per `userIdentity.arn` catches the rotation directly. You'll want to run it next to the enumeration rule, as a careful operator can enumerate from one address, and a noisy one can enumerate from many.
+Per-IP grouping after sign-in still has one use as a second signal, since a known identity calling from 11 addresses in a minute is itself unusual, and a `value_count` of distinct `sourceIPAddress` per `userIdentity.arn` catches the rotation directly. Run it next to the enumeration rule, as a careful operator can enumerate from one address.
 
 > [!FIELD] Elastic Security Labs, 2026
-> Elastic's [CyberStrikeAI write-up](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion) reconstructs a 16-day intrusion across four AWS accounts and eight identities from CloudTrail. Six detection rules each caught only part of it. Count per identity, and when one fires, pull every other call that identity made before you triage the alert.
+> Elastic's [CyberStrikeAI write-up](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion) reconstructs a 16-day intrusion across four AWS accounts and eight identities from CloudTrail. Six detection rules each caught only part of it, and the shared source address tied the eight identities together. Count per identity, and when one fires, pull the other calls made by that identity and from its source address before you triage the alert.
 
 ## Which threshold
 
-Ten distinct API names in five minutes is a starting point, as engineers clicking through the console produce bursts of `Describe*` calls. You should run the correlation for a week as a hunt and set your threshold above the busiest human identity. Agents move faster than people. Sysdig's case took 22 seconds for 12 calls. A shorter window with a lower threshold suits them, and fixed time buckets split a burst in two, as the [spraying page](https://detection.studio/docs/deeper/spraying#choosing-group-by-and-timespan) explains.
+Ten distinct API names in five minutes is a starting point, as engineers clicking through the console produce bursts of `Describe*` calls. Run the correlation for a week as a hunt and set your threshold above the busiest human identity. Agents move faster than people, so give them a second rule with a shorter window and a lower threshold. Fixed time buckets can split a burst in two, as the [spraying page](https://detection.studio/docs/deeper/spraying#choosing-group-by-and-timespan) explains.
 
 ## Hunting tips
 
-Read the alert's access key prefix first. AWS documents `AKIA` as the prefix of a long-term access key and `ASIA` as the prefix of a temporary STS key, as listed in [IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md). An `AKIA` key enumerating from rotating addresses is a leaked static secret you can disable now. An `ASIA` key belongs to a session issued to a role, so you'll also need to find what handed it out and revoke the role's active sessions.
+Read the alert's access key prefix first. AWS documents `AKIA` as the prefix of a long-term access key and `ASIA` as the prefix of a temporary STS key, as listed in [IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md). An `AKIA` key enumerating from rotating addresses is a leaked static secret you can disable now. An `ASIA` key belongs to a temporary session, most often a role's, so also find what handed it out and revoke the role's active sessions.
 
-Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case shows the pattern outside agent tooling. A leaked `AKIA` key in an organization management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values would have grouped those five addresses under one ARN, where per-IP rules saw five quiet sources.
+Datadog's [attacker doth persist too much](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/) case shows the pattern outside agent tooling. A leaked `AKIA` key in an organization management account was used from five distinct IP addresses within 150 minutes, and the attacker then built persistence in Identity Center and Lambda. A per-identity count of distinct `sourceIPAddress` values over that window groups those five addresses under one ARN, where a per-IP count splits them into five sources.
 
 ## Testing the rule
 
@@ -268,7 +268,7 @@ The public rules below match single events. None of them counts enumeration per 
 - [Sysdig: AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots)
 - [Elastic Security Labs: CyberStrikeAI AWS CloudTrail intrusion](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion)
 - [AWS: CloudTrail userIdentity element](https://github.com/awsdocs/aws-cloudtrail-user-guide/blob/master/doc_source/cloudtrail-event-reference-user-identity.md)
-- [SigmaHQ: AWS Enumeration of S3 Buckets](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_enum_buckets.yml)
+- [SigmaHQ: Potential Bucket Enumeration on AWS](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_enum_buckets.yml)
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [Datadog Security Labs: The attacker doth persist too much, methinks](https://securitylabs.datadoghq.com/articles/tales-from-the-cloud-trenches-the-attacker-doth-persist-too-much/)
 - [AWS: IAM unique ID prefixes](https://github.com/awsdocs/iam-user-guide/blob/main/doc_source/reference_identifiers.md)

@@ -1,0 +1,29 @@
+title: BIOS or Processor Information Read Using Reg
+id: f87e1cbc-989c-5b02-8679-bd7f100d7ad1
+status: experimental
+description: Detects reg.exe reading the hardware description in the registry, such as the version of the BIOS or
+  the video BIOS and the name of the processor. Attackers use it to describe the machine and to recognise virtual
+  machines.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1082/T1082.md
+- https://attack.mitre.org/techniques/T1082/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.discovery
+- attack.t1082
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \reg.exe
+  - OriginalFileName: reg.exe
+  selection_cli:
+    CommandLine|contains|all:
+    - ' query '
+    - HARDWARE\DESCRIPTION\System
+  condition: all of selection_*
+falsepositives:
+- Hardware inventory scripts
+level: medium

@@ -1,0 +1,26 @@
+title: Compiled Help File Unpacked Using HH
+id: bb760a44-0960-4028-9ced-c4f8d702d557
+status: experimental
+description: Detects the HTML Help program unpacking a compiled help file. Attackers carry scripts and programs
+  in such files and unpack them on the target.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1218.001/T1218.001.md
+- https://attack.mitre.org/techniques/T1218/001/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.t1218.001
+- attack.t1140
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \hh.exe
+  - OriginalFileName: HH.exe
+  selection_cli:
+    CommandLine|contains|windash: ' -decompile'
+  condition: all of selection_*
+falsepositives:
+- Authors of help files
+level: medium

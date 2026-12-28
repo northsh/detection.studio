@@ -1,0 +1,30 @@
+title: AWS IAM Identity Changed From Federated User Session
+id: 01032654-40cd-4d58-a54b-70020860af8b
+status: experimental
+description: Detects a federated session made from a user's key creating or changing users, keys or rights. Intruders who lost the original key use such a session to switch it back on or to make new accounts.
+references:
+- https://www.crowdstrike.com/blog/how-adversaries-persist-with-aws-user-federation/
+- https://attack.mitre.org/techniques/T1098/001/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.t1098.001
+- attack.t1136.003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: iam.amazonaws.com
+    userIdentity.type: FederatedUser
+    eventName|startswith:
+    - Add
+    - Attach
+    - Create
+    - Put
+    - Update
+  condition: selection
+falsepositives:
+- Older in-house portals through which administrators manage AWS
+level: high

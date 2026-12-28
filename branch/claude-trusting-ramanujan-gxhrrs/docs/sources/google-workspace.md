@@ -29,6 +29,20 @@ Lag is the problem you'll hit first. Google publishes each application's events 
 
 Google's help centre lists most audit events as kept for about six months, and you can't change it. That's shorter than CISA's 12-month requirement, so the SIEM copy is the one your incident responders will rely on.
 
+## Admin audit event triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | An administrator changes a user, role, group or service setting in the Google Admin console |
+| Not written when | A user signs in or changes their own account, or someone edits a group outside the Admin console |
+| Setting | Recorded for all Workspace customers. Cloud Logging needs data sharing with Google Cloud turned on |
+
+The application decides which rule sees a change. Turning off the 2-Step Verification requirement for the domain is an `admin` event, and a user turning off their own is `2sv_disable` in `login`. The `login` log also holds failed sign-ins, login challenges and `email_forwarding_out_of_domain`. A group edited at groups.google.com goes to the Enterprise Groups log, so cover both logs when you alert on group settings.
+
+A login event doesn't record which app the user signed in to. Sign-ins to SAML apps, failed ones included, are in the `saml` log, usually within an hour.
+
+
+
 ## Fields and the Sigma logsource
 
 SigmaHQ's Workspace rules use `product: gcp` with `service: google_workspace.admin` or `service: google_workspace.login`. They don't agree on field names, which you'll need to fix in a [pipeline](https://detection.studio/docs/data-quality/field-mapping) before any of them match:

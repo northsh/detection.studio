@@ -1,0 +1,33 @@
+title: Administrator Role Assigned in Keycloak
+id: 0fd93592-63b0-4465-a867-eb4cd3e39346
+status: experimental
+description: Detects a Keycloak role that can manage users, clients or the realm being given to a user, group or service account.
+references:
+- https://www.keycloak.org/docs/latest/server_admin/#auditing-admin-events
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1098.003
+logsource:
+  product: keycloak
+  service: admin-events
+  definition: Admin events are saved with their representation (adminEventsDetailsEnabled)
+detection:
+  selection:
+    operationType: CREATE
+    resourceType:
+    - CLIENT_ROLE_MAPPING
+    - REALM_ROLE_MAPPING
+    representation|contains:
+    - '"name":"admin"'
+    - '"name":"impersonation"'
+    - '"name":"manage-clients"'
+    - '"name":"manage-realm"'
+    - '"name":"manage-users"'
+    - '"name":"realm-admin"'
+  condition: selection
+falsepositives:
+- Planned changes of who administers the service
+level: high

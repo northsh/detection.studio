@@ -7,20 +7,20 @@ Source: https://detection.studio/docs/deeper/hallucinations
 > [!TIP] Do this
 > Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`). Put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
-LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". In a case Sysdig published in 2026, an agent dumped a database on the assumption that it followed a langflow-style schema and held a credential table, which langflow releases don't have. A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
+LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
 
-Neither report publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](https://detection.studio/docs/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+Neither that report nor Sysdig's write-up below publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](https://detection.studio/docs/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4776 | Audit "Credential Validation" for success and failure |
-| PostgreSQL server log | The server's log, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances). Failed statements are in it by default. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4776](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4776) | A computer checks an NTLM logon, successful or not, against an account it holds | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Credential Validation" for success and failure |
+| [PostgreSQL server log](https://detection.studio/docs/sources/servers#postgresql-server-log) | A statement raises an error, or a message reaches the `log_min_messages` level | The server's log, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances). Failed statements are in it by default. |
 
 ## Logons for made-up accounts
 
-On a domain controller, event 4776 records NTLM credential validation, and `Status` `0xC0000064` means the user name doesn't exist. Splunk's [ESCU rule](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_multiple_invalid_users_failed_to_authenticate_using_ntlm.yml) uses the same code and calls it "non-existent usernames". The [password spraying](https://detection.studio/docs/deeper/spraying) page counts these per source. This page asks a different question: does the name itself look like a guess?
+On a domain controller, event 4776 records NTLM credential validation, and `Status` `0xC0000064` means the user name doesn't exist. An attempt over Kerberos leaves event 4768 with `Status` `0x6` instead, which the rule below doesn't read. Splunk's [ESCU rule](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_multiple_invalid_users_failed_to_authenticate_using_ntlm.yml) uses the same code and calls it "non-existent usernames". The [password spraying](https://detection.studio/docs/deeper/spraying) page counts these per source. This page asks a different question: does the name itself look like a guess?
 
 The rule below alerts on every logon for a missing account.
 
@@ -46,7 +46,7 @@ level: medium
 ]
 ```
 
-The rule matches all five, and two of them are noise. Typos happen on every login screen, and decommissioned service accounts linger in scheduled tasks and connection strings for years. In a domain of any size this rule fires hourly.
+The rule matches all five, and two of them are noise. Typos happen on every login screen, and decommissioned service accounts linger in scheduled tasks and connection strings for years.
 
 Before reading on, try to change the rule so it only fires for names an outsider would guess. Use the naming convention of the domain, where service accounts are `svc-<app>` and admin accounts are `adm-<user>`.
 
@@ -109,7 +109,7 @@ filter:
   condition: not (convention or computer)
 ```
 
-The filter holds your naming convention, which the attacker doesn't know. Keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, put `svc_` in the filter and accept that guessed `svc_sql` drops out with it.
+The filter holds your naming convention, which an attacker doesn't know until they query the directory. Keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, put `svc_` in the filter and accept that guessed `svc_sql` drops out with it.
 
 > [!NOTE] Machine accounts
 > Splunk's version adds `TargetUserName!=*$` to drop computer accounts. The `guessed` prefixes match a computer account such as `SQL01$`, so the filter drops names that end in `$` too.
@@ -118,7 +118,7 @@ One guessed name is enough for `level: high`. A burst of them from one `Workstat
 
 ## Queries for missing tables
 
-PostgreSQL raises SQLSTATE `42P01` (`undefined_table`) with the message `relation "..." does not exist`. With `log_destination = 'jsonlog'`, each error is one JSON line with `error_severity`, `state_code`, `statement`, `user` and `remote_host`. A deployed application doesn't query tables its own migrations didn't create, so a `42P01` against a credential-shaped name is someone working from a guessed schema.
+PostgreSQL raises SQLSTATE `42P01` (`undefined_table`) with the message `relation "..." does not exist`. With `log_destination = 'jsonlog'` (PostgreSQL 15 and later), each error is one JSON line with `error_severity`, `state_code`, `statement`, `user` and `remote_host`. A deployed application rarely queries tables its own migrations didn't create, so a `42P01` against a credential-shaped name suggests someone working from a guessed schema.
 
 ```sigma live focus="6-15"
 title: Query for a non-existent credential table
@@ -147,7 +147,7 @@ level: high
 ]
 ```
 
-Real applications do hit `42P01` during a deployment, before migrations finish, so the rule also needs the credential-shaped names. A second, broader rule on any `42P01` from a `remote_host` outside your application subnet is a second rule to run, as an analyst with a real schema diagram doesn't produce it.
+Real applications do hit `42P01` during a deployment, before migrations finish, so the rule also needs the credential-shaped names. Run a second, broader rule on any `42P01` from a `remote_host` outside your application subnet.
 
 > [!WARNING] The app's own account
 > An agent that has taken over an application host connects with the application's own database role, so `user` looks legitimate. Don't filter on `user`. The guess is in the statement.
@@ -158,20 +158,20 @@ The same idea applies wherever a mistaken assumption leaves an error. Rank them 
 
 | Tell | Where it shows | Notes |
 | --- | --- | --- |
-| Logon for a guessed name | 4776 or 4625 with `0xC0000064` | Highest value. Every domain controller logs it. |
-| Query for a missing table | PostgreSQL `42P01`, MySQL error 1146 | Needs error logging shipped to the SIEM. |
+| Logon for a guessed name | 4776 `Status` or 4625 `SubStatus` `0xC0000064` | Highest value. Needs failure auditing for Credential Validation or Logon. |
+| Query for a missing table | PostgreSQL `42P01`, MySQL error 1146 | PostgreSQL writes it to the server log. MySQL needs an audit log that records error codes. |
 | Tool that isn't installed | Ubuntu's `command_not_found_handle` runs `/usr/lib/command-not-found` with the missing name | Interactive shells only. Agents often run `bash -c`, which skips it, so treat this as a bonus. |
 
 > [!FIELD] Sysdig, 2026
 > Sysdig's write-up of an LLM-driven intrusion that went [from a CVE to an internal database in four pivots](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) describes a dump that assumed a langflow-style schema and a credential table that matches no langflow release. Where a guess like that is wrong, the database answers with `42P01`, and the rule above fires on the first query.
 
-It's best to deploy the 4776 rule with the filter first, as it's cheap to run and its false positives point at real account hygiene work. You can add the database rule wherever a database is reachable from a host that runs internet-facing code.
+Deploy the 4776 rule with the filter first, as it's cheap to run and its false positives point at real account hygiene work. Add the database rule wherever a database is reachable from a host that runs internet-facing code.
 
 ## Hunting tips
 
 Malware that asks a model for its next command produces different command lines on each run, so rules on the command text age fast. Google's Threat Intelligence Group describes PROMPTSTEAL, which APT28 used in Ukraine and CERT-UA reported as LAMEHUG, asking Qwen2.5-Coder through the Hugging Face API for commands, then running them "blindly" and staging output under `C:\Programdata\info`. Hunt on what the prompt fixes in place, such as the staging folder and the API host, and on the failures blind execution leaves when a generated command doesn't fit the host.
 
-The same report describes PROMPTFLUX logging model responses to `%TEMP%\thinking_robot_log.txt`. A file write rule on that name is cheap, though you should expect the name to change in later samples.
+The same report describes PROMPTFLUX logging model responses to `%TEMP%\thinking_robot_log.txt`. A file write rule on that name is cheap, though later samples can change it.
 
 ## Testing the rules
 

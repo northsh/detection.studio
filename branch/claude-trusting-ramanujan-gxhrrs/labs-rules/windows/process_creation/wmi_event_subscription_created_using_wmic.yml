@@ -1,0 +1,32 @@
+title: WMI Event Subscription Created Using WMIC
+id: f9d7307a-3ec1-474e-b457-ab092870b17a
+status: experimental
+description: 'Detects WMIC creating an event filter, a command line consumer or the binding between them. The three objects together start a program whenever the chosen event occurs and survive a restart.'
+references:
+- https://attack.mitre.org/techniques/T1546/003/
+- https://attack.mitre.org/techniques/T1047/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.003
+- attack.t1047
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: '\wmic.exe'
+  - OriginalFileName: 'wmic.exe'
+  selection_create:
+    CommandLine|contains: ' create '
+  selection_class:
+    CommandLine|contains:
+    - 'CommandLineEventConsumer'
+    - '__EventFilter'
+    - '__FilterToConsumerBinding'
+  condition: all of selection_*
+falsepositives:
+- Management scripts that set up monitoring through WMI
+level: high

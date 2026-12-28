@@ -1,0 +1,24 @@
+title: Script With Document Extension Before Script Extension - Linux
+id: 8f9197bc-9ac0-562e-9d61-95b1b301c754
+status: experimental
+description: Detects a script or program whose name carries a document or image extension before the real one, such
+  as invoice.pdf.sh, being started or made executable. The first extension makes the file look harmless to the person
+  who opens it.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1036.007/T1036.007.md
+- https://attack.mitre.org/techniques/T1036/007/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.stealth
+- attack.t1036.007
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\.(pdf|docx?|xlsx?|pptx?|odt|ods|rtf|txt|csv|jpe?g|png|gif|mp[34])\.(sh|bash|py|pl|rb|run|bin|elf|desktop|appimage)(\s|$)
+  condition: selection
+falsepositives:
+- Scripts named after the document they produce
+level: medium

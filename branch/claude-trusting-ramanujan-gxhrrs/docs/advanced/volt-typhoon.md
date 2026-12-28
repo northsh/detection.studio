@@ -12,9 +12,9 @@ Source: https://detection.studio/docs/advanced/volt-typhoon
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 
 ## The campaign
 
@@ -227,7 +227,7 @@ filter:
 
 `DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. In the last replayed run, the same three habits spread over three days stay under the 24-hour window, so an operator that patient needs a second correlation with a longer one.
 
-You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](https://detection.studio/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
+Group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](https://detection.studio/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
 
 ## Hunting tips
 
@@ -254,6 +254,13 @@ You should group by `User` as well as `Computer`, as several admins work on the 
 | 8 | Steps 2 to 7 as one account within an hour | All of the above | `vt_lotl_combination` |
 
 Run step 8 a second time spread over 20 hours, so the lab also shows whether the 24-hour window holds up against a slower operator.
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Dump Active Directory Database with NTDSUtil](https://detection.studio/labs/replay?test=T1003.003-3) | 1, up to medium |
+| [Create Volume Shadow Copy remotely with WMI](https://detection.studio/labs/replay?test=T1003.003-5) | 1, up to medium |
 
 ## Sigma rules on GitHub
 
