@@ -400,7 +400,7 @@ IpAddress     failed  users  unknown_users  first_failure             later_succ
 203.0.113.45  23      23     12             2026-11-06T01:52:11.066Z  m.okafor
 ```
 
-Twenty-three failures against 23 different names, 12 of which don't exist (`0xc0000064`), then a success for an account that wasn't in the failure list. That's a [password spray](/docs/deeper/spraying) that guessed a name from a list the attacker had and a password that worked.
+Twenty-three failures against 23 different names, 12 of which don't exist (`0xc0000064`), then a success for an account that isn't among them. That's a [password spray](/docs/deeper/spraying) whose 24th name worked.
 
 ### Spray as a correlation rule
 

@@ -220,7 +220,7 @@ Keep this list current. When something ships, take it out of here and add a line
 
 ### Open
 
-- **Page review (0l, 0f):** every technique and Advanced page was reread between 2026-12-26 and 2026-12-28 for claims that are wrong, repeated or useless to a senior engineer. The 6 SIEM guides are still to be reread the same way.
+- **Page review (0l, 0f):** every technique and Advanced page was reread between 2026-12-26 and 2026-12-28 for claims that are wrong, repeated or useless to a senior engineer. The eleven platform guides followed on 2026-12-28. Their open claims are in `UNVERIFIED.md`.
 - **Phrasing (0d, 0z, 0a):** matched sets of three, the vague "you" and abstraction where a product or field name fits. CI cannot see these. Vale and dslop catch the rest.
 - **Claims in `UNVERIFIED.md` (0h, 0i, 0j)** and item 3 below. On 2026-12-28 the claims resting on Sysdig, Elastic, SpecterOps, Unit 42, Wiz, NVISO, Okta, Microsoft Learn and Google Cloud were compared with the originals where those sites opened. Huntress and Medium refuse automated visits, and the Sophos site timed out.
 - **Labs plan (0s, `plans/labs-plan.md`):** rules as files with manifests and `sigma live src=`; `sources`, `config`, `atomics`, `datasets`, `owner` and `last_verified` in the frontmatter; a pinned sync for the "Sigma rules on GitHub" tables; labs as a matrix of logging profiles; generated rules behind four gates.
