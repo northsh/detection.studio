@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/silent-hosts
 
-> [!TIP] Do this
-> 1. Run a silence check every 30 minutes that compares each host's last event with a list of hosts you expect to hear from.
-> 2. Cross-check every silent host against DHCP, DNS or firewall logs. A host that still leases addresses and resolves names has a blocked log path or a stopped agent.
-> 3. Add the host rules below for the commands that block your collector, and exclude your configuration management in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Run a silence check every 30 minutes that compares each host's last event with a list of hosts you expect to hear from.
+> - Cross-check every silent host against DHCP, DNS or firewall logs. A host that still leases addresses and resolves names has a blocked log path or a stopped agent.
+> - Add the host rules below for the commands that block your collector, and exclude your configuration management in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 

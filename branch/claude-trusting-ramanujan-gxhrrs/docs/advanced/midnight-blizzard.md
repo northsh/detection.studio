@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/advanced/midnight-blizzard
 
-> [!TIP] Do this
-> 1. Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](https://detection.studio/docs/filtering).
-> 2. Alert on new secrets or certificates added to existing apps, as an actor who holds one can sign in as an app it didn't create.
-> 3. Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
-> 4. List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.
+> [!TIP] Page summary
+> - Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](https://detection.studio/docs/filtering).
+> - Alert on new secrets or certificates added to existing apps, as an actor who holds one can sign in as an app it didn't create.
+> - Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
+> - List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.
 
 ## Logs to collect
 
@@ -151,7 +151,7 @@ filter:
   condition: not selection
 ```
 
-Exclude by the service principal's object ID, as the app's owner picks its display name and an attacker can copy "Contoso Mail Backup". Review the filter file each quarter, with the app inventory from step 4 of "Do this".
+Exclude by the service principal's object ID, as the app's owner picks its display name and an attacker can copy "Contoso Mail Backup". Review the filter file each quarter, with the app inventory from the page summary.
 
 ### New credentials on an existing app
 

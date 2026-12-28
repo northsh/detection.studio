@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/iam-persistence
 
-> [!TIP] Do this
-> 1. Alert when the user who receives a new access key or console password differs from the user who asked for it. Sigma's `fieldref` modifier compares the two fields.
-> 2. Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
-> 3. Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert when the user who receives a new access key or console password differs from the user who asked for it. Sigma's `fieldref` modifier compares the two fields.
+> - Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
+> - Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](https://detection.studio/docs/filtering).
 
 Stolen AWS credentials expire. Session tokens last hours, and a compromised access key gets rotated once someone notices. An attacker needs a second way back in that survives both, and the quietest option in IAM is to borrow an existing user. The attacker gives `alice` a second access key, or a console password she didn't have before, and logs in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships these as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, turns up in real intrusions too, including [the one below](#lessons-from-a-real-intrusion).
 

@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/deeper/hallucinations
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`). Put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
 LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.

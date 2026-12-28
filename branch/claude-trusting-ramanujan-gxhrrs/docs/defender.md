@@ -6,10 +6,10 @@ Source: https://detection.studio/docs/defender
 
 Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](https://detection.studio/docs/data-quality/field-mapping), but Defender's tables were designed by Microsoft rather than mirrored from Windows event logs, so some converted rules run without an error while asking the wrong question. This page follows the order you hit those problems: how a row is laid out, what the pipeline drops or refuses, and how a hunt becomes a scheduled custom detection.
 
-> [!TIP] Do this
-> 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
-> 2. Before you deploy, check every Security log rule for a dropped `EventID` and every `cidr` rule for IPv6 ranges.
-> 3. Run each query over 30 days in Advanced Hunting, then promote it with `Timestamp`, `DeviceId` and `ReportId` in the output.
+> [!TIP] Page summary
+> - Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
+> - Before you deploy, check every Security log rule for a dropped `EventID` and every `cidr` rule for IPv6 ranges.
+> - Run each query over 30 days in Advanced Hunting, then promote it with `Timestamp`, `DeviceId` and `ReportId` in the output.
 
 ## Two processes per row
 

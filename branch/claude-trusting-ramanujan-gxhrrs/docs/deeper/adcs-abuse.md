@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/adcs-abuse
 
-> [!TIP] Do this
-> 1. Turn on CA auditing with `certutil -setreg CA\AuditFilter 127` and the "Certification Services" audit subcategory, then restart `CertSvc`. Without both, events 4886 and 4887 don't exist.
-> 2. Alert on event 4768 with `PreAuthType` 16 on your domain controllers. It covers the Kerberos route whichever template or relay produced the certificate. LDAP logons with a certificate need [their own hunt](#hunting-tips-for-ad-cs).
-> 3. Allow your smart card CA by name in a [filter file](https://detection.studio/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
+> [!TIP] Page summary
+> - Turn on CA auditing with `certutil -setreg CA\AuditFilter 127` and the "Certification Services" audit subcategory, then restart `CertSvc`. Without both, events 4886 and 4887 don't exist.
+> - Alert on event 4768 with `PreAuthType` 16 on your domain controllers. It covers the Kerberos route whichever template or relay produced the certificate. LDAP logons with a certificate need [their own hunt](#hunting-tips-for-ad-cs).
+> - Allow your smart card CA by name in a [filter file](https://detection.studio/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
 
 ## Logs to collect
 

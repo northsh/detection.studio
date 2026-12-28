@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/deeper/kubernetes-exec
 
-> [!TIP] Do this
-> 1. Match `pods/exec` and `pods/attach` with verb `create` or `get`. Recent kubectl versions exec over WebSockets, which the audit log records as `get`.
-> 2. Alert on privileged specs in DaemonSets, Deployments, Jobs and CronJobs as well as pods, and on `pods/ephemeralcontainers` writes from `kubectl debug`.
-> 3. Log pod and workload creation at the `Request` level in your audit policy, or `requestObject` is empty and a privileged-pod rule cannot see `securityContext`.
-> 4. Exclude your CI service account in a [filter file](https://detection.studio/docs/filtering), by `user.username`.
+> [!TIP] Page summary
+> - Match `pods/exec` and `pods/attach` with verb `create` or `get`. Recent kubectl versions exec over WebSockets, which the audit log records as `get`.
+> - Alert on privileged specs in DaemonSets, Deployments, Jobs and CronJobs as well as pods, and on `pods/ephemeralcontainers` writes from `kubectl debug`.
+> - Log pod and workload creation at the `Request` level in your audit policy, or `requestObject` is empty and a privileged-pod rule cannot see `securityContext`.
+> - Exclude your CI service account in a [filter file](https://detection.studio/docs/filtering), by `user.username`.
 
 An attacker with a stolen kubeconfig, or a service account token lifted from a compromised pod, has two quick routes to more access in your cluster. `kubectl exec` drops them into an existing container with whatever secrets and network reach it has. Creating a pod with `privileged: true`, `hostPID` or a `hostPath` mount of `/` gets them root on the node, and from there every pod on it. Both are in Microsoft's [Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/), and ATT&CK files them as [T1609 Container Administration Command](https://attack.mitre.org/techniques/T1609/) and [T1611 Escape to Host](https://attack.mitre.org/techniques/T1611/).
 

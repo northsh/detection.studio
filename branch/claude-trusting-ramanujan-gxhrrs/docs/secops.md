@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/secops
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Convert with the `secops_udm` pipeline in the [Studio](https://detection.studio/), and export the `yara_l` format for deployment. Give every rule an `id`. Before you push the rules with Content Manager from CI, run each one once in UDM search and look for an event it must not match.
 
 Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. It's one of the easier platforms for portable detections, as you map Sigma to one schema instead of one per log source.

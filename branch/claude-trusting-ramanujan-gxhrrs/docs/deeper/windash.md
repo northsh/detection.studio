@@ -4,10 +4,6 @@
 
 Source: https://detection.studio/docs/deeper/windash
 
-> [!TIP] Do this
-> 1. Write every Windows switch with a hyphen and add `windash`: `CommandLine|windash|contains: '-urlcache'`.
-> 2. Exclude known deployment tools by parent and path in a [filter file](https://detection.studio/docs/filtering).
-
 ## Logs to collect
 
 | Log | Written when | Setting |

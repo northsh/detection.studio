@@ -6,10 +6,6 @@ Source: https://detection.studio/docs/deeper/renamed
 
 Copying `rundll32.exe` to `notepad.exe` is enough to get past a rule keyed on the image path alone. The rename only changes the path. The version resource compiled into the file still says `RUNDLL32.EXE`, and the rules below build on that field.
 
-> [!TIP] Do this
-> 1. Identify built-in tools with `- Image|endswith: '\rundll32.exe'` or `- OriginalFileName: 'RUNDLL32.EXE'` as a list of alternatives.
-> 2. Exclude a vendor's renamed copy in a [filter file](https://detection.studio/docs/filtering) keyed on its full path. Don't exclude a renamed Microsoft binary by hash.
-
 ## Logs to collect
 
 | Log | Written when | Setting |

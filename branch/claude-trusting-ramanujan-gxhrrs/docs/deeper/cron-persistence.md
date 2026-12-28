@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/cron-persistence
 
-> [!TIP] Do this
-> 1. Alert on file creation anywhere under `/var/spool/cron/`, `/etc/cron.*` and `/etc/crontab`, so both the Debian and the Red Hat spool layouts are covered.
-> 2. Add `.timer` and `.service` files under any `systemd/system/` or `systemd/user/` directory, including `~/.config/systemd/user/`, which needs no root.
-> 3. Exclude your package managers and configuration management by full binary path in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on file creation anywhere under `/var/spool/cron/`, `/etc/cron.*` and `/etc/crontab`, so both the Debian and the Red Hat spool layouts are covered.
+> - Add `.timer` and `.service` files under any `systemd/system/` or `systemd/user/` directory, including `~/.config/systemd/user/`, which needs no root.
+> - Exclude your package managers and configuration management by full binary path in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 

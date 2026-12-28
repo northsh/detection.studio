@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/datalake
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Alert from the SIEM and retro-hunt in the lake. Set the table with a pipeline, write case-insensitive regexes with an inline `(?i)`, and expect ClickHouse to compare plain values and lists with their case.
 
 You'll probably end up with two places to search. Your SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs as Parquet in S3 or as Delta tables, and bills by the byte scanned. It often includes high-volume sources you didn't send to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.

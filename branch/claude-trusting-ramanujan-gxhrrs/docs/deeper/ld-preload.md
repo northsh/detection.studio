@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/ld-preload
 
-> [!TIP] Do this
-> 1. Watch `/etc/ld.so.preload` with auditd (`-w /etc/ld.so.preload -p wa -k ld_preload`) and alert on the key at high severity.
-> 2. Add a process rule for `LD_PRELOAD=` in `sh -c` and `env` command lines, which is where a one-off preload shows up.
-> 3. When you triage a host, read the file with a static binary and take the writer from the audit trail, because every dynamically linked tool on that host may be lying.
+> [!TIP] Page summary
+> - Watch `/etc/ld.so.preload` with auditd (`-w /etc/ld.so.preload -p wa -k ld_preload`) and alert on the key at high severity.
+> - Add a process rule for `LD_PRELOAD=` in `sh -c` and `env` command lines, which is where a one-off preload shows up.
+> - When you triage a host, read the file with a static binary and take the writer from the audit trail, because every dynamically linked tool on that host may be lying.
 
 ## Logs to collect
 

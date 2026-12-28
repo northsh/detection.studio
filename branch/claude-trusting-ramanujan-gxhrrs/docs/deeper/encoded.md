@@ -6,10 +6,6 @@ Source: https://detection.studio/docs/deeper/encoded
 
 Base64-encoding a command is the cheapest obfuscation there is. The command still runs, but the URL or tool name you wrote your rule around does not appear in the log. A rule that looks for the literal string sees nothing. Sigma's `base64` modifier looks like the fix, but it encodes the string at one of three possible alignments, padding included, so it misses most real commands. `base64offset` covers all three.
 
-> [!TIP] Do this
-> 1. Search encoded text with `CommandLine|base64offset|contains`, and add `wide` for PowerShell: `CommandLine|wide|base64offset|contains`.
-> 2. Exclude by parent process or path in a [filter file](https://detection.studio/docs/filtering), not by text the attacker writes inside the encoded blob.
-
 ## Logs to collect
 
 | Log | Written when | Setting |

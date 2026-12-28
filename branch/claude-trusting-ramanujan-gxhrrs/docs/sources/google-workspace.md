@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/sources/google-workspace
 
-> [!TIP] Do this
-> 1. Collect the `admin`, `login`, `token`, `saml`, `groups`, `user_accounts`, `drive` and `mobile` applications from the Reports API, and set each rule's look-back to cover Google's publishing lag, not your polling interval.
-> 2. Alert on `ASSIGN_ROLE` as well as `GRANT_ADMIN_PRIVILEGE`. SigmaHQ's admin privilege rule misses the event the current Admin console writes, so use the fixed rule below.
-> 3. Alert on every change to 2-Step Verification enforcement, allowed 2SV methods, less secure app access and third-party app trust.
-> 4. Keep your SIEM copy for at least a year. CISA's SCuBA baseline asks for 3 months searchable and 12 months retrievable, which is longer than Google keeps the audit log.
+> [!TIP] Page summary
+> - Collect the `admin`, `login`, `token`, `saml`, `groups`, `user_accounts`, `drive` and `mobile` applications from the Reports API, and set each rule's look-back to cover Google's publishing lag, not your polling interval.
+> - Alert on `ASSIGN_ROLE` as well as `GRANT_ADMIN_PRIVILEGE`. SigmaHQ's admin privilege rule misses the event the current Admin console writes, so use the fixed rule below.
+> - Alert on every change to 2-Step Verification enforcement, allowed 2SV methods, less secure app access and third-party app trust.
+> - Keep your SIEM copy for at least a year. CISA's SCuBA baseline asks for 3 months searchable and 12 months retrievable, which is longer than Google keeps the audit log.
 
 Google Workspace is the identity provider, mail server and file store for a lot of organisations, so a Workspace super admin owns all three at once. The attacks you'll see are the ones you'll recognise from Microsoft 365 and [Okta](https://detection.studio/docs/sources/okta): a phished admin, an OAuth app granted mail scopes, a forwarding address that copies every message out. The Reports API records each of them as a named event.
 

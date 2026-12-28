@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/deeper/ntp-hijacking
 
-> [!TIP] Do this
-> 1. Alert on any write to a `DllName` value under `W32Time\TimeProviders`, and allow the two Microsoft DLLs by their exact registry data, not by key name.
-> 2. Allow hypervisor time providers in a [filter file](https://detection.studio/docs/filtering), pinned to the installer process and the full DLL path.
-> 3. Alert on `w32tm /config /manualpeerlist` and on edits to `chrony.conf`, `ntp.conf` and `timesyncd.conf` outside your config management.
-> 4. On the firewall, alert on UDP 123 from servers to anything other than your approved time sources.
+> [!TIP] Page summary
+> - Alert on any write to a `DllName` value under `W32Time\TimeProviders`, and allow the two Microsoft DLLs by their exact registry data, not by key name.
+> - Allow hypervisor time providers in a [filter file](https://detection.studio/docs/filtering), pinned to the installer process and the full DLL path.
+> - Alert on `w32tm /config /manualpeerlist` and on edits to `chrony.conf`, `ntp.conf` and `timesyncd.conf` outside your config management.
+> - On the firewall, alert on UDP 123 from servers to anything other than your approved time sources.
 
 ## Logs to collect
 

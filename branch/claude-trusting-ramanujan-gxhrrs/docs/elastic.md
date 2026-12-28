@@ -6,12 +6,12 @@ Source: https://detection.studio/docs/elastic
 
 In Elastic, Windows data arrives under ECS (Elastic Common Schema) names in one data stream per integration, rules come in three query languages, and they run in Kibana's detection engine or ElastAlert 2. Each choice changes what a converted Sigma rule matches.
 
-> [!TIP] Do this
-> 1. Convert with the `ecs_windows` pipeline and replace `from *` with your data streams in a pipeline.
-> 2. Pick the language by job: EQL for string matching and sequences, ES|QL for counts and hunts.
-> 3. Pin pySigma-backend-elasticsearch 2.3.0 or later, and use `.caseless` fields for Lucene and KQL rules on Elastic Defend data.
-> 4. Convert with `-O loopback_time=4`, set `timestamp_override` to `event.ingested`, and import with the [rules API](#converted-rule-fixes).
-> 5. Keep lasting exclusions in Sigma filters, suppress noisy but correct rules on `host.name` and `user.name`, and mark `low` rules as building blocks.
+> [!TIP] Page summary
+> - Convert with the `ecs_windows` pipeline and replace `from *` with your data streams in a pipeline.
+> - Pick the language by job: EQL for string matching and sequences, ES|QL for counts and hunts.
+> - Pin pySigma-backend-elasticsearch 2.3.0 or later, and use `.caseless` fields for Lucene and KQL rules on Elastic Defend data.
+> - Convert with `-O loopback_time=4`, set `timestamp_override` to `event.ingested`, and import with the [rules API](#converted-rule-fixes).
+> - Keep lasting exclusions in Sigma filters, suppress noisy but correct rules on `host.name` and `user.name`, and mark `low` rules as building blocks.
 
 ## ECS fields
 

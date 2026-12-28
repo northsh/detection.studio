@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/inbox-rules
 
-> [!TIP] Do this
-> 1. Alert on `New-InboxRule` and `Set-InboxRule` when the rule deletes, forwards or redirects mail, or moves it to a folder users rarely open, such as RSS Feeds, Conversation History or Archive.
-> 2. Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](https://detection.studio/docs/filtering).
-> 3. Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". An attacker can match on the sender's domain instead, as in the case below.
+> [!TIP] Page summary
+> - Alert on `New-InboxRule` and `Set-InboxRule` when the rule deletes, forwards or redirects mail, or moves it to a folder users rarely open, such as RSS Feeds, Conversation History or Archive.
+> - Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](https://detection.studio/docs/filtering).
+> - Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". An attacker can match on the sender's domain instead, as in the case below.
 
 Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions. ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
 

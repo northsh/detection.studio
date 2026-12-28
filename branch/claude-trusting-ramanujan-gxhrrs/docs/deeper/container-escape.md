@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/container-escape
 
-> [!TIP] Do this
-> 1. Alert on `docker`, `podman` and `nerdctl` runs that ask for `--privileged`, `--pid=host`, `SYS_ADMIN` or a bind mount of `/`.
-> 2. Add `nsenter` into PID 1 and `curl --unix-socket` against `docker.sock`, which reach the same result without the Docker CLI.
-> 3. Exclude your monitoring agents in a [filter file](https://detection.studio/docs/filtering) by image name and parent together, and raise a match from a non-root interactive shell to critical.
+> [!TIP] Page summary
+> - Alert on `docker`, `podman` and `nerdctl` runs that ask for `--privileged`, `--pid=host`, `SYS_ADMIN` or a bind mount of `/`.
+> - Add `nsenter` into PID 1 and `curl --unix-socket` against `docker.sock`, which reach the same result without the Docker CLI.
+> - Exclude your monitoring agents in a [filter file](https://detection.studio/docs/filtering) by image name and parent together, and raise a match from a non-root interactive shell to critical.
 
 ## Logs to collect
 

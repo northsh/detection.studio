@@ -6,10 +6,10 @@ Source: https://detection.studio/docs/data-quality/field-mapping
 
 A Sigma rule uses generic field names, and your SIEM stores events under its own. Normalising one into the other is a mapping problem. Each rule also needs an index, a schedule and triage columns before it runs, and a processing pipeline holds all of these as YAML outside the rules.
 
-> [!TIP] Do this
-> 1. Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
-> 2. End every pipeline with `strict_field_mapping_failure` and an allow-list of the fields your index holds.
-> 3. Put per-rule options in custom fields on the rule, and read them with a `template` step.
+> [!TIP] Page summary
+> - Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
+> - End every pipeline with `strict_field_mapping_failure` and an allow-list of the fields your index holds.
+> - Put per-rule options in custom fields on the rule, and read them with a `template` step.
 
 ## Ways a field goes wrong
 

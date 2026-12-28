@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/device-code-phishing
 
-> [!TIP] Do this
-> 1. Alert on every successful sign-in with `AuthenticationProtocol` set to `deviceCode`, and allow your meeting room accounts by name and office range in a [filter file](https://detection.studio/docs/filtering).
-> 2. Raise a high alert when a device code token reaches the Device Registration Service through the Microsoft Authentication Broker.
-> 3. Turn on a Conditional Access policy that blocks the device code flow under Authentication flows. Run it in report-only mode for a week first.
+> [!TIP] Page summary
+> - Alert on every successful sign-in with `AuthenticationProtocol` set to `deviceCode`, and allow your meeting room accounts by name and office range in a [filter file](https://detection.studio/docs/filtering).
+> - Raise a high alert when a device code token reaches the Device Registration Service through the Microsoft Authentication Broker.
+> - Turn on a Conditional Access policy that blocks the device code flow under Authentication flows. Run it in report-only mode for a week first.
 
 Device code phishing hands the attacker your user's tokens without a fake login page. The attacker starts the OAuth device code flow from their own machine, gets a short user code, and sends it to the target as a "meeting code" for a Teams call. The target opens `microsoft.com/devicelogin`, which is Microsoft's real page, types the code, and signs in with their own MFA. The attacker's machine has been polling the token endpoint the whole time. It now holds an access token and a refresh token for that user. ATT&CK files it under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 

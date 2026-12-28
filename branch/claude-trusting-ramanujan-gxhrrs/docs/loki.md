@@ -4,12 +4,12 @@
 
 Source: https://detection.studio/docs/loki
 
-> [!TIP] Do this
-> 1. Decide the stream labels before you convert a rule.
-> 2. Map each Sigma log source to one stream selector in a pipeline.
-> 3. Convert with `-O add_line_filters=true` and deploy single-event rules with `-f ruler`.
-> 4. Add an `absent_over_time` alert per stream your rules read.
-> 5. Write correlation alerts by hand until the backend's ruler output handles them.
+> [!TIP] Page summary
+> - Decide the stream labels before you convert a rule.
+> - Map each Sigma log source to one stream selector in a pipeline.
+> - Convert with `-O add_line_filters=true` and deploy single-event rules with `-f ruler`.
+> - Add an `absent_over_time` alert per stream your rules read.
+> - Write correlation alerts by hand until the backend's ruler output handles them.
 
 Use Loki for detection on the Linux, Kubernetes and application logs Grafana Alloy already ships there, and keep Windows event logs out of it. Loki indexes only stream labels such as `service_name` and `host` and reads every line in the selected streams, so SigmaHQ's Windows rules, which match dozens of fields per event, have no index to use.
 

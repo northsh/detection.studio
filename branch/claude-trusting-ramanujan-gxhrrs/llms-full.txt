@@ -563,10 +563,6 @@ The quickest check is to upload a sample of your own events in the [Studio](http
 
 Source: https://detection.studio/docs/deeper/windash
 
-> [!TIP] Do this
-> 1. Write every Windows switch with a hyphen and add `windash`: `CommandLine|windash|contains: '-urlcache'`.
-> 2. Exclude known deployment tools by parent and path in a [filter file](https://detection.studio/docs/filtering).
-
 ## Logs to collect
 
 | Log | Written when | Setting |
@@ -719,10 +715,6 @@ Repeat it with an en dash in place of the slash to check that your SIEM keeps th
 Source: https://detection.studio/docs/deeper/encoded
 
 Base64-encoding a command is the cheapest obfuscation there is. The command still runs, but the URL or tool name you wrote your rule around does not appear in the log. A rule that looks for the literal string sees nothing. Sigma's `base64` modifier looks like the fix, but it encodes the string at one of three possible alignments, padding included, so it misses most real commands. `base64offset` covers all three.
-
-> [!TIP] Do this
-> 1. Search encoded text with `CommandLine|base64offset|contains`, and add `wide` for PowerShell: `CommandLine|wide|base64offset|contains`.
-> 2. Exclude by parent process or path in a [filter file](https://detection.studio/docs/filtering), not by text the attacker writes inside the encoded blob.
 
 ## Logs to collect
 
@@ -1425,10 +1417,10 @@ Behaviour is the hardest signal to forge. Changing it means changing the tool. A
 
 Source: https://detection.studio/docs/process-relationships
 
-> [!TIP] Do this
-> 1. Anchor a parent-child rule on the first process the suspicious parent starts, and accept a shell whose command line names the tool as well as the tool itself.
-> 2. Join processes on `ProcessGuid` or a PID plus its start time. A bare PID can name two different processes within an hour.
-> 3. Write a separate rule for each brokered launch route (WMI, DCOM, scheduled tasks), because each one hands the payload a different parent.
+> [!TIP] Page summary
+> - Anchor a parent-child rule on the first process the suspicious parent starts, and accept a shell whose command line names the tool as well as the tool itself.
+> - Join processes on `ProcessGuid` or a PID plus its start time. A bare PID can name two different processes within an hour.
+> - Write a separate rule for each brokered launch route (WMI, DCOM, scheduled tasks), because each one hands the payload a different parent.
 
 A process creation event records one edge of the process tree. Sysmon event 1 gives the child's `Image`, `CommandLine` and `ProcessGuid` and the parent's `ParentImage`, `ParentCommandLine` and `ParentProcessGuid`. Windows Security event 4688 gives less, with the creator's name in `ParentProcessName` (shown as Creator Process Name, and only on Windows 10 and Server 2016 or later) and its ID in `ProcessId`. The event records which process created the child. The process that asked for it can be a different one, and a rule that treats the two as the same misses the activity it was written for.
 
@@ -1593,10 +1585,10 @@ Test the parent condition and the child condition separately. Your test events s
 
 Source: https://detection.studio/docs/field-availability
 
-> [!TIP] Do this
-> 1. Give every rule a test event without each field its filters read, and decide whether that event should alert.
-> 2. Check each target's handling of a missing field under `not`. Splunk keeps the event, while ES|QL and SQL drop the row.
-> 3. Read packed values such as `GrantedAccess` as the log writes them, and test the bits with a pattern instead of comparing whole values.
+> [!TIP] Page summary
+> - Give every rule a test event without each field its filters read, and decide whether that event should alert.
+> - Check each target's handling of a missing field under `not`. Splunk keeps the event, while ES|QL and SQL drop the row.
+> - Read packed values such as `GrantedAccess` as the log writes them, and test the bits with a pattern instead of comparing whole values.
 
 A rule names a field and assumes the event holds a usable value in it. Any of the states below breaks that assumption, and each fails in its own way on each engine.
 
@@ -1771,10 +1763,10 @@ An exception for your own software belongs to your environment, so keep it out o
   { label: 'Saved search', kind: 'query', sub: 'query with the exclusion applied', accent: true },
 ]" />
 
-> [!TIP] Do this
-> 1. Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
-> 2. Convert with `sigma convert -t splunk --filter filters/ rules/`, and fail CI when a filter names a rule ID that does not exist.
-> 3. Give each filter a `reason`, `owner` and `review` date, and list the overdue ones every month.
+> [!TIP] Page summary
+> - Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
+> - Convert with `sigma convert -t splunk --filter filters/ rules/`, and fail CI when a filter names a rule ID that does not exist.
+> - Give each filter a `reason`, `owner` and `review` date, and list the overdue ones every month.
 
 ## Filters for exclusions
 
@@ -3955,12 +3947,6 @@ Source: https://detection.studio/docs/coverage/telemetry
 
 Every detection depends on one log, a few fields in it and a delay it can tolerate. A rule for encoded PowerShell needs the command line in Security 4688 or Sysmon event 1, while a rule on script content needs 4104, which no process creation log carries. Write down the log, the fields and the delay for each detection before writing its logic. The collection path decides all three. [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them.
 
-> [!TIP] Do this first
-> 1. Set up [Windows logging](https://detection.studio/docs/sources/windows), with command lines and script blocks, then [Sysmon](https://detection.studio/docs/sources/windows-endpoint).
-> 2. Find your source's path below and note which hop renames the fields.
-> 3. Upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](https://detection.studio/) next to the rule. It lists every rule field the sample doesn't contain.
-> 4. For pulled sources, widen the search window past the polling interval.
-
 ## Source guides
 
 The Windows pages show how to set up logging and find what goes missing. The others say when a log's events are written and which setting controls them, and list the technique pages whose rules read them. The identity and cloud pages add the hardening controls an attacker turns off first.
@@ -3984,6 +3970,8 @@ The Windows pages show how to set up logging and find what goes missing. The oth
 > In the Storm-0558 intrusion, a US agency caught the attacker through Exchange Online `MailItemsAccessed` audit events, which then needed a premium licence, and [Advisory AA23-193A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a) knew of no other log that would have caught it. Check what your licences produce before you count a rule as coverage.
 
 ## Reading the path diagrams
+
+To find out which fields survive your own path, upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](https://detection.studio/) next to the rule. It lists every rule field the sample doesn't contain.
 
 Each diagram below traces one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. The chips on each hop show which ETL (extract, transform, load) stage happens there, because that tells you where field names change and where events can be lost.
 
@@ -4362,10 +4350,10 @@ Source: https://detection.studio/docs/data-quality/field-mapping
 
 A Sigma rule uses generic field names, and your SIEM stores events under its own. Normalising one into the other is a mapping problem. Each rule also needs an index, a schedule and triage columns before it runs, and a processing pipeline holds all of these as YAML outside the rules.
 
-> [!TIP] Do this
-> 1. Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
-> 2. End every pipeline with `strict_field_mapping_failure` and an allow-list of the fields your index holds.
-> 3. Put per-rule options in custom fields on the rule, and read them with a `template` step.
+> [!TIP] Page summary
+> - Export your SIEM's field list and have a model draft the `field_name_mapping` from it. Review the diff like any other code.
+> - End every pipeline with `strict_field_mapping_failure` and an allow-list of the fields your index holds.
+> - Put per-rule options in custom fields on the rule, and read them with a `template` step.
 
 ## Ways a field goes wrong
 
@@ -4927,13 +4915,13 @@ Source: https://detection.studio/docs/detection-as-code/rule-packs
 
 The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 rules, and a rule that's quiet in one network can fire hundreds of times a day in the next over a single management tool. Start with a release package in Git, tune it without editing it, and put every rule from anywhere else through the same tests before it can page anyone.
 
-> [!TIP] Do this
-> 1. Pin `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest) in `rules/upstream/`, minus log sources you don't collect, and leave its files unedited.
-> 2. Gate every pull request on `sigma check --fail-on-issues` and the tests in [Testing and deployment](https://detection.studio/docs/detection-as-code/deployment).
-> 3. Build a shadow set below `test` and a production set from `test` up with the [status gate](#build-your-own-gate).
-> 4. Tune with [filter files](https://detection.studio/docs/filtering) that name rules by `id`. Fork with a new `id` and `related: type: derived`.
-> 5. Before each upgrade, look up every newly deprecated `id` in `filters/` and `rules/local/`.
-> 6. Search SigmaHQ before adopting a rule from anywhere else.
+> [!TIP] Page summary
+> - Pin `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest) in `rules/upstream/`, minus log sources you don't collect, and leave its files unedited.
+> - Gate every pull request on `sigma check --fail-on-issues` and the tests in [Testing and deployment](https://detection.studio/docs/detection-as-code/deployment).
+> - Build a shadow set below `test` and a production set from `test` up with the [status gate](#build-your-own-gate).
+> - Tune with [filter files](https://detection.studio/docs/filtering) that name rules by `id`. Fork with a new `id` and `related: type: derived`.
+> - Before each upgrade, look up every newly deprecated `id` in `filters/` and `rules/local/`.
+> - Search SigmaHQ before adopting a rule from anywhere else.
 
 The folder layout these steps assume is in [Detection as code](https://detection.studio/docs/detection-as-code#repository-layout).
 
@@ -5331,10 +5319,9 @@ Source: https://detection.studio/docs/detection-as-code/testing
 
 Every pull request to a rule repository should answer five questions. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, does the query your SIEM runs behave like the rule, and what will be deployed? sigma-cli answers the first three on the runner with `sigma match`. The fourth needs the real query engine, so a second job starts one in a container and runs the converted queries against the same events, and the fifth is the build output you read in review.
 
-> [!TIP] Do this
-> Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
->
-> A workspace export from the [Studio](https://detection.studio/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
+Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
+
+A workspace export from the [Studio](https://detection.studio/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
 
 <Flow title="Tests on every pull request" :steps="[
   { label: 'Pull request', kind: 'file', sub: 'rules, filters, events', icon: 'github' },
@@ -5958,11 +5945,11 @@ Source: https://detection.studio/docs/scoring
 
 Routing on `level` alone pages on-call for a noisy medium rule on a kiosk and files a precise rule on a domain controller in a weekly queue. The formula and thresholds below are one example operating model. Copy the structure, then set the numbers from your own closed alerts.
 
-> [!TIP] Do this
-> 1. Give every rule a `level` and a measured `precision`, and keep asset criticality in a lookup.
-> 2. Compute `risk_score` in a pipeline template and route on it.
-> 3. Let tier 1 rules page whatever their score, and recalibrate the thresholds every quarter.
-> 4. Chain quiet rules in the risk bucket with a [correlation](https://detection.studio/docs/correlation), and score tempo with a [model outside the SIEM](https://detection.studio/docs/baselining).
+> [!TIP] Page summary
+> - Give every rule a `level` and a measured `precision`, and keep asset criticality in a lookup.
+> - Compute `risk_score` in a pipeline template and route on it.
+> - Let tier 1 rules page whatever their score, and recalibrate the thresholds every quarter.
+> - Chain quiet rules in the risk bucket with a [correlation](https://detection.studio/docs/correlation), and score tempo with a [model outside the SIEM](https://detection.studio/docs/baselining).
 
 ## Scoring each alert
 
@@ -6454,14 +6441,14 @@ Source: https://detection.studio/docs/splunk
 
 A converted rule can run in Splunk every 15 minutes and return nothing because it searches the wrong index, spells a field in the wrong case or skips late events. Splunk reports no error for any of them. The sections below follow one certutil rule from the forwarders to a risk-scored alert.
 
-> [!TIP] Do this
-> 1. Run `| tstats count where index=* by index, source, sourcetype` to see how Windows and Sysmon data arrive.
-> 2. Convert process rules with `-p splunk_cim -f data_model` and keep Sysmon-only rules as raw searches.
-> 3. Start every search with a per-category macro such as `` `sigma_process_creation` `` that holds the index and sourcetype.
-> 4. Schedule with `dispatch.index_earliest` and a wide `dispatch.earliest_time`, after measuring lag.
-> 5. Ship `savedsearches.conf` from a CI merge step that adds the schedule and throttles on `dest,user`.
-> 6. Score behaviour rules into the risk index from their Sigma `level` and page on the risk incident rule.
-> 7. Keep scanners and jump hosts in lookups and per-rule exceptions in [Sigma filters](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Run `| tstats count where index=* by index, source, sourcetype` to see how Windows and Sysmon data arrive.
+> - Convert process rules with `-p splunk_cim -f data_model` and keep Sysmon-only rules as raw searches.
+> - Start every search with a per-category macro such as `` `sigma_process_creation` `` that holds the index and sourcetype.
+> - Schedule with `dispatch.index_earliest` and a wide `dispatch.earliest_time`, after measuring lag.
+> - Ship `savedsearches.conf` from a CI merge step that adds the schedule and throttles on `dest,user`.
+> - Score behaviour rules into the risk index from their Sigma `level` and page on the risk incident rule.
+> - Keep scanners and jump hosts in lookups and per-rule exceptions in [Sigma filters](https://detection.studio/docs/filtering).
 
 ## Windows data in Splunk
 
@@ -6990,12 +6977,12 @@ Source: https://detection.studio/docs/elastic
 
 In Elastic, Windows data arrives under ECS (Elastic Common Schema) names in one data stream per integration, rules come in three query languages, and they run in Kibana's detection engine or ElastAlert 2. Each choice changes what a converted Sigma rule matches.
 
-> [!TIP] Do this
-> 1. Convert with the `ecs_windows` pipeline and replace `from *` with your data streams in a pipeline.
-> 2. Pick the language by job: EQL for string matching and sequences, ES|QL for counts and hunts.
-> 3. Pin pySigma-backend-elasticsearch 2.3.0 or later, and use `.caseless` fields for Lucene and KQL rules on Elastic Defend data.
-> 4. Convert with `-O loopback_time=4`, set `timestamp_override` to `event.ingested`, and import with the [rules API](#converted-rule-fixes).
-> 5. Keep lasting exclusions in Sigma filters, suppress noisy but correct rules on `host.name` and `user.name`, and mark `low` rules as building blocks.
+> [!TIP] Page summary
+> - Convert with the `ecs_windows` pipeline and replace `from *` with your data streams in a pipeline.
+> - Pick the language by job: EQL for string matching and sequences, ES|QL for counts and hunts.
+> - Pin pySigma-backend-elasticsearch 2.3.0 or later, and use `.caseless` fields for Lucene and KQL rules on Elastic Defend data.
+> - Convert with `-O loopback_time=4`, set `timestamp_override` to `event.ingested`, and import with the [rules API](#converted-rule-fixes).
+> - Keep lasting exclusions in Sigma filters, suppress noisy but correct rules on `host.name` and `user.name`, and mark `low` rules as building blocks.
 
 ## ECS fields
 
@@ -7499,10 +7486,10 @@ Source: https://detection.studio/docs/sentinel
 
 Microsoft Sentinel queries a Log Analytics workspace that holds whatever you connect to it, while [Defender XDR](https://detection.studio/docs/defender) queries Defender's own telemetry. You query both in KQL (Kusto Query Language) from the same portal, but their tables, retention, cost and schedules differ, so your Sigma rule needs a different pipeline for each.
 
-> [!TIP] Do this
-> 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/` for Defender tables, `-p sentinel_asim` for mixed EDR (endpoint detection and response) data, and `-p azure_monitor` only for `service: security` rules.
-> 2. Add an `ingestion_time()` filter, and set the lookup period to the measured ingestion delay plus the frequency.
-> 3. Keep permanent exclusions in Sigma filters, and use watchlists and automation rules only for lists that change often.
+> [!TIP] Page summary
+> - Convert with `sigma convert -t kusto -p microsoft_xdr rules/` for Defender tables, `-p sentinel_asim` for mixed EDR (endpoint detection and response) data, and `-p azure_monitor` only for `service: security` rules.
+> - Add an `ingestion_time()` filter, and set the lookup period to the measured ingestion delay plus the frequency.
+> - Keep permanent exclusions in Sigma filters, and use watchlists and automation rules only for lists that change often.
 
 ## Two data stores
 
@@ -7935,10 +7922,10 @@ Source: https://detection.studio/docs/defender
 
 Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](https://detection.studio/docs/data-quality/field-mapping), but Defender's tables were designed by Microsoft rather than mirrored from Windows event logs, so some converted rules run without an error while asking the wrong question. This page follows the order you hit those problems: how a row is laid out, what the pipeline drops or refuses, and how a hunt becomes a scheduled custom detection.
 
-> [!TIP] Do this
-> 1. Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
-> 2. Before you deploy, check every Security log rule for a dropped `EventID` and every `cidr` rule for IPv6 ranges.
-> 3. Run each query over 30 days in Advanced Hunting, then promote it with `Timestamp`, `DeviceId` and `ReportId` in the output.
+> [!TIP] Page summary
+> - Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
+> - Before you deploy, check every Security log rule for a dropped `EventID` and every `cidr` rule for IPv6 ranges.
+> - Run each query over 30 days in Advanced Hunting, then promote it with `Timestamp`, `DeviceId` and `ReportId` in the output.
 
 ## Two processes per row
 
@@ -8261,7 +8248,7 @@ Advanced Hunting holds 30 days of data. A query runs for up to 10 minutes and re
 
 Source: https://detection.studio/docs/secops
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Convert with the `secops_udm` pipeline in the [Studio](https://detection.studio/), and export the `yara_l` format for deployment. Give every rule an `id`. Before you push the rules with Content Manager from CI, run each one once in UDM search and look for an event it must not match.
 
 Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. It's one of the easier platforms for portable detections, as you map Sigma to one schema instead of one per log source.
@@ -8399,7 +8386,7 @@ Your [filter files](https://detection.studio/docs/filtering) turn into `!=` cond
 
 Source: https://detection.studio/docs/crowdstrike
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Convert with `crowdstrike_falcon`, rewrite path conditions on parent images into file names, and treat any converted query without `#event_simpleName` in it as broken. Deploy with the `crowdstrike_correlation_rule` Terraform resource.
 
 Falcon already ships thousands of behavioural detections, so you'd bring Sigma to your Falcon tenant for the parts of your environment CrowdStrike can't know about. Think of the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and last month's SigmaHQ rule for a new intrusion. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
@@ -8594,7 +8581,7 @@ You might not hunt in Next-Gen SIEM at all, and instead replicate Falcon telemet
 
 Source: https://detection.studio/docs/sentinelone
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Use the `sentinel_one_pq` target, do not add the `sentinelone` pipeline on top of it, and convert in the Studio, because the released backend writes filters that return no rows. Expect to fork about half of the SigmaHQ Windows rules.
 
 SentinelOne has two query languages and pySigma has a backend for each. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL 1.0 syntax with `containsCIS` and `endswithCIS`.
@@ -8753,12 +8740,12 @@ The pipeline adds the Sigma `id` to the description because it is the only link 
 
 Source: https://detection.studio/docs/loki
 
-> [!TIP] Do this
-> 1. Decide the stream labels before you convert a rule.
-> 2. Map each Sigma log source to one stream selector in a pipeline.
-> 3. Convert with `-O add_line_filters=true` and deploy single-event rules with `-f ruler`.
-> 4. Add an `absent_over_time` alert per stream your rules read.
-> 5. Write correlation alerts by hand until the backend's ruler output handles them.
+> [!TIP] Page summary
+> - Decide the stream labels before you convert a rule.
+> - Map each Sigma log source to one stream selector in a pipeline.
+> - Convert with `-O add_line_filters=true` and deploy single-event rules with `-f ruler`.
+> - Add an `absent_over_time` alert per stream your rules read.
+> - Write correlation alerts by hand until the backend's ruler output handles them.
 
 Use Loki for detection on the Linux, Kubernetes and application logs Grafana Alloy already ships there, and keep Windows event logs out of it. Loki indexes only stream labels such as `service_name` and `host` and reads every line in the selected streams, so SigmaHQ's Windows rules, which match dozens of fields per event, have no index to use.
 
@@ -8963,7 +8950,7 @@ On Loki, match the structure of the attack instead of its spelling, such as a `$
 
 Source: https://detection.studio/docs/datalake
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Alert from the SIEM and retro-hunt in the lake. Set the table with a pipeline, write case-insensitive regexes with an inline `(?i)`, and expect ClickHouse to compare plain values and lists with their case.
 
 You'll probably end up with two places to search. Your SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs as Parquet in S3 or as Delta tables, and bills by the byte scanned. It often includes high-volume sources you didn't send to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
@@ -9206,11 +9193,11 @@ For Athena, you can use EventBridge Scheduler to run the query on a timer and se
 
 Source: https://detection.studio/docs/sqlite
 
-> [!TIP] Do this
-> 1. Load each log source into its own table named after its Sigma category, with every text column `COLLATE NOCASE`.
-> 2. Point the backend at the tables with a ten-line pipeline.
-> 3. Sweep SigmaHQ over the case, filter the management agent noise, then stack, first-seen and walk the tree by hand.
-> 4. Move the queries that found something into Sigma rules for the SIEM.
+> [!TIP] Page summary
+> - Load each log source into its own table named after its Sigma category, with every text column `COLLATE NOCASE`.
+> - Point the backend at the tables with a ten-line pipeline.
+> - Sweep SigmaHQ over the case, filter the management agent noise, then stack, first-seen and walk the tree by hand.
+> - Move the queries that found something into Sigma rules for the SIEM.
 
 Use SQLite on the first day of an incident, when you have a zip of exported logs and the SIEM is unavailable or belongs to the client. `sqlite3` ships with macOS and most Linux distributions, and the [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns a Sigma rule into one `SELECT`. It has no scheduler or alerting, so continuous detection belongs in your SIEM.
 
@@ -10032,12 +10019,12 @@ Windows logs through several independent routes, and an agent that reads one of 
   { label: 'SIEM', kind: 'store', sub: 'wrong time or field', via: 'forwards', etl: ['transform', 'load'], accent: true, group: 'Search' },
 ]" />
 
-> [!TIP] Do this first
-> 1. Run `auditpol /get /category:*` on one server and one domain controller, and compare the output with the policy you meant to deploy.
-> 2. Measure [how many hours each log holds](#log-size-and-overwriting). Raise any log that holds less than your longest agent outage.
-> 3. Compare the channels on a host with the inputs in your agent's configuration.
-> 4. Check which account the agent runs as, and that it can read the Security log.
-> 5. Search for [record ID gaps](#gaps-in-record-ids) per host once a week.
+> [!TIP] Page summary
+> - Run `auditpol /get /category:*` on one server and one domain controller, and compare the output with the policy you meant to deploy.
+> - Measure [how many hours each log holds](#log-size-and-overwriting). Raise any log that holds less than your longest agent outage.
+> - Compare the channels on a host with the inputs in your agent's configuration.
+> - Check which account the agent runs as, and that it can read the Security log.
+> - Search for [record ID gaps](#gaps-in-record-ids) per host once a week.
 
 ## Channels, sensors and files
 
@@ -10290,18 +10277,11 @@ Pick one baseline. Deploy it as written, wait a week, and tune it from what you 
 
 Source: https://detection.studio/docs/sources/active-directory
 
-Set up [Windows logging](https://detection.studio/docs/sources/windows) first. Domain controllers then need settings that sit outside the audit policy, because two of their most useful events depend on audit entries stored in the directory itself, and a certificate authority (CA) keeps a filter of its own. Miss those and the DC still looks audited. A [DCSync](https://detection.studio/docs/deeper/dcsync) run by a computer account leaves no event.
-
-> [!TIP] Do this first
-> 1. Compare the list of domain controllers in Active Directory with the hosts sending Security events. Each DC logs only the requests it handled.
-> 2. Run Microsoft's configuration report, below, to find missing policies and audit entries.
-> 3. Add the [object audit entries](#audit-entries-on-objects).
-> 4. Set the [CA audit filter](#certificate-authority-filter) and restart the service.
-> 5. Raise the Security log to hold 72 hours. DCs fill it faster than other servers.
+Set up [Windows logging](https://detection.studio/docs/sources/windows) first. Domain controllers then need more, because some events depend on settings stored outside the audit policy. Nothing warns you when they are missing, and attacks such as [DCSync](https://detection.studio/docs/deeper/dcsync) can then leave no trace.
 
 ## Finding what is missing
 
-Microsoft's Defender for Identity PowerShell module compares a domain with the settings its sensor needs. They suit any SIEM. The report covers the audit policy, the object entries, the CA filter and NTLM auditing, which are the four places where a domain controller's logging usually falls short.
+Microsoft's Defender for Identity PowerShell module compares a domain with the settings its sensor needs. They suit any SIEM. The report covers the audit policy, NTLM auditing and the settings in the sections below.
 
 ```powershell [Report on the domain's audit settings]
 Install-Module DefenderForIdentity
@@ -10313,7 +10293,7 @@ Test-MDIConfiguration -Mode Domain -Configuration DomainObjectAuditing
 Get-ADDomainController -Filter * | Select-Object HostName, Site, OperatingSystem
 ```
 
-A new DC is easy to miss when someone has to add it to a deployment group by hand. Assign the agent and the audit policy to the Domain Controllers OU so a promotion brings both. Then compare this list with your SIEM each month.
+A new DC is easy to miss when someone has to add it to a deployment group by hand. Assign the agent and the audit policy to the Domain Controllers OU, so promoting a DC brings both. Then compare this list with your SIEM each month, as each DC logs only the requests it handled. A busy DC fills its Security log quickly, so [size it](https://detection.studio/docs/sources/windows#log-size-and-overwriting) to hold 72 hours.
 
 ## Audit subcategories
 
@@ -10338,14 +10318,14 @@ A new DC is easy to miss when someone has to add it to a deployment group by han
 
 Events 4662 and 5136 are written only when the object's system access control list (SACL) asks for them. The default entries on the domain root cover extended rights for Administrators and Domain Users alone, so a DCSync run by a computer account goes unlogged. The user, computer and group classes have none, so a write to `msDS-KeyCredentialLink` goes unlogged too.
 
-Add entries for `Everyone` on the domain root that apply to descendant users, computers and groups. Microsoft's [domain object auditing steps](https://learn.microsoft.com/en-us/defender-for-identity/configure-windows-event-collection) list the exact permissions to tick, and `Set-MDIConfiguration` applies them.
+Audit entries on the domain root fix both. Add entries for `Everyone` that apply to descendant users, computers and groups. Then check that the inherited entries show up on a test user in each OU, since an OU with inheritance turned off won't receive the audit entries you set at the root. Microsoft's [domain object auditing steps](https://learn.microsoft.com/en-us/defender-for-identity/configure-windows-event-collection) list the exact permissions to tick, and `Set-MDIConfiguration` applies them.
 
 > [!WARNING] Audit reads on single objects
 > Auditing reads on the domain root floods the Security log and shortens the hours it holds. Put read auditing on single objects such as a [decoy account](https://detection.studio/docs/deeper/honeytokens) or the [AD FS key container](https://detection.studio/docs/deeper/golden-saml).
 
 ## Certificate authority filter
 
-A CA logs nothing about certificates until its own filter is set, even with the "Certification Services" subcategory on. The filter is a bitmask, and 127 selects every category.
+A certificate authority (CA) logs nothing about certificates until its own filter is set, even with the "Certification Services" subcategory on. The CA stores the filter as a bitmask in its registry, and 127 selects every category of certificate event. Subordinate CAs need it too.
 
 ```powershell [Run on each CA]
 certutil -setreg CA\AuditFilter 127
@@ -10353,11 +10333,11 @@ Restart-Service CertSvc
 certutil -getreg CA\AuditFilter
 ```
 
-Agent deployments scoped to domain controllers miss CAs that run on their own server. Request a test certificate afterwards and look for event 4887 from that CA in your SIEM.
+A CA on its own server is easy to leave out when agents go to domain controllers alone. Request a certificate afterwards, and the CA should write event 4887 for it.
 
 ## Proving the setup
 
-Trigger one event of each kind from a test account, then search for it in the SIEM rather than on the domain controller. An empty result names the setting to fix.
+Trigger one of each kind from an ordinary account, then search the SIEM. An empty result tells you which setting to fix.
 
 | Action | Event | If it is missing |
 | --- | --- | --- |
@@ -10388,13 +10368,6 @@ Source: https://detection.studio/docs/sources/windows-endpoint
 
 Sysmon adds to Security 4688 the file hashes, the parent command line and `OriginalFileName`, and its other event IDs cover network connections, registry changes and named pipes. No SIEM agent installs it for you, and it writes only what its configuration asks for. A correct rule stays quiet when one line of XML excludes the event it reads. Check the configuration before you tune the rule.
 
-> [!TIP] Do this first
-> 1. Start from a public configuration, and run it on a pilot group for a week.
-> 2. Check that the [categories your rules read](#categories-a-configuration-turns-off) are on in it.
-> 3. Keep the file in Git, with a reviewer and a reason for each exclusion.
-> 4. Raise the Sysmon channel [above its default size](https://detection.studio/docs/sources/windows#log-size-and-overwriting).
-> 5. Alert on events 4, 16 and 255, below.
-
 ## Choosing a configuration
 
 | Configuration | Description |
@@ -10412,6 +10385,8 @@ sysmon.exe -c                                       # print the configuration in
 ```
 
 Pass a file. Without one, Sysmon hashes images with SHA1 and leaves network monitoring off. A host that missed a rollout keeps its old configuration and reports nothing about it. You can find those hosts by running the last command on a sample after each push.
+
+Keep the file in Git, with a reviewer and a reason for each exclusion. Raise the Sysmon channel [above its default size](https://detection.studio/docs/sources/windows#log-size-and-overwriting) in the same rollout.
 
 ## Categories a configuration turns off
 
@@ -10860,11 +10835,11 @@ Rules that read it: [Service creation over ntsvcs](https://detection.studio/docs
 
 Source: https://detection.studio/docs/sources/okta
 
-> [!TIP] Do this
-> 1. Poll the System Log API with your SIEM's Okta integration, and add Log Streaming only if you need alerts within seconds. Okta returns 90 days of history, so ship it to your SIEM and keep it there.
-> 2. Alert on every policy, policy rule, network zone, identity provider and admin role change. SigmaHQ's policy rules miss `deactivate`, so use the fixed rule below.
-> 3. Alert when your log stream or event hook stops. It's the first control an attacker with admin rights will switch off.
-> 4. Require phishing-resistant authenticators for every admin, and keep admin session binding and protected actions turned on.
+> [!TIP] Page summary
+> - Poll the System Log API with your SIEM's Okta integration, and add Log Streaming only if you need alerts within seconds. Okta returns 90 days of history, so ship it to your SIEM and keep it there.
+> - Alert on every policy, policy rule, network zone, identity provider and admin role change. SigmaHQ's policy rules miss `deactivate`, so use the fixed rule below.
+> - Alert when your log stream or event hook stops. It's the first control an attacker with admin rights will switch off.
+> - Require phishing-resistant authenticators for every admin, and keep admin session binding and protected actions turned on.
 
 Okta is the front door to most of your SaaS apps, so an attacker who becomes an Okta admin owns all of them. In August 2023 Okta warned that attackers had talked help desks into resetting the MFA of super administrators, then added a second identity provider and used it to sign in as any user they liked. Two months later, an attacker took HAR files from Okta's own support system and replayed the session tokens inside them against customer tenants. In both cases, the attacker's work shows up in the System Log as admin activity.
 
@@ -11124,11 +11099,11 @@ This rule only fires while some other path still delivers the event. Run it over
 
 Source: https://detection.studio/docs/sources/entra-id
 
-> [!TIP] Do this
-> 1. Create a diagnostic setting that sends every sign-in category, `AuditLogs`, the risk logs and `MicrosoftGraphActivityLogs` to your SIEM. Entra keeps 30 days at most, so your SIEM holds the year you'll need.
-> 2. Rewrite SigmaHQ's Conditional Access rules on `OperationName`. They match `properties.message`, a field none of the common collection paths carry.
-> 3. Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
-> 4. Alert on any sign-in by an emergency access account.
+> [!TIP] Page summary
+> - Create a diagnostic setting that sends every sign-in category, `AuditLogs`, the risk logs and `MicrosoftGraphActivityLogs` to your SIEM. Entra keeps 30 days at most, so your SIEM holds the year you'll need.
+> - Rewrite SigmaHQ's Conditional Access rules on `OperationName`. They match `properties.message`, a field none of the common collection paths carry.
+> - Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
+> - Alert on any sign-in by an emergency access account.
 
 Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](https://detection.studio/docs/coverage/telemetry) covers the collection problems all SaaS sources share, and [Okta](https://detection.studio/docs/sources/okta) is the same page for the other big identity provider.
 
@@ -11500,11 +11475,11 @@ Rules that read it: [Midnight Blizzard OAuth abuse](https://detection.studio/doc
 
 Source: https://detection.studio/docs/sources/google-workspace
 
-> [!TIP] Do this
-> 1. Collect the `admin`, `login`, `token`, `saml`, `groups`, `user_accounts`, `drive` and `mobile` applications from the Reports API, and set each rule's look-back to cover Google's publishing lag, not your polling interval.
-> 2. Alert on `ASSIGN_ROLE` as well as `GRANT_ADMIN_PRIVILEGE`. SigmaHQ's admin privilege rule misses the event the current Admin console writes, so use the fixed rule below.
-> 3. Alert on every change to 2-Step Verification enforcement, allowed 2SV methods, less secure app access and third-party app trust.
-> 4. Keep your SIEM copy for at least a year. CISA's SCuBA baseline asks for 3 months searchable and 12 months retrievable, which is longer than Google keeps the audit log.
+> [!TIP] Page summary
+> - Collect the `admin`, `login`, `token`, `saml`, `groups`, `user_accounts`, `drive` and `mobile` applications from the Reports API, and set each rule's look-back to cover Google's publishing lag, not your polling interval.
+> - Alert on `ASSIGN_ROLE` as well as `GRANT_ADMIN_PRIVILEGE`. SigmaHQ's admin privilege rule misses the event the current Admin console writes, so use the fixed rule below.
+> - Alert on every change to 2-Step Verification enforcement, allowed 2SV methods, less secure app access and third-party app trust.
+> - Keep your SIEM copy for at least a year. CISA's SCuBA baseline asks for 3 months searchable and 12 months retrievable, which is longer than Google keeps the audit log.
 
 Google Workspace is the identity provider, mail server and file store for a lot of organisations, so a Workspace super admin owns all three at once. The attacks you'll see are the ones you'll recognise from Microsoft 365 and [Okta](https://detection.studio/docs/sources/okta): a phished admin, an OAuth app granted mail scopes, a forwarding address that copies every message out. The Reports API records each of them as a named event.
 
@@ -11767,11 +11742,11 @@ SigmaHQ's "Google Workspace MFA Disabled" rule has a quieter gap. It matches `ne
 
 Source: https://detection.studio/docs/sources/aws
 
-> [!TIP] Do this
-> 1. Create one multi-region organization trail from a separate logging account, deliver it to an S3 bucket with Object Lock, and read that bucket into your SIEM through SQS.
-> 2. Protect the trail, GuardDuty and Config with service control policies (SCPs), then alert on every call that would weaken them, as an SCP doesn't stop the management account or a service-linked role.
-> 3. Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
-> 4. Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
+> [!TIP] Page summary
+> - Create one multi-region organization trail from a separate logging account, deliver it to an S3 bucket with Object Lock, and read that bucket into your SIEM through SQS.
+> - Protect the trail, GuardDuty and Config with service control policies (SCPs), then alert on every call that would weaken them, as an SCP doesn't stop the management account or a service-linked role.
+> - Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
+> - Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
 
 An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads. Stopping the trail itself has its own page, [CloudTrail and GuardDuty tampering](https://detection.studio/docs/deeper/cloudtrail-stopped).
 
@@ -12032,11 +12007,11 @@ Every rule on this page fires only while the trail delivers. Pair them with a [s
 
 Source: https://detection.studio/docs/sources/github
 
-> [!TIP] Do this
-> 1. Turn on audit log streaming at the enterprise level, then turn on API request events and IP address disclosure. Streaming isn't retroactive, so an incident you find before it's on stays half investigated.
-> 2. Keep the stream in your SIEM for a year or more. GitHub keeps web events for 180 days and Git events for seven.
-> 3. Alert on every change that weakens 2FA, SSO, push protection, branch protection or Actions policy. SigmaHQ's push protection rule misses the repository-level switch, so use the fixed rule below.
-> 4. Alert when the audit log stream is paused, changed or deleted.
+> [!TIP] Page summary
+> - Turn on audit log streaming at the enterprise level, then turn on API request events and IP address disclosure. Streaming isn't retroactive, so an incident you find before it's on stays half investigated.
+> - Keep the stream in your SIEM for a year or more. GitHub keeps web events for 180 days and Git events for seven.
+> - Alert on every change that weakens 2FA, SSO, push protection, branch protection or Actions policy. SigmaHQ's push protection rule misses the repository-level switch, so use the fixed rule below.
+> - Alert when the audit log stream is paused, changed or deleted.
 
 GitHub holds your source, your build pipelines and the secrets those pipelines use. An attacker with an owner's session or a stolen token can ship code to production. In March 2025 a popular third-party action, tj-actions/changed-files, was compromised. The CVE record says versions before 46 let attackers read secrets from Actions logs. Public repositories that ran it printed their secrets in build logs anyone could read. The audit log is where you'll see who changed the settings that would have contained that.
 
@@ -12304,10 +12279,10 @@ This rule only fires if the event reaches you before the stream stops. Poll the 
 
 Source: https://detection.studio/docs/deeper/office-child-processes
 
-> [!TIP] Do this
-> 1. Alert when Word, Excel, PowerPoint, OneNote or Outlook starts a shell, script host or LOLBin, and match the child on `OriginalFileName` as well as its path.
-> 2. Exclude the few macros your business depends on with an exact command line in a [filter file](https://detection.studio/docs/filtering) instead of `contains`.
-> 3. Turn on the Defender attack surface reduction rule that blocks Office child processes, and keep this rule for the hosts where it only audits.
+> [!TIP] Page summary
+> - Alert when Word, Excel, PowerPoint, OneNote or Outlook starts a shell, script host or LOLBin, and match the child on `OriginalFileName` as well as its path.
+> - Exclude the few macros your business depends on with an exact command line in a [filter file](https://detection.studio/docs/filtering) instead of `contains`.
+> - Turn on the Defender attack surface reduction rule that blocks Office child processes, and keep this rule for the hosts where it only audits.
 
 ## Logs to collect
 
@@ -12527,10 +12502,10 @@ Invoke-AtomicTest T1204.002 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/iso-lnk-delivery
 
-> [!TIP] Do this
-> 1. Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](https://detection.studio/docs/filtering).
-> 2. Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
-> 3. Block automatic mounting of ISO and VHD files by file association on machines whose users do not need it.
+> [!TIP] Page summary
+> - Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](https://detection.studio/docs/filtering).
+> - Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
+> - Block automatic mounting of ISO and VHD files by file association on machines whose users do not need it.
 
 ## Logs to collect
 
@@ -12751,11 +12726,11 @@ It mounts the image from PowerShell, so Explorer writes nothing to the Recent fo
 
 Source: https://detection.studio/docs/deeper/clickfix
 
-> [!TIP] Do this
-> 1. Alert when `explorer.exe` writes a value under `RunMRU` that names a script host and carries a URL, an `iex`/`iwr` call or a `#` comment, and keep your IT team's own Run commands in a [filter file](https://detection.studio/docs/filtering).
-> 2. Add a process rule for PowerShell, mshta, cmd or curl started by `explorer.exe` or a browser with a URL or `#` in the command line. The registry rule can't see the File Explorer and upload-dialog variants.
-> 3. Remove the Run dialog by Group Policy for staff who don't need it. Microsoft also suggests App Control rules that stop native binaries started from Run, which you can widen to script hosts for standard users.
-> 4. On Macs, alert on `curl` or `osascript` started by a shell with no arguments, and update to macOS 26.4 for its paste warning.
+> [!TIP] Page summary
+> - Alert when `explorer.exe` writes a value under `RunMRU` that names a script host and carries a URL, an `iex`/`iwr` call or a `#` comment, and keep your IT team's own Run commands in a [filter file](https://detection.studio/docs/filtering).
+> - Add a process rule for PowerShell, mshta, cmd or curl started by `explorer.exe` or a browser with a URL or `#` in the command line. The registry rule can't see the File Explorer and upload-dialog variants.
+> - Remove the Run dialog by Group Policy for staff who don't need it. Microsoft also suggests App Control rules that stop native binaries started from Run, which you can widen to script hosts for standard users.
+> - On Macs, alert on `curl` or `osascript` started by a shell with no arguments, and update to macOS 26.4 for its paste warning.
 
 ## Logs to collect
 
@@ -13045,11 +13020,11 @@ mshta http://localhost/test.hta
 
 Source: https://detection.studio/docs/deeper/lolbin-downloads
 
-> [!TIP] Do this
-> 1. Alert when `certutil.exe`, `mshta.exe`, `curl.exe`, `regsvr32.exe` or `rundll32.exe` opens a connection to an address outside your own ranges (Sysmon event 3).
-> 2. For BITS, alert on BITS-Client event 3 from programs outside an allowlist, as [BITS jobs](https://detection.studio/docs/deeper/bits-jobs) sets out, instead of on `bitsadmin.exe`, because the download runs inside the BITS service whichever client asked for it.
-> 3. Keep the command-line rules as a cheap first layer, and exclude your own scripts by parent path in a [filter file](https://detection.studio/docs/filtering).
-> 4. On Linux, alert on `curl` or `wget` with a raw public IP or a `/dev/shm` path. On macOS, alert when `curl` saves to `/tmp` or `/Users/Shared`.
+> [!TIP] Page summary
+> - Alert when `certutil.exe`, `mshta.exe`, `curl.exe`, `regsvr32.exe` or `rundll32.exe` opens a connection to an address outside your own ranges (Sysmon event 3).
+> - For BITS, alert on BITS-Client event 3 from programs outside an allowlist, as [BITS jobs](https://detection.studio/docs/deeper/bits-jobs) sets out, instead of on `bitsadmin.exe`, because the download runs inside the BITS service whichever client asked for it.
+> - Keep the command-line rules as a cheap first layer, and exclude your own scripts by parent path in a [filter file](https://detection.studio/docs/filtering).
+> - On Linux, alert on `curl` or `wget` with a raw public IP or a `/dev/shm` path. On macOS, alert when `curl` saves to `/tmp` or `/Users/Shared`.
 
 ## Logs to collect
 
@@ -13332,10 +13307,6 @@ Invoke-AtomicTest T1105 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/obfuscation
 
-> [!TIP] Do this
-> 1. Match the escaped name with `re|i`, paired with an exact `Image` condition so the regex runs on few events.
-> 2. Turn on script block and process command-line logging, which record the command after the shell has stripped the escapes.
-
 ## Logs to collect
 
 | Log | Written when | Setting |
@@ -13480,10 +13451,6 @@ cmd.exe /c 'c^ertu^til -?'
 Source: https://detection.studio/docs/deeper/renamed
 
 Copying `rundll32.exe` to `notepad.exe` is enough to get past a rule keyed on the image path alone. The rename only changes the path. The version resource compiled into the file still says `RUNDLL32.EXE`, and the rules below build on that field.
-
-> [!TIP] Do this
-> 1. Identify built-in tools with `- Image|endswith: '\rundll32.exe'` or `- OriginalFileName: 'RUNDLL32.EXE'` as a list of alternatives.
-> 2. Exclude a vendor's renamed copy in a [filter file](https://detection.studio/docs/filtering) keyed on its full path. Don't exclude a renamed Microsoft binary by hash.
 
 ## Logs to collect
 
@@ -13697,11 +13664,11 @@ Invoke-AtomicTest T1036.003 -TestGuids $wscript
 
 Source: https://detection.studio/docs/deeper/masquerading
 
-> [!TIP] Do this
-> 1. Check system process names against exact folders with `startswith`, not `contains`.
-> 2. Check the parent against the one process that starts it.
-> 3. Put security product exceptions in a [filter file](https://detection.studio/docs/filtering) keyed on a full path in `C:\Program Files` and the parent.
-> 4. On Linux, alert on any process creation event whose command line is a name in square brackets.
+> [!TIP] Page summary
+> - Check system process names against exact folders with `startswith`, not `contains`.
+> - Check the parent against the one process that starts it.
+> - Put security product exceptions in a [filter file](https://detection.studio/docs/filtering) keyed on a full path in `C:\Program Files` and the parent.
+> - On Linux, alert on any process creation event whose command line is a name in square brackets.
 
 ## Logs to collect
 
@@ -13980,7 +13947,7 @@ Invoke-AtomicTest T1036.005 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/lineage
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Pair the parent with the child. Alert when a web server, app server, notebook kernel or MCP server starts a recon tool, or starts a shell whose command line runs one. Keep the few legitimate pairs in a [filter file](https://detection.studio/docs/filtering) that matches exact command lines. The final rule and filter are [below](#parent-and-child-together).
 
 A web shell, a notebook exploit and a prompt-injected agent often end the same way. A process that answers requests runs `sh -c`, then `whoami`, `id`, `uname -a` or `curl`. The attacker chooses the exploit, the payload and the prompt wording, and each of those is cheap to change. The process tree is harder to change. The first process that code inside `apache2` or a Jupyter kernel starts has `apache2` or the kernel as its parent, whatever the payload is. That puts lineage near the top of the [Pyramid of Pain](https://detection.studio/docs/behaviour). It works the same against a human operator and an autonomous one.
@@ -14182,10 +14149,10 @@ The rule should alert on `/usr/bin/whoami` under a parent whose command line con
 
 Source: https://detection.studio/docs/deeper/dll-sideloading
 
-> [!TIP] Do this
-> 1. Turn on Sysmon image load events (event 7) for user-writable folders, as they're off by default.
-> 2. Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
-> 3. Put your per-user installs and in-house tools in a [filter file](https://detection.studio/docs/filtering), keyed on the full path of the process and the DLL folder.
+> [!TIP] Page summary
+> - Turn on Sysmon image load events (event 7) for user-writable folders, as they're off by default.
+> - Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
+> - Put your per-user installs and in-house tools in a [filter file](https://detection.studio/docs/filtering), keyed on the full path of the process and the DLL folder.
 
 ## Logs to collect
 
@@ -14368,10 +14335,10 @@ The rule should alert on `libcurl.dll` with `Signed` set to `false`. Close the c
 
 Source: https://detection.studio/docs/deeper/run-keys
 
-> [!TIP] Do this
-> 1. Match `\CurrentVersion\Run` without a trailing backslash, so one value covers `Run`, `RunOnce` and `RunOnceEx`.
-> 2. Alert when the value's data points at a user-writable folder or a script host.
-> 3. Exclude named software in a [filter file](https://detection.studio/docs/filtering) that checks the writing process, the value name and the data together.
+> [!TIP] Page summary
+> - Match `\CurrentVersion\Run` without a trailing backslash, so one value covers `Run`, `RunOnce` and `RunOnceEx`.
+> - Alert when the value's data points at a user-writable folder or a script host.
+> - Exclude named software in a [filter file](https://detection.studio/docs/filtering) that checks the writing process, the value name and the data together.
 
 ## Logs to collect
 
@@ -14571,10 +14538,10 @@ Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/com-hijacking
 
-> [!TIP] Do this
-> 1. Alert on writes to `InprocServer32`, `LocalServer32`, `TreatAs` and `ScriptletURL` under the user's class hive, which Sysmon logs as `HKU\<SID>_Classes\CLSID\`.
-> 2. Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
-> 3. Exclude OneDrive, Teams and browser updates in a [filter file](https://detection.studio/docs/filtering) that pairs the writing process with the DLL's folder.
+> [!TIP] Page summary
+> - Alert on writes to `InprocServer32`, `LocalServer32`, `TreatAs` and `ScriptletURL` under the user's class hive, which Sysmon logs as `HKU\<SID>_Classes\CLSID\`.
+> - Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
+> - Exclude OneDrive, Teams and browser updates in a [filter file](https://detection.studio/docs/filtering) that pairs the writing process with the DLL's folder.
 
 ## Logs to collect
 
@@ -14779,10 +14746,10 @@ The other repositories searched for this page had no COM hijacking rules, so eac
 
 Source: https://detection.studio/docs/deeper/scheduled-tasks
 
-> [!TIP] Do this
-> 1. Turn on "Audit Other Object Access Events" and alert on Security event 4698 when the task XML points at a user-writable folder or a script host.
-> 2. Match the unexpanded forms too (`%LocalAppData%`, `%Temp%`, `%ComSpec%`), because PowerShell and the COM API store them as typed.
-> 3. Copy the rule for event 4702 so a hijacked Microsoft task is caught as well, and exclude per-user updaters in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Turn on "Audit Other Object Access Events" and alert on Security event 4698 when the task XML points at a user-writable folder or a script host.
+> - Match the unexpanded forms too (`%LocalAppData%`, `%Temp%`, `%ComSpec%`), because PowerShell and the COM API store them as typed.
+> - Copy the rule for event 4702 so a hijacked Microsoft task is caught as well, and exclude per-user updaters in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
@@ -14981,10 +14948,10 @@ Invoke-AtomicTest T1053.005 -TestGuids $encoded, $calc -Cleanup
 
 Source: https://detection.studio/docs/deeper/bits-jobs
 
-> [!TIP] Do this
-> 1. Collect the `Microsoft-Windows-Bits-Client/Operational` log and alert on event 3 from any `processPath` outside a short allowlist.
-> 2. Keep that allowlist in a [filter file](https://detection.studio/docs/filtering) with full paths, built from a week of your own event 3 data.
-> 3. Treat any `bitsadmin /SetNotifyCmdLine` as high severity, whatever program it names.
+> [!TIP] Page summary
+> - Collect the `Microsoft-Windows-Bits-Client/Operational` log and alert on event 3 from any `processPath` outside a short allowlist.
+> - Keep that allowlist in a [filter file](https://detection.studio/docs/filtering) with full paths, built from a week of your own event 3 data.
+> - Treat any `bitsadmin /SetNotifyCmdLine` as high severity, whatever program it names.
 
 ## Logs to collect
 
@@ -15187,10 +15154,10 @@ Invoke-AtomicTest T1197 -TestGuids 62a06ec5-5754-47d2-bcfc-123d8314c6ae
 
 Source: https://detection.studio/docs/deeper/wmi-subscriptions
 
-> [!TIP] Do this
-> 1. Log Sysmon events 19, 20 and 21, and alert on every event 20 (a new consumer) at high severity.
-> 2. Allow your own management software in a [filter file](https://detection.studio/docs/filtering) by the creating account and the full consumer command.
-> 3. Collect `Microsoft-Windows-WMI-Activity/Operational` event 5861 as well, for hosts where Sysmon is missing or its configuration skips WMI.
+> [!TIP] Page summary
+> - Log Sysmon events 19, 20 and 21, and alert on every event 20 (a new consumer) at high severity.
+> - Allow your own management software in a [filter file](https://detection.studio/docs/filtering) by the creating account and the full consumer command.
+> - Collect `Microsoft-Windows-WMI-Activity/Operational` event 5861 as well, for hosts where Sysmon is missing or its configuration skips WMI.
 
 ## Logs to collect
 
@@ -15359,10 +15326,6 @@ Invoke-AtomicTest T1546.003 -TestGuids $guid -Cleanup
 > Catch PsExec-style lateral movement from the System log event 7045 on the target host.
 
 Source: https://detection.studio/docs/deeper/remote-services
-
-> [!TIP] Do this
-> 1. Collect the System log and alert on event 7045 whose `ImagePath` runs a shell, sits in `C:\Windows` outside `System32`, or names `PSEXESVC`.
-> 2. Exclude your deployment tool by service name and install folder together in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
@@ -15546,10 +15509,10 @@ Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/wmi-execution
 
-> [!TIP] Do this
-> 1. Alert on a shell whose parent is `WmiPrvSE.exe`, matched with `endswith` so both the 64-bit and 32-bit provider hosts count.
-> 2. Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
-> 3. Exclude your management agent by its service account and script path in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on a shell whose parent is `WmiPrvSE.exe`, matched with `endswith` so both the 64-bit and 32-bit provider hosts count.
+> - Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
+> - Exclude your management agent by its service account and script path in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
@@ -15727,10 +15690,10 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 
 Source: https://detection.studio/docs/deeper/pass-the-hash
 
-> [!TIP] Do this
-> 1. Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
-> 2. Allow admins who use `runas /netonly` in a [filter file](https://detection.studio/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
-> 3. Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
+> [!TIP] Page summary
+> - Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
+> - Allow admins who use `runas /netonly` in a [filter file](https://detection.studio/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
+> - Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
 
 ## Logs to collect
 
@@ -15901,10 +15864,10 @@ runas /netonly /user:EXAMPLE\nobody cmd.exe
 
 Source: https://detection.studio/docs/deeper/rdp-tunnelling
 
-> [!TIP] Do this
-> 1. Alert on event 4624 with `LogonType` `10` from `127.0.0.0/8` or `::1`. It fires whatever tool built the tunnel, provided the tunnel forwards to loopback.
-> 2. Add a process rule for `plink` and `ssh` with a remote forward to port 3389 or a reverse SOCKS forward, matching plink by `OriginalFileName`.
-> 3. Exclude servers where admins tunnel RDP through a local OpenSSH server in a [filter file](https://detection.studio/docs/filtering), by host and account.
+> [!TIP] Page summary
+> - Alert on event 4624 with `LogonType` `10` from `127.0.0.0/8` or `::1`. It fires whatever tool built the tunnel, provided the tunnel forwards to loopback.
+> - Add a process rule for `plink` and `ssh` with a remote forward to port 3389 or a reverse SOCKS forward, matching plink by `OriginalFileName`.
+> - Exclude servers where admins tunnel RDP through a local OpenSSH server in a [filter file](https://detection.studio/docs/filtering), by host and account.
 
 ## Logs to collect
 
@@ -16099,10 +16062,10 @@ ssh.exe -N -R 13389:127.0.0.1:3389 nobody@192.0.2.10
 
 Source: https://detection.studio/docs/deeper/named-pipes
 
-> [!TIP] Do this
-> 1. Collect Sysmon events 17 and 18 for every pipe, then alert on the default Cobalt Strike pipe names at critical severity.
-> 2. Alert on Chromium-style `\mojo.` pipes created by anything other than a browser or Electron app, and on Windows service pipe names with a hex suffix.
-> 3. Exclude Electron apps by their full install path under `Program Files` in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Collect Sysmon events 17 and 18 for every pipe, then alert on the default Cobalt Strike pipe names at critical severity.
+> - Alert on Chromium-style `\mojo.` pipes created by anything other than a browser or Electron app, and on Windows service pipe names with a hex suffix.
+> - Exclude Electron apps by their full install path under `Program Files` in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
@@ -16294,10 +16257,10 @@ Invoke-AtomicTest T1559 -TestGuids $guid
 
 Source: https://detection.studio/docs/deeper/uac-bypass
 
-> [!TIP] Do this
-> 1. Alert on writes to `ms-settings\shell\open\command` and to `ms-settings\CurVer` under the user's classes.
-> 2. Alert on any child of `fodhelper.exe` or `ComputerDefaults.exe`, which catches the bypass whichever key the operator used.
-> 3. Take users out of the local Administrators group where you can. Without that membership, this bypass does nothing.
+> [!TIP] Page summary
+> - Alert on writes to `ms-settings\shell\open\command` and to `ms-settings\CurVer` under the user's classes.
+> - Alert on any child of `fodhelper.exe` or `ComputerDefaults.exe`, which catches the bypass whichever key the operator used.
+> - Take users out of the local Administrators group where you can. Without that membership, this bypass does nothing.
 
 ## Logs to collect
 
@@ -16478,10 +16441,10 @@ Invoke-AtomicTest T1548.002 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/accessibility-features
 
-> [!TIP] Do this
-> 1. Alert on a `Debugger` value under Image File Execution Options for every accessibility binary, not only `sethc.exe` and `utilman.exe`.
-> 2. Add a process rule for a shell started by `winlogon.exe`, and for an accessibility binary whose `OriginalFileName` is a shell.
-> 3. Run both at critical severity with no filter file.
+> [!TIP] Page summary
+> - Alert on a `Debugger` value under Image File Execution Options for every accessibility binary, not only `sethc.exe` and `utilman.exe`.
+> - Add a process rule for a shell started by `winlogon.exe`, and for an accessibility binary whose `OriginalFileName` is a shell.
+> - Run both at critical severity with no filter file.
 
 ## Logs to collect
 
@@ -17047,10 +17010,10 @@ To test the rule, fail twelve logons from one machine with account names that do
 
 Source: https://detection.studio/docs/deeper/kerberoasting
 
-> [!TIP] Do this
-> 1. Alert on event 4769 with `TicketEncryptionType` `0x17`, excluding services that end in `$` and `krbtgt`. Don't exclude on the requesting account.
-> 2. Allow each legacy RC4 client in a [filter file](https://detection.studio/docs/filtering) by service name and source IP, then set AES on that account.
-> 3. Plant a [honey SPN](https://detection.studio/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
+> [!TIP] Page summary
+> - Alert on event 4769 with `TicketEncryptionType` `0x17`, excluding services that end in `$` and `krbtgt`. Don't exclude on the requesting account.
+> - Allow each legacy RC4 client in a [filter file](https://detection.studio/docs/filtering) by service name and source IP, then set AES on that account.
+> - Plant a [honey SPN](https://detection.studio/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
 
 ## Logs to collect
 
@@ -17212,10 +17175,10 @@ Invoke-AtomicTest T1558.003 -TestGuids 902f4ed2-1aba-4133-90f2-cff6d299d6da
 
 Source: https://detection.studio/docs/deeper/asrep-roasting
 
-> [!TIP] Do this
-> 1. Alert on successful event 4768 with `PreAuthType` `0`, and leave the encryption type out of the rule.
-> 2. Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
-> 3. Allow each legacy account that still needs it in a [filter file](https://detection.studio/docs/filtering), by account and source IP.
+> [!TIP] Page summary
+> - Alert on successful event 4768 with `PreAuthType` `0`, and leave the encryption type out of the rule.
+> - Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
+> - Allow each legacy account that still needs it in a [filter file](https://detection.studio/docs/filtering), by account and source IP.
 
 ## Logs to collect
 
@@ -17392,10 +17355,6 @@ Set-ADAccountControl -Identity lab-asrep -DoesNotRequirePreAuth $false
 
 Source: https://detection.studio/docs/deeper/dcsync
 
-> [!TIP] Do this
-> 1. Audit the replication rights on the domain root, then alert on event 4662 with any of the replication GUIDs in `Properties`.
-> 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](https://detection.studio/docs/filtering). Don't exclude every account that ends in `$`.
-
 ## Logs to collect
 
 | Log | Written when | Setting |
@@ -17553,10 +17512,10 @@ Invoke-AtomicTest T1003.006 -TestGuids 129efd28-8497-4c87-a1b0-73b9a870ca3e
 
 Source: https://detection.studio/docs/deeper/hive-dumps
 
-> [!TIP] Do this
-> 1. Alert on `reg save` or `reg export` of `HKLM\SAM`, `HKLM\SYSTEM` or `HKLM\SECURITY`, with either the short or the long root name, and match `reg.exe` by `OriginalFileName` too.
-> 2. In the same rule, alert on any command line that names a `HarddiskVolumeShadowCopy` device and a file under `\config\`.
-> 3. Exclude your backup agent by its full parent path in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on `reg save` or `reg export` of `HKLM\SAM`, `HKLM\SYSTEM` or `HKLM\SECURITY`, with either the short or the long root name, and match `reg.exe` by `OriginalFileName` too.
+> - In the same rule, alert on any command line that names a `HarddiskVolumeShadowCopy` device and a file under `\config\`.
+> - Exclude your backup agent by its full parent path in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
@@ -17797,10 +17756,10 @@ Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/ntds
 
-> [!TIP] Do this
-> 1. Alert on `ntdsutil` with `ifm` and on any command line that names `\ntds\ntds.dit` or a `HarddiskVolumeShadowCopy` device path.
-> 2. Match `ntdsutil` by `OriginalFileName` as well as `Image`, so a renamed copy still fires.
-> 3. Exclude your AD backup job by account and output folder in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on `ntdsutil` with `ifm` and on any command line that names `\ntds\ntds.dit` or a `HarddiskVolumeShadowCopy` device path.
+> - Match `ntdsutil` by `OriginalFileName` as well as `Image`, so a renamed copy still fires.
+> - Exclude your AD backup job by account and output folder in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
@@ -17967,7 +17926,7 @@ Invoke-AtomicTest T1003.003 -TestGuids $ntdsutil -Cleanup
 
 Source: https://detection.studio/docs/deeper/honeytokens
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Create a user account with a believable SPN, a random password of 30 or more characters and no rights. Alert on any service ticket for it (event 4769, `ServiceName` is the decoy) and on any logon with it. Use no threshold and no allowlist, because no service uses that ticket.
 
 ```sigma live focus="6-16"
@@ -18165,10 +18124,10 @@ aws sts get-caller-identity --profile decoy
 
 Source: https://detection.studio/docs/deeper/secrets-sweeps
 
-> [!TIP] Do this
-> 1. Put an auditd read watch on each credential store, with one key per store: `cred_aws`, `cred_kube`, `cred_ssh` and so on.
-> 2. Exclude each store's owning tool from its own store with a [filter file](https://detection.studio/docs/filtering), pinned to full paths.
-> 3. Alert when one login identity on one host reads 3 or more distinct stores within 10 minutes.
+> [!TIP] Page summary
+> - Put an auditd read watch on each credential store, with one key per store: `cred_aws`, `cred_kube`, `cred_ssh` and so on.
+> - Exclude each store's owning tool from its own store with a [filter file](https://detection.studio/docs/filtering), pinned to full paths.
+> - Alert when one login identity on one host reads 3 or more distinct stores within 10 minutes.
 
 An intruder on a developer laptop or a build worker often reads the secrets within reach first. Humans do it with a script, and autonomous agents list the home directory, `cat` whatever looks like a key and try the next store. Elastic's write-up of the 2026 Hugging Face breach maps this stage, an agent harvesting cloud and cluster credentials from a compromised worker, to its detections ([Elastic Security Labs](https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach)). ATT&CK tracks it as [T1552.001 Credentials In Files](https://attack.mitre.org/techniques/T1552/001/).
 
@@ -18387,7 +18346,7 @@ Source: https://detection.studio/docs/deeper/metadata-credentials
 
 Every cloud VM can ask a link-local metadata service for the temporary credentials of its attached role. An attacker with a shell on the workload, or an SSRF bug in its web app, asks the same question and walks away with keys that usually work from any network until they expire. ATT&CK files this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/).
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > - On process logs, match the credential paths from the table below. SDKs and agents talk to `169.254.169.254` all day, and almost nothing legitimate puts a credential path on a command line.
 > - Exclude the few real callers in a [filter file](https://detection.studio/docs/filtering) keyed on process and working directory.
 > - On web server logs, match the address and its encodings in the query string.
@@ -18579,10 +18538,10 @@ Both public rules for this technique read CloudTrail.
 
 Source: https://detection.studio/docs/deeper/ldap-recon
 
-> [!TIP] Do this
-> 1. Alert on AdFind and SharpHound by their switches, so a renamed binary still matches.
-> 2. Where you collect LDAP client traces, alert on the search filters that only attack tooling sends, such as `DONT_REQ_PREAUTH` and LAPS password reads.
-> 3. Turn on event 1644 on domain controllers with a high threshold and hunt in it weekly, because it is the only one of the three that sees a collector running from outside your endpoints.
+> [!TIP] Page summary
+> - Alert on AdFind and SharpHound by their switches, so a renamed binary still matches.
+> - Where you collect LDAP client traces, alert on the search filters that only attack tooling sends, such as `DONT_REQ_PREAUTH` and LAPS password reads.
+> - Turn on event 1644 on domain controllers with a high threshold and hunt in it weekly, because it is the only one of the three that sees a collector running from outside your endpoints.
 
 ## Logs to collect
 
@@ -18789,10 +18748,10 @@ Invoke-AtomicTest T1087.002 -TestGuids $guid
 
 Source: https://detection.studio/docs/deeper/adcs-abuse
 
-> [!TIP] Do this
-> 1. Turn on CA auditing with `certutil -setreg CA\AuditFilter 127` and the "Certification Services" audit subcategory, then restart `CertSvc`. Without both, events 4886 and 4887 don't exist.
-> 2. Alert on event 4768 with `PreAuthType` 16 on your domain controllers. It covers the Kerberos route whichever template or relay produced the certificate. LDAP logons with a certificate need [their own hunt](#hunting-tips-for-ad-cs).
-> 3. Allow your smart card CA by name in a [filter file](https://detection.studio/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
+> [!TIP] Page summary
+> - Turn on CA auditing with `certutil -setreg CA\AuditFilter 127` and the "Certification Services" audit subcategory, then restart `CertSvc`. Without both, events 4886 and 4887 don't exist.
+> - Alert on event 4768 with `PreAuthType` 16 on your domain controllers. It covers the Kerberos route whichever template or relay produced the certificate. LDAP logons with a certificate need [their own hunt](#hunting-tips-for-ad-cs).
+> - Allow your smart card CA by name in a [filter file](https://detection.studio/docs/filtering), and keep a cheap 4887 rule on `SAN:` request attributes for Certipy.
 
 ## Logs to collect
 
@@ -18962,10 +18921,10 @@ The fixed rule should alert on `certtest`. Revoke the certificate afterwards.
 
 Source: https://detection.studio/docs/deeper/shadow-credentials
 
-> [!TIP] Do this
-> 1. Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user and computer objects.
-> 2. Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](https://detection.studio/docs/filtering).
-> 3. Hunt event 4768 for certificate logons by accounts with no smart card or Windows Hello for Business enrollment, and join them to the 5136 on the same object.
+> [!TIP] Page summary
+> - Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user and computer objects.
+> - Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](https://detection.studio/docs/filtering).
+> - Hunt event 4768 for certificate logons by accounts with no smart card or Windows Hello for Business enrollment, and join them to the 5136 on the same object.
 
 ## Logs to collect
 
@@ -19119,11 +19078,11 @@ If no 5136 arrives, the audit entry is missing.
 
 Source: https://detection.studio/docs/deeper/coercion
 
-> [!TIP] Do this
-> 1. Turn on "Detailed File Share" auditing on your domain controllers and AD CS servers, and alert on event 5145 for the `efsrpc`, `netdfs`, `spoolss` and `Fssagentrpc` pipes plus anonymous `lsarpc`.
-> 2. Allow your admin jump hosts by IP in a [filter file](https://detection.studio/docs/filtering), not by account.
-> 3. On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
-> 4. Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
+> [!TIP] Page summary
+> - Turn on "Detailed File Share" auditing on your domain controllers and AD CS servers, and alert on event 5145 for the `efsrpc`, `netdfs`, `spoolss` and `Fssagentrpc` pipes plus anonymous `lsarpc`.
+> - Allow your admin jump hosts by IP in a [filter file](https://detection.studio/docs/filtering), not by account.
+> - On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
+> - Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
 
 ## Logs to collect
 
@@ -19331,11 +19290,11 @@ The PetitPotam test in Atomic Red Team won't alert on a patched domain controlle
 
 Source: https://detection.studio/docs/deeper/log-tampering
 
-> [!TIP] Do this
-> 1. Page on Windows events 1102 and 104. They fire whatever tool called the clearing API.
-> 2. On Linux, alert on auditd `CONFIG_CHANGE` records and on journald reporting a deleted journal, then lock the audit rules with `-e 2`.
-> 3. On macOS, alert on `log erase` and on file deletion under `/var/log`, `/var/audit` and `/var/db/diagnostics`.
-> 4. Ship all three off the host as they are written, because a local copy goes with the wipe.
+> [!TIP] Page summary
+> - Page on Windows events 1102 and 104. They fire whatever tool called the clearing API.
+> - On Linux, alert on auditd `CONFIG_CHANGE` records and on journald reporting a deleted journal, then lock the audit rules with `-e 2`.
+> - On macOS, alert on `log erase` and on file deletion under `/var/log`, `/var/audit` and `/var/db/diagnostics`.
+> - Ship all three off the host as they are written, because a local copy goes with the wipe.
 
 ## Logs to collect
 
@@ -19799,11 +19758,11 @@ The same `rm` tests the macOS rule. Test event 1102 only on a disposable machine
 
 Source: https://detection.studio/docs/deeper/time-tampering
 
-> [!TIP] Do this
-> 1. Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](https://detection.studio/docs/filtering).
-> 2. Add a process rule for `Set-Date`, `cmd /c date`, `cmd /c time` and `net time /set`.
-> 3. On Linux, alert on the auditd key `time` from anything but your NTP daemon, and on journald reporting a backward jump.
-> 4. In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a rollback of more than an hour, whatever tool or API made it.
+> [!TIP] Page summary
+> - Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](https://detection.studio/docs/filtering).
+> - Add a process rule for `Set-Date`, `cmd /c date`, `cmd /c time` and `net time /set`.
+> - On Linux, alert on the auditd key `time` from anything but your NTP daemon, and on journald reporting a backward jump.
+> - In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a rollback of more than an hour, whatever tool or API made it.
 
 ## Logs to collect
 
@@ -20121,11 +20080,11 @@ sudo date -s "$(date)"
 
 Source: https://detection.studio/docs/deeper/ntp-hijacking
 
-> [!TIP] Do this
-> 1. Alert on any write to a `DllName` value under `W32Time\TimeProviders`, and allow the two Microsoft DLLs by their exact registry data, not by key name.
-> 2. Allow hypervisor time providers in a [filter file](https://detection.studio/docs/filtering), pinned to the installer process and the full DLL path.
-> 3. Alert on `w32tm /config /manualpeerlist` and on edits to `chrony.conf`, `ntp.conf` and `timesyncd.conf` outside your config management.
-> 4. On the firewall, alert on UDP 123 from servers to anything other than your approved time sources.
+> [!TIP] Page summary
+> - Alert on any write to a `DllName` value under `W32Time\TimeProviders`, and allow the two Microsoft DLLs by their exact registry data, not by key name.
+> - Allow hypervisor time providers in a [filter file](https://detection.studio/docs/filtering), pinned to the installer process and the full DLL path.
+> - Alert on `w32tm /config /manualpeerlist` and on edits to `chrony.conf`, `ntp.conf` and `timesyncd.conf` outside your config management.
+> - On the firewall, alert on UDP 123 from servers to anything other than your approved time sources.
 
 ## Logs to collect
 
@@ -20314,10 +20273,10 @@ Invoke-AtomicTest T1547.003 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/silent-hosts
 
-> [!TIP] Do this
-> 1. Run a silence check every 30 minutes that compares each host's last event with a list of hosts you expect to hear from.
-> 2. Cross-check every silent host against DHCP, DNS or firewall logs. A host that still leases addresses and resolves names has a blocked log path or a stopped agent.
-> 3. Add the host rules below for the commands that block your collector, and exclude your configuration management in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Run a silence check every 30 minutes that compares each host's last event with a list of hosts you expect to hear from.
+> - Cross-check every silent host against DHCP, DNS or firewall logs. A host that still leases addresses and resolves names has a blocked log path or a stopped agent.
+> - Add the host rules below for the commands that block your collector, and exclude your configuration management in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
@@ -20663,10 +20622,10 @@ sudo systemctl restart rsyslog
 
 Source: https://detection.studio/docs/deeper/edr-silencing
 
-> [!TIP] Do this
-> 1. Turn on success auditing for Other Policy Change Events, which writes 5447 when a filter is added, and for Filtering Platform Policy Change, which writes 5441 for each persistent filter at boot. Microsoft advises against the first because Group Policy updates log many 5447 events, so test its volume.
-> 2. Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](https://detection.studio/docs/filtering).
-> 3. Run the [silent hosts](https://detection.studio/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
+> [!TIP] Page summary
+> - Turn on success auditing for Other Policy Change Events, which writes 5447 when a filter is added, and for Filtering Platform Policy Change, which writes 5441 for each persistent filter at boot. Microsoft advises against the first because Group Policy updates log many 5447 events, so test its volume.
+> - Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](https://detection.studio/docs/filtering).
+> - Run the [silent hosts](https://detection.studio/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
 
 ## Logs to collect
 
@@ -20863,11 +20822,11 @@ The first command should set off both rules. If only the command-line rule alert
 
 Source: https://detection.studio/docs/deeper/defender-tampering
 
-> [!TIP] Do this
-> 1. Match `Set-MpPreference` and `Add-MpPreference` with a regex that covers short aliases, abbreviated parameter names and the colon form, and treat any `-Exclusion` parameter as tampering.
-> 2. Back it with events 5001 and 5007 from the Defender operational log, which fire however the setting changed.
-> 3. Allow your deployment tool's exclusions in a [filter file](https://detection.studio/docs/filtering) by parent and exact path.
-> 4. On Linux and macOS, alert on `mdatp` commands that disable a protection or add an exclusion.
+> [!TIP] Page summary
+> - Match `Set-MpPreference` and `Add-MpPreference` with a regex that covers short aliases, abbreviated parameter names and the colon form, and treat any `-Exclusion` parameter as tampering.
+> - Back it with events 5001 and 5007 from the Defender operational log, which fire however the setting changed.
+> - Allow your deployment tool's exclusions in a [filter file](https://detection.studio/docs/filtering) by parent and exact path.
+> - On Linux and macOS, alert on `mdatp` commands that disable a protection or add an exclusion.
 
 ## Logs to collect
 
@@ -21162,10 +21121,10 @@ Invoke-AtomicTest T1685 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/byovd
 
-> [!TIP] Do this
-> 1. Alert on Sysmon event 6 when a driver's hash is on the [LOLDrivers](https://www.loldrivers.io/) list, and regenerate that list from the project on a schedule instead of copying it once.
-> 2. Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
-> 3. Exclude vendor drivers by path and signer together in a [filter file](https://detection.studio/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
+> [!TIP] Page summary
+> - Alert on Sysmon event 6 when a driver's hash is on the [LOLDrivers](https://www.loldrivers.io/) list, and regenerate that list from the project on a schedule instead of copying it once.
+> - Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
+> - Exclude vendor drivers by path and signer together in a [filter file](https://detection.studio/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
 
 ## Logs to collect
 
@@ -21367,10 +21326,10 @@ The driver rule needs a real load. Atomic Red Team's [T1068 test](https://github
 
 Source: https://detection.studio/docs/deeper/shadow-copies
 
-> [!TIP] Do this
-> 1. Alert on the verbs, `shadow` with `delete`, from every tool that can do it: `vssadmin`, `wmic`, `diskshadow` and PowerShell.
-> 2. Add `wbadmin delete catalog` and `bcdedit ... recoveryenabled no` to the same rule, and page on it at `high`.
-> 3. Exclude your backup agent by parent path and by single-snapshot deletes in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on the verbs, `shadow` with `delete`, from every tool that can do it: `vssadmin`, `wmic`, `diskshadow` and PowerShell.
+> - Add `wbadmin delete catalog` and `bcdedit ... recoveryenabled no` to the same rule, and page on it at `high`.
+> - Exclude your backup agent by parent path and by single-snapshot deletes in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
@@ -21822,10 +21781,10 @@ The alert should name a public GitHub address. If your endpoints reach the inter
 
 Source: https://detection.studio/docs/deeper/dns-tunnelling
 
-> [!TIP] Do this
-> 1. Alert on any DNS query with a label of 50 or more characters: `QueryName|re: '[^.]{50,}'`.
-> 2. Exclude the few services that put hashes in DNS names with a [filter file](https://detection.studio/docs/filtering) that anchors on the parent domain.
-> 3. Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
+> [!TIP] Page summary
+> - Alert on any DNS query with a label of 50 or more characters: `QueryName|re: '[^.]{50,}'`.
+> - Exclude the few services that put hashes in DNS names with a [filter file](https://detection.studio/docs/filtering) that anchors on the parent domain.
+> - Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
 
 ## Logs to collect
 
@@ -22025,12 +21984,12 @@ Invoke-AtomicTest T1071.004 -TestGuids $manyNames
 
 Source: https://detection.studio/docs/deeper/identity-grouping
 
-> [!TIP] Do this
-> 1. Count discovery calls (`List*`, `Describe*`, `GetCallerIdentity`) and access-denied errors.
-> 2. Group by `userIdentity.arn`, the credential that signed the request.
-> 3. Alert on 10 or more distinct `eventName` values in 5 minutes, with `value_count`.
-> 4. Exclude known automation roles by role ARN and source range together, in a [filter file](https://detection.studio/docs/filtering).
-> 5. Keep IP grouping for pre-authentication attacks such as [password spraying](https://detection.studio/docs/deeper/spraying), where the attempt has no identity yet.
+> [!TIP] Page summary
+> - Count discovery calls (`List*`, `Describe*`, `GetCallerIdentity`) and access-denied errors.
+> - Group by `userIdentity.arn`, the credential that signed the request.
+> - Alert on 10 or more distinct `eventName` values in 5 minutes, with `value_count`.
+> - Exclude known automation roles by role ARN and source range together, in a [filter file](https://detection.studio/docs/filtering).
+> - Keep IP grouping for pre-authentication attacks such as [password spraying](https://detection.studio/docs/deeper/spraying), where the attempt has no identity yet.
 
 An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers and residential proxies can both give a new one per request. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation. On the [Pyramid of Pain](https://detection.studio/docs/behaviour) it sits at the level of tools and behaviour instead of IP addresses.
 
@@ -22301,10 +22260,10 @@ The public rules below match single events. None of them counts enumeration per 
 
 Source: https://detection.studio/docs/deeper/cloudtrail-stopped
 
-> [!TIP] Do this
-> 1. Alert at high severity on `StopLogging`, `DeleteTrail`, `UpdateTrail` and `PutEventSelectors`, on `PutBucketLifecycle` against the trail's bucket, and on GuardDuty `DeleteDetector`, `UpdateDetector` with `enable: false`, `CreateIPSet`, archive filters and leaving the administrator account.
-> 2. Exclude your infrastructure-as-code role by its role ARN in a [filter file](https://detection.studio/docs/filtering), not by session name or user agent.
-> 3. Run the rule from a second account that owns an organization trail, because a member account can't stop that trail.
+> [!TIP] Page summary
+> - Alert at high severity on `StopLogging`, `DeleteTrail`, `UpdateTrail` and `PutEventSelectors`, on `PutBucketLifecycle` against the trail's bucket, and on GuardDuty `DeleteDetector`, `UpdateDetector` with `enable: false`, `CreateIPSet`, archive filters and leaving the administrator account.
+> - Exclude your infrastructure-as-code role by its role ARN in a [filter file](https://detection.studio/docs/filtering), not by session name or user agent.
+> - Run the rule from a second account that owns an organization trail, because a member account can't stop that trail.
 
 An attacker who arrives with administrator keys in an AWS account usually wants two things before they start mining or copying S3 buckets: no CloudTrail record of what comes next, and no GuardDuty findings about it. Both are a single API call away. Stratus Red Team ships the CloudTrail half as ready-made techniques (`aws.defense-evasion.cloudtrail-stop`, `cloudtrail-delete`, `cloudtrail-event-selectors` and `cloudtrail-lifecycle-rule`), so expect a red team to run all four.
 
@@ -22494,11 +22453,11 @@ Invoke-AtomicTest T1685.002 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/kubernetes-exec
 
-> [!TIP] Do this
-> 1. Match `pods/exec` and `pods/attach` with verb `create` or `get`. Recent kubectl versions exec over WebSockets, which the audit log records as `get`.
-> 2. Alert on privileged specs in DaemonSets, Deployments, Jobs and CronJobs as well as pods, and on `pods/ephemeralcontainers` writes from `kubectl debug`.
-> 3. Log pod and workload creation at the `Request` level in your audit policy, or `requestObject` is empty and a privileged-pod rule cannot see `securityContext`.
-> 4. Exclude your CI service account in a [filter file](https://detection.studio/docs/filtering), by `user.username`.
+> [!TIP] Page summary
+> - Match `pods/exec` and `pods/attach` with verb `create` or `get`. Recent kubectl versions exec over WebSockets, which the audit log records as `get`.
+> - Alert on privileged specs in DaemonSets, Deployments, Jobs and CronJobs as well as pods, and on `pods/ephemeralcontainers` writes from `kubectl debug`.
+> - Log pod and workload creation at the `Request` level in your audit policy, or `requestObject` is empty and a privileged-pod rule cannot see `securityContext`.
+> - Exclude your CI service account in a [filter file](https://detection.studio/docs/filtering), by `user.username`.
 
 An attacker with a stolen kubeconfig, or a service account token lifted from a compromised pod, has two quick routes to more access in your cluster. `kubectl exec` drops them into an existing container with whatever secrets and network reach it has. Creating a pod with `privileged: true`, `hostPID` or a `hostPath` mount of `/` gets them root on the node, and from there every pod on it. Both are in Microsoft's [Threat Matrix for Kubernetes](https://microsoft.github.io/Threat-Matrix-for-Kubernetes/), and ATT&CK files them as [T1609 Container Administration Command](https://attack.mitre.org/techniques/T1609/) and [T1611 Escape to Host](https://attack.mitre.org/techniques/T1611/).
 
@@ -22723,10 +22682,10 @@ Invoke-AtomicTest T1609 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/iam-persistence
 
-> [!TIP] Do this
-> 1. Alert when the user who receives a new access key or console password differs from the user who asked for it. Sigma's `fieldref` modifier compares the two fields.
-> 2. Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
-> 3. Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert when the user who receives a new access key or console password differs from the user who asked for it. Sigma's `fieldref` modifier compares the two fields.
+> - Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
+> - Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](https://detection.studio/docs/filtering).
 
 Stolen AWS credentials expire. Session tokens last hours, and a compromised access key gets rotated once someone notices. An attacker needs a second way back in that survives both, and the quietest option in IAM is to borrow an existing user. The attacker gives `alice` a second access key, or a console password she didn't have before, and logs in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships these as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, turns up in real intrusions too, including [the one below](#lessons-from-a-real-intrusion).
 
@@ -22926,10 +22885,10 @@ Invoke-AtomicTest T1098.001 -TestGuids $guid -Cleanup
 
 Source: https://detection.studio/docs/deeper/mfa-fatigue
 
-> [!TIP] Do this
-> 1. Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
-> 2. Alert on any `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` or new factor enrolment that follows a burst of pushes.
-> 3. Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
+> [!TIP] Page summary
+> - Count `system.push.send_factor_verify_push` events per user with a Sigma correlation rule, and alert at 5 pushes in 10 minutes.
+> - Alert on any `user.mfa.factor.reset_all`, `user.mfa.factor.deactivate` or new factor enrolment that follows a burst of pushes.
+> - Turn on number matching in Okta Verify. It turns a blind approval into a code the attacker has to relay, which is far harder.
 
 Push bombing needs a valid password and patience. The attacker signs in as the victim over and over, and each attempt sends an Okta Verify push to the victim's phone. Sooner or later the victim taps Approve to make it stop, often at night or after a call from a fake help desk. Lapsus$ and Scattered Spider both used it against Okta and Microsoft tenants in 2022, and it still works anywhere that pushes carry no number challenge. ATT&CK files it as [T1621 Multi-Factor Authentication Request Generation](https://attack.mitre.org/techniques/T1621/).
 
@@ -23128,11 +23087,6 @@ Run it again with number matching on. The push count should stay the same, while
 
 Source: https://detection.studio/docs/deeper/saas-hunting
 
-> [!TIP] Do this
-> 1. Collect Okta's System Log as described in [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources), and note which field names your collector keeps.
-> 2. Convert SigmaHQ's rules under `rules/identity/okta` with `product: okta` and a pipeline for your collector.
-> 3. Run the hunts below over 90 days before you schedule any of them.
-
 Token theft, multi-factor authentication (MFA) resets and new admin roles show up in your identity provider's logs. The rule below is SigmaHQ's [MFA reset rule](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml), and [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue) shows the push bombing that often comes before it.
 
 ## Logs to collect
@@ -23201,7 +23155,7 @@ Each of these hunts is a SigmaHQ rule.
 | Admin role granted | `user.account.privilege.grant`, `group.privilege.grant` |
 | Sign-in through an anonymising proxy | `user.session.start` with `securityContext.isProxy: 'true'` |
 
-Expect most hits over 90 days to be your own admins. That list of accounts becomes the [filter](https://detection.studio/docs/filtering#filters-for-exclusions) you ship alongside the rules.
+Run them over 90 days before you schedule any, and expect most hits to be your own admins. That list of accounts becomes the [filter](https://detection.studio/docs/filtering#filters-for-exclusions) you ship alongside the rules.
 
 ## Hunting tips
 
@@ -23251,10 +23205,10 @@ curl -X POST -H "Authorization: SSWS $OKTA_TOKEN" \
 
 Source: https://detection.studio/docs/deeper/oauth-consent
 
-> [!TIP] Do this
-> 1. Alert on `Consent to application` events in the Entra ID audit log where the granted scopes include mail, file or mailbox settings access.
-> 2. Match the scopes inside `TargetResources`, where Entra ID keeps them. SigmaHQ's top-level `ConsentContext.IsAdminConsent` field does not exist in Sentinel's `AuditLogs` table.
-> 3. Turn off user consent for apps from unverified publishers. It blocks the usual phishing app and cuts this rule's alerts.
+> [!TIP] Page summary
+> - Alert on `Consent to application` events in the Entra ID audit log where the granted scopes include mail, file or mailbox settings access.
+> - Match the scopes inside `TargetResources`, where Entra ID keeps them. SigmaHQ's top-level `ConsentContext.IsAdminConsent` field does not exist in Sentinel's `AuditLogs` table.
+> - Turn off user consent for apps from unverified publishers. It blocks the usual phishing app and cuts this rule's alerts.
 
 Consent phishing skips the password. The attacker registers a multi-tenant app called something like "Document Viewer", sends a link to Microsoft's real sign-in page, and asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. The victim signs in with their own MFA and clicks Accept, and the app now holds a refresh token that keeps reading their mailbox after a password reset. Microsoft and Proofpoint have both documented campaigns that work this way, and ATT&CK files the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
@@ -23432,10 +23386,10 @@ Accept the prompt and the rule should alert. If the user sees "Need admin approv
 
 Source: https://detection.studio/docs/deeper/device-code-phishing
 
-> [!TIP] Do this
-> 1. Alert on every successful sign-in with `AuthenticationProtocol` set to `deviceCode`, and allow your meeting room accounts by name and office range in a [filter file](https://detection.studio/docs/filtering).
-> 2. Raise a high alert when a device code token reaches the Device Registration Service through the Microsoft Authentication Broker.
-> 3. Turn on a Conditional Access policy that blocks the device code flow under Authentication flows. Run it in report-only mode for a week first.
+> [!TIP] Page summary
+> - Alert on every successful sign-in with `AuthenticationProtocol` set to `deviceCode`, and allow your meeting room accounts by name and office range in a [filter file](https://detection.studio/docs/filtering).
+> - Raise a high alert when a device code token reaches the Device Registration Service through the Microsoft Authentication Broker.
+> - Turn on a Conditional Access policy that blocks the device code flow under Authentication flows. Run it in report-only mode for a week first.
 
 Device code phishing hands the attacker your user's tokens without a fake login page. The attacker starts the OAuth device code flow from their own machine, gets a short user code, and sends it to the target as a "meeting code" for a Teams call. The target opens `microsoft.com/devicelogin`, which is Microsoft's real page, types the code, and signs in with their own MFA. The attacker's machine has been polling the token endpoint the whole time. It now holds an access token and a refresh token for that user. ATT&CK files it under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
@@ -23604,10 +23558,10 @@ Do this before you turn on the blocking policy. Afterwards the sign-in fails, `R
 
 Source: https://detection.studio/docs/deeper/inbox-rules
 
-> [!TIP] Do this
-> 1. Alert on `New-InboxRule` and `Set-InboxRule` when the rule deletes, forwards or redirects mail, or moves it to a folder users rarely open, such as RSS Feeds, Conversation History or Archive.
-> 2. Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](https://detection.studio/docs/filtering).
-> 3. Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". An attacker can match on the sender's domain instead, as in the case below.
+> [!TIP] Page summary
+> - Alert on `New-InboxRule` and `Set-InboxRule` when the rule deletes, forwards or redirects mail, or moves it to a folder users rarely open, such as RSS Feeds, Conversation History or Archive.
+> - Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](https://detection.studio/docs/filtering).
+> - Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". An attacker can match on the sender's domain instead, as in the case below.
 
 Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions. ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
 
@@ -23809,11 +23763,11 @@ The audit log can take an hour or more to deliver the event, so give the test th
 
 Source: https://detection.studio/docs/deeper/golden-saml
 
-> [!TIP] Do this
-> 1. Put an audit ACE on the AD FS DKM container, then alert on event 4662 reads of `thumbnailPhoto` on its contact objects by any account other than your AD FS service account.
-> 2. Alert on the Entra audit activities `Set federation settings on domain` and `Set domain authentication`.
-> 3. Turn on AD FS auditing so events 1200 and 1202 exist, then hunt for federated sign-ins that have no matching issuance on your AD FS farm.
-> 4. Watch the AD FS database pipe `\MICROSOFT##WID\tsql\query` and HTTP POSTs to `/adfs/services/policystoretransfer` from hosts outside the farm.
+> [!TIP] Page summary
+> - Put an audit ACE on the AD FS DKM container, then alert on event 4662 reads of `thumbnailPhoto` on its contact objects by any account other than your AD FS service account.
+> - Alert on the Entra audit activities `Set federation settings on domain` and `Set domain authentication`.
+> - Turn on AD FS auditing so events 1200 and 1202 exist, then hunt for federated sign-ins that have no matching issuance on your AD FS farm.
+> - Watch the AD FS database pipe `\MICROSOFT##WID\tsql\query` and HTTP POSTs to `/adfs/services/policystoretransfer` from hosts outside the farm.
 
 ## Logs to collect
 
@@ -24006,10 +23960,10 @@ Test the federation rule in a spare tenant, because changing a live domain locks
 
 Source: https://detection.studio/docs/deeper/cron-persistence
 
-> [!TIP] Do this
-> 1. Alert on file creation anywhere under `/var/spool/cron/`, `/etc/cron.*` and `/etc/crontab`, so both the Debian and the Red Hat spool layouts are covered.
-> 2. Add `.timer` and `.service` files under any `systemd/system/` or `systemd/user/` directory, including `~/.config/systemd/user/`, which needs no root.
-> 3. Exclude your package managers and configuration management by full binary path in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on file creation anywhere under `/var/spool/cron/`, `/etc/cron.*` and `/etc/crontab`, so both the Debian and the Red Hat spool layouts are covered.
+> - Add `.timer` and `.service` files under any `systemd/system/` or `systemd/user/` directory, including `~/.config/systemd/user/`, which needs no root.
+> - Exclude your package managers and configuration management by full binary path in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 
@@ -24196,10 +24150,10 @@ Invoke-AtomicTest T1053.006 -TestGuids f4983098-bb13-44fb-9b2c-46149961807b
 
 Source: https://detection.studio/docs/deeper/ssh-keys
 
-> [!TIP] Do this
-> 1. Watch every `.ssh/` directory you care about with auditd (`-w /root/.ssh/ -p wa -k ssh_keys`) and alert on that audit key.
-> 2. Alert on writes to both `authorized_keys` and `authorized_keys2`, and on any change to `sshd_config` or `sshd_config.d/`.
-> 3. Hunt the sshd log for public key fingerprints that log in for the first time.
+> [!TIP] Page summary
+> - Watch every `.ssh/` directory you care about with auditd (`-w /root/.ssh/ -p wa -k ssh_keys`) and alert on that audit key.
+> - Alert on writes to both `authorized_keys` and `authorized_keys2`, and on any change to `sshd_config` or `sshd_config.d/`.
+> - Hunt the sshd log for public key fingerprints that log in for the first time.
 
 ## Logs to collect
 
@@ -24389,10 +24343,10 @@ Public Sigma repositories have little for this technique. None of SigmaHQ, mdecr
 
 Source: https://detection.studio/docs/deeper/reverse-shells
 
-> [!TIP] Do this
-> 1. Alert on a shell process opening an outbound connection. It catches every `/dev/tcp` trick whatever the syntax, and shells have almost no other reason to open sockets.
-> 2. Add a process rule for the wrapped forms (`bash -c`, `nc -e`, `python -c`, `socat exec:`) built from what every variant of each payload shares.
-> 3. Exclude container health checks that use `/dev/tcp` in a [filter file](https://detection.studio/docs/filtering) by destination instead of command line.
+> [!TIP] Page summary
+> - Alert on a shell process opening an outbound connection. It catches every `/dev/tcp` trick whatever the syntax, and shells have almost no other reason to open sockets.
+> - Add a process rule for the wrapped forms (`bash -c`, `nc -e`, `python -c`, `socat exec:`) built from what every variant of each payload shares.
+> - Exclude container health checks that use `/dev/tcp` in a [filter file](https://detection.studio/docs/filtering) by destination instead of command line.
 
 ## Logs to collect
 
@@ -24655,10 +24609,10 @@ The process rule should alert on the `/dev/tcp/` command line. The network rule 
 
 Source: https://detection.studio/docs/deeper/ld-preload
 
-> [!TIP] Do this
-> 1. Watch `/etc/ld.so.preload` with auditd (`-w /etc/ld.so.preload -p wa -k ld_preload`) and alert on the key at high severity.
-> 2. Add a process rule for `LD_PRELOAD=` in `sh -c` and `env` command lines, which is where a one-off preload shows up.
-> 3. When you triage a host, read the file with a static binary and take the writer from the audit trail, because every dynamically linked tool on that host may be lying.
+> [!TIP] Page summary
+> - Watch `/etc/ld.so.preload` with auditd (`-w /etc/ld.so.preload -p wa -k ld_preload`) and alert on the key at high severity.
+> - Add a process rule for `LD_PRELOAD=` in `sh -c` and `env` command lines, which is where a one-off preload shows up.
+> - When you triage a host, read the file with a static binary and take the writer from the audit trail, because every dynamically linked tool on that host may be lying.
 
 ## Logs to collect
 
@@ -24853,10 +24807,10 @@ If the first line created the file, remove it afterwards. The Atomic Red Team te
 
 Source: https://detection.studio/docs/deeper/container-escape
 
-> [!TIP] Do this
-> 1. Alert on `docker`, `podman` and `nerdctl` runs that ask for `--privileged`, `--pid=host`, `SYS_ADMIN` or a bind mount of `/`.
-> 2. Add `nsenter` into PID 1 and `curl --unix-socket` against `docker.sock`, which reach the same result without the Docker CLI.
-> 3. Exclude your monitoring agents in a [filter file](https://detection.studio/docs/filtering) by image name and parent together, and raise a match from a non-root interactive shell to critical.
+> [!TIP] Page summary
+> - Alert on `docker`, `podman` and `nerdctl` runs that ask for `--privileged`, `--pid=host`, `SYS_ADMIN` or a bind mount of `/`.
+> - Add `nsenter` into PID 1 and `curl --unix-socket` against `docker.sock`, which reach the same result without the Docker CLI.
+> - Exclude your monitoring agents in a [filter file](https://detection.studio/docs/filtering) by image name and parent together, and raise a match from a non-root interactive shell to critical.
 
 ## Logs to collect
 
@@ -25049,7 +25003,7 @@ Source: https://detection.studio/docs/deeper/machine-speed
 
 An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before you open the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](https://detection.studio/docs/behaviour).
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](https://detection.studio/docs/filtering) that matches account and parent together.
 
 ## Logs to collect
@@ -25324,10 +25278,10 @@ These SigmaHQ rules match single recon commands. None of them counts tempo, so u
 
 Source: https://detection.studio/docs/deeper/agent-banners
 
-> [!TIP] Do this
-> 1. Match labelled `echo` banners chained to another command: `CommandLine|re: 'echo ['"]?(===|---)[A-Z][A-Z0-9_]*(===|---)['"]? *(;|&&|\|\|)'`.
-> 2. Match numbered task identifiers such as `i39350_secrets` with a second `re` selection.
-> 3. Exclude your CI runner with a [filter file](https://detection.studio/docs/filtering) on user and parent image together, then count matches per host with an `event_count` correlation.
+> [!TIP] Page summary
+> - Match labelled `echo` banners chained to another command: `CommandLine|re: 'echo ['"]?(===|---)[A-Z][A-Z0-9_]*(===|---)['"]? *(;|&&|\|\|)'`.
+> - Match numbered task identifiers such as `i39350_secrets` with a second `re` selection.
+> - Exclude your CI runner with a [filter file](https://detection.studio/docs/filtering) on user and parent image together, then count matches per host with an `event_count` correlation.
 >
 > Treat a hit as a session marker. Pair it with the [machine-speed](https://detection.studio/docs/deeper/machine-speed) and [weak-signals](https://detection.studio/docs/correlation#chaining-weak-signals) rules, which survive a change of prompt.
 
@@ -25508,7 +25462,7 @@ The public Sigma repositories searched for this table hold rules for the command
 
 Source: https://detection.studio/docs/deeper/hallucinations
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`). Put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
 LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
@@ -25718,11 +25672,11 @@ Public rules for this tell are rare, and the closest ones look for unknown accou
 
 Source: https://detection.studio/docs/advanced/volt-typhoon
 
-> [!TIP] Do this
-> 1. Write each built-in tool habit (ntdsutil IFM, netsh port proxy, WMIC discovery, Security log searches, log clearing) as its own `level: informational` rule with a `name`.
-> 2. Page on a `value_count` correlation when 3 different habits appear for one host and account within 24 hours.
-> 3. Keep your AD backup job and monitoring agents in a [filter file](https://detection.studio/docs/filtering) by account and output path, so a stolen admin account still counts.
-> 4. Send domain controller and VPN appliance logs to your SIEM first, as the intrusion starts at the appliance and ends on the domain controller.
+> [!TIP] Page summary
+> - Write each built-in tool habit (ntdsutil IFM, netsh port proxy, WMIC discovery, Security log searches, log clearing) as its own `level: informational` rule with a `name`.
+> - Page on a `value_count` correlation when 3 different habits appear for one host and account within 24 hours.
+> - Keep your AD backup job and monitoring agents in a [filter file](https://detection.studio/docs/filtering) by account and output path, so a stolen admin account still counts.
+> - Send domain controller and VPN appliance logs to your SIEM first, as the intrusion starts at the appliance and ends on the domain controller.
 
 ## Logs to collect
 
@@ -26007,11 +25961,11 @@ Run step 8 a second time spread over 20 hours, so the lab also shows whether the
 
 Source: https://detection.studio/docs/advanced/midnight-blizzard
 
-> [!TIP] Do this
-> 1. Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](https://detection.studio/docs/filtering).
-> 2. Alert on new secrets or certificates added to existing apps, as an actor who holds one can sign in as an app it didn't create.
-> 3. Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
-> 4. List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.
+> [!TIP] Page summary
+> - Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](https://detection.studio/docs/filtering).
+> - Alert on new secrets or certificates added to existing apps, as an actor who holds one can sign in as an app it didn't create.
+> - Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
+> - List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.
 
 ## Logs to collect
 
@@ -26154,7 +26108,7 @@ filter:
   condition: not selection
 ```
 
-Exclude by the service principal's object ID, as the app's owner picks its display name and an attacker can copy "Contoso Mail Backup". Review the filter file each quarter, with the app inventory from step 4 of "Do this".
+Exclude by the service principal's object ID, as the app's owner picks its display name and an attacker can copy "Contoso Mail Backup". Review the filter file each quarter, with the app inventory from the page summary.
 
 ### New credentials on an existing app
 
@@ -26293,11 +26247,11 @@ In step 4, `<EXO>` is Exchange Online's app ID `00000002-0000-0ff1-ce00-00000000
 
 Source: https://detection.studio/docs/advanced/delegation-abuse
 
-> [!TIP] Do this
-> 1. Alert on every 5136 that adds a value to `msDS-AllowedToActOnBehalfOfOtherIdentity`, machine account writers included, and keep the RBCD links your admins set up in a [filter file](https://detection.studio/docs/filtering).
-> 2. Alert on event 4741 from any account other than your domain join accounts, then set `ms-DS-MachineAccountQuota` to 0 so ordinary users can't create computers.
-> 3. Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
-> 4. Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
+> [!TIP] Page summary
+> - Alert on every 5136 that adds a value to `msDS-AllowedToActOnBehalfOfOtherIdentity`, machine account writers included, and keep the RBCD links your admins set up in a [filter file](https://detection.studio/docs/filtering).
+> - Alert on event 4741 from any account other than your domain join accounts, then set `ms-DS-MachineAccountQuota` to 0 so ordinary users can't create computers.
+> - Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
+> - Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
 
 ## Logs to collect
 
@@ -26551,11 +26505,11 @@ filter:
 
 Source: https://detection.studio/docs/advanced/sccm-abuse
 
-> [!TIP] Do this
-> 1. Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/filtering). The workstation name in the event can't tell you, as a relay copies it.
-> 2. Alert when `CcmExec.exe` or `Ccm32BitLauncher.exe` starts a program from a network share. Application installs run from `ccmcache`.
-> 3. Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
-> 4. Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they record who created a deployment.
+> [!TIP] Page summary
+> - Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/filtering). The workstation name in the event can't tell you, as a relay copies it.
+> - Alert when `CcmExec.exe` or `Ccm32BitLauncher.exe` starts a program from a network share. Application installs run from `ccmcache`.
+> - Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
+> - Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they record who created a deployment.
 
 ## Logs to collect
 
@@ -26790,11 +26744,11 @@ SharpSCCM and SharpDPAPI are compiled tools and leave no script block, so treat 
 
 Source: https://detection.studio/docs/advanced/esxi-ransomware
 
-> [!TIP] Do this
-> 1. Forward ESXi `shell.log`, `auth.log` and `hostd.log` and vCenter events to your SIEM, and give them an in-house Sigma logsource with a page pipeline, as [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) shows. SigmaHQ's ESXi rules expect Linux process events that an ESXi host doesn't produce.
-> 2. Alert on `vim-cmd vmsvc/power.off`, `esxcli vm process kill` and `execInstalledOnly` set to false in `shell.log`, and keep your patch automation in a [filter file](https://detection.studio/docs/filtering).
-> 3. Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
-> 4. Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so a root SSH session is refused and an unsigned encryptor doesn't start.
+> [!TIP] Page summary
+> - Forward ESXi `shell.log`, `auth.log` and `hostd.log` and vCenter events to your SIEM, and give them an in-house Sigma logsource with a page pipeline, as [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) shows. SigmaHQ's ESXi rules expect Linux process events that an ESXi host doesn't produce.
+> - Alert on `vim-cmd vmsvc/power.off`, `esxcli vm process kill` and `execInstalledOnly` set to false in `shell.log`, and keep your patch automation in a [filter file](https://detection.studio/docs/filtering).
+> - Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
+> - Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so a root SSH session is refused and an unsigned encryptor doesn't start.
 
 ## Logs to collect
 
@@ -27062,11 +27016,11 @@ All the SigmaHQ ESXi rules below use `product: linux`. Copy their detection logi
 
 Source: https://detection.studio/docs/advanced/ntsvcs-lateral-movement
 
-> [!TIP] Do this
-> 1. Add `ntsvcs` next to `svcctl` in every rule that matches the service control pipe by name, and list the pipe aliases on one of your own builds with the `reg query` below.
-> 2. If you run Zeek, alert on `CreateService` calls by RPC interface (`endpoint: svcctl`), which doesn't depend on the pipe name.
-> 3. Alert on event 7045 when the service binary sits under `C:\Users\`, `C:\ProgramData\` or a `Temp` folder.
-> 4. Alert when `WmiPrvSE.exe` renames a file to `.exe`, `.dll` or `.sys`.
+> [!TIP] Page summary
+> - Add `ntsvcs` next to `svcctl` in every rule that matches the service control pipe by name, and list the pipe aliases on one of your own builds with the `reg query` below.
+> - If you run Zeek, alert on `CreateService` calls by RPC interface (`endpoint: svcctl`), which doesn't depend on the pipe name.
+> - Alert on event 7045 when the service binary sits under `C:\Users\`, `C:\ProgramData\` or a `Temp` folder.
+> - Alert when `WmiPrvSE.exe` renames a file to `.exe`, `.dll` or `.sys`.
 
 ## Logs to collect
 
@@ -27441,11 +27395,11 @@ Source: https://detection.studio/docs/detection-as-code
 
 A rule edited in a SIEM console skips history, review and tests, so the team can't tell why it changed or whether it still fires. Keep every rule, exclusion and field mapping in a repository, and let a pull request be the only way into production.
 
-> [!TIP] Do this
-> 1. Keep rules in Git, gate every merge in [CI](https://detection.studio/docs/detection-as-code/deployment), and [test](https://detection.studio/docs/testing) each rule against a recorded attack before it pages anyone.
-> 2. Give every rule an `owner`, a `tier`, a status and a level, and retire rules on evidence.
-> 3. Onboard identity, then endpoint detection and response (EDR), then cloud control plane logs, with about 25 tested rules across them.
-> 4. Route every CTI report to a rule, a hunt, a filter change, a log gap ticket or nothing, and write the decision down.
+> [!TIP] Page summary
+> - Keep rules in Git, gate every merge in [CI](https://detection.studio/docs/detection-as-code/deployment), and [test](https://detection.studio/docs/testing) each rule against a recorded attack before it pages anyone.
+> - Give every rule an `owner`, a `tier`, a status and a level, and retire rules on evidence.
+> - Onboard identity, then endpoint detection and response (EDR), then cloud control plane logs, with about 25 tested rules across them.
+> - Route every CTI report to a rule, a hunt, a filter change, a log gap ticket or nothing, and write the decision down.
 
 Make the closing reason a required dropdown on every alert. Its values are true positive, benign true positive, false positive and duplicate. Tiering, retirement and [risk scoring](https://detection.studio/docs/scoring) all read it.
 

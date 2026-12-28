@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/asrep-roasting
 
-> [!TIP] Do this
-> 1. Alert on successful event 4768 with `PreAuthType` `0`, and leave the encryption type out of the rule.
-> 2. Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
-> 3. Allow each legacy account that still needs it in a [filter file](https://detection.studio/docs/filtering), by account and source IP.
+> [!TIP] Page summary
+> - Alert on successful event 4768 with `PreAuthType` `0`, and leave the encryption type out of the rule.
+> - Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
+> - Allow each legacy account that still needs it in a [filter file](https://detection.studio/docs/filtering), by account and source IP.
 
 ## Logs to collect
 
