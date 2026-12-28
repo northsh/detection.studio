@@ -48,10 +48,7 @@ async function load(id = technique.value) {
     <DialogContent class="sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>Import an Atomic Red Team technique</DialogTitle>
-        <DialogDescription>
-          The technique's file comes from the redcanaryco/atomic-red-team repository. Its Linux tests with a sh or bash executor become one test file, one step
-          each, with the default arguments. Each step should fire a rule in the workspace.
-        </DialogDescription>
+        <DialogDescription> Imports its Linux shell tests, one step each. </DialogDescription>
       </DialogHeader>
 
       <form class="flex gap-2" @submit.prevent="load()">
@@ -83,9 +80,6 @@ async function load(id = technique.value) {
             <span class="truncate">{{ s.name }}</span>
           </button>
         </div>
-        <p class="mt-3 text-xs text-muted-foreground">
-          The guest has a small Alpine userland. A test that needs a package the guest does not have still runs and logs what it can.
-        </p>
       </div>
     </DialogContent>
   </Dialog>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { SIGMA_TARGETS } from "@/types/SIEMs";
@@ -57,10 +57,9 @@ async function toggle(on: boolean) {
   <Card class="mt-6" data-test-id="offline-settings">
     <CardHeader>
       <CardTitle>Offline use</CardTitle>
-      <CardDescription>Edit, convert and test rules without a connection, in this browser</CardDescription>
     </CardHeader>
     <CardContent>
-      <p v-if="supported === false" class="text-sm text-muted-foreground">This browser cannot store the Studio. A private window is one reason.</p>
+      <p v-if="supported === false" class="text-sm text-muted-foreground">This browser cannot store the Studio.</p>
       <div v-else class="space-y-4 text-sm">
         <label class="flex items-center gap-2">
           <Checkbox :model-value="offlineOn" :disabled="busy || downloads.running" @update:model-value="(v) => toggle(v === true)" />

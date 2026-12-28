@@ -105,7 +105,7 @@ defineExpose({
           <Sparkles class="h-5 w-5 md:h-6 md:w-6 text-muted-foreground" />
           What's New
         </DialogTitle>
-        <DialogDescription class="text-sm md:text-base"> Check out the latest updates and improvements to Detection Studio </DialogDescription>
+        <DialogDescription class="sr-only">Releases of Detection Studio</DialogDescription>
       </DialogHeader>
 
       <div v-if="loading" class="flex items-center justify-center py-12">

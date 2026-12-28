@@ -52,10 +52,9 @@ async function openInStudio() {
     </button>
     <div v-if="open" class="space-y-3 pb-4 pl-10 pr-4">
       <p v-if="hit.shared?.length" class="text-xs text-muted-foreground">
-        Recorded together with {{ hit.shared.slice(0, 4).join(", ") }}{{ hit.shared.length > 4 ? ` and ${hit.shared.length - 4} more` : "" }}, so the event may
-        come from one of those tests.
+        Running at the same time: {{ hit.shared.slice(0, 4).join(", ") }}{{ hit.shared.length > 4 ? ` and ${hit.shared.length - 4} more` : "" }}
       </p>
-      <p v-else-if="hit.own" class="text-xs text-muted-foreground">Recorded together with another test, so the event may come from that one.</p>
+      <p v-else-if="hit.own" class="text-xs text-muted-foreground">Another test was running at the same time</p>
       <dl class="overflow-hidden rounded-md border text-xs">
         <div v-for="f in shown" :key="f.name" class="grid grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)] gap-3 border-b px-2.5 py-1.5 last:border-b-0">
           <dt class="truncate text-muted-foreground" :title="f.name">{{ f.name }}</dt>

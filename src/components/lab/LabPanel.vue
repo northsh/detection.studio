@@ -246,10 +246,6 @@ const lineCount = (text: string) => text.trim().split("\n").length;
                 </TableRow>
               </TableBody>
             </Table>
-            <p v-if="result?.steps.length" class="px-3 py-2 text-xs text-muted-foreground">
-              The recorded events are the workspace's sample data, with the step in <code class="font-mono">lab_step</code>. Export the workspace for the rules,
-              each step's events and a check.sh that replays them with sigma match.
-            </p>
           </template>
         </div>
       </ResizablePanel>
@@ -263,7 +259,7 @@ const lineCount = (text: string) => text.trim().split("\n").length;
       >
         <LabTerminal v-if="lab.status.value !== 'idle'" />
         <div v-else class="flex h-full flex-col items-start justify-center gap-2 bg-[#0b0d10] px-4 text-xs text-white/60">
-          <p>A 32-bit Alpine Linux guest runs in this tab. It restores from a saved state in about a second after a 27 MB download.</p>
+          <p>Alpine Linux, 32-bit. 27 MB download.</p>
           <Button size="sm" variant="secondary" class="h-7 text-xs" data-test-id="lab-start" @click="lab.start(vmFile)">Start the VM</Button>
         </div>
       </ResizablePanel>

@@ -222,9 +222,7 @@ async function importRule() {
       >
     </template>
 
-    <p v-if="!currentRule" class="m-auto max-w-72 px-6 text-center text-xs text-muted-foreground">
-      Pick a rule from the list. The arrow keys move through it, and left and right close and open a group.
-    </p>
+    <p v-if="!currentRule" class="m-auto max-w-72 px-6 text-center text-xs text-muted-foreground">Pick a rule from the list.</p>
     <!-- Beside each other where there is room, one above the other in a phone's drawer -->
     <div v-else class="@container flex min-h-0 flex-1">
       <div class="flex min-h-0 w-full flex-col overflow-y-auto @3xl:flex-row @3xl:overflow-hidden">
@@ -258,7 +256,8 @@ async function importRule() {
                   ['Log source', `${productName(currentRule.logsource?.product)}, ${sourceName(currentRule)}`],
                   ['Changed', currentRule.modified && date(currentRule.modified)],
                   ['Created', currentRule.date !== currentRule.modified && currentRule.date && date(currentRule.date)],
-                  ['Author', currentRule.source !== 'labs' && currentRule.author],
+                  ['Author', currentRule.source === 'labs' ? 'AI assistant, not reviewed' : currentRule.author],
+                  ['Tested', currentRule.source === 'labs' && (currentRule.fired ? 'Fired on a Labs recording' : 'Not yet')],
                 ].filter((r) => r[1])"
                 :key="String(name)"
               >
@@ -296,12 +295,8 @@ async function importRule() {
               </template>
             </dl>
             <!-- Labs says so itself: its rules are drafts until somebody read them -->
-            <p v-if="currentRule.source === 'labs'" class="mt-2.5 border-l-2 pl-2 leading-relaxed text-muted-foreground" data-test-id="labs-origin">
-              An AI assistant wrote this rule for Labs, and it still needs a person's review.
-              {{ currentRule.fired ? "It fired on an attack recorded in Labs." : "It was written without a Labs recording to test it on." }}
-            </p>
             <p v-if="placeholders.length" class="mt-2.5 border-l-2 pl-2 leading-relaxed text-muted-foreground">
-              This rule needs your own values for {{ placeholders.join(", ") }}. Importing it adds a pipeline with a list for each.
+              Needs your own values for {{ placeholders.join(", ") }}.
             </p>
             <template v-if="falsePositives.length">
               <p class="mt-2.5 font-medium">Known false positives</p>
@@ -312,7 +307,6 @@ async function importRule() {
           </Rollout>
 
           <Rollout v-if="recorded.length" id="browse-recordings" title="Attack recordings" :icon="PhMonitorPlay" :summary="String(recorded.length)">
-            <p class="mb-1.5 text-muted-foreground">These attacks set the rule off in Labs.</p>
             <ul class="-mx-1.5">
               <li v-for="t in recorded.slice(0, 10)" :key="t.id">
                 <router-link :to="replayLink(t.id)" class="block rounded-sm px-1.5 py-1 hover:bg-muted/60"
@@ -325,9 +319,7 @@ async function importRule() {
           </Rollout>
 
           <Rollout id="browse-similar" title="Rules like it" :icon="PhGitDiff" :summary="similar ? String(similar.length || 'None') : ''">
-            <p v-if="similar && !similar.length" class="text-muted-foreground">
-              SigmaHQ's {{ currentRule.source ? "" : "other " }}rules look for different values.
-            </p>
+            <p v-if="similar && !similar.length" class="text-muted-foreground">None in SigmaHQ.</p>
             <ul class="-mx-1.5">
               <li v-for="s in similar" :key="s.rule.path">
                 <button

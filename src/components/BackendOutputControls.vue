@@ -115,7 +115,7 @@ function resetOptions() {
         <div class="flex items-center justify-between mb-2">
           <div>
             <p class="text-sm font-medium">Backend options</p>
-            <p class="text-xs text-muted-foreground">Passed to the backend when converting. Empty fields use the default.</p>
+            <p class="text-xs text-muted-foreground">Empty fields use the default.</p>
           </div>
           <Button v-if="changedCount" variant="ghost" size="icon" class="size-6 shrink-0" title="Reset to defaults" @click="resetOptions">
             <RotateCcw class="size-3.5" />
