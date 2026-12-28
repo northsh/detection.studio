@@ -58,11 +58,11 @@
 
 ## Splunk
 
-- [Splunk](https://detection.studio/docs/splunk.md): Map your sourcetypes, pick the pipeline, search data models with tstats, schedule by index time, ship savedsearches.conf with alert actions and tune with Sigma filters.
+- [Splunk](https://detection.studio/docs/splunk.md): The path from a forwarder to an alert in Splunk, then Sigma rules converted, shipped as savedsearches.conf and tuned on it.
 
 ## Elastic
 
-- [Elastic](https://detection.studio/docs/elastic.md): Set up Elastic Security for alerting, then ES|QL, EQL and Lucene on ECS data, rule schedules, actions, exceptions and where to run the rules.
+- [Elastic](https://detection.studio/docs/elastic.md): The path from Elastic Agent to an alert in Kibana, then Sigma rules converted, shipped and tuned in Elastic Security or ElastAlert 2.
 
 ## Microsoft
 

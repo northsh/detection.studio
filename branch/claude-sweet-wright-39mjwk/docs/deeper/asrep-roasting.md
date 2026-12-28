@@ -18,13 +18,13 @@ Source: https://detection.studio/docs/deeper/asrep-roasting
 
 ## The attack
 
-An account with "Do not require Kerberos preauthentication" set (`DONT_REQ_PREAUTH`, bit `4194304` in `userAccountControl`) will get a ticket-granting ticket from any domain controller without proving it knows the password. Part of that reply is encrypted with the account's key, so anyone on the network can request it and crack it offline. Rubeus does this with `asreproast`. Impacket's `GetNPUsers.py` does it from a Linux box with no domain credentials at all if the attacker already has a list of usernames.
+An account with "Do not require Kerberos preauthentication" set lets anyone on the network try to crack its password offline. Any domain controller answers a ticket-granting ticket request for it without proof of the password, and part of that reply is encrypted with the account's key. The flag is `DONT_REQ_PREAUTH`, bit `4194304` in `userAccountControl`. Rubeus requests that reply with `asreproast`, and Impacket's `GetNPUsers.py` does it from a Linux box with no domain credentials at all if the attacker already has a list of usernames.
 
-The domain controller records each request as event 4768. A normal logon carries `PreAuthType` `2` (an encrypted timestamp) or `15` to `17` for smart cards, while a roast carries `0`. The tools ask for RC4 (`0x17`) by default because RC4 cracks fastest, and that default is what most published rules key on. If the operator has read those rules, they'll ask for AES instead. Cracking gets slower but stays possible against a weak password, and the RC4 rule stays silent.
+Event 4768 on the domain controller separates a roast from a normal logon by `PreAuthType`. A roast carries `0`, while a logon carries `2` (an encrypted timestamp) or `15` to `17` for smart cards. The tools ask for RC4 (`0x17`) by default. It cracks fastest, and that default is what most published rules key on. If the operator has read those rules, they'll ask for AES instead. Cracking gets slower but stays possible against a weak password. The RC4 rule stays silent.
 
 ## Common rule failures
 
-This rule follows SigmaHQ's [Potential AS-REP Roasting via Kerberos TGT Requests](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberos_asrep_roasting.yml), which requires RC4.
+The rule below requires RC4, as SigmaHQ's [Potential AS-REP Roasting via Kerberos TGT Requests](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_kerberos_asrep_roasting.yml) and most other published rules do.
 
 ```sigma live exercise focus="6-11"
 title: AS-REP roasting
@@ -55,7 +55,7 @@ The AES roast gets through. Before reading on, try to change the rule so that bo
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> `PreAuthType` `0` on a successful request is the roast itself, so the encryption type adds nothing except a way around the rule. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
+> `PreAuthType` `0` on a successful request is the roast itself. The encryption type adds nothing except a way around the rule. Drop it, and drop `ServiceName: krbtgt` too, for the reason in [Service tickets without pre-authentication](#service-tickets-without-pre-authentication). The AES request now alerts, and RC4 clients that pre-authenticate still don't match. Rubeus's `asreproast` also takes a `/des` switch, a third cipher that an RC4 rule would miss in the same way.
 >
 > Say the one account you can't fix is `svc_scanfeed`, which a document scanner from 2012 uses to authenticate without pre-authentication. Your filter file allows it from the scanner's own address, and a roast of the same account from a workstation still alerts. An attacker would make that same request, because the account shows up in any query for roastable users.
 
@@ -97,7 +97,7 @@ filter:
   condition: not selection
 ```
 
-Look at the `esql@ecs_windows` tab before you deploy. The pipeline moves `TargetUserName` and `IpAddress` to ECS fields, so the filter compares whatever your Winlogbeat or Elastic Agent integration writes there.
+On Elastic, the filter compares whatever your Winlogbeat or Elastic Agent integration writes to the ECS fields for `TargetUserName` and `IpAddress`. Look at the `esql@ecs_windows` tab for the names before you deploy.
 
 ## Turning the flag on first
 
@@ -122,11 +122,11 @@ level: high
 ]
 ```
 
-This one belongs at `high` with no filter at all. A modern domain should not need pre-authentication turned off, so each hit is either an attacker or a change request that ought to be challenged.
+The 4738 rule belongs at `high` with no filter at all. A modern domain should not need pre-authentication turned off. Each hit is either an attacker or a change request that ought to be challenged.
 
 ## Severity and blind spots
 
-The 4768 rule runs at `medium`. Every filter entry is a debt, and the better fix for `svc_scanfeed` is a 25-character password and a replacement scanner. If your domain has no account with the flag set, raise the rule to `high`. Any hit is then an account someone changed for the purpose.
+Run the 4768 rule at `medium`, and raise it to `high` once your domain has no account with the flag set. Any hit is then an account someone changed for the purpose. Every filter entry is a debt. The better fix for `svc_scanfeed` is a 25-character password and a replacement scanner.
 
 Neither rule sees an attacker who already holds the hash from a backup or an old dump and cracks it offline. Find the exposure before they do with `Get-ADUser -Filter 'DoesNotRequirePreAuth -eq $true'`, and pair the rule with a [honey account](https://detection.studio/docs/deeper/honeytokens) that has the flag set and a long random password, so the first roast of that account pages someone.
 
@@ -134,11 +134,11 @@ Neither rule sees an attacker who already holds the hash from a backup or an old
 
 A roastable account also opens a route to Kerberoasting with no password. `Rubeus.exe kerberoast /nopreauth:svc_print /spns:spns.txt` sends AS-REQs that ask for each service directly instead of for `krbtgt`. The Rubeus README notes that this leaves event 4768 rather than the 4769 that Kerberoasting rules watch. Charlie Clark at Semperis published the technique in 2022, and the attacker needs only the roastable account's name and a list of target accounts.
 
-SigmaHQ's rule pins `ServiceName` to `krbtgt`, so it can skip these requests. The fixed rule above leaves the service out, because a successful AS request with `PreAuthType` `0` deserves an alert whichever service it names.
+SigmaHQ's rule pins `ServiceName` to `krbtgt`. It can skip these requests. The fixed rule above leaves the service out, because a successful AS request with `PreAuthType` `0` deserves an alert whichever service it names.
 
 ## Testing with Atomic Red Team
 
-Turn pre-authentication off for one lab account, and the second rule should alert on event 4738. Then run the [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand), which uses Rubeus to request a ticket for each account like it, and the first rule should alert on event 4768.
+Turn pre-authentication off for one lab account. The second rule should alert on event 4738. Then run the [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand), which uses Rubeus to request a ticket for each account like it, and the first rule should alert on event 4768.
 
 ```powershell
 $guid = '615bd568-2859-41b5-9aed-61f6a88e48dd'

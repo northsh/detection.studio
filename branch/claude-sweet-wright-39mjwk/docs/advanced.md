@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/advanced
 
-The other [technique pages](https://detection.studio/docs/deeper/clickfix) take one technique each. The pages here follow a whole intrusion by a named actor or crew, from first access to the systems that run your estate, because the detections for each step only work when read together.
+Each page here follows a whole intrusion by a named actor or crew, from first access to the systems that run your estate, because the detections for each step only work when read together. The other [technique pages](https://detection.studio/docs/deeper/clickfix) take one technique each.
 
 > [!NOTE] Labs
-> A separate Labs project will run each plan in an isolated lab and publish the recordings here, so these pages get tested against real attack telemetry instead of hand-written samples. Until a page's lab has run, treat its test data as a sketch of what the logs should contain.
+> Until a page's lab has run, treat its test data as a sketch of what the logs should contain. A separate Labs project will run each plan in an isolated lab and publish the recordings here, so these pages get tested against real attack telemetry instead of hand-written samples.
 
 ## Nation-state tradecraft
 
@@ -26,6 +26,6 @@ The other [technique pages](https://detection.studio/docs/deeper/clickfix) take 
 
 ## Using a lab plan
 
-Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](https://detection.studio/docs/detection-as-code/testing#events-to-test-with) shows.
+You can run a lab plan yourself before the Labs results arrive. Each one lists the steps, the telemetry each step should write and the rule on the page that should fire. Record the events from your own lab. Put them next to the rule as true positives, and gate merges on them as [Testing in CI](https://detection.studio/docs/detection-as-code/testing#events-to-test-with) shows.
 
 - [Recorded attacks](https://detection.studio/docs/testing#recorded-attacks): Why recorded attacks beat hand-written events as test data.

@@ -28,7 +28,7 @@ Don't promote a field to a label to speed up a slow rule. Every distinct value c
 <LokiLabelExplorer />
 
 > [!FIELD] Grafana Loki docs, 2020
-> Loki 1.6.0 added `logcli series --analyze-labels` to find this mistake. The [label best practices](https://github.com/grafana/loki/blob/main/docs/sources/get-started/labels/bp-labels.md) show it on a `requestId` label with 24,653 values across 24,979 streams, and advise keeping dynamic labels to tens of values. A process ID breaks that limit on a single busy host.
+> Run `logcli series --analyze-labels`, added in Loki 1.6.0, to find labels with too many values. The [label best practices](https://github.com/grafana/loki/blob/main/docs/sources/get-started/labels/bp-labels.md) show it on a `requestId` label with 24,653 values across 24,979 streams, and advise keeping dynamic labels to tens of values. A process ID breaks that limit on a single busy host.
 
 ## Mapping log sources to streams
 
@@ -86,7 +86,7 @@ Keep this pipeline next to the Alloy configuration, so a renamed label shows up 
 
 ## Query shapes from the backend
 
-These are backend 0.17.0's shapes, from `sigma convert -t loki` with the pipeline above saved as `labels.yml`.
+Compare the stream selector and parser in each query, and where the line filter goes. Backend 0.17.0 wrote them from `sigma convert -t loki`, with the pipeline above saved as `labels.yml`.
 
 | Rule | Converted query |
 |---|---|
@@ -95,11 +95,11 @@ These are backend 0.17.0's shapes, from `sigma convert -t loki` with the pipelin
 | Adding `-O add_line_filters=true` | ``{service_name=`tetragon`} \|~ `(?i).*/dev/tcp/.*` \| json \| process_exec_process_arguments=~`(?i).*/dev/tcp/.*` `` |
 | A keyword rule on `sshd` | ``{service_name=`sshd`} \|~ `(?i)Failed\ password` `` |
 
-Every string comparison becomes a case-insensitive regex, as Sigma ignores case and LogQL's `|=` doesn't. `add_line_filters` puts a filter on raw bytes before the parser, so most lines are dropped before parsing, and the field comparison keeps the match exact. The backend adds it only when the condition is a plain AND, so check rules with `or` and `not`.
+Every string comparison becomes a case-insensitive regex. Sigma ignores case and LogQL's `|=` doesn't. `add_line_filters` puts a filter on raw bytes before the parser, so most lines are dropped before parsing, and the field comparison keeps the match exact. The backend adds it only when the condition is a plain AND, so check rules with `or` and `not`.
 
 ## Hunting in Explore
 
-Hunt in Grafana Explore with hand-written LogQL, starting from a narrow selector. [Stacking](https://detection.studio/docs/sqlite#stacking-parent-and-child) is a metric query. This one shows the 20 rarest binaries started over a week. Giving `json` one expression extracts only the binary path instead of every key in every Tetragon event.
+Hunt in Grafana Explore with hand-written LogQL, starting from a narrow selector. [Stacking](https://detection.studio/docs/sqlite#stacking-parent-and-child) is a metric query, and this one shows the 20 rarest binaries started over a week. Giving `json` one expression extracts only the binary path instead of every key in every Tetragon event.
 
 ```logql [Hand-written: rare binaries]
 bottomk(20,
@@ -119,11 +119,11 @@ sum by (src) (
 
 Anchor the address to the end of the line. sshd logs the user name the client sent, so a login as `x from 198.51.100.9 port 1` puts a second address in the line, and the shorter `pattern "<_> from <src> port <_>"` counts that one.
 
-The case-sensitive `|=` is fine here, as sshd writes the string the same way each time. In converted rules keep the backend's `|~ (?i)`, which keeps Sigma's case promise.
+The case-sensitive `|=` is fine here. sshd writes the string the same way each time. In converted rules keep the backend's `|~ (?i)`, which ignores case as Sigma does.
 
 ## Alerting from the ruler
 
-The ruler evaluates metric queries and sends results to Alertmanager. The `ruler` output format wraps each rule in `count_over_time` and writes a rule group you can load with `lokitool rules sync` or `cortextool`.
+Convert with `-f ruler` to get a rule group you can load with `lokitool rules sync` or `cortextool`. The format wraps each rule in `count_over_time`, as the ruler evaluates metric queries and sends results to Alertmanager.
 
 ```bash
 sigma convert -t loki -p labels.yml -O add_line_filters=true -f ruler rules/ > sigma-rules.yaml
@@ -143,7 +143,7 @@ groups:
       severity: high
 ```
 
-The ruler has no evaluation delay. A line Alloy ships two minutes late falls in a one-minute window the ruler has already evaluated, as [late events](https://detection.studio/docs/time#late-events) shows. Loki 3.0 [removed](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml) the old `ruler_evaluation_delay_duration`, so widen the range to `[10m]` and keep a one-minute interval. The alert stays firing for ten minutes and Alertmanager sends one notification. Set a `limit:` on each rule group too.
+Widen the range to `[10m]` and keep a one-minute interval. The ruler has no evaluation delay. A line Alloy ships two minutes late falls in a one-minute window the ruler has already evaluated, as [late events](https://detection.studio/docs/time#late-events) shows, and Loki 3.0 [removed](https://github.com/grafana/loki/blob/main/tools/deprecated-config-checker/deleted-config.yaml) the old `ruler_evaluation_delay_duration`. The alert stays firing for ten minutes and Alertmanager sends one notification. Set a `limit:` on each rule group too.
 
 Loki fails a metric query when any sample carries an `__error__` label ([query reference](https://github.com/grafana/loki/blob/main/docs/sources/query/query_reference.md)). A plain-text line in the Tetragon stream fails the `json` parser, and a negated filter such as `CommandLine!~` keeps that line, so every evaluation fails and sends no alert, real matches included. Add `| __error__=""` after the parser with a `replace` postprocessing step on the default format. In `-f ruler` output, pySigma 2.5 hands that step a dictionary and stops with a `TypeError`, so patch the YAML after conversion.
 
@@ -157,7 +157,7 @@ postprocessing:
     replacement: '| json | __error__=`` |'
 ```
 
-With `labels.yml` and this file, a curl rule with a negated filter converts to the query below.
+The `__error__` filter comes right after the parser when a curl rule with a negated filter is converted with `labels.yml` and this file.
 
 ```logql
 {service_name=`tetragon`} | json | __error__=`` | process_exec_process_binary=~`(?i).*/curl$` and process_exec_process_arguments!~`(?i).*example\.com.*`
@@ -169,7 +169,7 @@ The ruler can also tell you when a source goes quiet, which a rule that counts m
 absent_over_time({service_name="sshd"}[15m])
 ```
 
-It returns 1 once the stream has written nothing for 15 minutes, which catches a dead Alloy agent.
+This query returns 1 once the `sshd` stream has written nothing for 15 minutes, which catches a dead Alloy agent.
 
 - [Silent hosts](https://detection.studio/docs/deeper/silent-hosts): The same check on other SIEMs.
 
@@ -191,7 +191,7 @@ In backend 0.17.0, `-f ruler` and `-f grafana_alerting` write the base rule into
 In application logs the attacker writes the text you match, and the application may rewrite it before acting on it.
 
 > [!FIELD] Florian Roth, 2021
-> During Log4Shell, Florian Roth's [log4shell-detector](https://github.com/Neo23x0/log4shell-detector) checked log files for the characters of `${jndi:ldap:` in order, with anything in between. His reasoning was that the string can be obfuscated in so many ways that no reasonable regular expression covers them all. A Loki rule for `|= "${jndi:"` misses `${${lower:j}ndi:` for the same reason.
+> A Loki rule for `|= "${jndi:"` misses `${${lower:j}ndi:`, one of many obfuscated forms of the Log4Shell string. Florian Roth reasoned that no reasonable regular expression covers them all, so his [log4shell-detector](https://github.com/Neo23x0/log4shell-detector) checked log files for the characters of `${jndi:ldap:` in order, with anything in between.
 
 On Loki, match the structure of the attack instead of its spelling, such as a `${` nested inside another `${`.
 

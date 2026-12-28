@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/executable-identity
 
-Every process rule names a program, and every exclusion trusts one. An event offers several answers to "which program is this", from the file name to the code signer, and they differ in how often they change and in who can forge them. A rule keyed on the wrong one fails in one of two ways: it misses the attacker's renamed copy, or it excludes the attacker's binary along with the vendor's.
+A rule keyed on the wrong identity field either misses the attacker's renamed copy or excludes the attacker's binary along with the vendor's. An event offers several answers to "which program is this", from the file name to the code signer, and they differ in how often they change and in who can forge them. Every process rule names a program, and every exclusion trusts one.
 
 ## An exclusion by name
 
-The rule below flags any process that opens LSASS with the rights to read its memory, and it excludes the endpoint detection and response (EDR) sensor that does so legitimately.
+Endpoint detection and response (EDR) sensors open LSASS legitimately, so a rule that flags any process reading its memory has to exclude them. The one below excludes Contoso's sensor.
 
 ```sigma live exercise focus="10-11"
 title: LSASS opened for memory read
@@ -65,7 +65,7 @@ An exact path breaks when the vendor moves its install folder, which is the cost
 
 ## Choosing the key
 
-Every selection and every exclusion rests on a field. Some fields are stable across the fleet, and some can be produced by anyone who runs code on the host.
+How far you can trust a field depends on whether it stays stable across the fleet and whether anyone who runs code on the host can produce it.
 
 | Key | Stable across the fleet | Attacker can produce it |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Any user can write under `\AppData\Local\`, so a beacon started from there passe
 
 ## Identity signals compared
 
-Each signal comes from a different part of the operating system, and not every sensor records it.
+Not every sensor records each signal, so check the Sysmon or Defender XDR column before you key a rule on one.
 
 | Signal | Sysmon | Defender XDR | Attacker controls | Breaks when |
 | --- | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ Each signal comes from a different part of the operating system, and not every s
 | Hash | `Hashes` | `SHA1`, `SHA256`, `MD5` | Yes, one changed byte | Every update |
 | Behaviour | Events 3, 10, 11 and others | Several `Device*` tables | Only by changing what the tool does | The technique changes |
 
-Windows Security event 4688 records the path in `NewProcessName`, and none of the other signals in this list. A rule that depends on `OriginalFileName`, a signer or a hash needs Sysmon or an EDR underneath it, and [Field availability](https://detection.studio/docs/field-availability) shows what such a rule does on a source without the field.
+A rule that depends on `OriginalFileName`, a signer or a hash needs Sysmon or an EDR underneath it. Windows Security event 4688 records the path in `NewProcessName`, and none of the other signals in this list. [Field availability](https://detection.studio/docs/field-availability) shows what such a rule does on a source without the field.
 
 ## Names and paths
 
@@ -132,7 +132,7 @@ Each hash names one exact build. Windows updates change the hash of every binary
 
 ## Observed behaviour
 
-Behaviour is the hardest signal to forge. Changing it means changing the tool. An LSASS read with `0x1010`, an outbound connection from `certutil.exe` or a write to a Run key is the same event whatever the file is called. The LSASS rule above selects by behaviour first and uses identity only to exclude known software, which is the order to keep for every process rule, in Sigma, SPL or a vendor's custom detection editor.
+Behaviour is the hardest signal to forge, because changing it means changing the tool. An LSASS read with `0x1010`, an outbound connection from `certutil.exe` or a write to a Run key is the same event whatever the file is called. The LSASS rule above selects by behaviour first and uses identity only to exclude known software, which is the order to keep for every process rule, in Sigma, SPL or a vendor's custom detection editor.
 
 - [Behavioural detection](https://detection.studio/docs/behaviour): Rules built on what a program does.
 - [Process relationships](https://detection.studio/docs/process-relationships): Parent and ancestry signals.

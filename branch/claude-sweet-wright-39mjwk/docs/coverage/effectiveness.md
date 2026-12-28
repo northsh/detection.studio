@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/coverage/effectiveness
 
-A dashboard reports 150 techniques covered. The figure counts `attack.t*` tags on rules in a repository. It says nothing about whether the logs arrive, whether the rules match an attack, or whether an analyst ever sees the alert a matching event on a production host should raise. Rule counts and ATT&CK mappings describe intent. They are not verified protection.
+A dashboard that reports 150 techniques covered is counting `attack.t*` tags on rules in a repository. The figure says nothing about whether the logs arrive, whether the rules match an attack, or whether an analyst ever sees the alert a matching event on a production host should raise. Rule counts and ATT&CK mappings describe intent. They are not verified protection.
 
 ## Evidence states
 
@@ -21,11 +21,11 @@ Each state needs its own evidence, and each can fail while every state before it
 | Verified | A canary atomic on a production host raised an alert in the queue an analyst reads | The alert doesn't reach the queue | [Canary atomics](https://detection.studio/docs/detection-as-code/deployment#atomics-on-canary-hosts) |
 | Monitored | Source volume, rule execution and alert volume pass their scheduled checks | A parser change renames the field, or the search errors on schedule | [Detection health](https://detection.studio/docs/health) |
 
-A fixture that passes and a source that arrives reach Tested. Only the canary atomic exercises the enabled rule, its production run and alert delivery together, so Verified needs it and a green CI run stops at Validated.
+Verified needs a canary atomic, the only check that exercises the enabled rule, its production run and alert delivery together. A fixture that passes and a source that arrives reach Tested, and a green CI run stops at Validated.
 
 ## Evidence names what was tested
 
-"LSASS dumping is covered" can't be checked by anyone. The record below can, and it shows what it leaves out, because a reader sees that only the ProcDump variant ran.
+A coverage claim needs a record of what was tested. "LSASS dumping is covered" can't be checked by anyone. The record below can, and a reader sees that only the ProcDump variant ran.
 
 ```yaml [evidence/T1003.001.yml]
 technique: T1003.001
@@ -41,7 +41,7 @@ verified: Atomic Red Team T1003.001 ProcDump test on WS-CANARY-01, incident in t
 not_tested: comsvcs.dll MiniDump, direct syscalls, a renamed procdump binary
 ```
 
-Each line names a rule version, a fixture or host, a SIEM, a date and a result. When the rule changes, the deployed build differs from the recorded commit and the record falls back to Implemented until the tests run again. The `not_tested` line is the part leadership most needs, because it states where coverage remains uncertain.
+A rule change sends the record back to Implemented until the tests run again, because the deployed build then differs from the recorded commit. Each line names a rule version, a fixture or host, a SIEM, a date and a result. The `not_tested` line is the part leadership most needs, because it states where coverage remains uncertain.
 
 ## Proven, hoped and missing
 
@@ -67,7 +67,7 @@ Proven, Hoped and Missing compress the eight states for a weekly report. Proven 
 | T1003.001 LSASS Memory | Pass | Sysmon arriving | No alert in 30 minutes | Hoped |
 | T1053.003 Cron | Pass | auditd not shipped | Not run | Missing |
 
-The LSASS rule passes its tests and Sysmon arrives from its hosts, and it still counts as Hoped because the canary atomic raised no alert in 30 minutes on its canary host and Proven needs that alert in the SIEM. The cron rule passes its tests and still counts as Missing, because the auditd log isn't shipped to the SIEM.
+The LSASS rule counts as Hoped because its canary atomic raised no alert in 30 minutes, and Proven needs that alert in the SIEM. Its tests pass and Sysmon arrives from its hosts. The cron rule passes its tests and still counts as Missing, because the auditd log isn't shipped to the SIEM.
 
 | Week | Proven | Hoped | Missing |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ The LSASS rule passes its tests and Sysmon arrives from its hosts, and it still 
 | 2026-W50 | 44 | 76 | 586 |
 | 2026-W51 | 39 | 81 | 586 |
 
-In week 51 five techniques moved from Proven to Hoped, the pattern a stopped source or a renamed field leaves.
+A stopped source or a renamed field shows up as techniques moving from Proven to Hoped, as five did in week 51.
 
 ## Reporting to leadership
 

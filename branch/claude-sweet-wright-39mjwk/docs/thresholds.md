@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/thresholds
 
-A threshold rule makes three choices: what it counts, whose events it counts together, and the number that raises the alert. The number gets most of the tuning, though a wrong count or a wrong group can't be fixed by changing it.
+Changing the number on a threshold rule can't fix a wrong count or a wrong group. The number still gets most of the tuning. Each rule makes three choices: what it counts, whose events it counts together, and the number that raises the alert.
 
 | Question | Count | Sigma type | Miscounts when |
 | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ A threshold rule makes three choices: what it counts, whose events it counts tog
 
 ## Volume and the group field
 
-The rule below should catch someone copying data out of S3. It counts `GetObject` calls per caller, from CloudTrail [data events](https://detection.studio/docs/sources/aws). Before reading on, try to fix the count and the group so that all three runs come out right. CloudTrail records the size of each download in `additionalEventData.bytesTransferredOut`.
+Someone copying data out of S3 should trip the rule below. It counts `GetObject` calls per caller, from CloudTrail [data events](https://detection.studio/docs/sources/aws). Before reading on, try to fix the count and the group so that all three runs come out right. CloudTrail records the size of each download in `additionalEventData.bytesTransferredOut`.
 
 ```sigma live exercise focus="13-23"
 title: S3 object read
@@ -63,7 +63,7 @@ level: high
 ```
 
 > [!SUCCESS]- Show the answer
-> Calls say little about how much data left. The config sync makes 600 of them for 23 MB, and the theft needs 12 for 12 GB, so sum the bytes with `value_sum`.
+> Sum the bytes with `value_sum`. Calls say little about how much data left, as the config sync makes 600 of them for 23 MB and the theft needs 12 for 12 GB.
 >
 > `userIdentity.arn` ends in the session name, which the caller picks when assuming a role. In the third run the attacker starts a new session every three files, and each session stays under the limit. The role behind the sessions, `sessionIssuer.arn`, is the same in all four.
 
@@ -111,7 +111,7 @@ level: high
 ]
 ```
 
-An IAM user has no `sessionIssuer`. Splunk's `stats` drops events whose group field is empty, while KQL and ES|QL put them all in one shared group. Fall back to `userIdentity.arn` for those callers, as the queries below do.
+IAM users have no `sessionIssuer`. Fall back to `userIdentity.arn` for them, as the queries below do. Splunk's `stats` drops events whose group field is empty, while KQL and ES|QL put them all in one shared group.
 
 ### Volume in Splunk and Sentinel
 
@@ -144,7 +144,7 @@ A stolen AWS key gives itself away by how much it gets wrong. Whoever holds it d
 | `user/ci-legacy`, stolen key | 190 | 152 | 80% |
 | `role/report-lambda` | 3 | 3 | 100% |
 
-Sigma has no ratio type, so this one is a native query. The floor on `total` is what keeps the Lambda function out. Without it, every job that fails its first call reaches 100%.
+Sigma has no ratio type. The share of denied calls takes a native query. The floor on `total` is what keeps the Lambda function out. Without it, every job that fails its first call reaches 100%.
 
 ```spl [Splunk]
 index=aws sourcetype=aws:cloudtrail
@@ -188,7 +188,7 @@ An attacker who copies 4 GB an hour stays under the limit all day and leaves wit
 
 ## Approximate distinct counts
 
-Several engines estimate distinct counts once a group gets large. A threshold of 10 accounts isn't affected. One in the thousands can alert a little early or late, and a rerun can give a different answer.
+A distinct-count threshold in the thousands can alert a little early or late, because several engines estimate once a group gets large. A rerun can give a different answer. A threshold of 10 accounts isn't affected.
 
 | Engine | Function | Exact up to |
 | --- | --- | --- |

@@ -20,7 +20,7 @@ Source: https://detection.studio/docs/advanced/delegation-abuse
 
 ## Delegation types
 
-Kerberos delegation lets a service act as a user towards another service. There are three kinds, and each one changes a different attribute, so each leaves a different event.
+Each of the three kinds of Kerberos delegation changes a different attribute, so each leaves a different event. All of them let a service act as a user towards another service.
 
 | Type | Configured on | Attribute or flag | Change event | Attacker use |
 | --- | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ RBCD is the one an ordinary account can set up, because the other two need `SeEn
 KrbRelayUp, released in 2022, packaged the whole chain into one binary. Its README calls it "a universal no-fix local privilege escalation in windows domain environments where LDAP signing is not enforced (the default settings)". The tool coerces the local computer account into Kerberos authentication, relays it to LDAP, writes RBCD on the computer's own object, and uses the ticket to create a SYSTEM service.
 
 > [!FIELD] Microsoft 365 Defender Research Team, 2022
-> Microsoft describes four stages: acquire a resource (usually a new computer account), modify `msDS-AllowedToActOnBehalfOfOtherIdentity` through a Kerberos relay to LDAP, request S4U2Self and S4U2Proxy tickets as an administrator for the host SPN, and ask the Service Control Manager for a SYSTEM service. `ms-DS-MachineAccountQuota` is 10 by default. Defender for Identity raises "Suspicious edit of the Resource Based Constrained Delegation Attribute by a machine account (KrbRelayUp)".
+> Microsoft describes four stages that turn a computer account into a SYSTEM service. The attacker acquires a resource (usually a new computer account), modifies `msDS-AllowedToActOnBehalfOfOtherIdentity` through a Kerberos relay to LDAP, requests S4U2Self and S4U2Proxy tickets as an administrator for the host SPN, and asks the Service Control Manager for the service. `ms-DS-MachineAccountQuota` is 10 by default. Defender for Identity raises "Suspicious edit of the Resource Based Constrained Delegation Attribute by a machine account (KrbRelayUp)".
 
 Microsoft's own alert name tells you the writer is a machine account. That's the detail most home-grown RBCD rules filter away.
 
@@ -123,7 +123,7 @@ filter:
   condition: not sql_link
 ```
 
-The rule needs a SACL that audits writes to the attribute. mdecrevoisier's RBCD rule asks for "Write all properties" auditing on the domain partition, and the [shadow credentials](https://detection.studio/docs/deeper/shadow-credentials#how-to-fix-it) page shows the same gap for user objects.
+The fixed rule stays quiet unless a SACL audits writes to the attribute. mdecrevoisier's RBCD rule asks for "Write all properties" auditing on the domain partition, and the [shadow credentials](https://detection.studio/docs/deeper/shadow-credentials#how-to-fix-it) page shows the same gap for user objects.
 
 ### New machine accounts
 
@@ -221,7 +221,7 @@ filter:
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step runs in the lab domain `lab.example.com` and should produce the telemetry listed, which the Labs project will record to test the rules above.
+> Each step should produce the telemetry listed, which the upcoming Labs runs will record to test the rules above. The steps run in the lab domain `lab.example.com`.
 
 | Step | Tool or command | Telemetry expected | Rule that should fire |
 | --- | --- | --- | --- |
