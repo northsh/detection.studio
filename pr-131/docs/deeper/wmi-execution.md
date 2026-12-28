@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/wmi-execution
 
-> [!TIP] Do this
-> 1. Alert on a shell whose parent is `WmiPrvSE.exe`, matched with `endswith` so both the 64-bit and 32-bit provider hosts count.
-> 2. Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
-> 3. Exclude your management agent by its service account and script path in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on a shell whose parent is `WmiPrvSE.exe`, matched with `endswith` so both the 64-bit and 32-bit provider hosts count.
+> - Alert on `wmic` with `/node:` and `call create`, with `windash` on the switch.
+> - Exclude your management agent by its service account and script path in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 

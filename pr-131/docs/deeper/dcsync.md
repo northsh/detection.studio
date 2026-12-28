@@ -4,10 +4,6 @@
 
 Source: https://detection.studio/docs/deeper/dcsync
 
-> [!TIP] Do this
-> 1. Audit the replication rights on the domain root, then alert on event 4662 with any of the replication GUIDs in `Properties`.
-> 2. Allow your domain controllers and your Entra Connect sync account by exact name in a [filter file](https://detection.studio/docs/filtering). Don't exclude every account that ends in `$`.
-
 ## Logs to collect
 
 | Log | Written when | Setting |

@@ -4,12 +4,12 @@
 
 Source: https://detection.studio/docs/deeper/identity-grouping
 
-> [!TIP] Do this
-> 1. Count discovery calls (`List*`, `Describe*`, `GetCallerIdentity`) and access-denied errors.
-> 2. Group by `userIdentity.arn`, the credential that signed the request.
-> 3. Alert on 10 or more distinct `eventName` values in 5 minutes, with `value_count`.
-> 4. Exclude known automation roles by role ARN and source range together, in a [filter file](https://detection.studio/docs/filtering).
-> 5. Keep IP grouping for pre-authentication attacks such as [password spraying](https://detection.studio/docs/deeper/spraying), where the attempt has no identity yet.
+> [!TIP] Page summary
+> - Count discovery calls (`List*`, `Describe*`, `GetCallerIdentity`) and access-denied errors.
+> - Group by `userIdentity.arn`, the credential that signed the request.
+> - Alert on 10 or more distinct `eventName` values in 5 minutes, with `value_count`.
+> - Exclude known automation roles by role ARN and source range together, in a [filter file](https://detection.studio/docs/filtering).
+> - Keep IP grouping for pre-authentication attacks such as [password spraying](https://detection.studio/docs/deeper/spraying), where the attempt has no identity yet.
 
 An attacker holding a stolen access key can send every API call from a different address. Cloudflare Workers and residential proxies can both give a new one per request. The key cannot rotate the same way: each call must be signed by it, and CloudTrail records it in `userIdentity`. A threshold keyed on the credential survives the rotation. On the [Pyramid of Pain](https://detection.studio/docs/behaviour) it sits at the level of tools and behaviour instead of IP addresses.
 

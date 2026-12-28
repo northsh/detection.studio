@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/deeper/log-tampering
 
-> [!TIP] Do this
-> 1. Page on Windows events 1102 and 104. They fire whatever tool called the clearing API.
-> 2. On Linux, alert on auditd `CONFIG_CHANGE` records and on journald reporting a deleted journal, then lock the audit rules with `-e 2`.
-> 3. On macOS, alert on `log erase` and on file deletion under `/var/log`, `/var/audit` and `/var/db/diagnostics`.
-> 4. Ship all three off the host as they are written, because a local copy goes with the wipe.
+> [!TIP] Page summary
+> - Page on Windows events 1102 and 104. They fire whatever tool called the clearing API.
+> - On Linux, alert on auditd `CONFIG_CHANGE` records and on journald reporting a deleted journal, then lock the audit rules with `-e 2`.
+> - On macOS, alert on `log erase` and on file deletion under `/var/log`, `/var/audit` and `/var/db/diagnostics`.
+> - Ship all three off the host as they are written, because a local copy goes with the wipe.
 
 ## Logs to collect
 

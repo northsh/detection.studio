@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/com-hijacking
 
-> [!TIP] Do this
-> 1. Alert on writes to `InprocServer32`, `LocalServer32`, `TreatAs` and `ScriptletURL` under the user's class hive, which Sysmon logs as `HKU\<SID>_Classes\CLSID\`.
-> 2. Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
-> 3. Exclude OneDrive, Teams and browser updates in a [filter file](https://detection.studio/docs/filtering) that pairs the writing process with the DLL's folder.
+> [!TIP] Page summary
+> - Alert on writes to `InprocServer32`, `LocalServer32`, `TreatAs` and `ScriptletURL` under the user's class hive, which Sysmon logs as `HKU\<SID>_Classes\CLSID\`.
+> - Don't match `\Software\Classes\CLSID\`. It catches every MSI install in `HKLM` and misses the per-user hive.
+> - Exclude OneDrive, Teams and browser updates in a [filter file](https://detection.studio/docs/filtering) that pairs the writing process with the DLL's folder.
 
 ## Logs to collect
 

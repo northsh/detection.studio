@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/iso-lnk-delivery
 
-> [!TIP] Do this
-> 1. Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](https://detection.studio/docs/filtering).
-> 2. Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
-> 3. Block automatic mounting of ISO and VHD files by file association on machines whose users do not need it.
+> [!TIP] Page summary
+> - Alert when a LOLBin such as `rundll32.exe` or `cmd.exe` starts with its working directory on any drive other than `C:`, and exclude your known data drives in a [filter file](https://detection.studio/docs/filtering).
+> - Add a medium rule for the `.iso.lnk`, `.img.lnk` and `.vhd.lnk` files Windows writes to the Recent folder when a user opens an image.
+> - Block automatic mounting of ISO and VHD files by file association on machines whose users do not need it.
 
 ## Logs to collect
 

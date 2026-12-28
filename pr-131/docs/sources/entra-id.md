@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/sources/entra-id
 
-> [!TIP] Do this
-> 1. Create a diagnostic setting that sends every sign-in category, `AuditLogs`, the risk logs and `MicrosoftGraphActivityLogs` to your SIEM. Entra keeps 30 days at most, so your SIEM holds the year you'll need.
-> 2. Rewrite SigmaHQ's Conditional Access rules on `OperationName`. They match `properties.message`, a field none of the common collection paths carry.
-> 3. Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
-> 4. Alert on any sign-in by an emergency access account.
+> [!TIP] Page summary
+> - Create a diagnostic setting that sends every sign-in category, `AuditLogs`, the risk logs and `MicrosoftGraphActivityLogs` to your SIEM. Entra keeps 30 days at most, so your SIEM holds the year you'll need.
+> - Rewrite SigmaHQ's Conditional Access rules on `OperationName`. They match `properties.message`, a field none of the common collection paths carry.
+> - Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
+> - Alert on any sign-in by an emergency access account.
 
 Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](https://detection.studio/docs/coverage/telemetry) covers the collection problems all SaaS sources share, and [Okta](https://detection.studio/docs/sources/okta) is the same page for the other big identity provider.
 

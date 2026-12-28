@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/pass-the-hash
 
-> [!TIP] Do this
-> 1. Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
-> 2. Allow admins who use `runas /netonly` in a [filter file](https://detection.studio/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
-> 3. Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
+> [!TIP] Page summary
+> - Alert on event 4624 with `LogonType` `9` and `LogonProcessName` `seclogo` on workstations and servers.
+> - Allow admins who use `runas /netonly` in a [filter file](https://detection.studio/docs/filtering) by `TargetUserName`, `TargetOutboundUserName` and host together, not by `TargetUserName` alone.
+> - Hunt, rather than alert, on NTLM network logons for privileged accounts on the hosts they reach.
 
 ## Logs to collect
 

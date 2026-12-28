@@ -6,14 +6,14 @@ Source: https://detection.studio/docs/splunk
 
 A converted rule can run in Splunk every 15 minutes and return nothing because it searches the wrong index, spells a field in the wrong case or skips late events. Splunk reports no error for any of them. The sections below follow one certutil rule from the forwarders to a risk-scored alert.
 
-> [!TIP] Do this
-> 1. Run `| tstats count where index=* by index, source, sourcetype` to see how Windows and Sysmon data arrive.
-> 2. Convert process rules with `-p splunk_cim -f data_model` and keep Sysmon-only rules as raw searches.
-> 3. Start every search with a per-category macro such as `` `sigma_process_creation` `` that holds the index and sourcetype.
-> 4. Schedule with `dispatch.index_earliest` and a wide `dispatch.earliest_time`, after measuring lag.
-> 5. Ship `savedsearches.conf` from a CI merge step that adds the schedule and throttles on `dest,user`.
-> 6. Score behaviour rules into the risk index from their Sigma `level` and page on the risk incident rule.
-> 7. Keep scanners and jump hosts in lookups and per-rule exceptions in [Sigma filters](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Run `| tstats count where index=* by index, source, sourcetype` to see how Windows and Sysmon data arrive.
+> - Convert process rules with `-p splunk_cim -f data_model` and keep Sysmon-only rules as raw searches.
+> - Start every search with a per-category macro such as `` `sigma_process_creation` `` that holds the index and sourcetype.
+> - Schedule with `dispatch.index_earliest` and a wide `dispatch.earliest_time`, after measuring lag.
+> - Ship `savedsearches.conf` from a CI merge step that adds the schedule and throttles on `dest,user`.
+> - Score behaviour rules into the risk index from their Sigma `level` and page on the risk incident rule.
+> - Keep scanners and jump hosts in lookups and per-rule exceptions in [Sigma filters](https://detection.studio/docs/filtering).
 
 ## Windows data in Splunk
 

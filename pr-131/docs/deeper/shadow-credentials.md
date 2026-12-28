@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/shadow-credentials
 
-> [!TIP] Do this
-> 1. Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user and computer objects.
-> 2. Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](https://detection.studio/docs/filtering).
-> 3. Hunt event 4768 for certificate logons by accounts with no smart card or Windows Hello for Business enrollment, and join them to the 5136 on the same object.
+> [!TIP] Page summary
+> - Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user and computer objects.
+> - Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](https://detection.studio/docs/filtering).
+> - Hunt event 4768 for certificate logons by accounts with no smart card or Windows Hello for Business enrollment, and join them to the 5136 on the same object.
 
 ## Logs to collect
 

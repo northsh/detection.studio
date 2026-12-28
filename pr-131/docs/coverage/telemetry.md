@@ -6,12 +6,6 @@ Source: https://detection.studio/docs/coverage/telemetry
 
 Every detection depends on one log, a few fields in it and a delay it can tolerate. A rule for encoded PowerShell needs the command line in Security 4688 or Sysmon event 1, while a rule on script content needs 4104, which no process creation log carries. Write down the log, the fields and the delay for each detection before writing its logic. The collection path decides all three. [Scoping ATT&CK](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them.
 
-> [!TIP] Do this first
-> 1. Set up [Windows logging](https://detection.studio/docs/sources/windows), with command lines and script blocks, then [Sysmon](https://detection.studio/docs/sources/windows-endpoint).
-> 2. Find your source's path below and note which hop renames the fields.
-> 3. Upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](https://detection.studio/) next to the rule. It lists every rule field the sample doesn't contain.
-> 4. For pulled sources, widen the search window past the polling interval.
-
 ## Source guides
 
 The Windows pages show how to set up logging and find what goes missing. The others say when a log's events are written and which setting controls them, and list the technique pages whose rules read them. The identity and cloud pages add the hardening controls an attacker turns off first.
@@ -35,6 +29,8 @@ The Windows pages show how to set up logging and find what goes missing. The oth
 > In the Storm-0558 intrusion, a US agency caught the attacker through Exchange Online `MailItemsAccessed` audit events, which then needed a premium licence, and [Advisory AA23-193A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a) knew of no other log that would have caught it. Check what your licences produce before you count a rule as coverage.
 
 ## Reading the path diagrams
+
+To find out which fields survive your own path, upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](https://detection.studio/) next to the rule. It lists every rule field the sample doesn't contain.
 
 Each diagram below traces one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. The chips on each hop show which ETL (extract, transform, load) stage happens there, because that tells you where field names change and where events can be lost.
 

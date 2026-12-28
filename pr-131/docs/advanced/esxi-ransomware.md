@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/advanced/esxi-ransomware
 
-> [!TIP] Do this
-> 1. Forward ESXi `shell.log`, `auth.log` and `hostd.log` and vCenter events to your SIEM, and give them an in-house Sigma logsource with a page pipeline, as [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) shows. SigmaHQ's ESXi rules expect Linux process events that an ESXi host doesn't produce.
-> 2. Alert on `vim-cmd vmsvc/power.off`, `esxcli vm process kill` and `execInstalledOnly` set to false in `shell.log`, and keep your patch automation in a [filter file](https://detection.studio/docs/filtering).
-> 3. Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
-> 4. Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so a root SSH session is refused and an unsigned encryptor doesn't start.
+> [!TIP] Page summary
+> - Forward ESXi `shell.log`, `auth.log` and `hostd.log` and vCenter events to your SIEM, and give them an in-house Sigma logsource with a page pipeline, as [coverage](https://detection.studio/docs/coverage/scoping#choosing-sources-by-technique) shows. SigmaHQ's ESXi rules expect Linux process events that an ESXi host doesn't produce.
+> - Alert on `vim-cmd vmsvc/power.off`, `esxcli vm process kill` and `execInstalledOnly` set to false in `shell.log`, and keep your patch automation in a [filter file](https://detection.studio/docs/filtering).
+> - Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
+> - Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so a root SSH session is refused and an unsigned encryptor doesn't start.
 
 ## Logs to collect
 

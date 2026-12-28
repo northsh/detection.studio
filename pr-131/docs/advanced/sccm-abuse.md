@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/advanced/sccm-abuse
 
-> [!TIP] Do this
-> 1. Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/filtering). The workstation name in the event can't tell you, as a relay copies it.
-> 2. Alert when `CcmExec.exe` or `Ccm32BitLauncher.exe` starts a program from a network share. Application installs run from `ccmcache`.
-> 3. Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
-> 4. Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they record who created a deployment.
+> [!TIP] Page summary
+> - Alert when the site server's computer account or the client push account logs on from any address other than the site server, and keep those addresses in a [filter file](https://detection.studio/docs/filtering). The workstation name in the event can't tell you, as a relay copies it.
+> - Alert when `CcmExec.exe` or `Ccm32BitLauncher.exe` starts a program from a network share. Application installs run from `ccmcache`.
+> - Turn off NTLM fallback and automatic site-wide client push, and replace the network access account with Enhanced HTTP. SpecterOps lists each fix next to the attack it stops.
+> - Forward the SMS Provider's audit status messages (30015, 30152, 30226, 40800) to your SIEM, as they record who created a deployment.
 
 ## Logs to collect
 

@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/sentinelone
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Use the `sentinel_one_pq` target, do not add the `sentinelone` pipeline on top of it, and convert in the Studio, because the released backend writes filters that return no rows. Expect to fork about half of the SigmaHQ Windows rules.
 
 SentinelOne has two query languages and pySigma has a backend for each. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL 1.0 syntax with `containsCIS` and `endswithCIS`.

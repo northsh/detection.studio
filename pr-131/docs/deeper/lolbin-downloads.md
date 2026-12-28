@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/deeper/lolbin-downloads
 
-> [!TIP] Do this
-> 1. Alert when `certutil.exe`, `mshta.exe`, `curl.exe`, `regsvr32.exe` or `rundll32.exe` opens a connection to an address outside your own ranges (Sysmon event 3).
-> 2. For BITS, alert on BITS-Client event 3 from programs outside an allowlist, as [BITS jobs](https://detection.studio/docs/deeper/bits-jobs) sets out, instead of on `bitsadmin.exe`, because the download runs inside the BITS service whichever client asked for it.
-> 3. Keep the command-line rules as a cheap first layer, and exclude your own scripts by parent path in a [filter file](https://detection.studio/docs/filtering).
-> 4. On Linux, alert on `curl` or `wget` with a raw public IP or a `/dev/shm` path. On macOS, alert when `curl` saves to `/tmp` or `/Users/Shared`.
+> [!TIP] Page summary
+> - Alert when `certutil.exe`, `mshta.exe`, `curl.exe`, `regsvr32.exe` or `rundll32.exe` opens a connection to an address outside your own ranges (Sysmon event 3).
+> - For BITS, alert on BITS-Client event 3 from programs outside an allowlist, as [BITS jobs](https://detection.studio/docs/deeper/bits-jobs) sets out, instead of on `bitsadmin.exe`, because the download runs inside the BITS service whichever client asked for it.
+> - Keep the command-line rules as a cheap first layer, and exclude your own scripts by parent path in a [filter file](https://detection.studio/docs/filtering).
+> - On Linux, alert on `curl` or `wget` with a raw public IP or a `/dev/shm` path. On macOS, alert when `curl` saves to `/tmp` or `/Users/Shared`.
 
 ## Logs to collect
 

@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/office-child-processes
 
-> [!TIP] Do this
-> 1. Alert when Word, Excel, PowerPoint, OneNote or Outlook starts a shell, script host or LOLBin, and match the child on `OriginalFileName` as well as its path.
-> 2. Exclude the few macros your business depends on with an exact command line in a [filter file](https://detection.studio/docs/filtering) instead of `contains`.
-> 3. Turn on the Defender attack surface reduction rule that blocks Office child processes, and keep this rule for the hosts where it only audits.
+> [!TIP] Page summary
+> - Alert when Word, Excel, PowerPoint, OneNote or Outlook starts a shell, script host or LOLBin, and match the child on `OriginalFileName` as well as its path.
+> - Exclude the few macros your business depends on with an exact command line in a [filter file](https://detection.studio/docs/filtering) instead of `contains`.
+> - Turn on the Defender attack surface reduction rule that blocks Office child processes, and keep this rule for the hosts where it only audits.
 
 ## Logs to collect
 

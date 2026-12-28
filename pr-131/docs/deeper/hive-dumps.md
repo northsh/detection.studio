@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/hive-dumps
 
-> [!TIP] Do this
-> 1. Alert on `reg save` or `reg export` of `HKLM\SAM`, `HKLM\SYSTEM` or `HKLM\SECURITY`, with either the short or the long root name, and match `reg.exe` by `OriginalFileName` too.
-> 2. In the same rule, alert on any command line that names a `HarddiskVolumeShadowCopy` device and a file under `\config\`.
-> 3. Exclude your backup agent by its full parent path in a [filter file](https://detection.studio/docs/filtering).
+> [!TIP] Page summary
+> - Alert on `reg save` or `reg export` of `HKLM\SAM`, `HKLM\SYSTEM` or `HKLM\SECURITY`, with either the short or the long root name, and match `reg.exe` by `OriginalFileName` too.
+> - In the same rule, alert on any command line that names a `HarddiskVolumeShadowCopy` device and a file under `\config\`.
+> - Exclude your backup agent by its full parent path in a [filter file](https://detection.studio/docs/filtering).
 
 ## Logs to collect
 

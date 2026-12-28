@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/deeper/coercion
 
-> [!TIP] Do this
-> 1. Turn on "Detailed File Share" auditing on your domain controllers and AD CS servers, and alert on event 5145 for the `efsrpc`, `netdfs`, `spoolss` and `Fssagentrpc` pipes plus anonymous `lsarpc`.
-> 2. Allow your admin jump hosts by IP in a [filter file](https://detection.studio/docs/filtering), not by account.
-> 3. On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
-> 4. Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
+> [!TIP] Page summary
+> - Turn on "Detailed File Share" auditing on your domain controllers and AD CS servers, and alert on event 5145 for the `efsrpc`, `netdfs`, `spoolss` and `Fssagentrpc` pipes plus anonymous `lsarpc`.
+> - Allow your admin jump hosts by IP in a [filter file](https://detection.studio/docs/filtering), not by account.
+> - On the AD CS servers, alert when a domain controller's computer account logs on with NTLM. That catches the relay whichever coercion method started it.
+> - Block the coercion interfaces with RPC filters on your domain controllers and audit what still gets through.
 
 ## Logs to collect
 

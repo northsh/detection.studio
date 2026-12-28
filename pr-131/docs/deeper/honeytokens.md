@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/deeper/honeytokens
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Create a user account with a believable SPN, a random password of 30 or more characters and no rights. Alert on any service ticket for it (event 4769, `ServiceName` is the decoy) and on any logon with it. Use no threshold and no allowlist, because no service uses that ticket.
 
 ```sigma live focus="6-16"

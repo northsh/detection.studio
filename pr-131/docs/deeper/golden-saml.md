@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/deeper/golden-saml
 
-> [!TIP] Do this
-> 1. Put an audit ACE on the AD FS DKM container, then alert on event 4662 reads of `thumbnailPhoto` on its contact objects by any account other than your AD FS service account.
-> 2. Alert on the Entra audit activities `Set federation settings on domain` and `Set domain authentication`.
-> 3. Turn on AD FS auditing so events 1200 and 1202 exist, then hunt for federated sign-ins that have no matching issuance on your AD FS farm.
-> 4. Watch the AD FS database pipe `\MICROSOFT##WID\tsql\query` and HTTP POSTs to `/adfs/services/policystoretransfer` from hosts outside the farm.
+> [!TIP] Page summary
+> - Put an audit ACE on the AD FS DKM container, then alert on event 4662 reads of `thumbnailPhoto` on its contact objects by any account other than your AD FS service account.
+> - Alert on the Entra audit activities `Set federation settings on domain` and `Set domain authentication`.
+> - Turn on AD FS auditing so events 1200 and 1202 exist, then hunt for federated sign-ins that have no matching issuance on your AD FS farm.
+> - Watch the AD FS database pipe `\MICROSOFT##WID\tsql\query` and HTTP POSTs to `/adfs/services/policystoretransfer` from hosts outside the farm.
 
 ## Logs to collect
 

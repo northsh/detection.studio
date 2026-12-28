@@ -4,10 +4,10 @@
 
 Source: https://detection.studio/docs/deeper/dns-tunnelling
 
-> [!TIP] Do this
-> 1. Alert on any DNS query with a label of 50 or more characters: `QueryName|re: '[^.]{50,}'`.
-> 2. Exclude the few services that put hashes in DNS names with a [filter file](https://detection.studio/docs/filtering) that anchors on the parent domain.
-> 3. Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
+> [!TIP] Page summary
+> - Alert on any DNS query with a label of 50 or more characters: `QueryName|re: '[^.]{50,}'`.
+> - Exclude the few services that put hashes in DNS names with a [filter file](https://detection.studio/docs/filtering) that anchors on the parent domain.
+> - Count distinct names per host and process with a `value_count` correlation to catch tunnels that keep labels short.
 
 ## Logs to collect
 

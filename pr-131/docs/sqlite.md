@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/sqlite
 
-> [!TIP] Do this
-> 1. Load each log source into its own table named after its Sigma category, with every text column `COLLATE NOCASE`.
-> 2. Point the backend at the tables with a ten-line pipeline.
-> 3. Sweep SigmaHQ over the case, filter the management agent noise, then stack, first-seen and walk the tree by hand.
-> 4. Move the queries that found something into Sigma rules for the SIEM.
+> [!TIP] Page summary
+> - Load each log source into its own table named after its Sigma category, with every text column `COLLATE NOCASE`.
+> - Point the backend at the tables with a ten-line pipeline.
+> - Sweep SigmaHQ over the case, filter the management agent noise, then stack, first-seen and walk the tree by hand.
+> - Move the queries that found something into Sigma rules for the SIEM.
 
 Use SQLite on the first day of an incident, when you have a zip of exported logs and the SIEM is unavailable or belongs to the client. `sqlite3` ships with macOS and most Linux distributions, and the [SQLite backend](https://github.com/SigmaHQ/pySigma-backend-sqlite) turns a Sigma rule into one `SELECT`. It has no scheduler or alerting, so continuous detection belongs in your SIEM.
 

@@ -6,11 +6,11 @@ Source: https://detection.studio/docs/scoring
 
 Routing on `level` alone pages on-call for a noisy medium rule on a kiosk and files a precise rule on a domain controller in a weekly queue. The formula and thresholds below are one example operating model. Copy the structure, then set the numbers from your own closed alerts.
 
-> [!TIP] Do this
-> 1. Give every rule a `level` and a measured `precision`, and keep asset criticality in a lookup.
-> 2. Compute `risk_score` in a pipeline template and route on it.
-> 3. Let tier 1 rules page whatever their score, and recalibrate the thresholds every quarter.
-> 4. Chain quiet rules in the risk bucket with a [correlation](https://detection.studio/docs/correlation), and score tempo with a [model outside the SIEM](https://detection.studio/docs/baselining).
+> [!TIP] Page summary
+> - Give every rule a `level` and a measured `precision`, and keep asset criticality in a lookup.
+> - Compute `risk_score` in a pipeline template and route on it.
+> - Let tier 1 rules page whatever their score, and recalibrate the thresholds every quarter.
+> - Chain quiet rules in the risk bucket with a [correlation](https://detection.studio/docs/correlation), and score tempo with a [model outside the SIEM](https://detection.studio/docs/baselining).
 
 ## Scoring each alert
 
@@ -46,7 +46,7 @@ tags:
   {"_expect": false, "_note": "certificate check", "Computer": "ws12.contoso.com", "Image": "C:\\Windows\\System32\\certutil.exe", "CommandLine": "certutil -verify cert.cer"}
 ]
 ```
-```yaml pipeline target=splunk focus="4-5,10-12,16-21"
+```yaml pipeline target="splunk" focus="4-5,10-12,16-21"
 name: Risk score and route
 priority: 100
 vars:
