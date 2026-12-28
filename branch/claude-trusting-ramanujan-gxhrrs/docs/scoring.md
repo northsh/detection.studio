@@ -46,7 +46,7 @@ tags:
   {"_expect": false, "_note": "certificate check", "Computer": "ws12.contoso.com", "Image": "C:\\Windows\\System32\\certutil.exe", "CommandLine": "certutil -verify cert.cer"}
 ]
 ```
-```yaml pipeline target=splunk focus="4-5,10-12,16-21"
+```yaml pipeline target="splunk" focus="4-5,10-12,16-21"
 name: Risk score and route
 priority: 100
 vars:

@@ -72,7 +72,7 @@ level: high
   {"_expect": true, "_note": "An attacker names a new role after an Identity Center one", "eventSource": "iam.amazonaws.com", "eventName": "CreateLoginProfile", "userIdentity": {"type": "AssumedRole", "arn": "arn:aws:sts::111122223333:assumed-role/AWSReservedSSO_Admin_backup/session", "sessionContext": {"sessionIssuer": {"type": "Role", "arn": "arn:aws:iam::111122223333:role/AWSReservedSSO_Admin_backup", "userName": "AWSReservedSSO_Admin_backup"}}}, "sourceIPAddress": "203.0.113.45"}
 ]
 ```
-```yaml pipeline target=splunk focus="7-10"
+```yaml pipeline target="splunk" focus="7-10"
 name: Role owner and environment
 priority: 100
 postprocessing:
