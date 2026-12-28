@@ -1,0 +1,28 @@
+title: IIS Stopped Using Iisreset
+id: 19b6fb11-016a-5082-b179-cfbb9683a889
+status: experimental
+description: Detects iisreset stopping all web services of a host.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1489/T1489.md
+- https://attack.mitre.org/techniques/T1489/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1489
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - \iisreset.exe
+  selection_cli:
+    CommandLine|contains:
+    - /stop
+    - -stop
+    - /disable
+    - -disable
+  condition: all of selection_*
+falsepositives:
+- Maintenance of web servers
+level: medium

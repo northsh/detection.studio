@@ -1,0 +1,41 @@
+title: Drive of Other Computer Packed Into Archive
+id: 1e604e90-3a0c-4fa1-899e-57d108499001
+status: experimental
+description: Detects a packing program reading from the administrative drive share of another computer. Spies and ransomware groups collect the files of many servers from one place this way before they carry them off.
+references:
+- https://www.sophos.com/en-us/blog/game-of-clones-sophos-and-the-mitre-attck-enterprise-2025-evaluations
+- https://attack.mitre.org/techniques/T1560/001/
+- https://attack.mitre.org/techniques/T1039/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.collection
+- attack.t1560.001
+- attack.t1039
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \rar.exe
+    - \winrar.exe
+    - \7z.exe
+    - \7za.exe
+    - \7zr.exe
+    - \7zG.exe
+    - \tar.exe
+  - OriginalFileName:
+    - Command line RAR
+    - WinRAR.exe
+    - 7z.exe
+    - 7za.exe
+    - bsdtar
+  selection_option:  # keeps out archives that are only read or unpacked
+    CommandLine|re: (?i)\.?(rar|7z|7za|7zr|7zg|tar)(\.exe)?["']?\s+["']?(a|m|u|-?[a-z]*c[a-z]*f?)["']?\s
+  selection_share:
+    CommandLine|re: (?i)\s["']?\\\\[^\\\s"']+\\[a-z]\$(\\|["'\s]|$)
+  condition: all of selection_*
+falsepositives:
+- Backup scripts that pack files of other servers
+level: medium

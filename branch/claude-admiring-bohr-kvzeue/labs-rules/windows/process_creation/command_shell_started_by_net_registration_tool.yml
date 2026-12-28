@@ -1,0 +1,42 @@
+title: Command Shell Started by .NET Registration Tool
+id: 97665e9a-e8de-5810-9969-336bd492d9e0
+status: experimental
+description: Detects a shell or script host started by RegAsm, RegSvcs or InstallUtil. These tools register libraries
+  and start no other programs, so code in a library that they loaded did it.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1218.009/T1218.009.md
+- https://attack.mitre.org/techniques/T1218/009/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1218.004
+- attack.t1218.009
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \RegAsm.exe
+    - \RegSvcs.exe
+    - \InstallUtil.exe
+  selection_child:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \whoami.exe
+    - \net.exe
+    - \certutil.exe
+    - \bitsadmin.exe
+  condition: all of selection_*
+falsepositives:
+- Installers of services that call a script during the installation
+level: high

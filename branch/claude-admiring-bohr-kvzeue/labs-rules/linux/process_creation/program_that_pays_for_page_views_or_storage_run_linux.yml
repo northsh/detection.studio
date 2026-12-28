@@ -1,0 +1,24 @@
+title: Program That Pays for Page Views or Storage Run - Linux
+id: 9c5076bc-3056-4a6b-854f-f1378abe5fa1
+status: experimental
+description: Detects 9Hits, Meson or Gaganode, programs that pay the user for page views, storage or bandwidth. Criminals
+  start them on servers of others and collect the reward, often with little processor use that would be noticed.
+references:
+- https://www.darktrace.com/blog/containerised-clicks-malicious-use-of-9hits-on-vulnerable-docker-hosts
+- https://www.sysdig.com/blog/cloud-threats-deploying-crypto-cdn
+- https://attack.mitre.org/techniques/T1496/002/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.impact
+- attack.t1496.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\b9hitste/|/9hits(v3)?\b|\b9hits(-linux\S*|v3-linux\S*)|\b9hbrowser\b|\bmeson_cdn\b|staticassets\.meson\.network|\bgaga-?node\b
+  condition: selection
+falsepositives:
+- People who run these programs on own machines
+level: high

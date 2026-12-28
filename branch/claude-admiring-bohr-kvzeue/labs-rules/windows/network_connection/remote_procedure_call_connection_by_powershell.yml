@@ -1,0 +1,33 @@
+title: Remote Procedure Call Connection by PowerShell
+id: 5d78abaf-615b-472a-b97c-b8935f79ee57
+status: experimental
+description: 'Detects PowerShell connecting to the endpoint mapper of another computer. This is the first step when a script manages tasks, services or WMI on a remote host, for example through the Schedule.Service COM object.'
+references:
+- https://attack.mitre.org/techniques/T1021/003/
+- https://attack.mitre.org/techniques/T1053/005/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.lateral-movement
+- attack.t1021.003
+- attack.t1053.005
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Image|endswith:
+    - '\powershell.exe'
+    - '\pwsh.exe'
+    - '\powershell_ise.exe'
+    Initiated: 'true'
+    DestinationPort: 135
+  filter_main_local:
+    DestinationIp:
+    - '127.0.0.1'
+    - '::1'
+    - '0:0:0:0:0:0:0:1'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators and inventory scripts that query other hosts through WMI
+level: low

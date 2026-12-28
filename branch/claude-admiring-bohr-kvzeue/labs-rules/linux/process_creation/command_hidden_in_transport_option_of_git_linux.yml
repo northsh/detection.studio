@@ -1,0 +1,25 @@
+title: Command Hidden in Transport Option of Git - Linux
+id: a2420f4c-d90c-4a33-bd2a-f690308e1c0c
+status: experimental
+description: Detects Git started with an option or address that names the program for the other side, where a command or
+  temporary file is given instead. Web applications that pass user input to Git are taken over this way.
+references:
+- https://www.fortinet.com/blog/threat-research/improving-cloud-intrusion-detection-and-triage-with-forticnapp
+- https://attack.mitre.org/techniques/T1190/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.initial-access
+- attack.execution
+- attack.t1190
+- attack.t1202
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: \bgit\s+(\S+\s+)*?((archive|push|send-pack)\s.*--(exec|receive-pack)|(clone|fetch|pull|ls-remote|fetch-pack|submodule)\s.*--upload-pack)(=|\s+)["\x27]?(`|\$\(|(/usr)?/bin/(ba|da)?sh|/tmp/|/var/tmp/|/dev/shm/|(ba|da)?sh\s|curl\s|wget\s|nc\s|perl\s|python|touch\s|id\b|[^\s;|&]*[;|&`])|\bgit\s+(\S+\s+)*?(clone|fetch|pull|ls-remote|submodule|remote)\s.*\bext::\S*(sh|curl|wget|nc|python|perl)\b
+  condition: selection
+falsepositives:
+- Rare setups that reach a Git server through an own wrapper command
+level: high

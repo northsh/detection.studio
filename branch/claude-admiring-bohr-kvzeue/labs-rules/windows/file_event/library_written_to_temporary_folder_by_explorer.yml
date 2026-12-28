@@ -1,0 +1,25 @@
+title: Library Written to Temporary Folder by Windows Explorer
+id: 7800a1f1-9c56-45de-ab21-3219c25b1025
+status: experimental
+description: 'Detects Windows Explorer writing a library directly into the temporary folder of a user. Explorer has no reason to do this itself. User Account Control bypass tools pose as Explorer and drop their library there before it is copied into a system folder.'
+references:
+- https://attack.mitre.org/techniques/T1548/002/
+- https://attack.mitre.org/techniques/T1574/001/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.t1548.002
+- attack.t1574.001
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    Image|endswith: '\explorer.exe'
+    TargetFilename|re: '(?i)\\AppData\\Local\\Temp\\[^\\]+\.dll$'
+  condition: selection
+falsepositives:
+- Users who copy a library into the folder by hand
+- Extensions of Explorer that unpack a library
+level: medium

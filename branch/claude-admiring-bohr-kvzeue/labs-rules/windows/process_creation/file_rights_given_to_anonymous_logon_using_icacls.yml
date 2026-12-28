@@ -1,0 +1,28 @@
+title: File Rights Given to Anonymous Logon Using Icacls
+id: 589bf060-1417-5899-be68-620309d261eb
+status: experimental
+description: Detects rights on a folder given to visitors who did not sign in. Every computer can then fetch the
+  ransomware from it without a password.
+references:
+- https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
+- https://attack.mitre.org/techniques/T1222/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.lateral-movement
+- attack.t1222.001
+- attack.t1021.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \icacls.exe
+  - OriginalFileName: iCACLS.EXE
+  selection_cli:
+    CommandLine|re: (?i)/grant(:r)?\s+.?(ANONYMOUS LOGON|NT AUTHORITY\\ANONYMOUS|\*S-1-5-7)
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

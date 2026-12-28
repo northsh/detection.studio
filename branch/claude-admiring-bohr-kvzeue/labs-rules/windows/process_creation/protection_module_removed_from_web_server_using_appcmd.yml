@@ -1,0 +1,35 @@
+title: Protection Module Removed From Web Server Using Appcmd
+id: 614a146a-bfcd-5b08-a7c7-fd11add8ebaf
+status: experimental
+description: Detects a module of the web server being removed or turned off with its command line tool, where the
+  name points to a web firewall, logging or request checks. Later attacks are then neither stopped nor recorded.
+references:
+- https://www.huntress.com/blog/mimikatz-credential-dumping-defence-impairment
+- https://attack.mitre.org/techniques/T1685/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \appcmd.exe
+  - OriginalFileName: appcmd.exe
+  selection_verb:
+    CommandLine|re: (?i)\s(uninstall|delete)\s+module
+  selection_name:
+    CommandLine|contains:
+    - ModSecurity
+    - RequestFiltering
+    - UrlScan
+    - Logging
+    - IpRestriction
+    - WebKnight
+    - Security
+  condition: all of selection_*
+falsepositives:
+- Administrators who replace a module
+level: high

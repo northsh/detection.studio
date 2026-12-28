@@ -1,0 +1,26 @@
+title: IIS Request Logging Disabled by PowerShell
+id: b57d3cd6-fcc4-5591-8e16-9f0e0295da2e
+status: experimental
+description: Detects a script that turns off the request log of a web site.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1685.001/T1685.001.md
+- https://attack.mitre.org/techniques/T1685/001/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1685.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_dont:
+    ScriptBlockText|contains:
+    - dontLog
+  selection_on:
+    ScriptBlockText|contains:
+    - $true
+    - :true
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

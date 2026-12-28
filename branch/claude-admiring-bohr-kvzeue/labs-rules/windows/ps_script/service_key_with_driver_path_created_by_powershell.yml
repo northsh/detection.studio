@@ -1,0 +1,33 @@
+title: Service Key With Driver Path Created by PowerShell
+id: 39f290a3-53bd-5be1-8d4a-12cd42c3b75a
+status: experimental
+description: Detects a script that registers a driver by writing its service key instead of using the service manager.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1205.002/T1205.002.md
+- https://attack.mitre.org/techniques/T1205/002/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1205.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_a:
+    ScriptBlockText|contains:
+    - New-Item
+    - Set-ItemProperty
+    - New-ItemProperty
+  selection_b:
+    ScriptBlockText|contains:
+    - CurrentControlSet\Services\
+  selection_c:
+    ScriptBlockText|contains:
+    - ImagePath
+  selection_d:
+    ScriptBlockText|contains:
+    - .sys
+  condition: all of selection_*
+falsepositives:
+- Driver installation scripts
+level: medium

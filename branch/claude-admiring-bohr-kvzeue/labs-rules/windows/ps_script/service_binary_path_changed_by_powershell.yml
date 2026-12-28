@@ -1,0 +1,29 @@
+title: Service Binary Path Changed by PowerShell
+id: 3ce429e8-59b7-5744-b993-3779ccea66fb
+status: experimental
+description: Detects a script that points an existing service to another program with Set-ServiceBinaryPath or the
+  ImagePath value.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1543.003/T1543.003.md
+- https://attack.mitre.org/techniques/T1543/003/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1543.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_cmdlet:
+    ScriptBlockText|contains:
+    - Set-ServiceBinaryPath
+  selection_target:
+    ScriptBlockText|contains:
+    - .exe
+    - .dll
+    - 'cmd '
+    - powershell
+  condition: all of selection_*
+falsepositives:
+- Unlikely, the command comes from offensive tools
+level: high

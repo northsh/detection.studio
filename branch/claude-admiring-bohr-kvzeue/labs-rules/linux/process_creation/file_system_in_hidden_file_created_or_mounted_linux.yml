@@ -1,0 +1,29 @@
+title: File System in Hidden File Created or Mounted - Linux
+id: 2f11fd57-749b-5aa8-84bc-fb4c525119c3
+status: experimental
+description: Detects a file system being made in, or mounted from, a file whose name or folder starts with a dot,
+  or a disk image being mounted on such a folder. What is kept inside is invisible to a search of the disk once
+  it is unmounted.
+references:
+- https://attack.mitre.org/techniques/T1564/005/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.stealth
+- attack.t1564.001
+- attack.t1564.005
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_mount:
+    Image|endswith: /mount
+    CommandLine|re: \s(-o\s*|--options[\s=])\S*loop
+  selection_make:
+    Image|re: /(mkfs(\.\w+)?|mke2fs|losetup|cryptsetup|mksquashfs)$
+  selection_hidden:
+    CommandLine|re: \s/(\S*/)?\.[^./\s]
+  condition: selection_hidden and (selection_mount or selection_make)
+falsepositives:
+- Container and sandbox programs that keep images in a hidden folder of the user
+level: medium

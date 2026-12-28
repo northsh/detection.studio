@@ -1,0 +1,33 @@
+title: List of Boot-Time Removal Driver Set for Service
+id: 20bf967c-7265-51e8-836d-70a50d00cdee
+status: experimental
+description: Detects a service entry that points to a hidden list in a driver file. This is the format of the driver
+  with which Windows Defender deletes locked malware at the next start. An attacker writes an own list to delete
+  the security software instead.
+references:
+- https://research.checkpoint.com/2026/btr-reforged-weaponizing-defenders-remediation-driver-as-a-kernel-operation-primitive/
+- https://attack.mitre.org/techniques/T1685/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.privilege-escalation
+- attack.t1685
+- attack.t1543.003
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \Services\
+    Details|contains: :changelist
+  filter_main_defender:
+    Image|endswith:
+    - \MsMpEng.exe
+    - \MpSigStub.exe
+    - \MRT.exe
+    - \MSERT.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Removal tools of Microsoft
+level: high

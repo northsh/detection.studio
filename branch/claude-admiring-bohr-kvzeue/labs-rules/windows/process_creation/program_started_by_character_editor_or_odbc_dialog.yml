@@ -1,0 +1,41 @@
+title: Program Started by Character Editor or ODBC Dialog
+id: 0a01329d-dbdb-5e1f-8d1c-e036e6fbcf46
+status: experimental
+description: Detects a shell or script host started by the editor for private characters or by the settings window
+  for databases. The first gets administrator rights without a question. In both, a command can be typed into the
+  file dialog.
+references:
+- https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OSBinaries/Eudcedit.yml
+- https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OSBinaries/odbcad32.yml
+- https://attack.mitre.org/techniques/T1548/002/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.privilege-escalation
+- attack.t1548.002
+- attack.t1202
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+    - \eudcedit.exe
+    - \odbcad32.exe
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+    - \conhost.exe
+    - \wt.exe
+  condition: all of selection_*
+falsepositives:
+- Unlikely
+level: high

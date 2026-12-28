@@ -1,0 +1,27 @@
+title: Command Prompt Started Only to Run Another Command Prompt
+id: a488165c-ea8c-5bc6-b7f1-b85e5b12642a
+status: experimental
+description: Detects cmd.exe whose whole task, given with /c, /r or /k, is to start cmd.exe without any argument.
+  The inner command prompt then takes its commands from redirected input, for example "cmd /r cmd<file", so they
+  never appear on a command line. The redirection itself is not logged.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1059.003/T1059.003.md
+- https://attack.mitre.org/techniques/T1059/003/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.execution
+- attack.t1059.003
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \cmd.exe
+  - OriginalFileName: Cmd.Exe
+  selection_cli:
+    CommandLine|re: (?i)cmd(\.exe)?"?\s+/[rck]\s*"?([a-z]:\\\S*\\)?cmd(\.exe)?"?\s*$
+  condition: all of selection_*
+falsepositives:
+- Tools and shortcuts that open a command prompt through another one
+level: medium

@@ -1,0 +1,25 @@
+title: Library Loaded Through GTK Module Option - Linux
+id: 38315f34-d09a-4799-90bb-2c044b20bb3e
+status: experimental
+description: Detects a graphical program started with a GTK module given as a file path. GTK loads and runs the library
+  at once, so a user who may start one graphical program with sudo becomes root.
+references:
+- https://www.crowdstrike.com/blog/adversary-quest-walkthrough-four-protective-penguin-targeted-intrusion-challenges/
+- https://attack.mitre.org/techniques/T1574/006/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1574.006
+- attack.t1548.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (\s--gtk-modules?[=\s]|(^|[\s;"\x27])GTK[23]?_MODULES=)["\x27]?(\S*:)?(\.{0,2}/|~/)\S+
+  condition: selection
+falsepositives:
+- Developers who test an own GTK module
+level: medium

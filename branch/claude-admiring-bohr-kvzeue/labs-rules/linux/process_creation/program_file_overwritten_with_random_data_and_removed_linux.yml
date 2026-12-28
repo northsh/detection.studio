@@ -1,0 +1,25 @@
+title: Program File Overwritten With Random Data and Removed - Linux
+id: 8913d4b2-f36f-5b13-9cd9-7078d9c54066
+status: experimental
+description: Detects a file outside the disk devices filled with random data and removed in the same command. Ransomware
+  removes itself this way, so that nobody can study it.
+references:
+- https://unit42.paloaltonetworks.com/new-ransomware-01flip-written-in-rust/
+- https://attack.mitre.org/techniques/T1070/004/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1070.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: dd\s+.*if=/dev/(u?random|zero)\s.*of=/?\S+.*(&&|;)\s*(/bin/)?rm\s
+  filter_main_test:
+    CommandLine|re: (oflag=|conv=fsync|conv=fdatasync)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Speed tests of a disk
+level: medium

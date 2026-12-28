@@ -1,0 +1,48 @@
+title: Library Search Path of System Changed by Shell or Script - Linux
+id: fc9e083c-ab65-5b85-bc78-6c9e16a448e4
+status: experimental
+description: Detects a shell, download tool or script language changing the list of folders in which Linux looks
+  for libraries. A folder of the attacker in this list lets a planted library take the place of the real one in
+  every program.
+references:
+- https://www.elastic.co/security-labs/threat-command/continuation-on-persistence-mechanisms
+- https://github.com/GTFOBins/GTFOBins.github.io
+- https://attack.mitre.org/techniques/T1574/006/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.execution
+- attack.t1574.006
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+  - TargetFilename: /etc/ld.so.conf
+  - TargetFilename|startswith: /etc/ld.so.conf.d/
+  selection_writer:
+    Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  condition: all of selection_*
+falsepositives:
+- Setup scripts that write this file with a shell command instead of a package
+- Setup of database clients, CUDA or other software with its own library folder
+level: medium

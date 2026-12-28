@@ -1,0 +1,39 @@
+title: Search for SSH Agent or Control Sockets - Linux
+id: 6ed3739f-d56f-5613-b4fa-230b61ff1695
+status: experimental
+description: Detects a search for the sockets of SSH agents and of open SSH connections, or in the environment of
+  other processes for the variable that names them. Whoever can open such a socket logs in as its owner without
+  a password or key.
+references:
+- https://attack.mitre.org/techniques/T1563/001/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.credential-access
+- attack.lateral-movement
+- attack.t1563.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_find:
+    Image|endswith: /find
+    CommandLine|re|all:
+    - \s-type\s+s(\s|$)
+    - (?i)(agent|ssh|[*\s/"']cm[-_]|control([-_*]|master|path))
+  selection_environment:
+    Image|endswith:
+    - /grep
+    - /egrep
+    - /strings
+    - /awk
+    - /gawk
+    - /mawk
+    - /sed
+    CommandLine|contains|all:
+    - SSH_AUTH_SOCK
+    - /environ
+  condition: 1 of selection_*
+falsepositives:
+- Shell scripts of users that look for their own agent to use it again
+level: medium

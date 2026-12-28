@@ -1,0 +1,55 @@
+title: Performance Counter Library of Service Registered Outside Program Folders
+id: 888b823c-4715-52b5-b92c-0df48d92b4ca
+status: experimental
+description: Detects a library outside the program folders entered as performance counter of a service. Windows
+  loads it when someone reads performance figures, often in a process of the system. Weak rights on some service
+  keys let ordinary users do this.
+references:
+- https://itm4n.github.io/windows-registry-rpceptmapper-eop/
+- https://attack.mitre.org/techniques/T1574/011/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.execution
+- attack.t1574.011
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \Services\
+    TargetObject|endswith: \Performance\Library
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \setuphost.exe
+    - \SetupHost.exe
+    - \mighost.exe
+  filter_main_empty:
+    Details:
+    - (Empty)
+    - ''
+  filter_main_program_folders:
+    Details|contains:
+    - :\Windows\System32\
+    - :\Windows\SysWOW64\
+    - :\Program Files\
+    - :\Program Files (x86)\
+    - '%SystemRoot%\'
+    - '%windir%\'
+    - '%ProgramFiles%'
+    - \SystemRoot\
+  filter_main_name_only:
+    Details|re: ^[^\\/:]+$
+  filter_main_net:
+    Details|contains:
+    - \Microsoft.NET\
+    - :\Windows\INF\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Drivers and databases in an unusual folder
+level: high
