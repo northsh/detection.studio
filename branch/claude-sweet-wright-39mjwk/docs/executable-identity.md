@@ -132,7 +132,10 @@ Each hash names one exact build. Windows updates change the hash of every binary
 
 ## Observed behaviour
 
-Behaviour is the hardest signal to forge. Changing it means changing the tool. An LSASS read with `0x1010`, an outbound connection from `certutil.exe` or a write to a Run key is the same event whatever the file is called. The LSASS rule above selects by behaviour first and uses identity only to exclude known software, which is the order to keep for every process rule, in Sigma, SPL or a vendor's custom detection editor. [Behavioural detection](https://detection.studio/docs/behaviour) builds on that, and [Process relationships](https://detection.studio/docs/process-relationships) covers the parent and ancestry signals.
+Behaviour is the hardest signal to forge. Changing it means changing the tool. An LSASS read with `0x1010`, an outbound connection from `certutil.exe` or a write to a Run key is the same event whatever the file is called. The LSASS rule above selects by behaviour first and uses identity only to exclude known software, which is the order to keep for every process rule, in Sigma, SPL or a vendor's custom detection editor.
+
+- [Behavioural detection](https://detection.studio/docs/behaviour): Rules built on what a program does.
+- [Process relationships](https://detection.studio/docs/process-relationships): Parent and ancestry signals.
 
 ## References
 

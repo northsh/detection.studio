@@ -180,7 +180,9 @@ CISA advisories AA24-038A and AA23-144A describe Volt Typhoon on domain controll
 | `Get-EventLog security -instanceid 4624` | 2 | 2 | 2 | New rule in shadow, unless the pack carries SigmaHQ's EventLog recon rule |
 | Selected event logs cleared | 2 | 2 | 2 | Check the [log tampering](https://detection.studio/docs/deeper/log-tampering) rules |
 
-A rule that matches `activate instance` misses the short notation `ac i ntds`. A filter for the AD backup job can also exclude the advisory's `ntdsutil` path. The [Volt Typhoon lab](https://detection.studio/docs/advanced/volt-typhoon) turns these details into quiet rules and a correlation that pages on the combination.
+A rule that matches `activate instance` misses the short notation `ac i ntds`. A filter for the AD backup job can also exclude the advisory's `ntdsutil` path.
+
+- [Volt Typhoon living off the land](https://detection.studio/docs/advanced/volt-typhoon): Quiet rules for these details, and a correlation that pages on the combination.
 
 ### Report techniques as a checklist
 

@@ -33,7 +33,9 @@ detections/
     └── CODEOWNERS         # who reviews which folder
 ```
 
-Exclusions go in `filters/` and changed logic in a [fork](https://detection.studio/docs/detection-as-code/rule-packs#forking-an-upstream-rule), so an upgrade replaces one folder. [Testing and deployment](https://detection.studio/docs/detection-as-code/deployment) has the workflow for this layout, the same model as [Splunk](https://detection.studio/docs/splunk)'s [security_content](https://github.com/splunk/security_content) with its [attack_data](https://github.com/splunk/attack_data) recordings. [Managing rule packs](https://detection.studio/docs/detection-as-code/rule-packs) covers what goes in `rules/upstream/`.
+Exclusions go in `filters/` and changed logic in a [fork](https://detection.studio/docs/detection-as-code/rule-packs#forking-an-upstream-rule), so an upgrade replaces one folder. [Testing and deployment](https://detection.studio/docs/detection-as-code/deployment) has the workflow for this layout, the same model as [Splunk](https://detection.studio/docs/splunk)'s [security_content](https://github.com/splunk/security_content) with its [attack_data](https://github.com/splunk/attack_data) recordings.
+
+- [Managing rule packs](https://detection.studio/docs/detection-as-code/rule-packs): What goes in rules/upstream/, and how to upgrade it.
 
 ## Rule metadata
 

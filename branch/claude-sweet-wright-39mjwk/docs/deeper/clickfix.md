@@ -178,7 +178,9 @@ level: high
 ]
 ```
 
-Expect some noise from browser-launched `cmd.exe` on developer machines and from shortcuts that pass a URL to PowerShell. Put those in a filter file by full command line, the same way as the service desk exclusion. The [lineage](https://detection.studio/docs/deeper/lineage) page covers the wider parent-child approach.
+Expect some noise from browser-launched `cmd.exe` on developer machines and from shortcuts that pass a URL to PowerShell. Put those in a filter file by full command line, the same way as the service desk exclusion.
+
+- [Suspicious process lineage](https://detection.studio/docs/deeper/lineage): The wider approach to parent and child processes.
 
 ## macOS Terminal pastes
 

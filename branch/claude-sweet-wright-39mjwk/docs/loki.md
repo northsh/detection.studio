@@ -169,7 +169,9 @@ The ruler can also tell you when a source goes quiet, which a rule that counts m
 absent_over_time({service_name="sshd"}[15m])
 ```
 
-It returns 1 once the stream has written nothing for 15 minutes, which catches a dead Alloy agent. [Silent hosts](https://detection.studio/docs/deeper/silent-hosts) covers the check on other SIEMs.
+It returns 1 once the stream has written nothing for 15 minutes, which catches a dead Alloy agent.
+
+- [Silent hosts](https://detection.studio/docs/deeper/silent-hosts): The same check on other SIEMs.
 
 ### Correlation rules
 
@@ -191,7 +193,9 @@ In application logs the attacker writes the text you match, and the application 
 > [!FIELD] Florian Roth, 2021
 > During Log4Shell, Florian Roth's [log4shell-detector](https://github.com/Neo23x0/log4shell-detector) checked log files for the characters of `${jndi:ldap:` in order, with anything in between. His reasoning was that the string can be obfuscated in so many ways that no reasonable regular expression covers them all. A Loki rule for `|= "${jndi:"` misses `${${lower:j}ndi:` for the same reason.
 
-On Loki, match the structure of the attack instead of its spelling, such as a `${` nested inside another `${`. [Carets and quotes](https://detection.studio/docs/deeper/obfuscation) covers the same problem for Windows command lines, with regular expressions that still match after the escaping.
+On Loki, match the structure of the attack instead of its spelling, such as a `${` nested inside another `${`.
+
+- [Carets and quotes](https://detection.studio/docs/deeper/obfuscation): The same problem in Windows command lines, with regular expressions that still match.
 
 ## References
 

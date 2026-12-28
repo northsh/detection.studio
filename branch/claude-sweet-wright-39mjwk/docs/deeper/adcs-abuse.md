@@ -120,14 +120,19 @@ Allow by issuing CA rather than by account, as the whole attack is a certificate
 
 These go past the two rules above, with the cheapest first.
 
-- SigmaHQ's [Certighost rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2026/Exploits/CVE-2026-54121/win_security_adcs_certighost_cert_issued_via_chase.yml) spells out that Group Policy alone isn't enough. You need `CA\AuditFilter` set on the CA and `auditpol /set /subcategory:"Certification Services" /success:enable` before 4886 and 4887 appear.
+- SigmaHQ's [Certighost rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2026/Exploits/CVE-2026-54121/win_security_adcs_certighost_cert_issued_via_chase.yml) spells out that Group Policy alone isn't enough. Events 4886 and 4887 appear once `CA\AuditFilter` is set on the CA and this subcategory is on:
+  ```batch
+  auditpol /set /subcategory:"Certification Services" /success:enable
+  ```
 - PSPKIAudit's `Get-CertRequest -HasSAN` pulls every issued request with a SAN and shows `RequesterProcessName`, which reads `Certify.exe` in its own example. Run it on a schedule and diff the output.
 - Certipy's web request posts to `/certsrv/certfnsh.asp`. A `POST` there whose `cs-username` ends in `$` is a machine account requesting a certificate through a browser page, which is rare outside a relay.
-- An NTLM network logon (event 4624, logon type 3) for a domain controller's machine account on the CA, from an address that isn't that domain controller, is the relay itself. The [pass-the-hash page](https://detection.studio/docs/deeper/pass-the-hash) covers the same NTLM fields.
+- An NTLM network logon (event 4624, logon type 3) for a domain controller's machine account on the CA, from an address that isn't that domain controller, is the relay itself.
 - [PassTheCert](https://github.com/AlmondOffSec/PassTheCert) skips Kerberos and signs in to LDAP over TLS with the certificate, so no 4768 follows. Look for event 4624 on domain controllers with `LogonProcessName` `Schannel`, and check each account and address against your known certificate users.
 - PetitPotam reaches the domain controller over the `lsarpc` pipe, and SigmaHQ has rules for it on event 5145 and in Zeek DCE/RPC logs (listed below).
 - Events 4898 and 4899 carry the template content, and a template that gains `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT` with a client authentication EKU has just become ESC1.
 - Since KB5014754, domain controllers log `Kdcsvc` events in the System log when a certificate has no strong mapping (39) or carries a SID for a different account (41), per Microsoft's KB.
+
+- [Pass the hash](https://detection.studio/docs/deeper/pass-the-hash): The same NTLM logon fields, for a stolen hash.
 
 > [!WARNING] Revoke the certificate
 > A password reset doesn't stop a stolen certificate. Revoke it by `RequestId` on the CA.

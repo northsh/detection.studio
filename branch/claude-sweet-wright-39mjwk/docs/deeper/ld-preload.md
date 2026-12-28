@@ -148,7 +148,13 @@ This one stays at medium. Sanitizers, `faketime` and some game launchers set `LD
 
 Watching `/etc/ld.so.preload` assumes the rootkit uses that file. Elastic's [Dynamic Linker Copy](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_dynamic_linker_backup.toml) rule describes Linux malware that copies the loader binary, `ld-linux-x86-64.so.2`, before patching the loader to preload its own library, and cites Intezer's research on OrBit. Its sequence matches `cp`, `rsync` or `mv` taking the loader as an argument, followed by the same process creating a `.so` file within a minute.
 
-Add auditd watches on the real loader files your distributions ship, such as `-w /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 -p wa -k ld_preload`, so a write to the loader carries the same key as the fixed rule. A glibc update writes there too, so filter it by the package manager's `exe` the way the APM agent is filtered above.
+Add auditd watches on the real loader files your distributions ship, so a write to the loader carries the same key as the fixed rule.
+
+```text
+-w /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 -p wa -k ld_preload
+```
+
+A glibc update writes there too, so filter it by the package manager's `exe` the way the APM agent is filtered above.
 
 ## Checking a suspect host
 

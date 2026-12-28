@@ -91,7 +91,10 @@ Matching obfuscated text is a workaround for a log you may not have. With [scrip
 > [!FIELD] Mandiant, 2016
 > Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. It is still the cheapest way to see what an encoded command did.
 
-Beukema's [`analyse_obfuscation`](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so write a behaviour rule for each risky tool as well, one that ignores how the command was spelled. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself. The [renamed binaries](https://detection.studio/docs/deeper/renamed) and [network egress](https://detection.studio/docs/deeper/egress) pages cover the other layers.
+Beukema's [`analyse_obfuscation`](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so write a behaviour rule for each risky tool as well, one that ignores how the command was spelled. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself.
+
+- [Renamed binaries](https://detection.studio/docs/deeper/renamed): Catch a tool by the name compiled into it.
+- [Network egress](https://detection.studio/docs/deeper/egress): System tools that connect to public addresses.
 
 ## Hunting tips
 

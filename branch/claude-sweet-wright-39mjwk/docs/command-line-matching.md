@@ -4,7 +4,11 @@
 
 Source: https://detection.studio/docs/command-line-matching
 
-A command line is free text written by whoever started the process. The program reads it as a list of arguments, but your SIEM stores it as one string, and a rule that searches for one exact phrase of that string assumes the attacker typed it the way the threat report did. The sections below show where that assumption fails and how to write values that keep matching when the spelling changes. Switch characters, Base64 alignment and cmd escapes each have their own page: [Windash switches](https://detection.studio/docs/deeper/windash), [Base64 offsets](https://detection.studio/docs/deeper/encoded) and [Carets and quotes](https://detection.studio/docs/deeper/obfuscation).
+A command line is free text written by whoever started the process. The program reads it as a list of arguments, but your SIEM stores it as one string, and a rule that searches for one exact phrase of that string assumes the attacker typed it the way the threat report did. The sections below show where that assumption fails and how to write values that keep matching when the spelling changes.
+
+- [Windash switches](https://detection.studio/docs/deeper/windash): A slash or a Unicode dash in place of the hyphen.
+- [Base64 offsets](https://detection.studio/docs/deeper/encoded): Encoded text at each of its three offsets.
+- [Carets and quotes](https://detection.studio/docs/deeper/obfuscation): Program names escaped with carets and quotes.
 
 ## A fixed phrase
 

@@ -156,7 +156,9 @@ Generate the domain controller list the way the [DCSync page](https://detection.
 - Detailed File Share auditing on a domain controller logs each SYSVOL and NETLOGON read by domain members. Keep only events whose `ShareName` ends in `IPC$` in your Windows Event Forwarding subscription or forwarder config, and the cost drops to a fraction.
 - A coerced domain controller opens SMB (445) or, through the WebClient service, HTTP (80) to the listener. Domain controllers rarely start SMB sessions to workstation subnets, so a firewall or Sysmon event 3 rule for that direction catches coercion methods you haven't heard of yet.
 - Zeek's `dce_rpc.log` records the operation name, so `operation` starting with `efs` against a domain controller names the call even when it came over `lsarpc`.
-- After an ESC8 relay (NTLM relayed to AD CS web enrollment) the attacker asks for a TGT with the stolen certificate, which shows up as event 4768 for a computer account with a `CertThumbprint`. SigmaHQ's PetitPotam TGT rule below covers that step. See [AS-REP roasting](https://detection.studio/docs/deeper/asrep-roasting) for more on reading 4768.
+- After an ESC8 relay (NTLM relayed to AD CS web enrollment) the attacker asks for a TGT with the stolen certificate, which shows up as event 4768 for a computer account with a `CertThumbprint`. SigmaHQ's PetitPotam TGT rule below covers that step.
+
+- [AS-REP roasting](https://detection.studio/docs/deeper/asrep-roasting): More on reading event 4768.
 
 ## Prevention and testing
 

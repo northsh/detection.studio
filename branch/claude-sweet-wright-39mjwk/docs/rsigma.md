@@ -81,12 +81,14 @@ Whoami with /all (1b0d3c6e-5a2f-4c8e-9d1b-7f3a2c4e6d10): NO MATCH
 
 Adding `-p ecs_windows` maps both fields to ECS names. For the whole rule folder, start the daemon with `--observe-fields` and read `/api/v1/fields/missing` after a day. It lists the fields your rules read and your events don't carry, with the rules that need each one.
 
-EVTX files and raw syslog need a further step before SigmaHQ rules match them.
+EVTX files keep their fields under `Event.EventData`. SigmaHQ's own `whoami /priv` recording matches nothing until a filter lifts them out.
 
-| Input | What you get | Fix |
-| --- | --- | --- |
-| EVTX files | Fields sit under `Event.EventData`, so SigmaHQ's own `whoami /priv` recording matches nothing | `--jq '.Event \| .EventData + {EventID: .System.EventID, Channel: .System.Channel}'` |
-| Syslog lines | `hostname`, `appname` and the text, with no user or address field | Extract `src_ip` and `user` in the shipper before a [correlation](https://detection.studio/docs/correlation) groups by them |
+```bash
+rsigma engine eval -r rules/windows/ -e @recording.evtx \
+  --jq '.Event | .EventData + {EventID: .System.EventID, Channel: .System.Channel}'
+```
+
+A raw syslog line gives you `hostname`, `appname` and the text, with no user or address field. Extract `src_ip` and `user` in the shipper before a [correlation](https://detection.studio/docs/correlation) groups by them.
 
 ## Correlation state
 
@@ -198,7 +200,9 @@ rsigma rule backtest -r rules/ --corpus tests/ \
   --expectations expectations.yml --junit backtest.xml
 ```
 
-The last entry is there because a backtest counts matches of the base rule, which the daemon keeps to itself. Without it the run fails with five unexpected fires. Both commands exit with an error code that stops a pull request, and [Automated testing](https://detection.studio/docs/detection-as-code/testing) covers the rest of the workflow.
+The last entry is there because a backtest counts matches of the base rule, which the daemon keeps to itself. Without it the run fails with five unexpected fires. Both commands exit with an error code that stops a pull request.
+
+- [Automated testing](https://detection.studio/docs/detection-as-code/testing): Test layers and a pull request workflow for a rule repository.
 
 These tests prove the rule on RSigma. If the same rules also deploy to Splunk or Sentinel, test the [converted query](https://detection.studio/docs/platforms#sigma-and-native-queries) there as well.
 

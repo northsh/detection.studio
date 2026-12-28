@@ -108,7 +108,16 @@ The filter compares the whole `Destination` string, with Sysmon's surrounding qu
 
 ## Cleaning up and hunting
 
-Operators remove the subscription when they leave, and Sysmon logs that too, as events 19 to 21 with `Operation` set to `Deleted`. A deletion you cannot pair with a creation in your retention window means the subscription predates your logging, so look at the host. On a live host, `Get-CimInstance -Namespace root/subscription -ClassName __EventConsumer` lists the consumers in the namespace where most of them live, and anything outside your filter file deserves a ticket. Attackers can create filters and consumers in other namespaces too. On a host you suspect, repeat the query for each namespace that `Get-CimInstance -Namespace root -ClassName __NAMESPACE` returns, recursively, before calling it clean.
+Operators remove the subscription when they leave, and Sysmon logs that too, as events 19 to 21 with `Operation` set to `Deleted`. A deletion you cannot pair with a creation in your retention window means the subscription predates your logging, so look at the host. On a live host, list the consumers in the namespace where most of them live. Anything outside your filter file deserves a ticket.
+
+```powershell
+Get-CimInstance -Namespace root/subscription -ClassName __EventConsumer
+
+# Other namespaces to repeat it in
+Get-CimInstance -Namespace root -ClassName __NAMESPACE
+```
+
+Attackers can create filters and consumers in other namespaces too. On a host you suspect, repeat the first query for each namespace the second returns, recursively, before calling it clean.
 
 At execution time, a `CommandLineEventConsumer` payload runs as a child of `WmiPrvSE.exe`, which the [WMI remote execution](https://detection.studio/docs/deeper/wmi-execution) parent rule also catches. A script consumer shows up as `scrcons.exe` starting at all, which SigmaHQ's [WMI Persistence - Script Event Consumer](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmi_persistence_script_event_consumer.yml) rule matches. If you don't run Sysmon, your hosts still write event 5861 to the WMI-Activity operational log, which SigmaHQ's [WMI Persistence](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/wmi/win_wmi_persistence.yml) rule reads.
 

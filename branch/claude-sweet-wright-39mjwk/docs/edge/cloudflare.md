@@ -173,7 +173,11 @@ filter:
   condition: not selection
 ```
 
-`rules: any` applies the filter to every rule with a matching log source, so each converted expression ends in `and not (starts_with(lower(http.user_agent), "contosouptime/") and ip.src in {192.0.2.0/28})`.
+`rules: any` applies the filter to every rule with a matching log source. Each converted expression then ends with it:
+
+```text
+and not (starts_with(lower(http.user_agent), "contosouptime/") and ip.src in {192.0.2.0/28})
+```
 
 ### Deploy with Terraform
 
@@ -230,7 +234,11 @@ terraform {
 }
 ```
 
-The provider reads `CLOUDFLARE_API_TOKEN` from the environment. Keep state in a remote backend, as a fresh state on every run tries to create the zone's entry point again and fails. If the zone already has custom rules, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once with `terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>`.
+The provider reads `CLOUDFLARE_API_TOKEN` from the environment. Keep state in a remote backend, as a fresh state on every run tries to create the zone's entry point again and fails. The same happens when the zone already has custom rules. In that case, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once:
+
+```bash
+terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>
+```
 
 The workflow converts and plans on every pull request, and only applies from `main`.
 

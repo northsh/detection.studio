@@ -134,7 +134,9 @@ Before reading on, try to predict which engines catch this event. Windows record
 > 2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
 > ```
 
-Every check before this job passed, so only the real engine found the miss. That event stays in the attack file, because it pins the backend behaviour you depend on. A backend upgrade that regresses it will fail the build. The [Elastic](https://detection.studio/docs/elastic) page covers ES|QL case handling in more depth.
+Every check before this job passed, so only the real engine found the miss. That event stays in the attack file, because it pins the backend behaviour you depend on. A backend upgrade that regresses it will fail the build.
+
+- [Elastic](https://detection.studio/docs/elastic): ES|QL case handling in more depth.
 
 > [!NOTE] Splunk and KQL
 > The matrix covers engines with small public images. Splunk's image runs too, but it takes minutes to start and needs a licence acceptance. Run it on a schedule rather than on every pull request. For KQL, test in a Log Analytics workspace or with the Kusto emulator on a schedule as well.
@@ -226,7 +228,10 @@ index=notable earliest=-30m search_name="*Lsass Memory Dump via Comsvcs DLL*" de
 | stats count
 ```
 
-When an endpoint control blocks the atomic, the event the rule reads may not happen, so run canaries on hosts whose controls match production and read each miss with [Detection resilience](https://detection.studio/docs/resilience). [Detection health](https://detection.studio/docs/health) reruns the whole set every week, and [Measuring effectiveness](https://detection.studio/docs/coverage/effectiveness#proven-hoped-and-missing) turns the results into one row per technique.
+When an endpoint control blocks the atomic, the event the rule reads may not happen, so run canaries on hosts whose controls match production and read each miss with [Detection resilience](https://detection.studio/docs/resilience).
+
+- [Detection health](https://detection.studio/docs/health): Rerun the whole set every week.
+- [Proven, hoped and missing](https://detection.studio/docs/coverage/effectiveness#proven-hoped-and-missing): Turn the results into one row per technique.
 
 ## Shadow, release and rollback
 

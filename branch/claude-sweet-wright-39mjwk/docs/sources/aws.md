@@ -10,7 +10,9 @@ Source: https://detection.studio/docs/sources/aws
 > - Alert on account and bucket changes to S3 Block Public Access. SigmaHQ's rule only sees one of the four calls, so use the fixed rule below.
 > - Add data events, VPC Flow Logs and Route 53 Resolver query logs only where you'll write rules for them, since you pay for each event.
 
-An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads. Stopping the trail itself has its own page, [CloudTrail and GuardDuty tampering](https://detection.studio/docs/deeper/cloudtrail-stopped).
+An attacker with AWS keys works through the same API your engineers use, so CloudTrail is the only place most of the intrusion shows up. The other AWS logs fill in what CloudTrail leaves out: GuardDuty's findings, network flows, DNS queries and S3 object reads.
+
+- [CloudTrail and GuardDuty tampering](https://detection.studio/docs/deeper/cloudtrail-stopped): Attackers who stop the trail itself.
 
 ## Collecting the AWS logs
 
@@ -85,7 +87,9 @@ SigmaHQ's AWS rules use `product: aws` and `service: cloudtrail`, with field nam
 | `requestParameters`, `responseElements` | The call's input and output, with a shape that varies by API |
 | `recipientAccountId` | The account the event belongs to, the field to group an organization trail by |
 
-Match the role by `sessionIssuer.arn`, not `userIdentity.arn`. An attacker who assumes your Terraform role picks the session name, so a filter on the session name is a filter the attacker controls. [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence) explains why you should compare `responseElements` instead of `requestParameters` for key creation.
+Match the role by `sessionIssuer.arn`, not `userIdentity.arn`. An attacker who assumes your Terraform role picks the session name, so a filter on the session name is a filter the attacker controls.
+
+- [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence): Why key creation rules compare responseElements instead of requestParameters.
 
 ## Hardening controls and their events
 
@@ -110,13 +114,11 @@ ASD's event logging guidance asks you to log control plane operations, including
 
 Start with the AWS Security Reference Architecture. It decides which account holds the trail, GuardDuty and Security Hub, and the controls above assume that layout. Then turn on FSBP in Security Hub CSPM to track drift, and use CIS when an auditor asks for it.
 
-<Cards>
-<Card title="AWS: Security Reference Architecture" icon="shield" href="https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/">The multi-account layout for AWS security services. Read the Log Archive and Security Tooling account sections first, since they decide where your detections run.</Card>
-<Card title="AWS: Foundational Security Best Practices" icon="shield" href="https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-standards-fsbp.html">The control list Security Hub CSPM scores your accounts against. Start with the CloudTrail, GuardDuty and IAM controls, which map to the table above.</Card>
-<Card title="CIS: AWS Foundations Benchmark" icon="shield" href="https://cisecurity.org/benchmark/amazon_web_services">The consensus benchmark auditors ask for, free as a PDF for non-commercial use. Its logging and monitoring sections list the CloudTrail calls to alert on.</Card>
-<Card title="ASD: Cloud computing security for tenants" icon="shield" href="https://www.cyber.gov.au/business-government/protecting-devices-systems/cloud-computing/cloud-computing-security-for-tenants">ASD's risk table and mitigations for cloud tenants. Read the mitigations on administration and logging first.</Card>
-<Card title="AWS: SRA examples on GitHub" icon="shield" href="https://github.com/aws-samples/aws-security-reference-architecture-examples">CloudFormation and Terraform that deploy the reference architecture across an organization. Read it to see which delegated administrator each service gets.</Card>
-</Cards>
+- [AWS: Security Reference Architecture](https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture/): The multi-account layout for AWS security services. Read the Log Archive and Security Tooling account sections first, since they decide where your detections run.
+- [AWS: Foundational Security Best Practices](https://docs.aws.amazon.com/securityhub/latest/userguide/securityhub-standards-fsbp.html): The control list Security Hub CSPM scores your accounts against. Start with the CloudTrail, GuardDuty and IAM controls, which map to the table above.
+- [CIS: AWS Foundations Benchmark](https://cisecurity.org/benchmark/amazon_web_services): The consensus benchmark auditors ask for, free as a PDF for non-commercial use. Its logging and monitoring sections list the CloudTrail calls to alert on.
+- [ASD: Cloud computing security for tenants](https://www.cyber.gov.au/business-government/protecting-devices-systems/cloud-computing/cloud-computing-security-for-tenants): ASD's risk table and mitigations for cloud tenants. Read the mitigations on administration and logging first.
+- [AWS: SRA examples on GitHub](https://github.com/aws-samples/aws-security-reference-architecture-examples): CloudFormation and Terraform that deploy the reference architecture across an organization. Read it to see which delegated administrator each service gets.
 
 These settings go beyond the table above, and each one adds CloudTrail events to write rules for.
 

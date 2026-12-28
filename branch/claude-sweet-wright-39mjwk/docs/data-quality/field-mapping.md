@@ -206,7 +206,16 @@ sigma convert -t splunk -p pipelines/splunk_cim.yml rules/
 # Error: Error while converting: The following fields are not mapped: CmdLine
 ```
 
-You can run sigma-cli without installing it with `uvx --from sigma-cli --with pysigma-backend-splunk sigma convert ...`, or install it with `pipx install sigma-cli` followed by `sigma plugin install splunk`.
+You can run sigma-cli without installing it, or install it with a backend:
+
+```bash
+# Without installing
+uvx --from sigma-cli --with pysigma-backend-splunk sigma convert ...
+
+# Installed
+pipx install sigma-cli
+sigma plugin install splunk
+```
 
 ## Allow-listing fields
 
@@ -352,7 +361,14 @@ transformations:
         - TargetUserName
 ```
 
-With this pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selection on `Computer|expand: '%domain_controllers%'`, into `NOT (Computer IN ("DC01.contoso.com", "DC02.contoso.com"))` and `User: 'CONTOSO\svc_backup'` into `SubjectUserName="CONTOSO\\svc_backup" OR TargetUserName="CONTOSO\\svc_backup"`. Convert the same rule without the pipeline and you'll get `Attempt to convert unhandled placeholder`, so a rule can't ship with its host list missing.
+With this pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selection on `Computer|expand: '%domain_controllers%'`, and `User: 'CONTOSO\svc_backup'` into:
+
+```spl
+NOT (Computer IN ("DC01.contoso.com", "DC02.contoso.com"))
+SubjectUserName="CONTOSO\\svc_backup" OR TargetUserName="CONTOSO\\svc_backup"
+```
+
+Convert the same rule without the pipeline and you'll get `Attempt to convert unhandled placeholder`, so a rule can't ship with its host list missing.
 
 ## Cloud logs per SIEM
 
@@ -440,7 +456,7 @@ transformations:
 
 [Splunk](https://detection.studio/docs/splunk)'s AWS add-on keeps CloudTrail's JSON names and needs only the sourcetype. Elastic renames them to ECS, and no built-in Sigma pipeline knows that mapping. [Sentinel](https://detection.studio/docs/sentinel) uses the `AWSCloudTrail` table with its own columns, and [Loki](https://detection.studio/docs/loki) keeps raw JSON, so its pipeline only picks the stream and parser.
 
-[Log collection](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs) covers getting CloudTrail into the SIEM and keeping the original in a bucket.
+- [Cloud audit logs](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs): Get CloudTrail into the SIEM and keep the original in a bucket.
 
 ## Language quirks
 

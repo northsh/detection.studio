@@ -18,7 +18,7 @@ Each environment brings its own techniques, its own boundary to cross and its ow
 | SaaS | T1621 Multi-Factor Authentication Request Generation, T1528 Steal Application Access Token, T1114.003 Email Forwarding Rule | Identity provider to application, OAuth consent | Identity provider and application audit logs |
 | Linux servers | T1098.004 SSH Authorized Keys, T1053.003 Cron, T1059.004 Unix Shell | SSH login, `sudo` to root | auditd, endpoint agent |
 
-[Telemetry requirements](https://detection.studio/docs/coverage/telemetry) covers collecting each of these logs with its fields intact.
+- [Telemetry requirements](https://detection.studio/docs/coverage/telemetry): Collect each of these logs with its fields intact.
 
 ## Office macros and Kubernetes
 
@@ -231,7 +231,9 @@ curl -sO https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/en
 python3 reach.py enterprise-attack.json sources.yml rules/
 ```
 
-The "go dark" lines price a source outage in techniques. [Source and field validation](https://detection.studio/docs/data-quality/validation) checks that a source listed in `sources.yml` arrives with the fields the rules read.
+The "go dark" lines price a source outage in techniques.
+
+- [Source and field validation](https://detection.studio/docs/data-quality/validation): Check that each source in sources.yml arrives with the fields the rules read.
 
 ### Components of one analytic
 

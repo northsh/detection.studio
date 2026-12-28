@@ -150,7 +150,14 @@ transformations:
       requestObject.: kubernetes.audit.requestObject.
 ```
 
-Look at the Splunk tab before you deploy it. The converter writes `requestObject.spec.containers.securityContext.privileged`, while Splunk's JSON extraction names that field `requestObject.spec.containers{}.securityContext.privileged`. Add a `field_name_mapping` for your Splunk index the same way the ES|QL pipeline above adds Elastic's `kubernetes.audit.` prefix. Without it the privileged half of the rule matches nothing and does not error.
+Look at the Splunk tab before you deploy it. The converter's field name and the one Splunk's JSON extraction gives differ by a pair of braces:
+
+```text
+requestObject.spec.containers.securityContext.privileged    # converter
+requestObject.spec.containers{}.securityContext.privileged  # Splunk
+```
+
+Add a `field_name_mapping` for your Splunk index the same way the ES|QL pipeline above adds Elastic's `kubernetes.audit.` prefix. Without it the privileged half of the rule matches nothing and does not error.
 
 ## Expected exec and privileged pods
 
@@ -176,7 +183,9 @@ The on-call group stays out of this filter on purpose. An engineer exec-ing into
 
 ## Severity and blind spots
 
-The combined rule runs at high, which suits privileged workloads. If exec is routine in your clusters, move `selection_exec` to a rule of its own at medium. An audit policy that logs pods at the `Metadata` level keeps the verb and `objectRef` but drops `requestObject`, so check yours before trusting the privileged half. That half matches `create` only, so a `patch` that makes an existing Deployment privileged gets past it. The rule also misses an attacker who already runs code on a node, because `crictl exec` or `nsenter` there does not touch the API server. Runtime sensors such as Falco or Tetragon cover that gap, and [container escapes](https://detection.studio/docs/deeper/container-escape) covers what a privileged pod does next on the node.
+The combined rule runs at high, which suits privileged workloads. If exec is routine in your clusters, move `selection_exec` to a rule of its own at medium. An audit policy that logs pods at the `Metadata` level keeps the verb and `objectRef` but drops `requestObject`, so check yours before trusting the privileged half. That half matches `create` only, so a `patch` that makes an existing Deployment privileged gets past it. The rule also misses an attacker who already runs code on a node, because `crictl exec` or `nsenter` there does not touch the API server. Runtime sensors such as Falco or Tetragon cover that gap.
+
+- [Container escapes](https://detection.studio/docs/deeper/container-escape): What a privileged pod does next on the node.
 
 ## Hunting tips
 

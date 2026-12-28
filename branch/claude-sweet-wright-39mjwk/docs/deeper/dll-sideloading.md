@@ -134,9 +134,12 @@ After an alert, pull the file creation events (Sysmon event 11) for both files. 
 - Scope Sysmon's `ImageLoad` to the user-writable folders above. Microsoft's Sysmon page warns that logging every image load "will generate a significant amount of logging", and a scoped include list keeps the volume tied to the folders this rule reads.
 - Defender for Endpoint's `DeviceImageLoadEvents` has no signature column, and the `microsoft_xdr` pipeline rejects `Signed` when it converts the fixed rule. Join to `DeviceFileCertificateInfo` on `SHA1` to get `IsSigned`, with `kind=leftouter` so loads of files Defender didn't record stay in the result.
 - [HijackLibs](https://github.com/wietze/HijackLibs) records each sideloadable DLL with its `ExpectedLocations` and the vulnerable executables. Its `msimg32.dll` entry lists `consent.exe` and a PDF reader that ships its own copy in `Program Files`, which is the false positive a name list runs into. Generate your name lists and their folder exclusions from it.
-- Hunt the host binary in process creation too. A Windows binary such as `consent.exe` or `wab.exe` has one or two home folders, so a copy running anywhere else should be investigated. The [renamed binaries](https://detection.studio/docs/deeper/renamed) and [fake system processes](https://detection.studio/docs/deeper/masquerading) pages cover the path checks.
+- Hunt the host binary in process creation too. A Windows binary such as `consent.exe` or `wab.exe` has one or two home folders, so a copy running anywhere else should be investigated.
 - Stack process hashes by folder. A signed vendor executable whose `SHA256` your fleet only ever sees in `Program Files` and that turns up once in `AppData\Roaming` is a lead even when the DLL rules stay quiet.
 - Check persistence that points into the same folder. The UNC6384 Run key started `%APPDATA%\cnmpaui.exe`, and a [Run key](https://detection.studio/docs/deeper/run-keys) rule that flags values under `AppData` would have caught the second launch.
+
+- [Renamed binaries](https://detection.studio/docs/deeper/renamed): Catch a system tool by its original file name.
+- [Fake system processes](https://detection.studio/docs/deeper/masquerading): System process names running from the wrong path.
 
 ## Prevention and testing
 

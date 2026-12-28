@@ -17,7 +17,15 @@ Source: https://detection.studio/docs/deeper/container-escape
 
 ## From container root to host root
 
-A container shares the host's kernel, so the boundary is a set of namespaces, capabilities and seccomp filters. `--privileged` grants every capability, drops the seccomp and AppArmor profiles and exposes the host's devices. An attacker who reaches a container with the Docker socket mounted, or a user in the `docker` group, doesn't need a kernel exploit. `docker run --privileged -v /:/host -it alpine chroot /host` gives a root shell on the host's filesystem, and `docker run --privileged --pid=host -it alpine nsenter -t 1 -m -u -i -n sh` puts them in the mount, UTS, IPC and network namespaces of the host's init process.
+A container shares the host's kernel, so the boundary is a set of namespaces, capabilities and seccomp filters. `--privileged` grants every capability, drops the seccomp and AppArmor profiles and exposes the host's devices. An attacker who reaches a container with the Docker socket mounted, or a user in the `docker` group, doesn't need a kernel exploit. One command is enough:
+
+```bash
+# A root shell on the host's filesystem
+docker run --privileged -v /:/host -it alpine chroot /host
+
+# The mount, UTS, IPC and network namespaces of the host's init process
+docker run --privileged --pid=host -it alpine nsenter -t 1 -m -u -i -n sh
+```
 
 All of these run as ordinary processes on the host kernel, so Sysmon for Linux, auditd and Elastic Defend on the host record them, including the `nsenter` that runs inside the new container. That makes host process creation the right source, whichever runtime started the container.
 
