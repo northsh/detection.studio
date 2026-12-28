@@ -18,9 +18,9 @@ attack: ["T1547.003", "T1070.006"]
 
 ## Windows Time as a target
 
-The Windows Time service gives an attacker two things. The first is a persistence slot. Time providers are DLLs registered under `HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\`, and the service loads every enabled one at startup, so a new subkey with a `DllName` pointing at a payload runs it inside `svchost.exe` as Local Service. That's [T1547.003](https://attack.mitre.org/techniques/T1547/003), and Metasploit ships a module for it. ATT&CK lists no procedure examples for it, so the rule has to stand on the registry data alone.
+An attacker can persist through the Windows Time service by registering a DLL as a time provider. Providers live under `HKLM\SYSTEM\CurrentControlSet\Services\W32Time\TimeProviders\`, and the service loads every enabled one at startup, so a new subkey with a `DllName` pointing at a payload runs it inside `svchost.exe` as Local Service. That's [T1547.003](https://attack.mitre.org/techniques/T1547/003), and Metasploit ships a module for it. ATT&CK lists no procedure examples for it, so the rule has to stand on the registry data alone.
 
-The second is the clock itself. Repointing a host or a domain at a time server you control shifts its clock without a single `Set-Date`, and every consumer of time on that host follows along:
+Repointing a host or a domain at a time server the attacker controls shifts its clock without a single `Set-Date`. Every consumer of time on that host follows along:
 
 | Consumer | What a shifted clock does |
 | --- | --- |
@@ -29,7 +29,7 @@ The second is the clock itself. Repointing a host or a domain at a time server y
 | TOTP codes | Codes drift out of the accepted window, or an old captured code falls back inside it |
 | SIEM scheduled searches | Events carry the false time and fall outside the search window |
 
-The last row is the same problem [time tampering](/docs/deeper/time-tampering) covers for direct clock changes, including the index-time check that catches a rollback from any cause. The rules below catch the configuration side, which is quieter. A source change produces no 4616 at the moment of the change, and the clock moves later, through the Windows Time service, which that page's 4616 rule excludes as noise.
+A changed time source is quieter than a direct clock change. It produces no 4616 at the moment of the change. The clock moves later, through the Windows Time service, which the 4616 rule on [time tampering](/docs/deeper/time-tampering) excludes as noise. That page also has the index-time check that catches a rollback from any cause, the problem in the last row. The rules below catch the configuration side.
 
 ## Common rule failures
 
@@ -60,12 +60,12 @@ level: high
 ]
 ```
 
-The new subkey alerts, but Atomic Red Team's second test for T1547.003 overwrites the `DllName` of the existing `NtpServer` provider and enables it, and that one passes. Before reading on, try to keep the stock providers quiet while still catching a payload written into one of their keys.
+Overwriting an existing provider gets past the rule. Only the new subkey alerts. Atomic Red Team's second test for T1547.003 does this, writing to the `DllName` of `NtpServer` and enabling it. Before reading on, try to keep the stock providers quiet while still catching a payload written into one of their keys.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The key name says nothing about the DLL that loads, so the fixed rule excludes on `Details`, the registry data, using the exact values SigmaHQ allows. `%systemroot%\system32\w32time.dll` is the stock value, and `C:\Windows\SYSTEM32\w32time.DLL` is the form Atomic Red Team's cleanup writes back. Match the whole value, so `C:\Users\Public\w32time.dll` still alerts.
+> The key name says nothing about the DLL that loads. The fixed rule excludes on `Details` instead, the registry data, using the exact values SigmaHQ allows. `%systemroot%\system32\w32time.dll` is the stock value, and `C:\Windows\SYSTEM32\w32time.DLL` is the form Atomic Red Team's cleanup writes back. Match the whole value, so `C:\Users\Public\w32time.dll` still alerts.
 
 ```sigma live focus="10-15"
 title: Time provider DLL set to an unknown path
@@ -108,11 +108,11 @@ filter:
   condition: not selection
 ```
 
-The VMware exclusion follows Elastic's prebuilt rule, which allows that exact DLL only when `msiexec.exe` writes it. Pinning the writer keeps the alert when any other process writes that value. An attacker who overwrites a registered `vmwTimeProvider.dll` on disk writes no registry value, so this rule misses it and a file event on that path has to cover it. Keep hypervisor tools in the filter file so the rule stays identical across the fleet and each team adds its own guest tools.
+Pinning the VMware exclusion to `msiexec.exe` keeps the alert when any other process writes that value. It follows Elastic's prebuilt rule, which allows that exact DLL only from that writer. An attacker who overwrites a registered `vmwTimeProvider.dll` on disk writes no registry value. This rule misses it, and a file event on that path has to cover it. Keep hypervisor tools in the filter file. The rule then stays identical across the fleet, and each team adds its own guest tools.
 
 ## Hunting time source changes
 
-The registry rule covers persistence. For repointed clocks, these are the places to look.
+Repointed clocks show up in `w32tm` command lines, the `W32Time` settings and the Linux time config files.
 
 - The normal way to set a peer is `w32tm`, and in a domain it belongs on the PDC emulator:
   ```batch
@@ -146,19 +146,19 @@ level: medium
 ]
 ```
 
-Chrony also reads drop-in files, so extend the list to `/etc/chrony/sources.d/` and `/etc/chrony/conf.d/` with `startswith` once you know which your distributions use. Put your Ansible or Puppet agent in a filter file instead of the rule.
+Chrony also reads drop-in files. Extend the list to `/etc/chrony/sources.d/` and `/etc/chrony/conf.d/` with `startswith` once you know which your distributions use. Put your Ansible or Puppet agent in a filter file instead of the rule.
 
-The network view needs no endpoint telemetry at all. NTP is UDP 123, and the set of servers that should send it outbound is short: the PDC emulator and your appliance or cloud time service. Any other server talking UDP 123 to the internet is either misconfigured or repointed, and both deserve a ticket. Keep the approved time sources in a filter file next to the rule, matched with [`cidr`](/docs/deeper/egress#the-cidr-modifier).
+A server sending UDP 123 to the internet is either misconfigured or repointed, unless it's the PDC emulator or your appliance or cloud time service. Both deserve a ticket. This check needs no endpoint telemetry at all. Keep the approved time sources in a filter file next to the rule, matched with [`cidr`](/docs/deeper/egress#the-cidr-modifier).
 
 ## Timeroasting the same service
 
-The Windows Time service has a credential angle too. Domain controllers answer MS-SNTP requests with a MAC derived from the requesting computer account's password, without authentication. Tom Tervoort's Timeroasting research at Secura showed that anyone on the network can collect those for every computer account and crack the weak ones offline, which hits old pre-created computer accounts hardest. The traffic is plain NTP to a domain controller, so the tell is volume: one source asking a DC for many relative IDs (RIDs) in a short burst. If your network sensor parses NTP, hunt for a single client sending hundreds of MS-SNTP requests to a DC, a pattern ordinary Windows clients don't produce.
+Timeroasting collects crackable password material for every computer account from a domain controller. It needs no authentication. Domain controllers answer MS-SNTP requests with a MAC derived from the requesting computer account's password. Tom Tervoort's research at Secura showed that anyone on the network can collect those and crack the weak ones offline, which hits old pre-created computer accounts hardest. The traffic is plain NTP to a domain controller, so the tell is volume: one source asking a DC for many relative IDs (RIDs) in a short burst. If your network sensor parses NTP, hunt for a single client sending hundreds of MS-SNTP requests to a DC. Ordinary Windows clients don't produce that pattern.
 
 ## Prevention and testing
 
-Set the time service from Group Policy, so the policy values overwrite a peer set on one host, and let servers send UDP 123 only to your own time sources.
+Set the time service from Group Policy. The policy values then overwrite a peer set on one host. Let servers send UDP 123 only to your own time sources.
 
-This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers `C:\Users\Public\AtomicTest.dll` as a new time provider and restarts the service. The registry rule should alert on `DllName`.
+The registry rule should alert on `DllName` when this [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) registers `C:\Users\Public\AtomicTest.dll` as a new time provider. The test also restarts the service.
 
 ```powershell
 $guid = 'df1efab7-bc6d-4b88-8be9-91f55ae017aa'

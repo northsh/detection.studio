@@ -17,11 +17,11 @@ attack: ["T1546.015"]
 
 ## Per-user classes win
 
-Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so an attacker registers a DLL for a CLSID that `explorer.exe` or Office loads at every logon. Their code then runs inside a signed Microsoft process without administrator rights or a new autostart entry. The machine-wide key stays as it was. A check of `HKLM` finds nothing wrong.
+One key in a user's own hive gets an attacker's DLL loaded into a signed Microsoft process, without administrator rights or a new autostart entry. Windows builds `HKEY_CLASSES_ROOT` by merging `HKLM\Software\Classes` with `HKCU\Software\Classes`, and when the same CLSID is in both, the user's copy wins. Any user can write to their own hive, so the attacker picks a CLSID that `explorer.exe` or Office loads at every logon. The machine-wide key stays as it was. A check of `HKLM` finds nothing wrong.
 
 <Screenshot src="/images/docs/com-hijacking/per-user-clsid.png" alt="Two Registry Editor windows on the same CLSID InprocServer32 key, the HKEY_CURRENT_USER copy pointing at msaa.dll in AppData Local Temp and the HKEY_LOCAL_MACHINE copy pointing at oleacc.dll in System32" caption="Both keys hold the same CLSID. Windows merges them into HKEY_CLASSES_ROOT and the per-user copy wins, so every process that creates this class loads msaa.dll from Temp (1) and skips oleacc.dll (2)." />
 
-You'll find this in real intrusions as well as red team kits. SigmaHQ's rule for hijacked system CLSIDs cites reports on Microsoft's Knotweed, RomCom's SnipBot and Kaspersky's ForumTroll, and ESET's write-up on RomCom's WinRAR zero-day (CVE-2025-8088) reports a shortcut that pointed a per-user `InprocServer32` key at a DLL called `msedge.dll` in `%TEMP%`.
+COM hijacking turns up in real intrusions as well as red team kits. SigmaHQ's rule for hijacked system CLSIDs cites reports on Microsoft's Knotweed, RomCom's SnipBot and Kaspersky's ForumTroll, and ESET's write-up on RomCom's WinRAR zero-day (CVE-2025-8088) reports a shortcut that pointed a per-user `InprocServer32` key at a DLL called `msedge.dll` in `%TEMP%`.
 
 There are four values to watch, all under `CLSID\{GUID}` in the user's hive.
 
@@ -34,11 +34,11 @@ There are four values to watch, all under `CLSID\{GUID}` in the user's hive.
 
 Sysmon event 13 (`registry_set` in Sigma) records each write, with the key in `TargetObject`, the stored path or CLSID in `Details` and the writer in `Image`.
 
-Review your Sysmon config before you trust a rule on these registry paths. SwiftOnSecurity's [sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config) includes registry events that end in `\InprocServer32\(Default)` and has no entry for `LocalServer32`, `TreatAs` or `ScriptletURL`, so a host on the stock file doesn't send three of the four writes. Add an include for each, as the rule further down can only alert on events that reach the SIEM.
+A host on SwiftOnSecurity's stock [sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config) doesn't send three of the four writes. The file includes registry events that end in `\InprocServer32\(Default)` and has no entry for `LocalServer32`, `TreatAs` or `ScriptletURL`. Review your own config and add an include for each, as the rule further down can only alert on events that reach the SIEM.
 
 ## Common rule failures
 
-The rule below looks for a COM server registered under a `Classes\CLSID` key. It was written from the `HKCU\Software\Classes` path you see in documentation and in `reg add` commands.
+Documentation and `reg add` commands show the path as `HKCU\Software\Classes`, so the rule below looks for a COM server registered under that key.
 
 ```sigma live exercise focus="6-11"
 title: Per-user COM server registered
@@ -68,7 +68,7 @@ Both attacks get through and the MSI install alerts. Before reading on, try to w
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and mounts it as `HKEY_USERS\<SID>_Classes`. Sysmon reports that hive as `HKU\<SID>_Classes\CLSID\...`, the form you'll see in the comments of SigmaHQ's TreatAs rules, so `\Software\Classes\` isn't in the event at all. The same string does appear in `HKLM\SOFTWARE\Classes`, so each installer matched.
+> Sysmon reports the user's class hive as `HKU\<SID>_Classes\CLSID\...`, so `\Software\Classes\` isn't in the attacker's event at all. Windows stores `HKCU\Software\Classes` in its own hive file, `UsrClass.dat`, and mounts it under that name, the form you'll see in the comments of SigmaHQ's TreatAs rules. The `\Software\Classes\` string does appear in `HKLM\SOFTWARE\Classes`, so each installer matched.
 >
 > The fixed rule matches on `_Classes\`, which only the per-user hive carries, and checks `\CLSID\{` separately so the 32-bit `WOW6432Node\CLSID` view matches too. It adds the `TreatAs` and `ScriptletURL` variants. It ignores the folder in `Details`. Per-user installers put their DLLs in `AppData` as attackers do. Matching the folder adds nothing here, and the exclusions belong in a filter.
 
@@ -131,7 +131,7 @@ Each exclusion needs the writer and the registered location to agree, which keep
 
 ## Hunting shadowed CLSIDs
 
-Attackers pick a CLSID that exists in `HKLM`, is missing from `HKCU` and is created often, so that their DLL loads at each logon while the user sees no breakage. Researchers find them by filtering Process Monitor on `HKCU\Software\Classes\CLSID` lookups that return `NAME NOT FOUND`, and you can run the same capture on a gold image to learn which classes your build exposes. The registry write happens once, and if the forwarder was down that day you'll want to find the hijack on disk. This PowerShell lists the signed-in user's classes that shadow a machine-wide one, from the live response shell of your EDR (endpoint detection and response) tool.
+Hunt for the hijack on disk too, as the registry write happens once and the forwarder may have been down that day. Attackers pick a CLSID that exists in `HKLM`, is missing from `HKCU` and is created often, so that their DLL loads at each logon while the user sees no breakage. Researchers find them by filtering Process Monitor on `HKCU\Software\Classes\CLSID` lookups that return `NAME NOT FOUND`, and you can run the same capture on a gold image to learn which classes your build exposes. The PowerShell below lists the signed-in user's classes that shadow a machine-wide one, from the live response shell of your EDR (endpoint detection and response) tool.
 
 ```powershell
 Get-ChildItem 'HKCU:\Software\Classes\CLSID' -ErrorAction SilentlyContinue |
@@ -146,7 +146,7 @@ Get-ChildItem 'HKCU:\Software\Classes\CLSID' -ErrorAction SilentlyContinue |
   }
 ```
 
-These angles suit a scheduled hunt:
+The checks below suit a scheduled hunt, and most of them read a source other than Sysmon event 13:
 
 - Elastic's rule also watches `DelegateExecute` and `TypeLib` keys in the user hive. ATT&CK now lists the `TypeLib` variant, which points a type library at a remote script through the `script:` moniker, so add `\TypeLib\` with `script:` in `Details` once your noise is under control.
 - COM appends ` -Embedding` to the command line when it starts a `LocalServer32` program. A process in `AppData`, `Temp` or `Users\Public` whose command line ends in `-Embedding` is a hijacked local server running, and you can catch it in process creation even on hosts whose registry events you don't collect.
@@ -186,7 +186,7 @@ Invoke-AtomicTest T1546.015 -TestGuids $guid -Cleanup
 | [Potential AMSI COM Server Hijacking](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_amsi_com_hijack.yml) | SigmaHQ/sigma | The AMSI class set to anything but `amsi.dll`, which turns scanning off |
 | [Rundll32 Registered COM Objects](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_registered_com_objects.yml) | SigmaHQ/sigma | `rundll32 -sta` and `-localserver` starting a class by CLSID |
 
-The other repositories searched for this page had no COM hijacking rules, so each row comes from SigmaHQ.
+Each row comes from SigmaHQ, as the other repositories searched for this page had no COM hijacking rules.
 
 ## References
 

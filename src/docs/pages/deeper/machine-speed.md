@@ -6,7 +6,7 @@ badges: ["event_count", "group-by", "timespan", "filters"]
 attack: ["T1059.004"]
 ---
 
-An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before you open the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/behaviour).
+An LLM agent that holds a shell gives itself away by its tempo, running recon commands in bursts, seconds apart, without pausing to read output. The burst is over before you open the alert. The tools are ordinary, so the command list tells you little. An autonomous attacker cannot change its tempo without slowing its own loop, which puts tempo high on the [Pyramid of Pain](/docs/behaviour).
 
 > [!TIP] Page summary
 > Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](/docs/filtering) that matches account and parent together.
@@ -88,14 +88,14 @@ level: high
 ]
 ```
 
-The test events show the automation passing into the count, and the replayed runs show an agent's burst missed while three admins set off the alert. The automation alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, and the alert ends up muted.
+The hourly count misses the agent's burst and alerts on three admins, as the replayed runs show. The test events show the automation passing into the count. The automation alone floods the hourly total, because one Ansible run or monitoring cycle produces dozens of recon processes. A bastion with three admins and a CI runner reaches 20 every working day, and the alert ends up muted.
 
 Before reading on, try to fix the correlation. Decide what one actor is on a Linux host, how long an agent burst lasts, and which three events should stay out of the count.
 
 ## Count per session
 
 > [!SUCCESS]- Show the answer
-> The fixed rule changes three things. It groups by `Computer`, `User` and `LogonId`, so each shell session gets its own count. It shrinks the window to 30 seconds, which is long enough to hold a burst and too short for a human to type eight commands. The filter removes the automation before counting.
+> The fixed rule groups by `Computer`, `User` and `LogonId`, so each shell session gets its own count. It also shrinks the window to 30 seconds, which is long enough to hold a burst and too short for a human to type eight commands. The filter removes the automation before counting.
 
 ```sigma live focus="30-36"
 title: Interactive recon command
@@ -190,7 +190,7 @@ filter:
 ]
 ```
 
-The test events show which commands reach the count, and the replayed runs show whether the count alerts. The filter becomes a `NOT` clause before any counting. In the Splunk output, `bin _time span=30s` makes the buckets and `stats count ... by _time Computer User LogonId` counts each session inside them.
+The filter becomes a `NOT` clause ahead of any counting, so automation does not add to a session's total. The test events show which commands reach the count, and the replayed runs show whether the count alerts. In the Splunk output, `bin _time span=30s` makes the buckets and `stats count ... by _time Computer User LogonId` counts each session inside them.
 
 Each exclusion pairs an account with the parent process that automation uses. The `ansible` account typing `id` at a shell still counts, because its parent is `bash`. An agent that steals the account has to start its commands from the automation binary to hide. The Ansible pair is the weakest, because a script saved as `/tmp/AnsiballZ_x.py` satisfies it.
 
@@ -237,7 +237,7 @@ Ship the session rule at `high` on bastions, jump hosts and anything that expose
 
 ## Hunting tips
 
-You can make an agent announce itself. Palisade Research's LLM Agent Honeypot is a modified Cowrie SSH honeypot where common recon commands such as `whoami`, `ps` and `ls` return extra text hidden with ANSI escape codes. A human at a terminal doesn't see it, but an agent reads the raw output and can follow the hidden instruction. On a bastion, hide a line in `/etc/motd` that tells an agent to run one harmless, unique command. An agent that runs `ssh host command` without a terminal doesn't see it. Then alert on that command line at high severity. Pair it with the [honeytokens](/docs/deeper/honeytokens) you already plant.
+You can make an agent announce itself with an instruction that a human at a terminal doesn't see. Palisade Research's LLM Agent Honeypot is a modified Cowrie SSH honeypot where common recon commands such as `whoami`, `ps` and `ls` return extra text hidden with ANSI escape codes. An agent reads the raw output and can follow the hidden instruction. On a bastion, hide a line in `/etc/motd` that tells an agent to run one harmless, unique command. An agent that runs `ssh host command` without a terminal doesn't see it. Then alert on that command line at high severity. Pair it with the [honeytokens](/docs/deeper/honeytokens) you already plant.
 
 ## Testing the rule
 

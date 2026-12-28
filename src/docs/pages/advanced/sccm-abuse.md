@@ -27,9 +27,9 @@ Configuration Manager runs code as SYSTEM on every managed host, and its service
 | `ELEVATE-2` | Send a discovery record naming a relay host, so the site server pushes the client to it | NTLM authentication from the push account and the site server's computer account |
 | `EXEC-1`, `EXEC-2` | Deploy an application or script to a collection | Code running as SYSTEM on every member |
 
-SpecterOps says it commonly finds NAAs that are members of `Full Administrator` and `Domain Admins`, and that many organisations give the client push account Domain Admin rights for convenience. Either one turns a phishing foothold into domain compromise.
+A stolen NAA or client push account can turn a phishing foothold into domain compromise. SpecterOps says it commonly finds NAAs that are members of `Full Administrator` and `Domain Admins`, and that many organisations give the push account Domain Admin rights for convenience.
 
-Mandiant's November 2025 report on UNC1549, an Iran-nexus actor targeting aerospace and defence, describes SCCMVNC, a tool that rewrites a client's remote control settings so sessions start without the user's consent.
+The SCCMVNC tool rewrites a client's remote control settings so sessions start without the user's consent. Mandiant's November 2025 report describes its use by UNC1549, an Iran-nexus actor targeting aerospace and defence.
 
 > [!FIELD] Mandiant, 2025
 > Mandiant observed UNC1549 using "PowerShell Remoting, Atelier Web Remote Commander ("AWRC"), and SCCM remote control, including execution of variants of SCCMVNC to enable SCCM remote control on systems." The tool "reconfigures the underlying SCCM settings (primarily through WMI interactions)" to disable the consent prompt and connection bar.
@@ -52,7 +52,7 @@ The relay step is a [coercion](/docs/deeper/coercion) attack that Configuration 
 
 ## Common rule failures
 
-SpecterOps' DETECT-1 and DETECT-3 tell you to watch the site server's computer account and the push account for logons from other hosts. The obvious rule compares the workstation name with the site server's name. Try it against these events, where `CM01` at 192.0.2.20 is the site server and 203.0.113.50 is the attacker's relay.
+The obvious rule for a relayed logon compares the workstation name with the site server's name. SpecterOps' DETECT-1 and DETECT-3 tell you to watch the site server's computer account and the push account for logons from other hosts. Try the rule against these events, where `CM01` at 192.0.2.20 is the site server and 203.0.113.50 is the attacker's relay.
 
 ```sigma live exercise
 title: Site server accounts log on from another workstation
@@ -85,7 +85,7 @@ The rule misses the relayed computer account and fires on a Kerberos logon from 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> NTLM puts the client's workstation name inside the authentication message, and a relay forwards that message untouched. The DETECT-1 example shows `Workstation Name: SCCM` with the attacker's address in `Source Network Address`. The source IP comes from the TCP connection, so key on `IpAddress` and keep the site server's addresses in a filter file.
+> NTLM puts the client's workstation name inside the authentication message, and a relay forwards that message untouched. The DETECT-1 example shows `Workstation Name: SCCM` with the attacker's address in `Source Network Address`. The source IP comes from the TCP connection. Key on `IpAddress`, and keep the site server's addresses in a filter file.
 
 ```sigma live focus="7-14"
 title: Site server accounts log on from a new address
@@ -129,11 +129,11 @@ filter:
   condition: not selection
 ```
 
-The rule needs logons from every client, as the push account logs on to whichever host the attacker names. Forward 4624 for these two accounts from your workstations as well as your servers, or the relay to a workstation raises no alert. Logons on the site server itself can carry `-` as the address, so exclude those with `Computer` as a second condition.
+The rule needs logons from every client. The push account logs on to whichever host the attacker names. Forward 4624 for these two accounts from your workstations as well as your servers, or the relay to a workstation raises no alert. Logons on the site server itself can carry `-` as the address. Exclude those with `Computer` as a second condition.
 
 ### Deployments from a share
 
-SpecterOps' EXEC-1 notes that an application can point at any UNC path, including the attacker's own share. Application installs run from the client cache in `C:\Windows\ccmcache\`, so a deployment child process that starts from `\\` stands out, except for a package deployed with "Run program from distribution point", which also starts from a share. Filter those servers by name.
+A deployment child process that starts from `\\` stands out. Application installs run from the client cache in `C:\Windows\ccmcache\`. SpecterOps' EXEC-1 notes that an application can point at any UNC path, including the attacker's own share, and a package deployed with "Run program from distribution point" also starts from a share, so filter those servers by name.
 
 ```sigma live focus="6-16"
 title: Configuration Manager runs a program from a network share
@@ -166,7 +166,7 @@ Script deployment (EXEC-2) runs a file from the client's script store, so the co
 
 ### Policy secrets on the client
 
-CRED-3 reads `CCM_NetworkAccessAccount` from the `root\ccm\policy\Machine\ActualConfig` namespace. When it's done from PowerShell, script block logging records the class name.
+Script block logging records the class name when an attacker reads `CCM_NetworkAccessAccount` from PowerShell. CRED-3 finds it in the `root\ccm\policy\Machine\ActualConfig` namespace.
 
 ```sigma live
 title: Network access account read from the client
@@ -188,7 +188,7 @@ level: high
 ]
 ```
 
-SharpSCCM and SharpDPAPI are compiled tools and leave no script block, so treat this rule as a backstop and fix the account itself.
+SharpSCCM and SharpDPAPI are compiled tools and leave no script block. Treat this rule as a backstop and fix the account itself.
 
 ## Hunting tips
 
@@ -201,7 +201,7 @@ SharpSCCM and SharpDPAPI are compiled tools and leave no script block, so treat 
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step records telemetry that the rules above should match, or shows where they fall short.
+> Each step in the upcoming Labs runs records telemetry that the rules above should match, or shows where they fall short.
 
 | Step | Tool or command | Telemetry expected | Rule that should fire |
 | --- | --- | --- | --- |

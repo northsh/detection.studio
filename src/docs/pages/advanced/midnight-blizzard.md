@@ -18,12 +18,12 @@ attack: ["T1110.003", "T1078.004", "T1098.001", "T1098.003", "T1114.002"]
 
 ## The campaign
 
-Midnight Blizzard (APT29, NOBELIUM) broke into Microsoft's corporate email in late 2023, and Microsoft reported it in January 2024. The actor got in through a test tenant with no MFA, then used a legacy OAuth app that had elevated access to the corporate environment. Your EDR (endpoint detection and response) agents see none of it, so this page works from Entra ID audit and Exchange audit logs.
+Midnight Blizzard (APT29, NOBELIUM) reached Microsoft's corporate email through a test tenant with no MFA and a legacy OAuth app. The app had elevated access to the corporate environment. The break-in dates from late 2023, and Microsoft reported it in January 2024. Your EDR (endpoint detection and response) agents see none of it, so this page works from Entra ID audit and Exchange audit logs.
 
 > [!FIELD] Microsoft Threat Intelligence, 2024
 > A password spray from residential proxies, with few attempts per account, succeeded against "a legacy, non-production test tenant account that did not have multifactor authentication (MFA) enabled". The actor compromised "a legacy test OAuth application that had elevated access to the Microsoft corporate environment", created more OAuth apps and "a new user account to grant consent", then used the test app to grant them "the Office 365 Exchange Online full_access_as_app role, which allows access to mailboxes". Microsoft says the proxy rotation "makes traditional indicators of compromise (IOC)-based detection infeasible".
 
-CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turned out to hold credentials US agencies had shared with Microsoft. The lesson for your tenant is the app layer. The spray was slow enough to miss, but the consent, role grant and mailbox reads after it each leave an audit event.
+Your tenant can catch this intrusion at the app layer, where the consent, role grant and mailbox reads each leave an audit event. The spray before them was slow enough to miss. CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turned out to hold credentials US agencies had shared with Microsoft.
 
 | Stage | Log | Event or field |
 | --- | --- | --- |
@@ -47,11 +47,11 @@ CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turne
   { label: 'Mailbox reads', kind: 'action', sub: 'EWS from many IPs', accent: true, icon: 'microsoft' },
 ]" />
 
-The spray itself is covered on [password spraying](/docs/deeper/spraying), including the distributed case where every attempt comes from a new address. User consent phishing is on [illicit OAuth consent](/docs/deeper/oauth-consent). The rules here cover the app role grant, the credentials and the mail reads.
+The rules here cover the app role grant, the credentials and the mail reads. The spray itself is covered on [password spraying](/docs/deeper/spraying), including the distributed case where every attempt comes from a new address. User consent phishing is on [illicit OAuth consent](/docs/deeper/oauth-consent).
 
 ## Common rule failures
 
-SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) is the public rule for this step. It matches `properties.message`, and Sentinel's `AuditLogs` table has no such column. The page pipeline adds the table name for the Kusto tab.
+SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) matches `properties.message`, a column Sentinel's `AuditLogs` table doesn't have. It is the public rule for the app role grant. The page pipeline adds the table name for the Kusto tab.
 
 ```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
 title: App granted privileged app permissions
@@ -154,7 +154,7 @@ Exclude by the service principal's object ID, as the app's owner picks its displ
 
 ### New credentials on an existing app
 
-Microsoft doesn't say how the actor signed in as the legacy app. Adding a secret or certificate to an app you didn't build is a common way, and it's the same move as [cloud IAM persistence](/docs/deeper/iam-persistence) in AWS. Match the operation names with `contains`, as Microsoft's docs, SigmaHQ and Sentinel spell the "Certificates and secrets management" one with different dashes and spacing.
+Adding a secret or certificate to an app is a common way to sign in as one you didn't build. Microsoft doesn't say how the actor signed in as the legacy app, but it's the same move as [cloud IAM persistence](/docs/deeper/iam-persistence) in AWS. Match the operation names with `contains`, as Microsoft's docs, SigmaHQ and Sentinel spell the "Certificates and secrets management" one with different dashes and spacing.
 
 ```sigma live focus="7-11"
 title: Credential added to an existing app
@@ -183,7 +183,7 @@ Expect noise from secret rotation pipelines. Put each pipeline's service princip
 
 ### Mailbox reads over EWS
 
-Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. Microsoft's [EWS deprecation notice](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online) gives October 2026 as the date for Exchange Online, so plan the same count for apps that read mail through Graph.
+One app reading many mailboxes over EWS within minutes is the pattern to page on. Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. Microsoft's [EWS deprecation notice](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online) says Exchange Online began turning EWS off in October 2026 and finishes in April 2027, so build the same count for apps that read mail through Graph.
 
 ```sigma live focus="6-10"
 title: App reads mail over EWS
@@ -249,7 +249,7 @@ Your mail backup and journaling apps will cross five mailboxes every run. Add th
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step should produce the telemetry listed, and the rule named should fire on it.
+> Each step in the upcoming Labs runs should produce the telemetry listed, and the rule named should fire on it.
 
 | Step | Command in lab tenant `lab.example.com` | Telemetry | Rule |
 | --- | --- | --- | --- |

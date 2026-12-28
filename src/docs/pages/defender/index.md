@@ -5,7 +5,7 @@ description: Convert rules to Advanced Hunting KQL, avoid the column traps, and 
 badges: ["windows / process_creation", "windows / security", "DeviceProcessEvents"]
 ---
 
-Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/data-quality/field-mapping), but Defender's tables don't mirror the Windows event logs, so some converted rules run without an error and test the wrong column.
+Some Sigma rules convert for Microsoft Defender XDR without an error and then test the wrong column, as its tables don't mirror the Windows event logs. Defender keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/data-quality/field-mapping).
 
 > [!TIP] Page summary
 > - Convert with the Defender pipeline:
@@ -144,11 +144,11 @@ detection:
 > [!DANGER] The converted rule matches every network logon
 > Event 4625 means a failed logon. Without it, the XDR query also returns successful logons. Add `| where ActionType == "LogonFailed"` yourself.
 
-With [aggregated reporting](https://learn.microsoft.com/en-us/defender-endpoint/aggregated-reporting) turned on, `DeviceLogonEvents` also holds `LogonSuccessAggregatedReport` and `LogonFailedAggregatedReport` rows, each standing for many logons. Add `LogonFailedAggregatedReport` to a failed logon rule when your tenant writes it.
+Add `LogonFailedAggregatedReport` to a failed logon rule when your tenant has [aggregated reporting](https://learn.microsoft.com/en-us/defender-endpoint/aggregated-reporting) turned on. `DeviceLogonEvents` then also holds `LogonSuccessAggregatedReport` and `LogonFailedAggregatedReport` rows, each standing for many logons.
 
 ## DeviceEvents
 
-`DeviceEvents` holds antivirus events, named pipes, PowerShell commands and more, each with its own `ActionType` and details in the `AdditionalFields` JSON string. The pipeline sends Sysmon pipe and WMI events there but cannot reach inside `AdditionalFields`, so the rule below fails to convert: `PipeName` is not a column.
+A named pipe rule fails to convert for Defender, because `PipeName` is not a column. `DeviceEvents` holds antivirus events, named pipes, PowerShell commands and more, each with its own `ActionType` and details in the `AdditionalFields` JSON string. The pipeline sends Sysmon pipe and WMI events there but cannot reach inside `AdditionalFields`.
 
 ```sigma live targets="kusto@microsoft_xdr" fails="kusto@microsoft_xdr" focus="6-8" [Named pipe]
 title: PsExec service pipe
@@ -180,7 +180,7 @@ DeviceEvents
 
 ## Rules that fail to convert
 
-Tested with pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
+Three of the rule features below stop with an error, and an IPv6 range converts into a query that can't match it. These results come from pySigma-backend-kusto 1.0.1 and `microsoft_xdr`:
 
 | Rule uses | Result | What to do |
 | --- | --- | --- |
@@ -225,7 +225,7 @@ The second event matches in KQL, where Microsoft's `InitiatingProcessFileName ==
 
 ## Hunt to detection
 
-A hunt only runs when you remember to run it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs the same query on a schedule. Return `Timestamp`, `DeviceId` and `ReportId` from the same event, as an alert without them loses its device group scope and its process tree. Take every converted rule through these three steps.
+Promote a hunt that finds something to a [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules), which runs the same query on a schedule. Return `Timestamp`, `DeviceId` and `ReportId` from the same event, as an alert without them loses its device group scope and its process tree. Take every converted rule through these three steps.
 
 <Steps>
 
@@ -241,7 +241,7 @@ Add exclusions to the Sigma rule as [filters](/docs/filtering), not to the KQL, 
 
 ### Promote
 
-The pipeline below maps the fields and projects those three columns.
+The pipeline below maps the fields and projects `Timestamp`, `DeviceId` and `ReportId`.
 
 ```sigma live targets="kusto"
 title: Certutil download
@@ -303,7 +303,7 @@ A new rule first checks the past 30 days, and each run raises at most 150 alerts
 Advanced Hunting holds [30 days of data](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), or 90 days for supported tables with an eligible licence such as Microsoft 365 E5. A query returns at most 100,000 rows and 64 MB, and stops with an error after 10 minutes. Aggregate early, filter on `Timestamp` first in hunts, and stream the tables to [Sentinel](/docs/sentinel) or another SIEM for longer history.
 
 > [!FIELD] FalconForce, 2022
-> Olaf Hartong tested what Defender for Endpoint uploads and found [caps and sampling](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f) on several event types, with DLL loads sampled heavily. Treat an empty result on `DeviceImageLoadEvents` or `DeviceNetworkEvents` as "not seen", and anchor important rules on `DeviceProcessEvents`.
+> Treat an empty result on `DeviceImageLoadEvents` or `DeviceNetworkEvents` as "not seen", and anchor important rules on `DeviceProcessEvents`. Olaf Hartong tested what Defender for Endpoint uploads and found [caps and sampling](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f) on several event types, with DLL loads sampled heavily.
 
 > [!TIP] Check audit policy before blaming a rule
 > Some Defender for Endpoint telemetry comes from Windows' own event logging, so a Group Policy audit setting on one OU can leave those hosts without rows your rule needs. FalconForce's [audit settings write-up](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x02-audit-settings-and-telemetry-1d0af3ebfb27) compares the required settings with the Windows defaults and shares a script to check them. When a converted rule is silent on one business unit and fires elsewhere, compare that OU's hosts with a healthy OU before you touch the Sigma logic:

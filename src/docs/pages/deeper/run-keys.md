@@ -17,7 +17,7 @@ attack: ["T1547.001"]
 
 ## Registry events for Run keys
 
-Run keys are among the most common persistence techniques on Windows, as a user can write their own without administrator rights. A Run value starts its program at every logon. Windows deletes a RunOnce value and then starts its program once. Both live under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records each write, with the full key and value name in `TargetObject`, the stored command line in `Details`, and the process that wrote it in `Image`.
+Sysmon event 13 (`registry_set` in Sigma) records each write to a Run or RunOnce key. Run keys are among the most common persistence techniques on Windows, as a user can write their own without administrator rights. A Run value starts its program at every logon. Windows deletes a RunOnce value and then starts its program once. Both live under `HKCU` and `HKLM`. The event holds the full key and value name in `TargetObject`, the stored command line in `Details`, and the process that wrote it in `Image`.
 
 | Field | Example |
 | --- | --- |
@@ -131,13 +131,13 @@ filter:
   condition: not selection
 ```
 
-The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, so a dropper borrowing the Spotify value name still alerts. It isn't airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. This trade is acceptable for a rule at high severity, as long as every per-user filter stays as tight as this one and each is reviewed when the vendor ships a machine-wide installer.
+A dropper borrowing the Spotify value name still alerts, because the filter requires the writer, the value name and the data to agree. It copies SigmaHQ's `filter_optional_spotify` and isn't airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. This trade is acceptable for a rule at high severity, as long as every per-user filter stays as tight as this one and each is reviewed when the vendor ships a machine-wide installer.
 
 A cleanup of `HKCU` leaves an operator's other autostart entries in place, such as [scheduled tasks](/docs/deeper/scheduled-tasks), [BITS jobs](/docs/deeper/bits-jobs) with a notify command and [WMI event subscriptions](/docs/deeper/wmi-subscriptions). When you find a malicious Run value, check all three on the same host.
 
 ## RunOnce prefixes and Safe Mode
 
-Windows skips Run and RunOnce in Safe Mode, but Microsoft's documentation for the keys says a `RunOnce` value name that starts with an asterisk runs there too. Ransomware that reboots into Safe Mode to get away from the endpoint detection and response (EDR) agent uses this, and ATT&CK lists AvosLocker running itself from `RunOnce` this way. The other documented prefix, `!`, keeps the value until its command has finished, so a payload that fails gets another try at the next start.
+A `RunOnce` value name that starts with an asterisk also runs in Safe Mode, according to Microsoft's documentation for the keys. Windows skips the other Run and RunOnce values there. Ransomware that reboots into Safe Mode to get away from the endpoint detection and response (EDR) agent uses this, and ATT&CK lists AvosLocker running itself from `RunOnce` this way. The other documented prefix, `!`, keeps the value until its command has finished, so a payload that fails gets another try at the next start.
 
 Alert on any `RunOnce` value name that starts with `*`, at `high` and with no filter. In Sigma `*` is a wildcard, so a literal backslash and asterisk are written `\\\*`. `'\RunOnce\\*'` keeps the wildcard and matches every `RunOnce` write, while `'\RunOnce\*'` drops the backslash separator and misses the value. Pair it with SigmaHQ's [bcdedit tampering rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_susp_execution.yml), which matches `safeboot` on the `bcdedit` command line.
 
@@ -162,7 +162,7 @@ level: high
 
 ## Testing with Atomic Red Team
 
-By default the [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) points its Run value at `C:\Path\AtomicRedTeam.exe`, which the fixed rule ignores because that isn't a user folder. Give it a path under `C:\Users\Public` and the rule should alert. The file doesn't have to exist.
+Give the [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) a path under `C:\Users\Public` and the fixed rule should alert. By default its Run value points at `C:\Path\AtomicRedTeam.exe`, which the rule ignores because that isn't a user folder. The file doesn't have to exist.
 
 ```powershell
 $guid = 'e55be3fd-3521-4610-9d1a-e210e42dcf05'

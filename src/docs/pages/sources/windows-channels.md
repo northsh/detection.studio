@@ -4,7 +4,7 @@ title: Other Windows channels
 description: Exact triggers, settings and gaps for the System, PowerShell, Defender, Windows Firewall, BITS and LDAP client events that Sigma rules read.
 ---
 
-These events come from Windows components that write to their own channels, so the audit policy behind the [Security log](/docs/sources/windows#audit-policy) doesn't switch them on or off. Most of them need no setting on the host, and your agent only has to collect the channel. PowerShell needs a policy for full coverage, and the LDAP client needs a debug trace. Yamato Security lists 1 MB as the default size of the Defender, BITS and firewall logs, so [raise the sizes](/docs/sources/windows#log-size-and-overwriting) before you rely on them.
+Each Windows component below writes to its own channel, so the audit policy behind the [Security log](/docs/sources/windows#audit-policy) doesn't switch it on or off. Most of them need no setting on the host. Your agent only has to collect the channel. PowerShell needs a policy for full coverage, and the LDAP client needs a debug trace. Yamato Security lists 1 MB as the default size of the Defender, BITS and firewall logs, so [raise the sizes](/docs/sources/windows#log-size-and-overwriting) before you rely on them.
 
 ## System 104 log cleared
 
@@ -14,9 +14,9 @@ These events come from Windows components that write to their own channels, so t
 | Written on | The host, in the System log |
 | Setting | None. Collect the System log |
 
-The event log service writes this event itself. A cleared Security log has [its own event, 1102](/docs/deeper/log-tampering#the-cleared-log-events), written to the Security log, so you need both channels to see every clear.
+Clearing the Security log writes [its own event, 1102](/docs/deeper/log-tampering#the-cleared-log-events) to that log, so you need the System and Security channels to see every clear. The event log service writes 104 itself.
 
-The cleared log's name is in a `Channel` field under `UserData`. The event header has a `Channel` field too, which reads `System` on every 104. SigmaHQ's 104 rules compare `Channel` with names such as `Microsoft-Windows-PowerShell/Operational`, so they need the first one, and you should check that your agent keeps it. Windows 11 24H2 and Server 2025 define a second version of the event that adds `ClientProcessId`, the process that asked for the clear.
+The cleared log's name is in a `Channel` field under `UserData`. The event header has a `Channel` field too, which reads `System` on every 104. SigmaHQ's 104 rules compare `Channel` with names such as `Microsoft-Windows-PowerShell/Operational`, so they need the first one. Check that your agent keeps it. Windows 11 24H2 and Server 2025 define a second version of the event that adds `ClientProcessId`, the process that asked for the clear.
 
 <RulesReading source="windows//system#104" />
 
@@ -29,9 +29,9 @@ The cleared log's name is in a `Channel` field under `UserData`. The event heade
 | Written on | The host that got the service, even if the request came over the network |
 | Setting | None. Collect the System log |
 
-`CreateService` asks the Service Control Manager to add a key under `HKLM\SYSTEM\CurrentControlSet\Services`, and 7045 reports that request. A tool that writes the key itself makes no such request, so look for it in [registry values](/docs/sources/windows-endpoint#categories-a-configuration-turns-off) instead. Some [vulnerable driver](/docs/deeper/byovd) loaders work that way.
+7045 misses a service created by writing its registry key. Look for that in [registry values](/docs/sources/windows-endpoint#categories-a-configuration-turns-off) instead. The event reports a `CreateService` request, which asks the Service Control Manager to add a key under `HKLM\SYSTEM\CurrentControlSet\Services`. Some [vulnerable driver](/docs/deeper/byovd) loaders write the key themselves.
 
-The event carries `ServiceName`, `ImagePath`, `ServiceType`, `StartType` and `AccountName`. `AccountName` is the account the service runs as, which says nothing about who installed it. Windows translates some System log values into the host's language, so prefer `ImagePath` and `ServiceName` over text in `ServiceType` or `StartType`.
+`AccountName` in 7045 is the account the service runs as, which says nothing about who installed it. The event also carries `ServiceName`, `ImagePath`, `ServiceType` and `StartType`. Windows translates some System log values into the host's language, so prefer `ImagePath` and `ServiceName` over text in `ServiceType` or `StartType`.
 
 <RulesReading source="windows//system#7045" />
 
@@ -46,7 +46,7 @@ The event carries `ServiceName`, `ImagePath`, `ServiceType`, `StartType` and `Ac
 
 A script passed to `-EncodedCommand` or `Invoke-Expression` becomes a block of its own, so its decoded text gets logged. The text is the source as PowerShell received it, and a string split as `'Down'+'load'` stays split.
 
-PowerShell 7's source shows two more behaviors. A block that contains a listed string such as `Add-Type`, `VirtualAlloc` or `FromBase64String` is logged at Warning level with the policy unset, but not with the policy set to disabled. A block of 20,000 characters or more is cut into parts of random size that share a `ScriptBlockId`, so a rule that needs two strings in one `ScriptBlockText` can miss. `MessageNumber` and `MessageTotal` give the order for joining them.
+A rule that needs two strings in one `ScriptBlockText` can miss. PowerShell 7 cuts a block of 20,000 characters or more into parts of random size. The parts share a `ScriptBlockId`, and `MessageNumber` and `MessageTotal` give the order for joining them. PowerShell 7's source also logs a block that contains a listed string such as `Add-Type`, `VirtualAlloc` or `FromBase64String` at Warning level with the policy unset, but not with the policy set to disabled.
 
 <RulesReading source="windows/ps_script/" />
 
@@ -59,9 +59,9 @@ PowerShell 7's source shows two more behaviors. A block that contains a listed s
 | Written on | The host, in `Microsoft-Windows-Windows Defender/Operational` |
 | Setting | None. The channel is on by default |
 
-5001 reports a state and carries only the product name and version. 5007 reports a setting, with the registry path and data before and after, so an added exclusion shows up there. Changing one real-time feature, such as behavior monitoring, writes 5004. Turning off virus scanning writes 5012.
+An added Defender exclusion shows up in 5007, which reports a setting with the registry path and data before and after. 5001 reports a state and carries only the product name and version. Changing one real-time feature, such as behavior monitoring, writes 5004, and turning off virus scanning writes 5012.
 
-The raw 5007 field is `New Value`, with a space. Sigma rules write `NewValue`, so an exclusion rule matches nothing until your [field mapping](/docs/data-quality/field-mapping) joins the two. Don't read the user in the event header as the culprit either. In SigmaHQ's recorded samples it is `S-1-5-18`, the LocalSystem account.
+An exclusion rule matches nothing until your [field mapping](/docs/data-quality/field-mapping) joins the raw 5007 field `New Value`, with a space, to the `NewValue` that Sigma rules write. Don't read the user in the event header as the culprit either. In SigmaHQ's recorded samples it is `S-1-5-18`, the LocalSystem account.
 
 <RulesReading source="windows//windefend" />
 
@@ -74,7 +74,7 @@ The raw 5007 field is `New Value`, with a space. Sigma rules write `NewValue`, s
 | Written on | The host, in `Microsoft-Windows-Windows Firewall With Advanced Security/Firewall` |
 | Setting | No audit policy. Collect the channel |
 
-The event ID depends on the build. The IDs in this table come from the event manifests of each release.
+The event ID for an added firewall rule depends on the Windows build. The IDs in this table come from the event manifests of each release.
 
 | Build | IDs for an added rule |
 | --- | --- |
@@ -82,7 +82,7 @@ The event ID depends on the build. The IDs in this table come from the event man
 | Windows 11 22H2 (22621) | 2004, 2071 |
 | Server 2025, January 2026 update (26100.32230) | 2004, 2071, 2097 |
 
-Newer builds keep the older definitions, so match all three. `Direction` is 1 for inbound and 2 for outbound, and `Action` is 2 for block and 3 for allow. `ModifyingApplication` names the process that made the change, but `New-NetFirewallRule` works through WMI and shows up as `WmiPrvSE.exe`.
+Match all three IDs. Newer builds keep the older definitions. `Direction` is 1 for inbound and 2 for outbound, and `Action` is 2 for block and 3 for allow. `ModifyingApplication` names the process that made the change, but `New-NetFirewallRule` works through WMI and shows up as `WmiPrvSE.exe`.
 
 <RulesReading source="windows//firewall-as" />
 
@@ -95,9 +95,9 @@ Newer builds keep the older definitions, so match all three. `Direction` is 1 fo
 | Written on | The host, in `Microsoft-Windows-Bits-Client/Operational` |
 | Setting | None. The channel is on by default |
 
-Event 3 records the job, before any file is attached to it. It has `jobTitle`, `jobOwner`, `processPath` and `processId`, and no URL. The address is in event 16403 as `RemoteName`, and both events carry `jobId`, so you can join them.
+A BITS job's URL is in event 16403 as `RemoteName`, because event 3 records the job before any file is attached to it. Event 3 has `jobTitle`, `jobOwner`, `processPath` and `processId`. Both events carry `jobId`, so you can join them.
 
-`processPath` is the program that asked for the job. Windows 7, 8.1 and Server 2008 R2 define event 3 without it, so a rule on `processPath` matches nothing on those hosts. Server 2016 and later have it. The requester chooses `jobTitle`, so an attacker can copy the name of a browser updater.
+A rule on `processPath` matches nothing on Windows 7, 8.1 and Server 2008 R2, which define event 3 without it. The field holds the program that asked for the job, and Server 2016 and later have it. The requester chooses `jobTitle`, so an attacker can copy the name of a browser updater.
 
 <RulesReading source="windows//bits-client" />
 
@@ -111,9 +111,9 @@ Event 3 records the job, before any file is attached to it. It has `jobTitle`, `
 | Setting | Turn on the debug channel, or run an ETW collector or an endpoint detection and response (EDR) agent that reads the provider |
 | Volume | High. One event per search |
 
-Windows leaves debug channels off and hides them in Event Viewer, and turning one on clears the events already in it. Microsoft meant them for short troubleshooting sessions, so use an ETW consumer for permanent collection. Microsoft's own tracing steps also add a registry subkey per process name under `HKLM\System\CurrentControlSet\Services\ldap\Tracing`.
+Use an ETW consumer for permanent LDAP collection. Microsoft meant debug channels for short troubleshooting sessions. Windows leaves them off and hides them in Event Viewer, and turning one on clears the events already in it. Microsoft's own tracing steps also add a registry subkey per process name under `HKLM\System\CurrentControlSet\Services\ldap\Tracing`.
 
-`SearchFilter` is the filter text, `DistinguishedName` the search base and `AttributeList` the attributes requested. The event records the request, so it can't tell you what came back. It identifies the program only by `ProcessId`, so join it to [process creation](/docs/sources/windows-endpoint) for the image.
+The LDAP event identifies the program only by `ProcessId`. Join it to [process creation](/docs/sources/windows-endpoint) for the image. `SearchFilter` is the filter text, `DistinguishedName` the search base and `AttributeList` the attributes requested. The event records the request, so it can't tell you what came back.
 
 <RulesReading source="windows//ldap" />
 

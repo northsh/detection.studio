@@ -4,7 +4,7 @@ title: Server and network logs
 description: The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, vCenter events and Zeek DCE-RPC records.
 ---
 
-These six logs come from the server or sensor itself, so its own configuration decides which requests leave a record. The Kubernetes API server writes no audit events until you give it a policy, Zeek needs a copy of the traffic, and PostgreSQL logs errors but not successful queries. ESXi and vCenter reach your SIEM through a [syslog relay](/docs/coverage/telemetry#syslog-and-appliances), which can lose events of its own.
+Each server or sensor on this page decides, through its own configuration, which requests leave a record. The Kubernetes API server writes no audit events until you give it a policy, Zeek needs a copy of the traffic, and PostgreSQL logs errors but not successful queries. ESXi and vCenter reach your SIEM through a [syslog relay](/docs/coverage/telemetry#syslog-and-appliances), which can lose events of its own.
 
 ## Kubernetes audit log
 
@@ -16,9 +16,9 @@ These six logs come from the server or sensor itself, so its own configuration d
 | Setting | `--audit-policy-file` for the policy, plus `--audit-log-path` or `--audit-webhook-config-file` for the output |
 | Volume | High. Up to three events per exec, one per stage |
 
-The first rule in the policy that matches a request sets its level, so a broad `Metadata` rule above your `Request` rule for pods leaves `requestObject` empty. An exec can write three events with one `auditID`: `RequestReceived`, `ResponseStarted`, and `ResponseComplete` when the session closes.
+The first rule in the policy that matches a request sets its level. A broad `Metadata` rule above your `Request` rule for pods leaves `requestObject` empty. An exec can write three events with one `auditID`: `RequestReceived`, `ResponseStarted`, and `ResponseComplete` when the session closes.
 
-`verb` comes from the HTTP method. A `POST` to `pods/exec` is `create`, but a WebSocket client opens the same exec with a `GET`, logged as `get`, and the check for `create` permission that Kubernetes 1.35 added to those upgrades leaves the audited verb as `get`. The [exec page](/docs/deeper/kubernetes-exec) has a rule for both.
+A `pods/exec` rule that matches only `create` misses WebSocket clients, which open the exec with a `GET` that is logged as `get`. `verb` comes from the HTTP method, so a `POST` is `create`, and the check for `create` permission that Kubernetes 1.35 added to those upgrades leaves the audited verb as `get`. The [exec page](/docs/deeper/kubernetes-exec) has a rule for both.
 
 <RulesReading source="kubernetes/application/audit" />
 
@@ -32,9 +32,9 @@ The first rule in the policy that matches a request sets its level, so a broad `
 | Setting | `access_log` and `log_format` in nginx, `CustomLog` and `LogFormat` in Apache |
 | Volume | High. One line per request |
 
-A long download is logged when it ends. The nginx `$time_local` is the time of the log write, while Apache's `%t` is the time the request was received. Add `$request_time` or `%D` to recover the duration.
+The nginx `$time_local` is the time of the log write, while Apache's `%t` is the time the request was received. A long download is logged when it ends, so add `$request_time` or `%D` to recover the duration.
 
-The `combined` format has no request body. An SSRF URL sent in a `POST` body leaves only the path, so a rule on `cs-uri-query` misses it. That field comes from your parser. Behind a proxy, `$remote_addr` is the proxy's address until `real_ip_header` and `set_real_ip_from` name the header and the proxies you trust.
+The `combined` format has no request body, so a rule on `cs-uri-query` misses an SSRF URL sent in a `POST`. Only the path is logged. That field comes from your parser. Behind a proxy, `$remote_addr` is the proxy's address until `real_ip_header` and `set_real_ip_from` name the header and the proxies you trust.
 
 <RulesReading source="/webserver/" />
 
@@ -48,7 +48,7 @@ The `combined` format has no request body. An SSRF URL sent in a `POST` body lea
 | Setting | `log_min_error_statement` at its default of `error`, and `log_destination = 'jsonlog'` with `logging_collector` on |
 | Volume | Low with the defaults, high with `log_statement = 'all'` |
 
-A failed query is logged with its SQL text, because `log_min_error_statement` defaults to `error`. The attacker's next query, against a table that exists, leaves no line. Setting `log_statement` to `ddl` or `mod` adds schema changes or writes, but only `all` adds a plain `SELECT`, and logged statements can contain passwords.
+A failed query is logged with its SQL text. `log_min_error_statement` defaults to `error`. The attacker's next query, against a table that exists, leaves no line. Setting `log_statement` to `ddl` or `mod` adds schema changes or writes, but only `all` adds a plain `SELECT`, and logged statements can contain passwords.
 
 `log_connections` is off by default too, though failed logins are still logged. The `state_code`, `statement` and `remote_host` keys belong to `jsonlog`. The default `stderr` prefix omits the client address.
 
@@ -64,9 +64,9 @@ A failed query is logged with its SQL text, because `log_min_error_statement` de
 | Setting | On by default. Set `Syslog.global.logHost` to forward it, as it is undefined on a new host |
 | Volume | Low. One line per command |
 
-A line holds the shell's process ID, the user and the command, as in `shell[264180]: [root]: esxcli vm process list`. The line has no exit status, so a match on `vim-cmd vmsvc/power.off` shows an attempt. Source addresses are in `auth.log`.
+A match on `vim-cmd vmsvc/power.off` in the shell log shows an attempt. The line has no exit status. It holds the shell's process ID, the user and the command, as in `shell[264180]: [root]: esxcli vm process list`. Source addresses are in `auth.log`.
 
-Test how your build logs a command passed as an argument, such as `ssh root@esxi01.contoso.com 'vim-cmd vmsvc/getallvms'`, because it isn't typed at a shell prompt. ESXi audit records add the login's source address and the exit status, but they are off until you set `Syslog.global.auditRecord.storageEnable` and `Syslog.global.auditRecord.remoteEnable` to true. Without a persistent scratch location, `/var/log` is lost at reboot.
+Test how your build logs a command passed as an argument, such as `ssh root@esxi01.contoso.com 'vim-cmd vmsvc/getallvms'`, because it isn't typed at a shell prompt. ESXi audit records add the login's source address and the exit status. They are off until you set `Syslog.global.auditRecord.storageEnable` and `Syslog.global.auditRecord.remoteEnable` to true. Without a persistent scratch location, `/var/log` is lost at reboot.
 
 <RulesReading source="vmware//esxi_shell" />
 
@@ -78,9 +78,9 @@ Test how your build logs a command passed as an argument, such as `ssh root@esxi
 | Written on | vCenter Server, in its internal PostgreSQL database |
 | Setting | `vpxd.event.syslog.enabled`, true by default, and a syslog server in the appliance management interface, unset by default |
 
-vCenter stores every event in its own database and streams a copy to syslog once a forwarding target exists. Check the Syslog page on port 5480 and confirm the target shows as reachable.
+vCenter sends events to syslog only once a forwarding target exists, and stores each one in its own database. Check the Syslog page on port 5480 and confirm the target shows as reachable.
 
-Match on the event type, since the message is display text filled in from a template. Google's UNC3944 guidance names `HostServiceStartedEvent`, and a community list of vSphere 8 events has `esx.audit.ssh.enabled` instead. The [ESXi ransomware](/docs/advanced/esxi-ransomware#ssh-started-from-vcenter) rule matches both, so turn SSH on for a lab host to see which one yours sends.
+Match on the event type. The message is display text filled in from a template. Google's UNC3944 guidance names `HostServiceStartedEvent`, a community list of vSphere 8 events has `esx.audit.ssh.enabled` instead, and the [ESXi ransomware](/docs/advanced/esxi-ransomware#ssh-started-from-vcenter) rule matches both. Turn SSH on for a lab host to see which one yours sends.
 
 <RulesReading source="vmware//vcenter_events" />
 
@@ -93,9 +93,9 @@ Match on the event type, since the message is display text filled in from a temp
 | Written on | The Zeek sensor, in `dce_rpc.log` |
 | Setting | The analyzer loads by default. Traffic between the two hosts has to reach the sensor through a tap or mirror port |
 
-Zeek takes `endpoint` from the interface UUID in the bind and `operation` from the operation number in the request, then looks both up in a built-in table. An interface missing from it is logged as `unknown-` and the UUID. The default ignore list drops noisy `winreg`, `spoolss` and `wkssvc` operations, including remote registry opens and queries.
+An interface missing from Zeek's built-in table is logged as `unknown-` and the UUID. Zeek takes `endpoint` from the interface UUID in the bind and `operation` from the operation number in the request, then looks both up in that table. The default ignore list drops noisy `winreg`, `spoolss` and `wkssvc` operations, including remote registry opens and queries.
 
-SMB3 encryption hides the call. Zeek then parses only the outer transform header, so a service created over `svcctl` or `ntsvcs` leaves no line here. An SMB client can request that encryption itself, and `Set-SmbServerConfiguration -EncryptData $true` turns it on for a whole server. Pair the rule with the pipe's 5145 event on the target, as [NTSVCS lateral movement](/docs/advanced/ntsvcs-lateral-movement) does.
+SMB3 encryption hides the call from Zeek. It parses only the outer transform header, so a service created over `svcctl` or `ntsvcs` leaves no line here. An SMB client can request that encryption itself, and `Set-SmbServerConfiguration -EncryptData $true` turns it on for a whole server. Pair the rule with the pipe's 5145 event on the target, as [NTSVCS lateral movement](/docs/advanced/ntsvcs-lateral-movement) does.
 
 <RulesReading source="zeek//dce_rpc" />
 

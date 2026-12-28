@@ -5,7 +5,7 @@ description: The user and admin actions that Microsoft 365 writes to the unified
 badges: ["m365 / audit", "m365 / exchange", "unified audit log"]
 ---
 
-Exchange, SharePoint, Teams and the other Microsoft 365 services write user and admin actions to one unified audit log. Purview searches it. A SIEM collects it through the Office 365 Management Activity API, with a delay and a set of covered actions that differ by service, and with a separate layer of mailbox audit settings for Exchange. Sign-ins and directory changes are easier to detect from the [Microsoft Entra ID](/docs/sources/entra-id) logs.
+A SIEM collects Microsoft 365's unified audit log through the Office 365 Management Activity API, with a delay and a set of covered actions that differ by service. Exchange, SharePoint, Teams and the other services write user and admin actions to that log, and Purview searches it. Exchange adds a separate layer of mailbox audit settings. Sign-ins and directory changes are easier to detect from the [Microsoft Entra ID](/docs/sources/entra-id) logs.
 
 ## Unified audit log
 
@@ -30,9 +30,9 @@ Records from Exchange, SharePoint, OneDrive and Teams are typically searchable 6
 | Setting | On by default unless `AuditDisabled` is `True` in `Get-OrganizationConfig`. `MailItemsAccessed` is on by default for users with an E3 or E5 license |
 | Volume | `MailItemsAccessed` is aggregated, so its record count is lower than the number of messages read |
 
-`MailItemsAccessed` has two forms. A `Bind` record covers individual messages opened within two minutes, with the total in `OperationCount`. A `Sync` record names a folder that desktop Outlook downloaded, so treat every message in it as read. Repeats within an hour are dropped, so a threshold rule should count the distinct mailboxes that one app touched instead of the records.
+`MailItemsAccessed` records single messages as `Bind` and whole folders as `Sync`. A `Bind` record covers messages opened within two minutes, with the total in `OperationCount`, and a `Sync` record names a folder that desktop Outlook downloaded, so treat every message in it as read. Repeats within an hour are dropped. A threshold rule should count the distinct mailboxes that one app touched instead of the records.
 
-Microsoft's [training module](https://learn.microsoft.com/en-us/training/modules/investigate-threats-using-audit-in-microsoft-365-defender-microsoft-purview-premium/5-investigate-compromised-email-accounts) says a mailbox that passes 1,000 of these records in 24 hours stops logging `Bind` for the next 24, and marks the record `IsThrottled`. The current investigation guide omits that limit.
+A mailbox that passes 1,000 `MailItemsAccessed` records in 24 hours stops logging `Bind` for the next 24, according to Microsoft's [training module](https://learn.microsoft.com/en-us/training/modules/investigate-threats-using-audit-in-microsoft-365-defender-microsoft-purview-premium/5-investigate-compromised-email-accounts). The record is marked `IsThrottled`. The current investigation guide omits that limit.
 
 Outlook on the web and PowerShell create inbox rules as `New-InboxRule`, with the settings in `Parameters`. Outlook desktop writes `UpdateInboxRules` for a rule created, changed or removed.
 

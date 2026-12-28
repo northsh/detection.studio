@@ -4,7 +4,7 @@ title: Correlation and sequencing
 description: Count events, distinct values or rule matches per entity within a time window, chain quiet rules into one alert, and check which backends convert each correlation type.
 ---
 
-One failed logon or one `| head -n 30` says little. A pattern across events separates an intrusion from noise. Examples are one source failing against many accounts, or one host showing several attacker habits. Sigma expresses these patterns as [correlation rules](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md). A correlation rule refers to base rules by their `name` and groups matches by one or more fields within a `timespan`.
+A pattern across events separates an intrusion from noise, where one failed logon or one `| head -n 30` says little. Examples are one source failing against many accounts, or one host showing several attacker habits. Sigma expresses these patterns as [correlation rules](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md). A correlation rule refers to base rules by their `name` and groups matches by one or more fields within a `timespan`.
 
 | Type | Fires when | Example on these docs |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ A correlation can name another correlation in its `rules`, so a spray count can 
 
 ## Windows and thresholds
 
-The `timespan` and the threshold decide which bursts alert. So does the way the backend cuts time into windows. The timeline below shows an hour of failed logons from three addresses, counted as a `value_count` of accounts per source. Start the explorer with its defaults. Then switch to a sliding window, lengthen the timespan and lower the threshold to see which sources each choice catches.
+The `timespan`, the threshold and the way the backend cuts time into windows decide which bursts alert. The timeline below shows an hour of failed logons from three addresses, counted as a `value_count` of accounts per source. Start the explorer with its defaults. Then switch to a sliding window, lengthen the timespan and lower the threshold to see which sources each choice catches.
 
 <CorrelationExplorer />
 
@@ -26,7 +26,7 @@ The `timespan` and the threshold decide which bursts alert. So does the way the 
 
 Make each common behaviour a `level: informational` rule with a `name`, and count distinct rule names per host with `value_count`. Counting events or summing scores fails. One rule firing hundreds of times on admin work crosses any threshold.
 
-The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in under an hour. It reads output into its context, so it caps output and discards errors.
+An LLM agent reads output into its context, so it caps output and discards errors. The example is the agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in under an hour.
 
 | Habit | Reason | Admins do it |
 | --- | --- | --- |
@@ -171,7 +171,7 @@ Take the window from the attacker's tempo ([machine-speed sessions](/docs/deeper
 
 ## Risk-based alerting
 
-[Risk-based alerting](https://github.com/splunk/rba) (RBA) is a feature of Splunk Enterprise Security, a separate product from Splunk Enterprise. Behaviour rules write scored risk events against a host or user, and a risk incident rule fires when one object collects enough risk or enough distinct rules in a window. Enterprise Security 8 calls risk events [intermediate findings](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.0/findings) and notables findings.
+[Risk-based alerting](https://github.com/splunk/rba) (RBA) fires when one host or user collects enough risk or enough distinct rules in a window. Behaviour rules write scored risk events against that object, and a risk incident rule adds them up. RBA is a feature of Splunk Enterprise Security, a separate product from Splunk Enterprise. Enterprise Security 8 calls risk events [intermediate findings](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.0/findings) and notables findings.
 
 Map Sigma's `level` to a score. Splunk's [contentctl](https://github.com/splunk/contentctl) derives severity from a score with these bands, so read them in reverse.
 
@@ -183,7 +183,7 @@ Map Sigma's `level` to a score. Splunk's [contentctl](https://github.com/splunk/
 | `high` | 61 to 80 | Risk, and a finding if it fires alone |
 | `critical` | 81 to 100 | Finding immediately |
 
-Add the risk action as per-rule keys in the Splunk guide's [`splunk.yml`](/docs/splunk#merge-settings-in-ci). This stanza is hand-written in the shape contentctl generates for ESCU detections.
+Add the risk action as per-rule keys in the Splunk guide's [`splunk.yml`](/docs/splunk#ship-as-savedsearchesconf). This stanza is hand-written in the shape contentctl generates for ESCU detections.
 
 ```ini [savedsearches.conf (hand-written)]
 [Certutil download]
@@ -204,7 +204,7 @@ One rule firing a hundred times can still cross the threshold alone. Adopt the R
 
 ## Backend support
 
-Correlation support differs from one backend to the next. The table records what these docs reproduced with the backend versions the Studio pins. The Kusto backends fail with "Backend does not support correlation rules". On a target that refuses a type, convert the base rule and do the counting in the platform's own scheduled query, such as a KQL `summarize` by the group field in a Sentinel analytics rule.
+Splunk and SQLite convert ordered sequences, ES|QL refuses them, and the Kusto backends fail on any correlation with "Backend does not support correlation rules". The table records what these docs reproduced with the backend versions the Studio pins. On a target that refuses a type, convert the base rule and do the counting in the platform's own scheduled query, such as a KQL `summarize` by the group field in a Sentinel analytics rule.
 
 | Target | Counts (`event_count`, `value_count`) | [Volume](/docs/thresholds) (`value_sum`, `value_avg`, `value_percentile`) | `temporal` | `temporal_ordered` |
 | --- | --- | --- | --- | --- |
