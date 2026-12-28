@@ -154,7 +154,7 @@ Each state needs its own test event, because each one changes the result of a di
 
 ## References
 
-- [Splunk: Difference between NOT and !=](https://docs.splunk.com/Documentation/Splunk/latest/Search/NOTexpressions)
+- [Splunk: Difference between NOT and !=](https://help.splunk.com/en/splunk-enterprise/search/search-manual/9.4/expressions-and-predicates/difference-between-and-not)
 - [Elastic: Working with NULL values in ES|QL](https://www.elastic.co/docs/reference/query-languages/esql/esql-null-values)
 - [Elastic: ES|QL unmapped fields](https://www.elastic.co/docs/reference/query-languages/esql/esql-unmapped-fields)
 - [Microsoft: column_ifexists()](https://learn.microsoft.com/en-us/kusto/query/column-ifexists-function)
