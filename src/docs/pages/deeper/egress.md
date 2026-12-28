@@ -70,7 +70,7 @@ The number after the slash is how many leading bits must match. A `/8` boundary 
 
 Switch between the ranges and move the prefix. The `10` prefix also matches `100.64.1.1`, and `172.` matches public addresses in `172.64.0.0`, so both string exclusions hide traffic you want the rule to see.
 
-With `cidr`, the backend compares addresses numerically, IPv6 included. The list below is the one SigmaHQ's network rules use.
+With `cidr`, the backend writes the range comparison, and the [table below](#range-matching-per-backend) shows where IPv6 needs checking. The list here is the one SigmaHQ's network rules use.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,eql,sqlite" focus="10-19"
 title: Rundll32 connects to a public address
@@ -114,7 +114,7 @@ Sysmon logs both directions, so `Initiated: 'true'` keeps inbound connections to
 
 | Backend | Converted form | Notes |
 | --- | --- | --- |
-| Splunk | `DestinationIp="10.0.0.0/8"` | IPv4 only in `search`. For IPv6, community reports point to `cidrmatch()` in `where` |
+| Splunk | `DestinationIp="10.0.0.0/8"` | `search` matches IPv4 and IPv6 ranges, per Splunk's 9.0 search reference |
 | ES\|QL | `cidr_match(DestinationIp, "10.0.0.0/8")` | IPv4 and IPv6 on `ip` fields |
 | EQL | `cidrMatch(DestinationIp, "10.0.0.0/8")` | As for ES\|QL |
 | Lucene | `DestinationIp:10.0.0.0\/8` | A range on `ip` fields, a literal string on `keyword` |
@@ -180,7 +180,7 @@ filter:
 The update server is excluded by address, and the impostor still alerts. The same [filter](/docs/filtering) can list every network rule that needs Contoso's ranges, so a new range is one line in one file, and its test event fails in [CI](/docs/detection-as-code/testing) if a backend change breaks the comparison.
 
 > [!WARNING] Cloud ranges are not your ranges
-> SigmaHQ's version of this rule excludes a few large Microsoft ranges because they caused false positives, which also excludes every attacker who rents a server there. Exclude those cases by process and command line, and keep `cidr` exclusions for address space your organisation controls. A residential address deserves the alert too.
+> SigmaHQ's version of this rule excludes a few large Microsoft ranges because they caused false positives, which also excludes every attacker who rents a server there. Exclude those cases by process and command line, and keep `cidr` exclusions for address space your organisation controls.
 
 > [!FIELD] Microsoft, 2023
 > Microsoft reported that [Volt Typhoon](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) proxied all of its network traffic to targets through compromised small office and home office routers, to blend into normal network activity. Reputation and geolocation lists see an ordinary broadband customer, so a rule that only flags known-bad addresses stays quiet.

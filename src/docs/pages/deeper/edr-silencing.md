@@ -19,7 +19,7 @@ attack: ["T1685"]
 
 Killing an EDR agent is loud, as tamper protection blocks the obvious attempts and the service stop raises an alert of its own. [EDRSilencer](https://github.com/netero1010/EDRSilencer) takes the quieter route. It walks the process list for about 50 hardcoded agent binaries, from `MsSense.exe` to `SentinelAgent.exe`. For each one it finds, it adds a Windows Filtering Platform (WFP) filter that blocks the binary's outbound connections on IPv4 and IPv6. The agent keeps running and can still block a known hash locally, but nothing it sees reaches the console, so your alerts and your hunting data stop together.
 
-The tool's source fixes most of what you'll see in the logs. Every filter is called `Custom Outbound Filter` and goes on the ALE Connect v4 and v6 layers with the maximum weight. It carries the `FWPM_FILTER_FLAG_PERSISTENT` flag, so it survives a reboot, and belongs to a provider named `Microsoft Corporation` with the description `Microsoft Windows WFP Built-in custom provider.`
+The tool's source fixes most of what you'll see in the logs. Each filter is called `Custom Outbound Filter` and goes on the ALE Connect v4 and v6 layers with the maximum weight. It carries the `FWPM_FILTER_FLAG_PERSISTENT` flag, so it survives a reboot, and belongs to a provider named `Microsoft Corporation` with the description `Microsoft Windows WFP Built-in custom provider.`
 
 You can see the same filter on a live host with `netsh wfp show filters`, which writes every filter to `filters.xml`.
 
@@ -118,7 +118,7 @@ filter:
   condition: not selection
 ```
 
-You'll get some legitimate hits. VPN clients, DLP agents and Windows Firewall outbound block rules for a program all add filters of this shape. Run the rule over a week of 5447 events, then allow each provider by `ProviderKey`. A fork can copy a provider name but gets a new key when it registers its own provider.
+You'll get some legitimate hits. VPN clients, DLP agents and Windows Firewall outbound block rules for a program all add filters of this shape. Run the rule over a week of 5447 events, then allow each provider by `ProviderKey`. EDRSilencer leaves the provider key blank, so Windows generates a new one. The key isn't a secret, though. A fork with administrator rights can attach its filter to an approved provider's key, so review which programs the approved providers block.
 
 ## Command lines and blocked connections
 
@@ -148,16 +148,16 @@ level: high
 ]
 ```
 
-SigmaHQ's 5157 rule catches the result instead of the change, and it lists about 70 agent binaries in `Application` and fires when WFP drops one of their connections. You need failure auditing on Filtering Platform Connection, which logs every dropped inbound connection as well. Check the volume on a few servers before you roll it out to the whole fleet.
+SigmaHQ's 5157 rule catches the result instead of the change. It lists about 70 agent binaries in `Application` and fires when WFP drops one of their connections. You need failure auditing on Filtering Platform Connection, which logs every dropped inbound connection as well. Check the volume on a few servers before you roll it out to the whole fleet.
 
 ## Hunting tips
 
 - A 5447 carries `ProcessId` and `UserName` but no image path. Join the process ID to Sysmon 1 or 4688 on the same host within a minute to find the binary, whatever it was renamed to.
 - Persistent filters are reloaded when the Base Filtering Engine starts, and Splunk's detection notes that 5441 shows them then. A filter planted before you turned on 5447 auditing turns up at the next boot.
-- `netsh wfp show filters` writes `filters.xml` to the current folder. Search it for your agent's binary name and for the provider description `Microsoft Windows WFP Built-in custom provider.`, which EDRSilencer registers.
+- Search the `filters.xml` that `netsh wfp show filters` writes for your agent's binary name and for the provider description `Microsoft Windows WFP Built-in custom provider.`, which EDRSilencer registers.
 - [EDRPrison](https://github.com/senzee1984/EDRPrison) loads the signed WinDivert callout driver and adds runtime filters, which leave no persistent filter for 5441 to show. SigmaHQ's WinDivert driver load rule covers the driver.
 - Persistent filters live under `HKLM\SYSTEM\CurrentControlSet\Services\BFE\Parameters\Policy\Persistent\Filter`. SigmaHQ's experimental rule excludes `svchost.exe`, which is the Base Filtering Engine itself, so it only fires for a tool that writes those keys directly.
-- A host that keeps sending Windows events while its EDR agent shows as offline is the signature of this technique. Put both sources in the [silent hosts](/docs/deeper/silent-hosts) check.
+- A host that keeps sending Windows events while its EDR agent shows as offline fits this technique. A stopped or broken agent looks the same, so check the WFP filters before you decide.
 
 ## Prevention and testing
 

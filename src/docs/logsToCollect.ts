@@ -1,21 +1,32 @@
 /**
- * The "Logs to collect" table of a technique page, worked out from the page's
- * own live rules: one row per log they read, with the setting that produces it.
- * `<LogsToCollect />` on a line of its own becomes the table when the page is
- * compiled (vite.config.ts) and in its markdown copy (docsMarkdownPlugin.ts),
- * so a rule added to a page brings its log with it.
+ * The links between the handbook's rules and the logs they read, both ways,
+ * worked out from the live rules when a page is compiled (vite.config.ts) and
+ * in its markdown copy (docsMarkdownPlugin.ts):
+ *
+ * - `<LogsToCollect />` on a technique page becomes one row per log its rules
+ *   read. Each links to the log's section (logSources.ts) and repeats that
+ *   section's "Written when" line.
+ * - `<RulesReading source="<key>" />` in a log's section becomes the list of
+ *   pages with a rule that reads it.
  *
  * Audit subcategories come from SigmaHQ's guide to the Security log
  * (documentation/logsource-guides/windows/service/security.md), Sysmon's event
  * IDs and defaults from its own documentation.
  */
+import { readdirSync, readFileSync } from "node:fs";
 import { parseAllDocuments } from "yaml";
 import { extractLiveBlocks } from "../lib/docsExamples.ts";
+import { LOG_SECTIONS, logKeys, logSection, readDetection } from "./logSources.ts";
+
+const PAGES_DIR = new URL("./pages/", import.meta.url);
 
 export interface LogRow {
+  /** The key of its section in logSources.ts */
+  key: string;
   log: string;
   collect: string;
 }
+type Setting = Omit<LogRow, "key">;
 
 const SYSMON = "[Sysmon](/docs/coverage/telemetry#sysmon)";
 const COMMAND_LINES = "[command lines on](/docs/coverage/telemetry#windows-audit-policy)";
@@ -26,7 +37,6 @@ const NOT_IN_4688 = ["OriginalFileName", "ParentCommandLine", "Hashes", "Current
 
 /** Security event ID → the audit subcategory that writes it, and what else it needs */
 const AUDIT: Record<number, { subcategory: string; on: "success" | "failure" | "success and failure"; also?: string }> = {
-  4616: { subcategory: "Security State Change", on: "success" },
   4624: { subcategory: "Logon", on: "success" },
   4625: { subcategory: "Logon", on: "failure" },
   4662: { subcategory: "Directory Service Access", on: "success", also: "an auditing entry on the object" },
@@ -40,15 +50,18 @@ const AUDIT: Record<number, { subcategory: string; on: "success" | "failure" | "
   4887: { subcategory: "Certification Services", on: "success", also: "`CA\\AuditFilter`" },
   5136: { subcategory: "Directory Service Changes", on: "success", also: "an auditing entry on the object" },
   5145: { subcategory: "Detailed File Share", on: "success" },
-  // Microsoft's WFP documentation gives the first, SigmaHQ's guide the second
-  5447: { subcategory: "Filtering Platform Policy Change", on: "success", also: '"Other Policy Change Events"' },
+  // SigmaHQ's guide names "Filtering Platform Policy Change", which writes 5441. Microsoft lists 5447 here
+  5447: { subcategory: "Other Policy Change Events", on: "success" },
 };
+
+/** Events that no audit subcategory switches off */
+const ALWAYS_ON = [1102, 4616];
 
 /** Events a domain controller writes. 4738 and 4741 cover local accounts elsewhere, which no rule here is about */
 const ON_DCS = [4662, 4738, 4741, 4768, 4769, 4771, 5136];
 
 /** "product/category/service" → the row, for every log source with one answer */
-const SOURCES: Record<string, LogRow> = {
+const SOURCES: Record<string, Setting> = {
   "windows/registry_set/": { log: "Windows registry values", collect: `${SYSMON} event 13 for the keys below, or an EDR sensor` },
   "windows/file_event/": { log: "Windows file creation", collect: `${SYSMON} event 11, or an EDR sensor` },
   "windows/file_rename/": { log: "Windows file renames", collect: "An EDR sensor. Sysmon has no event for a rename." },
@@ -69,7 +82,7 @@ const SOURCES: Record<string, LogRow> = {
   "linux/process_creation/": { log: "Linux process creation", collect: "Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor" },
   "/process_creation/": { log: "Linux and macOS process creation", collect: "An EDR sensor on both, or Sysmon for Linux event 1" },
   "macos/process_creation/": { log: "macOS process creation", collect: "An EDR sensor that reads Apple's Endpoint Security events" },
-  "linux/file_event/": { log: "Linux file creation", collect: "Sysmon for Linux event 11, or an EDR sensor" },
+  "linux/file_event/": { log: "Linux file creation", collect: "Sysmon for Linux event 11, which covers new files only, or an EDR sensor" },
   "linux/network_connection/": { log: "Linux network connections", collect: "Sysmon for Linux event 3, or an EDR sensor" },
   "linux//syslog": { log: "Linux system log", collect: `rsyslog or journald, ${SYSLOG}` },
   "linux//sshd": { log: "sshd logins", collect: `\`/var/log/auth.log\` or \`/var/log/secure\`, ${SYSLOG}` },
@@ -95,80 +108,103 @@ interface Rule {
   detection?: unknown;
 }
 
-/** Every value a detection gives a field, with the names of all fields it reads */
-function readDetection(node: unknown, field: string, values: Set<string>, fields: Set<string>) {
-  if (Array.isArray(node)) for (const n of node) readDetection(n, field, values, fields);
-  else if (node && typeof node === "object")
-    for (const [key, value] of Object.entries(node)) {
-      const name = key.split("|")[0];
-      fields.add(name);
-      if (name === field) for (const v of [value].flat()) values.add(String(v));
-      readDetection(value, field, values, fields);
-    }
+const list = (items: string[], word: string) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ${word} ${items.at(-1)}`);
+
+function securityRow(id: number): Setting {
+  const audit = AUDIT[id];
+  if (ALWAYS_ON.includes(id)) return { log: `Security ${id}`, collect: "Written whatever the audit policy says" };
+  if (!audit) throw new Error(`No audit subcategory for Security event ${id}: add it to src/docs/logsToCollect.ts`);
+  const log = `Security ${id}${ON_DCS.includes(id) ? ", on domain controllers" : id === 4887 ? ", on the CA" : ""}`;
+  return { log, collect: `Audit "${audit.subcategory}" for ${audit.on}${audit.also ? `, plus ${audit.also}` : ""}` };
 }
 
-const list = (items: (string | number)[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
-
-/** The rows of the Windows Security log: one per audit subcategory, or per event that needs no setting */
-function securityRows(ids: number[]): LogRow[] {
-  const groups = new Map<string, number[]>();
-  for (const id of ids.sort((a, b) => a - b)) {
-    if (id !== 1102 && !AUDIT[id]) throw new Error(`No audit subcategory for Security event ${id}: add it to src/docs/logsToCollect.ts`);
-    const key = AUDIT[id]?.subcategory ?? "";
-    groups.set(key, [...(groups.get(key) ?? []), id]);
-  }
-  return [...groups].map(([subcategory, events]) => {
-    const log = `Security ${list(events)}${events.every((e) => ON_DCS.includes(e)) ? ", on domain controllers" : events.includes(4887) ? ", on the CA" : ""}`;
-    if (!subcategory) return { log, collect: "Written by default" };
-    const on = [...new Set(events.map((e) => AUDIT[e].on))];
-    const also = events.map((e) => AUDIT[e].also).find(Boolean);
-    return { log, collect: `Audit "${subcategory}" for ${on.length > 1 ? "success and failure" : on[0]}${also ? `, plus ${also}` : ""}` };
-  });
-}
+/** The detection rules of a page's live blocks */
+const rulesOf = (markdown: string): Rule[] =>
+  extractLiveBlocks(markdown)
+    .flatMap((block) => parseAllDocuments(block.rule).map((doc) => doc.toJS() as Rule | null))
+    .filter((rule): rule is Rule => !!rule?.logsource && !!rule.detection);
 
 /** One row per log that the page's live rules read, in the order they first appear */
 export function logsToCollect(markdown: string): LogRow[] {
-  const sources = new Map<string, { ids: Set<string>; types: Set<string>; fields: Set<string> }>();
-  for (const block of extractLiveBlocks(markdown))
-    for (const doc of parseAllDocuments(block.rule)) {
-      const rule = doc.toJS() as Rule | null;
-      if (!rule?.logsource || !rule.detection) continue;
-      const { product = "", category = "", service = "" } = rule.logsource;
-      const key = `${product}/${category}/${service}`;
-      const seen = sources.get(key) ?? { ids: new Set(), types: new Set(), fields: new Set() };
-      sources.set(key, seen);
-      readDetection(rule.detection, "EventID", seen.ids, seen.fields);
+  const logs = new Map<string, { types: Set<string>; fields: Set<string> }>();
+  for (const rule of rulesOf(markdown))
+    for (const key of logKeys(rule)) {
+      const seen = logs.get(key) ?? { types: new Set<string>(), fields: new Set<string>() };
+      logs.set(key, seen);
       readDetection(rule.detection, "type", seen.types, seen.fields);
     }
-  return [...sources].flatMap(([key, { ids, types, fields }]): LogRow[] => {
-    const events = [...ids].map(Number);
-    if (key === "windows//security") return securityRows(events);
-    if (key === "windows//system") return [{ log: `System ${list(events)}`, collect: "Written by default" }];
+  const setting = (key: string, types: Set<string>, fields: Set<string>): Setting => {
+    const [source, id] = key.split("#");
+    if (source === "windows//security") return securityRow(Number(id));
+    if (source === "windows//system") return { log: `System ${id}`, collect: "Written by default" };
     if (key === "windows/process_creation/") {
       const missing = NOT_IN_4688.filter((f) => fields.has(f)).map((f) => `\`${f}\``);
-      const gap = missing.length ? `. 4688 has no ${missing.length > 1 ? `${missing.slice(0, -1).join(", ")} or ${missing.at(-1)}` : missing[0]}.` : "";
-      return [{ log: "Windows process creation", collect: `${SYSMON} event 1, an EDR sensor, or Security 4688 with ${COMMAND_LINES}${gap}` }];
+      const gap = missing.length ? `. 4688 has no ${list(missing, "or")}.` : "";
+      return { log: "Windows process creation", collect: `${SYSMON} event 1, an EDR sensor, or Security 4688 with ${COMMAND_LINES}${gap}` };
     }
     if (key === "linux//auditd") {
       const ruled = [...types].some((t) => t === "SYSCALL" || t === "PATH");
-      return [
-        {
-          log: "auditd records",
-          collect: ruled ? "auditd, with an audit rule for each file or system call the detection reads" : "auditd, with no audit rule needed",
-        },
-      ];
+      return {
+        log: "auditd records",
+        collect: ruled ? "auditd, with an audit rule for each file or system call the detection reads" : "auditd, with no audit rule needed",
+      };
     }
-    const row = SOURCES[key];
-    if (!row) throw new Error(`No setting for the log source ${key}: add it to src/docs/logsToCollect.ts`);
-    return [row];
-  });
+    if (!SOURCES[key]) throw new Error(`No setting for the log source ${key}: add it to src/docs/logsToCollect.ts`);
+    return SOURCES[key];
+  };
+  return [...logs].map(([key, { types, fields }]) => ({ key, ...setting(key, types, fields) }));
+}
+
+/** A log's "Written when" line, from the table in its section */
+export function writtenWhen(key: string): string {
+  const { page, heading } = LOG_SECTIONS[key] ?? {};
+  if (!page) throw new Error(`No section for the log source ${key}: add it to src/docs/logSources.ts and write it`);
+  const [, section] = readFileSync(new URL(`${page}.md`, PAGES_DIR), "utf8").split(`\n## ${heading}\n`);
+  const line = section?.split("\n## ")[0].match(/^\| Written when \| (.+?) \|$/m)?.[1];
+  if (!line) throw new Error(`${page}.md has no "Written when" row under "${heading}"`);
+  return line;
+}
+
+interface PageLink {
+  title: string;
+  url: string;
+}
+
+/** Log key → the technique pages with a live rule that reads it, by title */
+function readers(): Map<string, PageLink[]> {
+  const out = new Map<string, PageLink[]>();
+  for (const folder of ["deeper", "advanced"])
+    for (const file of readdirSync(new URL(`${folder}/`, PAGES_DIR)).filter((f) => f.endsWith(".md"))) {
+      const markdown = readFileSync(new URL(`${folder}/${file}`, PAGES_DIR), "utf8");
+      const title = markdown.match(/^title: "?(.+?)"?$/m)?.[1] ?? file;
+      for (const key of new Set(rulesOf(markdown).flatMap(logKeys)))
+        out.set(key, [...(out.get(key) ?? []), { title, url: `/docs/${folder}/${file.slice(0, -3)}` }]);
+    }
+  for (const pages of out.values()) pages.sort((a, b) => a.title.localeCompare(b.title));
+  return out;
 }
 
 const TAG = /^<LogsToCollect \/>$/m;
+const READING = /^<RulesReading source="([^"]+)" \/>$/gm;
+/** Longer lists fold */
+const SHOWN = 8;
 
-/** The page's markdown with the table in place of its `<LogsToCollect />` line */
+/** The page's markdown with its `<LogsToCollect />` and `<RulesReading />` lines filled in */
 export function expandLogs(markdown: string): string {
-  if (!TAG.test(markdown)) return markdown;
-  const rows = logsToCollect(markdown).map((r) => `| ${r.log} | ${r.collect} |`);
-  return markdown.replace(TAG, () => ["| Log | Setting |", "| --- | --- |", ...rows].join("\n"));
+  let out = markdown;
+  if (TAG.test(out)) {
+    const rows = logsToCollect(out).map((r) => `| [${r.log}](${logSection(r.key)}) | ${writtenWhen(r.key)} | ${r.collect} |`);
+    out = out.replace(TAG, () => ["| Log | Written when | Setting |", "| --- | --- | --- |", ...rows].join("\n"));
+  }
+  if (!out.includes("<RulesReading ")) return out;
+  const pages = readers();
+  return out.replace(READING, (_, key: string) => {
+    if (!LOG_SECTIONS[key]) throw new Error(`<RulesReading> names ${key}, which src/docs/logSources.ts doesn't have`);
+    // A rule with a category and no product reads this log too
+    const found = [...(pages.get(key) ?? []), ...(key === "linux/process_creation/" ? (pages.get("/process_creation/") ?? []) : [])];
+    if (!found.length) return "";
+    const links = found.map((p) => `[${p.title}](${p.url})`);
+    if (links.length <= SHOWN) return `Rules that read it: ${links.join(", ")}.`;
+    return `<details>\n<summary>${links.length} technique pages with rules that read it</summary>\n\n${links.join(", ")}.\n\n</details>`;
+  });
 }

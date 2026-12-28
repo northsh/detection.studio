@@ -17,7 +17,7 @@ attack: ["T1553.005", "T1204.002", "T1566.001"]
 
 ## Images, shortcuts and Mark of the Web
 
-Windows tags a downloaded file with a `Zone.Identifier` alternate data stream, the Mark of the Web, and SmartScreen, Office's macro block and the "are you sure" prompt all read it. Files inside a disk image historically did not inherit the mark when the image was mounted. An operator who wrapped a DLL and a shortcut in an ISO got past every one of those checks with one double-click from the user. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.
+Windows tags a downloaded file with a `Zone.Identifier` alternate data stream, the Mark of the Web, and SmartScreen, Office's macro block and the "are you sure" prompt all read it. Files inside a disk image historically did not inherit the mark when the image was mounted. An operator who wrapped a DLL and a shortcut in an ISO got past those checks with two double-clicks from the user, one on the image and one on the shortcut. Microsoft has closed some of these container gaps since 2022, but the delivery pattern stayed popular with loaders such as Bumblebee and IcedID because it still works on unpatched builds and against users who click through a single prompt.
 
 The chain on the endpoint looks the same whatever the loader:
 
@@ -71,7 +71,7 @@ Two of the three images are missed because they mounted at a later letter. Befor
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The fixed rule follows SigmaHQ's [LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml): it names the system drive and excludes it, so any other letter matches. It also excludes an empty or missing `CurrentDirectory`, because some endpoint detection and response (EDR) products do not record the field. A null value would otherwise fire on every LOLBin.
+> The fixed rule follows SigmaHQ's [LOLBIN Execution From Abnormal Drive](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_lolbin_exec_from_non_c_drive.yml): it names the system drive and excludes it, so any other drive letter or network path matches. It also excludes an empty or missing `CurrentDirectory`, because some endpoint detection and response (EDR) products do not record the field. A null value would otherwise fire on every LOLBin.
 >
 > Contoso's application servers keep scheduled batch jobs on a `D:` data drive, which is the false positive SigmaHQ warns about. The filter excludes that one folder, and only on servers, so a workstation with an image mounted at `D:` still alerts. Mapped network drives are the other common source on workstations. A user who runs a script or a departmental tool from a home drive such as `H:` starts it with `H:\` as the working directory. Exclude those by the folder that holds the tool instead of the drive letter, since an image can mount at `H:` too when the letter is free.
 
@@ -167,15 +167,15 @@ level: medium
 
 ## Severity and prevention
 
-The mounted-drive rule belongs at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations. The image-open rule belongs at medium as context for it. The two together tell you which file the user opened and what it ran. If your business doesn't need to mount images, you can remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
+The mounted-drive rule belongs at high, because a LOLBin started from a removable or virtual drive on a workstation has few innocent explanations. The image-open rule belongs at medium as context for it. If your business doesn't need to mount images, you can remove the Explorer file association for `.iso`, `.img`, `.vhd` and `.vhdx` through Group Policy, which stops the double-click mount and leaves the image-open rule as a check that the policy still applies.
 
 Images often carry a document as a decoy next to the shortcut. Some still carry a macro document, because a file inside a mounted image was the classic way around the Mark of the Web. [Office child processes](/docs/deeper/office-child-processes) covers what a macro launches.
 
 ## Hunting tips
 
-Images rarely arrive as plain attachments. Mandiant's write-up of APT29's 2022 phishing describes ROOTSAW, an HTML attachment whose JavaScript decodes an embedded ISO or IMG and writes it to disk. So the process that creates the `.iso` is often your browser, saving into Downloads, a minute after the user opened an `.html` file from Outlook's attachment cache. SigmaHQ's temp-folder ISO rule below watches the Outlook cache and ZIP paths only, so you'll want a hunt for browser processes writing `.iso` or `.img` files next to it.
+Images rarely arrive as plain attachments. Mandiant's write-up of APT29's 2022 phishing describes ROOTSAW, an HTML attachment whose JavaScript decodes an embedded ISO or IMG and writes it to disk. So the process that creates the `.iso` is often your browser, saving into Downloads, a minute after the user opened an `.html` file from Outlook's attachment cache. SigmaHQ's temp-folder ISO rule below watches the Outlook cache and ZIP paths only, so hunt for browser processes writing `.iso` or `.img` files as well.
 
-The shortcut itself is good threat intelligence. Mandiant found that APT29's LNK files reused the same icon location, machine ID and MAC address across campaigns a year apart. If your mail gateway or sandbox parses shortcut metadata, keep those fields and pivot on them. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, so a shortcut with a PDF icon fools users who check extensions.
+Mandiant found that APT29's 2022 LNK files shared an icon location, machine ID and MAC address with some from its 2021 campaigns. If your mail gateway or sandbox parses shortcut metadata, keep those fields and pivot on them. Mandiant also notes that Explorer hides the `.lnk` extension even with "show file extensions" turned on, so a shortcut with a PDF icon fools users who check extensions.
 
 ## Testing with Atomic Red Team
 

@@ -1,0 +1,111 @@
+---
+icon: platforms
+title: Server and network logs
+description: The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, vCenter events and Zeek DCE-RPC records.
+---
+
+These six logs come from the server or sensor itself, so its own configuration decides which requests leave a record. The Kubernetes API server writes no audit events until you give it a policy, Zeek needs a copy of the traffic, and PostgreSQL logs errors but not successful queries. ESXi and vCenter reach your SIEM through a [syslog relay](/docs/coverage/telemetry#syslog-and-appliances), which can lose events of its own.
+
+## Kubernetes audit log
+
+| Property | Detail |
+| --- | --- |
+| Written when | A request to the API server reaches a stage that its first matching audit policy rule records |
+| Not written when | The first matching rule has level `None`, the request falls through every rule, or the policy omits that stage |
+| Written on | The API server that handled the request |
+| Setting | `--audit-policy-file` for the policy, plus `--audit-log-path` or `--audit-webhook-config-file` for the output |
+| Volume | High. Up to three events per exec, one per stage |
+
+The first rule in the policy that matches a request sets its level, so a broad `Metadata` rule above your `Request` rule for pods leaves `requestObject` empty. An exec can write three events with one `auditID`: `RequestReceived`, `ResponseStarted`, and `ResponseComplete` when the session closes.
+
+`verb` comes from the HTTP method. A `POST` to `pods/exec` is `create`, but a WebSocket client opens the same exec with a `GET`, logged as `get`, and the check for `create` permission that Kubernetes 1.35 added to those upgrades leaves the audited verb as `get`. The [exec page](/docs/deeper/kubernetes-exec) has a rule for both.
+
+<RulesReading source="kubernetes/application/audit" />
+
+## Web server access log
+
+| Property | Detail |
+| --- | --- |
+| Written when | The server finishes a request, after the last byte of the response is sent or the connection drops |
+| Not written when | A proxy or CDN in front blocks the request or answers it from cache, or `access_log` is `off` for that location |
+| Written on | The web server that answered, and separately on each proxy in front |
+| Setting | `access_log` and `log_format` in nginx, `CustomLog` and `LogFormat` in Apache |
+| Volume | High. One line per request |
+
+A long download is logged when it ends. The nginx `$time_local` is the time of the log write, while Apache's `%t` is the time the request was received. Add `$request_time` or `%D` to recover the duration.
+
+The `combined` format has no request body. An SSRF URL sent in a `POST` body leaves only the path, so a rule on `cs-uri-query` misses it. That field comes from your parser. Behind a proxy, `$remote_addr` is the proxy's address until `real_ip_header` and `set_real_ip_from` name the header and the proxies you trust.
+
+<RulesReading source="/webserver/" />
+
+## PostgreSQL server log
+
+| Property | Detail |
+| --- | --- |
+| Written when | A statement raises an error, or a message reaches the `log_min_messages` level |
+| Not written when | The statement succeeds, because `log_statement` defaults to `none` |
+| Written on | The database server, to `stderr` by default |
+| Setting | `log_min_error_statement` at its default of `error`, and `log_destination = 'jsonlog'` with `logging_collector` on |
+| Volume | Low with the defaults, high with `log_statement = 'all'` |
+
+A failed query is logged with its SQL text, because `log_min_error_statement` defaults to `error`. The attacker's next query, against a table that exists, leaves no line. Setting `log_statement` to `ddl` or `mod` adds schema changes or writes, but only `all` adds a plain `SELECT`, and logged statements can contain passwords.
+
+`log_connections` is off by default too, though failed logins are still logged. The `state_code`, `statement` and `remote_host` keys belong to `jsonlog`. The default `stderr` prefix omits the client address.
+
+<RulesReading source="postgresql//postgresql" />
+
+## ESXi shell log
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user types a command in the ESXi Shell, including over an SSH session |
+| Not written when | The change comes through vCenter or the host API, which `hostd.log` records |
+| Written on | The ESXi host, in `/var/log/shell.log` |
+| Setting | On by default. Set `Syslog.global.logHost` to forward it, as it is undefined on a new host |
+| Volume | Low. One line per command |
+
+A line holds the shell's process ID, the user and the command, as in `shell[264180]: [root]: esxcli vm process list`. The line has no exit status, so a match on `vim-cmd vmsvc/power.off` shows an attempt. Source addresses are in `auth.log`.
+
+Test how your build logs a command passed as an argument, such as `ssh root@esxi01.contoso.com 'vim-cmd vmsvc/getallvms'`, because it isn't typed at a shell prompt. ESXi audit records add the login's source address and the exit status, but they are off until you set `Syslog.global.auditRecord.storageEnable` and `Syslog.global.auditRecord.remoteEnable` to true. Without a persistent scratch location, `/var/log` is lost at reboot.
+
+<RulesReading source="vmware//esxi_shell" />
+
+## vCenter events
+
+| Property | Detail |
+| --- | --- |
+| Written when | Someone logs in to vCenter, or an administrative or automated change is made to a host, VM or cluster |
+| Written on | vCenter Server, in its internal PostgreSQL database |
+| Setting | `vpxd.event.syslog.enabled`, true by default, and a syslog server in the appliance management interface, unset by default |
+
+vCenter stores every event in its own database and streams a copy to syslog once a forwarding target exists. Check the Syslog page on port 5480 and confirm the target shows as reachable.
+
+Match on the event type, since the message is display text filled in from a template. Google's UNC3944 guidance names `HostServiceStartedEvent`, and a community list of vSphere 8 events has `esx.audit.ssh.enabled` instead. The [ESXi ransomware](/docs/advanced/esxi-ransomware#ssh-started-from-vcenter) rule matches both, so turn SSH on for a lab host to see which one yours sends.
+
+<RulesReading source="vmware//vcenter_events" />
+
+## Zeek DCE-RPC log
+
+| Property | Detail |
+| --- | --- |
+| Written when | Zeek sees the response to an RPC call whose interface it saw the client bind to, over TCP or an SMB pipe |
+| Not written when | SMB3 encryption covers the pipe, the call ends in an RPC fault, or `ignored_operations` lists the operation |
+| Written on | The Zeek sensor, in `dce_rpc.log` |
+| Setting | The analyzer loads by default. Traffic between the two hosts has to reach the sensor through a tap or mirror port |
+
+Zeek takes `endpoint` from the interface UUID in the bind and `operation` from the operation number in the request, then looks both up in a built-in table. An interface missing from it is logged as `unknown-` and the UUID. The default ignore list drops noisy `winreg`, `spoolss` and `wkssvc` operations, including remote registry opens and queries.
+
+SMB3 encryption hides the call. Zeek then parses only the outer transform header, so a service created over `svcctl` or `ntsvcs` leaves no line here. An SMB client can request that encryption itself, and `Set-SmbServerConfiguration -EncryptData $true` turns it on for a whole server. Pair the rule with the pipe's 5145 event on the target, as [NTSVCS lateral movement](/docs/advanced/ntsvcs-lateral-movement) does.
+
+<RulesReading source="zeek//dce_rpc" />
+
+## References
+
+- [Kubernetes: Auditing](https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/)
+- [Kubernetes: AuthorizePodWebsocketUpgradeCreatePermission feature gate](https://github.com/kubernetes/website/blob/main/content/en/docs/reference/command-line-tools-reference/feature-gates/AuthorizePodWebsocketUpgradeCreatePermission.md)
+- [nginx: ngx_http_log_module](https://nginx.org/en/docs/http/ngx_http_log_module.html)
+- [Apache: mod_log_config](https://httpd.apache.org/docs/2.4/mod/mod_log_config.html)
+- [PostgreSQL: Error reporting and logging](https://www.postgresql.org/docs/current/runtime-config-logging.html)
+- [Google Threat Intelligence Group: Defending vSphere from UNC3944](https://cloud.google.com/blog/topics/threat-intelligence/defending-vsphere-from-unc3944)
+- [VMware: vSphere 8 security configuration guide](https://github.com/vmware/vcf-security-and-compliance-guidelines/tree/main/security-configuration-hardening-guide/vsphere/8.0)
+- [Zeek: DCE-RPC script source](https://github.com/zeek/zeek/blob/master/scripts/base/protocols/dce-rpc/main.zeek)

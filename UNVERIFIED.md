@@ -424,3 +424,20 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - why: the ES|QL counts 469, 700 and 891 were checked against backend 2.2.1, not 2.3.0. A recount of the correlation gave 433 against the page's 438.
 - References kinds (vendor docs, research, rule repositories) are guessed from the domain.
 - advanced/ntsvcs-lateral-movement: the technique itself rests on one author's report (no public code). From memory: Zeek's `dce_rpc.log` `endpoint` comes from the bound interface UUID, so it reads `svcctl` over `ntsvcs`; raw 5145 XML holds `%%4417` for WriteData; `CIM_DataFile.Rename` runs in `WmiPrvSE.exe`; Defender `PreviousFileName` is set only on `FileRenamed` rows.
+
+## Log sources and the page review (2026-12-28)
+
+- sources/windows-security: Schannel as `LogonProcessName` on event 4624 for certificate logons over LDAPS (one secondary source).
+- sources/windows-channels: a service written straight into the registry leaves no 7045, and a resumed BITS job writes no second event 3.
+- sources/microsoft-365: the `MailItemsAccessed` throttle at 1,000 bind events (a Microsoft training module only).
+- sources/aws: some CloudTrail statements come from the archived GitHub copy of the user guide.
+- sources/servers and advanced/esxi-ransomware: whether a command passed to `ssh host 'command'` reaches `shell.log`; the `esx.audit` event names come from a community list.
+- deeper/kerberoasting: the RC4 change of April and July 2026 (KB5073381) was read in search results only.
+- deeper/rdp-tunnelling: ngrok logons as `::%16777216` (a SigmaHQ rule), and `LogonType` 7 on a reconnected session (forensic blogs, through search).
+- deeper/identity-grouping: Sysdig's 12 calls all being `GetSecretValue` (search summaries).
+- deeper/metadata-credentials: Amazon Linux 2023 images raising the hop limit to 2 (search summaries).
+- deeper/mfa-fatigue: the victim in `target` when an administrator resets factors (from memory).
+- deeper/secrets-sweeps: `~/.aws/sso/cache` and `~/.aws/cli/cache` as the CLI's cache paths (from memory).
+- deeper/accessibility-features: the 1 in 1,000 RDP figure going back to a 2015 scan, and the Check Point figures on byovd (search summaries).
+- deeper/hallucinations: 4768 `Status` `0x6` for an unknown account, and MySQL needing an audit log for error codes (from memory).
+- advanced/midnight-blizzard: `ApplicationImpersonation` retired in Exchange Online in 2025 (search summaries).

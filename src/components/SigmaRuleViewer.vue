@@ -12,6 +12,7 @@ import LevelMark from "@/components/workbench/LevelMark.vue";
 import Pane from "@/components/workbench/Pane.vue";
 import Rollout from "@/components/workbench/Rollout.vue";
 import { readRule } from "@/composables/useInspector";
+import { logSections } from "@/docs/logSources";
 import { ORDER } from "@/docs/nav";
 import { loadCorpus, type SimilarRule } from "@/lib/insights/corpus";
 import { techniquesOf } from "@/lib/insights/recordings";
@@ -32,6 +33,12 @@ const yaml = computed(() => (loading.value ? undefined : readRule(currentRuleCon
 const strings = (value: unknown) => (Array.isArray(value) ? value : value ? [value] : []).map(String);
 const references = computed(() => strings(yaml.value?.references));
 const falsePositives = computed(() => strings(yaml.value?.falsepositives).filter((f) => !/^(unknown|none|unlikely)$/i.test(f)));
+const logs = computed(() => (yaml.value ? logSections(yaml.value) : []));
+/** What the publisher says the log needs, such as an audit policy */
+const definition = computed(() => {
+  const text = (yaml.value?.logsource as Record<string, unknown> | undefined)?.definition;
+  return typeof text === "string" ? text.replace(/^requirements?:\s*/i, "").trim() : "";
+});
 /** Values the publisher left open, such as %admin_accounts% */
 const placeholders = computed(() => [...placeholdersOf(currentRuleContent.value).keys()]);
 const techniques = computed(() => techniquesOf(currentRule.value?.tags));
@@ -263,6 +270,18 @@ async function importRule() {
               >
                 <dt class="text-muted-foreground">{{ name }}</dt>
                 <dd class="min-w-0 break-words">{{ value }}</dd>
+              </template>
+              <template v-if="logs.length">
+                <dt class="text-muted-foreground">Event</dt>
+                <dd class="space-x-2">
+                  <router-link v-for="l in logs" :key="l.url" :to="l.url" class="underline decoration-border underline-offset-2 hover:decoration-current">{{
+                    l.label
+                  }}</router-link>
+                </dd>
+              </template>
+              <template v-if="definition">
+                <dt class="text-muted-foreground">Requires</dt>
+                <dd class="min-w-0 break-words whitespace-pre-line">{{ definition }}</dd>
               </template>
               <dt class="text-muted-foreground">License</dt>
               <dd>
