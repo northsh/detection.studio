@@ -7,9 +7,9 @@ Source: https://detection.studio/docs/crowdstrike
 > [!TIP] Page summary
 > Convert with `crowdstrike_falcon`, rewrite path conditions on parent images into file names, and treat any converted query without `#event_simpleName` in it as broken. Deploy with the `crowdstrike_correlation_rule` Terraform resource.
 
-Falcon already ships thousands of behavioural detections, so you'd bring Sigma to your Falcon tenant for the parts of your environment CrowdStrike can't know about. Think of the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and last month's SigmaHQ rule for a new intrusion. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
+Falcon already ships thousands of behavioural detections, so Sigma's place in a Falcon tenant is what CrowdStrike can't know about, such as the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and last month's SigmaHQ rule for a new intrusion. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
 
-Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path is in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](https://detection.studio/docs/data-quality/field-mapping) handles that translation for you, and most of this page is about where it stops.
+Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path is in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](https://detection.studio/docs/data-quality/field-mapping) handles that translation, within the limits below.
 
 ## Converting with the Falcon pipeline
 
@@ -38,15 +38,15 @@ level: medium
 ]
 ```
 
-With the pipeline, your query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename` with a lowercase n, a letter that shows up as a week of missed alerts without the pipeline.
+With the pipeline, your query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename`, with a lowercase n.
 
-Without the pipeline, your query searches fields called `Image` and `CommandLine`, which Falcon events don't have. LogScale won't complain about a filter on a field that doesn't exist, so the rule deploys, runs every hour and can't fire. You should treat a missing `#event_simpleName` as a conversion failure for that reason.
+Without the pipeline, your query searches fields called `Image` and `CommandLine`, which Falcon events don't have. LogScale won't complain about a filter on a field that doesn't exist, so the rule deploys, runs every hour and can't fire. Treat a missing `#event_simpleName` as a conversion failure.
 
 ## Reading OR before AND
 
 Look at the end of the Falcon query, where the `windash` values follow the image group without brackets. In most languages you'd read that as matching any process with ` /all` in its command line, but CQL gives `or` a higher precedence than `and`, so `a b or c` means `a and (b or c)`.
 
-The query above is therefore correct, and the precedence bites when you hand-edit it in the console. If you append `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query, you widen the last group only, which is rarely what you meant. It's best to put brackets around anything you change by hand, even where CQL doesn't need them, so the next engineer reading your query doesn't need to know the precedence rule either.
+The query above is therefore correct, and the precedence bites when you hand-edit it in the console. If you append `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query, you widen the last group only, which is rarely what you meant. Put brackets around anything you change by hand, even where CQL doesn't need them.
 
 ## Paths that Falcon does not record
 
@@ -99,7 +99,7 @@ level: high
 
 You lose one thing with that fix. A `winword.exe` copied to `C:\Users\Public` now matches as well, which for this rule is a feature, but for a rule whose filter excludes a vendor's install folder it opens a hole. When your filter needs a path, you're better off moving it into a [filter file](https://detection.studio/docs/filtering) on `ImageFileName`, which does hold the full device path.
 
-Network and DNS events don't carry a command line either, but you can get one back when you triage. Each event a process causes holds that process's Falcon process ID in `ContextProcessId`, and it matches the `TargetProcessId` of the process's own `ProcessRollup2` event. A hand-written CQL `join()` on `aid` and those two fields adds `CommandLine` and `ImageFileName` to a `DnsRequest` hit, and CrowdStrike's [LogScale knowledge base](https://library.humio.com/kb/kb-do-a-join-statement.html) shows the join with `field=TargetProcessId, key=ContextProcessId`. You should keep the join in your hunting queries and out of scheduled rules, as it runs a second search over every process event in the window.
+Network and DNS events don't carry a command line either, but you can get one back when you triage. Each event a process causes holds that process's Falcon process ID in `ContextProcessId`, and it matches the `TargetProcessId` of the process's own `ProcessRollup2` event. A hand-written CQL `join()` on `aid` and those two fields adds `CommandLine` and `ImageFileName` to a `DnsRequest` hit, and CrowdStrike's [LogScale knowledge base](https://library.humio.com/kb/kb-do-a-join-statement.html) shows the join with `field=TargetProcessId, key=ContextProcessId`. Keep the join in hunting queries and out of scheduled rules, as it runs a second search over every process event in the window.
 
 ## Twenty SigmaHQ rules
 
@@ -174,13 +174,13 @@ postprocessing:
 
 You want the heredoc because CQL regexes are full of backslashes, and a heredoc passes them through without the double escaping a quoted HCL string would need. The provider's [resource documentation](https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/correlation_rule.md) sets the other constraints. Your `start_on` must be at least 15 minutes in the future when you create the rule, and the interval can't be shorter than five minutes. The lookback can reach 168 hours, and every rule needs at least one notification marked `is_guardrail`.
 
-You'll want to plan for that guardrail. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so it's best to send guardrail notifications to your detection engineering channel rather than to the security operations centre (SOC).
+The guardrail notification says that the platform deactivated the rule. That happens at 50 outcomes for a rule that runs more than once a day, and at 100 for any other. The `summary` trigger mode above writes one outcome per run, while `verbose` writes one per matching result, so a noisy rule in `verbose` mode can be off after its first run. Send guardrail notifications to the detection engineering channel rather than to the security operations centre (SOC).
 
-You should set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](https://detection.studio/docs/time#late-events) explains the overlap. If you'd rather use the provider's `use_ingest_time` flag, you can, at the cost of alert timestamps that differ from the host's.
+Set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](https://detection.studio/docs/time#late-events) explains the overlap. The provider's `use_ingest_time` flag searches by arrival instead, at the cost of alert timestamps that differ from the host's.
 
 ## Falcon Data Replicator exports
 
-You might not hunt in Next-Gen SIEM at all, and instead replicate Falcon telemetry to S3 with Falcon Data Replicator (FDR) and query it in your own lake. The backend ships a `crowdstrike_fdr` pipeline for that case, which differs from the Falcon one mainly in writing `event_simpleName` as a plain field instead of a `#` tag, and you'll want it when your destination is LogScale fed from FDR. If you run SQL over the same files, the [data lake guide](https://detection.studio/docs/datalake) shows you how to map the fields in a page pipeline instead.
+Falcon Data Replicator (FDR) copies Falcon telemetry to S3 for your own lake. Use the backend's `crowdstrike_fdr` pipeline when LogScale reads that copy. It differs from the Falcon one mainly in writing `event_simpleName` as a plain field instead of a `#` tag. For SQL over the same files, the [data lake guide](https://detection.studio/docs/datalake) maps the fields in a page pipeline.
 
 ## References
 

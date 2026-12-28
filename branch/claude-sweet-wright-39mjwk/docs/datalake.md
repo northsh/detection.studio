@@ -7,9 +7,9 @@ Source: https://detection.studio/docs/datalake
 > [!TIP] Page summary
 > Alert from the SIEM and retro-hunt in the lake. Set the table with a pipeline, write case-insensitive regexes with an inline `(?i)`, and expect ClickHouse to compare plain values and lists with their case.
 
-You'll probably end up with two places to search. Your SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs as Parquet in S3 or as Delta tables, and bills by the byte scanned. It often includes high-volume sources you didn't send to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
+Most teams search two places. The SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs as Parquet in S3 or as Delta tables, bills by the byte scanned, and often includes high-volume sources that don't go to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
 
-You should keep alerting in the SIEM, as it has the scheduler, the case queue and the suppression logic, and bring Sigma to your lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you hadn't covered, your lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and they disagree about case.
+Keep alerting in the SIEM, as it has the scheduler, the case queue and the suppression logic, and take Sigma to the lake for the hunts that need history. When SigmaHQ publishes a rule for a technique you hadn't covered, the lake shows whether it would have fired last spring. pySigma has a backend for each of the three common engines, and they disagree about case.
 
 ## One rule in three dialects
 
@@ -184,7 +184,7 @@ transformations:
 ]
 ```
 
-The test events keep CloudTrail's own names, because target pipelines don't apply to them. You can map only the fields the rules use and extend the list when a new rule fails, which the [strict mapping](https://detection.studio/docs/data-quality/field-mapping#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
+The test events keep CloudTrail's own names, because target pipelines don't apply to them. Map only the fields the rules use, and extend the list when a new rule fails, which the [strict mapping](https://detection.studio/docs/data-quality/field-mapping#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
 
 The converted predicate has no time bound, and Athena bills you for the bytes it scans. Security Lake's 2.0 tables are partitioned by `time_dt`, `region` and `accountid`, where the 1.0 tables used an `eventDay` string in `YYYYMMDD` form, according to AWS's [query examples for source version 2](https://docs.aws.amazon.com/security-lake/latest/userguide/subscriber-query-examples2.html). Wrap every scheduled query so it filters on `time_dt` and the accounts in scope before the Sigma predicate, and an hourly rule reads an hour of objects instead of the whole bucket. A `template` postprocessing step adds the bound to every rule you convert.
 
@@ -208,7 +208,7 @@ Most of your work goes into the columns. Each backend assumes one wide table wit
 
 ## Retro-hunting with the converted predicate
 
-You'll get the most out of a converted predicate inside a hand-written query that adds the date range and the grouping. The query below wraps the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6. It answers the question a hunt starts with, which hosts did this and when did they start.
+Put a converted predicate inside a hand-written query that adds the date range and the grouping. The query below wraps the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6. It answers the question a hunt starts with, which hosts did this and when did they start.
 
 ```sql [retro-hunt.sql]
 SELECT host, min(event_time) AS first_seen, max(event_time) AS last_seen, count(*) AS hits
@@ -225,9 +225,9 @@ A short list with one early `first_seen` is an intrusion timeline. A long list w
 
 ## Scheduling in the lake
 
-None of the three engines raises alerts the way a SIEM does, so you'll need a scheduler around each lake detection. The Databricks backend has a `lakewatch` output format and ClickHouse has `clickdetect`, which writes each rule as YAML with its query, level, group and an `active` flag.
+None of the three engines raises alerts the way a SIEM does, so each lake detection needs a scheduler around it. The Databricks backend has a `lakewatch` output format and ClickHouse has `clickdetect`, which writes each rule as YAML with its query, level, group and an `active` flag.
 
-For Athena, you can use EventBridge Scheduler to run the query on a timer and send non-empty results to the SIEM as a single event, so your case queue stays in one place. Whatever runs the query, you should give it a look-back longer than its interval. Objects reach S3 in batches, and a query that only reads the last hour misses files that arrive late.
+For Athena, let EventBridge Scheduler run the query on a timer and send non-empty results to the SIEM as a single event, so the case queue stays in one place. Whatever runs the query, give it a look-back longer than its interval. Objects reach S3 in batches, and a query that only reads the last hour misses files that arrive late.
 
 ## References
 

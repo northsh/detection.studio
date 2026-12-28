@@ -283,7 +283,7 @@ sigma convert -t cloudflare -f rule --filter filters/uptime-monitor.yml rules/*.
 > A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) that the expression references.
 
 > [!FIELD] Florian Roth, SigmaHQ, 2021
-> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](https://detection.studio/docs/deeper/windash) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this evasion, so run the ARTEX probe paths and user agents next to behavioural rules.
+> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](https://detection.studio/docs/deeper/obfuscation) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this evasion, so run the ARTEX probe paths and user agents next to behavioural rules.
 
 ## Other targets
 

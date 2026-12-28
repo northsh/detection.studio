@@ -231,7 +231,7 @@ ESCU's [default schedule](https://github.com/splunk/contentctl/blob/main/content
 
 ## Measure lag
 
-Set `earliest` from your worst forwarder's lag. `tstats` reads `_indextime` from the index files, so this covers a day of every index in seconds.
+Set `earliest` from your worst forwarder's lag. `tstats` reads `_indextime` from the index files, so this covers a day of every index without opening a raw event.
 
 ```spl [Lag by sourcetype]
 | tstats max(_indextime) as indextime where index=* earliest=-24h
@@ -431,7 +431,7 @@ Before reading on, try to fix the filter so that the deployment agent stays quie
 ## The fixed filter
 
 > [!SUCCESS]- Show the answer
-> The parent must be the deployment agent, and the URL must start with the package server's scheme and host. The leading space in `' https://pkg.contoso.com/'` makes the URL begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` doesn't satisfy it.
+> The parent must be the deployment agent at its full path, which takes administrator rights to write to, and the URL must start with the package server's scheme and host. The leading space in `' https://pkg.contoso.com/'` makes the URL begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` doesn't satisfy it.
 
 ```sigma live targets="splunk,splunk@splunk_cim" focus="7-13"
 title: Certutil download
@@ -467,7 +467,7 @@ filter:
   rules:
     - 5d8e2f1a-3c4b-4a6d-9e7f-1b2c3d4e5f60 # Certutil download
   selection:
-    ParentImage|endswith: '\CCM\CcmExec.exe'
+    ParentImage: 'C:\Windows\CCM\CcmExec.exe'
     CommandLine|contains: ' https://pkg.contoso.com/'
   condition: not selection
 ```

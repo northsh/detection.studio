@@ -6691,7 +6691,7 @@ ESCU's [default schedule](https://github.com/splunk/contentctl/blob/main/content
 
 ## Measure lag
 
-Set `earliest` from your worst forwarder's lag. `tstats` reads `_indextime` from the index files, so this covers a day of every index in seconds.
+Set `earliest` from your worst forwarder's lag. `tstats` reads `_indextime` from the index files, so this covers a day of every index without opening a raw event.
 
 ```spl [Lag by sourcetype]
 | tstats max(_indextime) as indextime where index=* earliest=-24h
@@ -6891,7 +6891,7 @@ Before reading on, try to fix the filter so that the deployment agent stays quie
 ## The fixed filter
 
 > [!SUCCESS]- Show the answer
-> The parent must be the deployment agent, and the URL must start with the package server's scheme and host. The leading space in `' https://pkg.contoso.com/'` makes the URL begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` doesn't satisfy it.
+> The parent must be the deployment agent at its full path, which takes administrator rights to write to, and the URL must start with the package server's scheme and host. The leading space in `' https://pkg.contoso.com/'` makes the URL begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` doesn't satisfy it.
 
 ```sigma live targets="splunk,splunk@splunk_cim" focus="7-13"
 title: Certutil download
@@ -6927,7 +6927,7 @@ filter:
   rules:
     - 5d8e2f1a-3c4b-4a6d-9e7f-1b2c3d4e5f60 # Certutil download
   selection:
-    ParentImage|endswith: '\CCM\CcmExec.exe'
+    ParentImage: 'C:\Windows\CCM\CcmExec.exe'
     CommandLine|contains: ' https://pkg.contoso.com/'
   condition: not selection
 ```
@@ -7101,7 +7101,7 @@ Both events pass in the test engine, which follows Sigma, but the converted quer
 Pin the backend version in CI and keep an uppercase event in your tests, so a regression fails the build, as the [CI engines job](https://detection.studio/docs/detection-as-code/deployment#run-it-in-the-siem) does in a real Elasticsearch. If you edit converted ES|QL by hand, keep the `to_lower` calls and write values in lowercase.
 
 > [!FIELD] SigmaHQ, 2026
-> [pySigma-backend-elasticsearch 2.3.0](https://pypi.org/project/pysigma-backend-elasticsearch/2.3.0/), released on 17 December 2026, made ES|QL output case-insensitive. Rules converted with 2.2.1 or earlier still compare raw fields, so reconvert and redeploy them. In [elastic/detection-rules](https://github.com/elastic/detection-rules), 87 hand-written rules call `TO_LOWER` for the same reason.
+> [pySigma-backend-elasticsearch 2.3.0](https://pypi.org/project/pysigma-backend-elasticsearch/2.3.0/), released on 17 December 2026, made ES|QL output case-insensitive. Rules converted with 2.2.1 or earlier still compare raw fields, so reconvert and redeploy them. In [elastic/detection-rules](https://github.com/elastic/detection-rules), more than 80 hand-written rules call `TO_LOWER` for the same reason.
 
 ## Case sensitivity
 
@@ -7266,7 +7266,7 @@ A rule that **Runs every** 5 minutes with 1 minute of **Additional look-back tim
 | Kibana down for an hour | Every rule has a gap | [Fill rule gaps](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/fill-rule-gaps.md) manually or automatically |
 | Aggregating ES\|QL with long look-back | Overlap is counted twice | Keep look-back short, or suppress by the `BY` fields |
 
-In [elastic/detection-rules](https://github.com/elastic/detection-rules/tree/main/rules/windows), 486 of the 505 Windows rules search `now-9m` on a 5 minute interval, and most also set `timestamp_override = "event.ingested"`. The converter's `siem_rule` formats default to 1 minute of look-back and no override, so set the schedule with backend options and add the override in the deployment step that sets your index patterns.
+In [elastic/detection-rules](https://github.com/elastic/detection-rules/tree/main/rules/windows), 484 of the 505 Windows rules search `now-9m` on a 5 minute interval, and 444 set `timestamp_override = "event.ingested"`, while the converter's `siem_rule` formats default to 1 minute of look-back and no override, so set the schedule with backend options and add the override in the deployment step that sets your index patterns.
 
 ```bash
 sigma convert -t esql -p ecs_windows -f siem_rule_ndjson \
@@ -7392,18 +7392,18 @@ The Lucene version compares the parent path with case, so a tool that reports `C
 
 ## Alert suppression
 
-A script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) keeps one alert with a count per group of up to five fields (three before 9.2), per run or per time window, so prefer it to an exception for a noisy but correct rule. Group process rules by `host.name` and `user.name`. Suppression needs a paid subscription, so on Basic use a narrow Sigma filter. Sort non-aggregating ES|QL rules by `@timestamp` ascending, so suppression still works when a run hits **Max alerts per run**.
+A script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) keeps one alert with a count per group of up to five fields (three before 9.2), per run or per time window, so prefer it to an exception for a noisy but correct rule. Group process rules by `host.name` and `user.name`, and on the free Basic licence, which has no suppression, use a narrow Sigma filter instead. Sort non-aggregating ES|QL rules by `@timestamp` ascending, so suppression still works when a run hits **Max alerts per run**.
 
 ## Building block rules
 
-A [building block rule](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/about-building-block-rules.md) creates alerts that the Alerts table hides by default. They still count towards entity risk scores, and another rule can search them in `.alerts-security.alerts-*`, which is how Elastic handles weak signals. Sigma rules at `low` or `informational` level make natural building blocks. The converter doesn't set the flag, so this hand-written command adds it to every `low` rule before import.
+A [building block rule](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/about-building-block-rules.md) creates alerts that the Alerts table hides by default. They still count towards entity risk scores, and another rule can search them in `.alerts-security.alerts-*`, which is how Elastic handles weak signals. Sigma rules at `low` or `informational` level make natural building blocks. The converter writes both levels as `low` severity and doesn't set the flag, so this hand-written command adds it to every `low` rule before import.
 
 ```bash
 jq -c 'if .severity == "low" then . + {building_block_type: "default"} else . end' \
   rules.ndjson > rules.bb.ndjson
 ```
 
-Keep the downstream rule in Sigma too, as a [correlation](https://detection.studio/docs/deeper/spraying) over the base rules, so the logic that combines the signals is reviewed alongside them.
+Keep the downstream rule in Sigma too, as a [correlation](https://detection.studio/docs/correlation#chaining-weak-signals) over the base rules, so the logic that combines the signals is reviewed alongside them.
 
 ## ElastAlert or Elastic Security
 
@@ -7522,37 +7522,37 @@ Microsoft Sentinel queries a Log Analytics workspace that holds whatever you con
 |---|---|---|
 | Data | Defender's own tables, such as `DeviceProcessEvents` | Any connected source, such as `SecurityEvent`, `Event` (Sysmon), `Syslog` and `CommonSecurityLog`, plus Defender tables you stream in |
 | Time column | `Timestamp` | `TimeGenerated` |
-| History | 30 days | 90 days in the analytics tier by default, up to 2 years, and up to 12 years in the data lake tier |
+| History | 30 days, or 90 days for supported tables with an eligible licence | 90 days in the analytics tier by default, up to 2 years, and up to 12 years in the data lake tier |
 | Cost | Included in the Defender licence | Charged per GB you ingest into the analytics tier |
-| Rule types | Custom detection rules, from continuous to every 24 hours | Scheduled rules (every 5 minutes to every 14 days) and NRT rules (every minute) |
+| Rule types | Custom detection rules, from continuous to every 24 hours, or every 5 minutes to 14 days on Sentinel tables | Scheduled rules (every 5 minutes to every 14 days) and NRT rules (every minute) |
 | Sigma pipeline | `microsoft_xdr` | `sentinel_asim` or `azure_monitor`, or `microsoft_xdr` for streamed Defender tables |
 
-Sentinel leaves the Azure portal after [31 March 2027](https://www.helpnetsecurity.com/2026/01/30/microsoft-transitioning-sentinel-to-defender-timeline/). Microsoft now [recommends custom detections](https://learn.microsoft.com/en-us/azure/sentinel/compare-analytics-rules-custom-detections) for your new work, and you'll still want analytics rules for firewall, SaaS and custom logs. The [data lake tier](https://learn.microsoft.com/en-us/azure/sentinel/datalake/sentinel-lake-overview) is cheap, though your analytics rules can't read it. A table you drop to save on ingest takes the rules that read it with it, so decide on detections before you trim tables.
+Sentinel leaves the Azure portal after [31 March 2027](https://www.helpnetsecurity.com/2026/01/30/microsoft-transitioning-sentinel-to-defender-timeline/). Microsoft now [recommends custom detections](https://learn.microsoft.com/en-us/azure/sentinel/compare-analytics-rules-custom-detections) for new rules on both stores, and existing analytics rules keep running. The [data lake tier](https://learn.microsoft.com/en-us/azure/sentinel/datalake/sentinel-lake-overview) is cheap, but analytics rules can't read it. A table you drop to save on ingest takes the rules that read it with it, so decide on detections before you trim tables.
 
-Before you drop an event ID with an ingestion-time [filter transformation](https://learn.microsoft.com/en-us/azure/sentinel/transformation-filter-split), ask your rule folder which IDs it needs. The hand-written command below converts every rule and counts the IDs in the output, single values and lists alike, so a reviewer can see which rules you lose by cutting 5156 from `SecurityEvent`.
+Before you drop an event ID with an ingestion-time [filter transformation](https://learn.microsoft.com/en-us/azure/sentinel/transformation-filter-split), ask your rule folder which IDs it needs. The hand-written command below converts every rule and counts the IDs in the output, single values and lists alike, so a reviewer can see which rules stop working without 5156 from `SecurityEvent`.
 
 ```bash
 sigma convert -t kusto -p azure_monitor rules/ | grep -oE 'EventID (==|in~?) \(?[0-9", ]+' | sort | uniq -c
 ```
 
 > [!TIP] Port queries between the two stores
-> The same sign-in reads differently on each side. Matt Zorich's [Sentinel vs Advanced Hunting table](https://github.com/reprise99/Sentinel-Queries/blob/main/Sentinel%20vs%20Advanced%20Hunting/README.md) shows Sentinel splitting interactive and non-interactive sign-ins across `SigninLogs` and `AADNonInteractiveUserSignInLogs`, while Advanced Hunting keeps both in `AADSignInEventsBeta` and tells them apart by `LogonType`. `UserPrincipalName` becomes `AccountUpn`, `ResultType` becomes `ErrorCode`, and `ConditionalAccessStatus` turns from `"success"` into `"0"`. A Sigma pipeline that maps Entra fields has to pick one side, so write two.
+> The same sign-in reads differently on each side. Matt Zorich's [Sentinel vs Advanced Hunting table](https://github.com/reprise99/Sentinel-Queries/blob/main/Sentinel%20vs%20Advanced%20Hunting/README.md) shows Sentinel splitting interactive and non-interactive sign-ins across `SigninLogs` and `AADNonInteractiveUserSignInLogs`, while Advanced Hunting keeps both in one table and tells them apart by `LogonType`. That table is now [`EntraIdSignInEvents`](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-entraidsigninevents-table), which replaced `AADSignInEventsBeta` in October 2026. `UserPrincipalName` becomes `AccountUpn`, `ResultType` becomes `ErrorCode`, and `ConditionalAccessStatus` turns from `"success"` into `"0"`. A Sigma pipeline that maps Entra fields has to pick one side, so write two.
 
 > [!FIELD] Microsoft, 2021
 > Microsoft concluded that a [protracted operation](https://www.microsoft.com/en-us/security/blog/2021/01/20/deep-dive-into-the-solorigate-second-stage-activation-from-sunburst-to-teardrop-and-raindrop/) like SolarWinds needs months of history to investigate. A 30-day hunting window would have held none of the initial access. Stream the Defender tables your rules and hunts use into a store that keeps them longer.
 
 ## Choosing a pipeline
 
-You get three [pipelines](https://detection.studio/docs/data-quality/field-mapping) with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto). The `microsoft_xdr` pipeline targets Defender's `Device*` tables. The `sentinel_asim` pipeline targets [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) functions such as `imProcessCreate`, which merge Sysmon, Security events, Defender and other EDRs into one schema. The `azure_monitor` pipeline targets the `SecurityEvent` table.
+The [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) ships three [pipelines](https://detection.studio/docs/data-quality/field-mapping). The `microsoft_xdr` pipeline targets Defender's `Device*` tables. The `sentinel_asim` pipeline targets [ASIM](https://github.com/Azure/Azure-Sentinel/tree/master/Parsers/ASimProcessEvent) functions such as `imProcessCreate`, which merge Sysmon, Security events, Defender and other EDRs into one schema. The `azure_monitor` pipeline targets the `SecurityEvent` table.
 
-Microsoft argues for ASIM because your rule keeps working when you swap sensors. The counter-argument is that ASIM normalises column names while their meaning can still differ between sources, and you pay more at query time for parser functions. You should use `microsoft_xdr` wherever the data is Defender's, including streamed tables in Sentinel, and `sentinel_asim` only when several sensors feed process data, after testing each parser you rely on. Keep `azure_monitor` for `service: security` rules.
+Microsoft argues for ASIM because a rule keeps working when the sensor changes. The counter-argument is that ASIM normalises column names while their meaning can still differ between sources, and parser functions cost more at query time. Use `microsoft_xdr` wherever the data is Defender's, including streamed tables in Sentinel, and `sentinel_asim` only when several sensors feed process data, after testing each parser you rely on. Keep `azure_monitor` for `service: security` rules.
 
 > [!WARNING] azure_monitor sends Sysmon events to SecurityEvent
-> The pipeline maps every Windows category, including file, registry and network events, to `SecurityEvent`. Sysmon data from the Azure Monitor Agent goes to the `Event` table, where the [ASIM Sysmon parser](https://github.com/Azure/Azure-Sentinel/blob/master/Parsers/ASimProcessEvent/Parsers/ASimProcessCreateMicrosoftSysmon.yaml) reads it. If you convert a Sysmon registry rule with `azure_monitor`, it doesn't match.
+> The pipeline maps every Windows category, including file, registry and network events, to `SecurityEvent`. Sysmon data from the Azure Monitor Agent goes to the `Event` table, where the [ASIM Sysmon parser](https://github.com/Azure/Azure-Sentinel/blob/master/Parsers/ASimProcessEvent/Parsers/ASimProcessCreateMicrosoftSysmon.yaml) reads it. A Sysmon registry rule converted with `azure_monitor` can't match.
 
 ## The missing column
 
-Original file names catch [renamed binaries](https://detection.studio/docs/deeper/renamed), so losing the field costs you a whole class of detection. Defender stores the name in `ProcessVersionInfoOriginalFileName` and event 4688 has no such field. ASIM has `TargetProcessFileOriginalName`, yet `sentinel_asim` maps `OriginalFileName` to `TargetProcessFilename` and then rejects it.
+Original file names catch [renamed binaries](https://detection.studio/docs/deeper/renamed), so a rule that drops the field misses them. Defender stores the name in `ProcessVersionInfoOriginalFileName` and event 4688 has no such field. ASIM has `TargetProcessFileOriginalName`, yet `sentinel_asim` maps `OriginalFileName` to `TargetProcessFilename` and then rejects it.
 
 Before reading on, try to make the rule below convert for `kusto@sentinel_asim` without losing the renamed copy. Deleting the `OriginalFileName` line makes it convert, but watch the events.
 
@@ -7651,7 +7651,7 @@ detection:
 ]
 ```
 
-The events pass because they test the Sigma logic. In every query the IPv6 range matches nothing, so you'll have to hand-edit it to `ipv6_is_in_range`. On Defender and `SecurityEvent` you lose the direction check and get inbound connections too. ASIM compares it with `"true"`, while the [ASIM Defender parser](https://github.com/Azure/Azure-Sentinel/blob/master/Parsers/ASimNetworkSession/Parsers/ASimNetworkSessionMicrosoft365Defender.yaml) only writes `Outbound`, `Inbound`, `Listen` or `Unknown`. For `Computer` on Defender, you can fix the error with a sigma-cli pipeline with priority below 10 that maps it to `DeviceName`.
+The events pass because they test the Sigma logic. In every query the IPv6 range matches nothing until you change it to `ipv6_is_in_range` by hand. The Defender and `SecurityEvent` queries lose the direction check and return inbound connections too. ASIM compares it with `"true"`, while the [ASIM Defender parser](https://github.com/Azure/Azure-Sentinel/blob/master/Parsers/ASimNetworkSession/Parsers/ASimNetworkSessionMicrosoft365Defender.yaml) only writes `Outbound`, `Inbound`, `Listen` or `Unknown`. For `Computer` on Defender, a sigma-cli pipeline with a priority below 10 that maps it to `DeviceName` fixes the error.
 
 ## Schedule and late events
 
@@ -7675,7 +7675,7 @@ SecurityEvent
 | where EventID == 4625 and LogonType == 3
 ```
 
-Your rule's period has to cover both halves of that filter, so set it to at least `ingestion_delay + rule_look_back`, 15 minutes here, and the frequency to `rule_look_back`. If you set a shorter period, you lose the late rows the filter exists to catch, as Sentinel doesn't hand them to the query. You should pick `ingestion_delay` from measured data rather than a guess, since one slow collector sets the value for the whole rule.
+Your rule's period has to cover both halves of that filter, so set it to at least `ingestion_delay + rule_look_back`, 15 minutes here, and the frequency to `rule_look_back`. With a shorter period, Sentinel doesn't hand the query the late rows the filter exists to catch. Measure `ingestion_delay`, since one slow collector sets the value for the whole rule.
 
 ```kusto [Hand-written: measure ingestion delay]
 SecurityEvent
@@ -7685,13 +7685,13 @@ SecurityEvent
 | order by p95 desc
 ```
 
-[NRT rules](https://learn.microsoft.com/en-us/azure/sentinel/near-real-time-rules) run every minute on rows ingested in the previous minute. You get 50 per workspace, so save them for rules where minutes matter, such as a cleared Security log.
+[NRT rules](https://learn.microsoft.com/en-us/azure/sentinel/near-real-time-rules) run every minute on rows ingested in the previous minute. Sentinel allows [50 enabled NRT rules](https://learn.microsoft.com/en-us/azure/sentinel/sentinel-service-limits), so save them for rules where minutes matter, such as a cleared Security log.
 
 ## Filters or watchlists
 
-Before you schedule, run the converted query over 14 days and group by host, parent and command line, and each benign pattern you find becomes an exclusion. If your team works detection-as-code, you'll keep exclusions in [Sigma filters](https://detection.studio/docs/filtering), reviewed and tested with the rule, while SOC (security operations centre) teams tend to prefer [watchlists](https://learn.microsoft.com/en-us/azure/sentinel/watchlists-queries), which analysts edit in the portal.
+Before you schedule, run the converted query over 14 days and group by host, parent and command line, and each benign pattern you find becomes an exclusion. Detection-as-code teams keep exclusions in [Sigma filters](https://detection.studio/docs/filtering), reviewed and tested with the rule, while SOC (security operations centre) teams tend to prefer [watchlists](https://learn.microsoft.com/en-us/azure/sentinel/watchlists-queries), which analysts edit in the portal.
 
-You should keep structural exclusions, such as a build agent that fetches its CRL daily, in Sigma filters, and use watchlists for lists that change weekly and that other teams own, such as approved scanners. You add the watchlist check to every converted query with a pipeline.
+Keep structural exclusions, such as a build agent that fetches its certificate revocation list (CRL) daily, in Sigma filters. Use watchlists for lists that change weekly and that other teams own, such as approved scanners. A pipeline adds the watchlist check to every converted query.
 
 ```sigma live targets="kusto@azure_monitor" [Watchlist exclusion]
 title: Certutil download from cmd
@@ -7724,7 +7724,7 @@ postprocessing:
       | where Computer !in (_GetWatchlist('CertutilAllowedHosts') | project SearchKey)
 ```
 
-The watchlist check runs in Sentinel, so you can't exercise it with these test events. Match on `SearchKey`, which Microsoft says performs best.
+The watchlist check runs in Sentinel, so these test events don't exercise it. Match on `SearchKey`, which Microsoft recommends for speed.
 
 ## Narrow exclusions
 
@@ -7764,7 +7764,7 @@ filter:
 ```
 
 > [!SUCCESS]- Show the answer
-> The filter matches the hostname anywhere. Tie the exclusion to the build agent as parent and to a URL that starts with the PKI server, so the attacker's command from `cmd.exe` alerts again.
+> The filter matches the hostname anywhere. Tie the exclusion to the build agent's full path as parent and to a URL that starts with the PKI server, so the attacker's command from `cmd.exe` alerts again.
 
 ```sigma live targets="kusto@azure_monitor,kusto@microsoft_xdr,kusto@sentinel_asim" [Solution]
 title: Certutil download
@@ -7795,15 +7795,15 @@ filter:
   rules:
     - 6c2f0a51-3d7e-4b8a-9f61-2b4d8e7c1a90
   selection:
-    ParentImage|endswith: '\Agent.Worker.exe'
+    ParentImage: 'C:\BuildAgent\bin\Agent.Worker.exe'
     CommandLine|contains: ' http://pki.contoso.com/'
   condition: not selection
 ```
 
-The filter uses `ParentImage` and `CommandLine`, which every Kusto pipeline maps. If you wrote a `Computer` filter instead, it'd fail on two of them, as [known limits](#known-limits) shows.
+The filter uses `ParentImage` and `CommandLine`, which every Kusto pipeline maps. A `Computer` filter fails on two of them, as [known limits](#known-limits) shows.
 
 > [!FIELD] Microsoft, 2020
-> SUNBURST ran inside a [trusted, signed SolarWinds DLL](https://www.microsoft.com/en-us/security/blog/2020/12/18/analyzing-solorigate-the-compromised-dll-file-that-started-a-sophisticated-cyberattack-and-how-microsoft-defender-helps-protect/). If you'd excluded "anything the monitoring server runs", you'd have hidden SUNBURST too. Exclude specific actions of a trusted tool, not any process that tool runs.
+> SUNBURST ran inside a [trusted, signed SolarWinds DLL](https://www.microsoft.com/en-us/security/blog/2020/12/18/analyzing-solorigate-the-compromised-dll-file-that-started-a-sophisticated-cyberattack-and-how-microsoft-defender-helps-protect/). An exclusion for "anything the monitoring server runs" would have hidden SUNBURST too. Exclude the specific actions of a trusted tool.
 
 ## Incidents and automation
 
@@ -7826,8 +7826,7 @@ entityMappings:
         columnName: Account
 ```
 
-You'll find all these settings (`queryFrequency`, `queryPeriod`, `entityMappings`, `kind`) in Microsoft's 2,000+ templates in [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel). Read them for their settings even when you write the logic in Sigma.
-
+All these settings (`queryFrequency`, `queryPeriod`, `entityMappings`, `kind`) appear in Microsoft's 2,000+ templates in [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel). Read them for their settings even when you write the logic in Sigma.
 
 ## Deploy with Terraform
 
@@ -7873,7 +7872,7 @@ postprocessing:
       }
 ```
 
-Below is what you get from `sigma convert -t kusto -p azure_monitor -p sentinel-tf.yml` for the failed network logon rule. The 15-minute period is the ten-minute ingestion delay plus the five-minute frequency, and the `summarize` gives one row, and so one alert, per host.
+Below is the output of `sigma convert -t kusto -p azure_monitor -p sentinel-tf.yml` for the failed network logon rule. The 15-minute period is the ten-minute ingestion delay plus the five-minute frequency, and the `summarize` gives one row, and so one alert, per host.
 
 ```hcl [sigma-cli output]
 resource "azurerm_sentinel_alert_rule_scheduled" "r_3a5b7c9d_1e2f_4a6b_8c0d_2e4f6a8b0c1d" {
@@ -7910,7 +7909,7 @@ resource "azurerm_sentinel_alert_rule_scheduled" "r_3a5b7c9d_1e2f_4a6b_8c0d_2e4f
 }
 ```
 
-The rule ID becomes the resource name, so the Terraform address stays the same when someone renames a rule's title. You'll want variables such as the period and the delay in the pipeline's `vars` once you run more than one schedule.
+The rule ID becomes the resource name, so the Terraform address stays the same when someone renames a rule's title. Move the period and the delay into the pipeline's `vars` once you run more than one schedule.
 
 ## References
 
@@ -7945,7 +7944,7 @@ The rule ID becomes the resource name, so the Terraform address stays the same w
 
 Source: https://detection.studio/docs/defender
 
-Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](https://detection.studio/docs/data-quality/field-mapping), but Defender's tables were designed by Microsoft rather than mirrored from Windows event logs, so some converted rules run without an error while asking the wrong question. This page follows the order you hit those problems: how a row is laid out, what the pipeline drops or refuses, and how a hunt becomes a scheduled custom detection.
+Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](https://detection.studio/docs/data-quality/field-mapping), but Defender's tables don't mirror the Windows event logs, so some converted rules run without an error and test the wrong column.
 
 > [!TIP] Page summary
 > - Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
@@ -7971,9 +7970,9 @@ For process rules, Defender and Sentinel's `SecurityEvent` table name the same f
 | `OriginalFileName` | `ProcessVersionInfoOriginalFileName` | Not available. The pipeline refuses the rule. |
 | `ParentImage` | `InitiatingProcessFolderPath` | `ParentProcessName` |
 
-In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents) holds the account that started the activity remotely, so if you write a file rule on a local user, it compares against the wrong column. [Sentinel](https://detection.studio/docs/sentinel) uses the same KQL with other tables and pipelines.
+In `DeviceFileEvents`, [`RequestAccountName`](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/devicefileevents) holds the account that started the activity remotely, so a file rule on a local user compares against the wrong column. [Sentinel](https://detection.studio/docs/sentinel) uses the same KQL with other tables and pipelines.
 
-The trap bites hardest when you write a rule while looking at a process tree in the portal, because the tree shows parent and child together and the row does not. Before reading on, try to fix the rule below so that both Follina launches match. Its author described the attack as "Word runs msdt with the Follina parameters", so you'll want to read which column each condition reads.
+The author of the rule below described the attack as "Word runs msdt with the Follina parameters". Before reading on, check which column each condition reads and try to fix the rule so that both Follina launches match.
 
 ```sigma live tutorial targets="kusto@microsoft_xdr" focus="6-10" [Exercise]
 title: Follina from Word
@@ -8023,7 +8022,7 @@ detection:
 
 ## Accounts and logon IDs
 
-Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number, while Sigma rules written for Sysmon assume neither. You can read the converted query below, a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml), for the two conditions that cannot match.
+Defender splits `DOMAIN\user` into `AccountDomain` and `AccountName`, and stores `LogonId` as a number, while Sigma rules written for Sysmon assume neither. The query below comes from a shortened copy of SigmaHQ's [Elevated System Shell Spawned](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/process_creation/proc_creation_win_susp_elevated_system_shell.yml). Two of its conditions cannot match.
 
 ```sigma live targets="kusto@microsoft_xdr" focus="11-15" [System shells]
 title: Elevated system shell
@@ -8053,7 +8052,7 @@ detection:
 ]
 ```
 
-"NT AUTHORITY" is in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so your Sigma tests alone can't catch this, and for rules like it you'll need to write the hunt in Defender's terms by hand.
+"NT AUTHORITY" is in `AccountDomain`, and `LogonId` holds the [number 999](https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/deviceprocessevents), not `0x3e7`. The events pass because they use Sysmon's format, so Sigma tests alone can't catch this. Write such a hunt in Defender's terms by hand.
 
 ```kusto [Hand-written: the same hunt in Defender's terms]
 DeviceProcessEvents
@@ -8064,7 +8063,7 @@ DeviceProcessEvents
 
 ## No EventID
 
-Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning. If your rule's event ID carries the meaning, that changes what your rule detects.
+Defender's tables have no Windows Event IDs, so the pipeline drops `EventID` from Security log rules and keeps the rest, without a warning. When the event ID carries the meaning, the converted rule detects something else.
 
 ```sigma live targets="kusto@microsoft_xdr,kusto@azure_monitor" [Failed network logons]
 title: Failed network logons
@@ -8081,7 +8080,7 @@ detection:
 > [!DANGER] The converted rule matches every network logon
 > Event 4625 means a failed logon. Without it, the XDR query also returns successful logons. Add `| where ActionType == "LogonFailed"` yourself.
 
-`DeviceLogonEvents` also mixes aggregated reports with real logons. Count `ActionType` values before you filter on them.
+With [aggregated reporting](https://learn.microsoft.com/en-us/defender-endpoint/aggregated-reporting) turned on, `DeviceLogonEvents` also holds `LogonSuccessAggregatedReport` and `LogonFailedAggregatedReport` rows, each standing for many logons. Add `LogonFailedAggregatedReport` to a failed logon rule when your tenant writes it.
 
 ## DeviceEvents
 
@@ -8158,11 +8157,11 @@ level: high
 ]
 ```
 
-The second event matches in KQL, where Microsoft's `InitiatingProcessFileName == "UMWorkerProcess.exe"` missed it. The ES|QL tab has the same trap, as the [Elastic](https://detection.studio/docs/elastic#three-query-languages) page explains. When you tune by hand, prefer `has` and `has_all` for whole terms: they use the term index, and `has_all ("ntdsutil", "create full")` survives reordered arguments.
+The second event matches in KQL, where Microsoft's `InitiatingProcessFileName == "UMWorkerProcess.exe"` missed it. The Splunk and ES|QL queries ignore case too, ES|QL by [lowering both sides](https://detection.studio/docs/elastic#three-query-languages). When you tune by hand, prefer `has` and `has_all` for whole terms: they use the term index, and `has_all ("ntdsutil", "create full")` survives reordered arguments.
 
 ## Hunt to detection
 
-A hunt only runs when you remember to run it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs the same query on a schedule, and Defender requires it to return `Timestamp`, `DeviceId` and `ReportId` from the same event so the alert can point at the row. You'll follow these three steps for every converted rule.
+A hunt only runs when you remember to run it. A [custom detection rule](https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules) runs the same query on a schedule. Return `Timestamp`, `DeviceId` and `ReportId` from the same event, as an alert without them loses its device group scope and its process tree. Take every converted rule through these three steps.
 
 <Steps>
 
@@ -8178,7 +8177,7 @@ Add exclusions to the Sigma rule as [filters](https://detection.studio/docs/filt
 
 ### Promote
 
-The pipeline below maps the fields and projects the required columns.
+The pipeline below maps the fields and projects those three columns.
 
 ```sigma live targets="kusto"
 title: Certutil download
@@ -8216,9 +8215,9 @@ postprocessing:
 
 </Steps>
 
-A `summarize` drops the required columns, so when a rule counts, keep one real event per group with `arg_max`.
+A `summarize` drops the three columns, so when a rule counts, keep one real event per group with `arg_max`.
 
-```kusto [Keep the required columns]
+```kusto [Keep the alert columns]
 DeviceProcessEvents
 | where FileName =~ "certutil.exe" and ProcessCommandLine has "urlcache"
 | summarize arg_max(Timestamp, ReportId, DeviceId), count() by DeviceName
@@ -8231,12 +8230,13 @@ DeviceProcessEvents
 | Every 3 hours | Past 12 hours |
 | Every 12 hours | Past 48 hours |
 | Every 24 hours | Past 30 days |
+| Custom, 5 minutes to 14 days | A look-back you set, for rules that read only Sentinel tables |
 
-A new rule first checks the past 30 days, so a rule you have not swept floods the queue on day one. You should leave out any `Timestamp` filter, as Defender already limits the data to the frequency and a hand-written `ago()` can cut the window short.
+A new rule first checks the past 30 days, and each run raises at most 150 alerts, so a rule you have not swept floods the queue on day one. Leave out any `Timestamp` filter. Defender picks the rows by `ingestion_time()`, which keeps [late events](https://detection.studio/docs/time#late-events) in the window, and a hand-written `ago()` drops them again.
 
 ## Limits and missing events
 
-Advanced Hunting holds 30 days of data. A query runs for up to 10 minutes and returns at most 100,000 rows and 64 MB, and if your query hits a cap, you get partial results. You should aggregate early, filter on `Timestamp` first in hunts, and stream the tables to [Sentinel](https://detection.studio/docs/sentinel) or another SIEM for long-term rules.
+Advanced Hunting holds [30 days of data](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), or 90 days for supported tables with an eligible licence such as Microsoft 365 E5. A query returns at most 100,000 rows and 64 MB, and stops with an error after 10 minutes. Aggregate early, filter on `Timestamp` first in hunts, and stream the tables to [Sentinel](https://detection.studio/docs/sentinel) or another SIEM for longer history.
 
 > [!FIELD] FalconForce, 2022
 > Olaf Hartong tested what Defender for Endpoint uploads and found [caps and sampling](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f) on several event types, with DLL loads sampled heavily. Treat an empty result on `DeviceImageLoadEvents` or `DeviceNetworkEvents` as "not seen", and anchor important rules on `DeviceProcessEvents`.
@@ -8276,13 +8276,13 @@ Source: https://detection.studio/docs/secops
 > [!TIP] Page summary
 > Convert with the `secops_udm` pipeline in the [Studio](https://detection.studio/), and export the `yara_l` format for deployment. Give every rule an `id`. Before you push the rules with Content Manager from CI, run each one once in UDM search and look for an event it must not match.
 
-Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. It's one of the easier platforms for portable detections, as you map Sigma to one schema instead of one per log source.
+Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. Sigma therefore maps to one schema instead of one per log source.
 
 The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats, and the default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](https://detection.studio/docs/data-quality/field-mapping) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
 
 ## Converting to UDM
 
-Below is SigmaHQ's [whoami /all rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml), and its first tab uses the UDM pipeline and the second uses none.
+Below is SigmaHQ's [whoami /all rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml), converted with the UDM pipeline in the first tab and without one in the second.
 
 ```sigma live targets="secops@secops_udm,secops" [Whoami /all]
 title: Whoami all
@@ -8342,7 +8342,7 @@ level: medium
 
 ## Twenty SigmaHQ rules
 
-Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fourteen converted and six were refused, because the pipeline checks every field against the UDM schema and stops on any field it can't place. You want that behaviour, since a refused rule fails your CI where an unmapped one would deploy and stay silent.
+Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fourteen converted and six were refused, because the pipeline checks every field against the UDM schema and stops on any field it can't place. A refused rule fails your CI, where an unmapped one would deploy and stay silent.
 
 | Field the pipeline refused | Rule |
 |---|---|
@@ -8353,7 +8353,7 @@ Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fou
 | `TicketOptions` | `win_security_susp_rc4_kerberos` |
 | `eventSource` | `aws_iam_backdoor_users_keys` |
 
-The refusals follow the edges of UDM. Process access, image loads and PowerShell script blocks have no obvious home in the event types the pipeline knows. Kerberos ticket options are a Windows-specific detail that UDM does not model as a named field. CloudTrail is the odd one out, because UDM does cover it. The pipeline maps Windows field names only, so for cloud rules you'll need a page pipeline that maps `eventSource` and `eventName` to the UDM fields your CloudTrail parser fills. The UDM viewer shows them on any parsed event.
+The refusals follow the edges of UDM. Process access, image loads and PowerShell script blocks have no obvious home in the event types the pipeline knows. Kerberos ticket options are a Windows-specific detail that UDM does not model as a named field. CloudTrail is the odd one out, because UDM does cover it. The pipeline maps Windows field names only, so cloud rules need a page pipeline that maps `eventSource` and `eventName` to the UDM fields your CloudTrail parser fills. The UDM viewer shows them on any parsed event.
 
 ## Deploying YARA-L rules
 
@@ -8393,7 +8393,7 @@ python -m content_manager rules update
 
 Keep new rules at `alerting: false` in `rule_config.yaml` for their first week. Matches are recorded without a page. Switch alerting on once the [baseline](https://detection.studio/docs/baselining#baselining-a-behaviour-rule) looks right.
 
-Your [filter files](https://detection.studio/docs/filtering) turn into `!=` conditions inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. You're better off keeping a long allowlist, such as your admin jump hosts, in one list and writing the exclusion by hand once per rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR. A search query gets seven, with four and two.
+Your [filter files](https://detection.studio/docs/filtering) turn into `!=` conditions inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. Keep a long allowlist, such as your admin jump hosts, in one list and write the exclusion by hand once per rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR. A search query gets seven, with four and two.
 
 ## References
 
@@ -8414,9 +8414,9 @@ Source: https://detection.studio/docs/crowdstrike
 > [!TIP] Page summary
 > Convert with `crowdstrike_falcon`, rewrite path conditions on parent images into file names, and treat any converted query without `#event_simpleName` in it as broken. Deploy with the `crowdstrike_correlation_rule` Terraform resource.
 
-Falcon already ships thousands of behavioural detections, so you'd bring Sigma to your Falcon tenant for the parts of your environment CrowdStrike can't know about. Think of the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and last month's SigmaHQ rule for a new intrusion. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
+Falcon already ships thousands of behavioural detections, so Sigma's place in a Falcon tenant is what CrowdStrike can't know about, such as the admin tool only your helpdesk runs, the service account that shouldn't spawn a shell, and last month's SigmaHQ rule for a new intrusion. Next-Gen SIEM keeps your sensors' raw telemetry in LogScale, in the `base_sensor` repository, and the [CrowdStrike backend](https://github.com/SigmaHQ/pySigma-backend-crowdstrike) turns your Sigma rule into a CrowdStrike Query Language (CQL) filter that runs over it.
 
-Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path is in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](https://detection.studio/docs/data-quality/field-mapping) handles that translation for you, and most of this page is about where it stops.
+Falcon telemetry looks nothing like Sysmon. A process start is a `ProcessRollup2` event, the image path is in `ImageFileName` as a `\Device\HarddiskVolume3\...` path, and you only get the parent's file name. The `crowdstrike_falcon` [pipeline](https://detection.studio/docs/data-quality/field-mapping) handles that translation, within the limits below.
 
 ## Converting with the Falcon pipeline
 
@@ -8445,15 +8445,15 @@ level: medium
 ]
 ```
 
-With the pipeline, your query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename` with a lowercase n, a letter that shows up as a week of missed alerts without the pipeline.
+With the pipeline, your query starts with `event_platform=/^Win$/i` and a `#event_simpleName` tag filter for `ProcessRollup2` and `SyntheticProcessRollup2`, which keeps LogScale from scanning every event type in the repository. `Image` becomes `ImageFileName` and `OriginalFileName` becomes `OriginalFilename`, with a lowercase n.
 
-Without the pipeline, your query searches fields called `Image` and `CommandLine`, which Falcon events don't have. LogScale won't complain about a filter on a field that doesn't exist, so the rule deploys, runs every hour and can't fire. You should treat a missing `#event_simpleName` as a conversion failure for that reason.
+Without the pipeline, your query searches fields called `Image` and `CommandLine`, which Falcon events don't have. LogScale won't complain about a filter on a field that doesn't exist, so the rule deploys, runs every hour and can't fire. Treat a missing `#event_simpleName` as a conversion failure.
 
 ## Reading OR before AND
 
 Look at the end of the Falcon query, where the `windash` values follow the image group without brackets. In most languages you'd read that as matching any process with ` /all` in its command line, but CQL gives `or` a higher precedence than `and`, so `a b or c` means `a and (b or c)`.
 
-The query above is therefore correct, and the precedence bites when you hand-edit it in the console. If you append `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query, you widen the last group only, which is rarely what you meant. It's best to put brackets around anything you change by hand, even where CQL doesn't need them, so the next engineer reading your query doesn't need to know the precedence rule either.
+The query above is therefore correct, and the precedence bites when you hand-edit it in the console. If you append `or ParentBaseFileName=/^cmd\.exe$/i` to the end of that query, you widen the last group only, which is rarely what you meant. Put brackets around anything you change by hand, even where CQL doesn't need them.
 
 ## Paths that Falcon does not record
 
@@ -8506,7 +8506,7 @@ level: high
 
 You lose one thing with that fix. A `winword.exe` copied to `C:\Users\Public` now matches as well, which for this rule is a feature, but for a rule whose filter excludes a vendor's install folder it opens a hole. When your filter needs a path, you're better off moving it into a [filter file](https://detection.studio/docs/filtering) on `ImageFileName`, which does hold the full device path.
 
-Network and DNS events don't carry a command line either, but you can get one back when you triage. Each event a process causes holds that process's Falcon process ID in `ContextProcessId`, and it matches the `TargetProcessId` of the process's own `ProcessRollup2` event. A hand-written CQL `join()` on `aid` and those two fields adds `CommandLine` and `ImageFileName` to a `DnsRequest` hit, and CrowdStrike's [LogScale knowledge base](https://library.humio.com/kb/kb-do-a-join-statement.html) shows the join with `field=TargetProcessId, key=ContextProcessId`. You should keep the join in your hunting queries and out of scheduled rules, as it runs a second search over every process event in the window.
+Network and DNS events don't carry a command line either, but you can get one back when you triage. Each event a process causes holds that process's Falcon process ID in `ContextProcessId`, and it matches the `TargetProcessId` of the process's own `ProcessRollup2` event. A hand-written CQL `join()` on `aid` and those two fields adds `CommandLine` and `ImageFileName` to a `DnsRequest` hit, and CrowdStrike's [LogScale knowledge base](https://library.humio.com/kb/kb-do-a-join-statement.html) shows the join with `field=TargetProcessId, key=ContextProcessId`. Keep the join in hunting queries and out of scheduled rules, as it runs a second search over every process event in the window.
 
 ## Twenty SigmaHQ rules
 
@@ -8581,13 +8581,13 @@ postprocessing:
 
 You want the heredoc because CQL regexes are full of backslashes, and a heredoc passes them through without the double escaping a quoted HCL string would need. The provider's [resource documentation](https://github.com/CrowdStrike/terraform-provider-crowdstrike/blob/main/docs/resources/correlation_rule.md) sets the other constraints. Your `start_on` must be at least 15 minutes in the future when you create the rule, and the interval can't be shorter than five minutes. The lookback can reach 168 hours, and every rule needs at least one notification marked `is_guardrail`.
 
-You'll want to plan for that guardrail. The platform deactivates a rule that produces more than 50 outcomes per run when it runs more than once a day, and the guardrail notification is how you find out. A noisy SigmaHQ rule deployed on Monday can therefore be switched off by Tuesday with no alert in your queue, so it's best to send guardrail notifications to your detection engineering channel rather than to the security operations centre (SOC).
+The guardrail notification says that the platform deactivated the rule. That happens at 50 outcomes for a rule that runs more than once a day, and at 100 for any other. The `summary` trigger mode above writes one outcome per run, while `verbose` writes one per matching result, so a noisy rule in `verbose` mode can be off after its first run. Send guardrail notifications to the detection engineering channel rather than to the security operations centre (SOC).
 
-You should set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](https://detection.studio/docs/time#late-events) explains the overlap. If you'd rather use the provider's `use_ingest_time` flag, you can, at the cost of alert timestamps that differ from the host's.
+Set the lookback 15 minutes longer than the interval, so an event that reaches the cloud late still falls inside the next window. [Late events](https://detection.studio/docs/time#late-events) explains the overlap. The provider's `use_ingest_time` flag searches by arrival instead, at the cost of alert timestamps that differ from the host's.
 
 ## Falcon Data Replicator exports
 
-You might not hunt in Next-Gen SIEM at all, and instead replicate Falcon telemetry to S3 with Falcon Data Replicator (FDR) and query it in your own lake. The backend ships a `crowdstrike_fdr` pipeline for that case, which differs from the Falcon one mainly in writing `event_simpleName` as a plain field instead of a `#` tag, and you'll want it when your destination is LogScale fed from FDR. If you run SQL over the same files, the [data lake guide](https://detection.studio/docs/datalake) shows you how to map the fields in a page pipeline instead.
+Falcon Data Replicator (FDR) copies Falcon telemetry to S3 for your own lake. Use the backend's `crowdstrike_fdr` pipeline when LogScale reads that copy. It differs from the Falcon one mainly in writing `event_simpleName` as a plain field instead of a `#` tag. For SQL over the same files, the [data lake guide](https://detection.studio/docs/datalake) maps the fields in a page pipeline.
 
 ## References
 
@@ -8611,7 +8611,7 @@ Source: https://detection.studio/docs/sentinelone
 
 SentinelOne has two query languages and pySigma has a backend for each. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL 1.0 syntax with `containsCIS` and `endswithCIS`.
 
-Both apply their own field mapping before anything else runs. You don't choose a [pipeline](https://detection.studio/docs/data-quality/field-mapping) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. Your page pipeline can't rename a field before the backend checks it either, so when a rule uses a field the backend doesn't know, you'll have to fix the rule itself.
+Both apply their own field mapping before anything else runs. You don't choose a [pipeline](https://detection.studio/docs/data-quality/field-mapping) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. A page pipeline can't rename a field before the backend checks it either, so a rule that uses an unknown field needs an edit in the rule itself.
 
 ## Reading the converted query
 
@@ -8642,7 +8642,7 @@ level: high
 ]
 ```
 
-PowerQuery's operators disagree with each other about case, and you'll need to know which is which before you edit a converted query by hand. SentinelOne publishes the list in its [syntax reference](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/skills/powerquery/references/syntax-and-operators.md).
+PowerQuery's operators disagree with each other about case, so check the table before you edit a converted query by hand. SentinelOne publishes the list in its [syntax reference](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/skills/powerquery/references/syntax-and-operators.md).
 
 | Sigma | PowerQuery | Case |
 |---|---|---|
@@ -8870,13 +8870,15 @@ bottomk(20,
 )
 ```
 
-For sshd, use the `pattern` parser instead of a regex. This query keeps sources with more than 20 failed passwords in an hour.
+For sshd, this query keeps sources with more than 20 failed passwords in an hour.
 
 ```logql [Hand-written: sshd guessing per source]
 sum by (src) (
-  count_over_time({service_name="sshd"} |= "Failed password" | pattern "<_> from <src> port <_>" [1h])
+  count_over_time({service_name="sshd"} |= "Failed password" | regexp "from (?P<src>\\S+) port \\d+ ssh2$" [1h])
 ) > 20
 ```
+
+Anchor the address to the end of the line. sshd logs the user name the client sent, so a login as `x from 198.51.100.9 port 1` puts a second address in the line, and the shorter `pattern "<_> from <src> port <_>"` counts that one.
 
 The case-sensitive `|=` is fine here, as sshd writes the string the same way each time. In converted rules keep the backend's `|~ (?i)`, which keeps Sigma's case promise.
 
@@ -8978,9 +8980,9 @@ Source: https://detection.studio/docs/datalake
 > [!TIP] Page summary
 > Alert from the SIEM and retro-hunt in the lake. Set the table with a pipeline, write case-insensitive regexes with an inline `(?i)`, and expect ClickHouse to compare plain values and lists with their case.
 
-You'll probably end up with two places to search. Your SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs as Parquet in S3 or as Delta tables, and bills by the byte scanned. It often includes high-volume sources you didn't send to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
+Most teams search two places. The SIEM holds the last 30 to 90 days of the sources that alert, indexed and expensive. The lake holds a year or more of logs as Parquet in S3 or as Delta tables, bills by the byte scanned, and often includes high-volume sources that don't go to the SIEM, such as DNS, VPC flow logs and raw endpoint detection and response (EDR) exports.
 
-You should keep alerting in the SIEM, as it has the scheduler, the case queue and the suppression logic, and bring Sigma to your lake for the hunts that need history. When a new SigmaHQ rule appears for a technique you hadn't covered, your lake can tell you within minutes whether it would have fired last spring. pySigma has a backend for each of the three common engines, and they disagree about case.
+Keep alerting in the SIEM, as it has the scheduler, the case queue and the suppression logic, and take Sigma to the lake for the hunts that need history. When SigmaHQ publishes a rule for a technique you hadn't covered, the lake shows whether it would have fired last spring. pySigma has a backend for each of the three common engines, and they disagree about case.
 
 ## One rule in three dialects
 
@@ -9155,7 +9157,7 @@ transformations:
 ]
 ```
 
-The test events keep CloudTrail's own names, because target pipelines don't apply to them. You can map only the fields the rules use and extend the list when a new rule fails, which the [strict mapping](https://detection.studio/docs/data-quality/field-mapping#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
+The test events keep CloudTrail's own names, because target pipelines don't apply to them. Map only the fields the rules use, and extend the list when a new rule fails, which the [strict mapping](https://detection.studio/docs/data-quality/field-mapping#failing-on-unknown-fields) pattern turns into a CI error instead of a silent miss.
 
 The converted predicate has no time bound, and Athena bills you for the bytes it scans. Security Lake's 2.0 tables are partitioned by `time_dt`, `region` and `accountid`, where the 1.0 tables used an `eventDay` string in `YYYYMMDD` form, according to AWS's [query examples for source version 2](https://docs.aws.amazon.com/security-lake/latest/userguide/subscriber-query-examples2.html). Wrap every scheduled query so it filters on `time_dt` and the accounts in scope before the Sigma predicate, and an hourly rule reads an hour of objects instead of the whole bucket. A `template` postprocessing step adds the bound to every rule you convert.
 
@@ -9179,7 +9181,7 @@ Most of your work goes into the columns. Each backend assumes one wide table wit
 
 ## Retro-hunting with the converted predicate
 
-You'll get the most out of a converted predicate inside a hand-written query that adds the date range and the grouping. The query below wraps the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6. It answers the question a hunt starts with, which hosts did this and when did they start.
+Put a converted predicate inside a hand-written query that adds the date range and the grouping. The query below wraps the Databricks output of SigmaHQ's certutil rule, pasted unchanged into lines 4 to 6. It answers the question a hunt starts with, which hosts did this and when did they start.
 
 ```sql [retro-hunt.sql]
 SELECT host, min(event_time) AS first_seen, max(event_time) AS last_seen, count(*) AS hits
@@ -9196,9 +9198,9 @@ A short list with one early `first_seen` is an intrusion timeline. A long list w
 
 ## Scheduling in the lake
 
-None of the three engines raises alerts the way a SIEM does, so you'll need a scheduler around each lake detection. The Databricks backend has a `lakewatch` output format and ClickHouse has `clickdetect`, which writes each rule as YAML with its query, level, group and an `active` flag.
+None of the three engines raises alerts the way a SIEM does, so each lake detection needs a scheduler around it. The Databricks backend has a `lakewatch` output format and ClickHouse has `clickdetect`, which writes each rule as YAML with its query, level, group and an `active` flag.
 
-For Athena, you can use EventBridge Scheduler to run the query on a timer and send non-empty results to the SIEM as a single event, so your case queue stays in one place. Whatever runs the query, you should give it a look-back longer than its interval. Objects reach S3 in batches, and a query that only reads the last hour misses files that arrive late.
+For Athena, let EventBridge Scheduler run the query on a timer and send non-empty results to the SIEM as a single event, so the case queue stays in one place. Whatever runs the query, give it a look-back longer than its interval. Objects reach S3 in batches, and a query that only reads the last hour misses files that arrive late.
 
 ## References
 
@@ -9613,7 +9615,7 @@ IpAddress     failed  users  unknown_users  first_failure             later_succ
 203.0.113.45  23      23     12             2026-11-06T01:52:11.066Z  m.okafor
 ```
 
-Twenty-three failures against 23 different names, 12 of which don't exist (`0xc0000064`), then a success for an account that wasn't in the failure list. That's a [password spray](https://detection.studio/docs/deeper/spraying) that guessed a name from a list the attacker had and a password that worked.
+Twenty-three failures against 23 different names, 12 of which don't exist (`0xc0000064`), then a success for an account that isn't among them. That's a [password spray](https://detection.studio/docs/deeper/spraying) whose 24th name worked.
 
 ### Spray as a correlation rule
 
@@ -9996,7 +9998,7 @@ sigma convert -t cloudflare -f rule --filter filters/uptime-monitor.yml rules/*.
 > A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) that the expression references.
 
 > [!FIELD] Florian Roth, SigmaHQ, 2021
-> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](https://detection.studio/docs/deeper/windash) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this evasion, so run the ARTEX probe paths and user agents next to behavioural rules.
+> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](https://detection.studio/docs/deeper/obfuscation) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this evasion, so run the ARTEX probe paths and user agents next to behavioural rules.
 
 ## Other targets
 

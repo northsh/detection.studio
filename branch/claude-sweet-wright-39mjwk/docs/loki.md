@@ -109,13 +109,15 @@ bottomk(20,
 )
 ```
 
-For sshd, use the `pattern` parser instead of a regex. This query keeps sources with more than 20 failed passwords in an hour.
+For sshd, this query keeps sources with more than 20 failed passwords in an hour.
 
 ```logql [Hand-written: sshd guessing per source]
 sum by (src) (
-  count_over_time({service_name="sshd"} |= "Failed password" | pattern "<_> from <src> port <_>" [1h])
+  count_over_time({service_name="sshd"} |= "Failed password" | regexp "from (?P<src>\\S+) port \\d+ ssh2$" [1h])
 ) > 20
 ```
+
+Anchor the address to the end of the line. sshd logs the user name the client sent, so a login as `x from 198.51.100.9 port 1` puts a second address in the line, and the shorter `pattern "<_> from <src> port <_>"` counts that one.
 
 The case-sensitive `|=` is fine here, as sshd writes the string the same way each time. In converted rules keep the backend's `|~ (?i)`, which keeps Sigma's case promise.
 
