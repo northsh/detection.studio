@@ -16,11 +16,11 @@ A [behaviour rule](https://detection.studio/docs/behaviour) that matches every w
   { label: 'Alerts', kind: 'event', sub: 'everything else', via: 'sigma convert' },
 ]" />
 
-`rundll32.exe` started without arguments loads nothing, and SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too. A stack count approves whatever already runs, intruders included.
+A stack count approves whatever already runs, intruders included. The example is `rundll32.exe` started without arguments, which loads nothing, and SigmaHQ's [no-parameters rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_rundll32_no_params.yml) ties it to Cobalt Strike beacons ([T1218.011](https://attack.mitre.org/techniques/T1218/011/)). Some software does it too.
 
 ## Stack-counting the fleet
 
-This hand-written SPL covers 35 days so Patch Tuesday and month-end jobs appear. Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests 30 to 90 days for most sources, and a separate baseline for each group of similar systems, such as desktops and application servers. The [Sentinel](https://detection.studio/docs/sentinel#filters-or-watchlists) and [Elastic](https://detection.studio/docs/elastic#hunting-with-esql) pages run the same hunt.
+Search at least 35 days, as this hand-written SPL does, so Patch Tuesday and month-end jobs appear. Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests 30 to 90 days for most sources, and a separate baseline for each group of similar systems, such as desktops and application servers. The [Sentinel](https://detection.studio/docs/sentinel#filters-or-watchlists) and [Elastic](https://detection.studio/docs/elastic#hunting-with-esql) pages run the same hunt.
 
 ```spl
 index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE earliest=-35d
@@ -29,7 +29,7 @@ index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE earliest=-35d
 | sort - hosts
 ```
 
-On 4,000 hosts:
+On 4,000 hosts, one row covers most of the fleet:
 
 | ParentImage | Hosts | Users | Verdict |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ On 4,000 hosts:
 
 ## Approving by process name
 
-This filter approves the updater by name. The rule also matches `OriginalFileName`, so a [renamed](https://detection.studio/docs/deeper/renamed) rundll32 still fires.
+A filter on the file name is the quickest way to approve the updater. The rule also matches `OriginalFileName`, so a [renamed](https://detection.studio/docs/deeper/renamed) rundll32 still fires.
 
 ```sigma live exercise focus="10-14"
 title: Rundll32 without arguments
@@ -82,7 +82,7 @@ filter:
   condition: not selection
 ```
 
-Two of four events go wrong. Anyone can name a file `updater.exe`. Before reading on, try to fix the filter so only the approved row is excluded.
+Two of four events go wrong, as anyone can name a file `updater.exe`. Before reading on, try to fix the filter so only the approved row is excluded.
 
 ## Approving by path and account
 
@@ -134,11 +134,13 @@ filter:
 
 In the Defender tab the account splits into `AccountName` and `AccountDomain`, and where the endpoint detection and response (EDR) agent records the parent's code signer, that signer makes a third field. Rerun the hunt when the golden image changes and diff it against this file in a pull request.
 
-[Writing detections](https://detection.studio/docs/executable-identity#choosing-the-key) ranks the fields a filter key can use by how stable they are and whether an attacker can produce them. [Filtering false positives](https://detection.studio/docs/filtering) covers filter files and their expiry.
+[Executable identity](https://detection.studio/docs/executable-identity#choosing-the-key) ranks the fields a filter key can use by how stable they are and whether an attacker can produce them.
+
+- [Filtering false positives](https://detection.studio/docs/filtering): Filter files and their expiry.
 
 ## Scoring anomalies in Python
 
-Sigma can't compute a rate across rows. This script scores 5-minute sessions with scikit-learn on a Basic cluster, where Elastic's anomaly jobs need Platinum, and writes the scores back. Use [RITA](https://github.com/activecm/rita) for beacons.
+Sigma can't compute a rate across rows, so score session tempo in a script. This one scores 5-minute sessions with scikit-learn on a Basic cluster, where Elastic's anomaly jobs need Platinum, and writes the scores back. Use [RITA](https://github.com/activecm/rita) for beacons.
 
 ```python
 import sys

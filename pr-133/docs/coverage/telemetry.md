@@ -26,13 +26,13 @@ The Windows pages show how to set up logging and find what goes missing. The oth
 | [GitHub](https://detection.studio/docs/sources/github) | Audit log streaming, and 2FA, token, Actions and branch protection changes |
 
 > [!FIELD] CISA and FBI, 2023
-> In the Storm-0558 intrusion, a US agency caught the attacker through Exchange Online `MailItemsAccessed` audit events, which then needed a premium licence, and [Advisory AA23-193A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a) knew of no other log that would have caught it. Check what your licences produce before you count a rule as coverage.
+> One log exposed the Storm-0558 intrusion, the Exchange Online `MailItemsAccessed` audit events, which then needed a premium licence. A US agency caught the attacker there, and [Advisory AA23-193A](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a) knew of no other log that would have. Check what your licences produce before you count a rule as coverage.
 
 ## Reading the path diagrams
 
 To find out which fields survive your own path, upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](https://detection.studio/) next to the rule. It lists every rule field the sample doesn't contain.
 
-Each diagram below traces one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. The chips on each hop show which ETL (extract, transform, load) stage happens there, because that tells you where field names change and where events can be lost.
+The ETL (extract, transform, load) chips on each hop show where field names change and where events can be lost. Each diagram below traces one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule.
 
 | Stage | Action | Effect on a rule |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Pulled sources add a delay equal to the polling interval. Pushed sources lose ev
 
 ## Windows hosts
 
-A default Windows install writes process creation without command lines, no script blocks and no Sysmon events, into logs small enough to overwrite themselves during an agent outage. [Windows logging](https://detection.studio/docs/sources/windows) sets the audit policy and log sizes and lists the agent settings that lose events. [Sysmon setup](https://detection.studio/docs/sources/windows-endpoint) covers the configuration file.
+A default Windows install writes process creation without command lines and leaves out script blocks and Sysmon events. Its logs are small enough to overwrite themselves during an agent outage.
 
 | Sigma log source | Produced by | Must be enabled |
 | --- | --- | --- |
@@ -53,6 +53,9 @@ A default Windows install writes process creation without command lines, no scri
 | [`windows / ps_script`](https://detection.studio/docs/sources/windows-channels#powershell-4104-script-blocks) | PowerShell event 4104 | [Script block logging](https://detection.studio/docs/sources/windows#audit-policy), per PowerShell version |
 | `windows / security` | The Security channel | The relevant [audit subcategories](https://detection.studio/docs/sources/windows#audit-policy) |
 | `windows / sysmon` | The Sysmon channel | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) installed with a configuration |
+
+- [Sysmon setup](https://detection.studio/docs/sources/windows-endpoint): The configuration file, and the categories it can turn off.
+- [Windows logging](https://detection.studio/docs/sources/windows): Audit policy, log sizes and the agent settings that lose events.
 
 ## SIEM agents
 
@@ -90,11 +93,11 @@ Each SIEM renames fields at a different hop, so the agent you pick decides which
 
 </details>
 
-The agents also differ in what happens when the SIEM is unreachable. Elastic Agent buffers in memory only, because Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md). If a long outage must not lose events, use Filebeat or Logstash with a disk queue instead.
+Elastic Agent can lose events in a long SIEM outage, as it buffers in memory only. Fleet doesn't let you configure a [disk queue](https://github.com/elastic/docs-content/blob/main/reference/fleet/beats-agent-comparison.md). If a long outage must not lose events, use Filebeat or Logstash with one instead.
 
 ## Filebeat and Logstash
 
-Filebeat allows only one output. Detection in Elasticsearch plus cheap retention in a bucket needs Logstash in the middle to fan the events out.
+Filebeat allows only one output, so detection in Elasticsearch plus cheap retention in a bucket needs Logstash in the middle to fan the events out.
 
 <details>
 <summary>Diagram: Filebeat to two destinations</summary>
@@ -136,14 +139,14 @@ output {
 }
 ```
 
-This layout has two failure modes.
+Putting Logstash in the middle can leave index templates unloaded, or let one output block the other.
 
 - Filebeat loads index templates and ingest pipelines only when it talks to Elasticsearch directly. Run `filebeat setup` once against Elasticsearch.
 - An S3 outage stops the Elasticsearch output too, and detection with it. Give each output its own queue with the [output isolator pattern](https://github.com/elastic/logstash/blob/main/docs/reference/pipeline-to-pipeline.md).
 
 ## Syslog and appliances
 
-Firewalls, proxies, hypervisors and Linux VMs usually send syslog to a central relay, which writes files or forwards to the SIEM. The appliance pushes each message once and rarely retries, so the relay is where you buffer, and the SIEM parser is where field names get decided.
+The central syslog relay is where you buffer, because an appliance pushes each message once and rarely retries. Firewalls, proxies, hypervisors and Linux VMs usually send to it, and it writes files or forwards to the SIEM. The SIEM parser is where field names get decided.
 
 <details>
 <summary>Diagram: appliance to SIEM</summary>
@@ -188,7 +191,7 @@ Set `maxMessageSize` on the receiver as well, as rsyslog's default is 8K and any
 
 ## API and webhook sources
 
-SaaS apps such as Okta, GitHub and Google Workspace expose audit logs through an API, so a collector either polls the API or receives webhooks from it.
+Audit logs from SaaS apps such as Okta, GitHub and Google Workspace arrive by polling or by webhook, and the choice decides what a collector outage costs.
 
 | | Polling | Webhooks |
 | --- | --- | --- |
@@ -209,11 +212,13 @@ Check the polling interval before you set a rule's look-back. Elastic's Okta int
 
 ## Hunting in SaaS logs
 
-The collection path decides an identity provider's field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and Loki's built-in pipeline prefixes every field with `event_`. [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting) converts SigmaHQ's MFA reset rule for all three and lists the hunts to run first.
+The collection path decides an identity provider's field names. Splunk keeps Okta's `eventType`, Elastic renames it to `event.action`, and Loki's built-in pipeline prefixes every field with `event_`.
+
+- [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting): SigmaHQ's MFA reset rule for Splunk, Elastic and Loki, and the hunts to run first.
 
 ## Cloud audit logs
 
-Cloud providers write audit logs to their own service first ([AWS](https://detection.studio/docs/sources/aws) has the CloudTrail details), and from there you either push them to the SIEM as a stream or write them to a storage bucket that the SIEM reads.
+Cloud audit logs reach the SIEM as a stream you push, or through a storage bucket that the SIEM reads. The provider writes them to its own service first, and [AWS](https://detection.studio/docs/sources/aws) has the CloudTrail details.
 
 <details>
 <summary>Diagram: CloudTrail through a bucket</summary>
@@ -268,9 +273,9 @@ A broken input, an expired credential or a full queue stops ingestion while file
 
 ### Trail settings
 
-Trails record management events by default. Data events such as S3 object reads cost extra and are off until enabled per trail. Console sign-ins are global service events, so use a multi-region trail.
+Data events such as S3 object reads cost extra and are off until enabled per trail. Trails record management events by default. Console sign-ins are global service events, so use a multi-region trail.
 
-A stopped trail looks the same as a quiet account, so pair each cloud rule with a silence alert, such as Loki's `absent_over_time({job="aws/cloudtrail"}[15m])`, and with SigmaHQ's [CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) rule for `StopLogging` and `DeleteTrail`.
+A stopped trail looks the same as a quiet account, so pair each cloud rule with a silence alert. Loki's is `absent_over_time({job="aws/cloudtrail"}[15m])`. Add SigmaHQ's [CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml) rule for `StopLogging` and `DeleteTrail`.
 
 ## Edge logs
 
@@ -283,7 +288,9 @@ A stopped trail looks the same as a quiet account, so pair each cloud rule with 
   ] },
 ]" />
 
-Edge logs follow the same push pattern. Logpush filters records and pushes them in batches, and field names stay Cloudflare's own, such as `ClientIP`, until your SIEM's integration renames them. To enforce at the edge instead of alerting in the SIEM, the [Cloudflare](https://detection.studio/docs/edge/cloudflare) page converts rules into WAF rules.
+Cloudflare's edge logs keep its own field names, such as `ClientIP`, until your SIEM's integration renames them. Logpush filters the records and pushes them in batches.
+
+- [Cloudflare WAF](https://detection.studio/docs/edge/cloudflare): Convert rules into WAF rules that act at the edge.
 
 ## References
 

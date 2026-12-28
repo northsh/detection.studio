@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/deeper/encoded
 
-Base64-encoding a command is the cheapest obfuscation there is. The command still runs, but the URL or tool name you wrote your rule around does not appear in the log. A rule that looks for the literal string sees nothing. Sigma's `base64` modifier looks like the fix, but it encodes the string at one of three possible alignments, padding included, so it misses most real commands. `base64offset` covers all three.
+Base64-encoding a command keeps the URL or tool name you wrote your rule around out of the log, and the command still runs. A rule that looks for the literal string sees nothing. Sigma's `base64` modifier looks like the fix, but it encodes the string at one of three possible alignments, padding included, so it misses most real commands. `base64offset` covers all three.
 
 ## Logs to collect
 
@@ -15,11 +15,11 @@ Base64-encoding a command is the cheapest obfuscation there is. The command stil
 
 ## Base64 bit groups
 
-Base64 reads its input three bytes at a time, splits those 24 bits into four groups of six, and maps each group to one character of `A-Z`, `a-z`, `0-9`, `+` and `/`. For `htt`, the bytes `0x68 0x74 0x74` become the groups 26, 7, 17 and 52, which encode as `aHR0`. The trailing `p` starts a new group that gets padded with `=`, so `http` encodes to `aHR0cA==`. Hover a character in the explorer to trace its bits.
+Base64 encodes three bytes at a time, so the same word comes out differently depending on the bytes in front of it. It splits those 24 bits into four groups of six and maps each group to one character of `A-Z`, `a-z`, `0-9`, `+` and `/`. For `htt`, the bytes `0x68 0x74 0x74` become the groups 26, 7, 17 and 52, which encode as `aHR0`. The trailing `p` starts a new group that gets padded with `=`, so `http` encodes to `aHR0cA==`. Hover a character in the explorer to trace its bits.
 
 <Base64Explorer text="http" :offsets="false" />
 
-The original string is absent from the encoded text, so `contains: 'http'` cannot match it. Because each output character mixes bits from neighbouring bytes, the encoding of a word changes depending on the bytes in front of it. A rule has to allow for that shift.
+A rule with `contains: 'http'` cannot match, as the original string is absent from the encoded text. Each output character also mixes bits from neighbouring bytes, so a rule has to allow for that shift.
 
 ## The naive rule
 
@@ -59,7 +59,7 @@ Your edit still matches nothing, because the `base64` modifier encodes the whole
 | One more than a multiple of 3 | `wget -qO- https://...` (10 bytes) | `h0dHA6Ly`, or `h0dHBzOi8v` for https |
 | Two more than a multiple of 3 | `curl -s http://...` (8 bytes) | `odHRwOi8v` |
 
-Move `http://` along by one or two bytes in the explorer below to see it happen. The dashed characters at each edge mix in bits from the neighbouring bytes, so they change with context, while the solid middle stays fixed for a given offset. That stable middle is the fragment `base64offset` searches for.
+`base64offset` searches for the middle of the encoded string, which stays fixed for a given offset. Move `http://` along by one or two bytes in the explorer below to see it happen. The dashed characters at each edge mix in bits from the neighbouring bytes, so they change with context.
 
 <Base64Explorer text="http://" :offset="1" />
 
@@ -87,13 +87,13 @@ level: medium
 ]
 ```
 
-The converted query turns the two values into six wildcard patterns. A hand-written list with one offset missing raises no error and skips every command that falls on that offset, so let the modifier generate them. Keep plain `base64` for values at the start of the encoded text, such as a fixed file header.
+Let the modifier generate the patterns, as a hand-written list with one offset missing raises no error and skips every command that falls on it. The converted query turns the two values into six wildcard patterns. Keep plain `base64` for values at the start of the encoded text whose length is a multiple of three bytes, as shorter ones gain padding that isn't in the log.
 
 ## PowerShell and UTF-16
 
-PowerShell adds a twist. Its [`-EncodedCommand`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh) switch expects Base64 of UTF-16LE text, so every ASCII letter is followed by a zero byte and the encoding looks nothing like the Linux examples above. The `wide` modifier handles that by converting the value to UTF-16LE before `base64offset` encodes it. Matching the encoded content also means it does not matter whether the attacker spelled the switch `-e`, `-ec` or `-enc`.
+PowerShell's [`-EncodedCommand`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh) switch expects Base64 of UTF-16LE text, which looks nothing like the Linux examples above. Every ASCII letter is followed by a zero byte. The `wide` modifier handles that by converting the value to UTF-16LE before `base64offset` encodes it. Matching the encoded content also means it does not matter whether the attacker spelled the switch `-e`, `-ec` or `-enc`.
 
-In this example a monitoring agent runs an encoded command against `http://127.0.0.1` every few minutes. The obvious first attempt excludes it by that local URL.
+A monitoring agent that runs encoded PowerShell needs an exclusion, and the obvious first attempt uses the local URL it calls. In this example the agent runs a command against `http://127.0.0.1` every few minutes.
 
 ```sigma live exercise focus="15-19"
 title: Encoded PowerShell fetches a URL
@@ -127,7 +127,7 @@ level: high
 ]
 ```
 
-The last event shows the problem. It requests `http://127.0.0.1/` first and then downloads a script from outside, and because `filter_local` matches anywhere in the command, it hides the real download too. Any attacker who guesses the exclusion can add a local request and walk straight past the rule. Before reading on, try to fix it in the editor. The health check comes from one specific parent process, and the decoy does not.
+A decoy request to `http://127.0.0.1/` hides a real download from this rule, as the last event shows. `filter_local` matches anywhere in the command, so the script fetched from outside is excluded too. Any attacker who guesses the exclusion can add a local request and walk straight past the rule. Before reading on, try to fix it in the editor. The health check comes from one specific parent process, and the decoy does not.
 
 ## Excluding by parent
 
@@ -178,7 +178,7 @@ filter:
 
 The filter becomes a `NOT (...)` clause on the converted query, and the decoy still alerts because it runs under `cmd.exe` rather than the monitoring agent. The next time the agent trips a different rule, you add one ID to `rules:` and you are done.
 
-Open the converted Splunk query for this rule and filter, which runs to 542 characters with nine encoded fragments. Your reviewer couldn't tell `http://127.0.0.1` from `http://127.0.0.2`, whereas in the filter file the same change is a one-line diff that anyone can read. That's the main reason to keep exclusions for encoded rules in Sigma rather than in the SIEM.
+Keep exclusions for encoded rules in Sigma rather than in the SIEM, where a reviewer can't read them. The converted Splunk query for this rule and filter runs to 542 characters with nine encoded fragments. Your reviewer couldn't tell `http://127.0.0.1` from `http://127.0.0.2` in it, whereas in the filter file the same change is a one-line diff that anyone can read.
 
 ## Hunting tips
 
@@ -190,7 +190,7 @@ Long scripts split across several 4104 records, and token-level obfuscation surv
 
 ## Testing with Atomic Red Team
 
-The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) encodes a PowerShell command and runs it with `-EncodedCommand`. Its default command holds no URL, so pass one that does. The command below only prints the address, and the Windows rule should still find it.
+Pass the [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) a command that holds a URL, as its default one doesn't. The test encodes a PowerShell command and runs it with `-EncodedCommand`. The command below only prints the address, and the Windows rule should still find it.
 
 ```powershell
 $guid = 'a50d5a97-2531-499e-a1de-5544c74432c6'

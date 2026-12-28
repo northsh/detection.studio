@@ -20,7 +20,7 @@ Source: https://detection.studio/docs/deeper/ld-preload
 
 The glibc loader reads `/etc/ld.so.preload` before it starts any dynamically linked program, and loads every library listed there into that process. A rootkit such as libprocesshider or Jynx2 needs one path in that file and from then on runs inside `ls`, `ps`, `netstat` and `sshd`. Depending on the family, it hooks `readdir` to hide its own files and processes and hides its own line when something reads `/etc/ld.so.preload`. Symbiote, another preloaded library, also filters the attacker's connections out of `/proc/net/tcp`.
 
-So the detection has to come from below userland. auditd records the write in the kernel before the rootkit is active. Forward the record off the host as it is written, since root can edit the local log afterwards. An endpoint detection and response (EDR) agent that reads files through libc on an infected host sees what the rootkit allows it to see, so the kernel's record of the write is the evidence to trust.
+The detection has to come from below userland, and auditd records the write in the kernel before the rootkit is active. Forward the record off the host as it is written, since root can edit the local log afterwards. An endpoint detection and response (EDR) agent that reads files through libc on an infected host sees what the rootkit allows it to see, so the kernel's record of the write is the evidence to trust.
 
 ## Matching the PATH record
 
@@ -47,7 +47,7 @@ level: high
 ]
 ```
 
-auditd writes the path as the program passed it to the system call, and puts the working directory in a separate `CWD` record. Before reading on, try to fix the rule so that every spelling of the path matches.
+The relative paths get through, because auditd writes the path as the program passed it to the system call and puts the working directory in a separate `CWD` record. Before reading on, try to fix the rule so that every spelling of the path matches.
 
 ## The fixed auditd rule
 
@@ -96,16 +96,20 @@ filter:
   condition: not selection
 ```
 
-Some APM and monitoring agents install themselves through this file, so Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. Find yours in a week of audit logs and put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. The filter can only remove `SYSCALL` records. The `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. Accept one extra alert per agent upgrade.
+Some APM and monitoring agents install themselves through this file, so Elastic's [Modification of Dynamic Linker Preload Shared Object](https://github.com/elastic/detection-rules/blob/main/rules/linux/privilege_escalation_ld_preload_shared_object_modif.toml) excludes Dynatrace's `oneagentinstallaction`. Find yours in a week of audit logs and put it in the filter by full `exe` path and the unset `auid` of `4294967295`, which marks a process that no login session started. 
+
+The filter can only remove `SYSCALL` records, so the `PATH` record of a legitimate install still alerts unless you drop `selection_path` on hosts where the watch key is deployed. Accept one extra alert per agent upgrade.
 
 > [!TIP] Run it in the lab
 > [The ld.so.preload test in the lab](https://detection.studio/?lab=ld-preload) writes the file through an absolute and a relative path in a Linux guest in your browser, then grades this rule on the records auditd writes, and the write is harmless there because the guest's loader is musl, which doesn't read `/etc/ld.so.preload`.
 
 ## LD_PRELOAD on the command line
 
-The environment variable does the same thing for one process and its children. An attacker uses it to hook a process they start, such as a second `sshd` that logs passwords, without touching `/etc`. It does nothing to a setuid binary run by an ordinary user, because in secure-execution mode the loader ignores any `LD_PRELOAD` entry that contains a slash, so `LD_PRELOAD=/tmp/x.so sudo -l` gains nothing. The privilege escalation that works goes through `sudo` itself: if `sudoers` carries `env_keep+=LD_PRELOAD`, then `sudo LD_PRELOAD=/tmp/x.so find` loads the library into a root process.
+The `LD_PRELOAD` variable hooks one process and its children without touching `/etc`. An attacker sets it on a process they start, such as a second `sshd` that logs passwords. It does nothing to a setuid binary run by an ordinary user, because in secure-execution mode the loader ignores any `LD_PRELOAD` entry that contains a slash, so `LD_PRELOAD=/tmp/x.so sudo -l` gains nothing.
 
-That form is easy to see, because the variable is an argument to `sudo` and appears in its command line. A plain `LD_PRELOAD=/tmp/x.so ./tool` typed into a shell is harder. Like a `/dev/tcp` redirection in a [reverse shell](https://detection.studio/docs/deeper/reverse-shells), the shell sets the variable itself and it doesn't appear in a command line. It shows up when an exploit wraps it in `sh -c` or uses `env`, which Elastic's [Unusual LD_PRELOAD/LD_LIBRARY_PATH Command Line Arguments](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_ld_preload_cmdline.toml) catches.
+Privilege escalation through `sudo` does work, and it is easy to see because the variable is an argument in `sudo`'s command line. If `sudoers` carries `env_keep+=LD_PRELOAD`, then `sudo LD_PRELOAD=/tmp/x.so find` loads the library into a root process.
+
+A plain `LD_PRELOAD=/tmp/x.so ./tool` typed into a shell is harder to see. As with a `/dev/tcp` redirection in a [reverse shell](https://detection.studio/docs/deeper/reverse-shells), the shell sets the variable itself and it doesn't appear in a command line. It shows up when an exploit wraps it in `sh -c` or uses `env`, which Elastic's [Unusual LD_PRELOAD/LD_LIBRARY_PATH Command Line Arguments](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_ld_preload_cmdline.toml) catches.
 
 ```sigma live focus="6-18"
 title: LD_PRELOAD set on a command line
@@ -139,16 +143,22 @@ level: medium
 ]
 ```
 
-This one stays at medium. Sanitizers, `faketime` and some game launchers set `LD_PRELOAD` on purpose, so it needs a week of tuning before it pages anyone. The `/etc/ld.so.preload` rule can page from day one.
+The command-line rule stays at medium, because sanitizers, `faketime` and some game launchers set `LD_PRELOAD` on purpose. It needs a week of tuning before it pages anyone. The `/etc/ld.so.preload` rule can page from day one.
 
 > [!TIP]
 > Elastic Defend can record chosen environment variables on every `exec`, even when a shell set them. The option is off by default. Elastic's [Unusual Preload Environment Variable Process Execution](https://github.com/elastic/detection-rules/blob/main/rules/linux/defense_evasion_unusual_preload_env_vars.toml) rule asks you to set `linux.advanced.capture_env_vars` to `LD_PRELOAD,LD_LIBRARY_PATH` in the policy's advanced settings. The values then appear in `process.env_vars`, which catches the plain `LD_PRELOAD=/tmp/x.so ./tool` that a command-line rule misses.
 
 ## Patched dynamic loaders
 
-Watching `/etc/ld.so.preload` assumes the rootkit uses that file. Elastic's [Dynamic Linker Copy](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_dynamic_linker_backup.toml) rule describes Linux malware that copies the loader binary, `ld-linux-x86-64.so.2`, before patching the loader to preload its own library, and cites Intezer's research on OrBit. Its sequence matches `cp`, `rsync` or `mv` taking the loader as an argument, followed by the same process creating a `.so` file within a minute.
+A watch on `/etc/ld.so.preload` misses malware that patches the loader itself. Elastic's [Dynamic Linker Copy](https://github.com/elastic/detection-rules/blob/main/rules/linux/persistence_dynamic_linker_backup.toml) rule describes Linux malware that copies the loader binary, `ld-linux-x86-64.so.2`, before patching the loader to preload its own library, and cites Intezer's research on OrBit. Its sequence matches `cp`, `rsync` or `mv` taking the loader as an argument, followed by the same process creating a `.so` file within a minute.
 
-Add auditd watches on the real loader files your distributions ship, such as `-w /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 -p wa -k ld_preload`, so a write to the loader carries the same key as the fixed rule. A glibc update writes there too, so filter it by the package manager's `exe` the way the APM agent is filtered above.
+Add auditd watches on the real loader files your distributions ship, so a write to the loader carries the same key as the fixed rule.
+
+```text
+-w /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 -p wa -k ld_preload
+```
+
+A glibc update writes there too, so filter it by the package manager's `exe` the way the APM agent is filtered above.
 
 ## Checking a suspect host
 

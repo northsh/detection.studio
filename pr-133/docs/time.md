@@ -8,11 +8,11 @@ A scheduled rule searches a window of time, and an event that falls outside that
 
 ## Late events
 
-Every event carries two times, when it happened on the host and when the SIEM stored it. Scheduled rules pick their window by the first, so an event that arrives after its window was searched falls into a gap, with no error or warning. The diagram uses Splunk's `_time` and `_indextime`. The search runs every 15 minutes over the last 15 minutes of event time. Event B happened at 10:08 but arrived at 10:37, after the 10:15 run had already searched 10:08.
+An event that arrives after its window was searched falls into a gap, with no error or warning. Scheduled rules pick their window by the time the event happened on the host, and the SIEM stores it later. The diagram shows the two times as Splunk's `_time` and `_indextime`. The search runs every 15 minutes over the last 15 minutes of event time. Event B happened at 10:08 but arrived at 10:37, after the 10:15 run had already searched 10:08.
 
 <IngestLagDiagram />
 
-Switch the diagram to the arrival-time window and the 10:45 run catches B. On most platforms that's one setting. A look-back longer than the schedule catches late events only up to the extra length, and on-time events then alert on several runs unless the SIEM suppresses duplicates. Elastic's own content picks arrival time: in December 2026, 2,082 of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) set `timestamp_override = "event.ingested"`.
+Searching by arrival time catches late events, and on most platforms that's one setting. Switch the diagram to the arrival-time window and the 10:45 run catches B. A look-back longer than the schedule catches them only up to the extra length, and on-time events then alert on several runs unless the SIEM suppresses duplicates. Elastic's own content picks arrival time: in December 2026, 2,082 of the 2,343 active rules in [elastic/detection-rules](https://github.com/elastic/detection-rules) set `timestamp_override = "event.ingested"`.
 
 | SIEM | Event time | Arrival time | Fix |
 |---|---|---|---|

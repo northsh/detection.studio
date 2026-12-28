@@ -10,11 +10,11 @@ Source: https://detection.studio/docs/sources/google-workspace
 > - Alert on every change to 2-Step Verification enforcement, allowed 2SV methods, less secure app access and third-party app trust.
 > - Keep your SIEM copy for at least a year. CISA's SCuBA baseline asks for 3 months searchable and 12 months retrievable, which is longer than Google keeps the audit log.
 
-Google Workspace is the identity provider, mail server and file store for a lot of organisations, so a Workspace super admin owns all three at once. The attacks you'll see are the ones you'll recognise from Microsoft 365 and [Okta](https://detection.studio/docs/sources/okta): a phished admin, an OAuth app granted mail scopes, a forwarding address that copies every message out. The Reports API records each of them as a named event.
+In a lot of organisations a Google Workspace super admin owns the identity provider, the mail server and the file store at once. The attacks you'll see are the ones you'll recognise from Microsoft 365 and [Okta](https://detection.studio/docs/sources/okta): a phished admin, an OAuth app granted mail scopes, a forwarding address that copies every message out. The Reports API records each of them as a named event.
 
 ## Collecting the Reports API
 
-You've got four ways to get Workspace audit events out, and they differ in delay, coverage and who pays for storage.
+Compare the four ways to get Workspace audit events out by delay, coverage and who pays for storage.
 
 | Path | Coverage | Limits |
 | --- | --- | --- |
@@ -25,9 +25,11 @@ You've got four ways to get Workspace audit events out, and they differ in delay
 
 Poll the Reports API with your SIEM's integration and treat it as your source of truth. Splunk's Add-on for Google Workspace (Splunkbase app 5556) writes sourcetypes such as `gws:reports:login`. Elastic's integration writes one data stream per application, such as `logs-google_workspace.admin-*`. Give the integration a service account with domain-wide delegation for the read-only reports scope and nothing else, and record its client ID. An attacker who adds scopes to it shows up as `AUTHORIZE_API_CLIENT_ACCESS` (see the hardening table).
 
-Lag is the problem you'll hit first. Google publishes each application's events after a delay that depends on the application. Elastic's detection rules for Workspace warn of lag "ranging from minutes up to 3 days". Elastic's integration holds back every request window by its `Lag Time` setting, 2 hours by default, and collects newer events on a later run. Your rules need the same allowance. Elastic's own Workspace rules run every 10 minutes over a 130-minute window, so copy that shape and read [Late events](https://detection.studio/docs/time#late-events) before you shorten it. The [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources) section covers checkpoints and 429s for every SaaS source.
+Google publishes Workspace events late. Elastic's detection rules warn of lag "ranging from minutes up to 3 days". The delay depends on the application. Elastic's integration holds back every request window by its `Lag Time` setting, 2 hours by default, and collects newer events on a later run. Your rules need the same allowance. Elastic's own Workspace rules run every 10 minutes over a 130-minute window, so copy that shape and read [Late events](https://detection.studio/docs/time#late-events) before you shorten it.
 
-Google's help centre lists most audit events as kept for about six months, and you can't change it. That's shorter than CISA's 12-month requirement, so the SIEM copy is the one your incident responders will rely on.
+- [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources): Cursors, checkpoints and 429s when you poll an API.
+
+Your incident responders will rely on the SIEM copy. Google's help centre lists most audit events as kept for about six months, which you can't change and which is shorter than CISA's 12-month requirement.
 
 ## Admin audit event triggers
 
@@ -37,7 +39,7 @@ Google's help centre lists most audit events as kept for about six months, and y
 | Not written when | A user signs in or changes their own account, or someone edits a group outside the Admin console |
 | Setting | Recorded for all Workspace customers. Cloud Logging needs data sharing with Google Cloud turned on |
 
-The application decides which rule sees a change. Turning off the 2-Step Verification requirement for the domain is an `admin` event, and a user turning off their own is `2sv_disable` in `login`. The `login` log also holds failed sign-ins, login challenges and `email_forwarding_out_of_domain`. A group edited at groups.google.com goes to the Enterprise Groups log, so cover both logs when you alert on group settings.
+The Reports API application that records a change decides which rule sees it. Turning off the 2-Step Verification requirement for the domain is an `admin` event, and a user turning off their own is `2sv_disable` in `login`. The `login` log also holds failed sign-ins, login challenges and `email_forwarding_out_of_domain`. A group edited at groups.google.com goes to the Enterprise Groups log, so cover both logs when you alert on group settings.
 
 A login event doesn't record which app the user signed in to. Sign-ins to SAML apps, failed ones included, are in the `saml` log, usually within an hour.
 
@@ -45,12 +47,12 @@ A login event doesn't record which app the user signed in to. Sign-ins to SAML a
 
 ## Fields and the Sigma logsource
 
-SigmaHQ's Workspace rules use `product: gcp` with `service: google_workspace.admin` or `service: google_workspace.login`. They don't agree on field names, which you'll need to fix in a [pipeline](https://detection.studio/docs/data-quality/field-mapping) before any of them match:
+SigmaHQ's Workspace rules don't agree on field names. You'll need to fix that in a [pipeline](https://detection.studio/docs/data-quality/field-mapping) before any of them match. They use `product: gcp` with `service: google_workspace.admin` or `service: google_workspace.login`:
 
 - The admin rules use flat names: `eventName`, plus each event parameter in lower case, such as `new_value` and `setting_name`.
 - The login rules use the Cloud Logging shape, `protoPayload.metadata.event.eventName`, as they were written against logs shared into Google Cloud.
 
-The Reports API itself returns parameters as a list of `{"name": "NEW_VALUE", "value": "false"}` pairs. Sigma can't match a value inside such a list, so the collector has to flatten it. Elastic's integration does that. Splunk's add-on keeps the Reports API names and puts every parameter value in the multivalue `event.parameters{}.value`, so plan on `spath` or a calculated field there.
+Your collector has to flatten Workspace event parameters. Sigma can't match a value inside the list the Reports API returns. Each entry in that list is a pair such as `{"name": "NEW_VALUE", "value": "false"}`. Elastic's integration flattens them. Splunk's add-on keeps the Reports API names and puts every parameter value in the multivalue `event.parameters{}.value`, so plan on `spath` or a calculated field there.
 
 | Reports API field | Elastic field | Use it for |
 | --- | --- | --- |
@@ -64,7 +66,7 @@ The Reports API itself returns parameters as a list of `{"name": "NEW_VALUE", "v
 
 ## Hardening controls and their events
 
-The controls below come from CISA's Secure Cloud Business Applications (SCuBA) baselines for Google Workspace. Each event comes from the Reports API's `admin` application unless the cell names another, such as `login`, `token` or `drive`.
+The event names below show you when someone weakens a Workspace control. Each comes from the Reports API's `admin` application unless the cell names another, such as `login`, `token` or `drive`. The controls come from CISA's Secure Cloud Business Applications (SCuBA) baselines for Google Workspace.
 
 | Control | Event names that show it weakened |
 | --- | --- |
@@ -79,20 +81,20 @@ The controls below come from CISA's Secure Cloud Business Applications (SCuBA) b
 | Automatic forwarding and mail delegation off (GWS.GMAIL.11.1, 1.1) | `CHANGE_EMAIL_SETTING`, `CHANGE_GMAIL_SETTING` (admin), `email_forwarding_out_of_domain` (login) |
 | POP and IMAP off (GWS.GMAIL.9.1) | `CHANGE_EMAIL_SETTING` |
 
-Page on every `AUTHORIZE_API_CLIENT_ACCESS`. A client with domain-wide delegation can act as any user in the tenant for the scopes it holds, without that user's password or 2SV. That makes it the Workspace version of a [golden SAML](https://detection.studio/docs/deeper/golden-saml) certificate. For user-granted OAuth apps, [Illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent) has the method, written for Entra ID. The `token` application's `authorize` event carries the same `client_id`, `app_name` and scope list.
+Page on every `AUTHORIZE_API_CLIENT_ACCESS`. A client with domain-wide delegation can act as any user in the tenant for the scopes it holds, without that user's password or 2SV. That makes it the Workspace version of a [golden SAML](https://detection.studio/docs/deeper/golden-saml) certificate. The `token` application's `authorize` event carries the same `client_id`, `app_name` and scope list.
+
+- [Illicit OAuth consent](https://detection.studio/docs/deeper/oauth-consent): OAuth apps granted by users. Written for Entra ID, and the method carries over.
 
 ## Hardening guides
 
-Start from CISA's SCuBA baselines. Each policy names the Admin console path, and the ScubaGoggles tool checks your tenant against it. You get a list of settings to alert on as well as a list to fix. Use Google's checklist to fill the gaps for Chrome, Calendar and Chat, and the CIS benchmark if your auditors already score you against CIS.
+Start from CISA's SCuBA baselines. Each policy names the Admin console path and the ScubaGoggles tool checks your tenant against it. You get a list of settings to alert on as well as a list to fix. Use Google's checklist to fill the gaps for Chrome, Calendar and Chat, and the CIS benchmark if your auditors already score you against CIS.
 
-<Cards>
-<Card title="CISA: SCuBA Common Controls" icon="shield" href="https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md">The baseline behind the table above, with Gmail, Drive and Groups baselines alongside it. Read sections 1, 6 and 10 first, as they cover 2SV, super admins and third-party app access.</Card>
-<Card title="Google: Security checklist for 100+ users" icon="shield" href="https://knowledge.workspace.google.com/admin/security/security-checklist-for-medium-and-large-businesses-100-users">Google's own list for accounts, apps, sharing, Chrome and devices. The Accounts section lists the admin email alerts to switch on before anything reaches your SIEM.</Card>
-<Card title="CIS: Google Workspace Foundations" icon="shield" href="https://www.cisecurity.org/benchmark/google_workspace">The CIS benchmark, a free PDF for non-commercial use, covering directory, apps, security, reporting and rules settings. Read the Reporting and Rules sections first.</Card>
-<Card title="Google: Govern Apps Script projects" icon="shield" href="https://developers.google.com/apps-script/guides/admin/project-governance">How admins find, audit and shut down Apps Script projects in the tenant. Read the part on Cloud projects, as deleting one stops the script it belongs to.</Card>
-</Cards>
+- [CISA: SCuBA Common Controls](https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md): The baseline behind the table above, with Gmail, Drive and Groups baselines alongside it. Read sections 1, 6 and 10 first, as they cover 2SV, super admins and third-party app access.
+- [Google: Security checklist for 100+ users](https://knowledge.workspace.google.com/admin/security/security-checklist-for-medium-and-large-businesses-100-users): Google's own list for accounts, apps, sharing, Chrome and devices. The Accounts section lists the admin email alerts to switch on before anything reaches your SIEM.
+- [CIS: Google Workspace Foundations](https://www.cisecurity.org/benchmark/google_workspace): The CIS benchmark, a free PDF for non-commercial use, covering directory, apps, security, reporting and rules settings. Read the Reporting and Rules sections first.
+- [Google: Govern Apps Script projects](https://developers.google.com/apps-script/guides/admin/project-governance): How admins find, audit and shut down Apps Script projects in the tenant. Read the part on Cloud projects, as deleting one stops the script it belongs to.
 
-These settings aren't in the table above, and each one changes what your Workspace rules see:
+Six Workspace settings outside the table above also change what your rules see:
 
 - Turn on Context-Aware Access under Security, Access and data control, Context-Aware Access, and apply device or network access levels to admin sessions. The [SCuBA Context-Aware Access policy](https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md#2-context-aware-access) covers the options, and SigmaHQ's access level rule fires when someone edits them.
 - Set post-SSO verification under Security, Authentication, Login challenges, so Google applies 2SV and suspicious sign-in checks to users who arrive from your identity provider. The [SCuBA login challenges policy](https://github.com/cisagov/ScubaGoggles/blob/main/scubagoggles/baselines/commoncontrols.md#3-login-challenges) notes that SSO users skip your 2SV policy without it.
@@ -220,7 +222,7 @@ postprocessing:
     replacement: 'from logs-google_workspace.admin-*'
 ```
 
-SigmaHQ's "Google Workspace MFA Disabled" rule has a quieter gap. It matches `new_value: 'false'` on `ENFORCE_STRONG_AUTHENTICATION`, which needs a collector that flattens parameters, and it misses `CHANGE_ALLOWED_TWO_STEP_VERIFICATION_METHODS`. An attacker who moves your admins from security keys only to "any method" keeps 2SV switched on, and the rule stays silent.
+SigmaHQ's "Google Workspace MFA Disabled" rule stays silent when an attacker moves your admins from security keys only to "any method". That change keeps 2SV switched on and writes `CHANGE_ALLOWED_TWO_STEP_VERIFICATION_METHODS`, which the rule misses. It matches `new_value: 'false'` on `ENFORCE_STRONG_AUTHENTICATION`, and needs a collector that flattens parameters.
 
 ## Hunting tips
 

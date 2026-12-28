@@ -4,11 +4,11 @@
 
 Source: https://detection.studio/docs/methodology
 
-How do you know your detections work? Software engineers answer the same question about code with tests. Unit tests check one function in isolation, integration tests check that components work together, regression tests stop fixed bugs from coming back, and a CI server runs all three automatically on every commit to the main branch. Detection engineering needs the same discipline, because a rule that converts, deploys without an error and returns zero results proves little about whether it works.
+A rule that converts, deploys without an error and returns zero results proves little, so how do you know your detections work? Software engineers answer the same question about code with tests. Unit tests check one function in isolation, integration tests check that components work together, regression tests stop fixed bugs from coming back, and a CI server runs all three automatically on every commit to the main branch. Detection engineering needs the same discipline.
 
 ## Zero results prove little
 
-A rule that stays silent can have failed at any stage between the host and the alert.
+Silence can come from any stage between the host and the alert, from a stopped forwarder to a renamed field.
 
 <Flow title="Silent failure points between host and alert" :steps="[
   { label: 'Activity on the host', kind: 'action', sub: 'may not have happened in the search window', group: 'Endpoint' },
@@ -19,17 +19,19 @@ A rule that stays silent can have failed at any stage between the host and the a
   { label: 'Scheduled rule', kind: 'query', sub: 'wrong assumption, changed pipeline, broad exclusion', accent: true },
 ]" />
 
-Each cause needs different evidence to rule out. [Testing detections](https://detection.studio/docs/testing) shows the minimum set of tests: events the rule must match, events it must ignore and near misses.
+You need different evidence to rule out a stopped forwarder than a wrong assumption in the rule.
+
+- [Testing detections](https://detection.studio/docs/testing): Events the rule must match, events it must ignore and near misses.
 
 ## Rules on behaviour
 
-David Bianco's [Pyramid of Pain](https://detection.studio/docs/behaviour) ranks what a rule can key on by what it costs the attacker to change. A hash or a domain changes in seconds, and a tool name changes at the next recompile. The behaviour a technique needs, such as reading LSASS memory or creating a service, stays the same across tools, so rules on behaviour last longer, at the cost of more work on false positives.
+Rules on behaviour last longer than rules on hashes or tool names, at the cost of more work on false positives. David Bianco's [Pyramid of Pain](https://detection.studio/docs/behaviour) ranks what a rule can key on by what it costs the attacker to change. A hash or a domain changes in seconds, and a tool name changes at the next recompile. The behaviour a technique needs, such as reading LSASS memory or creating a service, stays the same across tools.
 
 <PyramidExplorer />
 
 ## Automated attackers and generated rules
 
-Intrusion reports now include large language model agents that run commands [seconds apart](https://detection.studio/docs/deeper/machine-speed). An alert that waits for an analyst can arrive after the attack ends. Models write detection logic too. They produce valid SPL and KQL in seconds and invent field names, so a generated rule can run without an error and match nothing. Plausible logic costs almost nothing to produce. Showing that it works against the telemetry in one particular estate remains an engineering problem, and it is the subject of this handbook.
+An alert that waits for an analyst can arrive after the attack ends. Intrusion reports now include large language model agents that run commands [seconds apart](https://detection.studio/docs/deeper/machine-speed). Models write detection logic too. They produce valid SPL and KQL in seconds and invent field names, so a generated rule can run without an error and match nothing. Plausible logic costs almost nothing to produce. Showing that it works against the telemetry in one particular estate remains an engineering problem, and it is the subject of this handbook.
 
 ## Repeatable evidence
 

@@ -17,7 +17,7 @@ Source: https://detection.studio/docs/deeper/ntds
 
 ## Three ways to copy it
 
-`ntds.dit` holds every password hash in the domain, which makes it the file an attacker with domain admin rights goes for first. Windows keeps it locked while the domain controller runs, so they need a tool that reads it through a snapshot. Every such route leaves a process creation event with a command line you can recognise. The commands below come from [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml).
+Copying `ntds.dit` takes a tool that reads it through a snapshot. Windows keeps the file locked while the domain controller runs. It holds every password hash in the domain, so an attacker with domain admin rights goes for it first. The three routes below each leave a process creation event with a command line you can recognise. The commands below come from [Atomic Red Team T1003.003](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.003/T1003.003.yaml).
 
 | Route | Command line |
 | --- | --- |
@@ -25,11 +25,11 @@ Source: https://detection.studio/docs/deeper/ntds
 | Shadow copy, then copy | `vssadmin create shadow /for=C:`, then `copy \\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy1\Windows\NTDS\NTDS.dit ...` |
 | esentutl | `esentutl.exe /y /vss C:\Windows\NTDS\ntds.dit /d C:\Windows\Temp\n.dit` |
 
-You'll want to look at the first row closely. `ntdsutil` accepts abbreviated commands, so `ac i ntds` and `activate instance ntds` are the same request, and if your rule matches the long form, it misses the short one. SigmaHQ splits the three routes across [NTDS.DIT exfil patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_ntds.yml), [copy from a shadow copy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_shadowcopy_access.yml) and [esentutl sensitive file copy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_esentutl_sensitive_file_copy.yml).
+`ntdsutil` accepts abbreviated commands, so a rule that matches `activate instance ntds` misses the first row's `ac i ntds`, which is the same request. SigmaHQ splits the three routes across [NTDS.DIT exfil patterns](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_ntds.yml), [copy from a shadow copy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_cmd_shadowcopy_access.yml) and [esentutl sensitive file copy](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_esentutl_sensitive_file_copy.yml).
 
 ## Common rule failures
 
-Your first attempt will probably key on the most famous one-liner, as this rule does. Four of the events below are real extractions and the rest are routine administration.
+Your first attempt will probably key on `ntdsutil` with `create full`, the most famous one-liner. Four of the events below are real extractions and the fifth is a routine metadata cleanup.
 
 ```sigma live exercise focus="6-10"
 title: NTDS.dit dumped with ntdsutil
@@ -58,7 +58,7 @@ Three of the four extractions don't alert. Before reading on, try to cover the r
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](https://detection.studio/docs/deeper/renamed). It also keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, you're better off skipping the chase after each copy tool. Add a second selection that matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike, because every one of them has to name the source file.
+> The fix matches `ntdsutil` by its PE name as well, as on the [renamed binaries page](https://detection.studio/docs/deeper/renamed). It also keys on `ifm`, which every install-from-media dump needs however it is abbreviated. For the other two routes, you're better off skipping the chase after each copy tool. Add a second selection that matches any process whose command line names the live database path or a shadow copy device. That catches `copy`, `esentutl`, `robocopy` and PowerShell alike. Every one of them has to name the source file.
 
 ```sigma live focus="7-16"
 title: NTDS.dit copied from a domain controller
@@ -104,19 +104,21 @@ filter:
   condition: not selection
 ```
 
-If your team pre-stages new domain controllers or keeps offline AD copies, you run `ntdsutil ifm` on a schedule. The filter allows that job, and it checks both the account and the output folder. The last event shows why the folder matters. An attacker who has stolen the backup account still writes the dump somewhere else, unless they read the filter first. Keep the backup volume's ACLs as tight as the domain controller's.
+The filter allows a scheduled `ntdsutil ifm` backup by checking both the account and the output folder. You'll have such a job if your team pre-stages new domain controllers or keeps offline AD copies. The last event shows why the folder matters. An attacker who has stolen the backup account still writes the dump somewhere else, unless they read the filter first. Keep the backup volume's ACLs as tight as the domain controller's.
 
-The account field converts differently per backend. Check it before you deploy. The Defender tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, so on Elastic you should write the account without the domain.
+Check the account field in the converted filter before you deploy. It differs per backend. The Defender tab splits `CONTOSO\svc_adbackup` into `AccountName` and `AccountDomain`, while the ES|QL tab compares `user.name` with the whole string, so on Elastic you should write the account without the domain.
 
 ## Gaps in the rule
 
-Your rule can't see one route at all. An operator who opens `ntdsutil` interactively types `ifm` at a prompt, so the process creation event shows a bare `ntdsutil.exe` with no arguments. SigmaHQ's [ntdsutil invocation rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_ntdsutil_usage.yml) covers that by alerting on every run at `medium`. `copy` is built into `cmd.exe`, so typed at an open prompt it starts no process to log. On domain controllers, deploy both, the rule above to page and the invocation rule as a low-volume hunting feed, because admins only run `ntdsutil` a few times a year. Pair them with [shadow copy creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_creation.yml) on domain controllers, where nothing else should call `vssadmin create shadow`. Attackers who delete their snapshot afterwards also trip the [shadow copy deletion](https://detection.studio/docs/deeper/shadow-copies) rule.
+An operator who opens `ntdsutil` interactively and types `ifm` at its prompt gets past this rule. The process creation event shows a bare `ntdsutil.exe` with no arguments. SigmaHQ's [ntdsutil invocation rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_ntdsutil_usage.yml) covers that by alerting on every run at `medium`. `copy` is built into `cmd.exe`, so typed at an open prompt it starts no process to log. On domain controllers, deploy both, the rule above to page and the invocation rule as a low-volume hunting feed, because admins only run `ntdsutil` a few times a year. Pair them with [shadow copy creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_creation.yml) on domain controllers, where nothing else should call `vssadmin create shadow`. Attackers who delete their snapshot afterwards also trip the [shadow copy deletion](https://detection.studio/docs/deeper/shadow-copies) rule.
 
-On your member servers and workstations, the equivalent prize is the local SAM database, which an operator copies with `reg save` or from a shadow copy. [Registry hive dumps](https://detection.studio/docs/deeper/hive-dumps) covers those routes.
+On your member servers and workstations, the equivalent prize is the local SAM database, which an operator copies with `reg save` or from a shadow copy.
+
+- [Registry hive dumps](https://detection.studio/docs/deeper/hive-dumps): Both routes to the local SAM database.
 
 ## Hunting tips
 
-The interactive `ntdsutil` session in the previous section still writes to the Application log. The ESENT database engine logs event 325 when it creates a new database, with the path in the event data, so an install from media run shows the new `ntds.dit` location even when the command line is bare. SigmaHQ's [Dump Ntds.dit To Suspicious Location](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/application/esent/win_esent_ntdsutil_abuse_susp_location.yml) keys on 325 with a temp or user folder in the path. Check that your forwarding collects the Application log from domain controllers, as a Security-only subscription misses it.
+The interactive `ntdsutil` session in the previous section still writes to the Application log. The ESENT database engine logs event 325 when it creates a new database, with the path in the event data, so an install from media run shows the new `ntds.dit` location even when the command line is bare. SigmaHQ's [Dump Ntds.dit To Suspicious Location](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/application/esent/win_esent_ntdsutil_abuse_susp_location.yml) keys on 325 with a temp or user folder in the path. Check that your forwarding collects the Application log from domain controllers. A Security-only subscription misses it.
 
 A copied `ntds.dit` is useless without the boot key in the `SYSTEM` hive, which encrypts the secret attributes. The [DSInternals `Get-ADDBAccount` examples](https://github.com/MichaelGrafnetter/DSInternals/blob/master/Documentation/PowerShell/Get-ADDBAccount.md) read the key from an IFM set's `registry\SYSTEM` file. Install from media copies the hive for the attacker, but the shadow copy and `esentutl` routes need a second copy of `\Windows\System32\config\SYSTEM`. Correlate this rule with [registry hive dumps](https://detection.studio/docs/deeper/hive-dumps) on the same domain controller within a few minutes, and you'll see both halves of the theft in one incident.
 
@@ -124,7 +126,7 @@ A copied `ntds.dit` is useless without the boot key in the `SYSTEM` hive, which 
 
 Protect backup servers, hypervisor administrators and the storage that holds virtual machine snapshots like the domain controllers they copy. Each of them can read `ntds.dit` without running a command this rule detects.
 
-Run both [Atomic Red Team tests](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) on a lab domain controller. The first dumps the database with `ntdsutil`, and the fixed rule should alert. The second only creates a shadow copy with `vssadmin`. The rule ignores that on purpose, because backups do the same.
+Of these two [Atomic Red Team tests](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand), the fixed rule should alert on the first, which dumps the database with `ntdsutil`. The second only creates a shadow copy with `vssadmin`, which the rule ignores on purpose. Backups do the same. Run both on a lab domain controller.
 
 ```powershell
 $ntdsutil = '2364e33d-ceab-4641-8468-bfb1d7cc2723'

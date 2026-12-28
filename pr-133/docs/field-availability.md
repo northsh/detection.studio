@@ -9,7 +9,7 @@ Source: https://detection.studio/docs/field-availability
 > - Check each target's handling of a missing field under `not`. Splunk keeps the event, while ES|QL and SQL drop the row.
 > - Read packed values such as `GrantedAccess` as the log writes them, and test the bits with a pattern instead of comparing whole values.
 
-A rule names a field and assumes the event holds a usable value in it. Any of the states below breaks that assumption, and each fails in its own way on each engine.
+A rule assumes the event holds a usable value in each field it names. A missing, unmapped, empty or misread value breaks that assumption. Each fails in its own way on each engine.
 
 | State | Example | The event holds |
 | --- | --- | --- |
@@ -18,11 +18,14 @@ A rule names a field and assumes the event holds a usable value in it. Any of th
 | Empty | 4688 with command-line auditing turned off | `CommandLine` present, with an empty string |
 | Misread | Sysmon's `GrantedAccess`, a hexadecimal bit mask stored as a string | The value, which a whole-value comparison misreads |
 
-[Field mapping](https://detection.studio/docs/data-quality/field-mapping#ways-a-field-goes-wrong) catches names the pipeline doesn't know at conversion time, and [Source and field validation](https://detection.studio/docs/data-quality/validation#a-baseline-per-source) measures how often each source fills each field. The sections below cover what the query does when the field is still missing, unreachable, empty or misread at run time.
+The sections below cover what the query does when the field is still missing, unreachable, empty or misread at run time.
+
+- [Ways a field goes wrong](https://detection.studio/docs/data-quality/field-mapping#ways-a-field-goes-wrong): Catch names the pipeline doesn't know at conversion time.
+- [A baseline per source](https://detection.studio/docs/data-quality/validation#a-baseline-per-source): Measure how often each source fills each field.
 
 ## Exclusions on a missing field
 
-Contoso's software agent loads DLLs from `C:\Users\Public` with `rundll32.exe`, so the rule excludes it by parent. Some hosts still run Windows Server 2012 R2, whose 4688 events have no parent name.
+An exclusion on `ParentImage` has nothing to compare on Windows Server 2012 R2, whose 4688 events have no parent name. Contoso still runs some, and its software agent loads DLLs from `C:\Users\Public` with `rundll32.exe`, so the rule excludes it by parent.
 
 ```sigma live focus="9-10"
 title: Rundll32 loads a DLL from the Public folder
@@ -47,13 +50,13 @@ level: high
 ]
 ```
 
-Sigma's meaning is clear: the filter doesn't match an event without `ParentImage`, so `not` lets the event through and the 2012 R2 loader alerts. The Splunk query, `NOT ParentImage="..."`, keeps that meaning. Convert to ES|QL and Athena and read the exclusion. Both engines read a missing field as null. A comparison with null is neither true nor false, and `WHERE` drops the row, so the loader on the old server produces no alert while the same rule fires for it in Splunk. SQLite would do the same, but its backend wraps each exclusion in `COALESCE(..., 0)`, which turns the null into false and keeps the event.
+The loader on the 2012 R2 server alerts in Splunk and produces no alert in ES|QL or Athena. In Sigma, the filter doesn't match an event without `ParentImage`, so `not` lets the event through. The Splunk query, `NOT ParentImage="..."`, keeps that meaning. Convert to ES|QL and Athena and read the exclusion. Both engines read a missing field as null, a comparison with null is neither true nor false, and `WHERE` drops the row. SQLite would do the same, but its backend wraps each exclusion in `COALESCE(..., 0)`, which turns the null into false and keeps the event.
 
-The fix depends on intent. If an event without a parent should alert, it needs to stay in the results. Add the null case to the exclusion's negation in the target query, or keep that host group on a separate rule. If the field is required, say so with a `ParentImage|exists: true` selection, and let [Source and field validation](https://detection.studio/docs/data-quality/validation) alert when the share of events without it rises.
+The fix depends on whether an event without a parent should alert. If it should, add the null case to the exclusion's negation in the target query, or keep that host group on a separate rule. If the field is required, say so with a `ParentImage|exists: true` selection, and let [Source and field validation](https://detection.studio/docs/data-quality/validation) alert when the share of events without it rises.
 
 ## Engine behaviour by state
 
-Three questions decide whether a rule fails loudly or matches nothing. The table asks each engine about a field name it doesn't know, an event without the field, and that event under `not`.
+Splunk, Lucene and Loki run a query with an unknown field name, where ES|QL, Kusto, YARA-L and SQL can refuse it. The table also covers a missing field, alone and under `not`.
 
 | Engine | Unknown field name | Event without the field | Same event under `not field = x` |
 | --- | --- | --- | --- |
@@ -69,7 +72,7 @@ The engines that fail on an unknown field turn a typo into a rule error your [de
 
 ## Unreachable stored values
 
-An unmapped field exists in the stored event but not in the form the query reads. Each engine decides differently where a stored value becomes a field.
+An unmapped field exists in the stored event but not in the form the query reads, and each engine decides differently where a stored value becomes a field.
 
 | Engine | The field becomes queryable through | A rule that misses it |
 | --- | --- | --- |
@@ -78,17 +81,17 @@ An unmapped field exists in the stored event but not in the form the query reads
 | Loki | A parser stage such as `\| json` or `\| logfmt` after the stream selector | The `json` parser flattens nested keys with underscores, so `process.command_line` becomes `process_command_line` |
 | Kusto | An explicit path into a `dynamic` column such as `AdditionalFields` | A misspelled key returns null without an error |
 
-The test is the same on every engine. Take one raw event that holds the value, run the converted query against that event alone in the real engine, and confirm it matches. [Deployment validation](https://detection.studio/docs/detection-as-code/deployment#run-it-in-the-siem) runs that check in CI.
+To find an unmapped field on any engine, take one raw event that holds the value, run the converted query against that event alone in the real engine, and confirm it matches. [Deployment validation](https://detection.studio/docs/detection-as-code/deployment#run-it-in-the-siem) runs that check in CI.
 
 ## Empty values
 
-An empty value is a field the log writes but doesn't fill. Event 4688 writes an empty `CommandLine` unless the "Include command line in process creation events" policy is on. The field is there, and its value is empty. A `contains` match fails on these as it would on a missing field. An exclusion passes them, in every engine, because an empty string differs from the excluded value.
+Event 4688 writes an empty `CommandLine` unless the "Include command line in process creation events" policy is on. The field is there but empty. A `contains` match fails on these as it would on a missing field, and an exclusion passes them in every engine, because an empty string differs from the excluded value.
 
-Treat an empty value as a collection fault, not as a quiet event. The `exists` modifier is no help here, because the field exists. Test for the empty share per source instead, as [Source and field validation](https://detection.studio/docs/data-quality/validation#a-baseline-per-source) does.
+Treat an empty value as a collection fault, not as a quiet event. The `exists` modifier is no help here. Test for the empty share per source instead, as [Source and field validation](https://detection.studio/docs/data-quality/validation#a-baseline-per-source) does.
 
 ## Testing bits in a mask
 
-A misread value is present and filled, and the rule compares it as the wrong kind of thing. Some fields pack several facts into one number. Sysmon event 10 records the rights a process asked for on another process in `GrantedAccess`, and reading LSASS memory needs `PROCESS_VM_READ`.
+Comparing a bit mask as a whole value misreads it. The mask packs several facts into one number. Sysmon event 10 records the rights a process asked for on another process in `GrantedAccess`, and reading LSASS memory needs `PROCESS_VM_READ`.
 
 | `GrantedAccess` | [Rights](https://learn.microsoft.com/en-us/windows/win32/procthread/process-security-and-access-rights) | `PROCESS_VM_READ` (`0x0010`) |
 | --- | --- | --- |
@@ -98,7 +101,7 @@ A misread value is present and filled, and the rule compares it as the wrong kin
 | `0x101400` | `SYNCHRONIZE`, `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION` | Clear |
 | `0x14c0` | `QUERY_LIMITED_INFORMATION`, `QUERY_INFORMATION`, `CREATE_PROCESS`, `DUP_HANDLE` | Clear |
 
-The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator, so a regex tests that digit. Toggle rights below to compare it with a rule written from one tool's mask.
+The read bit is set whenever the second-to-last hex digit is odd. Sigma has no bitwise operator. A regex tests that digit instead. Toggle rights below to compare it with a rule written from one tool's mask.
 
 <AccessMaskExplorer />
 
@@ -127,7 +130,7 @@ level: medium
 ]
 ```
 
-In field tests by MITRE's Center for Threat-Informed Defense (CTID), most benign LSASS access used `0x1fffff`, so this rule runs as a hunt until its [baseline](https://detection.studio/docs/baselining) is quiet, and the exact-mask rule alerts. Without regex support, SigmaHQ's [suspicious LSASS access flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_susp_access_flag.yml) rule lists `GrantedAccess|endswith` values such as `10`, `30` and `50`.
+Run the regex rule as a hunt until its [baseline](https://detection.studio/docs/baselining) is quiet, and let the exact-mask rule alert. In field tests by MITRE's Center for Threat-Informed Defense (CTID), most benign LSASS access used `0x1fffff`. Without regex support, SigmaHQ's [suspicious LSASS access flags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_susp_access_flag.yml) rule lists `GrantedAccess|endswith` values such as `10`, `30` and `50`.
 
 ### Brokered LSASS handles
 
@@ -145,11 +148,13 @@ TargetImage="*\\lsass.exe" SourceImage="*\\svchost.exe" GrantedAccess="0x14c0" C
 SourceImage="*\\WerFault.exe" TargetImage="*\\lsass.exe" GrantedAccess="0x1FFFFF"
 ```
 
-Both match on `svchost.exe` and `WerFault.exe`, so an LSASS filter that approves either by name hides them.
+An LSASS filter that approves `svchost.exe` or `WerFault.exe` by name hides the matching route.
 
 ## Test events for each state
 
-Each state needs its own test event, because each one changes the result of a different condition. For every field a rule reads, add an event without it and an event where it is empty. Packed values such as `GrantedAccess` need one event for every bit pattern the rule depends on, including a pattern a broker such as seclogon produces. Then grade each event against the converted query in the real engine as well as against the Sigma rule, since the engines disagree about the missing case and a passing Sigma test says nothing about ES|QL or SQL. [Testing detections](https://detection.studio/docs/testing) keeps these events next to the rule.
+For every field a rule reads, add an event without it and an event where it is empty. Each state changes the result of a different condition. Packed values such as `GrantedAccess` need one event for every bit pattern the rule depends on, including a pattern a broker such as seclogon produces. Then grade each event against the converted query in the real engine as well as against the Sigma rule, since the engines disagree about the missing case and a passing Sigma test says nothing about ES|QL or SQL.
+
+- [Testing detections](https://detection.studio/docs/testing): Keep these events next to the rule.
 
 ## References
 

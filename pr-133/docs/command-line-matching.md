@@ -4,11 +4,15 @@
 
 Source: https://detection.studio/docs/command-line-matching
 
-A command line is free text written by whoever started the process. The program reads it as a list of arguments, but your SIEM stores it as one string, and a rule that searches for one exact phrase of that string assumes the attacker typed it the way the threat report did. The sections below show where that assumption fails and how to write values that keep matching when the spelling changes. Switch characters, Base64 alignment and cmd escapes each have their own page: [Windash switches](https://detection.studio/docs/deeper/windash), [Base64 offsets](https://detection.studio/docs/deeper/encoded) and [Carets and quotes](https://detection.studio/docs/deeper/obfuscation).
+A rule that searches for one exact phrase assumes the attacker typed the command line the way the threat report did. The program reads a list of arguments. Your SIEM stores one string, free text written by whoever started the process. The sections below show where that assumption fails and how to write values that keep matching when the spelling changes.
+
+- [Windash switches](https://detection.studio/docs/deeper/windash): A slash or a Unicode dash in place of the hyphen.
+- [Base64 offsets](https://detection.studio/docs/deeper/encoded): Encoded text at each of its three offsets.
+- [Carets and quotes](https://detection.studio/docs/deeper/obfuscation): Program names escaped with carets and quotes.
 
 ## A fixed phrase
 
-This rule copies the `certutil` download command from a report, word for word.
+Copied word for word from a report, the `certutil` rule below matches the report's spelling and few others.
 
 ```sigma live focus="9-10"
 title: Certutil downloads a file
@@ -30,12 +34,12 @@ level: high
 ]
 ```
 
-All three events grade as expected. Now edit the first event's `CommandLine` and see how little it takes to make it **Missed**.
+All three events grade as expected, yet one small edit to the first event's `CommandLine` can turn it to **Missed**.
 
 > [!TASK] Break the match
 > Try each change on the first event, one at a time. Move `-f` before `-urlcache`. Put two spaces after `-urlcache`. Drop `-split`, which only controls how certutil writes the file. Write `https` and leave the rest alone, and notice that this one still matches. Each of the others still downloads the file.
 
-`certutil` parses its options in any order and ignores repeated whitespace, so every edit is the same download. The rule assumed one order, one separator and one optional flag at once.
+`certutil` parses its options in any order and ignores repeated whitespace. Every edit is the same download. The rule assumed one order, one separator and one optional flag at once.
 
 ## Matching tokens
 
@@ -68,7 +72,7 @@ level: high
 ]
 ```
 
-Each token is now an independent condition, so order, spacing and optional flags stop mattering. The cost is precision, because the tokens may now come from different arguments, and an attacker can still write `-verifyctl` or call `bitsadmin` instead. SigmaHQ's [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) lists the other download verbs, adds `OriginalFileName` for renamed copies, and ends each verb with a space so `urlcache ` can't match inside a longer word.
+Order, spacing and optional flags stop mattering, as each token is now an independent condition. The cost is precision, because the tokens may now come from different arguments, and an attacker can still write `-verifyctl` or call `bitsadmin` instead. SigmaHQ's [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) lists the other download verbs, adds `OriginalFileName` for renamed copies, and ends each verb with a space so `urlcache ` can't match inside a longer word.
 
 | Variation | Example | Survives it |
 | --- | --- | --- |
@@ -95,11 +99,11 @@ Without a modifier the field must equal the value, ignoring case. A modifier aft
 | `cidr` | An IPv4 or IPv6 range | `sourceIPAddress\|cidr: 10.0.0.0/8` |
 | `exists` | The presence of a field, whatever its value | `errorCode\|exists: true` |
 
-The [full list](https://sigmahq.io/docs/basics/modifiers.html) has a dozen more, including `cased` for a case-sensitive match. Some backends compare case-sensitively even without it, as the [field mapping page](https://detection.studio/docs/data-quality/field-mapping) shows. With the Elasticsearch backend 2.3.0, ES|QL output wraps fields in `to_lower` and lowers the values, while Lucene compares `keyword` fields as stored and EQL ignores case. A regex stays case-sensitive in ES|QL unless it carries `|i`.
+Some backends compare case-sensitively even without `cased`, the modifier for a case-sensitive match, as the [field mapping page](https://detection.studio/docs/data-quality/field-mapping) shows. With the Elasticsearch backend 2.3.0, ES|QL output wraps fields in `to_lower` and lowers the values. Lucene compares `keyword` fields as stored, and EQL ignores case. A regex stays case-sensitive in ES|QL unless it carries `|i`. The [full list](https://sigmahq.io/docs/basics/modifiers.html) has a dozen more modifiers.
 
 ## A rule that matches nothing
 
-This `high` rule circulates after phishing campaigns and looks for Office starting a script host or LOLBin. It converts without error.
+Rules for Office starting a script host or LOLBin circulate after phishing campaigns. This `high` one converts without error while missing both attacks below.
 
 ```sigma live exercise focus="7-15"
 title: Office application spawns script host
@@ -131,7 +135,7 @@ level: high
 ]
 ```
 
-Both attacks show as **Missed**. Before reading on, try to find the bug and fix it in the editor. Compare the `ParentImage` values in the rule with the events, and recall what a field without a modifier means.
+The Word and Excel attacks both show as **Missed**. Before reading on, try to find the bug and fix it in the editor. Compare the `ParentImage` values in the rule with the events, and recall what a field without a modifier means.
 
 ## Fixing the modifier
 
@@ -168,11 +172,11 @@ level: high
 ]
 ```
 
-Sigma values are case-insensitive, so `\winword.exe` matches `WINWORD.EXE`, and the ES|QL output keeps that by wrapping the field in `to_lower`. The rule is still a narrow copy of SigmaHQ's [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml), which also lists `msdt.exe`, the child Follina used, so adopt the maintained rule instead.
+Adopt SigmaHQ's [Suspicious Microsoft Office Child Process](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_office_susp_child_processes.yml) instead of this narrow copy. The maintained rule also lists `msdt.exe`, the child Follina used. Sigma values are case-insensitive, so `\winword.exe` matches `WINWORD.EXE`, and the ES|QL output keeps that by wrapping the field in `to_lower`.
 
 ## Path forms
 
-The leading backslash in `endswith: '\winword.exe'` assumes the sensor writes a Windows path. The same file can be recorded in several forms, and the program name inside `CommandLine` takes whatever form the parent typed.
+The leading backslash in `endswith: '\winword.exe'` assumes the sensor writes a Windows path, but the same file can be recorded in several forms, and the program name inside `CommandLine` takes whatever form the parent typed.
 
 | Form | Example | Where it appears |
 | --- | --- | --- |
@@ -182,11 +186,11 @@ The leading backslash in `endswith: '\winword.exe'` assumes the sensor writes a 
 | Device path | `\Device\HarddiskVolume3\Windows\System32\certutil.exe` | Image fields from some endpoint detection and response (EDR) sensors |
 | Redirected folder | `C:\Windows\SysWOW64\`, `C:\Windows\Sysnative\` | 32-bit processes on 64-bit Windows |
 
-Match the program on `Image`, which the sensor resolves, and keep `CommandLine` for the arguments. A rule with `CommandLine|startswith: 'certutil'` misses every quoted and full-path launch. Before you deploy, look at real `Image` values for the sensor in question, because `startswith: 'C:\Windows\'` matches nothing on a sensor that writes device paths.
+Match the program on `Image`, which the sensor resolves, and keep `CommandLine` for the arguments. A rule with `CommandLine|startswith: 'certutil'` misses every quoted and full-path launch. Before you deploy, look at real `Image` values for the sensor in question. `startswith: 'C:\Windows\'` matches nothing on a sensor that writes device paths.
 
 ## A rule that matches too much
 
-ClickFix pages trick a user into pasting a command into the Run dialog, and Windows records it under the `RunMRU` key. Microsoft's [ClickFix analysis](https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/) describes those entries, and its [hunting query](https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/Microsoft%20365%20Defender/Execution/ClickFixRunDialogAndFileFixExecution.yaml) notes that entries such as `mshta\1` are benign. This community rule fires on far more than ClickFix.
+ClickFix pages trick a user into pasting a command into the Run dialog, and Windows records it under the `RunMRU` key, in entries that Microsoft's [ClickFix analysis](https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/) describes. Its [hunting query](https://github.com/Azure/Azure-Sentinel/blob/master/Hunting%20Queries/Microsoft%20365%20Defender/Execution/ClickFixRunDialogAndFileFixExecution.yaml) notes that entries such as `mshta\1` are benign. This community rule fires on far more than ClickFix.
 
 ```sigma live exercise targets="splunk,esql,kusto@microsoft_xdr" focus="9-21"
 title: ClickFix command pasted into Run dialog
@@ -225,7 +229,7 @@ level: high
 ]
 ```
 
-Typing `cmd` fires it, and so do an intranet link and an installer that writes outside `RunMRU`. You'd disable it within a week, real detections included. Before reading on, try to fix the rule so both ClickFix events match and the four benign events don't. Read the condition, then decide which combination of selections describes a pasted payload.
+Typing `cmd` into the Run dialog fires the community rule, and so do an intranet link and an installer that writes outside `RunMRU`. You'd disable it within a week, real detections included. Before reading on, try to fix the rule so both ClickFix events match and the four benign events don't. Read the condition first. Then decide which combination of selections describes a pasted payload.
 
 ## Fixing the condition
 
@@ -270,16 +274,16 @@ level: high
 ```
 
 > [!WARNING] Trailing backslashes in registry paths
-> The fix also drops the trailing backslash after `RunMRU`. Put it back on line 10 and select the KQL target. With pysigma-backend-kusto 1.0.1 and `microsoft_xdr`, the clause becomes `RegistryKey endswith "\\Explorer\\RunMRU*"` with a literal asterisk, which matches nothing. The test events still pass because they run against the Sigma rule. SigmaHQ's [ClickFix registry rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_potential_clickfix_execution.yml) has the same problem, so read the converted query for every target you deploy.
+> A trailing backslash after `RunMRU` makes the converted KQL match nothing, so the fix also drops it. Put it back on line 10 and select the KQL target. With pysigma-backend-kusto 1.0.1 and `microsoft_xdr`, the clause becomes `RegistryKey endswith "\\Explorer\\RunMRU*"` with a literal asterisk. The test events still pass because they run against the Sigma rule. SigmaHQ's [ClickFix registry rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_potential_clickfix_execution.yml) has the same problem, so read the converted query for every target you deploy.
 
 > [!FIELD] SigmaHQ, 2024
-> SigmaHQ's `RunMRU` rules by Ahmed Farouk and Nasreddine Bencherchali come as a pair. The `high` [rule in `rules/`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_runmru_susp_command_execution.yml) needs PowerShell plus a suspicious keyword, and the `low` [rule in `rules-threat-hunting/`](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/registry/registry_set/registry_set_runmru_command_execution.yml) keeps every entry for hunters. When a rule matches too much, split it into an alert and a hunt.
+> When a rule matches too much, split it into an alert and a hunt, as SigmaHQ's `RunMRU` rules by Ahmed Farouk and Nasreddine Bencherchali do. The `high` [rule in `rules/`](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_runmru_susp_command_execution.yml) needs PowerShell plus a suspicious keyword, and the `low` [rule in `rules-threat-hunting/`](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/windows/registry/registry_set/registry_set_runmru_command_execution.yml) keeps every entry for hunters.
 
-`contains: 'cmd'` is also a token boundary problem. It matches `cmdkey`, `C:\cmdb\` and `-cmd`, and `contains: 'curl'` matches any path with `curl` in it. Where a short token matters, anchor it with a space or a backslash, as in `' cmd '` or `'\cmd.exe'`, or match it with a regex that names the boundary.
+Short tokens also match inside longer words. `contains: 'cmd'` matches `cmdkey`, `C:\cmdb\` and `-cmd`, and `contains: 'curl'` matches any path with `curl` in it. Where a short token matters, anchor it with a space or a backslash, as in `' cmd '` or `'\cmd.exe'`, or match it with a regex that names the boundary.
 
 ## Truncated command lines
 
-Long command lines are where encoded PowerShell and inline scripts hide, and several layers between the process and your query cap their length.
+Long command lines are where encoded PowerShell and inline scripts hide. Several layers between the process and your query cap their length.
 
 | Layer | Limit |
 | --- | --- |
@@ -288,11 +292,11 @@ Long command lines are where encoded PowerShell and inline scripts hide, and sev
 | Elastic Defend `process.command_line.caseless` | Not indexed past 1,024 characters, see the [Elastic guide](https://detection.studio/docs/elastic) |
 | Splunk `TRUNCATE` in `props.conf` | 10,000 bytes per line by default |
 
-A truncated value still converts and still runs, and a `contains` on a token after the cut-off returns nothing. Put the most distinctive tokens early in the rule's logic, test with a real long event from your fleet, and check the longest `CommandLine` your SIEM holds with a `len()` or `strlen()` query.
+A `contains` on a token after the cut-off returns nothing. The query still converts and still runs. Put the most distinctive tokens early in the rule's logic, test with a real long event from your fleet, and check the longest `CommandLine` your SIEM holds with a `len()` or `strlen()` query.
 
 ## Recorded versus interpreted
 
-`CommandLine` is the string the parent passed when it created the process. It is evidence of what was requested, and it can differ from what ran.
+A recorded `CommandLine` can differ from what ran. It is the string the parent passed when it created the process. Treat it as evidence of what was requested.
 
 - `cmd.exe` strips carets before starting the child, so they appear only in cmd's own event. Quotes inside an argument reach the child's command line, and the program's own parser drops them, so `-url"cache"` runs as `-urlcache`. [Carets and quotes](https://detection.studio/docs/deeper/obfuscation) covers both.
 - Environment variables such as `%COMSPEC%` stay unexpanded in the parent's command line and appear expanded in the child's.
@@ -302,7 +306,7 @@ A truncated value still converts and still runs, and a `contains` on a token aft
 
 <CommandLineExplorer />
 
-Where you can, confirm a command line with a second source that records what happened, such as the network connection, the file write or PowerShell script block logging. [Behavioural detection](https://detection.studio/docs/behaviour) builds rules on those outcomes.
+Where you can, confirm a command line with a second source that records what happened, such as the network connection, the file write or PowerShell script block logging, and see [Behavioural detection](https://detection.studio/docs/behaviour) for rules on those outcomes.
 
 ## References
 

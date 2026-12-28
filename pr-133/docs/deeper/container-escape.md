@@ -17,9 +17,17 @@ Source: https://detection.studio/docs/deeper/container-escape
 
 ## From container root to host root
 
-A container shares the host's kernel, so the boundary is a set of namespaces, capabilities and seccomp filters. `--privileged` grants every capability, drops the seccomp and AppArmor profiles and exposes the host's devices. An attacker who reaches a container with the Docker socket mounted, or a user in the `docker` group, doesn't need a kernel exploit. `docker run --privileged -v /:/host -it alpine chroot /host` gives a root shell on the host's filesystem, and `docker run --privileged --pid=host -it alpine nsenter -t 1 -m -u -i -n sh` puts them in the mount, UTS, IPC and network namespaces of the host's init process.
+A user in the `docker` group, or an attacker in a container with the Docker socket mounted, can take the host without a kernel exploit. The boundary is a set of namespaces, capabilities and seccomp filters on a shared kernel. `--privileged` grants every capability, drops the seccomp and AppArmor profiles and exposes the host's devices. One command is enough:
 
-All of these run as ordinary processes on the host kernel, so Sysmon for Linux, auditd and Elastic Defend on the host record them, including the `nsenter` that runs inside the new container. That makes host process creation the right source, whichever runtime started the container.
+```bash
+# A root shell on the host's filesystem
+docker run --privileged -v /:/host -it alpine chroot /host
+
+# The mount, UTS, IPC and network namespaces of the host's init process
+docker run --privileged --pid=host -it alpine nsenter -t 1 -m -u -i -n sh
+```
+
+Host process creation is the right source, whichever runtime started the container. These commands run as ordinary processes on the host kernel, so Sysmon for Linux, auditd and Elastic Defend on the host record them, including the `nsenter` that runs inside the new container.
 
 ## Common rule failures
 
@@ -50,12 +58,12 @@ level: high
 ]
 ```
 
-Four of the five escapes get through, because the rule names one flag and one binary. Before reading on, try to list every flag that gives a container the host, then add the two paths that skip the Docker CLI.
+Four of the five escapes get through. The rule names one flag and one binary. Before reading on, try to list every flag that gives a container the host, then add the two paths that skip the Docker CLI.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The fixed rule takes any of the three container CLIs with any flag that hands over the host: privilege, the host PID namespace, the `SYS_ADMIN` capability or a bind mount of `/`. Matching `run` is unnecessary, because these flags mean the same thing on `docker create`. Two more selections catch `nsenter` targeting PID 1, which is the host's init when the container shares the host PID namespace, and `curl` speaking to the Docker API over its socket.
+> Match any of the three container CLIs with any flag that hands over the host. Those flags are privilege, the host PID namespace, the `SYS_ADMIN` capability or a bind mount of `/`. Matching `run` is unnecessary. These flags mean the same thing on `docker create`. Two more selections catch `nsenter` targeting PID 1, which is the host's init when the container shares the host PID namespace, and `curl` speaking to the Docker API over its socket.
 
 ```sigma live focus="7-45"
 title: Container started with access to the host
@@ -137,29 +145,31 @@ filter:
 
 The filter needs the image name, systemd as the parent and `root` as the user. The last two events borrow the image, one from a shell and one through `systemd --user`, which runs the same systemd binary for an ordinary member of the `docker` group. Writing a system unit takes root.
 
-The new flags each hand the container a piece of the host. `--cap-add=ALL` grants every capability that `--privileged` would, `apparmor=unconfined` and `seccomp=unconfined` remove the two profiles that block most escapes, `--device` exposes a host disk the container can mount, and a bind mount of `docker.sock` lets the container ask the daemon for a privileged sibling. Docker Compose files set the same options as keys, such as `privileged: true` or `cap_add: [ALL]`, and `docker compose up` passes them to the daemon over the API. None of them appear on a command line. On hosts that run Compose, collect the daemon's events or scan the Compose files in the repository instead.
+The new flags each hand the container a piece of the host. `--cap-add=ALL` grants every capability that `--privileged` would, `apparmor=unconfined` and `seccomp=unconfined` remove the two profiles that block most escapes, `--device` exposes a host disk the container can mount, and a bind mount of `docker.sock` lets the container ask the daemon for a privileged sibling.
+
+Docker Compose keeps these flags off the command line. Its files set the same options as keys, such as `privileged: true` or `cap_add: [ALL]`, and `docker compose up` passes them to the daemon over the API. On hosts that run Compose, collect the daemon's events or scan the Compose files in the repository instead.
 
 ## Severity and the gaps
 
-This rule belongs at high. Raise it to critical when the parent is an interactive shell under a non-root user, because that's a `docker` group member turning group membership into root, which Docker's documentation warns grants root-level privileges. CI runners that start `docker:dind` with `--privileged` belong in the filter file by their runner binary as the parent. Filtering them by user would also hide a compromised job, which runs as that same user.
+Run the rule at high, and raise it to critical when the parent is an interactive shell under a non-root user. That's a `docker` group member turning group membership into root, which Docker's documentation warns grants root-level privileges. CI runners that start `docker:dind` with `--privileged` belong in the filter file by their runner binary as the parent. Filtering them by user would also hide a compromised job, which runs as that same user.
 
 The rule can't see a container created through the API by a program other than `curl`, such as a Python script using the Docker SDK. For that, watch `/var/run/docker.sock` connections from processes other than the Docker CLI and your orchestrator, or collect the Docker daemon's events. On Kubernetes, privileged pods and `hostPath` mounts of `/` show up in the API server's audit log, the source [Kubernetes exec](https://detection.studio/docs/deeper/kubernetes-exec) builds on. That log is a better place to catch them than the node.
 
 ## Escapes without a flag
 
-Two bugs give the same result as `--privileged` with a command line that looks clean. The record for [CVE-2022-0492](https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/0xxx/CVE-2022-0492.json) describes a kernel flaw in which the cgroup v1 `release_agent` feature could be used to escalate privileges and bypass namespace isolation. Any write to a `release_agent` file from a process in a container should alert. Ordinary workloads don't write it, so add the path to the file monitoring you run on container hosts.
+Two bugs give the same result as `--privileged` with a command line that looks clean. The record for [CVE-2022-0492](https://github.com/CVEProject/cvelistV5/blob/main/cves/2022/0xxx/CVE-2022-0492.json) describes a kernel flaw in which the cgroup v1 `release_agent` feature could be used to escalate privileges and bypass namespace isolation. Any write to a `release_agent` file from a process in a container should alert. Ordinary workloads don't write it. Add the path to the file monitoring you run on container hosts.
 
-The advisory for [CVE-2024-21626](https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/01/GHSA-xr7r-f8xq-vfvv/GHSA-xr7r-f8xq-vfvv.json) describes a file descriptor that runc 1.1.11 and earlier leaked into the container, so a working directory of `/proc/self/fd/7/` pointed into the host's filesystem. The number can change, and a malicious image can hide the path behind an innocent-looking symlink. Add `-w /proc/self/fd/` and `--workdir=/proc/self/fd/` to the flag list for the cheap case. Check your hosts' runc version against the fix in 1.1.12 for the image case, which no command line shows.
+Check your hosts' runc version against the 1.1.12 fix for [CVE-2024-21626](https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2024/01/GHSA-xr7r-f8xq-vfvv/GHSA-xr7r-f8xq-vfvv.json), as a malicious image can use the bug without showing it on a command line. The advisory describes a file descriptor that runc 1.1.11 and earlier leaked into the container, so a working directory of `/proc/self/fd/7/` pointed into the host's filesystem. The number can change, and an image can hide the path behind an innocent-looking symlink. Add `-w /proc/self/fd/` and `--workdir=/proc/self/fd/` to the flag list to catch the cheap case.
 
 ## Testing the rule
 
-This starts a privileged container that exits at once, and the fixed rule should alert on the `docker` command line. If it stays quiet, check that the user's processes are audited on that host.
+Start a privileged container that exits at once. The fixed rule should alert on the `docker` command line. If it stays quiet, check that the user's processes are audited on that host.
 
 ```bash
 docker run --rm --privileged alpine true
 ```
 
-[Atomic Red Team](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s first T1611 test does the same through Kubernetes, then runs `nsenter --mount=/proc/1/ns/mnt` in the pod. It builds its own `kind` cluster, and the rule should alert on the `nsenter` process on the node.
+[Atomic Red Team](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s first T1611 test does the same through Kubernetes, then runs `nsenter --mount=/proc/1/ns/mnt` in the pod. It builds its own `kind` cluster. The rule should alert on the `nsenter` process on the node.
 
 ```powershell
 $guid = '0b2f9520-a17a-4671-9dba-3bd034099fff'

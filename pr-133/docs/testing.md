@@ -21,11 +21,11 @@ A rule tested only against the event its author imagined passes every time. The 
   { label: 'Alert queue', kind: 'service', sub: 'checked by deployment validation', group: 'Production SIEM' },
 ]" />
 
-These tests run against the Sigma rule. They prove the logic and nothing after it. Your SIEM runs the converted query on its own parsed fields, on a schedule, and routes the result to a queue. [Deployment validation](https://detection.studio/docs/detection-as-code/deployment) checks that half, and [Automated testing](https://detection.studio/docs/detection-as-code/testing) runs both on every pull request.
+Tests against the Sigma rule prove the logic and nothing after it. Your SIEM runs the converted query on its own parsed fields, on a schedule, and routes the result to a queue. [Deployment validation](https://detection.studio/docs/detection-as-code/deployment) checks that half, and [Automated testing](https://detection.studio/docs/detection-as-code/testing) runs both on every pull request.
 
 ## A rule tested against its guess
 
-The first event is the one most people write, with IIS as the direct parent of `whoami.exe`. The second is the shape many web shells produce, passing each command to `cmd.exe /c`.
+Most people write a test event with IIS as the direct parent of `whoami.exe`. Many web shells pass each command to `cmd.exe /c`. The first event below is the guess, and the second is the web shell's.
 
 > [!TASK] Fix the rule
 > The events bar shows one event behaving unexpectedly. Before reading on, change the rule until every event behaves as expected, without matching the ASP.NET compiler.
@@ -65,7 +65,7 @@ level: high
 > +      - '\powershell.exe'
 > ```
 
-The third and fourth events are near misses. Each shares one field with the attack, `w3wp.exe` as the parent or `whoami.exe` as the process, so a rule that tested only one of the two fields would fire on them.
+A rule that tested only the parent or only the process would fire on the third or fourth event. Both are near misses, sharing one field with the attack, `w3wp.exe` as the parent or `whoami.exe` as the process.
 
 ## Running the tests
 
@@ -81,7 +81,7 @@ sigma match --filter filters/ --product windows --category process_creation \
   --fail-on-match -e tests/benign/windows.jsonl rules/
 ```
 
-Pass the same `--filter filters/` you convert with, so a test also runs against the exclusions you deploy. A [filter](https://detection.studio/docs/filtering) that removes an attack then fails here, instead of in an incident.
+Pass the same `--filter filters/` you convert with. A test then also runs against the exclusions you deploy. A [filter](https://detection.studio/docs/filtering) that removes an attack then fails here instead of in an incident.
 
 A rule with no attack file passes every check, so fail the build on it.
 
@@ -122,7 +122,7 @@ Regressions also arrive without a commit to `rules/`. A backend release rewrites
 
 ## Model-written rules
 
-Models write SPL and KQL in seconds, and Microsoft's own documentation asks you to [review the generated query](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-security-copilot-query-assistant) before acting on it. That review is far easier on a short Sigma rule than on 891 characters of generated query. Models also mix schemas, and the draft below shows the usual result, with sensible tags and level and a field name that exists nowhere.
+Have the model write Sigma. A short rule is far easier to review than 891 characters of generated query. Models write SPL and KQL in seconds, and Microsoft's own documentation asks you to [review the generated query](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-security-copilot-query-assistant) before acting on it. Models also mix schemas, and the draft below shows the usual result, with sensible tags and level and a field name that exists nowhere.
 
 ```sigma live exercise targets="kusto@microsoft_xdr,splunk,esql" fails="kusto@microsoft_xdr" focus="9-12"
 title: Certutil downloads a file
@@ -149,7 +149,7 @@ level: high
 ]
 ```
 
-Defender XDR refuses to convert, because the `microsoft_xdr` pipeline checks every field against `DeviceProcessEvents`. Splunk and ES|QL convert without complaint, though, into queries that would run on schedule and return nothing. Before reading on, try to fix the field name in the editor.
+Defender XDR refuses to convert. The `microsoft_xdr` pipeline checks every field against `DeviceProcessEvents`. Splunk and ES|QL convert without complaint, though, into queries that would run on schedule and return nothing. Before reading on, try to fix the field name in the editor.
 
 ## Catching it before deployment
 
@@ -194,12 +194,15 @@ Your strict pipeline only catches names that exist nowhere, which leaves you ope
 
 ## Grounding the model
 
-When you ask a model for a rule, you should give it the threat report, the closest [SigmaHQ rules](https://github.com/SigmaHQ/sigma) and the log source's field list, and ask for a rule with `falsepositives`, `level` and graded events that you can run. The research points the same way. [SigmaGen](https://ctid.mitre.org/events/apac-2025/07%20-%20SigmaGen.pdf) and [SIGMERGE](https://www.usenix.org/conference/usenixsecurity26/presentation/cai) both start from known good rules, because general models get the syntax and the ATT&CK mappings wrong when left to themselves.
+Give the model the threat report, the closest [SigmaHQ rules](https://github.com/SigmaHQ/sigma) and the log source's field list when you ask for a rule. Ask for `falsepositives`, `level` and graded events that you can run. The research points the same way. [SigmaGen](https://ctid.mitre.org/events/apac-2025/07%20-%20SigmaGen.pdf) and [SIGMERGE](https://www.usenix.org/conference/usenixsecurity26/presentation/cai) both start from known good rules, because general models get the syntax and the ATT&CK mappings wrong when left to themselves.
 
 > [!FIELD] Microsoft, 2026
-> Microsoft's [CTI-REALM benchmark](https://www.microsoft.com/en-us/security/blog/2026/03/20/cti-realm-a-new-benchmark-for-end-to-end-detection-rule-generation-with-ai-agents/) scores agents that read a threat report and write Sigma and KQL against emulated attacks. Removing the tools that ground the agent in real schemas and data made every model worse.
+> Removing the tools that ground an agent in real schemas and data made every model worse in Microsoft's [CTI-REALM benchmark](https://www.microsoft.com/en-us/security/blog/2026/03/20/cti-realm-a-new-benchmark-for-end-to-end-detection-rule-generation-with-ai-agents/). It scores agents that read a threat report and write Sigma and KQL against emulated attacks.
 
-Conversion is the other half of the argument. A backend gives the same query for the same rule, pipeline and version, so you test it once. A model translating SPL to KQL may answer differently each day. Once the draft exists, run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request like any other change to `rules/`. [Automated testing](https://detection.studio/docs/detection-as-code/testing#workflow) has the workflow, and [conversion tests](https://detection.studio/docs/detection-as-code/testing#conversion-tests) catch a backend upgrade that rewrites the query.
+Leave the conversion to a backend. It gives the same query for the same rule, pipeline and version, so you test it once. A model translating SPL to KQL may answer differently each day. Once the draft exists, run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request like any other change to `rules/`.
+
+- [CI workflow](https://detection.studio/docs/detection-as-code/testing#workflow): The workflow file that runs these checks.
+- [Conversion tests](https://detection.studio/docs/detection-as-code/testing#conversion-tests): Catch a backend upgrade that rewrites the query.
 
 ## References
 

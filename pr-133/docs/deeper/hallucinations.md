@@ -7,9 +7,9 @@ Source: https://detection.studio/docs/deeper/hallucinations
 > [!TIP] Page summary
 > Alert on failures that someone with real knowledge of your environment wouldn't produce. Start with event 4776 and status `0xC0000064` for account names that look guessed (`administrator2`, `svc_sql`, `root`). Put your own naming convention in a filter file so stale configurations drop out. Add PostgreSQL `42P01` errors for tables with credential-shaped names.
 
-LLM agents act on assumptions. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials". A human operator with a foothold checks first. An agent often guesses, and each wrong guess leaves an error in a log.
+An LLM agent often guesses where a human operator with a foothold checks first. Each wrong guess leaves an error in a log. Anthropic's November 2025 report on an AI-orchestrated espionage campaign says Claude "occasionally hallucinated credentials".
 
-Neither that report nor Sysdig's write-up below publishes detections for these errors, so the rules below are this site's own. The traces are high on the [Pyramid of Pain](https://detection.studio/docs/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
+The rules on this page are this site's own. Neither Anthropic's report nor Sysdig's write-up below publishes detections for these errors. The traces are high on the [Pyramid of Pain](https://detection.studio/docs/behaviour). An attacker can rotate infrastructure and tools in minutes, while learning your environment takes time and leaves its own traces.
 
 ## Logs to collect
 
@@ -20,7 +20,7 @@ Neither that report nor Sysdig's write-up below publishes detections for these e
 
 ## Logons for made-up accounts
 
-On a domain controller, event 4776 records NTLM credential validation, and `Status` `0xC0000064` means the user name doesn't exist. An attempt over Kerberos leaves event 4768 with `Status` `0x6` instead, which the rule below doesn't read. Splunk's [ESCU rule](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_multiple_invalid_users_failed_to_authenticate_using_ntlm.yml) uses the same code and calls it "non-existent usernames". The [password spraying](https://detection.studio/docs/deeper/spraying) page counts these per source. This page asks a different question: does the name itself look like a guess?
+On a domain controller, event 4776 records NTLM credential validation, and `Status` `0xC0000064` means the user name doesn't exist. An attempt over Kerberos leaves event 4768 with `Status` `0x6` instead. The rule below doesn't read it. Splunk's [ESCU rule](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_multiple_invalid_users_failed_to_authenticate_using_ntlm.yml) uses the same code and calls it "non-existent usernames". The [password spraying](https://detection.studio/docs/deeper/spraying) page counts these per source. This page asks a different question: does the name itself look like a guess?
 
 The rule below alerts on every logon for a missing account.
 
@@ -53,7 +53,7 @@ Before reading on, try to change the rule so it only fires for names an outsider
 ## Guessed names, minus your convention
 
 > [!SUCCESS]- Show the answer
-> The fix has two parts. The rule lists the shapes that guessers try first: default administrator names with digits appended, underscore service accounts, database logins, and `root`. A [filter file](https://detection.studio/docs/filtering) then removes names that follow your own convention, because a missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
+> List the name shapes that guessers try first, then filter out the names that follow your own convention. The rule covers default administrator names with digits appended, underscore service accounts, database logins, and `root`. The [filter file](https://detection.studio/docs/filtering) drops your own names. A missing `svc-backup` is a stale configuration that belongs in the account hygiene queue.
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="10-22"
 title: Logon for a guessed account name
@@ -112,13 +112,13 @@ filter:
 The filter holds your naming convention, which an attacker doesn't know until they query the directory. Keep it in the same repository as your account provisioning rules and change both together. If your convention is `svc_`, put `svc_` in the filter and accept that guessed `svc_sql` drops out with it.
 
 > [!NOTE] Machine accounts
-> Splunk's version adds `TargetUserName!=*$` to drop computer accounts. The `guessed` prefixes match a computer account such as `SQL01$`, so the filter drops names that end in `$` too.
+> The filter also drops names that end in `$`. The `guessed` prefixes match a computer account such as `SQL01$`. Splunk's version does the same with `TargetUserName!=*$`.
 
 One guessed name is enough for `level: high`. A burst of them from one `Workstation` is the spray shape. The [value_count correlation](https://detection.studio/docs/deeper/spraying#counting-distinct-accounts) from the spraying page works unchanged on this rule as its base.
 
 ## Queries for missing tables
 
-PostgreSQL raises SQLSTATE `42P01` (`undefined_table`) with the message `relation "..." does not exist`. With `log_destination = 'jsonlog'` (PostgreSQL 15 and later), each error is one JSON line with `error_severity`, `state_code`, `statement`, `user` and `remote_host`. A deployed application rarely queries tables its own migrations didn't create, so a `42P01` against a credential-shaped name suggests someone working from a guessed schema.
+A `42P01` error against a credential-shaped name suggests someone working from a guessed schema. A deployed application rarely queries tables its own migrations didn't create. PostgreSQL raises this SQLSTATE (`undefined_table`) with the message `relation "..." does not exist`. With `log_destination = 'jsonlog'` (PostgreSQL 15 and later), each error is one JSON line with `error_severity`, `state_code`, `statement`, `user` and `remote_host`.
 
 ```sigma live focus="6-15"
 title: Query for a non-existent credential table
@@ -150,11 +150,11 @@ level: high
 Real applications do hit `42P01` during a deployment, before migrations finish, so the rule also needs the credential-shaped names. Run a second, broader rule on any `42P01` from a `remote_host` outside your application subnet.
 
 > [!WARNING] The app's own account
-> An agent that has taken over an application host connects with the application's own database role, so `user` looks legitimate. Don't filter on `user`. The guess is in the statement.
+> Don't filter on `user`. It looks legitimate when an agent has taken over an application host. The agent connects with the application's own database role. The guess is in the statement.
 
 ## Other tells
 
-The same idea applies wherever a mistaken assumption leaves an error. Rank them by how much your logging already captures.
+Logons for a guessed name are the highest-value tell. The same idea applies wherever a mistaken assumption leaves an error. Rank the tells below by how much your logging already captures.
 
 | Tell | Where it shows | Notes |
 | --- | --- | --- |
@@ -163,19 +163,19 @@ The same idea applies wherever a mistaken assumption leaves an error. Rank them 
 | Tool that isn't installed | Ubuntu's `command_not_found_handle` runs `/usr/lib/command-not-found` with the missing name | Interactive shells only. Agents often run `bash -c`, which skips it, so treat this as a bonus. |
 
 > [!FIELD] Sysdig, 2026
-> Sysdig's write-up of an LLM-driven intrusion that went [from a CVE to an internal database in four pivots](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots) describes a dump that assumed a langflow-style schema and a credential table that matches no langflow release. Where a guess like that is wrong, the database answers with `42P01`, and the rule above fires on the first query.
+> An LLM-driven database dump assumed a langflow-style schema and a credential table that matches no langflow release. Sysdig's write-up follows the intrusion [from a CVE to an internal database in four pivots](https://sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots). Where a guess like that is wrong, the database answers with `42P01`, and the rule above fires on the first query.
 
-Deploy the 4776 rule with the filter first, as it's cheap to run and its false positives point at real account hygiene work. Add the database rule wherever a database is reachable from a host that runs internet-facing code.
+Deploy the 4776 rule with the filter first. It's cheap to run and its false positives point at real account hygiene work. Add the database rule wherever a database is reachable from a host that runs internet-facing code.
 
 ## Hunting tips
 
 Malware that asks a model for its next command produces different command lines on each run, so rules on the command text age fast. Google's Threat Intelligence Group describes PROMPTSTEAL, which APT28 used in Ukraine and CERT-UA reported as LAMEHUG, asking Qwen2.5-Coder through the Hugging Face API for commands, then running them "blindly" and staging output under `C:\Programdata\info`. Hunt on what the prompt fixes in place, such as the staging folder and the API host, and on the failures blind execution leaves when a generated command doesn't fit the host.
 
-The same report describes PROMPTFLUX logging model responses to `%TEMP%\thinking_robot_log.txt`. A file write rule on that name is cheap, though later samples can change it.
+A file write rule on `%TEMP%\thinking_robot_log.txt` is a cheap way to catch PROMPTFLUX, which logs model responses there according to the same report. Later samples can change the name.
 
 ## Testing the rules
 
-Try to log on with a name that doesn't exist. Give the domain controller's IP address instead of its name, which makes Windows use NTLM and write event 4776.
+Try to log on with a made-up name, and give the domain controller's IP address instead of its name. The address makes Windows use NTLM and write event 4776.
 
 ```powershell
 net use \\192.0.2.10\IPC$ /user:CONTOSO\svc_sigma_test wrong-password
@@ -189,7 +189,7 @@ psql -h db01 -c 'SELECT * FROM user_credentials_sigma_test'
 
 ## Sigma rules on GitHub
 
-Public rules for this tell are rare, and the closest ones look for unknown account names in bulk, which is the spraying view of the same event.
+Public rules for this tell are rare. The closest ones look for unknown account names in bulk, which is the spraying view of the same event.
 
 | Rule | Repository | Covers |
 | --- | --- | --- |

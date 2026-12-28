@@ -20,12 +20,19 @@ Source: https://detection.studio/docs/advanced/esxi-ransomware
 
 ## The campaign
 
-Scattered Spider (UNC3944, Octo Tempest) doesn't need an exploit for vSphere. The actor phones your help desk as an employee, gets a password reset, and finds the name of a vSphere admin on SharePoint or a wiki. Then it calls again as that admin. With those rights it adds an account to `ESX Admins`, logs in to vCenter, enables SSH on each ESXi host and resets root. The hypervisor has no EDR (endpoint detection and response) agent. The last steps run where your Windows telemetry can't see them.
+Scattered Spider (UNC3944, Octo Tempest) gets into vSphere through your help desk and doesn't need an exploit. The actor phones as an employee, gets a password reset, and finds the name of a vSphere admin on SharePoint or a wiki. Then it calls again as that admin. With those rights it adds an account to `ESX Admins`, logs in to vCenter, enables SSH on each ESXi host and resets root. The hypervisor has no EDR (endpoint detection and response) agent, so the last steps run where your Windows telemetry can't see them.
 
 > [!FIELD] Google Threat Intelligence Group, 2025
-> UNC3944 pushed its encryptor to `/tmp` over SCP, powered off every VM with `vim-cmd`, and listed the VMs to skip in `list.txt`. It started the payload with `nohup sh -c 'sleep 14400 && /encrypt_.out -pass [REDACTED] -skip_vms /list.txt' &` and turned the kernel guard off with `esxcli system settings kernel set -s execInstalledOnly -v FALSE`, which applies after a reboot. Before encrypting, it powered off a domain controller, attached its disk to an orphaned VM and copied `NTDS.dit`.
+> UNC3944 pushed its encryptor to `/tmp` over SCP, powered off every VM with `vim-cmd`, and listed the VMs to skip in `list.txt`. It turned the kernel guard off, which applies after a reboot, and started the payload with a four-hour delay.
+>
+> ```bash
+> esxcli system settings kernel set -s execInstalledOnly -v FALSE
+> nohup sh -c 'sleep 14400 && /encrypt_.out -pass [REDACTED] -skip_vms /list.txt' &
+> ```
+>
+> Before encrypting, it powered off a domain controller, attached its disk to an orphaned VM and copied `NTDS.dit`.
 
-CISA's July 2025 update to advisory AA23-320A names DragonForce as the group's latest ransomware. It says DragonForce encrypts VMware ESXi servers. Microsoft reported in 2024 that Storm-0506, Storm-1175, Octo Tempest and Manatee Tempest used the `ESX Admins` group (CVE-2024-37085). It gave them full admin on domain-joined hosts before they deployed Akira or Black Basta. The [NTDS theft](https://detection.studio/docs/deeper/ntds) and [backup deletion](https://detection.studio/docs/deeper/shadow-copies) in these intrusions have their own pages.
+Membership of `ESX Admins` gave several crews full admin on domain-joined ESXi hosts (CVE-2024-37085), and Microsoft reported in 2024 that Storm-0506, Storm-1175, Octo Tempest and Manatee Tempest used it before they deployed Akira or Black Basta. CISA's July 2025 update to advisory AA23-320A names DragonForce as Scattered Spider's latest ransomware and says it encrypts VMware ESXi servers. The [NTDS theft](https://detection.studio/docs/deeper/ntds) and [backup deletion](https://detection.studio/docs/deeper/shadow-copies) in these intrusions have their own pages.
 
 ## Attack chain
 
@@ -41,7 +48,7 @@ CISA's July 2025 update to advisory AA23-320A names DragonForce as the group's l
   ] },
 ]" />
 
-Each step leaves a record, if you collect it:
+Each step leaves a record on a domain controller, in vCenter or on the ESXi host, if you collect it:
 
 | Step | Log | Evidence |
 | --- | --- | --- |
@@ -54,7 +61,7 @@ Each step leaves a record, if you collect it:
 
 ## Common rule failures
 
-SigmaHQ ships nine `esxcli` rules, all on `product: linux` and `category: process_creation`. ESXi runs no auditd and no EDR, so those events don't exist. The attacker's commands arrive as lines in `shell.log`. The events below are `shell.log` lines your syslog parser has split into `host`, `user` and `command`.
+SigmaHQ's nine `esxcli` rules read Linux process events that an ESXi host doesn't produce. They all use `product: linux` and `category: process_creation`, and ESXi runs no auditd and no EDR. The attacker's commands arrive as lines in `shell.log`. The events below are `shell.log` lines your syslog parser has split into `host`, `user` and `command`.
 
 ```sigma live exercise
 title: ESXi VM kill via esxcli
@@ -79,7 +86,7 @@ level: medium
 ]
 ```
 
-The rule matches none of them. It names fields that `shell.log` doesn't have, and the UNC3944 power off used `vim-cmd`, which the `esxcli` rules don't cover. Before reading on, try to write a rule on an in-house logsource that catches all three attack lines and stays quiet on the admin.
+The `esxcli` rule matches none of the attack lines. It names fields that `shell.log` doesn't have, and the UNC3944 power off used `vim-cmd`, which the `esxcli` rules don't cover. Before reading on, try to write a rule on an in-house logsource that catches all three attack lines and stays quiet on the admin.
 
 ## How to fix it
 
@@ -184,11 +191,11 @@ postprocessing:
         service: vcenter_events
 ```
 
-The filter lets your patch account run graceful shutdowns and nothing else, so a hard `power.off` from `svc-vmmaint` still alerts, and so does a root login that runs the same shutdown. An attacker with a reset root password will use that one.
+The filter lets your patch account run graceful shutdowns and nothing else. A hard `power.off` from `svc-vmmaint` still alerts, and so does a root login that runs the same shutdown. An attacker with a reset root password will use that one.
 
 ### SSH started from vCenter
 
-Catch the step before the shell. The vCenter rule below uses a second in-house service, and the two pipelines above already route it.
+An alert when vCenter starts SSH catches the attacker before the shell opens. The rule below uses a second in-house service. The two pipelines above already route it.
 
 ```sigma live
 title: SSH started on an ESXi host from vCenter
@@ -216,7 +223,7 @@ level: medium
 ]
 ```
 
-Test this one first. The `vim.event` names come from Google's UNC3944 guidance and the `esx.audit` ones from a community list of vSphere 8 events, so turn SSH on for a lab host and check the event type and message wording your own vCenter sends.
+Turn SSH on for a lab host first. Check the event type and message wording your own vCenter sends. The `vim.event` names come from Google's UNC3944 guidance and the `esx.audit` ones from a community list of vSphere 8 events.
 
 ## Hunting tips
 
@@ -224,13 +231,16 @@ Test this one first. The `vim.event` names come from Google's UNC3944 guidance a
 - Look for `nohup` with `sleep` in `shell.log`. A delayed start on a hypervisor has few admin uses, and UNC3944 waited four hours.
 - Count `vmsvc/power.off` per host per minute. One is a fix, twenty is an outage.
 - Chain `VmPoweredOffEvent` on a domain controller VM, a `VmReconfiguredEvent` on another VM that attaches its `.vmdk`, and `VmPoweredOnEvent` on the domain controller. It's the disk swap. After a clean shutdown, Windows also logs 6006 and 6005 inside the guest.
-- Alert when ESXi syslog stops or its target changes. SigmaHQ's syslog rule has the same logsource problem, and [log tampering](https://detection.studio/docs/deeper/log-tampering) and [silent hosts](https://detection.studio/docs/deeper/silent-hosts) cover the rest.
+- Alert when ESXi syslog stops or its target changes. SigmaHQ's syslog rule has the same logsource problem.
 - Turn on ESXi audit records (`Syslog.global.auditRecord.storageEnable`). They record a blocked binary's exit status `126` when `execInstalledOnly` stops an encryptor.
+
+- [Log tampering](https://detection.studio/docs/deeper/log-tampering): Logs that are cleared, emptied or switched off.
+- [Silent hosts](https://detection.studio/docs/deeper/silent-hosts): Hosts and forwarders that stop sending.
 
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step should produce the telemetry listed, and the rule named should fire on it.
+> Each step in the upcoming Labs runs should produce the telemetry listed, and the rule named should fire on it.
 
 | Step | Command on lab host `esxi01.lab.example.com` | Telemetry | Rule |
 | --- | --- | --- | --- |
@@ -244,7 +254,7 @@ Test this one first. The `vim.event` names come from Google's UNC3944 guidance a
 
 ## Sigma rules on GitHub
 
-All the SigmaHQ ESXi rules below use `product: linux`. Copy their detection logic onto your `esxi_shell` logsource and rename `CommandLine` to your parser's field.
+Copy the detection logic of the ESXCLI rules below onto your `esxi_shell` logsource and rename `CommandLine` to your parser's field. All of them use `product: linux`.
 
 | Rule | Repository | Covers |
 | --- | --- | --- |

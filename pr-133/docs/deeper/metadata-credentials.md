@@ -49,12 +49,12 @@ level: high
 ]
 ```
 
-It alerts on a boot script reading its instance ID and misses two credential thefts. GCP's metadata server is usually reached by name, and `2852039166` is `169.254.169.254` written as one decimal number, which curl and wget accept. Before reading on, try to change the rule so that all four events behave as expected.
+The address rule alerts on a boot script reading its instance ID and misses two credential thefts. GCP's metadata server is usually reached by name, and `2852039166` is `169.254.169.254` written as one decimal number, which curl and wget accept. Before reading on, try to change the rule so that all four events behave as expected.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The address is the wrong indicator. SDKs, the SSM agent and the guest agents all connect to it, so a rule on the address in [network connection](https://detection.studio/docs/deeper/egress) logs fires on healthy hosts all day. The attacker needs the credential path, which stays the same whatever hostname, address encoding or IPv6 form (`fd00:ec2::254`) carries it, except that AWS accepts a dated version such as `/2016-04-19/` in place of `/latest/`, so the first string starts at `/meta-data/` to cover both.
+> Match the credential path, which the attacker needs whatever hostname, address encoding or IPv6 form (`fd00:ec2::254`) carries it. The address is the wrong indicator. SDKs, the SSM agent and the guest agents all connect to it, so a rule on the address in [network connection](https://detection.studio/docs/deeper/egress) logs fires on healthy hosts all day. AWS accepts a dated version such as `/2016-04-19/` in place of `/latest/`, so the first string starts at `/meta-data/` to cover both.
 
 
 ```sigma live targets="splunk,esql,eql" focus="8-11"
@@ -101,9 +101,13 @@ filter:
   condition: not selection
 ```
 
-The one real caller on these hosts is AWS Systems Manager patching, which shells out to curl from a fixed working directory with an IMDSv2 token. Elastic's [IMDS command line rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_suspicious_instance_metadata_service_api_cli.toml) carries the same exception. Every field in the filter must match, so an attacker who copies the token header still has to run from that directory as curl. Defender's process table has no working directory, and the Kusto backend rejects this filter. In Defender, key the exclusion on the parent command line.
+The filter excludes the one real caller on these hosts, AWS Systems Manager patching, which shells out to curl from a fixed working directory with an IMDSv2 token. Elastic's [IMDS command line rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_suspicious_instance_metadata_service_api_cli.toml) carries the same exception. Every field in the filter must match, so an attacker who copies the token header still has to run from that directory as curl.
 
-Process logs record arguments after the shell expands them, so `p=iam; curl .../$p/...` still logs the full path. A compiled implant that makes the request in-process leaves no command line, so for that case look for the role's keys used away from the instance in [CloudTrail](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs), as the GuardDuty findings under [cloud-side tips](#cloud-side-tips) do.
+In Defender, key the exclusion on the parent command line. Its process table has no working directory, and the Kusto backend rejects this filter.
+
+Process logs record arguments after the shell expands them, so `p=iam; curl .../$p/...` still logs the full path.
+
+A compiled implant that makes the request in-process leaves no command line, so for that case look for the role's keys used away from the instance in [CloudTrail](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs), as the GuardDuty findings under [cloud-side tips](#cloud-side-tips) do.
 
 > [!NOTE] Do not restrict the image
 > Elastic limits its rule to shells, interpreters and binaries in writable paths. That list misses `busybox wget` renamed into `/usr/local/bin`, and the path is rare enough without it. Match the path from any process and let the filter carry the exceptions.
@@ -115,7 +119,7 @@ An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on 
 
 ## SSRF in web server logs
 
-With SSRF the server makes the request, so the attack starts no process. The access log holds the evidence when the attacker passes the metadata URL in the query string, but a URL sent in a `POST` body reaches only application or WAF logs. Here the address works as the indicator. No legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded.
+SSRF starts no process, so the evidence is in the access log when the attacker passes the metadata URL in the query string. The server makes the request, and a URL sent in a `POST` body reaches only application or WAF logs. Here the address works as the indicator. No legitimate client sends `169.254.169.254` to your web app, and the path is often URL-encoded.
 
 ```sigma live focus="6-11"
 title: Metadata address in a web request
@@ -141,17 +145,20 @@ level: high
 ]
 ```
 
-The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6. A hit tells you someone tried. The process side shows whether it worked only if the app shelled out, and the cloud side shows it once the keys are used elsewhere.
+A hit in the web log tells you someone tried, and you need other logs to see whether it worked. The process side shows that only if the app shelled out, and the cloud side shows it once the keys are used elsewhere. The encodings come from Elastic's [web server SSRF rule](https://github.com/elastic/detection-rules/blob/main/rules/cross-platform/credential_access_web_server_cloud_imds_ssrf_request.toml), which lists more, including octal and IPv4-mapped IPv6.
 
 IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service, though Amazon Linux 2023 images raise the limit to 2. It does nothing against an attacker who already runs code on the instance, so keep the process rule above.
 
-An attacker often spends stolen instance credentials on something that lasts longer than the session token. [IAM persistence](https://detection.studio/docs/deeper/iam-persistence) covers new access keys and users created with them, and [SSH keys](https://detection.studio/docs/deeper/ssh-keys) covers keys pushed to instances through the metadata service and EC2 Instance Connect.
+An attacker often spends stolen instance credentials on something that lasts longer than the session token.
+
+- [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence): New access keys and users created with the stolen credentials.
+- [SSH authorized keys](https://detection.studio/docs/deeper/ssh-keys): Keys pushed through the metadata service and EC2 Instance Connect.
 
 ## Cloud-side tips
 
-CloudTrail marks how an instance got its role credentials. Datadog Security Labs shows `userIdentity.sessionContext.ec2RoleDelivery` set to `2.0` on a call made with credentials fetched over IMDSv2, and uses the field to find the roles that still fetch over IMDSv1. Group your role sessions by that field before you enforce IMDSv2, and treat any other value from a role that should be on IMDSv2 as a lead to investigate.
+CloudTrail can show you which roles still fetch credentials over IMDSv1. Datadog Security Labs finds them by `userIdentity.sessionContext.ec2RoleDelivery`, which is set to `2.0` on a call made with credentials fetched over IMDSv2. Group your role sessions by that field before you enforce IMDSv2, and treat any other value from a role that should be on IMDSv2 as a lead to investigate.
 
-GuardDuty's `InstanceCredentialExfiltration.OutsideAWS` and `.InsideAWS` findings fire when instance credentials are used from an address outside AWS or from another AWS account, but Hacking the Cloud documents two gaps. Calls routed through VPC endpoints in the attacker's own account skipped the finding, which GuardDuty started closing in October 2024 for services that log network activity events. Credentials stolen from a second instance and used from the first instance in the same account don't trigger it at all, so keep the process rule for lateral moves inside one account.
+GuardDuty catches instance credentials used from outside AWS or from another AWS account, with two gaps that Hacking the Cloud documents. The findings are `InstanceCredentialExfiltration.OutsideAWS` and `.InsideAWS`. Calls routed through VPC endpoints in the attacker's own account skipped the finding, which GuardDuty started closing in October 2024 for services that log network activity events. Credentials stolen from a second instance and used from the first instance in the same account don't trigger it at all, so keep the process rule for lateral moves inside one account.
 
 SigmaHQ's IMDS rule below matches only sessions whose role name starts with `aws:`, which its description ties to the EC2 instance identity role. Keys from the instance profile role you attach, such as `web-prod`, fall outside it.
 
