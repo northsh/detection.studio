@@ -1,17 +1,108 @@
 # Elastic
 
-> ES|QL, EQL and Lucene on ECS data, hunting, rule schedules, exceptions, and where to run the rules.
+> Set up Elastic Security for alerting, then ES|QL, EQL and Lucene on ECS data, rule schedules, actions, exceptions and where to run the rules.
 
 Source: https://detection.studio/docs/elastic
 
 In Elastic, Windows data arrives under ECS (Elastic Common Schema) names in one data stream per integration, rules come in three query languages, and they run in Kibana's detection engine or ElastAlert 2. Each choice changes what a converted Sigma rule matches.
 
 > [!TIP] Page summary
+> - Check the eight [alerting requirements](#alerting-setup) before blaming a rule.
 > - Convert with the `ecs_windows` pipeline and replace `from *` with your data streams in a pipeline.
 > - Pick the language by job: EQL for string matching and sequences, ES|QL for counts and hunts.
 > - Pin pySigma-backend-elasticsearch 2.3.0 or later, and use `.caseless` fields for Lucene and KQL rules on Elastic Defend data.
-> - Convert with `-O loopback_time=4`, set `timestamp_override` to `event.ingested`, and import with the [rules API](#converted-rule-fixes).
+> - Convert with `-O loopback_time=4`, then set the indices, timestamp override and action with [one `jq` step](#indices-override-and-actions) before import.
 > - Keep lasting exclusions in Sigma filters, suppress noisy but correct rules on `host.name` and `user.name`, and mark `low` rules as building blocks.
+
+## Elastic architecture
+
+Elastic Agent collects and sends events, an ingest pipeline in Elasticsearch renames their fields, and Kibana's detection engine queries the stored result on a schedule. Matches become documents in an alerts index, and a connector sends them on.
+
+<Flow title="From a host to an alert" mode="push" :steps="[
+  { label: 'Elastic Agent', kind: 'service', sub: 'integration policy', etl: ['extract', 'buffer'], group: 'Host', icon: 'elastic' },
+  { label: 'Ingest pipeline', kind: 'service', sub: 'renames to ECS', via: 'bulk API', etl: ['transform'], group: 'Elasticsearch', icon: 'elastic' },
+  { label: 'Data stream', kind: 'store', sub: 'logs-windows.*', via: 'writes', etl: ['load'], group: 'Elasticsearch', icon: 'elastic' },
+  { label: 'Detection rule', kind: 'service', sub: 'runs every 5 minutes', via: 'queries', accent: true, group: 'Kibana', icon: 'elastic' },
+  { label: 'Connector', kind: 'action', sub: 'webhook, Slack, Jira', via: 'alerts' },
+]" />
+
+Elastic Defend is the exception, as it detects and blocks on the host itself. Its alerts arrive in `logs-endpoint.alerts-*`, and they reach the Alerts page only when the prebuilt [Endpoint Security rule](https://github.com/elastic/detection-rules/blob/main/rules/integrations/endpoint/elastic_endpoint_security.toml) is enabled to copy them there.
+
+## Common layouts
+
+Elastic publishes one [reference architecture](https://www.elastic.co/docs/deploy-manage/reference-architectures) that suits security data, and a set of [ingest architectures](https://www.elastic.co/docs/manage-data/ingest/ingest-reference-architectures) to feed it.
+
+| Published layout | Choose it when |
+|---|---|
+| [Hot/frozen cluster](https://www.elastic.co/docs/deploy-manage/reference-architectures/hotfrozen-high-availability) across three availability zones | You keep months of logs. Rules search the hot tier, which has replicas |
+| Elastic Agent straight to Elasticsearch | Hosts can reach the cluster. Start here |
+| Elastic Agent to [Logstash](https://www.elastic.co/docs/manage-data/ingest/ingest-reference-architectures/agent-ls) to Elasticsearch | You need a disk queue, extra enrichment or a second destination |
+| Elastic Agent to [Kafka](https://www.elastic.co/docs/manage-data/ingest/ingest-reference-architectures/agent-kafka-es) to Elasticsearch | Your company already runs Kafka as its message bus |
+
+### Layouts to avoid
+
+| Layout | Effect on detections | Replacement |
+|---|---|---|
+| One Elasticsearch node | A failure stops every rule and can lose data. Elastic [advises against it](https://www.elastic.co/docs/deploy-manage/production-guidance/availability-and-resilience/resilience-in-small-clusters) in production | Two data nodes and a tiebreaker, the smallest layout Elastic calls suitable |
+| Two Elasticsearch nodes | The cluster survives the loss of one particular node only | Add the tiebreaker node |
+| One Kibana instance | Rules run inside Kibana, so they stop whenever it restarts | A second instance, which [shares the rule queue](https://www.elastic.co/docs/deploy-manage/production-guidance/kibana-task-manager-scaling-considerations) and raises capacity |
+| Several ElastAlert replicas with the same rules | Every match alerts once per replica | [One instance per set of rules](#elastalert-or-elastic-security) |
+
+### Elastic on Kubernetes
+
+[Elastic Cloud on Kubernetes](https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s) (ECK) is Elastic's operator for Elasticsearch, Kibana, Elastic Agent and Logstash. It handles rolling upgrades and TLS certificates, and it [generates the encryption keys](https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s/k8s-kibana-advanced-configuration) that Kibana instances have to share. Back up that secret, because the API keys stored with your rules can't be read without it. ECK comes in a Basic and an Enterprise tier.
+
+## Alerting setup
+
+A converted rule alerts only when all eight of these are in place.
+
+| Requirement | Where it is set | When it is missing |
+|---|---|---|
+| Detections are [turned on](https://www.elastic.co/docs/solutions/security/detect-and-alert/turn-on-detections) | [Kibana and Elasticsearch settings](#turn-on-detections), then one visit per space | The Alerts page says "Let's set up your detection engine" |
+| Integrations collect the logs | The agent policy: System for the Security log, Windows for Sysmon and PowerShell, or Elastic Defend | The data stream doesn't exist, and the rule's last response is **Warning** |
+| The rule searches those streams | `index` in the rule, or `FROM` in [ES\|QL](#data-streams) | It succeeds with no alerts, or reads the whole cluster |
+| The rule's last editor may read them | That user's [role](https://www.elastic.co/docs/solutions/security/detect-and-alert/detections-privileges), as the rule runs on an API key with a copy of their rights | A warning about read privileges, or no alerts |
+| The window is wider than the ingest delay | [Interval, look-back and timestamp override](#interval-and-look-back) | Late events are skipped |
+| Data stays hot for a day | The lifecycle policy, with [at least 24 hours](https://www.elastic.co/docs/solutions/security/detect-and-alert/set-rule-data-sources) in the hot tier | Slow or failed runs once data moves to cold or frozen |
+| An action is attached | A connector, plus [`actions` in the rule](#indices-override-and-actions) | Alerts wait in Kibana until somebody opens the page |
+| Failed runs raise an alarm | The [Rule Monitoring tab](https://www.elastic.co/docs/solutions/security/detect-and-alert/monitor-rule-executions) and the [execution check](https://detection.studio/docs/detection-as-code/deployment#rule-executed) | A failed rule looks the same as a quiet one |
+
+> [!WARNING] The last person to save a rule lends it their rights
+> On Elastic Stack, saving a rule creates an API key from the editor's current privileges. If someone without access to `logs-endpoint.*` fixes a typo, the rule keeps running and stops matching. Import rules from CI as one service user whose role can read every source stream and use the connectors, and have that user save the rule again after its role changes. Turning a rule off and on [doesn't refresh the key](https://www.elastic.co/docs/troubleshoot/security/detection-rules).
+
+### Turn on detections
+
+Elastic Cloud needs only the visit to **Detection rules (SIEM)** by a user with enough rights, and Serverless has detections on from the start. A self-managed cluster also needs HTTPS between Elasticsearch and Kibana and these settings.
+
+```yaml [kibana.yml]
+xpack.encryptedSavedObjects.encryptionKey: '<at least 32 random characters>'
+```
+
+```yaml [elasticsearch.yml]
+xpack.security.enabled: true
+```
+
+Keep the encryption key in your secret store and use the same one on every Kibana node. After changing it, restart every detection rule, as Elastic's setup page asks. Repeat the visit to the rules page in each Kibana space that will hold rules.
+
+### Custom ingest pipelines
+
+Elastic's counterpart to Splunk's [props and transforms](https://detection.studio/docs/splunk#props-and-transforms) is the ingest pipeline. Leave an integration's own pipeline alone, as an upgrade replaces it. It calls a second pipeline named after the dataset with `@custom` on the end, if one exists. This one tags domain controllers, so a rule can filter on `labels.tier`.
+
+```json [Hand-written: PUT _ingest/pipeline/logs-system.security@custom]
+{
+  "processors": [
+    {
+      "set": {
+        "field": "labels.tier",
+        "value": "domain-controller",
+        "if": "ctx.host?.name != null && ctx.host.name.startsWith('dc-')"
+      }
+    }
+  ]
+}
+```
+
+A new field also needs a mapping in the component template of the same name. Elastic's [custom pipeline tutorial](https://www.elastic.co/docs/reference/fleet/data-streams-pipeline-tutorial) covers both, and [troubleshooting ingest pipelines](https://www.elastic.co/docs/troubleshoot/elasticsearch/troubleshoot-ingest-pipelines) shows how to add `event.ingested` to data from your own shippers.
 
 ## ECS fields
 
@@ -270,7 +361,7 @@ A rule that **Runs every** 5 minutes with 1 minute of **Additional look-back tim
 | Kibana down for an hour | Every rule has a gap | [Fill rule gaps](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/fill-rule-gaps.md) manually or automatically |
 | Aggregating ES\|QL with long look-back | Overlap is counted twice | Keep look-back short, or suppress by the `BY` fields |
 
-In [elastic/detection-rules](https://github.com/elastic/detection-rules/tree/main/rules/windows), 484 of the 505 Windows rules search `now-9m` on a 5 minute interval, and 444 set `timestamp_override = "event.ingested"`, while the converter's `siem_rule` formats default to 1 minute of look-back and no override, so set the schedule with backend options and add the override in the deployment step that sets your index patterns.
+In [elastic/detection-rules](https://github.com/elastic/detection-rules/tree/main/rules/windows), 484 of the 505 Windows rules search `now-9m` on a 5 minute interval, and 444 set `timestamp_override = "event.ingested"`, while the converter's `siem_rule` formats default to 1 minute of look-back and no override, so set the schedule with backend options and add the override in the [next step](#indices-override-and-actions).
 
 ```bash
 sigma convert -t esql -p ecs_windows -f siem_rule_ndjson \
@@ -278,6 +369,28 @@ sigma convert -t esql -p ecs_windows -f siem_rule_ndjson \
 ```
 
 **Max alerts per run** (`max_signals`, default 100) also limits each run, capped by the Kibana setting `xpack.alerting.rules.run.alerts.max` and, in ES|QL, the query's `LIMIT`. A rule matching thousands of hosts in a worm outbreak stops at 100, so raise it for the few rules that should fire fleet-wide, such as ransomware precursors.
+
+## Indices, override and actions
+
+The converter leaves three settings for you. Its Lucene and EQL rules search a default list of index patterns, no format sets a timestamp override, and every rule has `"actions": []`. Create the connector in Kibana first, then pass its ID to this filter, which finishes a file of `process_creation` rules.
+
+```jq [Hand-written: finish.jq]
+.timestamp_override = "event.ingested"
+| if has("index") then .index = $streams else . end
+| .actions = [{
+    id: $connector, action_type_id: ".webhook", group: "default",
+    params: {body: "{\"rule\": \"{{context.rule.name}}\", \"alerts\": {{state.signals_count}}}"},
+    frequency: {summary: true, notifyWhen: "onActiveAlert", throttle: null}
+  }]
+```
+
+```bash
+jq -c --arg connector "$CONNECTOR_ID" \
+  --argjson streams '["logs-windows.sysmon_operational-*", "logs-endpoint.events.process-*"]' \
+  -f finish.jq rules.ndjson > rules.ready.ndjson
+```
+
+With `summary: true` the webhook gets one message per run that found something. Use `summary: false` for one per alert. An action added in the Kibana form is lost at the next deployment, as an import that overwrites a rule [replaces its actions](https://www.elastic.co/docs/solutions/security/detect-and-alert/manage-detection-rules) with the ones in the file. Actions also need a [paid tier](#elastalert-or-elastic-security).
 
 ## Converted rule fixes
 
@@ -295,7 +408,7 @@ This command, from Kibana's own [import script](https://github.com/elastic/kiban
 ```bash
 curl -u "$KIBANA_USER:$KIBANA_PASSWORD" -H 'kbn-xsrf: true' -H 'elastic-api-version: 2023-10-31' \
   -X POST "$KIBANA_URL/api/detection_engine/rules/_import?overwrite=true" \
-  --form file=@rules.ndjson
+  --form file=@rules.ready.ndjson
 ```
 
 ## Exceptions or Sigma filters
@@ -404,7 +517,7 @@ A [building block rule](https://github.com/elastic/docs-content/blob/main/soluti
 
 ```bash
 jq -c 'if .severity == "low" then . + {building_block_type: "default"} else . end' \
-  rules.ndjson > rules.bb.ndjson
+  rules.ready.ndjson > rules.bb.ndjson
 ```
 
 Keep the downstream rule in Sigma too, as a [correlation](https://detection.studio/docs/correlation#chaining-weak-signals) over the base rules, so the logic that combines the signals is reviewed alongside them.
@@ -414,6 +527,8 @@ Keep the downstream rule in Sigma too, as a [correlation](https://detection.stud
 [ElastAlert 2](https://github.com/jertel/elastalert2) is an Apache 2.0 Python service that queries the cluster on a schedule and sends matches to more than 40 [alerters](https://github.com/jertel/elastalert2/blob/master/docs/source/alerts.rst). People choose it for alert routing without a paid licence, YAML rules in git, the `flatline` and `spike` rule types, and OpenSearch. The original Yelp ElastAlert is [archived](https://github.com/YelpArchive/elastalert).
 
 Elastic Security has more than 1,000 prebuilt rules, a triage queue and gap monitoring, and it runs EQL sequences and ES|QL `STATS`, which ElastAlert doesn't. ElastAlert is one more service to run, and its [FAQ](https://github.com/jertel/elastalert2/blob/master/docs/source/recipes/faq.rst) warns that an Elasticsearch 8 upgrade means recreating its writeback indices. Prebuilt rules work on Basic, but [rule actions](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/common-rule-settings.md) to Slack, Jira or PagerDuty, suppression and machine learning rules need a paid tier.
+
+ElastAlert has worked well for years as a single process, but it doesn't scale horizontally. Its maintainers describe each instance as [independent of the others](https://github.com/jertel/elastalert2/discussions/938), so two replicas with the same rules [send every alert twice](https://github.com/jertel/elastalert2/discussions/451). Leave the Helm chart's `replicaCount` at 1 and raise [`max_threads`](https://github.com/jertel/elastalert2/blob/master/docs/source/configuration.rst) from its default of 10 first. When one process can't keep up, split the rules between instances and give each its own `writeback_index`, as an instance also resends any unsent alert it finds in that index for a rule it knows.
 
 On Elastic's own stack, run detections in Elastic Security and, on the free tier, add ElastAlert 2 as a notifier on `.alerts-security.alerts-*`, as CISA's [Logging Made Easy](https://github.com/cisagov/lme-docs/blob/main/docs/integrations/elastalert.md) does. Use ElastAlert 2 as the engine only on OpenSearch, on a platform built on it such as [Security Onion](https://github.com/Security-Onion-Solutions/securityonion-docs/blob/master/elastalert.rst), or for `flatline` and `spike`, and generate those rules from Sigma so you can move again.
 
@@ -474,6 +589,15 @@ The backend supports `event_count` and `value_count` correlations over one base 
 
 ## References
 
+- [Elastic: Reference architectures](https://www.elastic.co/docs/deploy-manage/reference-architectures)
+- [Elastic: Resilience in small clusters](https://www.elastic.co/docs/deploy-manage/production-guidance/availability-and-resilience/resilience-in-small-clusters)
+- [Elastic Cloud on Kubernetes](https://www.elastic.co/docs/deploy-manage/deploy/cloud-on-k8s)
+- [Elastic: Turn on detections](https://www.elastic.co/docs/solutions/security/detect-and-alert/turn-on-detections)
+- [Elastic: Detections privileges](https://www.elastic.co/docs/solutions/security/detect-and-alert/detections-privileges)
+- [Elastic: Set rule data sources](https://www.elastic.co/docs/solutions/security/detect-and-alert/set-rule-data-sources)
+- [Elastic: Monitor rule executions](https://www.elastic.co/docs/solutions/security/detect-and-alert/monitor-rule-executions)
+- [Elastic: Troubleshoot detection rules](https://www.elastic.co/docs/troubleshoot/security/detection-rules)
+- [Elastic: Customize data with ingest pipelines](https://www.elastic.co/docs/reference/fleet/data-streams-pipeline-tutorial)
 - [Kibana: import_rules.sh example](https://github.com/elastic/kibana/blob/main/x-pack/solutions/security/plugins/security_solution/server/lib/detection_engine/scripts/import_rules.sh)
 - [ES|QL: LIKE](https://www.elastic.co/docs/reference/query-languages/esql/functions-operators/operators#esql-like)
 - [EQL syntax](https://github.com/elastic/elasticsearch/blob/main/docs/reference/query-languages/eql/eql-syntax.md)
