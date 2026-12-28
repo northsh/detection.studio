@@ -95,7 +95,7 @@ A role created this morning isn't in last night's inventory, and an attacker's n
 | KQL `join` | Dropped, as the default kind is `innerunique` | `lookup`, which defaults to `leftouter` |
 | SQL `JOIN` | Dropped | `LEFT JOIN` |
 
-A kept event can still fall out at the next filter. In ES|QL and SQL, `environment != "dev"` drops a null, and so does `environment!="dev"` in a Splunk search. KQL fills a string column with an empty string and keeps the row. Label the gap before you compare and all four agree. [Missing fields](https://detection.studio/docs/field-availability#engine-behaviour-by-state) covers the rest of each engine's behaviour.
+A kept event can still fall out at the next filter. In ES|QL and SQL, `environment != "dev"` drops a null, and so does `environment!="dev"` in a Splunk search. KQL fills a string column with an empty string and keeps the row. Label the gap before you compare and all four agree.
 
 ```kql [Hand-written: Sentinel]
 AWSCloudTrail
@@ -105,6 +105,8 @@ AWSCloudTrail
 | extend Environment = iff(isempty(Environment), "unlisted", Environment)
 | where Environment != "dev"
 ```
+
+- [Engine behaviour by state](https://detection.studio/docs/field-availability#engine-behaviour-by-state): How each engine treats a missing, null or empty field.
 
 Unlisted entities also deserve a daily count of their own. A jump from 5 to 400 means the inventory export broke, and severity based on [asset criticality](https://detection.studio/docs/scoring) is guesswork until it runs again.
 

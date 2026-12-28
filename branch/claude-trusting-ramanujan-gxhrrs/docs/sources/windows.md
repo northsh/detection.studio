@@ -152,7 +152,9 @@ Restart-Service SplunkForwarder
 > [!TIP] Read-only is enough
 > Splunk's installer also offers `SeSecurityPrivilege`, which lets the forwarder clear the Security log as well as read it. Splunk recommends Event Log Readers if you don't want that.
 
-`renderXml` also changes the source name from `WinEventLog:` to `XmlWinEventLog:`, so pick one format for the whole estate. [Windows data in Splunk](https://detection.studio/docs/splunk#windows-data-in-splunk) covers what each format does to your rules.
+`renderXml` also changes the source name from `WinEventLog:` to `XmlWinEventLog:`, so pick one format for the whole estate.
+
+- [Windows data in Splunk](https://detection.studio/docs/splunk#windows-data-in-splunk): What each format does to your rules.
 
 ## Elastic Agent
 
@@ -225,7 +227,10 @@ FROM logs-system.security-*
 | SORT missing DESC
 ```
 
-Clearing a log restarts its numbers, which shows up as one huge gap, so check that host for 1102 before you blame the agent. Silent hosts aren't in these results at all. [Hosts that stopped sending](https://detection.studio/docs/deeper/silent-hosts#hosts-that-stopped-sending) has that search, and [a baseline per source](https://detection.studio/docs/data-quality/validation#a-baseline-per-source) catches a fleet-wide drop.
+Clearing a log restarts its numbers, which shows up as one huge gap, so check that host for 1102 before you blame the agent. Silent hosts aren't in these results at all.
+
+- [Hosts that stopped sending](https://detection.studio/docs/deeper/silent-hosts#hosts-that-stopped-sending): The search for hosts missing from these results.
+- [A baseline per source](https://detection.studio/docs/data-quality/validation#a-baseline-per-source): Catch a drop across the whole fleet.
 
 > [!TIP] Prove it with one command
 > Run `whoami /all` on a test host in each site and search for its command line in the SIEM. It tests the audit policy, the agent and the field mapping together. Schedule it, and [alert when it doesn't arrive](https://detection.studio/docs/health).

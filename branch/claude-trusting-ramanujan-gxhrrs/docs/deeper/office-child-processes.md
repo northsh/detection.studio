@@ -178,7 +178,9 @@ Image loads are expensive to collect, and many Sysmon configurations only log th
 
 The fixed rule stays at high and goes to a person. A hit is usually a phishing document or a business macro the security team should know about. Microsoft's attack surface reduction rule "Block all Office applications from creating child processes" stops the same tree for Word, Excel, PowerPoint, OneNote and Access before it runs, so where it is in block mode this rule becomes a check that the block is still on. Outlook has a rule of its own, "Block Office communication application from creating child processes". Where it only audits, which is common on finance and legal machines with old workbooks, this rule is the control.
 
-Since Microsoft blocked macros in files from the internet, many phishing campaigns moved to disk images and shortcut files, which do not start Office. [ISO and LNK delivery](https://detection.studio/docs/deeper/iso-lnk-delivery) covers that route.
+Since Microsoft blocked macros in files from the internet, many phishing campaigns moved to disk images and shortcut files, which do not start Office.
+
+- [ISO and LNK delivery](https://detection.studio/docs/deeper/iso-lnk-delivery): Delivery through disk images and shortcut files.
 
 ## Hunting tips
 

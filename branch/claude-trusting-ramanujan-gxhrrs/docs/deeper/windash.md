@@ -105,7 +105,13 @@ filter:
 The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while any user can drop a `deploy-agent.exe` in a download folder. Use `windash` on every Windows switch you write, even for tools you believe accept only one form, as the extra patterns are cheap. SigmaHQ does the same in its `certutil` rules for encoding, decoding and exporting.
 
 > [!WARNING] A filter with one `windash` value and nothing else
-> In `sigma-cli` with pySigma 2.5.0, `not filter` leaves the brackets out for Splunk, ES|QL, CrowdStrike, SentinelOne PowerQuery and ClickHouse. Splunk gets `NOT CommandLine="* -q*" OR CommandLine="* /q*"`, which excludes ` -q` and still alerts on ` /q`. Add a second field to the filter, such as the parent image, and the brackets come back. The Studio and the queries on this site are already corrected.
+> In `sigma-cli` with pySigma 2.5.0, `not filter` leaves the brackets out for Splunk, ES|QL, CrowdStrike, SentinelOne PowerQuery and ClickHouse. Splunk gets a query that excludes ` -q` and still alerts on ` /q`:
+>
+> ```spl
+> NOT CommandLine="* -q*" OR CommandLine="* /q*"
+> ```
+>
+> Add a second field to the filter, such as the parent image, and the brackets come back. The Studio and the queries on this site are already corrected.
 
 ## Tricks `windash` misses
 

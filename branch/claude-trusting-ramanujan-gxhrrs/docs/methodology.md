@@ -19,7 +19,9 @@ A rule that stays silent can have failed at any stage between the host and the a
   { label: 'Scheduled rule', kind: 'query', sub: 'wrong assumption, changed pipeline, broad exclusion', accent: true },
 ]" />
 
-Each cause needs different evidence to rule out. [Testing detections](https://detection.studio/docs/testing) shows the minimum set of tests: events the rule must match, events it must ignore and near misses.
+Each cause needs different evidence to rule out.
+
+- [Testing detections](https://detection.studio/docs/testing): Events the rule must match, events it must ignore and near misses.
 
 ## Rules on behaviour
 

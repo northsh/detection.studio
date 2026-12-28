@@ -7,13 +7,13 @@ Source: https://detection.studio/docs/secops
 > [!TIP] Page summary
 > Convert with the `secops_udm` pipeline in the [Studio](https://detection.studio/), and export the `yara_l` format for deployment. Give every rule an `id`. Before you push the rules with Content Manager from CI, run each one once in UDM search and look for an event it must not match.
 
-Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. It's one of the easier platforms for portable detections, as you map Sigma to one schema instead of one per log source.
+Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. Sigma therefore maps to one schema instead of one per log source.
 
 The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats, and the default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](https://detection.studio/docs/data-quality/field-mapping) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
 
 ## Converting to UDM
 
-Below is SigmaHQ's [whoami /all rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml), and its first tab uses the UDM pipeline and the second uses none.
+Below is SigmaHQ's [whoami /all rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml), converted with the UDM pipeline in the first tab and without one in the second.
 
 ```sigma live targets="secops@secops_udm,secops" [Whoami /all]
 title: Whoami all
@@ -73,7 +73,7 @@ level: medium
 
 ## Twenty SigmaHQ rules
 
-Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fourteen converted and six were refused, because the pipeline checks every field against the UDM schema and stops on any field it can't place. You want that behaviour, since a refused rule fails your CI where an unmapped one would deploy and stay silent.
+Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fourteen converted and six were refused, because the pipeline checks every field against the UDM schema and stops on any field it can't place. A refused rule fails your CI, where an unmapped one would deploy and stay silent.
 
 | Field the pipeline refused | Rule |
 |---|---|
@@ -84,7 +84,7 @@ Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fou
 | `TicketOptions` | `win_security_susp_rc4_kerberos` |
 | `eventSource` | `aws_iam_backdoor_users_keys` |
 
-The refusals follow the edges of UDM. Process access, image loads and PowerShell script blocks have no obvious home in the event types the pipeline knows. Kerberos ticket options are a Windows-specific detail that UDM does not model as a named field. CloudTrail is the odd one out, because UDM does cover it. The pipeline maps Windows field names only, so for cloud rules you'll need a page pipeline that maps `eventSource` and `eventName` to the UDM fields your CloudTrail parser fills. The UDM viewer shows them on any parsed event.
+The refusals follow the edges of UDM. Process access, image loads and PowerShell script blocks have no obvious home in the event types the pipeline knows. Kerberos ticket options are a Windows-specific detail that UDM does not model as a named field. CloudTrail is the odd one out, because UDM does cover it. The pipeline maps Windows field names only, so cloud rules need a page pipeline that maps `eventSource` and `eventName` to the UDM fields your CloudTrail parser fills. The UDM viewer shows them on any parsed event.
 
 ## Deploying YARA-L rules
 
@@ -124,7 +124,7 @@ python -m content_manager rules update
 
 Keep new rules at `alerting: false` in `rule_config.yaml` for their first week. Matches are recorded without a page. Switch alerting on once the [baseline](https://detection.studio/docs/baselining#baselining-a-behaviour-rule) looks right.
 
-Your [filter files](https://detection.studio/docs/filtering) turn into `!=` conditions inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. You're better off keeping a long allowlist, such as your admin jump hosts, in one list and writing the exclusion by hand once per rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR. A search query gets seven, with four and two.
+Your [filter files](https://detection.studio/docs/filtering) turn into `!=` conditions inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. Keep a long allowlist, such as your admin jump hosts, in one list and write the exclusion by hand once per rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR. A search query gets seven, with four and two.
 
 ## References
 

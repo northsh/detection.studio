@@ -18,7 +18,10 @@ A rule names a field and assumes the event holds a usable value in it. Any of th
 | Empty | 4688 with command-line auditing turned off | `CommandLine` present, with an empty string |
 | Misread | Sysmon's `GrantedAccess`, a hexadecimal bit mask stored as a string | The value, which a whole-value comparison misreads |
 
-[Field mapping](https://detection.studio/docs/data-quality/field-mapping#ways-a-field-goes-wrong) catches names the pipeline doesn't know at conversion time, and [Source and field validation](https://detection.studio/docs/data-quality/validation#a-baseline-per-source) measures how often each source fills each field. The sections below cover what the query does when the field is still missing, unreachable, empty or misread at run time.
+The sections below cover what the query does when the field is still missing, unreachable, empty or misread at run time.
+
+- [Ways a field goes wrong](https://detection.studio/docs/data-quality/field-mapping#ways-a-field-goes-wrong): Catch names the pipeline doesn't know at conversion time.
+- [A baseline per source](https://detection.studio/docs/data-quality/validation#a-baseline-per-source): Measure how often each source fills each field.
 
 ## Exclusions on a missing field
 
@@ -149,11 +152,13 @@ Both match on `svchost.exe` and `WerFault.exe`, so an LSASS filter that approves
 
 ## Test events for each state
 
-Each state needs its own test event, because each one changes the result of a different condition. For every field a rule reads, add an event without it and an event where it is empty. Packed values such as `GrantedAccess` need one event for every bit pattern the rule depends on, including a pattern a broker such as seclogon produces. Then grade each event against the converted query in the real engine as well as against the Sigma rule, since the engines disagree about the missing case and a passing Sigma test says nothing about ES|QL or SQL. [Testing detections](https://detection.studio/docs/testing) keeps these events next to the rule.
+Each state needs its own test event, because each one changes the result of a different condition. For every field a rule reads, add an event without it and an event where it is empty. Packed values such as `GrantedAccess` need one event for every bit pattern the rule depends on, including a pattern a broker such as seclogon produces. Then grade each event against the converted query in the real engine as well as against the Sigma rule, since the engines disagree about the missing case and a passing Sigma test says nothing about ES|QL or SQL.
+
+- [Testing detections](https://detection.studio/docs/testing): Keep these events next to the rule.
 
 ## References
 
-- [Splunk: Difference between NOT and !=](https://docs.splunk.com/Documentation/Splunk/latest/Search/NOTexpressions)
+- [Splunk: Difference between NOT and !=](https://help.splunk.com/en/splunk-enterprise/search/search-manual/9.4/expressions-and-predicates/difference-between-and-not)
 - [Elastic: Working with NULL values in ES|QL](https://www.elastic.co/docs/reference/query-languages/esql/esql-null-values)
 - [Elastic: ES|QL unmapped fields](https://www.elastic.co/docs/reference/query-languages/esql/esql-unmapped-fields)
 - [Microsoft: column_ifexists()](https://learn.microsoft.com/en-us/kusto/query/column-ifexists-function)

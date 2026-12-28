@@ -24,7 +24,7 @@ A rule names a field, and the query runs whether or not the index holds that fie
 
 ## Mapping fields
 
-The same field goes by a different name in every schema. [Splunk's CIM](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule does not need to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs](https://sigmahq.io/docs/digging-deeper/pipelines.html) list every step type.
+The same field goes by a different name in every schema. [Splunk's CIM](https://help.splunk.com/en/data-management/common-information-model/8.9/data-models/endpoint) calls `Image` `process_path`, and [Elastic's ECS](https://www.elastic.co/docs/reference/ecs/ecs-process) calls it `process.executable`. A pipeline renames fields, adds conditions and wraps the finished query during conversion, so the rule does not need to know. Below, one rule gets a pipeline per SIEM, with CIM names and the `endpoint` index for Splunk and ECS names and the Sysmon data stream for Elasticsearch. The [Sigma docs](https://sigmahq.io/docs/digging-deeper/pipelines.html) list every step type.
 
 <Flow title="Image renamed by one pipeline per SIEM" :steps="[
   { label: 'Sigma rule', kind: 'file', sub: 'Image|endswith', icon: 'rule' },
@@ -206,7 +206,16 @@ sigma convert -t splunk -p pipelines/splunk_cim.yml rules/
 # Error: Error while converting: The following fields are not mapped: CmdLine
 ```
 
-You can run sigma-cli without installing it with `uvx --from sigma-cli --with pysigma-backend-splunk sigma convert ...`, or install it with `pipx install sigma-cli` followed by `sigma plugin install splunk`.
+You can run sigma-cli without installing it, or install it with a backend:
+
+```bash
+# Without installing
+uvx --from sigma-cli --with pysigma-backend-splunk sigma convert ...
+
+# Installed
+pipx install sigma-cli
+sigma plugin install splunk
+```
 
 ## Allow-listing fields
 
@@ -352,7 +361,14 @@ transformations:
         - TargetUserName
 ```
 
-With this pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selection on `Computer|expand: '%domain_controllers%'`, into `NOT (Computer IN ("DC01.contoso.com", "DC02.contoso.com"))` and `User: 'CONTOSO\svc_backup'` into `SubjectUserName="CONTOSO\\svc_backup" OR TargetUserName="CONTOSO\\svc_backup"`. Convert the same rule without the pipeline and you'll get `Attempt to convert unhandled placeholder`, so a rule can't ship with its host list missing.
+With this pipeline, sigma-cli's Splunk backend turns `not filter_dc`, a selection on `Computer|expand: '%domain_controllers%'`, and `User: 'CONTOSO\svc_backup'` into:
+
+```spl
+NOT (Computer IN ("DC01.contoso.com", "DC02.contoso.com"))
+SubjectUserName="CONTOSO\\svc_backup" OR TargetUserName="CONTOSO\\svc_backup"
+```
+
+Convert the same rule without the pipeline and you'll get `Attempt to convert unhandled placeholder`, so a rule can't ship with its host list missing.
 
 ## Cloud logs per SIEM
 
@@ -440,7 +456,7 @@ transformations:
 
 [Splunk](https://detection.studio/docs/splunk)'s AWS add-on keeps CloudTrail's JSON names and needs only the sourcetype. Elastic renames them to ECS, and no built-in Sigma pipeline knows that mapping. [Sentinel](https://detection.studio/docs/sentinel) uses the `AWSCloudTrail` table with its own columns, and [Loki](https://detection.studio/docs/loki) keeps raw JSON, so its pipeline only picks the stream and parser.
 
-[Log collection](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs) covers getting CloudTrail into the SIEM and keeping the original in a bucket.
+- [Cloud audit logs](https://detection.studio/docs/coverage/telemetry#cloud-audit-logs): Get CloudTrail into the SIEM and keep the original in a bucket.
 
 ## Language quirks
 
@@ -480,8 +496,8 @@ sigma convert -t esql -p ecs_windows -p pipelines/elastic.yml -f siem_rule_ndjso
 - [pySigma: Query templates](https://github.com/SigmaHQ/pySigma/blob/main/sigma/processing/postprocessing.py)
 - [Sigma taxonomy appendix](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-taxonomy.md)
 - [Elasticsearch: Field capabilities API](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-field-caps)
-- [Splunk: fieldsummary](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/Fieldsummary)
-- [Splunk CIM: Endpoint data model](https://docs.splunk.com/Documentation/CIM/latest/User/Endpoint)
+- [Splunk: fieldsummary](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/9.4/search-commands/fieldsummary)
+- [Splunk CIM: Endpoint data model](https://help.splunk.com/en/data-management/common-information-model/8.9/data-models/endpoint)
 - [Elastic Common Schema: Process fields](https://www.elastic.co/docs/reference/ecs/ecs-process)
 - [sysmon-modular](https://github.com/olafhartong/sysmon-modular)
 - [SigmaHQ on Medium: Connecting Sigma rule sets to your environment with processing pipelines](https://medium.com/sigma-hq/connecting-sigma-rule-sets-to-your-environment-with-processing-pipelines-4ee1bd577070)

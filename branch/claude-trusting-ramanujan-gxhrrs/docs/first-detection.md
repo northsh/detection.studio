@@ -29,7 +29,13 @@ CloudTrail records every IAM API call as a management event. A new key arrives w
   { label: 'Test events', kind: 'file', sub: 'copied beside the rule', accent: true },
 ]" />
 
-Don't trust field names from documentation alone. In a sandbox account, `stratus detonate aws.persistence.iam-backdoor-user --cleanup` creates an IAM user and its access key, then removes both. Stratus puts a per-run correlation ID in the User-Agent of every AWS call, so you can find your run's `CreateAccessKey` in CloudTrail by `userAgent` and copy it into the test events with the nesting your SIEM stores in its index. Rules on `requestParameters` usually break on that nesting.
+Don't trust field names from documentation alone. In a sandbox account, this command creates an IAM user and its access key, then removes both:
+
+```bash
+stratus detonate aws.persistence.iam-backdoor-user --cleanup
+```
+
+Stratus puts a per-run correlation ID in the User-Agent of every AWS call, so you can find your run's `CreateAccessKey` in CloudTrail by `userAgent` and copy it into the test events with the nesting your SIEM stores in its index. Rules on `requestParameters` usually break on that nesting.
 
 ## Express the logic in Sigma
 
@@ -59,7 +65,9 @@ The rule looks for `whoami.exe` started by a web server, often the first command
 
 ### logsource
 
-The rule only names the log, here Windows process creation. Where that log lives is a fact about your SIEM, so your [pipeline](https://detection.studio/docs/data-quality/field-mapping) supplies it, whether that's an index in Splunk, a data stream in Elastic, a table in your data lake or the `AWSCloudTrail` table in Sentinel. [Telemetry requirements](https://detection.studio/docs/coverage/telemetry) shows the pipeline for each source.
+The rule only names the log, here Windows process creation. Where that log lives is a fact about your SIEM, so your [pipeline](https://detection.studio/docs/data-quality/field-mapping) supplies it, whether that's an index in Splunk, a data stream in Elastic, a table in your data lake or the `AWSCloudTrail` table in Sentinel.
+
+- [Telemetry requirements](https://detection.studio/docs/coverage/telemetry): The pipeline for each source.
 
 > [!WARNING] Use a standard log source
 > A custom name such as `service: aws_logs` converts without an error, but the pipelines can't find it, so the query searches every log or none. Pick one from the [standard log sources](https://sigmahq.io/docs/basics/log-sources.html).
@@ -241,7 +249,9 @@ filter:
 > [!WARNING] Pin the whole role
 > `userIdentity.arn|contains: 'KeyRotation'` also passes a role an attacker names `NotKeyRotation`. Match from the start of the ARN, account ID included, and see [Filtering false positives](https://detection.studio/docs/filtering) for other fields.
 
-Keep filters in a `filters/` folder next to `rules/`, convert with `--filter filters/`, and the rules stay identical to upstream while your exceptions stay in one reviewed place. The attack event stays in the test set, so a later exclusion that swallows it fails the bar at once. [Filtering false positives](https://detection.studio/docs/filtering) covers how filters match rules, when an exception belongs in a pipeline instead, and how exceptions expire.
+Keep filters in a `filters/` folder next to `rules/`, convert with `--filter filters/`, and the rules stay identical to upstream while your exceptions stay in one reviewed place. The attack event stays in the test set, so a later exclusion that swallows it fails the bar at once.
+
+- [Filtering false positives](https://detection.studio/docs/filtering): How filters match rules, when an exception belongs in a pipeline, and how exceptions expire.
 
 ## Rules that stay silent
 
@@ -254,7 +264,11 @@ A silent rule raises no error. On a dashboard it looks the same as a quiet netwo
 | Fired last week, silent now | Events arrive later than the search looks back. See [Time and missing events](https://detection.studio/docs/time) and Elastic's [look-back guidance](https://www.elastic.co/docs/troubleshoot/security/detection-rules). | <SiemIcons ids="splunk,esql,kusto" note="Scheduled searches that filter on event time: Splunk, Elastic and Sentinel" /> |
 | Matches nothing on exact values | The backend compares case-sensitively: Lucene on `keyword` fields, SQLite `LIKE` on non-ASCII letters. See [Elastic](https://detection.studio/docs/elastic). | <SiemIcons ids="esql,sqlite" note="Elastic Lucene keyword fields and SQLite LIKE on non-ASCII text" /> |
 
-The quickest check is to upload a sample of your own events in the [Studio](https://detection.studio/), which lists the rule fields your data doesn't have. [Source and field validation](https://detection.studio/docs/data-quality/validation) and [Detection health](https://detection.studio/docs/health) cover the checks that keep running after deployment, and [Testing detections](https://detection.studio/docs/testing) turns these events into a test suite.
+The quickest check is to upload a sample of your own events in the [Studio](https://detection.studio/), which lists the rule fields your data doesn't have.
+
+- [Source and field validation](https://detection.studio/docs/data-quality/validation): Check that the logs keep arriving with their fields.
+- [Detection health](https://detection.studio/docs/health): Check that deployed rules still fire.
+- [Testing detections](https://detection.studio/docs/testing): Turn these events into a test suite.
 
 ## References
 

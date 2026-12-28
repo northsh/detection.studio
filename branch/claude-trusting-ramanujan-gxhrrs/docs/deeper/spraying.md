@@ -308,7 +308,9 @@ Take the account names from sshd's own log and leave auditd out of this one. Whe
 
 Keep the correlation in Sigma even where the backend counts natively. A scanner change then touches only the filter, and a window change is one line.
 
-Once a spray finds a password, the attacker often meets MFA next. [MFA fatigue](https://detection.studio/docs/deeper/mfa-fatigue) counts the pushes that follow with the same correlation approach.
+Once a spray finds a password, the attacker often meets MFA next.
+
+- [MFA push fatigue](https://detection.studio/docs/deeper/mfa-fatigue): Count the pushes that follow, with the same kind of correlation.
 
 ## Hunting tips
 

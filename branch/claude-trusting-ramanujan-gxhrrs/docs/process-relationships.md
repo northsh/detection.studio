@@ -120,7 +120,10 @@ Windows starts many processes on behalf of another one, and the recorded parent 
 | Scheduled tasks | `svchost.exe` hosting the Schedule service | Task registration events (4698, task scheduler operational log) |
 | Services | `services.exe` | Service installation (7045, 4697) |
 
-`explorer.exe` is the parent of nearly every program a user starts from the desktop, Start menu or a mounted ISO. As a parent it carries almost no information. A rule that excludes `explorer.exe` as a parent excludes every double-clicked payload. The [Office child processes](https://detection.studio/docs/deeper/office-child-processes#office-as-a-parent-process) page shows which of these routes red teams use to break an Office parent link, and [WMI execution](https://detection.studio/docs/deeper/wmi-execution) covers the `WmiPrvSE.exe` rule.
+`explorer.exe` is the parent of nearly every program a user starts from the desktop, Start menu or a mounted ISO. As a parent it carries almost no information. A rule that excludes `explorer.exe` as a parent excludes every double-clicked payload.
+
+- [Office as a parent process](https://detection.studio/docs/deeper/office-child-processes#office-as-a-parent-process): The routes red teams use to break an Office parent link.
+- [WMI remote execution](https://detection.studio/docs/deeper/wmi-execution): The rule for children of WmiPrvSE.exe.
 
 Linux has its own intermediaries. `sh -c` adds a shell between a server and its payload. `bash -c 'curl ...'` with a single command often replaces itself with `curl` through `exec`, so no shell process appears in the tree, and a rule that expects `bash` as the parent of `curl` misses it. A double fork leaves a daemon whose current parent is PID 1 or a subreaper, though the creation event still records the original parent.
 
@@ -153,7 +156,9 @@ Sysmon and 4688 both record the spoofed parent. A parent-child rule that alerts 
 
 A parent-child pair proves which process created another. It doesn't prove which process, document or user asked for it. The requester may be one hop up, behind a broker, outside the search window or replaced by a spoofed parent. Rules that hold up keep the parent condition for the cases where it is honest, and add conditions on the child, such as its signer, original file name or command line, that the attacker can't move into another process.
 
-Test the parent condition and the child condition separately. Your test events should include the direct launch, the `cmd.exe /c` launch and the second hop, as the events above do. [Testing detections](https://detection.studio/docs/testing) keeps those events next to the rule.
+Test the parent condition and the child condition separately. Your test events should include the direct launch, the `cmd.exe /c` launch and the second hop, as the events above do.
+
+- [Testing detections](https://detection.studio/docs/testing): Keep those events next to the rule.
 
 ## References
 

@@ -134,7 +134,9 @@ filter:
 
 In the Defender tab the account splits into `AccountName` and `AccountDomain`, and where the endpoint detection and response (EDR) agent records the parent's code signer, that signer makes a third field. Rerun the hunt when the golden image changes and diff it against this file in a pull request.
 
-[Writing detections](https://detection.studio/docs/executable-identity#choosing-the-key) ranks the fields a filter key can use by how stable they are and whether an attacker can produce them. [Filtering false positives](https://detection.studio/docs/filtering) covers filter files and their expiry.
+[Writing detections](https://detection.studio/docs/executable-identity#choosing-the-key) ranks the fields a filter key can use by how stable they are and whether an attacker can produce them.
+
+- [Filtering false positives](https://detection.studio/docs/filtering): Filter files and their expiry.
 
 ## Scoring anomalies in Python
 

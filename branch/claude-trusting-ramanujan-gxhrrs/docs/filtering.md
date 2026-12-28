@@ -15,7 +15,10 @@ An exception for your own software belongs to your environment, so keep it out o
 
 > [!TIP] Page summary
 > - Keep exclusions in `filters/`, one file per noisy tool, keyed on fields the attacker does not control.
-> - Convert with `sigma convert -t splunk --filter filters/ rules/`, and fail CI when a filter names a rule ID that does not exist.
+> - Fail CI when a filter names a rule ID that does not exist, and convert with the filters:
+>   ```bash
+>   sigma convert -t splunk --filter filters/ rules/
+>   ```
 > - Give each filter a `reason`, `owner` and `review` date, and list the overdue ones every month.
 
 ## Filters for exclusions
@@ -72,7 +75,13 @@ Every filter encodes beliefs about your estate that no test checks. This one ass
 
 ### Host lists in one place
 
-Write the selection as `Computer|expand: '%scanner_hosts%'` and keep the list in a pipeline's `vars` with a `value_placeholders` step, as [Field mapping](https://detection.studio/docs/data-quality/field-mapping#host-lists-and-many-field-mappings) shows. sigma-cli's Splunk backend then writes `NOT (Computer IN ("SCAN01.contoso.com", "SCAN02.contoso.com"))`. Converting without that pipeline stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`, so a missing host list fails the build instead of dropping the exclusion.
+Write the selection as `Computer|expand: '%scanner_hosts%'` and keep the list in a pipeline's `vars` with a `value_placeholders` step, as [Field mapping](https://detection.studio/docs/data-quality/field-mapping#host-lists-and-many-field-mappings) shows. sigma-cli's Splunk backend then writes:
+
+```spl
+NOT (Computer IN ("SCAN01.contoso.com", "SCAN02.contoso.com"))
+```
+
+Converting without that pipeline stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`, so a missing host list fails the build instead of dropping the exclusion.
 
 ### Rule, filter or pipeline
 
@@ -267,7 +276,9 @@ filter:
   condition: not selection
 ```
 
-The upstream rule is untouched, so the next release replaces it without a merge. After a week in production, sort your rules by alert count and write a filter for each of the top five. [Managing rule packs](https://detection.studio/docs/detection-as-code/rule-packs) covers pinning and upgrading the upstream pack these filters apply to.
+The upstream rule is untouched, so the next release replaces it without a merge. After a week in production, sort your rules by alert count and write a filter for each of the top five.
+
+- [Managing rule packs](https://detection.studio/docs/detection-as-code/rule-packs): Pin and upgrade the upstream pack these filters apply to.
 
 ## Silence a rule until a date
 

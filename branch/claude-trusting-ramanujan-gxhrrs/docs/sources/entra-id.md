@@ -10,7 +10,10 @@ Source: https://detection.studio/docs/sources/entra-id
 > - Alert on every Conditional Access, PIM setting, cross-tenant access and authorization policy change, and exclude your policy-as-code service principal with a filter file.
 > - Alert on any sign-in by an emergency access account.
 
-Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first. [Log sources](https://detection.studio/docs/coverage/telemetry) covers the collection problems all SaaS sources share, and [Okta](https://detection.studio/docs/sources/okta) is the same page for the other big identity provider.
+Entra ID decides who gets into Microsoft 365, Azure and every app you've federated to it. An attacker with Global Administrator or Conditional Access Administrator rights can exclude their own account from MFA, add a federated domain, or grant a malicious app tenant-wide consent, and each of those writes a single row to `AuditLogs`. The sign-in logs show the token theft and device code phishing that come first.
+
+- [Telemetry requirements](https://detection.studio/docs/coverage/telemetry): Collection problems all SaaS sources share.
+- [Okta](https://detection.studio/docs/sources/okta): The same page for the other big identity provider.
 
 ## Collecting the Entra ID logs
 
@@ -110,13 +113,11 @@ Microsoft's emergency access guidance asks for two or more cloud-only accounts o
 
 Start from CISA's SCuBA baseline. Each control has an ID you can put in a rule's `references`, and ScubaGear checks your tenant against it. Use ASD's Blueprint when you want the exact setting value for a policy SCuBA only names.
 
-<Cards>
-<Card title="CISA: SCuBA Entra ID baseline" icon="shield" href="https://github.com/cisagov/ScubaGear/blob/main/PowerShell/ScubaGear/baselines/aad.md">Numbered controls for Conditional Access, MFA, PIM, app consent and guests. Read sections 2, 3 and 7 first, as they cover risky sign-ins, MFA methods and privileged roles.</Card>
-<Card title="ASD Blueprint: Entra ID configuration" icon="shield" href="https://blueprint.asd.gov.au/configuration/entra-id">ASD's as-built settings for an Entra ID tenant on Microsoft 365 E5. Read the protection pages for authentication methods, Identity Protection and Conditional Access.</Card>
-<Card title="ASD Blueprint: Authentication hardening" icon="shield" href="https://blueprint.asd.gov.au/security-and-governance/system-security-plan/system-hardening-authentication/">The authentication controls mapped to the ISM, including legacy auth, phishing-resistant MFA and account lockout. Read the sign-in logging controls first.</Card>
-<Card title="CIS: Microsoft 365 Foundations Benchmark" icon="shield" href="https://www.cisecurity.org/benchmark/microsoft_365">Level 1 and Level 2 recommendations for the whole Microsoft 365 tenant, free as a PDF for non-commercial use. Read the Entra admin center section first.</Card>
-<Card title="Microsoft: Conditional Access templates" icon="shield" href="https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/conditional-access/concept-conditional-access-policy-common.md">Microsoft's ready-made policies, grouped by identity, device and emerging threat. Read the policy list first, then compare it with the policies in your tenant.</Card>
-</Cards>
+- [CISA: SCuBA Entra ID baseline](https://github.com/cisagov/ScubaGear/blob/main/PowerShell/ScubaGear/baselines/aad.md): Numbered controls for Conditional Access, MFA, PIM, app consent and guests. Read sections 2, 3 and 7 first, as they cover risky sign-ins, MFA methods and privileged roles.
+- [ASD Blueprint: Entra ID configuration](https://blueprint.asd.gov.au/configuration/entra-id): ASD's as-built settings for an Entra ID tenant on Microsoft 365 E5. Read the protection pages for authentication methods, Identity Protection and Conditional Access.
+- [ASD Blueprint: Authentication hardening](https://blueprint.asd.gov.au/security-and-governance/system-security-plan/system-hardening-authentication/): The authentication controls mapped to the ISM, including legacy auth, phishing-resistant MFA and account lockout. Read the sign-in logging controls first.
+- [CIS: Microsoft 365 Foundations Benchmark](https://www.cisecurity.org/benchmark/microsoft_365): Level 1 and Level 2 recommendations for the whole Microsoft 365 tenant, free as a PDF for non-commercial use. Read the Entra admin center section first.
+- [Microsoft: Conditional Access templates](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/conditional-access/concept-conditional-access-policy-common.md): Microsoft's ready-made policies, grouped by identity, device and emerging threat. Read the policy list first, then compare it with the policies in your tenant.
 
 Settings the table above doesn't cover:
 

@@ -26,7 +26,9 @@ The organisation audit log is visible to owners in the web interface on every pl
 
 Streaming is the copy you should build on, as it sends audit and Git events for every organisation in the enterprise to Splunk, Azure Event Hubs, Azure Blob Storage, Amazon S3, Google Cloud Storage or Datadog. API request events, which record calls to security-relevant REST endpoints, only reach the stream, and only once you tick "Enable API Request Events". GitHub's org audit log page warns that without streaming, API request events and IP disclosure, your responders will have gaps in any incident.
 
-A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts). The [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources) section covers checkpoints and 429s if you poll the REST API instead.
+A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts).
+
+- [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources): Cursors, checkpoints and 429s when you poll an API.
 
 ## Audit log event triggers
 
@@ -56,7 +58,13 @@ SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on 
 | `hashed_token`, `token_id`, `programmatic_access_type` | `github.hashed_token`, `github.token_id`, `github.programmatic_access_type` | Which token made the call, and its type |
 | `repo`, `visibility`, `previous_visibility` | `github.repo`, `github.visibility`, `github.previous_visibility` | Which repository, and whether it went public |
 
-`hashed_token` is the field you'll want first in an incident. Hash a leaked token with `echo -n TOKEN | openssl dgst -sha256 -binary | base64`, then search for `hashed_token:"VALUE"`, with the quotes. Every action that token took comes back in one result set. GitHub's own search skips Git events, so run the same search on your streamed copy. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
+`hashed_token` is the field you'll want first in an incident. Hash a leaked token, then search for `hashed_token:"VALUE"`, with the quotes:
+
+```bash
+echo -n TOKEN | openssl dgst -sha256 -binary | base64
+```
+
+Every action that token took comes back in one result set. GitHub's own search skips Git events, so run the same search on your streamed copy. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
 
 ## Hardening controls and their events
 
@@ -87,13 +95,11 @@ Pin third-party actions to a full commit SHA, as GitHub's secure use reference s
 
 Start with GitHub's own supply chain guides. They use the same setting names as the table above, so each recommendation maps to an audit log action you can alert on. Use the CIS benchmark afterwards as the checklist for an audit, and Scorecard to check workflows across every repository.
 
-<Cards>
-<Card title="GitHub: Securing your end-to-end supply chain" icon="shield" href="https://github.com/github/docs/blob/main/content/code-security/tutorials/implement-supply-chain-best-practices/end-to-end-supply-chain-overview.md">Three guides covering accounts, code and builds. Read the builds guide first, as it covers attestations, immutable releases and locking build dependencies.</Card>
-<Card title="GitHub: Secure use reference for Actions" icon="shield" href="https://github.com/github/docs/blob/main/content/actions/reference/security/secure-use.md">The Actions settings behind half the table above. Read the sections on script injection and third-party actions first.</Card>
-<Card title="CIS: Software Supply Chain Security benchmark" icon="shield" href="https://www.cisecurity.org/benchmark/software-supply-chain-security">A GitHub edition of the benchmark, split into source code, build pipelines, dependencies, artifacts and deployment. Read the build pipelines section first.</Card>
-<Card title="OpenSSF: Scorecard checks" icon="shield" href="https://github.com/ossf/scorecard/blob/main/docs/checks.md">Automated checks that score a repository's practices. Read Dangerous-Workflow, Token-Permissions and Pinned-Dependencies first, as they flag the workflow problems the audit log can't see.</Card>
-<Card title="StepSecurity: Harden-Runner" icon="shield" href="https://github.com/step-security/harden-runner">An agent that monitors and restricts network egress from Actions runners. Read the section on blocking egress with a domain allowlist.</Card>
-</Cards>
+- [GitHub: Securing your end-to-end supply chain](https://github.com/github/docs/blob/main/content/code-security/tutorials/implement-supply-chain-best-practices/end-to-end-supply-chain-overview.md): Three guides covering accounts, code and builds. Read the builds guide first, as it covers attestations, immutable releases and locking build dependencies.
+- [GitHub: Secure use reference for Actions](https://github.com/github/docs/blob/main/content/actions/reference/security/secure-use.md): The Actions settings behind half the table above. Read the sections on script injection and third-party actions first.
+- [CIS: Software Supply Chain Security benchmark](https://www.cisecurity.org/benchmark/software-supply-chain-security): A GitHub edition of the benchmark, split into source code, build pipelines, dependencies, artifacts and deployment. Read the build pipelines section first.
+- [OpenSSF: Scorecard checks](https://github.com/ossf/scorecard/blob/main/docs/checks.md): Automated checks that score a repository's practices. Read Dangerous-Workflow, Token-Permissions and Pinned-Dependencies first, as they flag the workflow problems the audit log can't see.
+- [StepSecurity: Harden-Runner](https://github.com/step-security/harden-runner): An agent that monitors and restricts network egress from Actions runners. Read the section on blocking egress with a domain allowlist.
 
 - Require code owner review in the default branch ruleset, and put `CODEOWNERS` in `.github/` with an owner for the file itself. An approval from any one code owner satisfies the rule, so keep owner teams small. See [About code owners](https://github.com/github/docs/blob/main/content/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners.md).
 - Add the "Require signed commits" rule to protected branches. A collaborator who pushes an unsigned commit has to rebase and force push, so roll it out after signing is set up on developer machines. See [Available rules for rulesets](https://github.com/github/docs/blob/main/content/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets.md).

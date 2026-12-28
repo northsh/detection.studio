@@ -173,7 +173,11 @@ filter:
   condition: not selection
 ```
 
-`rules: any` applies the filter to every rule with a matching log source, so each converted expression ends in `and not (starts_with(lower(http.user_agent), "contosouptime/") and ip.src in {192.0.2.0/28})`.
+`rules: any` applies the filter to every rule with a matching log source. Each converted expression then ends with it:
+
+```text
+and not (starts_with(lower(http.user_agent), "contosouptime/") and ip.src in {192.0.2.0/28})
+```
 
 ### Deploy with Terraform
 
@@ -230,7 +234,11 @@ terraform {
 }
 ```
 
-The provider reads `CLOUDFLARE_API_TOKEN` from the environment. Keep state in a remote backend, as a fresh state on every run tries to create the zone's entry point again and fails. If the zone already has custom rules, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once with `terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>`.
+The provider reads `CLOUDFLARE_API_TOKEN` from the environment. Keep state in a remote backend, as a fresh state on every run tries to create the zone's entry point again and fails. The same happens when the zone already has custom rules. In that case, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once:
+
+```bash
+terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>
+```
 
 The workflow converts and plans on every pull request, and only applies from `main`.
 
@@ -283,7 +291,7 @@ sigma convert -t cloudflare -f rule --filter filters/uptime-monitor.yml rules/*.
 > A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) that the expression references.
 
 > [!FIELD] Florian Roth, SigmaHQ, 2021
-> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](https://detection.studio/docs/deeper/windash) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this evasion, so run the ARTEX probe paths and user agents next to behavioural rules.
+> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](https://detection.studio/docs/deeper/obfuscation) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this evasion, so run the ARTEX probe paths and user agents next to behavioural rules.
 
 ## Other targets
 

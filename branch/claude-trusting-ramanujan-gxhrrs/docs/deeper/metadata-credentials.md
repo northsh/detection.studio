@@ -108,7 +108,7 @@ Process logs record arguments after the shell expands them, so `p=iam; curl .../
 > [!NOTE] Do not restrict the image
 > Elastic limits its rule to shells, interpreters and binaries in writable paths. That list misses `busybox wget` renamed into `/usr/local/bin`, and the path is rare enough without it. Match the path from any process and let the filter carry the exceptions.
 
-An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on a command line means someone is setting up an IMDSv2 session by hand. Boot scripts do it too. Use it to hunt or to [raise a risk score](https://detection.studio/docs/splunk#risk-based-alerting), and keep the credential path as the alert.
+An IMDSv2 token request is a weaker tell. `curl -X PUT .../latest/api/token` on a command line means someone is setting up an IMDSv2 session by hand. Boot scripts do it too. Use it to hunt or to [raise a risk score](https://detection.studio/docs/correlation#risk-based-alerting), and keep the credential path as the alert.
 
 > [!FIELD] Elastic detection rules, 2026
 > Elastic ships a rule for [Bedrock AgentCore code interpreters](https://github.com/elastic/detection-rules/blob/main/rules/integrations/aws_bedrock_agentcore/credential_access_bedrock_agentcore_code_interpreter_instance_metadata_credentials.toml) that flags submitted code containing `/latest/meta-data/iam` or `X-aws-ec2-metadata-token`, or output containing `AccessKeyId`. An AI agent with a code sandbox is one prompt away from this technique, and the same paths catch it.
@@ -145,7 +145,10 @@ The encodings come from Elastic's [web server SSRF rule](https://github.com/elas
 
 IMDSv2 blocks the classic SSRF, because the token needs a `PUT` and IMDSv2 rejects token requests carrying `X-Forwarded-For`, as [Hacking the Cloud](https://github.com/Hacking-the-Cloud/hackingthe.cloud/blob/main/content/aws/general-knowledge/intro_metadata_service.md) explains. Its default hop limit of 1 also keeps containers on bridge networking away from the service, though Amazon Linux 2023 images raise the limit to 2. It does nothing against an attacker who already runs code on the instance, so keep the process rule above.
 
-An attacker often spends stolen instance credentials on something that lasts longer than the session token. [IAM persistence](https://detection.studio/docs/deeper/iam-persistence) covers new access keys and users created with them, and [SSH keys](https://detection.studio/docs/deeper/ssh-keys) covers keys pushed to instances through the metadata service and EC2 Instance Connect.
+An attacker often spends stolen instance credentials on something that lasts longer than the session token.
+
+- [IAM user backdoors](https://detection.studio/docs/deeper/iam-persistence): New access keys and users created with the stolen credentials.
+- [SSH authorized keys](https://detection.studio/docs/deeper/ssh-keys): Keys pushed through the metadata service and EC2 Instance Connect.
 
 ## Cloud-side tips
 

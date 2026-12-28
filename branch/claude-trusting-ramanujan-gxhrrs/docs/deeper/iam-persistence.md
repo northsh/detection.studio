@@ -116,13 +116,22 @@ filter:
 
 ## Backend support for fieldref
 
-Check the tabs, as each backend treats `fieldref` differently. ES|QL compares the two columns, and SQLite wraps the comparison in `COALESCE` so a missing field counts as "not equal". Splunk's backend 3.2 converts the original rule to a `where` clause but refuses the fixed one with `ORing FieldRef matching is not yet supported by Splunk backend`, so in Splunk deploy each `selection_*` as its own rule. The Kusto backend refuses `fieldref` outright, so Sentinel needs a hand-written `where tostring(parse_json(ResponseElements).accessKey.userName) != UserIdentityUserName` against the `AWSCloudTrail` table. Backends also disagree on whether a missing field fails the comparison or yields a null. Test the assumed-role event in your SIEM before you trust either behaviour.
+Check the tabs, as each backend treats `fieldref` differently. ES|QL compares the two columns, and SQLite wraps the comparison in `COALESCE` so a missing field counts as "not equal". Splunk's backend 3.2 converts the original rule to a `where` clause but refuses the fixed one with `ORing FieldRef matching is not yet supported by Splunk backend`, so in Splunk deploy each `selection_*` as its own rule. The Kusto backend refuses `fieldref` outright, so Sentinel needs a hand-written condition on the `AWSCloudTrail` table:
+
+```kql [Hand-written: Sentinel]
+AWSCloudTrail
+| where tostring(parse_json(ResponseElements).accessKey.userName) != UserIdentityUserName
+```
+
+Backends also disagree on whether a missing field fails the comparison or yields a null, so test the assumed-role event in your SIEM before you trust either behaviour.
 
 ## Severity and blind spots
 
 This rule runs at high severity, and its volume follows the number of IAM users you still have. The best long-term fix is to have fewer of them. Once your staff sign in through IAM Identity Center, few long-term credentials are left to backdoor, and you can page on any `CreateAccessKey`.
 
-The rule misses persistence through roles. A trust policy that names the attacker's own AWS account, set with `CreateRole` or with `UpdateAssumeRolePolicy` on an existing role, gives them a way back with no credentials in yours. It also misses an inline `PutUserPolicy` with `"Action": "*"`, which grants the same rights as `AdministratorAccess`. Each deserves a separate rule, and the [identity-grouped correlation](https://detection.studio/docs/deeper/identity-grouping) catches the enumeration that usually comes earlier.
+The rule misses persistence through roles. A trust policy that names the attacker's own AWS account, set with `CreateRole` or with `UpdateAssumeRolePolicy` on an existing role, gives them a way back with no credentials in yours. It also misses an inline `PutUserPolicy` with `"Action": "*"`, which grants the same rights as `AdministratorAccess`. Each deserves a separate rule.
+
+- [Group by identity](https://detection.studio/docs/deeper/identity-grouping): Catch the enumeration that usually comes earlier.
 
 ## Second key on one user
 

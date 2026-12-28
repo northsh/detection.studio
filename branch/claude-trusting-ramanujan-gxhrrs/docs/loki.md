@@ -109,13 +109,15 @@ bottomk(20,
 )
 ```
 
-For sshd, use the `pattern` parser instead of a regex. This query keeps sources with more than 20 failed passwords in an hour.
+For sshd, this query keeps sources with more than 20 failed passwords in an hour.
 
 ```logql [Hand-written: sshd guessing per source]
 sum by (src) (
-  count_over_time({service_name="sshd"} |= "Failed password" | pattern "<_> from <src> port <_>" [1h])
+  count_over_time({service_name="sshd"} |= "Failed password" | regexp "from (?P<src>\\S+) port \\d+ ssh2$" [1h])
 ) > 20
 ```
+
+Anchor the address to the end of the line. sshd logs the user name the client sent, so a login as `x from 198.51.100.9 port 1` puts a second address in the line, and the shorter `pattern "<_> from <src> port <_>"` counts that one.
 
 The case-sensitive `|=` is fine here, as sshd writes the string the same way each time. In converted rules keep the backend's `|~ (?i)`, which keeps Sigma's case promise.
 
@@ -167,7 +169,9 @@ The ruler can also tell you when a source goes quiet, which a rule that counts m
 absent_over_time({service_name="sshd"}[15m])
 ```
 
-It returns 1 once the stream has written nothing for 15 minutes, which catches a dead Alloy agent. [Silent hosts](https://detection.studio/docs/deeper/silent-hosts) covers the check on other SIEMs.
+It returns 1 once the stream has written nothing for 15 minutes, which catches a dead Alloy agent.
+
+- [Silent hosts](https://detection.studio/docs/deeper/silent-hosts): The same check on other SIEMs.
 
 ### Correlation rules
 
@@ -189,7 +193,9 @@ In application logs the attacker writes the text you match, and the application 
 > [!FIELD] Florian Roth, 2021
 > During Log4Shell, Florian Roth's [log4shell-detector](https://github.com/Neo23x0/log4shell-detector) checked log files for the characters of `${jndi:ldap:` in order, with anything in between. His reasoning was that the string can be obfuscated in so many ways that no reasonable regular expression covers them all. A Loki rule for `|= "${jndi:"` misses `${${lower:j}ndi:` for the same reason.
 
-On Loki, match the structure of the attack instead of its spelling, such as a `${` nested inside another `${`. [Carets and quotes](https://detection.studio/docs/deeper/obfuscation) covers the same problem for Windows command lines, with regular expressions that still match after the escaping.
+On Loki, match the structure of the attack instead of its spelling, such as a `${` nested inside another `${`.
+
+- [Carets and quotes](https://detection.studio/docs/deeper/obfuscation): The same problem in Windows command lines, with regular expressions that still match.
 
 ## References
 

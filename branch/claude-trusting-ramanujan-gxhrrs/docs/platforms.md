@@ -60,13 +60,17 @@ Retention and limits come from the vendor too. Advanced Hunting holds 30 days, a
 
 The Loki ruler evaluates metric queries and sends the results to Alertmanager. The backend's `ruler` format wraps each rule in `count_over_time`, so a rule fires on a count over a window, and a count of zero looks the same as a source that stopped writing. Add an `absent_over_time` alert per stream the rules read. It returns 1 once a stream has written nothing for the window.
 
-Correlation rules convert to a metric query whose `group-by` becomes the `by` clause, and the converted output groups correctly on stream labels alone. In backend 0.17.0, the `ruler` and `grafana_alerting` formats write correlation rules as a Python dictionary that neither Loki nor Grafana parses. The [Loki guide](https://detection.studio/docs/loki#correlation-rules) writes those alerts by hand.
+Correlation rules convert to a metric query whose `group-by` becomes the `by` clause, and the converted output groups correctly on stream labels alone. In backend 0.17.0, the `ruler` and `grafana_alerting` formats write correlation rules as a Python dictionary that neither Loki nor Grafana parses.
+
+- [Correlation rules in Loki](https://detection.studio/docs/loki#correlation-rules): The same alerts written by hand.
 
 ### Data lake
 
 Athena, Databricks and ClickHouse hold a year or more of logs as Parquet or Delta tables and bill by the byte scanned. None of them raises alerts the way a SIEM does. Keep alerting in the SIEM. Use the lake to [retro-hunt](https://detection.studio/docs/datalake#retro-hunting-with-the-converted-predicate) a new rule over last spring's logs.
 
-The three SQL dialects treat case differently, and a plain equality on ClickHouse doesn't ignore case. A lake detection needs a scheduler around it, such as the Databricks `lakewatch` or ClickHouse `clickdetect` output formats, or EventBridge Scheduler for Athena. Objects reach S3 in batches, so the query needs a look-back longer than its interval. [SQLite](https://detection.studio/docs/sqlite) covers the first day of an incident, with a zip of exported logs and no SIEM.
+The three SQL dialects treat case differently, and a plain equality on ClickHouse doesn't ignore case. A lake detection needs a scheduler around it, such as the Databricks `lakewatch` or ClickHouse `clickdetect` output formats, or EventBridge Scheduler for Athena. Objects reach S3 in batches, so the query needs a look-back longer than its interval.
+
+- [SQLite](https://detection.studio/docs/sqlite): The first day of an incident, with a zip of exported logs and no SIEM.
 
 Enforcement points such as [Cloudflare WAF](https://detection.studio/docs/edge/cloudflare) evaluate the same rule on each request, then block, challenge or log it.
 
@@ -97,7 +101,11 @@ Your team runs Microsoft Sentinel, Splunk or Elastic and writes most rules. Some
 | An exclusion grows to cover a subnet | [Filter files](https://detection.studio/docs/filtering) with an owner and a review date |
 | A content pack update or console edit overwrites a rule | A nightly diff of deployed rules against `main` |
 
-CI proves a rule's logic on merge, but a parser change can still break it a week later, so rerun each rule's true positive against production every week, the way an attacker would trigger it, as [testing detections](https://detection.studio/docs/testing) shows. Wait for the look-back plus the source's lag, and ticket every rule that stayed quiet. The [Sentinel](https://detection.studio/docs/sentinel), [Splunk](https://detection.studio/docs/splunk) and [Elastic](https://detection.studio/docs/elastic) guides cover scheduled rules and suppression.
+CI proves a rule's logic on merge, but a parser change can still break it a week later, so rerun each rule's true positive against production every week, the way an attacker would trigger it, as [testing detections](https://detection.studio/docs/testing) shows. Wait for the look-back plus the source's lag, and ticket every rule that stayed quiet.
+
+- [Microsoft Sentinel](https://detection.studio/docs/sentinel): Scheduled rules, with a lookup period that allows for ingestion delay.
+- [Splunk](https://detection.studio/docs/splunk): Scheduled searches and throttling in Splunk.
+- [Elastic](https://detection.studio/docs/elastic): Rule intervals, look-back and alert suppression.
 
 ### Roll your own
 
@@ -255,11 +263,13 @@ The Splunk tab now carries the index and sourcetype from a site pipeline as well
 > [!FIELD] Splunk Threat Research Team, 2021
 > Splunk's own detections separate exclusions the same way. The [whoami discovery detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/system_user_discovery_with_whoami.yml) in ESCU ends with a `system_user_discovery_with_whoami_filter` macro, a placeholder where each customer adds exclusions without editing the detection. Sigma filters apply the same idea across every rule and every backend.
 
-The Defender tab now shows an error instead of a query. The `microsoft_xdr` pipeline rejects the filter's `Computer` field, because its field list for `DeviceProcessEvents` has no entry for that name. You'd fix it there with `DeviceName`. [Advanced hunting](https://detection.studio/docs/defender#two-processes-per-row) covers what the pipeline accepts.
+The Defender tab now shows an error instead of a query. The `microsoft_xdr` pipeline rejects the filter's `Computer` field, because its field list for `DeviceProcessEvents` has no entry for that name. You'd fix it there with `DeviceName`.
+
+- [Two processes per row](https://detection.studio/docs/defender#two-processes-per-row): What the Advanced hunting pipeline accepts.
 
 ### A threshold
 
-A single `whoami` rarely justifies a page at night, but four different discovery commands from one user on one host within ten minutes usually is. A [correlation rule](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md) expresses that threshold and refers to the base rule by name, so the base rule stays unchanged. [Correlation and sequencing](https://detection.studio/docs/correlation) covers the other correlation types.
+A single `whoami` rarely justifies a page at night, but four different discovery commands from one user on one host within ten minutes usually is. A [correlation rule](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md) expresses that threshold and refers to the base rule by name, so the base rule stays unchanged.
 
 ```sigma live targets="splunk@splunk_windows,esql@ecs_windows" focus="22-33"
 title: Windows discovery command
@@ -341,7 +351,11 @@ transformations:
 ]
 ```
 
-Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still in the middle of the first. The replayed runs under the rule show the count at work: twenty `ipconfig.exe` launches are one distinct tool. [Password spraying](https://detection.studio/docs/deeper/spraying) has an explorer for correlation windows.
+- [Correlation and sequencing](https://detection.studio/docs/correlation): The other correlation types.
+
+Splunk adds `bin`, `stats dc(Image)` and a final `search value_count >= 4`, and ES|QL adds `date_trunc` buckets and `count_distinct`. The threshold now comes on the last line while the exclusions are still in the middle of the first. The replayed runs under the rule show the count at work: twenty `ipconfig.exe` launches are one distinct tool.
+
+- [Password spraying](https://detection.studio/docs/deeper/spraying): An explorer for correlation windows.
 
 ### Upkeep compared
 

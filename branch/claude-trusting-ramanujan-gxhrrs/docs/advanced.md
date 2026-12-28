@@ -11,25 +11,21 @@ The other [technique pages](https://detection.studio/docs/deeper/clickfix) take 
 
 ## Nation-state tradecraft
 
-<Cards>
-<Card title="Volt Typhoon living off the land" icon="shield" href="https://detection.studio/docs/advanced/volt-typhoon">Built-in tools on domain controllers and edge devices, caught by rare combinations per host and account.</Card>
-<Card title="Midnight Blizzard and OAuth apps" icon="shield" href="https://detection.studio/docs/advanced/midnight-blizzard">A sprayed test tenant, an over-privileged legacy app, then mailbox reads over EWS.</Card>
-<Card title="Kerberos delegation abuse" icon="shield" href="https://detection.studio/docs/advanced/delegation-abuse">New machine accounts, a written delegation attribute and S4U service tickets.</Card>
-</Cards>
+- [Volt Typhoon living off the land](https://detection.studio/docs/advanced/volt-typhoon): Built-in tools on domain controllers and edge devices, caught by rare combinations per host and account.
+- [Midnight Blizzard and OAuth apps](https://detection.studio/docs/advanced/midnight-blizzard): A sprayed test tenant, an over-privileged legacy app, then mailbox reads over EWS.
+- [Kerberos delegation abuse](https://detection.studio/docs/advanced/delegation-abuse): New machine accounts, a written delegation attribute and S4U service tickets.
 
 ## Infrastructure takeover
 
-<Cards>
-<Card title="SCCM abuse" icon="windows" href="https://detection.studio/docs/advanced/sccm-abuse">Policy secrets, coerced client push and deployments used for lateral movement.</Card>
-<Card title="ESXi ransomware" icon="windows" href="https://detection.studio/docs/advanced/esxi-ransomware">From a help desk call to vCenter, SSH on the hosts and every VM powered off.</Card>
-</Cards>
+- [SCCM abuse](https://detection.studio/docs/advanced/sccm-abuse): Policy secrets, coerced client push and deployments used for lateral movement.
+- [ESXi ransomware](https://detection.studio/docs/advanced/esxi-ransomware): From a help desk call to vCenter, SSH on the hosts and every VM powered off.
 
 ## Red team research
 
-<Cards>
-<Card title="Service creation over ntsvcs" icon="target" href="https://detection.studio/docs/advanced/ntsvcs-lateral-movement">PsExec-style lateral movement through the pipe alias that SigmaHQ's svcctl rule misses, with a staged binary renamed over WMI.</Card>
-</Cards>
+- [Service creation over ntsvcs](https://detection.studio/docs/advanced/ntsvcs-lateral-movement): PsExec-style lateral movement through the pipe alias that SigmaHQ's svcctl rule misses, with a staged binary renamed over WMI.
 
 ## Using a lab plan
 
-Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](https://detection.studio/docs/detection-as-code/testing#events-to-test-with) shows. [Detection engineering in 2027](https://detection.studio/docs/testing#recorded-attacks) explains why recorded attacks beat hand-written events as test data.
+Each lab plan lists the steps, the telemetry each step should write and the rule on the page that should fire. You can run a plan yourself before the Labs results arrive. Record the events from your own lab, put them next to the rule as true positives, and gate merges on them as [Testing in CI](https://detection.studio/docs/detection-as-code/testing#events-to-test-with) shows.
+
+- [Recorded attacks](https://detection.studio/docs/testing#recorded-attacks): Why recorded attacks beat hand-written events as test data.
