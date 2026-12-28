@@ -105,6 +105,23 @@ describe("layoutFlow", () => {
     );
   });
 
+  it("reads down the rail where a fan-out is too narrow for its ETL glyphs", () => {
+    const steps: FlowStep[] = [
+      { label: "Sysmon", kind: "file" },
+      { label: "Sysmon", kind: "file", group: "Windows host" },
+      {
+        label: "a",
+        branches: [
+          { label: "Sysmon", kind: "file", etl: ["extract", "transform", "load", "buffer"] },
+          { label: "Sysmon", kind: "file" },
+        ],
+      } as FlowStep,
+    ];
+    const scenes = layoutFlow(steps);
+    expect(scenes.flatMap(checkScene)).toEqual([]);
+    expect(scenes.find((s) => s.range[0] <= 460 && s.range[1] > 460)!.layout).toBe("rail");
+  });
+
   it("reads in order", () => {
     fc.assert(
       fc.property(flow, (steps) => {

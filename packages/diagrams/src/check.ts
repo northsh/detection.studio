@@ -4,7 +4,7 @@
  * ends holds at every width between them.
  */
 import { sameText } from "./measure";
-import { BADGE, BADGE_OUT, GAP, RING, TILE, ETL_ROW } from "./layout";
+import { BADGE, BADGE_OUT, GAP, RING, TILE, ETL_ROW, etlWidth } from "./layout";
 import { SHAPES } from "./shapes";
 import { at, type Scene, type Tile } from "./types";
 
@@ -51,8 +51,7 @@ function solids(scene: Scene, w: number): Rect[] {
   for (const t of scene.tiles)
     if (t.etl) {
       const x = at(t.etl.x, w);
-      const n = t.etl.stages.length;
-      out.push({ x1: x, x2: x + n * ETL_ROW + (n - 1) * 4, y1: t.etl.y, y2: t.etl.y + ETL_ROW, what: `etl of ${t.id}`, owner: t.id });
+      out.push({ x1: x, x2: x + etlWidth(t.etl.stages.length), y1: t.etl.y, y2: t.etl.y + ETL_ROW, what: `etl of ${t.id}`, owner: t.id });
     }
   return out;
 }

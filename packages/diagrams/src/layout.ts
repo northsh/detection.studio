@@ -57,6 +57,8 @@ export function segmentsOf(steps: FlowStep[]): Seg[] {
 const tileOuter = (accent: boolean) => (accent ? RING : 0);
 /** How far a step's tile reaches below its box: the accent ring, or the logo badge's overhang */
 const tileBelow = (s: FlowStep) => Math.max(tileOuter(!!s.accent), s.icon ? BADGE_OUT : 0);
+/** Width of a row of ETL glyphs, which cannot wrap */
+export const etlWidth = (stages: number) => (stages ? stages * ETL_ROW + (stages - 1) * 4 : 0);
 const mid = (a: X, b: X): X => ({ p: (a.p + b.p) / 2, o: (a.o + b.o) / 2 });
 
 /** Text lines placed in [left, right], centred or left-aligned, starting at top */
@@ -93,7 +95,7 @@ function stepText(scene: Scene, tile: Tile, left: X, right: X, top: number, wrap
     bottom += 2 + blockHeight(sub);
   }
   if (step.etl?.length) {
-    const w = step.etl.length * ETL_ROW + (step.etl.length - 1) * 4;
+    const w = etlWidth(step.etl.length);
     tile.etl = { stages: [...step.etl], x: align === "center" ? plus(mid(left, right), -w / 2) : left, y: bottom + 4 };
     bottom += 4 + ETL_ROW;
   }
@@ -108,9 +110,9 @@ function textHeight(step: FlowStep, width: number): number {
   return h;
 }
 
-/** Whether a step's words fit `width` without breaking inside one, in few enough lines */
+/** Whether a step's words and ETL glyphs fit `width` without breaking inside a word, in few enough lines */
 function fitsWidth(step: FlowStep, width: number): boolean {
-  if (width < TILE) return false;
+  if (width < TILE || etlWidth(step.etl?.length ?? 0) > width) return false;
   if (longestUnbreakable(step.label, STYLE.label) > width || longestUnbreakable(step.sub, STYLE.sub) > width) return false;
   if (wrapBalanced(step.label, width, STYLE.label).length > MAX_LABEL_LINES) return false;
   return !step.sub || wrapBalanced(step.sub, width, STYLE.sub).length <= MAX_SUB_LINES;

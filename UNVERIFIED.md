@@ -440,3 +440,10 @@ Files: crowdstrike/index.md, secops/index.md, sentinelone/index.md, loki/index.m
 - deeper/accessibility-features: the 1 in 1,000 RDP figure going back to a 2015 scan, and the Check Point figures on byovd (search summaries).
 - deeper/hallucinations: 4768 `Status` `0x6` for an unknown account, and MySQL needing an audit log for error codes (from memory).
 - advanced/midnight-blizzard: `ApplicationImpersonation` retired in Exchange Online in 2025 (search summaries).
+
+## Splunk and Elastic setup sections (2026-12-28)
+
+Files: splunk/index.md, elastic/index.md
+
+- ElastAlert 2 maintainers calling instances independent, and two Helm replicas alerting twice (search summaries of jertel/elastalert2 discussions 938 and 451, which GitHub access here refuses). The retry behaviour is confirmed from `send_pending_alerts` in elastalert.py.
+- The Splunk `props.conf`, `transforms.conf` and `alert_actions.conf` examples follow Splunk's specifications and guides but have not been loaded into a Splunk server. The Elastic `finish.jq` output matches Kibana's rule schema but has not been imported into Kibana.

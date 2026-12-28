@@ -26,6 +26,7 @@ import { createDiagrams } from "@northsh/diagrams";
 import { docsIcon } from "@/docs/icons";
 import Screenshot from "@/components/docs/Screenshot.vue";
 import References from "@/components/docs/References.vue";
+import Term from "@/components/docs/Term.vue";
 import SiemIcons from "@/components/docs/SiemIcons.vue";
 import DocsChangelog from "@/components/docs/DocsChangelog.vue";
 import { defineAsyncComponent } from "vue";
@@ -187,6 +188,7 @@ export const createApp = ViteSSG(
     app.component("TechniqueIndex", TechniqueIndex);
     app.component("ThreeCirclesExplorer", ThreeCirclesExplorer);
     app.component("SiemIcons", SiemIcons);
+    app.component("Term", Term);
     app.component("Base64Explorer", Base64Explorer);
     app.component("CidrExplorer", CidrExplorer);
     app.component("AccessMaskExplorer", AccessMaskExplorer);
