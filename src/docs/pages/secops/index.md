@@ -8,13 +8,13 @@ badges: ["windows / process_creation", "YARA-L"]
 > [!TIP] Page summary
 > Convert with the `secops_udm` pipeline in the [Studio](/), and export the `yara_l` format for deployment. Give every rule an `id`. Before you push the rules with Content Manager from CI, run each one once in UDM search and look for an event it must not match.
 
-Google Security Operations, which many people still call Chronicle, normalises every log you ingest into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike then ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. Sigma therefore maps to one schema instead of one per log source.
+Sigma maps to one schema in Google Security Operations. Every log you ingest is normalised into the Unified Data Model (UDM). A process start from Sysmon, Defender or CrowdStrike ends up as a `PROCESS_LAUNCH` event with the same `target.process.command_line` field. Many people still call the product Chronicle.
 
-The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats, and the default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/data-quality/field-mapping) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
+The [SecOps backend](https://github.com/AttackIQ/pySigma-backend-secops) gives you two output formats. The default writes a UDM search query for the search bar. The `yara_l` format wraps the same logic in a YARA-L 2.0 rule for the detection engine. The `secops_udm` [pipeline](/docs/data-quality/field-mapping) maps your Sysmon-style Sigma fields to UDM paths and adds the `metadata.event_type` that matches the rule's log source.
 
 ## Converting to UDM
 
-Below is SigmaHQ's [whoami /all rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml), converted with the UDM pipeline in the first tab and without one in the second.
+Compare the two tabs for SigmaHQ's [whoami /all rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_whoami_all_execution.yml), converted with the UDM pipeline in the first and without one in the second.
 
 ```sigma live targets="secops@secops_udm,secops" [Whoami /all]
 title: Whoami all
@@ -40,11 +40,11 @@ level: medium
 
 With the pipeline, `Image` becomes `target.process.file.full_path`, `OriginalFileName` becomes `target.process.file.names`, and your query starts with `metadata.event_type = "PROCESS_LAUNCH"`. Each `endswith` turns into a regex anchored with `$`, and `nocase` keeps the match case-insensitive as Sigma expects. The `windash` dashes share one regex.
 
-Without the pipeline, your query searches for `Image` and `CommandLine`, which aren't UDM fields. The Studio shows that query so you can compare the two, but it can't match anything.
+Without the pipeline, your query can't match anything. It searches for `Image` and `CommandLine`, which aren't UDM fields, and the Studio shows it so you can compare the two.
 
 ## Filters in the UDM query
 
-A Sigma filter turns into `!=` checks. When the filter names two fields, it excludes an event only if both of them match, so in the query you'll find the two checks joined with `OR` instead of the `AND` you might expect.
+A Sigma filter on two fields turns into two `!=` checks joined with `OR`, where you might expect `AND`. The filter excludes an event only if both fields match.
 
 ```sigma live targets="secops@secops_udm" focus="10-13" [Whoami /all, inventory agent excluded]
 title: Whoami all outside the inventory agent
@@ -70,11 +70,11 @@ level: medium
 ```
 
 > [!WARNING] sigma-cli writes these filters the wrong way round
-> The query above comes from this site's converter, which corrects the backend. In sigma-cli, version 1.0.0 of the SecOps backend drops the `not` from a filter with two fields, so the rule matches only the events you meant to exclude. It also turns `endswith` into a contains match when a rule lists several values, which makes `\cmd.exe` match a folder of that name. Until a fixed version is out, convert in the [Studio](/).
+> In sigma-cli, version 1.0.0 of the SecOps backend drops the `not` from a filter with two fields, so the rule matches only the events you meant to exclude. It also turns `endswith` into a contains match when a rule lists several values, which makes `\cmd.exe` match a folder of that name. The query above comes from this site's converter, which corrects the backend. Until a fixed version is out, convert in the [Studio](/).
 
 ## Twenty SigmaHQ rules
 
-Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fourteen converted and six were refused, because the pipeline checks every field against the UDM schema and stops on any field it can't place. A refused rule fails your CI, where an unmapped one would deploy and stay silent.
+Fourteen of twenty SigmaHQ rules converted with backend 1.0.0 and the UDM pipeline, and six were refused. The pipeline stops on any field it can't place in the UDM schema. A refused rule fails your CI, where an unmapped one would deploy and stay silent.
 
 | Field the pipeline refused | Rule |
 |---|---|
@@ -85,11 +85,11 @@ Twenty SigmaHQ rules were converted with backend 1.0.0 and the UDM pipeline. Fou
 | `TicketOptions` | `win_security_susp_rc4_kerberos` |
 | `eventSource` | `aws_iam_backdoor_users_keys` |
 
-The refusals follow the edges of UDM. Process access, image loads and PowerShell script blocks have no obvious home in the event types the pipeline knows. Kerberos ticket options are a Windows-specific detail that UDM does not model as a named field. CloudTrail is the odd one out, because UDM does cover it. The pipeline maps Windows field names only, so cloud rules need a page pipeline that maps `eventSource` and `eventName` to the UDM fields your CloudTrail parser fills. The UDM viewer shows them on any parsed event.
+Process access, image loads and PowerShell script blocks are refused. They have no obvious home in the event types the pipeline knows. Kerberos ticket options are a Windows-specific detail that UDM does not model as a named field. CloudTrail is the odd one out. UDM does cover it, but the pipeline maps Windows field names only, so cloud rules need a page pipeline that maps `eventSource` and `eventName` to the UDM fields your CloudTrail parser fills. The UDM viewer shows them on any parsed event.
 
 ## Deploying YARA-L rules
 
-The `yara_l` format gives you a complete rule. Here's the whoami rule, after adding an `id`, `author`, `date` and tags to the Sigma file. Fields you leave out are missing from the meta section too, so make those four mandatory in CI.
+Make `id`, `author`, `date` and tags mandatory in CI. Any you leave out of the Sigma file are missing from the YARA-L meta section too. The `yara_l` format gives you a complete rule, and here's the whoami rule with those four added.
 
 ```yaral [whoami_all.yaral]
 rule whoami_all {
@@ -112,7 +112,7 @@ rule whoami_all {
 }
 ```
 
-Google publishes [Content Manager](https://github.com/chronicle/detection-rules/tree/main/tools/content_manager), a command-line tool for managing your rules as code. You keep one `.yaral` file per rule plus a `rule_config.yaml` that sets whether each rule is enabled, alerting or archived. `rules verify-all` checks every file against the SecOps API without creating anything, and `rules update` creates your new rules and new versions of changed ones.
+Manage your rules as code with Google's [Content Manager](https://github.com/chronicle/detection-rules/tree/main/tools/content_manager), a command-line tool. You keep one `.yaral` file per rule plus a `rule_config.yaml` that sets whether each rule is enabled, alerting or archived. `rules verify-all` checks every file against the SecOps API without creating anything. `rules update` creates your new rules and new versions of changed ones.
 
 1. Open your rules in the [Studio](/) and choose Google SecOps with the `yara_l` format.
 2. Run Convert all rules, and download the .zip. It holds one `.yaral` file per rule, plus a README that lists any rule that failed.
@@ -125,7 +125,7 @@ python -m content_manager rules update
 
 Keep new rules at `alerting: false` in `rule_config.yaml` for their first week. Matches are recorded without a page. Switch alerting on once the [baseline](/docs/baselining#baselining-a-behaviour-rule) looks right.
 
-Your [filter files](/docs/filtering) turn into `!=` conditions inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. Keep a long allowlist, such as your admin jump hosts, in one list and write the exclusion by hand once per rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR. A search query gets seven, with four and two.
+Your [filter files](/docs/filtering) turn into `!=` conditions inside each YARA-L rule. Every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. Keep a long allowlist, such as your admin jump hosts, in one list and write the exclusion by hand once per rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR, and a search query gets seven, with four and two.
 
 ## References
 

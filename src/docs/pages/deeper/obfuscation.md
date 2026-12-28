@@ -12,7 +12,7 @@ attack: ["T1027.010"]
 
 ## Carets and quotes
 
-In `cmd.exe` the caret is an escape character, and cmd strips it before running the command, so `c^e^r^t^u^t^i^l` runs `certutil` and breaks any rule that looks for the plain name in the `cmd.exe` command line. Quotes work too, as `"cer"tutil` finds `certutil.exe`. Carets outside quotes appear in the `cmd.exe` process event and not in the child's, because cmd removes them before it starts the child, so the rule has to look at that event. Quotes inside an argument reach the child's command line, and [command-line matching](/docs/command-line-matching#recorded-versus-interpreted) shows what each rule makes of them.
+`cmd.exe` strips its escape character, the caret, before it runs a command, so `c^e^r^t^u^t^i^l` runs `certutil`. That breaks any rule that looks for the plain name in the `cmd.exe` command line. Quotes work too, as `"cer"tutil` finds `certutil.exe`. Carets outside quotes appear in the `cmd.exe` process event and not in the child's, because cmd removes them before it starts the child, so the rule has to look at that event. Quotes inside an argument reach the child's command line, and [command-line matching](/docs/command-line-matching#recorded-versus-interpreted) shows what each rule makes of them.
 
 > [!FIELD] FireEye, 2018
 > Daniel Bohannon's [DOSfuscation write-up](https://cloud.google.com/blog/topics/threat-intelligence/dosfuscation-exploring-obfuscation-and-detection-techniques) observed that attackers add small amounts of obfuscation to payloads that were already detected, to break rigid rules. His Invoke-DOSfuscation framework generates thousands of obfuscated sample commands, which makes it a good source of test events for the rule below.
@@ -41,12 +41,12 @@ level: medium
 ]
 ```
 
-None of the three obfuscated commands match, and adding them to the list will not help for long. A caret can go between any two letters, so `certutil` alone has 128 caret patterns before you add quotes. Before reading on, try to replace `contains` with a regular expression that allows any number of carets or quotes between the letters. Use the `re` modifier, and add `|i` for case.
+None of the three obfuscated commands match. Adding them to the list will not help for long. A caret can go between any two letters, so `certutil` alone has 128 caret patterns before you add quotes. Before reading on, try to replace `contains` with a regular expression that allows any number of carets or quotes between the letters. Use the `re` modifier, and add `|i` for case.
 
 ## Regular expressions with `re`
 
 > [!SUCCESS]- Show the answer
-> The pattern below reads as the letters of `certutil`, each followed by zero or more carets or quotes. If you leave off `|i`, it misses `C^eR"tU"t^iL`, as `re` is the only Sigma match that is case-sensitive by default.
+> The pattern below reads as the letters of `certutil`, each followed by zero or more carets or quotes. If you leave off `|i`, it misses `C^eR"tU"t^iL`. That's because `re` is the only Sigma match that is case-sensitive by default.
 
 ```sigma live targets="splunk,esql,kusto@microsoft_xdr,eql,lucene" focus="10-11"
 title: Cmd starts certutil, obfuscated or not
@@ -86,12 +86,12 @@ Whatever your backend, keep to the regular expression subset the [Sigma specific
 
 ## Layers behind the command line
 
-Matching obfuscated text is a workaround for a log you may not have. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, and rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. Keep the process creation rule too, as many fleets don't enable the logging and an administrator can turn it off.
+With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, where rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. Matching obfuscated text is a workaround for fleets without that log. Keep the process creation rule too. Many fleets don't enable the logging, and an administrator can turn it off.
 
 > [!FIELD] Mandiant, 2016
 > Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. It is still the cheapest way to see what an encoded command did.
 
-Beukema's [`analyse_obfuscation`](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so write a behaviour rule for each risky tool as well, one that ignores how the command was spelled. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself.
+Write a behaviour rule for each risky tool as well, one that ignores how the command was spelled. Beukema's [`analyse_obfuscation`](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters, and no modifier covers them all. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself.
 
 <Cards>
 <Card href="/docs/deeper/renamed">Catch a tool by the name compiled into it.</Card>
@@ -100,13 +100,13 @@ Beukema's [`analyse_obfuscation`](https://github.com/wietze/windows-command-line
 
 ## Hunting tips
 
-Red Canary's [Threat Detection Report](https://redcanary.com/threat-detection-report/techniques/windows-command-shell/) counts obfuscation characters instead of matching one trick. Micah Babinski's Sigma port fires when a `cmd.exe` command line holds eight or more of `^ = % ! [ ( ;` or a space, using one anchored `re`. It catches carets, `set` substrings and `for` loops in a single rule, whatever name they hide. Run it at low severity and raise the count for your fleet, as installers and login scripts pass long `cmd /c` chains full of spaces. It's also a nested-quantifier regex, so keep the `Image` condition next to it.
+Counting obfuscation characters catches carets, `set` substrings and `for` loops in a single rule, whatever name they hide. Red Canary's [Threat Detection Report](https://redcanary.com/threat-detection-report/techniques/windows-command-shell/) takes this approach. Micah Babinski's Sigma port fires when a `cmd.exe` command line holds eight or more of `^ = % ! [ ( ;` or a space, using one anchored `re`. Run it at low severity and raise the count for your fleet, as installers and login scripts pass long `cmd /c` chains full of spaces. It's also a nested-quantifier regex. Keep the `Image` condition next to it.
 
-Lookalike characters break string matches another way. SigmaHQ's Unicode rule below matches characters such as `ˣ` (U+02E3), `―` (U+2015) and the Braille blank (U+2800) in `cmd.exe`, PowerShell and script host command lines, and its comments call some of them letters that "get auto-replaced". DEVCORE's [WorstFit research](https://devco.re/blog/2025/01/09/worstfit-unveiling-hidden-transformers-in-windows-ansi/) reports that Windows best-fit conversion, which maps a UTF-16 character missing from the ANSI code page to a similar one, can turn such characters into switches and quotes, and ties it to the PHP-CGI argument injection CVE-2024-4577. Sysmon and 4688 log the Unicode string, so your rule still sees the lookalike even when the program received ASCII.
+Unicode lookalikes such as `ˣ` (U+02E3), `―` (U+2015) and the Braille blank (U+2800) break string matches too. SigmaHQ's Unicode rule below matches such characters in `cmd.exe`, PowerShell and script host command lines, and its comments call some of them letters that "get auto-replaced". DEVCORE's [WorstFit research](https://devco.re/blog/2025/01/09/worstfit-unveiling-hidden-transformers-in-windows-ansi/) reports that Windows best-fit conversion, which maps a UTF-16 character missing from the ANSI code page to a similar one, can turn such characters into switches and quotes, and ties it to the PHP-CGI argument injection CVE-2024-4577. Sysmon and 4688 log the Unicode string, so your rule still sees the lookalike even when the program received ASCII.
 
 ## Testing the rule
 
-Run this from PowerShell. A `cmd.exe` prompt would strip the carets before they reach the new process. It prints certutil's help and downloads nothing.
+Run this test from PowerShell. A `cmd.exe` prompt would strip the carets before they reach the new process. It prints certutil's help and downloads nothing.
 
 ```powershell
 cmd.exe /c 'c^ertu^til -?'

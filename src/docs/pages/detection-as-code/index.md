@@ -16,7 +16,7 @@ Make the closing reason a required dropdown on every alert. Its values are true 
 
 ## Repository layout
 
-Upstream rules change when you upgrade, your own rules when your team tunes them, and filters and pipelines when your environment changes, so separate folders show a reviewer at a glance which kind of change a pull request makes.
+Separate folders show a reviewer at a glance which kind of change a pull request makes. Upstream rules change when you upgrade, your own rules when your team tunes them, and filters and pipelines when your environment changes.
 
 ```text
 detections/
@@ -54,7 +54,7 @@ status: stable
 level: high
 ```
 
-Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for nine sections per detection, and most fit inside the rule. The goal goes in `description`, the categorisation in `tags`, known benign causes in `falsepositives` and validation in test events. Blind spots and response steps have no field, so keep them in a markdown file next to the rule, where the analyst who gets paged can find them, as [Scoring rules](/docs/behaviour#scoring-rules) shows for a rule that pages someone.
+Most of a detection's documentation fits inside the rule. Palantir's [Alerting and Detection Strategy framework](https://github.com/palantir/alerting-detection-strategy-framework) asks for nine sections per detection. The goal goes in `description`, the categorisation in `tags`, known benign causes in `falsepositives` and validation in test events. Blind spots and response steps have no field, so keep them in a markdown file next to the rule, where the analyst who gets paged can find them, as [Scoring rules](/docs/behaviour#scoring-rules) shows for a rule that pages someone.
 
 ## Ownership and review
 
@@ -107,7 +107,7 @@ Onboard three log families and prove each with a rule that fires. An unqueried l
 | 5 to 8 | EDR process, network and file events on every host | 10 to 12: [LSASS access](/docs/command-line-matching), [encoded PowerShell](/docs/deeper/encoded), [Office child processes](/docs/deeper/office-child-processes), [LOLBin downloads](/docs/deeper/lolbin-downloads), [Defender tampering](/docs/deeper/defender-tampering), [log clearing](/docs/deeper/log-tampering) | Attack events per rule in CI, a weekly review of the noisiest rules |
 | 9 to 12 | CloudTrail, Azure Activity, GCP Audit | 5 to 8: [CloudTrail stopped](/docs/deeper/cloudtrail-stopped), [IAM persistence](/docs/deeper/iam-persistence), [metadata credential theft](/docs/deeper/metadata-credentials) | Shadow mode for new rules, scheduled tests on canary hosts |
 
-Identity goes first because most intrusions start with a stolen session or a phished login, and firewall, proxy and DNS logs wait until week 13, as EDR already records which process on the host opened each connection. Add a [honeytoken](/docs/deeper/honeytokens) per log family to prove on day one that an alert reaches a person.
+Identity goes first because most intrusions start with a stolen session or a phished login. Firewall, proxy and DNS logs wait until week 13, as EDR already records which process on the host opened each connection. Add a [honeytoken](/docs/deeper/honeytokens) per log family to prove on day one that an alert reaches a person.
 
 ## CTI intake
 
@@ -119,7 +119,7 @@ Most threat reports should change nothing in the repository. Score each techniqu
 | Observability in your [logs](/docs/coverage/scoping#techniques-your-logs-can-observe) | No log source | Log exists, field missing or unparsed | Field parsed and searchable |
 | Durability on the [Pyramid of Pain](/docs/behaviour#the-pyramid) | Hash, IP or domain | Tool or artifact | Technique |
 
-Then route each scored technique.
+Relevance, observability and durability together decide whether a technique becomes a rule, a hunt, a log ticket or nothing.
 
 | Relevance | Observability | Durability | Outcome |
 | --- | --- | --- | --- |
@@ -131,7 +131,7 @@ Then route each scored technique.
 | 2 | 2 | 1 or 2 | Rule, starting in shadow |
 | any | 2 | 2 | Check existing rules first. A filter that excludes the attacker's path is a filter bug |
 
-A report of `rundll32.exe` loading `comsvcs.dll` against LSASS rarely needs a new rule. Check instead whether a file in `filters/` excludes the parent process or path it shows.
+Check your filters before you write a rule for a well-known technique. A report of `rundll32.exe` loading `comsvcs.dll` against LSASS rarely needs a new rule, but a file in `filters/` may exclude the parent process or path it shows.
 
 ## Models and agents
 

@@ -175,6 +175,14 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Link to one proven page instead of re-explaining.** CI, testing and deploying each get one example-led, diagram-led page, and other pages link to it with one command.
 - **No AI-isms:** no em or en dashes, no filler words (crucial, leverage, seamless, delve), no hedges (very, really, simply, basically, actually), no slogan or fragment sentences, and no "not X but Y" constructions.
 - **Page summary** (the user, 2026-12-28: "Replace do this first with "page summary" or in some cases remove it all together"). A `> [!TIP] Page summary` box of short bullets replaces the old "Do this" box. Leave it out where it gives away an exercise's answer or repeats a short page's sections.
+- **Opening sentences carry the point** (the user's request, 2026-12-28). A reader who reads only the headings and the first sentence of each paragraph should be able to follow the page. `python3 scripts/docs-outline.py src/docs/pages/<page>.md` prints that view.
+  - Name the subject (product, event, rule, attacker step). Don't open with "This rule", "These", "Both" or "The first attempt" when the reader has to look elsewhere to learn what it is.
+  - Put the conclusion or the decision first and the evidence after it. A date, a count, a repository name or a tool's history opens a paragraph only when it is the point.
+  - Before a live block or a table, say what to look for in it.
+  - Don't restate the heading, announce the section or define a term the reader knows. Keep it under about 25 words.
+  - Keep the lengths uneven. Don't fold two short sentences into one with "as", "so" or "because" each time, or the page reads at one pace and `scripts/dslop-docs.ts` fails it.
+  - Before: "This registry rule covers the two binaries every write-up mentions." After: "A registry rule limited to `sethc.exe` and `utilman.exe` misses the other six accessibility tools."
+  - Before: "The first attempt looks for the separator itself." After: "Agents often join commands with a printed separator, so the first rule to try matches that string."
 - **Balanced paragraphs** of 2 to 4 sentences that give context, then the problem, then the solution.
 - **Titles and headings:** short and plain, 2 to 6 words.
 - **Get the reader to fix things.** Write broken exercises with a "Before reading on, try to..." prompt, then the fixed version.

@@ -4,7 +4,7 @@ title: Filtering false positives
 description: Keep exclusions out of the rule in filter files, key them on fields an attacker can't control, check their rule IDs, and expire and review each one.
 ---
 
-An exception for your own software belongs to your environment, so keep it out of the rule. An exclusion edited into an upstream rule is lost at the next update, and one scattered across saved searches has no owner. Sigma [filter files](https://sigmahq.io/docs/meta/filters.html) hold exclusions next to the rules, name the rules they apply to by `id`, and are applied at conversion.
+An exception for your own software belongs in a filter file, and the rule stays as published. An exclusion edited into an upstream rule is lost at the next update, and one scattered across saved searches has no owner. Sigma [filter files](https://sigmahq.io/docs/meta/filters.html) sit next to the rules, name the ones they apply to by `id`, and are applied at conversion.
 
 <Flow title="Rule and filter joined at conversion" :steps="[
   { label: 'rules/', kind: 'file', sub: 'SigmaHQ rules, updated upstream', group: 'Git repository', icon: 'rule' },
@@ -64,24 +64,24 @@ filter:
   condition: not selection
 ```
 
-The query now ends in `NOT (...)`. The third event, an attacker running `net` from their own shell with the stolen service account, still alerts because the parent isn't the agent. That event is the test every filter needs. It performs the attack with the excluded attributes, and it belongs in the rule's [attack file](/docs/testing#running-the-tests) so a filter that widens later fails CI. Anyone who reads the repository sees what to imitate, and the [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
+An attacker who runs `net` from their own shell with the stolen service account still alerts, because the parent isn't the agent. The query now ends in `NOT (...)`, and that third event is the test every filter needs. It performs the attack with the excluded attributes. It belongs in the rule's [attack file](/docs/testing#running-the-tests) so a filter that widens later fails CI. Anyone who reads the repository sees what to imitate, and the [encoded commands page](/docs/deeper/encoded) shows an attacker walking a URL filter past with a decoy.
 
 > [!FIELD] Mandiant, 2020
-> In the SolarWinds intrusion, the actor named its servers after [legitimate hostnames in each victim's environment](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor). An exclusion on a single host or account name is the first thing that kind of actor copies.
+> An exclusion on a single host or account name is the first thing a careful actor copies. In the SolarWinds intrusion, the actor named its servers after [legitimate hostnames in each victim's environment](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor).
 
 ### Assumptions a filter makes
 
-Every filter encodes beliefs about your estate that no test checks. This one assumes only administrators can write to `C:\Program Files\Contoso\Inventory\`, that `svc_inventory` logs on nowhere else, and that the agent itself does not start `cmd.exe`. Write each assumption into the filter's `reason`, and recheck them when the tool is upgraded or moved, as the filter stays in force after the facts behind it change.
+Every filter encodes untested beliefs about your estate. This one assumes only administrators can write to `C:\Program Files\Contoso\Inventory\`, that `svc_inventory` logs on nowhere else, and that the agent itself does not start `cmd.exe`. Write each assumption into the filter's `reason`, and recheck them when the tool is upgraded or moved, as the filter stays in force after the facts behind it change.
 
 ### Host lists in one place
 
-Write the selection as `Computer|expand: '%scanner_hosts%'` and keep the list in a pipeline's `vars` with a `value_placeholders` step, as [Field mapping](/docs/data-quality/field-mapping#host-lists-and-many-field-mappings) shows. sigma-cli's Splunk backend then writes:
+Keep a host list in a pipeline's `vars` with a `value_placeholders` step, as [Field mapping](/docs/data-quality/field-mapping#host-lists-and-many-field-mappings) shows, so filters can share it. Write the selection as `Computer|expand: '%scanner_hosts%'`, and sigma-cli's Splunk backend writes:
 
 ```spl
 NOT (Computer IN ("SCAN01.contoso.com", "SCAN02.contoso.com"))
 ```
 
-Converting without that pipeline stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`, so a missing host list fails the build instead of dropping the exclusion.
+Converting without that pipeline stops with `Attempt to convert unhandled placeholder 'scanner_hosts'`. A missing host list therefore fails the build.
 
 ### Rule, filter or pipeline
 
@@ -135,7 +135,7 @@ filter:
 > [!SUCCESS]- Show the answer
 > The query has no `NOT` clause because this rule's `id` isn't in the filter's `rules` list. Add `8a2b3c4d-5e6f-4a1b-9c2d-3e4f5a6b7c8d` and both events pass.
 
-The converter raises no error for a misspelled or deleted ID, so keep the rule title as a comment beside each one and check every ID in CI on each pull request with the script below, which fails when a filter names a rule that isn't in the repository.
+Check every rule ID in CI. The converter raises no error for a misspelled or deleted one. Run the script below on each pull request, and it fails when a filter names a rule that isn't in the repository. Keep the rule title as a comment beside each ID.
 
 <details id="checking-filter-ids">
 <summary>Check filter IDs in CI</summary>
@@ -167,7 +167,7 @@ if missing:
 
 ## Tune without editing
 
-Once you edit an upstream rule, every release has to be merged into your copy by hand, and most teams stop upgrading soon after. A filter leaves the rule untouched. Below is SigmaHQ's PsExec rule, trimmed. Your patch tool runs PsExec nightly as `svc_patch` from two servers, but the filter predates `PATCH02`.
+Once you edit an upstream rule, every release has to be merged into your copy by hand, and most teams stop upgrading soon after, whereas a filter leaves the rule untouched. Below is SigmaHQ's PsExec rule, trimmed, where your patch tool runs PsExec nightly as `svc_patch` from two servers, but the filter predates `PATCH02`.
 
 ```sigma live exercise targets="splunk,esql,esql@ecs_windows" focus="16-20"
 title: Psexec Execution
@@ -223,7 +223,7 @@ The `PATCH02` job is a **False positive**. Before reading on, try to fix the fil
 ## The tuned filter
 
 > [!SUCCESS]- Show the answer
-> Turn `Computer` into a list. A list means "any of these", while separate fields must all match, so the filter reads "either patching server, and the patch account, and the orchestrator as parent".
+> Turn `Computer` into a list. A list means "any of these", while separate fields must all match. The filter reads "either patching server, and the patch account, and the orchestrator as parent".
 
 ```sigma live targets="splunk,esql,esql@ecs_windows" focus="16-20"
 title: Psexec Execution
@@ -276,7 +276,9 @@ filter:
   condition: not selection
 ```
 
-The upstream rule is untouched, so the next release replaces it without a merge. After a week in production, sort your rules by alert count and write a filter for each of the top five.
+The upstream rule is untouched, so the next release replaces it without a merge.
+
+After a week in production, sort your rules by alert count and write a filter for each of the top five.
 
 <Cards>
 <Card href="/docs/detection-as-code/rule-packs">Pin and upgrade the upstream pack these filters apply to.</Card>
@@ -315,11 +317,11 @@ if expired:
     sys.exit(1)
 ```
 
-Run it daily as well as on pull requests, so it fails on the day the filter expires. Sigma has no date type, so a filter can't expire by itself.
+Run the expiry check daily as well as on pull requests. It then fails on the day the filter expires. Sigma has no date type, so a filter can't expire by itself.
 
 ## Removing an expired filter
 
-A failing check changes nothing in the SIEM. The saved search deployed in January still carries the `NOT (...)` clause for `REDTEAM-JUMP01`, and it keeps suppressing that host until a new build replaces it. Closing out an expired filter takes four steps.
+A failing expiry check changes nothing in the SIEM, where the saved search deployed in January still carries the `NOT (...)` clause for `REDTEAM-JUMP01` and keeps suppressing that host until a new build replaces it. Closing out an expired filter takes four steps.
 
 1. Delete `filters/pentest-2027-01.yml` in a pull request. The [CI workflow](/docs/detection-as-code/testing#workflow) converts with `--filter filters/`, so the build artifact loses the clause.
 2. Read the diff of the converted output in review. `grep -c 'REDTEAM-JUMP01' build/savedsearches.conf` should print `0`.
@@ -330,7 +332,7 @@ A filter renewed instead of deleted needs a new `expires` date and a `reason` th
 
 ## Reason, owner and review date
 
-A filter added at 02:00 stays in force after the tool it allowed is retired, and an attacker who matches it raises no alert. pySigma ignores unknown top-level keys, so sigma-cli 4.2.0 converts with these in place and `sigma check` raises nothing.
+A filter added at 02:00 stays in force after the tool it allowed is retired, and an attacker who matches it raises no alert. Record a `reason`, `owner` and `review` date in the file. pySigma ignores unknown top-level keys, so sigma-cli 4.2.0 converts with them in place and `sigma check` raises nothing.
 
 ```yaml [filters/inventory-agent.yml]
 title: Asset inventory runs discovery commands
@@ -349,14 +351,14 @@ filter:
   condition: not selection
 ```
 
-Cite a ticket in the reason. Unlike `expires`, a filter past `review` stays in force until its owner acts. Every month, list overdue and undated filters and open a ticket per file. ISO dates sort as text, so `awk` compares them.
+Every month, list overdue and undated filters and open a ticket per file. Unlike `expires`, a filter past `review` stays in force until its owner acts. ISO dates sort as text, so `awk` compares them. Cite a ticket in the reason too.
 
 ```bash
 grep -H '^review:' filters/*.yml | awk -v today="$(date +%F)" '$2 < today'
 grep -L '^review:' filters/*.yml
 ```
 
-The owner reads the filter beside the rule's recent alerts. They then renew it with a new date, narrow it to fields an attacker can't control, or delete it. Require a second reviewer on `filters/` with `CODEOWNERS`, as [Detection as code](/docs/detection-as-code#ownership-and-review) shows. Export exclusions kept in a managed platform's console each quarter and track the same three fields in tickets.
+At review, the owner reads the filter beside the rule's recent alerts, then renews it with a new date, narrows it to fields an attacker can't control, or deletes it. Require a second reviewer on `filters/` with `CODEOWNERS`, as [Detection as code](/docs/detection-as-code#ownership-and-review) shows. Export exclusions kept in a managed platform's console each quarter and track the same three fields in tickets.
 
 ## References
 

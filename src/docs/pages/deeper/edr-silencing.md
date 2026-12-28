@@ -17,15 +17,15 @@ attack: ["T1685"]
 
 ## Blocking the sensor's traffic
 
-Killing an EDR agent is loud, as tamper protection blocks the obvious attempts and the service stop raises an alert of its own. [EDRSilencer](https://github.com/netero1010/EDRSilencer) takes the quieter route. It walks the process list for about 50 hardcoded agent binaries, from `MsSense.exe` to `SentinelAgent.exe`. For each one it finds, it adds a Windows Filtering Platform (WFP) filter that blocks the binary's outbound connections on IPv4 and IPv6. The agent keeps running and can still block a known hash locally, but nothing it sees reaches the console, so your alerts and your hunting data stop together.
+[EDRSilencer](https://github.com/netero1010/EDRSilencer) leaves the EDR agent running and blocks its outbound traffic, which is quieter than killing it. Tamper protection blocks the obvious attempts to kill an agent, and the service stop raises an alert of its own. EDRSilencer walks the process list for about 50 hardcoded agent binaries, from `MsSense.exe` to `SentinelAgent.exe`. For each one it finds, it adds a Windows Filtering Platform (WFP) filter that blocks the binary's outbound connections on IPv4 and IPv6. The agent keeps running and can still block a known hash locally, but nothing it sees reaches the console, so your alerts and your hunting data stop together.
 
-The tool's source fixes most of what you'll see in the logs. Each filter is called `Custom Outbound Filter` and goes on the ALE Connect v4 and v6 layers with the maximum weight. It carries the `FWPM_FILTER_FLAG_PERSISTENT` flag, so it survives a reboot, and belongs to a provider named `Microsoft Corporation` with the description `Microsoft Windows WFP Built-in custom provider.`
+EDRSilencer hardcodes its filter's name, layers and provider, so the stock tool leaves the same values in your logs on each host. Each filter is called `Custom Outbound Filter` and goes on the ALE Connect v4 and v6 layers with the maximum weight. It carries the `FWPM_FILTER_FLAG_PERSISTENT` flag, so it survives a reboot, and belongs to a provider named `Microsoft Corporation` with the description `Microsoft Windows WFP Built-in custom provider.`
 
 You can see the same filter on a live host with `netsh wfp show filters`, which writes every filter to `filters.xml`.
 
 <Screenshot src="/images/docs/edr-silencing/wfp-filters.png" alt="A PowerShell terminal running netsh wfp show filters, then an excerpt of filters.xml showing a persistent block filter named Custom Outbound Filter on the ALE connect v4 layer with an application ID condition on msmpeng.exe" caption="The stock name (1), the persistent flag (2), the application ID condition on the sensor's path (3) and the block action (4) are the values event 5447 reports as FilterName, the ALE Connect v4 layer, the d78e1e87 condition GUID and %%16389." />
 
-Trend Micro reported in October 2024 that its telemetry showed threat actors trying to fold EDRSilencer into their intrusions, and that adding missing agent binaries to the list made the tested EDR stop sending logs.
+Threat actors have tried to fold EDRSilencer into their intrusions, according to telemetry Trend Micro reported in October 2024. Adding missing agent binaries to the list made the EDR it tested stop sending logs. Most of the evidence below depends on an audit setting.
 
 | Evidence | Where | Audit setting |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ level: high
 
 The stock tool alerts, and both forks get through. Before reading on, try to catch the renamed filters without adding another name to the list.
 
-The filter name is a single string constant in EDRSilencer's source, so any fork can change it. The agent selection can't match at all. `Conditions` holds the application ID as a hex dump of a UTF-16 device path, so `msmpeng.exe` shows up as `m.s.m.p.e.n.g...e.x.e` between byte columns, and longer paths wrap the name across dump lines. Splunk's [EDR process detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_filtering_platform_filter_added_to_block_edr_process.yml) strips the hex and the dots with `rex` before it matches, which a Sigma rule can't do.
+A fork beats the name match by changing one string constant in EDRSilencer's source, and the agent selection can't match at all. `Conditions` holds the application ID as a hex dump of a UTF-16 device path, so `msmpeng.exe` shows up as `m.s.m.p.e.n.g...e.x.e` between byte columns, and longer paths wrap the name across dump lines. Splunk's [EDR process detection](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_filtering_platform_filter_added_to_block_edr_process.yml) strips the hex and the dots with `rex` before it matches, which a Sigma rule can't do.
 
 ## How to fix it
 
@@ -118,11 +118,11 @@ filter:
   condition: not selection
 ```
 
-You'll get some legitimate hits. VPN clients, DLP agents and Windows Firewall outbound block rules for a program all add filters of this shape. Run the rule over a week of 5447 events, then allow each provider by `ProviderKey`. EDRSilencer leaves the provider key blank, so Windows generates a new one. The key isn't a secret, though. A fork with administrator rights can attach its filter to an approved provider's key, so review which programs the approved providers block.
+Expect some legitimate hits from VPN clients, DLP agents and Windows Firewall outbound block rules for a program, which add filters of the same shape. Run the rule over a week of 5447 events, then allow each provider by `ProviderKey`. EDRSilencer leaves the provider key blank, so Windows generates a new one. The key isn't a secret, though. A fork with administrator rights can attach its filter to an approved provider's key, so review which programs the approved providers block.
 
 ## Command lines and blocked connections
 
-The process rule below catches the tool when it's renamed, as the verbs come from its argument parser. It's a backstop for hosts whose Security log you don't collect.
+The process rule below catches EDRSilencer after a rename, as the verbs come from its argument parser. It's a backstop for hosts whose Security log you don't collect.
 
 ```sigma live focus="6-13"
 title: EDRSilencer command line
@@ -148,12 +148,12 @@ level: high
 ]
 ```
 
-SigmaHQ's 5157 rule catches the result instead of the change. It lists about 70 agent binaries in `Application` and fires when WFP drops one of their connections. You need failure auditing on Filtering Platform Connection, which logs every dropped inbound connection as well. Check the volume on a few servers before you roll it out to the whole fleet.
+SigmaHQ's 5157 rule fires when WFP drops an EDR agent's connection, whichever tool added the filter. It lists about 70 agent binaries in `Application`. You need failure auditing on Filtering Platform Connection, which logs every dropped inbound connection as well. Check the volume on a few servers before you roll it out to the whole fleet.
 
 ## Hunting tips
 
 - A 5447 carries `ProcessId` and `UserName` but no image path. Join the process ID to Sysmon 1 or 4688 on the same host within a minute to find the binary, whatever it was renamed to.
-- Persistent filters are reloaded when the Base Filtering Engine starts, and Splunk's detection notes that 5441 shows them then. A filter planted before you turned on 5447 auditing turns up at the next boot.
+- A filter planted before you turned on 5447 auditing turns up in 5441 at the next boot. Splunk's detection notes that persistent filters are reloaded when the Base Filtering Engine starts, and 5441 shows them then.
 - Search the `filters.xml` that `netsh wfp show filters` writes for your agent's binary name and for the provider description `Microsoft Windows WFP Built-in custom provider.`, which EDRSilencer registers.
 - [EDRPrison](https://github.com/senzee1984/EDRPrison) loads the signed WinDivert callout driver and adds runtime filters, which leave no persistent filter for 5441 to show. SigmaHQ's WinDivert driver load rule covers the driver.
 - Persistent filters live under `HKLM\SYSTEM\CurrentControlSet\Services\BFE\Parameters\Policy\Persistent\Filter`. SigmaHQ's experimental rule excludes `svchost.exe`, which is the Base Filtering Engine itself, so it only fires for a tool that writes those keys directly.
@@ -161,7 +161,7 @@ SigmaHQ's 5157 rule catches the result instead of the change. It lists about 70 
 
 ## Prevention and testing
 
-Adding a filter takes administrator rights. Remove local admin from daily accounts and use application control on servers, so an unsigned tool like this doesn't start.
+Remove local admin from daily accounts, as adding a WFP filter takes administrator rights. Use application control on servers, so an unsigned tool like this doesn't start.
 
 EDRSilencer can block any program you name, so test it on `curl.exe` and leave the sensor alone. Compile it from source on a test machine. Your antivirus will probably remove it otherwise.
 
@@ -170,7 +170,7 @@ EDRSilencer can block any program you name, so test it on `curl.exe` and leave t
 .\EDRSilencer.exe unblockall
 ```
 
-The first command should set off both rules. If only the command-line rule alerts, check the audit settings for 5447.
+The `block` command should set off both the 5447 rule and the command-line rule. If only the command-line rule alerts, check the audit settings for 5447.
 
 ## Sigma rules on GitHub
 

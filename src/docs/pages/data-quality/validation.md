@@ -4,7 +4,7 @@ title: Source and field validation
 description: Confirm each log source arrives on time with the fields your rules read, and alert when a source drops, lags or loses a field.
 ---
 
-A rule that reads a source that stopped arriving, or a field the parser stopped filling, still runs on schedule. It then matches nothing, and the SIEM reports no error. The diagram follows one Sysmon event through Elastic Agent, Logstash and an ingest pipeline to a rule, and the ingest pipeline is where a field changes shape while the Logstash queue is where lag builds during an outage.
+A rule matches nothing, with no error from the SIEM, once its source stops arriving or the parser stops filling a field it reads. The rule still runs on schedule. The diagram follows one Sysmon event through Elastic Agent, Logstash and an ingest pipeline to a rule, and the ingest pipeline is where a field changes shape while the Logstash queue is where lag builds during an outage.
 
 <Flow title="One Sysmon event on its way to a rule" :steps="[
   { label: 'Sysmon event 1', kind: 'event', sub: 'field User', group: 'Windows host', icon: 'microsoft' },
@@ -15,7 +15,7 @@ A rule that reads a source that stopped arriving, or a field the parser stopped 
   { label: 'Detection rule', kind: 'query', sub: 'every 5 minutes', via: 'scheduled search', accent: true },
 ]" />
 
-A source can fail a rule three ways.
+A rule needs its source to arrive, with its fields filled, before the search window closes.
 
 | Property | Failure | Check |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ An agent, integration or firmware upgrade can rename or drop a field with no err
 
 ## Proving the whole path
 
-A baseline shows that events arrive. It doesn't show that a rule fires and the alert reaches someone. A canary command on a test host times the path from collection to alert.
+Event baselines don't show that a rule fires and the alert reaches someone. A canary command on a test host times the path from collection to alert.
 
 <Cards>
 <Card href="/docs/health">The canary procedure on managed platforms.</Card>

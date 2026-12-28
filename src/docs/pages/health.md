@@ -6,7 +6,7 @@ description: Prove in production that sources arrive, rules run and alerts reach
 
 A rule that stops matching raises no error, and on a dashboard it looks the same as a quiet week. CI proves a rule's logic at merge time. Production needs its own checks, run on a schedule and owned by the rule's [owner](/docs/detection-as-code#ownership-and-review).
 
-A rule that worked six months ago needs evidence that it works today. Each failure below is invisible from the rule's own output, so each needs a scheduled check.
+The failures below are invisible from a rule's own output, so each needs a scheduled check. A rule that worked six months ago needs evidence that it works today.
 
 | Failure | Check | Page |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ A rule that worked six months ago needs evidence that it works today. Each failu
 
 ## A canary on a managed platform
 
-CrowdStrike, Defender and SentinelOne don't expose their pipeline. You time the delay from outside. Deploy this rule as a detection.
+You have to time CrowdStrike, Defender and SentinelOne from outside, as they don't expose their pipeline. Deploy this rule as a detection.
 
 ```sigma live targets="kusto@microsoft_xdr,log_scale@crowdstrike_falcon,splunk" focus="7-9"
 title: Detection canary command
@@ -45,7 +45,7 @@ level: informational
 ]
 ```
 
-Run this once, as an administrator, on a test host. The time from the 09:00 run to the alert covers collection, ingestion and the rule schedule. An attacker's command would see the same delay.
+The time from the canary's 09:00 run to its alert is the delay an attacker's command would see. It covers collection, ingestion and the rule schedule. Create the task once, as an administrator, on a test host.
 
 ```bat
 schtasks /create /tn "dstudio-canary" /sc daily /st 09:00 /ru SYSTEM /tr "cmd.exe /c echo dstudio-canary-daily"
@@ -55,7 +55,7 @@ A canary alert missing by 10:00 means the sensor, the vendor's ingestion or the 
 
 ## A marker through a self-built pipeline
 
-In a [data lake](/docs/datalake), [Loki](/docs/loki), [SQLite](/docs/sqlite) or CSV exports, your team owns every stage from collector to alert. A forwarder stops, an upgrade moves a field, local time loses its zone or a webhook token expires, and nothing raises an error. Write a marker at the source on a schedule, with `logger` on Linux, let the normal pipeline carry it, and check that a canary rule fires on it and that the alert reaches the channel an analyst reads.
+A marker sent through your own pipeline shows which stage broke. In a [data lake](/docs/datalake), [Loki](/docs/loki), [SQLite](/docs/sqlite) or CSV exports, a forwarder stops, an upgrade moves a field, local time loses its zone or a webhook token expires, and nothing raises an error. Write the marker at the source on a schedule, with `logger` on Linux, let the normal pipeline carry it, and check that a canary rule fires on it and that the alert reaches the channel an analyst reads.
 
 ```bash
 logger -t ds-canary "ds-canary $(date -u +%Y%m%dT%H%MZ)"
@@ -77,7 +77,7 @@ A rule that fired about 20 times a week and then stops needs an explanation befo
 
 ## Rerunning every week
 
-An ATT&CK release can revoke a technique a rule is tagged with, and `sigma check` starts failing with no commit to `rules/`, so this schedule reruns the same workflow on the default branch every Monday at 06:00 UTC.
+CI can start failing with no commit to `rules/`, as when an ATT&CK release revokes a technique a rule is tagged with. This schedule reruns the same workflow, `sigma check` included, on the default branch every Monday at 06:00 UTC.
 
 ```diff [.github/workflows/sigma.yml]
  on:
