@@ -184,7 +184,7 @@ Expect noise from secret rotation pipelines. Put each pipeline's service princip
 
 ### Mailbox reads over EWS
 
-Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. Microsoft planned to start [turning EWS off in Exchange Online](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online) in October 2026, so plan the same count for apps that read mail through Graph.
+Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. Microsoft's [EWS deprecation notice](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online) gives October 2026 as the date for Exchange Online, so plan the same count for apps that read mail through Graph.
 
 ```sigma live focus="6-10"
 title: App reads mail over EWS
