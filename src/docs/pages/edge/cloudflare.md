@@ -5,7 +5,7 @@ description: Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 badges: ["webserver", "cloudflare", "terraform"]
 ---
 
-ARTEX is an open-source penetration testing framework whose LLM-driven agents run nuclei, ffuf and sqlmap against a target. Threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns built on it. The agents send distinctive user agents, probe paths that don't exist on your site and send malformed OAuth callbacks, and web server logs record each request.
+ARTEX is an open-source penetration testing framework whose LLM-driven agents run nuclei, ffuf and sqlmap against a target. Threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns built on it. The agents probe paths that don't exist on your site and send malformed OAuth callbacks, and web server logs record each request. Some name themselves in the user agent. Wiz counted more than 15 user agent strings from one actor, with a new one for each burst, so expect the path and callback conditions to last longer than the names.
 
 The same fingerprints answer two questions. In the SIEM they show whether the agents visited before anyone noticed, and at the edge they stop the requests. A hunting query and a WAF rule written separately drift apart within months, so write the logic once in Sigma, hunt with it and ship the same rule to Cloudflare.
 
