@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="screen-width" content="980">
+<link rel="stylesheet" href="../base.css">
+<style>
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; width: 924px; align-items: stretch; }
+.props { font-size: 12.5px; display: flex; flex-direction: column; }
+.props .tabsrow { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid #d1d5db; }
+.props .tabsrow span { padding: 5px 10px; color: #4b5563; white-space: nowrap; }
+.props .tabsrow .on { background: #fff; border: 1px solid #d1d5db; border-bottom-color: #fff; border-radius: 4px 4px 0 0; margin-bottom: -1px; color: #111827; }
+.props .body { padding: 14px 16px; flex: 1; }
+.list { border: 1px solid #d1d5db; border-radius: 3px; }
+.list table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.list th { text-align: left; font-weight: 500; color: #6b7280; padding: 5px 10px; border-bottom: 1px solid #e5e7eb; }
+.list td { padding: 5px 10px; white-space: nowrap; }
+.list tr.hl td { background: #fef3c7; }
+.muted { color: #6b7280; }
+.pin { transform: scale(.9); vertical-align: middle; margin-left: 8px; }
+.stack { display: grid; gap: 18px; width: 924px; }
+.adsi .regedit .panes { grid-template-columns: 392px 1fr; min-height: 0; }
+.adsi .tree div { padding: 3px 12px; }
+.adsi .tree .i1 { padding-left: 26px; } .adsi .tree .i2 { padding-left: 40px; } .adsi .tree .i3 { padding-left: 54px; } .adsi .tree .i4 { padding-left: 68px; } .adsi .tree .i5 { padding-left: 82px; }
+.adsi table { align-self: start; }
+.adsi .pin, .list td .pin { margin-top: -4px; margin-bottom: -4px; }
+.list td.mono { font-size: 11.5px; }
+</style>
+</head><body>
+<div id="screen" class="desktop"><div class="stack">
+  <div class="win adsi">
+    <div class="titlebar"><span class="app-icon"></span><span class="title">ADSI Edit</span><span class="controls"><span>&#8211;</span><span>&#9633;</span><span>&#10005;</span></span></div>
+    <div class="regedit"><div class="panes">
+      <div class="tree"><div>Default naming context [dc01.contoso.com]</div><div class="i1">DC=contoso,DC=com</div><div class="i2">CN=Program Data</div><div class="i3">CN=Microsoft</div><div class="i4">CN=ADFS<span class="pin">1</span></div><div class="i5 sel">CN=5e2d9c14-7b3a-4f06-8c1e-a94f0d6b2e73</div></div>
+      <table><tr><th>Name</th><th>Class</th></tr>
+        <tr><td>CN=CryptoPolicy</td><td>contact</td></tr>
+        <tr class="hl"><td>CN=b81f3a60-2c4d-49e7-9d05-6f7a1e8c3b92<span class="pin">2</span></td><td>contact</td></tr></table>
+    </div></div>
+  </div>
+  <div class="win props">
+    <div class="titlebar"><span class="title">CN=b81f3a60-2c4d-49e7-9d05-6f7a1e8c3b92 Properties</span><span class="controls"><span>&#10005;</span></span></div>
+    <div class="tabsrow"><span class="on">Attribute Editor</span><span>Security</span></div>
+    <div class="body"><div class="list"><table><tr><th>Attribute</th><th>Syntax</th><th>Value</th></tr>
+      <tr><td>showInAdvancedViewOnly</td><td>Boolean</td><td>TRUE</td></tr>
+      <tr class="hl"><td>thumbnailPhoto<span class="pin">3</span></td><td>Octet String</td><td class="mono">\x9A\x41\xD7\x0C\x5E\xB3\x28\xF6\x71...</td></tr>
+      <tr><td>title</td><td>Unicode String</td><td class="muted">&lt;not set&gt;</td></tr></table></div></div>
+  </div>
+</div></div>
+</body></html>

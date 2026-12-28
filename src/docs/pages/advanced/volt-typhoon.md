@@ -227,7 +227,7 @@ filter:
 
 `DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. In the last replayed run, the same three habits spread over three days stay under the 24-hour window, so an operator that patient needs a second correlation with a longer one.
 
-You should group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
+Group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
 
 ## Hunting tips
 
@@ -254,6 +254,10 @@ You should group by `User` as well as `Computer`, as several admins work on the 
 | 8 | Steps 2 to 7 as one account within an hour | All of the above | `vt_lotl_combination` |
 
 Run step 8 a second time spread over 20 hours, so the lab also shows whether the 24-hour window holds up against a slower operator.
+
+## Recordings in Labs
+
+<LabsRecordings tests="T1003.003-3 T1003.003-5" />
 
 ## Sigma rules on GitHub
 

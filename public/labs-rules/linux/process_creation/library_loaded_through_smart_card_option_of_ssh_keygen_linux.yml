@@ -1,0 +1,25 @@
+title: Library Loaded Through Smart Card Option of SSH Keygen - Linux
+id: e0d09288-75d8-575d-8953-55e414fbd79d
+status: experimental
+description: Detects ssh-keygen told to load a library outside the system folders as driver of a smart card. The
+  code in the library runs at once in a program that everybody trusts.
+references:
+- https://github.com/GTFOBins/GTFOBins.github.io
+- https://attack.mitre.org/techniques/T1202/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1202
+- attack.t1129
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: ^(\S*/)?(sudo\s+)?(\S*/)?ssh-keygen\s+(.*\s)?-D\s*(\./|\.\./|/tmp/|/var/tmp/|/dev/shm/|/home/|/root/|/opt/|/srv/|/var/www/)\S*
+  condition: selection
+falsepositives:
+- Smart card software that lies outside the system folders
+level: high

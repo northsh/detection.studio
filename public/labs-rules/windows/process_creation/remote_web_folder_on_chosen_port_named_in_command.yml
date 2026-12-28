@@ -1,0 +1,27 @@
+title: Remote Web Folder on Chosen Port Named in Command
+id: 657372bb-361a-4aa2-b54a-e7e4259778d1
+status: experimental
+description: Detects a command line with a network path that holds a port after the host name. Windows reaches such a path over the web instead of file sharing, so programs can be opened straight from a server of the intruder on the internet.
+references:
+- https://blog.talosintelligence.com/qakbot-affiliated-actors-distribute-ransom/
+- https://attack.mitre.org/techniques/T1105/
+- https://attack.mitre.org/techniques/T1204/002/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.command-and-control
+- attack.execution
+- attack.t1105
+- attack.t1204.002
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)\\\\[a-z0-9.-]+@(ssl(@\d{1,5})?|\d{2,5})\\
+  filter_main_search:
+    CommandLine|re: (?i)search(-ms)?:.*location
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Companies that open SharePoint or other web folders as a network path, mostly with @SSL
+level: medium

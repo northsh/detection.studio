@@ -6,6 +6,8 @@
 import { absoluteUrl, SITE_ORIGIN } from "./sitemap.ts";
 
 export const OG_IMAGE_DIR = "images/og/docs";
+/** The rule browser's own. Each rule has one too, see rulePages.ts */
+export const BROWSER_OG_IMAGE = "images/og/browser.png";
 
 /** "deeper/encoded" → "images/og/docs/deeper/encoded.png"; "" → "images/og/docs/index.png". */
 export function ogImageFile(pagePath: string): string {

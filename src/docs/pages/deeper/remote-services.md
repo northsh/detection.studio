@@ -26,11 +26,11 @@ PsExec, Impacket and Cobalt Strike look different from the operator's chair, but
 | Cobalt Strike service payload | random | `\\127.0.0.1\ADMIN$\<random>.exe` |
 | Cobalt Strike `getsystem` | random | `%COMSPEC% /c echo <hex> > \\.\pipe\<name>` |
 
-The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter or Cobalt Strike getsystem rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml) and the [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml). Most of these tools randomise the service name, so `ServiceName` is useless as an indicator, and the rule has to look at the image path instead, which keeps the same shape from run to run.
+The `%COMSPEC%` and `\\127.0.0.1\ADMIN$\` forms come from SigmaHQ's [Meterpreter or Cobalt Strike getsystem rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml) and the [Impacket lateral movement rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_hktl_impacket_lateral_movement.yml). Apart from `PSEXESVC`, these service names are random, so the rule has to look at the image path instead, which keeps the same shape from run to run.
 
 ## Common rule failures
 
-Most teams write this rule first. It looks for PsExec by name plus a shell in the image path.
+This rule looks for PsExec by name plus a shell in the image path.
 
 ```sigma live exercise focus="6-14"
 title: Remote service runs a shell
@@ -64,7 +64,7 @@ Only PsExec and the driver behave as expected, and every other tool in the table
 ## Matching the image path
 
 > [!SUCCESS]- Show the answer
-> The fixed rule has one selection for each shape in the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
+> Two selections cover the five rows of the table. `selection_shell` adds `%COMSPEC%`, the variable Impacket and Cobalt Strike write in place of `cmd.exe`. `selection_windir` catches any service binary dropped into the Windows folder over `ADMIN$`, which covers PsExec and Impacket without naming either. `filter_main_os` removes the drivers and system services that legitimately live in `System32`.
 
 ```sigma live focus="10-25"
 title: Remote service runs a shell or an ADMIN$ binary
@@ -124,11 +124,11 @@ Your deployment tooling will trip this rule, because tools like [PDQ Deploy](htt
 
 ## Severity and deployment
 
-PsExec should stay in scope rather than on an allowlist. An administrator using it from a jump host takes five seconds to triage, and an attacker using it's the alert you most want from this rule. Allowlist your deployment tools by folder instead, one filter file each, so a reviewer can see every exception in one directory.
+Keep PsExec off the allowlist. An administrator using it from a jump host is quick to triage, and an attacker's `PSEXESVC` looks the same in event 7045. Allowlist your deployment tools by folder instead, one filter file each, so a reviewer can see every exception in one directory.
 
-`selection_windir` also fires on a legitimate installer that drops into `C:\Windows`, so you should check the first week of results and add filters before you raise the level. SigmaHQ splits the same idea across [suspicious service paths](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_susp.yml), [script in a service](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_script.yml) and [PsExec](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_sysinternals_psexec.yml). You're better off with the single rule above, as you tune it in one place. For the WMI route to the same result, see [WMI remote execution](/docs/deeper/wmi-execution).
+`selection_windir` also fires on a legitimate installer that drops into `C:\Windows`, so check the first week of results and add filters before you page on it. SigmaHQ splits the same idea across [suspicious service paths](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_susp.yml), [script in a service](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_susp_service_installation_script.yml) and [PsExec](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/system/service_control_manager/win_system_service_install_sysinternals_psexec.yml). The single rule above keeps the tuning in one place. For the WMI route to the same result, see [WMI remote execution](/docs/deeper/wmi-execution).
 
-PsExec-style tools talk to the new service over a named pipe, and Cobalt Strike's default pipe names are a cheaper signal on the same intrusion, as [named pipes](/docs/deeper/named-pipes) shows. Most of these tools also authenticate with a stolen NTLM hash, which [pass-the-hash](/docs/deeper/pass-the-hash) catches on the target's logon events.
+PsExec-style tools talk to the new service over a named pipe, and Cobalt Strike's default pipe names are a cheaper signal on the same intrusion, as [named pipes](/docs/deeper/named-pipes) shows. Impacket and Cobalt Strike can also authenticate with a stolen NTLM hash, which [pass-the-hash](/docs/deeper/pass-the-hash) catches on the target's logon events.
 
 ## Hunting tips
 
@@ -147,6 +147,10 @@ $guid = '2382dee2-a75f-49aa-9378-f52df6ed3fb1'
 Invoke-AtomicTest T1569.002 -TestGuids $guid
 Invoke-AtomicTest T1569.002 -TestGuids $guid -Cleanup
 ```
+
+## Recordings in Labs
+
+<LabsRecordings tests="T1569.002-1 T1569.002-2 T1569.002-5" />
 
 ## Sigma rules on GitHub
 

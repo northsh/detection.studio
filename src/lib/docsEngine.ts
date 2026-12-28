@@ -1,32 +1,14 @@
 /**
- * One converter (Pyodide + pySigma) and one rsigma evaluator shared by every
- * live example in the docs, created the first time an example needs them.
- * The Studio keeps its own per workspace; the docs never touch those.
+ * Conversion and evaluation for the live examples in the docs, on the
+ * converter and evaluator the whole page shares (sigmaEngine.ts).
  */
-import { shallowRef } from "vue";
+import { watch } from "vue";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import { SigmaConverter } from "@northsh/pysigma-node";
-import { RsigmaEvaluator, type RsigmaCorrelateResult, type RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
-import { SIGMA_TARGETS } from "@/types/SIEMs";
+import type { RsigmaEvaluator, RsigmaCorrelateResult, RsigmaEvalResult } from "@/lib/rsigma-wasm/rsigmaEvaluator";
+import { evaluatorReady, getConverter, getEvaluator } from "@/lib/sigmaEngine";
 import { correlateEvents, type ReplayEvent } from "@/lib/docsReplay";
 
-let converter: SigmaConverter | null = null;
-let evaluator: RsigmaEvaluator | null = null;
-
-/** Whether the converter has finished booting (Pyodide loaded). */
-export const converterReady = shallowRef(false);
-
-function getConverter(): SigmaConverter | null {
-  if (typeof Worker === "undefined") return null;
-  if (!converter) {
-    converter = new SigmaConverter({
-      worker: new Worker(new URL("@northsh/pysigma-node/worker", import.meta.url), { type: "module" }),
-      targets: SIGMA_TARGETS,
-    });
-    converter.addReadinessListener((ready) => (converterReady.value = ready));
-  }
-  return converter;
-}
+export { converterReady } from "@/lib/sigmaEngine";
 
 /** Start loading the converter (on first sight of a live example). */
 export function warmUp() {
@@ -115,19 +97,13 @@ export function exportPipeline(target: string, name: string): Promise<ExportedPi
   return pending;
 }
 
-let evaluatorReady: Promise<void> = Promise.resolve();
-
 /** The shared evaluator, once its WASM module has loaded. */
 async function readyEvaluator(): Promise<RsigmaEvaluator> {
-  if (!evaluator) {
-    const created = new RsigmaEvaluator();
-    evaluator = created;
-    // The worker rejects work until its WASM module has loaded
-    evaluatorReady = new Promise<void>((resolve) => created.addReadinessListener(() => resolve()));
+  const evaluator = getEvaluator();
+  if (!evaluatorReady.value) {
+    await new Promise<void>((resolve) => watch(evaluatorReady, (ready) => ready && resolve(), { flush: "sync", once: true }));
   }
-  const current = evaluator;
-  await evaluatorReady;
-  return current;
+  return evaluator;
 }
 
 /** Evaluate a rule against events (JSON array, object or NDJSON) with rsigma. */

@@ -1,0 +1,36 @@
+title: Function That Loads Library From Registry or Variable Called Through Rundll32
+id: b468aa5a-90da-5ee9-b2e8-177edab0d344
+status: experimental
+description: 'Detects Rundll32 calling a function of a Windows library that in turn loads another library named
+  in the registry or in a variable: the firewall policy library or the .NET start library.'
+references:
+- https://www.hexacorn.com/blog/2025/12/31/beyond-good-ol-run-key-part-149-update/
+- https://www.hexacorn.com/blog/2025/07/11/beyond-good-ol-run-key-part-149/
+- https://www.hexacorn.com/blog/2021/02/24/beyond-good-ol-run-key-part-132/
+- https://www.hexacorn.com/blog/2019/11/18/beyond-good-ol-run-key-part-123/
+- https://attack.mitre.org/techniques/T1218/011/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.t1218.011
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_a:
+    CommandLine|contains|all:
+    - fwpolicyiomgr
+    - LoadGPExtension
+  selection_b:
+    CommandLine|contains|all:
+    - mscoree
+    - RunDll32ShimW
+  selection_c:
+    CommandLine|contains|all:
+    - keyiso
+    - KeyIsoSetAuditingInterface
+  condition: 1 of selection_*
+falsepositives:
+- Unlikely
+level: high

@@ -184,6 +184,9 @@ export class PyodideSigmaEngine {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.updateStatus({ ready: false, pyodideReady: false, error: message });
+      // Without a connection the first attempt fails. The next request tries again.
+      this.bootstrapPromise = null;
+      this.bootInstallStarted = false;
       throw error;
     }
   }

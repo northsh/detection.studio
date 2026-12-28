@@ -1,0 +1,25 @@
+title: Line Editor Ed Started Without File Name - Linux
+id: 807329f3-ba86-4213-83db-81d581c09c17
+status: experimental
+description: Detects the line editor ed being started without a file. Its commands, the names of the files it
+  opens included, then come from standard input and appear in no process record. Attackers read password
+  hashes or change files this way, or start a shell from inside the editor.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1003.008/T1003.008.md
+- https://attack.mitre.org/techniques/T1003/008/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.credential-access
+- attack.t1003.008
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: /ed
+    CommandLine|re: ^(\S*/)?ed(\s+(-|-[Ersv]+|--(quiet|silent|verbose|restricted|script|extended-regexp|regexp-extended)))*\s*$
+  condition: selection
+falsepositives:
+- Users who open the editor by hand and name the file afterwards
+level: medium

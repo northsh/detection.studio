@@ -1,0 +1,30 @@
+title: Lines Added to Hosts File From Command Line
+id: a402b0a8-6c92-5c1c-9992-5cf3b9b84e15
+status: experimental
+description: Detects a command that adds text to the file in which Windows looks up names first. Attackers block
+  the servers of security software with it, turn off a second sign-in step or lead users to a false page.
+references:
+- https://www.crowdstrike.com/en-us/blog/anatomy-of-alpha-spider-ransomware/
+- https://www.fortinet.com/blog/threat-research/old-miner-new-tricks
+- https://www.esentire.com/blog/cyber-stealer-analysis-when-your-malware-developer-has-fomo-about-features
+- https://www.elastic.co/security-labs/threat-command/under-the-sadbridge-with-gosar
+- https://attack.mitre.org/techniques/T1565/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.impact
+- attack.defense-impairment
+- attack.t1565.001
+- attack.t1685
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_file:
+    CommandLine|contains: \drivers\etc\hosts
+  selection_write:
+    CommandLine|re: (?i)(>\s*"?\S*\\drivers\\etc\\hosts|Add-Content|Out-File|Set-Content|AppendAllText|WriteAllText|copy\s.*\\drivers\\etc\\hosts)
+  condition: all of selection_*
+falsepositives:
+- Developers and administrators who add a test address
+level: medium

@@ -59,9 +59,7 @@ function choose(page: PickerPage, example: DocsExample) {
     <DialogContent class="flex max-h-[85vh] flex-col gap-3 sm:max-w-2xl" data-test-id="example-picker">
       <DialogHeader>
         <DialogTitle>Start from a docs example</DialogTitle>
-        <DialogDescription>
-          Each example opens in a new workspace with the rule, the pipelines and filters its page uses, and the page's test events in the data view.
-        </DialogDescription>
+        <DialogDescription> Opens in a new workspace, with its pipelines, filters and test events. </DialogDescription>
       </DialogHeader>
       <Input v-model="query" placeholder="Search by technique, ATT&CK ID or field, e.g. T1003 or CommandLine" aria-label="Search the docs examples" />
       <div class="-mx-6 min-h-0 flex-1 overflow-y-auto border-t px-6">

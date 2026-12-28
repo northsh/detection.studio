@@ -22,11 +22,11 @@ Kerberos delegation lets a service act as a user towards another service. There 
 
 | Type | Configured on | Attribute or flag | Change event | Attacker use |
 | --- | --- | --- | --- | --- |
-| Unconstrained | The front-end host | `TRUSTED_FOR_DELEGATION` in `userAccountControl` | 4742 with `%%2093` | Caches the TGT of every user who connects, a coerced DC's included |
+| Unconstrained | The front-end host | `TRUSTED_FOR_DELEGATION` in `userAccountControl` | 4742 with `%%2093` | Caches the TGT of users who connect, a coerced DC's included |
 | Constrained | The front-end account | `msDS-AllowedToDelegateTo` | 4742 or 4738, 5136 | S4U tickets to the SPNs in the list |
 | Resource-based (RBCD) | The back-end resource | `msDS-AllowedToActOnBehalfOfOtherIdentity` | 5136 | Any writer picks who may impersonate users to the host |
 
-RBCD is the one attackers reach first. Writing the attribute needs write access to the target computer object, which the computer account itself has, and the account named in it needs an SPN, which any new computer account gets. With those two pieces, the attacker's account asks the domain controller for an S4U2Self ticket as `Administrator`, then turns it into an S4U2Proxy ticket for `host/` or `cifs/` on the target.
+RBCD is the one an ordinary account can set up, because the other two need `SeEnableDelegationPrivilege`. Writing the attribute needs write access to the target computer object, which the computer account itself has, and the account named in it normally needs an SPN, which any new computer account gets. With those two pieces, the attacker's account asks the domain controller for an S4U2Self ticket as `Administrator`, then turns it into an S4U2Proxy ticket for `host/` or `cifs/` on the target.
 
 ## The campaign
 

@@ -97,7 +97,7 @@ level: high
 ]
 ```
 
-A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.bat` still gets past this rule, because the tool names are inside the batch file. On most IIS servers any shell started by `w3wp.exe` is rare enough to alert on by itself. Measure that on your servers before adding the command-line list. SigmaHQ's [Webshell Detection With Command Line Keywords](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_webshell_recon_commands_and_processes.yml) is the maintained version, and [Process lineage](/docs/deeper/lineage) applies the same shape to Linux servers, notebooks and agents.
+A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.bat` still gets past this rule, because the tool names are inside the batch file. On most IIS servers any shell started by `w3wp.exe` is rare enough to alert on by itself. Measure that on your servers before adding the command-line list. SigmaHQ's [Suspicious Web Server Child Process Reconnaissance Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_webserver_child_process_recon.yml) is the maintained version, and [Process lineage](/docs/deeper/lineage) applies the same shape to Linux servers, notebooks and agents.
 
 <ProcessTreeExplorer />
 
@@ -163,5 +163,5 @@ Test the parent condition and the child condition separately. Your test events s
 - [Microsoft: DeviceProcessEvents table](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-deviceprocessevents-table)
 - [Microsoft: UpdateProcThreadAttribute](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute)
 - [MITRE ATT&CK: Parent PID Spoofing](https://attack.mitre.org/techniques/T1134/004/)
-- [SigmaHQ: Webshell Detection With Command Line Keywords](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_webshell_recon_commands_and_processes.yml)
+- [SigmaHQ: Suspicious Web Server Child Process Reconnaissance Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_webserver_child_process_recon.yml)
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)

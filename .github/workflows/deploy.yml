@@ -16,9 +16,11 @@ permissions:
     contents: read
 
 # A newer push to a pull request supersedes the run in progress. Runs on main
-# always finish, so every deploy goes out in order.
+# always finish, so every deploy goes out in order. Pull requests are grouped
+# by number: when one merges, github.ref of its "closed" run is main, and that
+# run would cancel the deploy of the merge.
 concurrency:
-    group: build-deploy-${{ github.ref }}
+    group: build-deploy-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -26,14 +28,14 @@ jobs:
     # wait for the site; the deploy waits for all three.
     build:
         name: Build the site
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         if: github.event.action != 'closed'
 
         steps:
             # Full history: the docs pages show "Updated" dates and the changelog
             # lists pages by month, both read from git log at build time
             - name: Checkout repository
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
               with:
                   fetch-depth: 0
 
@@ -89,12 +91,12 @@ jobs:
 
     checks:
         name: Type-check, lint & unit tests
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         if: github.event.action != 'closed'
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
               with:
                   fetch-depth: 0
 
@@ -134,6 +136,11 @@ jobs:
             - name: Run the lab scenarios in the guest
               run: bun scripts/lab-run.ts
 
+            # Every live rule in the docs, converted by each backend it shows, against
+            # the recorded result. A backend release that changes one fails here.
+            - name: Convert the docs' rules on every backend
+              run: bun run docs:targets --check
+
             - name: Type-check the app
               run: bun run typecheck
 
@@ -152,7 +159,7 @@ jobs:
     # browser download, no apt install of its libraries and no container.
     e2e:
         name: Browser tests ${{ matrix.shard }} (production build)
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         needs: build
         if: github.event.action != 'closed'
         strategy:
@@ -162,7 +169,7 @@ jobs:
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
 
             - name: Set up Bun
               uses: oven-sh/setup-bun@v2
@@ -194,7 +201,7 @@ jobs:
 
     deploy:
         name: Deploy
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         needs: [build, checks, e2e]
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
@@ -206,7 +213,7 @@ jobs:
                   path: dist
 
             - name: Get the Bunny scripts
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
               with:
                   path: repo
                   sparse-checkout: |
@@ -246,6 +253,30 @@ jobs:
                   STORAGE_KEY: ${{ secrets.STORAGE_KEY }}
                   ZONE_ID: ${{ secrets.ZONE_ID }}
 
+    # A page and a preview image per rule, for links to a rule (scripts/rule-pages.ts).
+    # After the deploy, so that it never holds the site back. Most runs write a
+    # few rules. A change of the design writes all of them.
+    rule-pages:
+        name: Rule pages and previews
+        runs-on: blacksmith-4vcpu-ubuntu-2604
+        needs: deploy
+        timeout-minutes: 25
+
+        steps:
+            - name: Checkout repository
+              uses: useblacksmith/checkout@v1
+
+            - name: Prepare the workspace
+              uses: ./.github/actions/prepare
+
+            - name: Write what changed to BunnyCDN
+              run: bun scripts/rule-pages.ts
+              env:
+                  STORAGE_NAME: ${{ secrets.STORAGE_NAME }}
+                  STORAGE_PASSWORD: ${{ secrets.STORAGE_PASSWORD }}
+                  STORAGE_KEY: ${{ secrets.STORAGE_KEY }}
+                  ZONE_ID: ${{ secrets.ZONE_ID }}
+
     # Every pull request from this repository gets a preview at
     # https://<owner>.github.io/<repo>/pr-<number>/, published to the gh-pages
     # branch, and every claude/* branch one at .../branch/<name with dashes>/.
@@ -253,7 +284,7 @@ jobs:
     # preview, because their token cannot push.
     preview:
         name: Preview on GitHub Pages
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         needs: build
         if: >-
             ${{ !cancelled() && ((github.event_name == 'pull_request' && github.event.action != 'closed'
@@ -320,7 +351,7 @@ jobs:
     # itself. This job publishes the whole branch, every preview folder in it.
     pages:
         name: Deploy GitHub Pages
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         needs: preview
         if: ${{ !cancelled() && needs.preview.result == 'success' }}
         permissions:
@@ -336,7 +367,7 @@ jobs:
 
         steps:
             - name: Check out the gh-pages branch
-              uses: actions/checkout@v4
+              uses: useblacksmith/checkout@v1
               with:
                   ref: gh-pages
 
@@ -352,7 +383,7 @@ jobs:
     # Closing or merging a pull request removes its preview.
     preview-cleanup:
         name: Remove the preview
-        runs-on: ubuntu-latest
+        runs-on: blacksmith-4vcpu-ubuntu-2604
         if: >-
             ${{ github.event_name == 'pull_request' && github.event.action == 'closed'
             && github.event.pull_request.head.repo.full_name == github.repository }}

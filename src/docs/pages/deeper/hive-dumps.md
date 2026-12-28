@@ -188,7 +188,7 @@ Keep both rules. An older Impacket build on the attacker's laptop still writes t
 
 ## Severity
 
-The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation. The filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. You should treat a hit on either as a confirmed credential dump. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
+The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation. The filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. Unless the process rule fired on a SYSTEM subkey alone, treat its hit as a confirmed credential dump. A hit on the file rule becomes one once the file turns out to be a hive. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
 
 ## Hunting tips
 
@@ -205,6 +205,10 @@ $guid = '5c2571d0-1572-416d-9676-812e64ca9f44'
 Invoke-AtomicTest T1003.002 -TestGuids $guid
 Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
 ```
+
+## Recordings in Labs
+
+<LabsRecordings tests="T1003.002-1 T1003.002-8 T1003.002-3" />
 
 ## Sigma rules on GitHub
 
@@ -223,7 +227,7 @@ Invoke-AtomicTest T1003.002 -TestGuids $guid -Cleanup
 
 - [SigmaHQ: Dumping of Sensitive Hives Via Reg.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reg_dumping_sensitive_hives.yml)
 - [SigmaHQ: Sensitive File Access Via Volume Shadow Copy Backup](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml)
-- [SigmaHQ: Sensitive File Copy Via Esentutl](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_esentutl_sensitive_file_copy.yml)
+- [SigmaHQ: Copying Sensitive Files with Credential Data](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_esentutl_sensitive_file_copy.yml)
 - [Impacket: secretsdump.py](https://github.com/fortra/impacket/blob/master/examples/secretsdump.py)
 - [Mandiant: Left On Read, Telegram malware spotted in latest Iranian cyber espionage activity](https://cloud.google.com/blog/topics/threat-intelligence/telegram-malware-iranian-espionage)
 - [Mandiant: Zero-day exploits in SonicWall Email Security lead to enterprise compromise](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-exploits-in-sonicwall-email-security-lead-to-compromise)

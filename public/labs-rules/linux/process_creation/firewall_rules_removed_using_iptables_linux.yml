@@ -1,0 +1,34 @@
+title: Firewall Rules Removed Using Iptables - Linux
+id: ff8d436f-db7b-5960-8f9a-4eca48db9fd2
+status: experimental
+description: Detects iptables deleting a rule, or flushing a whole table or a built-in chain.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1686/T1686.md
+- https://attack.mitre.org/techniques/T1686/
+author: Detection Studio Labs
+date: '2026-12-22'
+modified: '2026-12-24'
+tags:
+- attack.t1686
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /iptables
+    - /ip6tables
+    - /xtables-nft-multi
+    - /xtables-legacy-multi
+  selection_delete:
+    CommandLine|re: \s(-D|--delete)\s  # -d is an address
+  selection_flush:  # everything, or a built-in chain
+    CommandLine|re: \s(-F|--flush)(\s+(INPUT|OUTPUT|FORWARD|PREROUTING|POSTROUTING))?(\s+-\S.*)?\s*$
+  filter_main_docker:
+    ParentImage|endswith: /dockerd
+  filter_main_ufw:  # rewrites its own chains on every change
+    ParentCommandLine|contains: /usr/sbin/ufw
+  condition: selection_img and (selection_delete or selection_flush) and not 1 of filter_main_*
+falsepositives:
+- Administrators and other firewall managers
+level: medium

@@ -9,12 +9,6 @@ export function isEvtxFile(file: { name: string; type: string }): boolean {
   return false;
 }
 
-export function buildEvtxErrorPayload(): string {
-  return JSON.stringify([{ error: EVTX_ERROR_MESSAGE }]);
-}
-
-export type FileHandlerResult = { kind: "text"; content: string } | { kind: "evtx"; content: string };
-
 /** EVTX files start with this signature, whatever their name. */
 const EVTX_MAGIC = "ElfFile\0";
 
@@ -30,13 +24,10 @@ export function decodeText(bytes: Uint8Array): string {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
-export async function handleDataFile(file: File): Promise<FileHandlerResult> {
-  if (isEvtxFile(file)) {
-    return { kind: "evtx", content: buildEvtxErrorPayload() };
-  }
+/** The text of a file of events, or null for a binary event log (EVTX), which has to be converted first. */
+export async function handleDataFile(file: File): Promise<string | null> {
+  if (isEvtxFile(file)) return null;
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (String.fromCharCode(...bytes.subarray(0, EVTX_MAGIC.length)) === EVTX_MAGIC) {
-    return { kind: "evtx", content: buildEvtxErrorPayload() };
-  }
-  return { kind: "text", content: decodeText(bytes) };
+  if (String.fromCharCode(...bytes.subarray(0, EVTX_MAGIC.length)) === EVTX_MAGIC) return null;
+  return decodeText(bytes);
 }

@@ -233,6 +233,10 @@
     .docs-prose td:first-child {
       min-width: 6rem;
     }
+    /* "Logs to collect": a narrow log name leaves room for when the log is written */
+    .docs-prose td:first-child:has(> a[href*="/docs/sources/"]) {
+      max-width: 8rem;
+    }
     /* Two columns fit a phone, so they wrap instead of scrolling */
     .docs-prose table:not(:has(th:nth-child(3))) {
       width: 100%;

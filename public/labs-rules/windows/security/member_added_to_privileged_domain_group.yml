@@ -1,0 +1,46 @@
+title: Member Added to Privileged Domain Group
+id: 73343a10-236e-5417-bb3b-7c3d9c389e4a
+status: experimental
+description: Detects an account added to a group that controls the domain, such as Domain Admins or Enterprise Admins,
+  or to a built-in group that can take over a domain controller, such as Backup Operators. The groups are found
+  by the end of their security identifier, so the language of Windows, a renamed group and the program used do not
+  matter. The event is logged on the domain controller that made the change. Requires auditing of security group
+  management. Additions to the group Administrators are left to a SigmaHQ rule.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1136.002/T1136.002.md
+- https://attack.mitre.org/techniques/T1098/007/
+- https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers
+- https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4732
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1098.007
+- attack.t1136.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_domain:
+    EventID:
+    - 4728
+    - 4756
+    TargetSid|endswith:
+    - '-512'
+    - '-518'
+    - '-519'
+    - '-526'
+    - '-527'
+  selection_builtin:
+    EventID: 4732
+    TargetSid:
+    - S-1-5-32-548
+    - S-1-5-32-549
+    - S-1-5-32-550
+    - S-1-5-32-551
+  condition: 1 of selection_*
+falsepositives:
+- Planned changes of administrators, which should be rare and announced
+- Installation of a new domain or of software that asks for such a group
+level: high

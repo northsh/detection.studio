@@ -1,0 +1,27 @@
+title: Outlook Used by Script to Create Shell or Script Object
+id: ddb84e66-70d4-46d3-b4a3-70219278819e
+status: experimental
+description: Detects a script that starts Outlook as a helper object, often on another computer, and lets it create a shell or script object. The code then runs inside Outlook on the target, which hides both the intruder and the way the code got there.
+references:
+- https://specterops.io/blog/2017/11/16/lateral-movement-using-outlooks-createobject-method-and-dotnettojscript/
+- https://attack.mitre.org/techniques/T1021/003/
+- https://attack.mitre.org/techniques/T1559/001/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.lateral-movement
+- attack.execution
+- attack.t1021.003
+- attack.t1559.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_outlook:
+    ScriptBlockText|contains: Outlook.Application
+  selection_object:
+    ScriptBlockText|re: (?i)\.CreateObject\(\s*["'](MSScriptControl\.)?(ScriptControl|Wscript\.Shell|Shell\.Application|Schedule\.Service|MSXML2|Microsoft\.XMLHTTP|htmlfile|ADODB\.Stream|Scripting\.FileSystemObject)
+  condition: all of selection_*
+falsepositives:
+- None known. Office automation creates mails and appointments, not shell objects, through Outlook
+level: high

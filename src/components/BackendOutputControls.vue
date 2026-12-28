@@ -80,7 +80,12 @@ function resetOptions() {
 <template>
   <div v-if="description" class="ml-auto flex items-center gap-1.5">
     <Select v-if="formats.length > 1" v-model="format">
-      <SelectTrigger size="sm" class="h-6! text-xs px-2 py-0 bg-background/60 max-w-44" data-test-id="output-format" aria-label="Output format">
+      <SelectTrigger
+        size="sm"
+        class="h-6! pointer-coarse:h-8! text-xs px-2 py-0 bg-background/60 max-w-44 max-sm:max-w-24"
+        data-test-id="output-format"
+        aria-label="Output format"
+      >
         <SelectValue placeholder="Format"
           ><span class="font-mono">{{ format }}</span></SelectValue
         >
@@ -110,7 +115,7 @@ function resetOptions() {
         <div class="flex items-center justify-between mb-2">
           <div>
             <p class="text-sm font-medium">Backend options</p>
-            <p class="text-xs text-muted-foreground">Passed to the backend when converting. Empty fields use the default.</p>
+            <p class="text-xs text-muted-foreground">Empty fields use the default.</p>
           </div>
           <Button v-if="changedCount" variant="ghost" size="icon" class="size-6 shrink-0" title="Reset to defaults" @click="resetOptions">
             <RotateCcw class="size-3.5" />

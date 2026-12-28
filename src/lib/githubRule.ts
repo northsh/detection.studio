@@ -2,6 +2,7 @@
  * Sigma rules the docs link to on GitHub: the raw URL to fetch, a peek of the
  * YAML, and a Studio workspace seed for "Open in Studio" (/?rule=<raw url>).
  */
+import { placeholderFiles } from "./placeholders.ts";
 import type { ExampleSeed } from "@/lib/docsExamples";
 
 const BLOB = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+\.ya?ml)$/i;
@@ -60,7 +61,7 @@ export function ruleSeed(yaml: string, raw: string): ExampleSeed {
     name: ruleTitle(yaml) ?? file,
     siem: "splunk",
     pipelines: [],
-    files: [{ name: file, content: yaml, type: "sigma" }],
+    files: [{ name: file, content: yaml, type: "sigma" }, ...placeholderFiles(yaml)],
     events: null,
     origin: raw,
   };

@@ -281,3 +281,15 @@ describe("pipeline sections", () => {
     expect(errors(`${text}\n`).map((d) => d.message)).toContainEqual(expect.stringMatching(message));
   });
 });
+
+describe("transformations a backend adds", () => {
+  const loki = (param: string) => `transformations:\n  - type: set_custom_log_source\n    ${param}:\n      service_name: tetragon\n`;
+
+  it("takes the Loki backend's, which the evaluator does not run", () => {
+    expect(validatePipeline(loki("selection")).map((d) => d.severity)).toEqual(["warning"]);
+  });
+
+  it("still checks its parameters", () => {
+    expect(validatePipeline(loki("selector")).filter((d) => d.severity === "error")).toHaveLength(2);
+  });
+});

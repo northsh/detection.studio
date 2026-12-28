@@ -1,0 +1,27 @@
+title: Directory Enumeration Through ADSISearcher in PowerShell
+id: 048d1783-baa7-5795-b787-5500ae37c0b0
+status: experimental
+description: Detects a script that uses the ADSISearcher accelerator to list groups, computers or users.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1069.002/T1069.002.md
+- https://attack.mitre.org/techniques/T1069/002/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1069.002
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_a:
+    ScriptBlockText|contains:
+    - '[adsisearcher]'
+  selection_b:
+    ScriptBlockText|contains:
+    - objectcategory=
+    - objectclass=
+    - samaccounttype=
+  condition: all of selection_*
+falsepositives:
+- Administrative scripts
+level: medium

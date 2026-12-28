@@ -1,0 +1,82 @@
+{
+  "T1010-1": ["Command Prompt opens and csc.exe compiles T1010.cs", "T1010.exe lists the open windows", "The window closes"],
+  "T1021.001-1": [
+    "PowerShell opens",
+    "cmdkey stores a credential for 127.0.0.1",
+    "mstsc.exe starts to connect",
+    "PowerShell closes, the connection window stays"
+  ],
+  "T1056.001-1": ["PowerShell opens", "Get-Keystrokes.ps1 starts to log keys", "PowerShell closes"],
+  "T1056.002-2": [
+    "PowerShell opens",
+    "The script calls PromptForCredential",
+    "A prompt titled Windows Security Update asks for a password",
+    "PowerShell closes, nobody answered the prompt"
+  ],
+  "T1059.003-1": ["PowerShell opens, then starts T1059.003_script.bat", "PowerShell closes"],
+  "T1059.003-4": [
+    "PowerShell opens",
+    "cmd.exe loops wordpad.exe /p over the note",
+    "WordPad windows open",
+    "Print dialogs ask where to save the PDF",
+    "More print dialogs open"
+  ],
+  "T1059.007-2": ["wscript.exe runs sys_info.js, which shows the domain", "The window closes"],
+  "T1113-7": ["PowerShell opens", "psr.exe starts to record the screen", "PowerShell closes"],
+  "T1204.002-13": [
+    "PowerShell opens",
+    "The script downloads click-fix.bat",
+    "click-fix.bat opens its own window",
+    "PowerShell closes, the fake repair goes on"
+  ],
+  "T1204.003-1": [
+    "PowerShell opens",
+    "The commands of the script appear",
+    "qbot-test.iso downloads",
+    "Invoke-Expression fails on an empty result",
+    "The ISO is mounted and calc.exe.lnk runs",
+    "PowerShell closes, Calculator stays open",
+    "The AutoPlay notice goes away"
+  ],
+  "T1218.005-2": ["mshta.exe starts PowerShell", "powershell.ps1 lists the local groups"],
+  "T1218.005-3": [
+    "PowerShell opens",
+    "T1218.005.hta is saved to the Startup folder",
+    "mshta.exe runs it and Calculator opens",
+    "PowerShell closes",
+    "Windows reports a new startup app"
+  ],
+  "T1218.011-2": ["rundll32.exe runs VBScript through mshtml", "The window closes, Calculator stays open"],
+  "T1486-10": ["PowerShell opens", "The script writes akira_readme.txt line by line", "PowerShell closes, the note is on the desktop"],
+  "T1486-5": ["echo writes YOUR_FILES.txt to the desktop", "The window closes"],
+  "T1491.001-1": [
+    "PowerShell opens",
+    "The script defines a SetWallpaper function",
+    "The wallpaper changes behind the window",
+    "PowerShell closes and the new wallpaper shows"
+  ],
+  "T1491.001-4": ["PowerShell opens", "The script writes a ransom note to %TEMP%", "Notepad opens the note", "PowerShell closes, the note stays open"],
+  "T1546.002-1": ["reg.exe sets evilscreensaver.scr as the screensaver", "The window closes"],
+  "T1547.009-1": ["A .url shortcut is written and opened, which starts Calculator", "The window closes"],
+  "T1548.002-1": ["reg.exe changes the mscfile handler, then eventvwr.msc starts cmd.exe", "The window closes"],
+  "T1548.002-3": ["fodhelper.exe starts an elevated cmd.exe", "The first window closes, cmd.exe stays open"],
+  "T1553.005-2": [
+    "PowerShell opens",
+    "FeelTheBurn.iso is mounted",
+    "hello.exe runs from the mounted drive",
+    "PowerShell closes",
+    "The AutoPlay notice goes away"
+  ],
+  "T1564.003-1": [
+    "PowerShell opens, then starts a second one with a hidden window",
+    "The visible window closes",
+    "Calculator opens, started by the hidden PowerShell"
+  ],
+  "T1566.002-1": [
+    "PowerShell opens",
+    "The script defines the key presses",
+    "The Run dialog opens and a command is typed",
+    "cmd.exe starts from the Run dialog",
+    "Calculator is open"
+  ]
+}

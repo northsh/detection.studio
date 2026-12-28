@@ -1,35 +1,25 @@
 <template>
-  <div class="flex flex-col h-screen w-full max-w-full overflow-clip">
-    <!-- Header - Fixed height, no overflow -->
-    <header class="flex h-14 shrink-0 items-center gap-1 md:gap-2">
-      <div class="w-full flex items-center gap-1 md:gap-4 px-4">
-        <SidebarTrigger />
-        <Separator class="h-4!" orientation="vertical" />
-        <span class="text-sm font-semibold">Sigma Rules Browser</span>
-        <div class="grow"></div>
-        <div class="flex items-center gap-1 md:gap-2">
-          <Button href="https://github.com/northsh/detection.studio/" size="sm" target="_blank" variant="ghost">
-            <Github class="h-4 w-4 text-primary" />
-            GitHub
-          </Button>
-
-          <ShareSigmaRuleButton />
-        </div>
-      </div>
+  <!-- contain: the shell stretches this box to the window, and a long list must not stretch it further -->
+  <div class="flex w-full max-w-full flex-col overflow-clip bg-(--chassis) [contain:size]">
+    <header class="flex h-11 shrink-0 items-center gap-2 px-2">
+      <SidebarTrigger />
+      <Separator class="h-4!" orientation="vertical" />
+      <span class="text-sm font-semibold">Rule browser</span>
+      <router-link to="/docs/studio#rule-browser" class="text-xs text-muted-foreground hover:text-foreground max-sm:hidden"
+        >Publishers and licenses</router-link
+      >
+      <div class="ml-auto"><ShareSigmaRuleButton /></div>
     </header>
 
-    <div class="px-1 pb-6 mt-1">
-      <div class="mx-auto">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100dvh-100px)]">
-          <client-only>
-            <SigmaRuleList :initialRuleId="ruleId" class="h-full border rounded-lg overflow-hidden shadow-xs" @rule-selected="onRuleSelected" />
-            <!-- Desktop: list and details side by side -->
-            <div v-if="!isMobile" class="md:col-span-2 h-full border rounded-lg overflow-hidden shadow-xs">
-              <SigmaRuleViewer class="h-full" />
-            </div>
-          </client-only>
-        </div>
-      </div>
+    <div class="relative mx-1 mb-1 min-h-0 flex-1">
+      <client-only>
+        <SigmaRuleList v-if="isMobile" :initial-rule-id="ruleId" @rule-selected="detailsOpen = true" />
+        <ResizablePanelGroup v-else auto-save-id="browser-columns" direction="horizontal" class="h-full">
+          <ResizablePanel id="rules" :default-size="34" :min-size="20" :max-size="60"><SigmaRuleList :initial-rule-id="ruleId" /></ResizablePanel>
+          <ResizableHandle id="rules-gap" class="pane-gap" />
+          <ResizablePanel id="rule" :default-size="66" :min-size="30"><SigmaRuleViewer /></ResizablePanel>
+        </ResizablePanelGroup>
+      </client-only>
     </div>
 
     <!-- Mobile: the list gets the whole screen; details slide up over it -->
@@ -60,24 +50,38 @@ import SigmaRuleViewer from "@/components/SigmaRuleViewer.vue";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
-import { Github, X } from "lucide-vue-next";
+import { X } from "lucide-vue-next";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { useMediaQuery } from "@vueuse/core";
 import { computed, ref } from "vue";
 import { useSigmaRulesStore } from "@/stores/SigmaBrowserStore";
 import { useHead } from "@unhead/vue";
+import { BROWSER_OG_IMAGE } from "@/lib/ogImage";
+import { absoluteUrl } from "@/lib/sitemap";
 import ShareSigmaRuleButton from "@/components/ShareSigmaRuleButton.vue";
 
 /**
  * Head
  */
+const title = "Rule browser | detection.studio";
+const description = "Browse Sigma rules from SigmaHQ, ThreatDefence, Rustinel, Nebulock, 1Password, Huntress and Labs, and import them into the Studio.";
+const image = absoluteUrl(`/${BROWSER_OG_IMAGE}`);
 useHead({
-  title: "Sigma Browser | detection.studio",
+  title,
   meta: [
-    {
-      name: "description",
-      content: "Browse and Import Sigma rules from different available repos.",
-    },
+    { name: "description", content: description },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:url", content: absoluteUrl("/browser") },
+    { property: "og:image", content: image },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    { property: "og:image:alt", content: "Rule browser" },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+    { name: "twitter:image", content: image },
   ],
 });
 
@@ -94,8 +98,4 @@ const isMobile = useMediaQuery("(max-width: 767px)");
 const detailsOpen = ref(false);
 const sigmaRulesStore = useSigmaRulesStore();
 const currentRule = computed(() => sigmaRulesStore.currentRule);
-
-function onRuleSelected() {
-  if (isMobile.value) detailsOpen.value = true;
-}
 </script>

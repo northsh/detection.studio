@@ -18,28 +18,41 @@ import {
   SidebarProvider,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { PhGearSix, PhNewspaper } from "@phosphor-icons/vue";
-import IconTile from "@/components/docs/IconTile.vue";
-import { SITE_LINKS } from "@/lib/siteLinks";
+import { PhNewspaper } from "@phosphor-icons/vue";
 import ReportBugButton from "@/components/ReportBugButton.vue";
 import ExamplePicker from "@/components/ExamplePicker.vue";
+import PaletteButton from "@/components/PaletteButton.vue";
+import SidebarLinks from "@/components/SidebarLinks.vue";
 
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import WorkspaceSelection from "@/components/WorkspaceSelection.vue";
 import ChangelogDialog from "@/components/ChangelogDialog.vue";
-import { ref } from "vue";
+import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { useRoute } from "vue-router";
+import { useShellCommands } from "@/composables/useShellCommands";
+import { palette } from "@/lib/commands";
 import { Toaster } from "@/components/ui/sonner";
 
+// Loads with the first ⌘K, and stays for the next ones
+const CommandPalette = defineAsyncComponent(() => import("@/components/CommandPalette.vue"));
+const paletteSeen = ref(false);
+watch(palette, (open) => open && (paletteSeen.value = true));
+
 const workStore = useWorkspaceStore();
+// The Studio and the rule browser are screens, not pages: their panes scroll and the page does not
+const route = useRoute();
+const fixed = computed(() => route.path === "/" || route.path.startsWith("/browser"));
 const changelogDialogRef = ref<InstanceType<typeof ChangelogDialog>>();
 
 function openChangelog() {
   changelogDialogRef.value?.openDialog();
 }
+
+useShellCommands(openChangelog);
 </script>
 
 <template>
-  <SidebarProvider v-model:open="workStore.sidebarOpen" class="flex min-h-screen">
+  <SidebarProvider v-model:open="workStore.sidebarOpen" class="flex min-h-screen" :class="fixed && 'app-screen'">
     <Sidebar collapsible="icon" variant="inset" class="-mr-1">
       <SidebarHeader>
         <SidebarMenu>
@@ -70,36 +83,8 @@ function openChangelog() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              <!-- The same three links, in the same order, as the top of the docs sidebar -->
-              <SidebarMenuItem v-for="link in SITE_LINKS" :key="link.to">
-                <router-link v-slot="{ href, isExactActive, navigate }" custom :to="link.to">
-                  <SidebarMenuButton
-                    as-child
-                    :tooltip="link.label"
-                    :is-active="isExactActive"
-                    class="font-medium text-muted-foreground hover:text-foreground data-[active=true]:text-foreground"
-                  >
-                    <a :href="href" :data-test-id="link.to === '/docs' ? 'sidebar-docs' : undefined" @click="navigate">
-                      <IconTile :name="link.icon" size="sm" />
-                      <span>{{ link.label }}</span>
-                    </a>
-                  </SidebarMenuButton>
-                </router-link>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <router-link v-slot="{ isActive, navigate }" custom to="/settings">
-                  <SidebarMenuButton
-                    :is-active="isActive"
-                    tooltip="Settings"
-                    class="font-medium text-muted-foreground hover:text-foreground data-[active=true]:text-foreground"
-                    @click="navigate"
-                  >
-                    <span class="inline-flex size-5 shrink-0 items-center justify-center"><PhGearSix weight="duotone" class="size-3.5" /></span>
-                    <span>Settings</span>
-                  </SidebarMenuButton>
-                </router-link>
-              </SidebarMenuItem>
+              <PaletteButton />
+              <SidebarLinks />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -133,4 +118,5 @@ function openChangelog() {
   <!-- Changelog Dialog with auto-show for new releases -->
   <ChangelogDialog ref="changelogDialogRef" :auto-show="true" />
   <ExamplePicker />
+  <CommandPalette v-if="paletteSeen" />
 </template>

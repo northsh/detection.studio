@@ -110,6 +110,10 @@ export class WorkerTransport implements SigmaTransport {
     return this.request({ type: "preload", targets });
   }
 
+  resourceUrls(): Promise<string[]> {
+    return this.request({ type: "resources" });
+  }
+
   dispose(): void {
     this.worker.removeEventListener("message", this.onMessage);
     this.worker.removeEventListener("error", this.onError);

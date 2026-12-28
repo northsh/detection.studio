@@ -16,7 +16,7 @@ attack: ["T1003.006"]
 
 ## Event 4662 during DCSync
 
-DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only if the domain root carries an auditing ACE for them. Check that before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, an ACE for `Everyone` on the domain root covering both rights.
+DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only for accounts that an auditing ACE on the domain root covers. The [default ACEs](/docs/sources/active-directory#4662-directory-object-access) stop at Administrators and Domain Users, so check them before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, an ACE for `Everyone` on the domain root covering the first two rights in the table. Add the third by hand.
 
 | GUID in `Properties` | Right |
 | --- | --- |
@@ -131,6 +131,10 @@ The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-
 ```powershell
 Invoke-AtomicTest T1003.006 -TestGuids 129efd28-8497-4c87-a1b0-73b9a870ca3e
 ```
+
+## Recordings in Labs
+
+<LabsRecordings tests="T1003.006-2" />
 
 ## Sigma rules on GitHub
 

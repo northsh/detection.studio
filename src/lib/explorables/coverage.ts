@@ -6,6 +6,8 @@
  * declared, and a unit test checks it against both layouts' geometry, so the
  * drawing never contradicts the text.
  */
+import type { SvgMark, SvgScene, SvgText } from "@northsh/diagrams/core";
+
 export interface Circle {
   cx: number;
   cy: number;
@@ -191,3 +193,40 @@ export const STORY: { focus: Focus; title: string; text: string }[] = [
     text: "Write rules for the steps an attacker can't skip, on sources that reach the SIEM.",
   },
 ];
+
+const box = (c: Point, half: number, role: string): SvgMark => ({ x: c.x - half, y: c.y - half, w: 2 * half, h: 2 * half, role });
+
+export interface CoverageScene extends SvgScene {
+  texts: (SvgText & { key: string })[];
+}
+
+/** Every text and the marks it must avoid, for one step of the story. `key` finds a text's place in the drawing. */
+export function coverageScene(l: Layout, focus: Focus): CoverageScene {
+  const shown = (f: Focus) => STORY.findIndex((s) => s.focus === focus) >= STORY.findIndex((s) => s.focus === f);
+  const texts: CoverageScene["texts"] = [];
+  const marks: SvgMark[] = [];
+  const add = (key: string, role: string, text: string, at: Label, size: number, weight: 400 | 600 = 400) =>
+    texts.push({ key, role, text, x: at.x, y: at.y, anchor: at.anchor ?? "middle", size, weight });
+
+  add("world", "region", "Your organisation", { ...l.worldLabel, anchor: "start" }, l.text.region, 600);
+  for (const [k, info] of Object.entries(DEVICE_INFO) as [DeviceKind, { label: string }][]) {
+    add(`device-${k}`, "device", info.label, { x: l.devices[k].x, y: l.devices[k].y + 25 }, l.text.small);
+    marks.push(box(l.devices[k], 10, `${info.label} icon`));
+  }
+  if (shown("logs")) add("logs", "region", "Events in your SIEM", l.logsLabel, l.text.region, 600);
+  if (shown("rules")) {
+    add("rules", "region", "Sigma rules", l.rulesLabel, l.text.region, 600);
+    add("filter", "note", "filter", l.exclusionLabel, l.text.small);
+  }
+  if (shown("path"))
+    for (const s of STEPS) {
+      const p = l.steps[s.id];
+      add(`step-${s.id}`, "step", s.label, p.label, l.text.step, 600);
+      marks.push(box(p, focus === "caught" && s.zone === "caught" ? 8 : 5.5, `${s.label} dot`));
+      if (!shown("hide")) continue;
+      // The zone goes one line further from the dot than the step's name
+      const line = l.text.small + 3;
+      add(`zone-${s.id}`, "zone", ZONE_LABELS[s.zone], { ...p.label, y: p.label.y < p.y ? p.label.y - line - 2 : p.label.y + line }, l.text.small);
+    }
+  return { ...l.view, texts, marks };
+}

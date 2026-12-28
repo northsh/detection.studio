@@ -3,6 +3,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { nextTick } from "vue";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { useWorkspaceSharingStore } from "@/stores/ShareStore";
+import { createFileStore } from "@/stores/CreateFileStore";
+import { createSigmaStore } from "@/stores/CreateSigmaStore";
 import type { FileType } from "@/types/types";
 
 // The stores register lifecycle hooks; outside a component Vue only warns.
@@ -126,4 +128,51 @@ describe("SigmaHQ validation data lands with the rule it was fetched for", () =>
       vi.useRealTimers();
     }
   });
+
+  it.each([
+    ["the network failed", () => Promise.reject(new TypeError("Failed to fetch")), 2],
+    ["SigmaHQ has no such file", () => Promise.resolve({ ok: false, status: 404 }), 1],
+  ])("after %s, the next edit asks again only if that can help", async (_label, answer, requests) => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(answer);
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const w = useWorkspaceStore().newWorkspace("A", "free");
+      w.sigmaStore();
+      const id = w.fileStore().addFile({ name: "r", content: regressionRule("abc"), type: "sigma" });
+      await nextTick();
+      await vi.advanceTimersByTimeAsync(600);
+      w.fileStore().updateFile(id, `${regressionRule("abc")}status: test\n`);
+      await nextTick();
+      await vi.advanceTimersByTimeAsync(600);
+      expect(fetchMock).toHaveBeenCalledTimes(requests);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves events that came with the rule alone", async () => {
+    vi.useFakeTimers();
+    const { fetchMock, releaseAll } = deferredFetch();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const ws = useWorkspaceStore();
+      const files = [{ name: "r", content: regressionRule("abc"), type: "sigma" as const }];
+      const opened = ws.workspaceFromExample({ name: "R", siem: "splunk", pipelines: [], files, events: '{"EventID":1}', origin: "labs/T1010-1/r" });
+      opened.sigmaStore();
+      await vi.advanceTimersByTimeAsync(600);
+      await releaseAll();
+      expect(opened.dataStore().current_data_frame).toBe('{"EventID":1}');
+      expect(opened.dataStore().validation_metadata).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+});
+
+it("follows a rule that was opened before the store started", () => {
+  const id = createFileStore("phone")().addFile({ name: "imported", content: "title: a", type: "sigma" });
+  expect(createSigmaStore("phone")().active_sigma_rule_file_id).toBe(id);
 });

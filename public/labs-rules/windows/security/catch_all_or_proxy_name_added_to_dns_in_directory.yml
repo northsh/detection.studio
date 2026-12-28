@@ -1,0 +1,33 @@
+title: Catch-All or Proxy Name Added to DNS in Directory
+id: ffc4c756-a5d6-5de7-8183-72161951b42a
+status: experimental
+description: Detects a user adding an entry to the DNS of the domain that answers for every unknown name or for
+  the search of a proxy. All users may do this, and requests for wrong names then go to the attacker, who collects
+  password proofs. Needs the audit setting for directory changes on domain controllers.
+references:
+- https://www.netspi.com/blog/technical-blog/network-pentesting/exploiting-adidns/
+- https://blog.netspi.com/adidns-revisited/
+- https://attack.mitre.org/techniques/T1557/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.credential-access
+- attack.collection
+- attack.t1557.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5137
+    ObjectClass: dnsNode
+    ObjectDN|startswith:
+    - DC=\*,
+    - DC=wpad,
+    - DC=isatap,
+  filter_main_machine:
+    SubjectUserName|endswith: $
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- DNS administrators who add a catch-all entry
+level: high

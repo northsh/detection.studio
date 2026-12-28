@@ -1,0 +1,30 @@
+title: Installer Package Unpacked Into User or Temporary Folder Using Msiexec
+id: f3ba29a2-9a9a-449b-8a4e-84707ee34a22
+status: experimental
+description: Detects an administrative installation with msiexec whose files go to a profile, temporary or shared data folder. It only unpacks the package, so the program can be started from there without an entry among the installed programs.
+references:
+- https://www.huntress.com/blog/cve-2026-84869-screenconnect-technician-exploitation
+- https://attack.mitre.org/techniques/T1218/007/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.stealth
+- attack.t1218.007
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \msiexec.exe
+  - OriginalFileName:
+    - msiexec.exe
+  selection_admin:
+    CommandLine|re: (?i)\s[/-]a[\s"]
+  selection_target:
+    CommandLine|re: (?i)TARGETDIR\s*=\s*["\']?([^"\']*\\AppData\\|[a-z]:\\ProgramData\\|[a-z]:\\Users\\Public\\|[a-z]:\\Windows\\Temp\\|[a-z]:\\Temp\\|%(LOCAL)?APPDATA%|%TE?MP%|%PUBLIC%|%ProgramData%|%ALLUSERSPROFILE%)
+  condition: all of selection_*
+falsepositives:
+- Packagers and developers who take a package apart by script
+- Portable program managers such as Scoop
+level: medium

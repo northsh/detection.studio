@@ -1,0 +1,32 @@
+title: Content of Environment Variable Run as Code by PowerShell Command
+id: e59bb9a3-6505-417a-8065-47e2843a19e9
+status: experimental
+description: Detects a PowerShell command line that only runs what an environment variable holds. The loader before it puts the real script into the variable, so the command line shows nothing of it.
+references:
+- https://www.fortinet.com/blog/threat-research/purelogs-delivery-via-pawsrunner-steganography
+- https://attack.mitre.org/techniques/T1027/010/
+- https://attack.mitre.org/techniques/T1059/001/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.stealth
+- attack.execution
+- attack.t1027.010
+- attack.t1059.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  selection_cli:
+    CommandLine|re: (?i)((\biex\b|Invoke-Expression)\s*[("\']*\s*(\$env:|\$\{env:|\[(System\.)?Environment\]::GetEnvironmentVariable)|(\$env:\w+|\$\{env:[^}]+\}|GetEnvironmentVariable\([^)]*\))\s*\)?\s*\|\s*(iex\b|Invoke-Expression)|\[scriptblock\]::Create\(\s*(\$env:|\$\{env:))
+  condition: all of selection_*
+falsepositives:
+- Build systems that hand a script over in a variable
+level: high

@@ -129,7 +129,7 @@ Deploy the target-side half on every Windows host and the `wmic` half wherever y
 
 SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. You'll want that one as a hunting query, with the shell-only rule above as your alert. [Remote service creation](/docs/deeper/remote-services) covers the service-based route.
 
-Remote execution through `Win32_Process` runs once. An operator who wants WMI to run their payload again after a reboot creates a permanent event subscription instead, which [WMI event subscriptions](/docs/deeper/wmi-subscriptions) covers. A WMI launch from a macro shows up with Office as the requesting process, and [Office child processes](/docs/deeper/office-child-processes) explains why macros use that route.
+Remote execution through `Win32_Process` runs once. An operator who wants WMI to run their payload again after a reboot creates a permanent event subscription instead, which [WMI event subscriptions](/docs/deeper/wmi-subscriptions) covers. A macro that launches through WMI also gets `WmiPrvSE.exe` as the parent instead of Word or Excel, as [Office child processes](/docs/deeper/office-child-processes) explains, so this rule catches that route too.
 
 ## Hunting tips
 
@@ -147,6 +147,10 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 ```
 
 [Atomic Red Team](/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s T1047 tests start `notepad.exe` by default, which the rule ignores.
+
+## Recordings in Labs
+
+<LabsRecordings tests="T1047-6 T1047-7 T1047-11" />
 
 ## Sigma rules on GitHub
 

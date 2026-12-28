@@ -1,0 +1,28 @@
+title: Browser Cookies Requested Through Remote Debugging in PowerShell
+id: 9271b1e6-9a41-5ae7-9d95-c7fc9e05b7d1
+status: experimental
+description: Detects a script that starts a browser with remote debugging and talks to its debugging socket, which
+  gives access to decrypted cookies.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1539/T1539.md
+- https://attack.mitre.org/techniques/T1539/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1539
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_port:
+    ScriptBlockText|contains:
+    - remote-debugging-port
+  selection_use:
+    ScriptBlockText|contains:
+    - webSocketDebuggerUrl
+    - Network.getAllCookies
+    - Storage.getCookies
+  condition: all of selection_*
+falsepositives:
+- Browser test automation
+level: high

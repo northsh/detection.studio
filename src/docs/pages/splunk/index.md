@@ -98,7 +98,7 @@ The `by` clause gives one row per distinct command line. `summariesonly=false` r
 
 `Endpoint.Processes` has no field for a file's description, its company name or its hashes as Sysmon writes them, and `splunk_cim` refuses any Sigma field it can't map. The rule below finds a renamed certutil by its PE original file name or description. Switch between `splunk` and `splunk@splunk_cim`.
 
-```sigma live targets="splunk,splunk@splunk_cim" focus="8-10"
+```sigma live targets="splunk,splunk@splunk_cim" fails="splunk@splunk_cim" focus="8-10"
 title: Renamed certutil downloads a file
 id: 0b7c2e5a-4f1d-4b8e-9c3a-6d2e1f0a9b84
 logsource:

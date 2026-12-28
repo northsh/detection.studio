@@ -1,0 +1,41 @@
+title: Directory Queried by PowerShell
+id: c02cee28-2d8a-5c4b-a384-031f507c5f17
+status: experimental
+description: Detects PowerShell connecting to the directory of a domain, by LDAP, the global catalog or the web
+  service that the Active Directory module uses. Scripts of attackers list accounts, groups and computers this way.
+  The connection is seen even if the script was hidden or its logging was switched off. Useful on computers whose
+  users do not administer the domain.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1018/T1018.md
+- https://attack.mitre.org/techniques/T1018/
+- https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/service-overview-and-network-port-requirements
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.discovery
+- attack.execution
+- attack.t1018
+- attack.t1087.002
+- attack.t1069.002
+- attack.t1059.001
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Initiated: 'true'
+    DestinationPort:
+    - 389
+    - 636
+    - 3268
+    - 3269
+    - 9389
+    Image|endswith:
+    - \powershell.exe
+    - \powershell_ise.exe
+    - \pwsh.exe
+  condition: selection
+falsepositives:
+- Administrators and scheduled scripts that use the Active Directory module or ADSI
+- Logon scripts that look up the groups of the user
+level: low

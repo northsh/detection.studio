@@ -203,6 +203,18 @@ export class SigmaConverter {
     }
   }
 
+  /**
+   * URLs of everything the engine has downloaded so far, for a page that keeps
+   * them for offline use. Empty when the engine does not run in a worker.
+   */
+  async resourceUrls(): Promise<string[]> {
+    try {
+      return (await this.transport.resourceUrls?.()) ?? [];
+    } catch {
+      return [];
+    }
+  }
+
   /** True once the engine is initialised and idle. */
   isReady(): boolean {
     return this.currentStatus.ready;

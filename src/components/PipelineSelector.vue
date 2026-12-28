@@ -20,7 +20,10 @@ const isDropdownOpen = ref(false);
 
 async function loadPipelines() {
   if (!sigma.value) return;
-  const result = await sigma.value.getAvailablePipelines(sigma.value.selected_siem || "");
+  const siem = sigma.value.selected_siem || "";
+  const result = await sigma.value.getAvailablePipelines(siem);
+  // The SIEM may have changed while its pipelines loaded
+  if (siem !== (sigma.value?.selected_siem || "")) return;
   if (result.success && result.pipelines) {
     compatiblePipelines.value = result.pipelines;
   }
@@ -42,7 +45,7 @@ const incompatiblePipelines = computed(() => {
 
 // Compatible pipelines available for selection
 const availableCompatiblePipelines = computed(() => {
-  return compatiblePipelines.value.sort();
+  return [...compatiblePipelines.value].sort();
 });
 
 // Toggle pipeline selection

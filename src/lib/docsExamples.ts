@@ -115,6 +115,8 @@ export type LiveBlock = DocsExample & {
   asks: boolean;
   /** The fence names no targets, so it shows the platforms its page applies to */
   defaulted: boolean;
+  /** Named targets that refuse the rule on purpose, as the text around the block explains (docs-targets.ts --check) */
+  fails: string[];
 };
 
 /** Every live block on the page, tutorials included. */
@@ -129,6 +131,7 @@ export function extractLiveBlocks(markdown: string, defaults?: (block: LiveBlock
       exercise: info.flags.has("exercise"),
       asks: list[i].asks,
       defaulted: !info.attrs.targets,
+      fails: (info.attrs.fails ?? "").split(",").filter(Boolean),
       section: list[i].section,
       title: info.attrs.title || /^title:\s*(.+)$/m.exec(list[i].content)?.[1]?.trim() || "Detection",
       rule: list[i].content,

@@ -1,3 +1,4 @@
+import { rawUrl } from "@/lib/ruleSources";
 import { versioned } from "@/lib/versioned";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
@@ -22,9 +23,17 @@ export interface SigmaRule {
   path: string;
   logsource?: SigmaLogsource;
   rawContent?: string;
-  references?: string[];
   regression_tests_path?: string;
+  /** Labs tests that set this rule off by themselves */
+  labs?: string[];
+  /** Who published it: Labs, or an id in ruleSources.ts. None is SigmaHQ */
+  source?: string;
+  /** A rule of Labs: whether an attack recorded there set it off */
+  fired?: boolean;
 }
+
+/** A connection that drops once is common on a phone */
+const fetchTwice = (url: string) => fetch(url).catch(() => fetch(url));
 
 export const useSigmaRulesStore = defineStore("sigmaRules", () => {
   const rules = ref<SigmaRule[]>([]);
@@ -34,7 +43,10 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
   const currentRuleContent = ref<string>("");
   const searchQuery = ref("");
   const searchResults = ref<SigmaRule[]>([]);
+  /** The list did not load */
   const error = ref<string | null>(null);
+  /** The text of the open rule did not load */
+  const ruleError = ref<string | null>(null);
 
   const isRulesLoaded = ref(false);
 
@@ -74,29 +86,35 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     }
   }
 
-  async function fetchRuleContent(rulePath: string) {
+  let latest = "";
+  async function fetchRuleContent(rule: SigmaRule) {
+    const rulePath = rule.path;
+    latest = rulePath;
     isLoadingIndividualRule.value = true;
-    error.value = null;
+    ruleError.value = null;
 
     try {
-      const cdnPath = `https://cdn.jsdelivr.net/gh/SigmaHQ/sigma@master/${rulePath}`;
-      const response = await fetch(cdnPath);
+      const url = rawUrl(rule, import.meta.env.BASE_URL);
+      const response = await fetchTwice(rule.source === "labs" ? versioned(url) : url);
       if (!response.ok) {
         throw new Error(`Failed to fetch rule: ${response.status} ${response.statusText}`);
       }
-      currentRuleContent.value = await response.text();
+      const text = await response.text();
+      // Another rule was picked meanwhile
+      if (latest === rulePath) currentRuleContent.value = text;
     } catch (err) {
+      if (latest !== rulePath) return;
       console.error(`Error fetching rule content for ${rulePath}:`, err);
-      error.value = err instanceof Error ? err.message : "Failed to fetch rule content";
+      ruleError.value = err instanceof Error ? err.message : "Failed to fetch rule content";
       currentRuleContent.value = "";
     } finally {
-      isLoadingIndividualRule.value = false;
+      if (latest === rulePath) isLoadingIndividualRule.value = false;
     }
   }
 
   async function setCurrentRule(rule: SigmaRule) {
     currentRule.value = rule;
-    await fetchRuleContent(rule.path);
+    await fetchRuleContent(rule);
   }
 
   async function searchRules(query: string) {
@@ -138,6 +156,7 @@ export const useSigmaRulesStore = defineStore("sigmaRules", () => {
     searchQuery,
     searchResults,
     error,
+    ruleError,
     filteredRules,
     isSearching: searchWorker.isSearching,
     fetchRules,

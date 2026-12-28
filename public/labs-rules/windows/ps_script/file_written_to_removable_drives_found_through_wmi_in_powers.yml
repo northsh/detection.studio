@@ -1,0 +1,39 @@
+title: File Written to Removable Drives Found Through WMI in PowerShell
+id: 8caea2df-5efa-5198-b442-618eabe1d4b0
+status: experimental
+description: Detects a PowerShell script that asks WMI for removable drives and also creates or copies files, the
+  way malware spreads to USB sticks.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1091/T1091.md
+- https://attack.mitre.org/techniques/T1091/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.lateral-movement
+- attack.initial-access
+- attack.t1091
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_class:
+    ScriptBlockText|contains:
+    - Win32_LogicalDisk
+    - Win32_Volume
+  selection_type:
+    ScriptBlockText|contains:
+    - drivetype=2
+    - drivetype = 2
+    - drivetype='2'
+    - drivetype -eq 2
+  selection_write:
+    ScriptBlockText|contains:
+    - New-Item
+    - Copy-Item
+    - Set-Content
+    - Add-Content
+    - Out-File
+  condition: all of selection_*
+falsepositives:
+- Backup scripts that copy to a USB drive
+level: medium

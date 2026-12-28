@@ -1,20 +1,29 @@
 import { ref } from "vue";
 
 /**
- * Ask the editor to open a file and select the value of a YAML key in it, so
- * a quick action can drop the user straight onto the text to change.
+ * Ask the editor to open a file and select the value of a YAML key in it, or
+ * a line, so a quick action can drop the user straight onto the text to change.
  * Module state rather than a store: it must not survive a reload.
  */
-export interface RevealRequest {
-  fileId: string;
-  /** The key whose value is selected (its last occurrence in the file). */
-  key: string;
-}
+export type RevealRequest = { fileId: string } & (
+  | {
+      /** The key whose value is selected (its last occurrence in the file). */
+      key: string;
+    }
+  | {
+      /** 1-based */
+      line: number;
+    }
+);
 
 export const revealRequest = ref<RevealRequest | null>(null);
 
 export function reveal(fileId: string, key: string) {
   revealRequest.value = { fileId, key };
+}
+
+export function revealLine(fileId: string, line: number) {
+  revealRequest.value = { fileId, line };
 }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -3,11 +3,12 @@
  * One frame of the Prologue's coverage picture: the organisation's sources,
  * the part the SIEM receives, the slices rules match, and an attack path
  * through them. `focus` decides what the frame brings forward, and `layout`
- * picks the wide (desktop) or tall (phone) geometry.
+ * picks the wide (desktop) or tall (phone) geometry. Every text comes from
+ * coverageScene, whose overlaps are checked in the tests.
  */
 import { computed } from "vue";
 import { AppWindow, Cloud, Laptop, Printer, Server, Smartphone } from "lucide-vue-next";
-import { DEVICE_INFO, LAYOUTS, STEPS, STORY, ZONE_LABELS, type DeviceKind, type Focus, type Label } from "@/lib/explorables/coverage";
+import { coverageScene, DEVICE_INFO, LAYOUTS, STEPS, STORY, type DeviceKind, type Focus } from "@/lib/explorables/coverage";
 
 const props = defineProps<{ focus: Focus; layout: "wide" | "tall" }>();
 
@@ -29,13 +30,13 @@ function stepOpacity(zone: string) {
   if (props.focus === "caught") return zone === "caught" ? 1 : 0.3;
   return 1;
 }
-const anchor = (l: Label) => l.anchor ?? "middle";
-/** The zone label sits one line further from the dot than the step's name */
-const zoneY = (id: (typeof STEPS)[number]["id"]) => {
-  const s = L.value.steps[id];
-  const line = L.value.text.small + 3;
-  return s.label.y < s.y ? s.label.y - line - 2 : s.label.y + line;
-};
+/** The texts of the last step hold those of every step, so a text that fades out keeps its place */
+const texts = computed(() => new Map(coverageScene(L.value, "caught").texts.map((t) => [t.key, t])));
+const text = (key: string) => texts.value.get(key)!.text;
+function label(key: string) {
+  const t = texts.value.get(key)!;
+  return { x: t.x, y: t.y, "font-size": t.size, "text-anchor": t.anchor };
+}
 const linePoints = computed(() => STEPS.map((s) => `${L.value.steps[s.id].x},${L.value.steps[s.id].y}`).join(" "));
 </script>
 
@@ -49,7 +50,7 @@ const linePoints = computed(() => STEPS.map((s) => `${L.value.steps[s.id].x},${L
 
     <!-- The organisation -->
     <rect v-bind="L.world" class="fill-none stroke-border" stroke-width="1" />
-    <text :x="L.worldLabel.x" :y="L.worldLabel.y" :font-size="L.text.region" class="fill-muted-foreground font-medium">Your organisation</text>
+    <text v-bind="label('world')" class="fill-muted-foreground font-medium">{{ text("world") }}</text>
 
     <!-- The part the SIEM receives -->
     <g class="fade" :style="{ opacity: shown('logs') ? 1 : 0 }">
@@ -59,17 +60,13 @@ const linePoints = computed(() => STEPS.map((s) => `${L.value.steps[s.id].x},${L
         :class="focus === 'logs' ? 'fill-foreground/[0.08] stroke-foreground/70' : 'fill-foreground/[0.05] stroke-foreground/35'"
         stroke-width="1.5"
       />
-      <text :x="L.logsLabel.x" :y="L.logsLabel.y" :font-size="L.text.region" text-anchor="middle" class="fill-foreground/80 font-medium">
-        Events in your SIEM
-      </text>
+      <text v-bind="label('logs')" class="fill-foreground/80 font-medium">{{ text("logs") }}</text>
     </g>
 
     <!-- Sources, grouped by whether the SIEM receives them -->
     <g v-for="k in kinds" :key="k" class="fade" :style="{ opacity: deviceOpacity(k) }">
       <component :is="ICONS[k]" :x="L.devices[k].x - 10" :y="L.devices[k].y - 10" :width="20" :height="20" :stroke-width="1.5" class="text-foreground" />
-      <text :x="L.devices[k].x" :y="L.devices[k].y + 25" :font-size="L.text.small" text-anchor="middle" class="fill-muted-foreground">
-        {{ DEVICE_INFO[k].label }}
-      </text>
+      <text v-bind="label(`device-${k}`)" class="fill-muted-foreground">{{ text(`device-${k}`) }}</text>
     </g>
 
     <!-- Slices that rules match, with a filter inside one -->
@@ -83,10 +80,8 @@ const linePoints = computed(() => STEPS.map((s) => `${L.value.steps[s.id].x},${L
         stroke-width="1.5"
       />
       <circle v-bind="L.exclusion" :fill="`url(#${hatch})`" class="stroke-foreground/50" stroke-width="1" stroke-dasharray="3 2" />
-      <text :x="L.rulesLabel.x" :y="L.rulesLabel.y" :font-size="L.text.region" text-anchor="middle" class="fill-foreground/80 font-medium">Sigma rules</text>
-      <text :x="L.exclusionLabel.x" :y="L.exclusionLabel.y" :font-size="L.text.small" :text-anchor="anchor(L.exclusionLabel)" class="fill-muted-foreground">
-        filter
-      </text>
+      <text v-bind="label('rules')" class="fill-foreground/80 font-medium">{{ text("rules") }}</text>
+      <text v-bind="label('filter')" class="fill-muted-foreground">{{ text("filter") }}</text>
     </g>
 
     <!-- The attack path -->
@@ -101,30 +96,24 @@ const linePoints = computed(() => STEPS.map((s) => `${L.value.steps[s.id].x},${L
           stroke-width="2"
         />
         <text
-          :x="L.steps[s.id].label.x"
-          :y="L.steps[s.id].label.y"
-          :font-size="L.text.step"
-          :text-anchor="anchor(L.steps[s.id].label)"
+          v-bind="label(`step-${s.id}`)"
           class="fill-foreground font-semibold"
           paint-order="stroke"
           stroke-width="4"
           stroke-linejoin="round"
           style="stroke: var(--card)"
         >
-          {{ s.label }}
+          {{ text(`step-${s.id}`) }}
         </text>
         <text
+          v-bind="label(`zone-${s.id}`)"
           class="fade fill-muted-foreground"
           :style="{ opacity: zoned ? 1 : 0, stroke: 'var(--card)' }"
-          :x="L.steps[s.id].label.x"
-          :y="zoneY(s.id)"
-          :font-size="L.text.small"
-          :text-anchor="anchor(L.steps[s.id].label)"
           paint-order="stroke"
           stroke-width="4"
           stroke-linejoin="round"
         >
-          {{ ZONE_LABELS[s.zone] }}
+          {{ text(`zone-${s.id}`) }}
         </text>
       </g>
     </g>

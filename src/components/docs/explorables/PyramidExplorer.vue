@@ -2,72 +2,17 @@
 /**
  * The Pyramid of Pain as a sequence of attacker moves: each cheap change
  * defeats the rules on one level, and only the behaviour rule survives.
- * Click a level to see what a Sigma rule at that level matches.
+ * Click a level to see what a Sigma rule at that level matches. The drawing is
+ * a scene (lib/explorables/pyramid.ts) whose labels are checked in its tests.
  */
 import { computed, ref } from "vue";
 import Explorable from "./Explorable.vue";
-
-const LEVELS = [
-  {
-    name: "Hash values",
-    pain: "Trivial",
-    match: "Hashes|contains: 'SHA256=4F2A…'",
-    move: "Rebuilds Mimikatz from source",
-    cost: "minutes",
-  },
-  {
-    name: "IP addresses",
-    pain: "Easy",
-    match: "DestinationIp: '203.0.113.7'",
-    move: "Moves the server to a new VPS",
-    cost: "minutes",
-  },
-  {
-    name: "Domain names",
-    pain: "Simple",
-    match: "QueryName|endswith: '.example.net'",
-    move: "Registers another domain",
-    cost: "hours",
-  },
-  {
-    name: "Network and host artifacts",
-    pain: "Annoying",
-    match: "CommandLine|contains: 'sekurlsa::logonpasswords'",
-    move: "Runs it interactively, no arguments",
-    cost: "hours",
-  },
-  {
-    name: "Tools",
-    pain: "Challenging",
-    match: "OriginalFileName: 'mimikatz.exe'",
-    move: "Switches to a custom dumper",
-    cost: "days to weeks",
-  },
-  {
-    name: "TTPs",
-    pain: "Tough",
-    match: "TargetImage|endswith: '\\lsass.exe'\nGrantedAccess: '0x1010'",
-    move: "Must stop reading LSASS memory",
-    cost: "gives up the technique",
-  },
-] as const;
+import { LEVELS, PYRAMID } from "@/lib/explorables/pyramid";
 
 /** How many levels the attacker has got past, from 0 to 5 */
 const step = ref(0);
 const selected = ref(0);
 
-const H = 280;
-const APEX = 12;
-const HALF = 168;
-const BAND = (H - APEX) / LEVELS.length;
-const half = (y: number) => (HALF * (y - APEX)) / (H - APEX);
-function band(k: number) {
-  const bottom = H - BAND * k;
-  const top = bottom - BAND;
-  const [hb, ht] = [half(bottom), half(top)];
-  return { top, bottom, mid: (top + bottom) / 2, path: `M ${180 - hb} ${bottom} L ${180 + hb} ${bottom} L ${180 + ht} ${top} L ${180 - ht} ${top} Z` };
-}
-const bands = LEVELS.map((_, k) => band(k));
 const hue = (k: number) => 250 - k * 42;
 
 const evaded = (k: number) => k < step.value;
@@ -103,13 +48,13 @@ const surviving = computed(() => LEVELS.length - step.value);
     </template>
 
     <div class="grid items-center gap-4 px-4 py-5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <svg viewBox="0 0 360 292" class="mx-auto h-auto w-full max-w-sm" role="img" aria-label="Pyramid of Pain">
+      <svg :viewBox="`0 0 ${PYRAMID.width} ${PYRAMID.height}`" class="mx-auto h-auto w-full max-w-sm" role="img" aria-label="Pyramid of Pain">
         <defs>
           <pattern id="pyr-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-opacity="0.18" stroke-width="2" />
           </pattern>
         </defs>
-        <g v-for="(b, k) in bands" :key="k" class="cursor-pointer" @click="selected = k" @mouseenter="selected = k">
+        <g v-for="(b, k) in PYRAMID.bands" :key="k" class="cursor-pointer" @click="selected = k" @mouseenter="selected = k">
           <path
             :d="b.path"
             class="transition-all duration-500"
@@ -121,16 +66,16 @@ const surviving = computed(() => LEVELS.length - step.value);
           />
           <path v-if="evaded(k)" :d="b.path" fill="url(#pyr-hatch)" class="text-foreground" />
           <text
-            x="180"
-            :y="b.mid + (k === LEVELS.length - 1 ? 9 : 4)"
-            text-anchor="middle"
-            :font-size="k >= 4 ? 11 : 12"
-            font-weight="600"
+            :x="b.label.x"
+            :y="b.label.y"
+            :text-anchor="b.label.anchor"
+            :font-size="b.label.size"
+            :font-weight="b.label.weight"
             class="pointer-events-none transition-colors duration-500"
             :class="evaded(k) ? 'fill-muted-foreground' : 'fill-foreground'"
             :text-decoration="evaded(k) ? 'line-through' : undefined"
           >
-            {{ k === 3 ? "Artifacts" : LEVELS[k].name }}
+            {{ b.label.text }}
           </text>
         </g>
       </svg>

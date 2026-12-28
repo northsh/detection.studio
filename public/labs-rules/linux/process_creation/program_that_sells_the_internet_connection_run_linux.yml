@@ -1,0 +1,24 @@
+title: Program That Sells the Internet Connection Run - Linux
+id: 2a432579-75a8-558c-abb4-d82c26017f4f
+status: experimental
+description: Detects a client that sells the connection of the machine to a proxy network, or its container. Intruders
+  install it on servers and earn from it, and strangers then use the address of the company.
+references:
+- https://www.sysdig.com/blog/labrat-cryptojacking-proxyjacking-campaign
+- https://cloud.google.com/blog/topics/threat-intelligence/shutting-the-door-on-the-xcpe-botnet
+- https://attack.mitre.org/techniques/T1496/002/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.impact
+- attack.t1496.002
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)(iproyal|pawns-cli|proxylite|traffmonetizer|peer2profit|honeygain|packetstream|psclient|repocket)
+  condition: selection
+falsepositives:
+- Private users who run such a program on purpose
+level: medium

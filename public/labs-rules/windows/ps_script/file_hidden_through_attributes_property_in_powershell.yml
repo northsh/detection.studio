@@ -1,0 +1,31 @@
+title: File Hidden Through Attributes Property in PowerShell
+id: fa4c94db-b04e-567a-a63e-bbf7cbdafea3
+status: experimental
+description: Detects a script that sets the hidden or system attribute on a file.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1564.001/T1564.001.md
+- https://attack.mitre.org/techniques/T1564/001/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1564.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains:
+    - .attributes='Hidden
+    - .attributes='System
+    - .attributes="Hidden
+    - .attributes="System
+    - .attributes = 'Hidden
+    - .attributes = 'System
+    - .attributes = "Hidden
+    - .attributes = "System
+    - '[System.IO.FileAttributes]::Hidden'
+    - '[IO.FileAttributes]::Hidden'
+  condition: selection
+falsepositives:
+- Installation scripts
+level: low

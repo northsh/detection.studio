@@ -24,7 +24,7 @@ Jan Kopecký published this lateral movement method on 18 December 2026, without
 | --- | --- | --- |
 | Pipe name | Opens `\pipe\ntsvcs` instead of `\pipe\svcctl`. Windows lists `svcctl` as an alias of `ntsvcs`, so both reach the Service Control Manager | Rules that match `RelativeTargetName: svcctl` |
 | Staged binary | Copies the payload over SMB as `WinRTService.abc`, then renames it to `checkupdate.exe` with `CIM_DataFile.Rename` over DCOM or WinRM | Correlations of an `.exe` written over SMB followed by a service that runs it |
-| Timing | Waits about two minutes between steps, through a custom RPC client that also adds unrelated calls | Sequence rules with short windows |
+| Timing | Waits about two minutes between steps, through a custom RPC client that can also add unrelated calls | Sequence rules with short windows |
 
 The author reports no Defender for Endpoint alert two hours after the run, while the service creation and the `ntsvcs` access were both logged.
 
@@ -108,7 +108,7 @@ The article shows `ntsvcs REG_MULTI_SZ svcctl` from this key.
 
 ### Matching the RPC interface
 
-A rule on the pipe name follows whatever name the client picks. Zeek's `dce_rpc.log` names the RPC interface in `endpoint`, from the interface the client binds to, so a service created over `ntsvcs` still logs `endpoint: svcctl`. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
+A rule on the pipe name follows whatever name the client picks. Zeek's `dce_rpc.log` names the RPC interface in `endpoint`, from the interface the client binds to, so a service created over `ntsvcs` still logs `endpoint: svcctl`. SMB encryption hides the call from Zeek. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
 
 ```sigma live focus="8-12"
 title: Service created over the network from any pipe
@@ -221,6 +221,10 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 | Stage the file | `Copy-Item payload.abc \\srv01\C$\Users\Administrator\` | 5145 on `C$` with `WriteData`, a file create event | None. Record what each agent logs |
 | Rename over DCOM | `Invoke-CimMethod` on `CIM_DataFile` with `-MethodName Rename` and a DCOM session | Rename by `WmiPrvSE.exe` in EDR file events | WMI renames a file to an executable |
 | Create the service | An RPC client bound to `\pipe\ntsvcs` calling `RCreateServiceW` and `RStartServiceW` | 5145 for `ntsvcs`, 7045 with the profile path, Zeek `endpoint: svcctl` | The fixed pipe rule, the interface rule and the user folder rule. The SigmaHQ rule should stay silent |
+
+## Recordings in Labs
+
+<LabsRecordings tests="T1569.002-2 T1569.002-5" />
 
 ## Sigma rules on GitHub
 

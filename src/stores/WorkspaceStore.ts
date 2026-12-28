@@ -1,11 +1,13 @@
-import { defineStore, type StoreDefinition } from "pinia";
+import { defineStore, getActivePinia, type StoreDefinition } from "pinia";
+import { toast } from "vue-sonner";
 import { computed, type ComputedRef, onMounted, type Ref, ref } from "vue";
 import { createSigmaStore } from "@/stores/CreateSigmaStore";
 import { createFileStore, type FileStore } from "@/stores/CreateFileStore";
 import { createDataStore, type DataStoreInterface } from "@/stores/CreateDataStore";
-import { importedWorkspaceName, useWorkspaceSharingStore } from "@/stores/ShareStore.ts";
+import { importedWorkspaceName, isPackedLink, useWorkspaceSharingStore } from "@/stores/ShareStore.ts";
 import { useSettingsStore } from "@/stores/SettingsStore.ts";
 import type { SigmaStore } from "@/types/SigmaStore.ts";
+import { forgetHandle } from "@/lib/folder/disk";
 import { seedFingerprint, type ExampleSeed, type SeedState } from "@/lib/docsExamples";
 
 /** `name`, or "name (2)", "name (3)"... when a workspace already has it. */
@@ -28,6 +30,8 @@ export type Workspace = {
   origin?: string;
   /** seedFingerprint() of what the docs example put in it, to reuse it while it is unedited */
   seed?: string;
+  /** Name of the folder on this computer that holds the files (lib/folder/session.ts) */
+  folder?: string;
 };
 
 type SerializedWorkspace = Omit<Workspace, "sigmaStore" | "fileStore" | "dataStore">;
@@ -72,26 +76,39 @@ export const useWorkspaceStore = defineStore(
      */
     const shareStore = useWorkspaceSharingStore();
 
-    function loadWorkspaceFromHash() {
+    async function loadWorkspaceFromHash() {
       const hash = window.location.hash.slice(1);
       if (!hash) return;
 
       // A hash that is not a share (a page anchor, a truncated link) is left alone
-      let workspace: Workspace;
       try {
-        workspace = shareStore.reconstructFromUrl(hash);
+        await importWorkspace(hash);
       } catch (e) {
         console.error("Could not import the workspace in the URL:", e);
+        if (isPackedLink(hash)) {
+          const newer = (e as Error).name === "NewerLinkError";
+          toast.error("The share link did not open", {
+            description: newer
+              ? "A newer version of the Studio made it. Reload the page to get that version."
+              : "Part of it is missing or changed. Ask for the link again, and copy all of it.",
+          });
+        }
         return;
       }
+      removeHash();
+    }
 
+    /** Add the workspace a share link's hash holds and switch to it. Throws when it is not a share. */
+    async function importWorkspace(hash: string): Promise<Workspace> {
+      const read = shareStore.reconstructFromUrl(hash);
+      const workspace = read instanceof Promise ? await read : read;
       workspace.name = importedWorkspaceName(
         workspace.name,
         availableWorkspaces.value.map((w) => w.name),
       );
       availableWorkspaces.value.push(workspace);
       setCurrentWorkspace(workspace);
-      removeHash();
+      return workspace;
     }
 
     function removeHash() {
@@ -117,7 +134,7 @@ export const useWorkspaceStore = defineStore(
 
     // Initialize default workspaces
     function initializeDefaultWorkspaces() {
-      const id = Math.random().toString(36).substring(7);
+      const id = crypto.randomUUID();
       availableWorkspaces.value = [
         {
           id,
@@ -144,7 +161,7 @@ export const useWorkspaceStore = defineStore(
     }
 
     function newWorkspace(name: string, plan: string): Workspace {
-      const id = Math.random().toString(36).substring(7);
+      const id = crypto.randomUUID();
       const sigmaStore = createSigmaStore(id);
       const newWorkspace: Workspace = {
         id,
@@ -165,6 +182,21 @@ export const useWorkspaceStore = defineStore(
       }
 
       return newWorkspace;
+    }
+
+    /** A workspace over a folder on this computer, named after it */
+    function newFolderWorkspace(folder: string): Workspace {
+      newWorkspace(
+        uniqueWorkspaceName(
+          folder,
+          availableWorkspaces.value.map((w) => w.name),
+        ),
+        "free",
+      );
+      // The entry in the array is the reactive one
+      const workspace = availableWorkspaces.value[availableWorkspaces.value.length - 1];
+      workspace.folder = folder;
+      return workspace;
     }
 
     /** What a workspace holds of the parts a docs example fills in */
@@ -212,7 +244,7 @@ export const useWorkspaceStore = defineStore(
         setCurrentWorkspace(unedited);
         return unedited;
       }
-      const id = Math.random().toString(36).substring(7);
+      const id = crypto.randomUUID();
       const workspace: Workspace = {
         id,
         name: uniqueWorkspaceName(
@@ -236,13 +268,25 @@ export const useWorkspaceStore = defineStore(
       () => availableWorkspaces.value.find((w) => w.id === currentWorkspaceID.value) ?? availableWorkspaces.value[0] ?? newWorkspace("Default", "free"),
     );
 
+    /** Stop a deleted workspace's stores and remove its rules and events, from memory and from localStorage */
+    function removeStores(workspace: Workspace) {
+      const state = getActivePinia()?.state.value;
+      for (const store of [workspace.sigmaStore(), workspace.fileStore(), workspace.dataStore()]) {
+        store.$dispose();
+        if (state) delete state[store.$id];
+        // The persistence plugin saves a store under its id
+        if (typeof localStorage !== "undefined") localStorage.removeItem(store.$id);
+      }
+    }
+
     function deleteWorkspace(workspaceId: string) {
       // Prevent deleting the last workspace
       if (availableWorkspaces.value.length <= 1) {
         return false;
       }
 
-      if (!availableWorkspaces.value.some((w) => w.id === workspaceId)) {
+      const workspace = availableWorkspaces.value.find((w) => w.id === workspaceId);
+      if (!workspace) {
         return false;
       }
 
@@ -254,6 +298,8 @@ export const useWorkspaceStore = defineStore(
         setCurrentWorkspace(availableWorkspaces.value[0]);
       }
 
+      removeStores(workspace);
+      if (workspace.folder) forgetHandle(workspace.id).catch((e) => console.warn("The folder is still remembered:", e));
       return true;
     }
 
@@ -273,11 +319,13 @@ export const useWorkspaceStore = defineStore(
       availableWorkspaces,
       setCurrentWorkspace,
       newWorkspace,
+      newFolderWorkspace,
       workspaceFromExample,
       currentWorkspace,
       deleteWorkspace,
       renameWorkspace,
       loadWorkspaceFromHash,
+      importWorkspace,
     };
   },
   {

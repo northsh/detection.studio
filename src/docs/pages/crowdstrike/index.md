@@ -55,7 +55,7 @@ The Falcon pipeline refuses some of your rules outright. Process events carry on
 
 Before reading on, switch the rule below to the Falcon target and try to make it convert without losing what it detects.
 
-```sigma live tutorial targets="log_scale@crowdstrike_falcon" [Office spawning a shell, broken]
+```sigma live tutorial targets="log_scale@crowdstrike_falcon" fails="log_scale@crowdstrike_falcon" [Office spawning a shell, broken]
 title: Office spawning a shell
 logsource:
   product: windows

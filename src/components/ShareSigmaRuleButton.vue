@@ -7,12 +7,13 @@ import { Share } from "lucide-vue-next";
 import { computed } from "vue";
 import { useClipboard } from "@vueuse/core";
 import { useRouter } from "vue-router";
+import { ruleShareUrl } from "@/lib/rulePages";
+import { useSigmaRulesStore } from "@/stores/SigmaBrowserStore";
 
 const router = useRouter();
+const store = useSigmaRulesStore();
 
-const shareUrl = computed(() => {
-  return window.location.origin + router.resolve(router.currentRoute.value.fullPath).href;
-});
+const shareUrl = computed(() => ruleShareUrl(store.currentRule, new URL(router.resolve(router.currentRoute.value.fullPath).href, window.location.origin)));
 
 const { copy, isSupported } = useClipboard({
   source: "",
@@ -34,7 +35,7 @@ function share() {
     <DialogContent class="sm:max-w-[425px]">
       <DialogHeader>
         <DialogTitle> Share Sigma Rule </DialogTitle>
-        <DialogDescription> Share your Sigma rule with others by sending them the link below. </DialogDescription>
+        <DialogDescription class="sr-only">A link to this rule</DialogDescription>
       </DialogHeader>
       <div class="flex flex-col gap-2">
         <Label class="" for="name"> Shareable URL </Label>

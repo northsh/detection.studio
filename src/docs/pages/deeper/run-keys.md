@@ -17,7 +17,7 @@ attack: ["T1547.001"]
 
 ## Registry events for Run keys
 
-Windows Run keys are the oldest persistence trick on the platform and still one of the most common, as a user can write their own without administrator rights. A Run value starts its program at every logon, and a RunOnce value starts it once and is then deleted. Both live under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records each write, with the full key and value name in `TargetObject`, the stored command line in `Details`, and the process that wrote it in `Image`.
+Run keys are among the most common persistence techniques on Windows, as a user can write their own without administrator rights. A Run value starts its program at every logon. Windows deletes a RunOnce value and then starts its program once. Both live under `HKCU` and `HKLM`. Sysmon event 13 (`registry_set` in Sigma) records each write, with the full key and value name in `TargetObject`, the stored command line in `Details`, and the process that wrote it in `Image`.
 
 | Field | Example |
 | --- | --- |
@@ -133,13 +133,13 @@ filter:
 
 The filter copies SigmaHQ's `filter_optional_spotify` and requires the writer, the value name and the data to agree, so a dropper borrowing the Spotify value name still alerts. It isn't airtight, because every path in it is user-writable, and a payload saved as `AppData\Roaming\Spotify\Spotify.exe` would pass. This trade is acceptable for a rule at high severity, as long as every per-user filter stays as tight as this one and each is reviewed when the vendor ships a machine-wide installer.
 
-Run keys are one of several autostart locations an operator can pick from, and the ones that survive a cleanup of `HKCU` are usually [scheduled tasks](/docs/deeper/scheduled-tasks), [BITS jobs](/docs/deeper/bits-jobs) with a notify command and [WMI event subscriptions](/docs/deeper/wmi-subscriptions). A response that finds a malicious Run value should check all three on the same host.
+A cleanup of `HKCU` leaves an operator's other autostart entries in place, such as [scheduled tasks](/docs/deeper/scheduled-tasks), [BITS jobs](/docs/deeper/bits-jobs) with a notify command and [WMI event subscriptions](/docs/deeper/wmi-subscriptions). When you find a malicious Run value, check all three on the same host.
 
 ## RunOnce prefixes and Safe Mode
 
 Windows skips Run and RunOnce in Safe Mode, but Microsoft's documentation for the keys says a `RunOnce` value name that starts with an asterisk runs there too. Ransomware that reboots into Safe Mode to get away from the endpoint detection and response (EDR) agent uses this, and ATT&CK lists AvosLocker running itself from `RunOnce` this way. The other documented prefix, `!`, keeps the value until its command has finished, so a payload that fails gets another try at the next start.
 
-You should alert on any `RunOnce` value name that starts with `*`, at `high` and with no filter. In Sigma `*` is a wildcard, so you have to escape it as `\*`. Written as `'\RunOnce\*'`, the rule matches every `RunOnce` write. Pair it with SigmaHQ's [bcdedit tampering rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_susp_execution.yml), which matches `safeboot` on the `bcdedit` command line.
+Alert on any `RunOnce` value name that starts with `*`, at `high` and with no filter. In Sigma `*` is a wildcard, so a literal backslash and asterisk are written `\\\*`. `'\RunOnce\\*'` keeps the wildcard and matches every `RunOnce` write, while `'\RunOnce\*'` drops the backslash separator and misses the value. Pair it with SigmaHQ's [bcdedit tampering rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_bcdedit_susp_execution.yml), which matches `safeboot` on the `bcdedit` command line.
 
 ```sigma live
 title: RunOnce value forced to run in Safe Mode
@@ -170,6 +170,10 @@ $run = @{ command_to_execute = 'C:\Users\Public\AtomicRedTeam.exe' }
 Invoke-AtomicTest T1547.001 -TestGuids $guid -InputArgs $run
 Invoke-AtomicTest T1547.001 -TestGuids $guid -Cleanup
 ```
+
+## Recordings in Labs
+
+<LabsRecordings tests="T1547.001-1 T1547.001-2 T1547.001-3" />
 
 ## Sigma rules on GitHub
 

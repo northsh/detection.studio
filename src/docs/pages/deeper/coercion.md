@@ -176,6 +176,10 @@ $pipe.Dispose()
 
 The PetitPotam test in Atomic Red Team won't alert on a patched domain controller. [The tool](https://github.com/topotam/PetitPotam/blob/main/PetitPotam/PetitPotam.cpp) goes through `lsarpc` with your own account, which is the blind spot above.
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1187-1" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

@@ -18,10 +18,11 @@ describe("sitemap", () => {
     const xml = buildSitemap(sitemapPaths(pageFiles));
     const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(locs).toContain("https://detection.studio/");
+    expect(locs).toContain("https://detection.studio/labs");
     expect(locs).toContain("https://detection.studio/docs");
     expect(locs).toContain("https://detection.studio/docs/deeper/clickfix");
     expect(new Set(locs).size).toBe(locs.length);
-    expect(locs.length).toBe(pageFiles.filter((f) => f.endsWith(".md")).length + 1);
+    expect(locs.length).toBe(pageFiles.filter((f) => f.endsWith(".md")).length + 2);
     expect(xml).not.toContain("lastmod");
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
   });

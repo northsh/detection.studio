@@ -1,0 +1,24 @@
+title: Long Ping Used as Delay - Linux
+id: 8938f98f-d1d2-5fd2-8ea0-b702b44bc015
+status: experimental
+description: Detects ping with a request count of 100 or more, a way to wait without calling sleep.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1497.003/T1497.003.md
+- https://attack.mitre.org/techniques/T1497/003/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1497.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /ping
+  selection_cli:
+    CommandLine|re: ' -c ?[0-9]{3,}'
+  condition: all of selection_*
+falsepositives:
+- Network quality measurements
+level: low

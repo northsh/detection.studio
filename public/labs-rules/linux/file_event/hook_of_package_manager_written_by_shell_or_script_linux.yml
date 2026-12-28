@@ -1,0 +1,50 @@
+title: Hook of Package Manager Written by Shell or Script - Linux
+id: 1f15e714-10a0-54e7-b0da-9a38dbf2228f
+status: experimental
+description: Detects a shell, download tool or script language writing a setting of APT or a plugin of YUM or DNF.
+  Such a file can hold a command that runs as root each time software is installed or updated.
+references:
+- https://www.elastic.co/security-labs/threat-command/sequel-on-persistence-mechanisms
+- https://attack.mitre.org/techniques/T1546/016/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.016
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|contains:
+    - /etc/apt/apt.conf.d/
+    - /yum-plugins/
+    - /dnf-plugins/
+    - /etc/yum/pluginconf.d/
+    - /etc/dnf/plugins/
+    - /etc/dnf/pluginconf.d/
+  selection_writer:
+    Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  condition: all of selection_*
+falsepositives:
+- Setup scripts that write this file with a shell command instead of a package
+- Setup of a proxy for APT or of image builds
+level: medium

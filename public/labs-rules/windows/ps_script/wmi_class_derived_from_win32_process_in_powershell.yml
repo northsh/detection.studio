@@ -1,0 +1,24 @@
+title: WMI Class Derived From Win32_Process in PowerShell
+id: 8c679ff0-3999-55a4-8969-d1cdfb1944d5
+status: experimental
+description: Detects a script that derives its own class from Win32_Process, which hides process creation from rules
+  on the original name.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1047/T1047.md
+- https://attack.mitre.org/techniques/T1047/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1047
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|contains|all:
+    - Win32_Process
+    - .Derive(
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

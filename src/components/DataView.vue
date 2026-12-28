@@ -4,15 +4,18 @@
  * action, then the events (matched or all), the fields and the raw text.
  */
 import { computed, ref } from "vue";
-import { useFileDialog } from "@vueuse/core";
-import { CircleAlert, LoaderCircle, TriangleAlert, Upload, X } from "lucide-vue-next";
+import { CircleAlert, LoaderCircle, Trash2, TriangleAlert, Upload } from "lucide-vue-next";
 import DataEvents from "@/components/data/DataEvents.vue";
 import DataFields from "@/components/data/DataFields.vue";
 import DataRaw from "@/components/data/DataRaw.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { handleDataFile } from "@/lib/dataFileHandler";
+import { TabsList, TabsTrigger } from "reka-ui";
+import { PhDatabase } from "@phosphor-icons/vue";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import Pane from "@/components/workbench/Pane.vue";
+import { setPane } from "@/composables/useWorkbench";
+import { useDataUpload } from "@/composables/useDataUpload";
 import { gradeExpectations } from "@/lib/docsExamples";
 import { fieldStats, parseSample } from "@/lib/sampleData";
 import { SigmaRule, detectionKey, type Condition } from "@/lib/sigmaEdit";
@@ -66,15 +69,7 @@ function craft(action: "require" | "exclude" | "new", conditions: Condition[]) {
   }
 }
 
-const { open: openFileUpload, onChange: onFileChange } = useFileDialog({
-  accept: "text/csv,.csv,application/x-evtx,.evtx,application/json,.ndjson,.jsonl",
-  directory: false,
-});
-onFileChange(async (files: FileList | null) => {
-  if (!files?.length) return;
-  const result = await handleDataFile(files[0]);
-  data.value?.setCurrentDataFrame(result.content);
-});
+const openFileUpload = useDataUpload();
 
 const text = computed(() => data.value?.current_data_frame ?? "");
 const searchResults = computed(() => sigma.value?.search_results ?? null);
@@ -98,8 +93,11 @@ function size(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-// SigmaHQ regression test data loaded with the rule
-const validationMetadata = computed(() => data.value?.validation_metadata ?? null);
+// SigmaHQ regression test data loaded with the rule. Another rule can read the same events, but the test is not its own.
+const validationMetadata = computed(() => {
+  const metadata = data.value?.validation_metadata;
+  return metadata && activeRule.value?.content.includes(metadata.regressionTestsPath) ? metadata : null;
+});
 const validationLoading = computed(() => sigma.value?.validation_loading ?? false);
 const validationError = computed(() => sigma.value?.validation_error ?? "");
 const validationResult = computed(() => {
@@ -123,17 +121,25 @@ const expectationGrade = computed(() => {
 
 <template>
   <!-- contain: a wide table must not widen the page (the panes above it size from their content) -->
-  <div class="flex h-full w-full flex-col overflow-hidden [contain:inline-size]" data-test-id="sample-data">
-    <Tabs v-if="data?.current_data_frame" v-model="activeTab" class="flex min-h-0 min-w-0 flex-1 flex-col gap-0">
-      <!-- One row: tabs, what the data holds, and its two actions -->
-      <div class="flex h-10 shrink-0 items-center gap-3 border-b px-2">
-        <TabsList class="h-7">
-          <TabsTrigger value="events" class="px-2.5 text-xs">Events</TabsTrigger>
-          <TabsTrigger value="fields" class="px-2.5 text-xs">
+  <Tabs v-if="data?.current_data_frame" v-model="activeTab" class="contents">
+    <Pane
+      id="data"
+      title="Sample data"
+      :icon="PhDatabase"
+      can-maximise
+      closable
+      class="[contain:inline-size]"
+      data-test-id="sample-data"
+      @close="setPane('data', false)"
+    >
+      <template #bar>
+        <TabsList class="pane-tabs">
+          <TabsTrigger value="events">Events</TabsTrigger>
+          <TabsTrigger value="fields">
             Fields
             <span v-if="fieldAnalysis?.missingFields.length" class="font-semibold text-destructive tabular-nums">{{ fieldAnalysis.missingFields.length }}</span>
           </TabsTrigger>
-          <TabsTrigger value="raw" class="px-2.5 text-xs">Raw</TabsTrigger>
+          <TabsTrigger value="raw">Raw</TabsTrigger>
         </TabsList>
 
         <p class="flex min-w-0 items-baseline gap-x-3 truncate text-xs text-muted-foreground" data-test-id="data-status">
@@ -153,13 +159,15 @@ const expectationGrade = computed(() => {
           </template>
           <span class="tabular-nums max-sm:hidden">{{ size(text.length) }}</span>
         </p>
-
-        <div class="ml-auto flex shrink-0 items-center gap-1">
-          <Button class="h-7 gap-1.5 px-2 text-xs" size="sm" variant="ghost" @click="openFileUpload()"><Upload class="size-3.5" />Replace</Button>
-          <Button class="h-7 gap-1.5 px-2 text-xs" size="sm" variant="ghost" @click="data.clearCurrentDataFrame()"><X class="size-3.5" />Clear</Button>
-        </div>
-      </div>
-
+      </template>
+      <template #actions>
+        <button type="button" class="pane-button" title="Load other data" @click="openFileUpload()">
+          <Upload /><span class="max-sm:sr-only">Replace</span>
+        </button>
+        <button type="button" class="pane-button" title="Take the data out of the workspace" @click="data.clearCurrentDataFrame()">
+          <Trash2 /><span class="max-sm:sr-only">Clear</span>
+        </button>
+      </template>
       <!-- Notices: only what is wrong or was asked for by the data's source -->
       <div class="shrink-0 empty:hidden">
         <p v-if="sigma?.data_loading_error" class="flex items-start gap-2 border-b px-3 py-1.5 text-xs text-destructive">
@@ -187,10 +195,7 @@ const expectationGrade = computed(() => {
             <DialogContent class="sm:max-w-xl">
               <DialogHeader>
                 <DialogTitle>Pipelines not supported for sample data</DialogTitle>
-                <DialogDescription>
-                  Sample data is evaluated in the browser by rsigma, which supports fewer pipeline features than pySigma. These pipelines were left out of the
-                  evaluation, but still apply to the converted SIEM query.
-                </DialogDescription>
+                <DialogDescription> Left out when matching events here. The SIEM query still uses them. </DialogDescription>
               </DialogHeader>
               <ul class="flex max-h-[60dvh] flex-col gap-3 overflow-y-auto">
                 <li v-for="p in unsupportedPipelines" :key="p.name" class="flex flex-col gap-1">
@@ -202,14 +207,13 @@ const expectationGrade = computed(() => {
           </Dialog>
         </div>
         <p v-if="expectationGrade" class="flex items-baseline gap-2 border-b px-3 py-1.5 text-xs" data-test-id="docs-expectations">
-          <span class="font-medium tabular-nums" :class="expectationGrade.wrong.length ? 'text-destructive' : ''">
+          <span class="shrink-0 font-medium tabular-nums" :class="expectationGrade.wrong.length ? 'text-destructive' : ''">
             {{ expectationGrade.passing }}/{{ expectationGrade.graded }} as expected
           </span>
           <span class="min-w-0 truncate text-muted-foreground">
             <template v-if="expectationGrade.wrong.length">
               {{ expectationGrade.wrong.map((w) => `event ${w.index + 1} ${w.verdict === "missed" ? "should match" : "should be ignored"}`).join(", ") }}
             </template>
-            <template v-else>The docs page says which of these events the rule should match.</template>
           </span>
         </p>
         <p v-if="validationMetadata || validationLoading || validationError" class="flex items-baseline gap-2 border-b px-3 py-1.5 text-xs">
@@ -254,6 +258,6 @@ const expectationGrade = computed(() => {
       <TabsContent value="raw" class="mt-0 min-h-0 min-w-0 flex-1">
         <DataRaw :text="text" />
       </TabsContent>
-    </Tabs>
-  </div>
+    </Pane>
+  </Tabs>
 </template>

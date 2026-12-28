@@ -49,6 +49,9 @@ function pick(state: Record<string, any> | undefined, keys: readonly string[]): 
   return out;
 }
 
+/** What a link holds of a file. Its path and saved text belong to the folder on this computer. */
+const sharedFile = (f: FileItem): FileItem => ({ id: f.id, name: f.name, content: f.content, type: f.type, ...(f.off === true && { off: true }) });
+
 /** Files of a shared file state that are well-formed, and open ids that exist. */
 function sanitizeFileState(state: Record<string, any>) {
   const files: FileItem[] = (Array.isArray(state.files) ? state.files : [])
@@ -56,7 +59,7 @@ function sanitizeFileState(state: Record<string, any>) {
       (f: unknown): f is FileItem =>
         isObject(f) && typeof f.id === "string" && typeof f.name === "string" && typeof f.content === "string" && FILE_TYPES.includes(f.type),
     )
-    .map((f: FileItem) => ({ id: f.id, name: f.name, content: f.content, type: f.type }));
+    .map(sharedFile);
   const ids = new Set(files.map((f) => f.id));
   const openFiles: string[] = (Array.isArray(state.openFiles) ? state.openFiles : []).filter((id: unknown) => typeof id === "string" && ids.has(id));
   let currentlyOpenFileId: string | null =
@@ -69,7 +72,13 @@ function sanitizeFileState(state: Record<string, any>) {
   };
 }
 
-/** base64url of the UTF-8 JSON of a share. */
+/** Compressed links start with the number of their dictionary and a dot, which older links cannot hold (lib/share/link.ts) */
+export const isPackedLink = (hash: string) => /^\d+\.[\w-]+$/.test(hash);
+
+/**
+ * base64url of the UTF-8 JSON of a share: the format of every link made before
+ * compression, which has to stay readable.
+ */
 export function encodeSharePayload(shareData: WorkspaceShare): string {
   const utf8Bytes = new TextEncoder().encode(JSON.stringify(shareData));
   const binaryString = Array.from(utf8Bytes, (byte) => String.fromCharCode(byte)).join("");
@@ -114,6 +123,12 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
   function serializeWorkspace(workspace: Workspace): SerializedWorkspace {
     const sigmaState = pick(workspace.sigmaStore()?.$state, SHARED_SIGMA_KEYS);
     const fileState = pick(workspace.fileStore()?.$state, SHARED_FILE_KEYS);
+    if (fileState) {
+      // Of a folder, only what is on screen or changes the query: tabs, and the filters and pipelines that apply
+      const files: FileItem[] = fileState.files ?? [];
+      const inUse = (f: FileItem) => fileState.openFiles?.includes(f.id) || (!f.off && (f.type === "filter" || f.type === "pipeline"));
+      fileState.files = (workspace.folder ? files.filter(inUse) : files).map(sharedFile);
+    }
 
     return {
       id: workspace.id,
@@ -127,7 +142,7 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
   // Deserialize workspace from shared data
   function deserializeWorkspace(serialized: SerializedWorkspace): Workspace {
     // Generate a new ID for the imported workspace to prevent duplicates
-    const newId = Math.random().toString(36).substring(7);
+    const newId = crypto.randomUUID();
 
     // Create new store instances with the new ID
     const sigmaStore = createSigmaStore(newId);
@@ -166,27 +181,27 @@ export const useWorkspaceSharingStore = defineStore("workspaceSharing", () => {
     };
   }
 
-  // Generate shareable URL
-  function generateShareableUrl(workspace: Workspace): string {
+  /** The link to a workspace, compressed (lib/share/link.ts) */
+  async function generateShareableUrl(workspace: Workspace): Promise<string> {
     const serialized = serializeWorkspace(workspace);
-
-    const shareData: WorkspaceShare = {
-      workspace: serialized,
-      timestamp: Date.now(),
-      version: "1.0",
-    };
-
-    // base64url of the UTF-8 JSON
-    const base64url = encodeSharePayload(shareData);
-
-    // Generate the URL with the encoded data
-    return `${window.location.origin}${import.meta.env.BASE_URL}#${base64url}`;
+    let hash: string | null = null;
+    try {
+      hash = (await import("@/lib/share/link")).packLink(serialized);
+    } catch (e) {
+      console.warn("The compressor did not load, so the link is a long one:", e);
+    }
+    // The format before compression, which every version of the Studio opens
+    hash ??= encodeSharePayload({ workspace: serialized, timestamp: Date.now(), version: "1.0" });
+    return `${window.location.origin}${import.meta.env.BASE_URL}#${hash}`;
   }
 
-  // Reconstruct workspace from URL parameter
-  // Reconstruct workspace from URL parameter; throws if it is not a share
-  function reconstructFromUrl(shareParam: string): Workspace {
-    const shareData = decodeSharePayload(shareParam);
+  /**
+   * The workspace in a link's hash. Throws if it holds none. A hash in the
+   * format before compression is read at once, without loading anything.
+   */
+  function reconstructFromUrl(hash: string): Workspace | Promise<Workspace> {
+    if (isPackedLink(hash)) return import("@/lib/share/link").then(({ unpackLink }) => deserializeWorkspace({ id: "", plan: "free", ...unpackLink(hash) }));
+    const shareData = decodeSharePayload(hash);
 
     // Check version compatibility if needed
     if (shareData.version !== "1.0") {

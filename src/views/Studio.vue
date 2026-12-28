@@ -3,19 +3,22 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import Editor from "@/components/Editor.vue";
-import { BookOpen, Github, MoreVertical, Share, Download, PlusIcon, ListChecks } from "lucide-vue-next";
+import { BookOpen, MoreVertical, Share, Download, PanelRight, PlusIcon, ListChecks } from "lucide-vue-next";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore.ts";
-import { computed } from "vue";
+import { computed, nextTick, onMounted } from "vue";
 import ShareButton from "@/components/ShareWorkspaceButton.vue";
 import DataView from "@/components/DataView.vue";
 import SIEMSelector from "@/components/SIEMSelector.vue";
 import PipelineSelector from "@/components/PipelineSelector.vue";
-import { useFileDialog, useMediaQuery } from "@vueuse/core";
+import { useEventListener, useMediaQuery } from "@vueuse/core";
+import { usePhone, type PhonePane } from "@/composables/usePhone";
+import PhoneTabs from "@/components/workbench/PhoneTabs.vue";
+import { revealRequest } from "@/lib/reveal";
+import { useDataUpload } from "@/composables/useDataUpload";
 import { useOverflowItems } from "@/composables/useOverflowItems";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useHead } from "@unhead/vue";
 import ExportButton from "@/components/ExportButton.vue";
 import BulkConvertDialog from "@/components/BulkConvertDialog.vue";
@@ -30,12 +33,26 @@ import { Label } from "@/components/ui/label";
 import { useWorkspaceSharingStore } from "@/stores/ShareStore";
 import { useClipboard } from "@vueuse/core";
 import { ref } from "vue";
-import { Badge } from "@/components/ui/badge";
 import { useRoute, useRouter } from "vue-router";
 import { watch } from "vue";
 import { toast } from "vue-sonner";
 import { openExampleLink } from "@/lib/openDocsExample";
+import FolderDialogs from "@/components/FolderDialogs.vue";
+import ProblemsPanel from "@/components/ProblemsPanel.vue";
+import Pane from "@/components/workbench/Pane.vue";
+import MenuBar from "@/components/workbench/MenuBar.vue";
+import StatusBar from "@/components/workbench/StatusBar.vue";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { PhMagnifyingGlassPlus } from "@phosphor-icons/vue";
+import { provideProblems } from "@/composables/useProblems";
+import { layoutVersion, moveLayout, restoreWorkbench, setPane, togglePane, workbench, type PaneId } from "@/composables/useWorkbench";
+import { useStudioCommands } from "@/composables/useStudioCommands";
+import { converterReady, getConverter } from "@/lib/sigmaEngine";
+import { syncOffline } from "@/lib/offline";
+import { connectFolder, followFiles, refreshOnReturn } from "@/lib/folder/session";
 import { fetchRule, rawRuleUrl, ruleSeed } from "@/lib/githubRule";
+import { PLACEHOLDERS_FILE } from "@/lib/placeholders";
+import { placeholderToast } from "@/composables/usePlaceholders";
 
 /**
  * Head
@@ -127,13 +144,52 @@ watch(
       return;
     }
     try {
-      workspaceStore.workspaceFromExample(ruleSeed(await fetchRule(raw), raw));
+      const workspace = workspaceStore.workspaceFromExample(ruleSeed(await fetchRule(raw), raw));
+      const lists = workspace.fileStore().files.find((f) => f.type === "pipeline" && f.name === PLACEHOLDERS_FILE);
+      if (lists) toast.info("Pipeline added for this rule", placeholderToast(workspace, lists.id));
     } catch (e) {
       console.error(e);
       toast.error(e instanceof Error ? e.message : "The rule did not load.");
     }
   },
   { immediate: true },
+);
+
+// Conversion and evaluation run for the workspace on screen, not for every saved one
+onMounted(() =>
+  watch(
+    () => workspaceStore.currentWorkspace?.id,
+    () => workspaceStore.currentWorkspace?.sigmaStore().start(),
+    { immediate: true },
+  ),
+);
+
+// A folder workspace is read when it comes on screen, and again when the reader returns to the tab
+onMounted(() =>
+  watch(
+    () => workspaceStore.currentWorkspace?.id,
+    () => connectFolder(workspaceStore.currentWorkspace),
+    { immediate: true },
+  ),
+);
+useEventListener("focus", () => refreshOnReturn(workspaceStore.currentWorkspace));
+// Opened files bring the rules they count, and closed ones leave memory
+watch(
+  () => workspaceStore.currentWorkspace?.fileStore().openFiles.join(),
+  () => followFiles(workspaceStore.currentWorkspace),
+);
+
+// Once a conversion ran, what it downloaded is stored for the next visit without a connection
+onMounted(() =>
+  watch(
+    converterReady,
+    (ready) => {
+      if (!ready) return;
+      const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 1500));
+      idle(() => void syncOffline(getConverter()));
+    },
+    { immediate: true },
+  ),
 );
 
 const hasData = computed(() => !!workspaceStore.currentWorkspace?.dataStore()?.current_data_frame);
@@ -144,46 +200,84 @@ const LabPanel = defineAsyncComponent(() => import("@/components/lab/LabPanel.vu
 const labOpen = computed(() => ["test", "vm"].includes(workspaceStore.currentWorkspace?.fileStore().getActiveFile()?.type ?? ""));
 const labSeen = ref(false);
 watch(labOpen, (open) => open && (labSeen.value = true), { immediate: true });
-// With sample data or the lab the lower half holds tables, so it opens taller
-const tall = computed(() => hasData.value || labSeen.value);
-
-// A phone has room for one pane under the editor: the query (or the lab) and the data take turns
-const isPhone = useMediaQuery("(max-width: 639px)");
-const phonePane = ref<"output" | "data">("output");
-// New data comes to the front, but a lab run's events wait behind its verdict
-watch(hasData, (has) => (phonePane.value = has && !labOpen.value ? "data" : "output"), { immediate: true });
+// A phone shows the rule above its query, or one other pane
+const isPhone = usePhone();
+const phonePane = ref<PhonePane>("rule");
+const isUpright = useMediaQuery("(orientation: portrait)");
 // Opening a test or VM file is a request for the lab
-watch(labOpen, (open) => open && (phonePane.value = "output"));
+watch(labOpen, (open) => (phonePane.value = open ? "lab" : phonePane.value === "lab" ? "rule" : phonePane.value), { immediate: true });
+// A command or a problem that opens a pane brings it to the front
+const PHONE_PANES: Partial<Record<PaneId, PhonePane>> = {
+  files: "rule",
+  editor: "rule",
+  output: "rule",
+  lab: "lab",
+  data: "data",
+  problems: "problems",
+  inspector: "inspector",
+};
+watch(
+  () => workbench.active,
+  (pane) => pane && PHONE_PANES[pane] && (phonePane.value = PHONE_PANES[pane]),
+);
+watch(revealRequest, (request) => request && (phonePane.value = "rule"));
 
-// File dialog for the upload-sample-data button (shown when no data is loaded).
-// Accepts JSON / NDJSON / JSONL and CSV — the WASM evaluator auto-detects the
-// format from the file contents, so we just pass the raw text through.
-const { open: openDataUpload, onChange: onDataFileChange } = useFileDialog({
-  accept: "application/json,.ndjson,.jsonl,text/csv,.csv",
-  directory: false,
+const uploadData = useDataUpload();
+let uploading = false;
+function openDataUpload() {
+  uploading = true;
+  uploadData();
+}
+// Data that was just loaded is meant to be seen
+watch(
+  () => workspaceStore.currentWorkspace?.dataStore()?.current_data_frame,
+  (frame, before) => {
+    if (!frame || before) return;
+    workbench.open.data = true;
+    // Not for data that came with the page or a workspace: the rule is read first
+    if (uploading) phonePane.value = "data";
+    uploading = false;
+  },
+);
+
+// ── Panes ───────────────────────────────────────────────────────
+provideProblems();
+onMounted(restoreWorkbench);
+const Inspector = defineAsyncComponent(() => import("@/components/workbench/Inspector.vue"));
+// Beside three other panes the Inspector needs a wide window. In a narrower one it slides over them
+const isWide = useMediaQuery("(min-width: 1280px)");
+const inspectorDocked = computed(() => isWide.value && workbench.open.inspector);
+const inspectorSheet = ref(false);
+function toggleInspector() {
+  if (isPhone.value) phonePane.value = phonePane.value === "inspector" ? "rule" : "inspector";
+  else if (isWide.value) togglePane("inspector");
+  else inspectorSheet.value = !inspectorSheet.value;
+}
+const dataOpen = computed(() => hasData.value && workbench.open.data);
+/** Sizes before anybody drags: the editor and the tables get the most room */
+const rows = computed(() => {
+  const share = { editor: 50, problems: workbench.open.problems ? 18 : 0, output: labOpen.value ? 45 : 24, data: dataOpen.value ? 34 : 0 };
+  const total = share.editor + share.problems + share.output + share.data;
+  return Object.fromEntries(Object.entries(share).map(([k, v]) => [k, (v / total) * 100])) as typeof share;
 });
-
-onDataFileChange(async (files: FileList | null) => {
-  if (!files?.length) return;
-  const ds = workspaceStore.currentWorkspace?.dataStore();
-  if (ds) {
-    ds.current_data_frame = await files[0].text();
-  }
+// The lab's terminal and steps need more height than a query
+const outputPanel = ref<InstanceType<typeof ResizablePanel> & { getSize: () => number; resize: (size: number) => void }>();
+watch(labOpen, async (open) => {
+  await nextTick();
+  if (open && (outputPanel.value?.getSize() ?? 100) < 45) moveLayout(() => outputPanel.value?.resize(45));
 });
 
 // Share dialog state
+const LONG_LINK = 4000;
 const shareDialogOpen = ref(false);
-const shareUrl = computed(() => {
-  return shareStore.generateShareableUrl(workspaceStore.currentWorkspace);
-});
-const { copy, isSupported } = useClipboard({ source: shareUrl });
+const shareUrl = ref("");
+const { copy, copied, isSupported } = useClipboard({ source: shareUrl });
 
-function openShareDialog() {
+/** Links are made when they are asked for: compressing on every key press would be wasted work */
+async function openShareDialog() {
+  shareUrl.value = "";
   shareDialogOpen.value = true;
-}
-
-function handleShare() {
-  copy(shareUrl.value);
+  shareUrl.value = await shareStore.generateShareableUrl(workspaceStore.currentWorkspace);
 }
 
 // Import workspace from URL
@@ -191,7 +285,7 @@ const importDialogOpen = ref(false);
 const importUrl = ref("");
 const importError = ref("");
 
-function handleImport() {
+async function handleImport() {
   importError.value = "";
   const raw = importUrl.value.trim();
   if (!raw) {
@@ -211,25 +305,7 @@ function handleImport() {
       return;
     }
 
-    const workspace = shareStore.reconstructFromUrl(hash);
-
-    // Handle duplicate names
-    const existingName = workspaceStore.availableWorkspaces.some((w) => w.name.replace(" (Imported)", "") === workspace.name.replace(" (Imported)", ""));
-
-    if (existingName) {
-      const baseNameMatch = workspace.name.match(/(.*?)( \(\d+\))?( \(Imported\))?$/);
-      const baseName = baseNameMatch ? baseNameMatch[1] : workspace.name;
-      let counter = 1;
-      let newName = `${baseName} (${counter})`;
-      while (workspaceStore.availableWorkspaces.some((w) => w.name.replace(" (Imported)", "") === newName)) {
-        counter++;
-        newName = `${baseName} (${counter})`;
-      }
-      workspace.name = `${newName} (Imported)`;
-    }
-
-    workspaceStore.availableWorkspaces.push(workspace);
-    workspaceStore.setCurrentWorkspace(workspace);
+    await workspaceStore.importWorkspace(hash);
     importDialogOpen.value = false;
   } catch (e) {
     importError.value = "Invalid workspace URL. Make sure you paste the full share link.";
@@ -245,6 +321,23 @@ function exportFiles() {
   if (fs.value) exportWorkspace(fs.value.files, workspaceStore.currentWorkspace?.sigmaStore().selected_siem, labFiles(fs.value.files));
 }
 
+/** Rules of one directory, or null for all of them */
+const bulkDir = ref<string | null>(null);
+function convertAll(dir: string | null = null) {
+  bulkDir.value = dir;
+  bulkConvertOpen.value = true;
+}
+
+useStudioCommands({
+  convertAll,
+  exportFiles,
+  share: openShareDialog,
+  importLink: () => (importDialogOpen.value = true),
+  uploadData: () => openDataUpload(),
+  inspectorOpen: () => inspectorDocked.value || inspectorSheet.value,
+  toggleInspector,
+});
+
 // Header overflow.
 // containerRef on the full row (no overflow-hidden) so ResizeObserver sees the real width.
 // reservedWidth: SidebarTrigger 28px + Separator 1px + 2 gaps at 8px + grow spacer 0px
@@ -258,7 +351,6 @@ type HeaderItem = { id: string; priority: number };
 const headerItems: HeaderItem[] = [
   { id: "pipeline", priority: 20 },
   { id: "docs", priority: 25 },
-  { id: "github", priority: 10 },
   { id: "share", priority: 40 },
   { id: "export", priority: 30 },
 ];
@@ -280,7 +372,7 @@ const bindHeaderRow = (el: unknown) => (headerRowRef.value = el as HTMLElement |
 const bindHeaderMeasure = (el: unknown) => (headerMeasureRef.value = el as HTMLElement | null);
 
 const leftIds = new Set(["pipeline"]);
-const rightIds = new Set(["docs", "github", "share", "export"]);
+const rightIds = new Set(["docs", "share", "export"]);
 const visibleLeft = computed(() => visibleHeaderItems.value.filter((i) => leftIds.has(i.id)));
 const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => rightIds.has(i.id)));
 </script>
@@ -291,12 +383,20 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
     phone, and a hidden overflow can still be scrolled (iOS did, to follow the
     caret), shifting the whole page sideways.
   -->
-  <!-- contain: a long line in the editor or a wide table must not widen the page past the sidebar -->
-  <div class="flex flex-col h-screen w-full max-w-full overflow-clip [contain:inline-size]" data-test-id="studio">
+  <!-- contain: the shell stretches this box to the window, and nothing inside it (a long line, a wide table, a long list) may stretch it further -->
+  <div
+    class="flex flex-col w-full max-w-full overflow-clip bg-(--chassis) [contain:size]"
+    data-test-id="studio"
+    :data-sentry-mask="workspaceStore.currentWorkspace?.folder ? '' : undefined"
+  >
+    <div class="flex h-7 shrink-0 items-center border-b px-2 max-md:hidden [@media(max-height:500px)]:hidden">
+      <MenuBar />
+      <span class="mx-auto truncate px-4 text-xs text-muted-foreground">{{ workspaceStore.currentWorkspace?.name }}</span>
+    </div>
     <!-- Header -->
-    <header class="flex h-14 shrink-0 items-center">
+    <header class="flex h-11 shrink-0 items-center">
       <!-- Outer row: fixed anchors + flex-1 overflow zone + fixed ⋮ button -->
-      <div class="w-full flex items-center gap-2 px-4">
+      <div class="w-full flex items-center gap-2 px-2">
         <!-- Fixed anchors — not part of overflow measurement -->
         <SidebarTrigger class="shrink-0" />
         <Separator class="h-4! shrink-0" orientation="vertical" />
@@ -313,9 +413,6 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             <div :ref="(el) => setHeaderItemRef('pipeline', el as HTMLElement | null)"><PipelineSelector /></div>
             <div :ref="(el) => setHeaderItemRef('docs', el as HTMLElement | null)">
               <Button size="sm" variant="ghost"><BookOpen class="h-4 w-4 text-primary" />Docs</Button>
-            </div>
-            <div :ref="(el) => setHeaderItemRef('github', el as HTMLElement | null)">
-              <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
             </div>
             <div :ref="(el) => setHeaderItemRef('share', el as HTMLElement | null)"><ShareButton /></div>
             <div :ref="(el) => setHeaderItemRef('export', el as HTMLElement | null)"><ExportButton /></div>
@@ -334,11 +431,8 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             <router-link v-if="item.id === 'docs'" to="/docs" data-test-id="header-docs">
               <Button size="sm" variant="ghost"><BookOpen class="h-4 w-4 text-primary" />Docs</Button>
             </router-link>
-            <a v-else-if="item.id === 'github'" href="https://github.com/northsh/detection.studio/" target="_blank">
-              <Button size="sm" variant="ghost"><Github class="h-4 w-4 text-primary" />GitHub</Button>
-            </a>
-            <ShareButton v-else-if="item.id === 'share'" />
-            <ExportButton v-else-if="item.id === 'export'" @convert-all="bulkConvertOpen = true" />
+            <ShareButton v-else-if="item.id === 'share'" @click="openShareDialog" />
+            <ExportButton v-else-if="item.id === 'export'" @convert-all="convertAll()" />
           </template>
         </div>
         <!-- end overflow zone -->
@@ -363,12 +457,6 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
                 Docs
               </router-link>
             </DropdownMenuItem>
-            <DropdownMenuItem v-if="overflowHeaderItems.some((i) => i.id === 'github')" as-child>
-              <a href="https://github.com/northsh/detection.studio/" target="_blank" class="flex items-center gap-2 cursor-pointer">
-                <Github class="h-4 w-4" />
-                GitHub
-              </a>
-            </DropdownMenuItem>
             <DropdownMenuItem v-if="overflowHeaderItems.some((i) => i.id === 'share')" @click="openShareDialog" class="flex items-center gap-2 cursor-pointer">
               <Share class="h-4 w-4" />
               Share
@@ -376,7 +464,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             <DropdownMenuItem
               v-if="overflowHeaderItems.some((i) => i.id === 'export')"
               @click="exportFiles"
-              :disabled="!fs?.files.length"
+              :disabled="!fs?.files.length || !!workspaceStore.currentWorkspace?.folder"
               class="flex items-center gap-2 cursor-pointer"
             >
               <Download class="h-4 w-4" />
@@ -384,8 +472,8 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             </DropdownMenuItem>
             <DropdownMenuItem
               v-if="overflowHeaderItems.some((i) => i.id === 'export')"
-              @click="bulkConvertOpen = true"
-              :disabled="!hasRules"
+              @click="convertAll()"
+              :disabled="!hasRules && !workspaceStore.currentWorkspace?.folder"
               class="flex items-center gap-2 cursor-pointer"
             >
               <ListChecks class="h-4 w-4" />
@@ -393,103 +481,96 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Button
+          size="icon"
+          variant="ghost"
+          class="size-8 shrink-0 max-sm:hidden"
+          title="Inspector"
+          aria-label="Show or hide the Inspector"
+          :aria-pressed="inspectorDocked || inspectorSheet"
+          @click="toggleInspector"
+        >
+          <PanelRight class="size-4" />
+        </Button>
       </div>
     </header>
 
-    <!-- Main Content - Flexbox layout with three sections -->
-    <div class="flex flex-col flex-1 h-[calc(100vh-3.5rem)] max-h-[calc(100vh-3.5rem)] min-h-0 w-full overflow-hidden">
-      <!-- Use ResizablePanelGroup for vertical layout -->
-      <!-- With sample data the lower half holds a table, so it opens taller and remembers its own size -->
-      <ResizablePanelGroup
-        :key="tall ? 'data' : 'plain'"
-        :auto-save-id="tall ? 'studio-rows-data' : 'studio-bottom'"
-        class="h-full min-h-0 w-full"
-        direction="vertical"
-      >
-        <ResizablePanel :default-size="tall ? (labSeen ? 40 : 50) : 70" :min-size="20" class="p-1 min-h-0 flex flex-col">
-          <div class="h-full w-full overflow-hidden flex flex-col">
-            <Editor />
-          </div>
-        </ResizablePanel>
+    <!-- relative: a pane that fills the window fills this box -->
+    <div class="relative mx-1 mb-1 min-h-0 flex-1">
+      <div v-if="isPhone" class="flex h-full min-h-0 flex-col" data-test-id="studio-phone-panes">
+        <ResizablePanelGroup
+          v-show="phonePane === 'rule'"
+          :key="`${isUpright}${layoutVersion.n}`"
+          :auto-save-id="isUpright ? 'studio-phone' : 'studio-phone-wide'"
+          :direction="isUpright ? 'vertical' : 'horizontal'"
+          class="min-h-0 flex-1"
+        >
+          <ResizablePanel id="phone-rule" :order="1" :default-size="60" :min-size="20" class="min-h-0"><Editor @convert="convertAll" /></ResizablePanel>
+          <template v-if="!labOpen">
+            <ResizableHandle id="phone-gap" class="pane-gap" />
+            <ResizablePanel id="phone-query" :order="2" :default-size="40" :min-size="15" class="flex min-h-0 flex-col"><SiemOutputQuery /></ResizablePanel>
+          </template>
+        </ResizablePanelGroup>
+        <LabPanel v-if="labSeen" v-show="phonePane === 'lab'" />
+        <DataView v-if="hasData" v-show="phonePane === 'data'" class="min-h-0 w-full flex-1" />
+        <div v-else-if="phonePane === 'data'" class="m-auto flex flex-col items-center gap-3 px-8 text-center text-sm text-muted-foreground">
+          <p>Upload events to see which ones the rule matches. They stay in the browser.</p>
+          <Button variant="outline" @click="openDataUpload()"><PlusIcon class="size-4" />Upload sample data</Button>
+        </div>
+        <ProblemsPanel v-if="phonePane === 'problems'" />
+        <Pane v-if="phonePane === 'inspector'" id="inspector" title="Inspector" :icon="PhMagnifyingGlassPlus"><Inspector /></Pane>
+      </div>
+      <ResizablePanelGroup v-else :key="layoutVersion.n" auto-save-id="studio-columns" direction="horizontal" class="h-full min-h-0">
+        <ResizablePanel id="main" :order="1" :default-size="inspectorDocked ? 76 : 100" :min-size="40" class="min-h-0">
+          <ResizablePanelGroup auto-save-id="studio-rows-4" direction="vertical" class="h-full min-h-0">
+            <ResizablePanel id="editor-row" :order="1" :default-size="rows.editor" :min-size="15" class="min-h-0">
+              <Editor @convert="convertAll" />
+            </ResizablePanel>
 
-        <!-- Resize Handle -->
-        <ResizableHandle with-handle />
+            <template v-if="workbench.open.problems">
+              <ResizableHandle id="problems-gap" class="pane-gap" />
+              <ResizablePanel id="problems-row" :order="2" :default-size="rows.problems" :min-size="8" class="min-h-0"><ProblemsPanel /></ResizablePanel>
+            </template>
 
-        <!-- Bottom Section - Takes ~40% of the space -->
-        <ResizablePanel :default-size="tall ? (labSeen ? 60 : 50) : 30" :min-size="10" class="p-1 min-h-0 flex flex-col">
-          <div v-if="isPhone" class="flex h-full min-h-0 w-full flex-col gap-1" data-test-id="studio-phone-panes">
-            <div v-if="hasData" class="flex shrink-0 gap-1 rounded-md bg-muted p-0.5 text-xs" role="tablist">
-              <button
-                v-for="pane in ['output', 'data'] as const"
-                :key="pane"
-                role="tab"
-                :aria-selected="phonePane === pane"
-                class="h-7 flex-1 rounded px-2"
-                :class="phonePane === pane ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground'"
-                @click="phonePane = pane"
-              >
-                {{ pane === "data" ? "Sample data" : labOpen ? "Lab" : "Query" }}
-              </button>
-            </div>
-            <div v-show="!hasData || phonePane === 'output'" class="flex min-h-0 flex-1 flex-col">
-              <SiemOutputQuery v-show="!labOpen" class="border" />
-              <LabPanel v-if="labSeen" v-show="labOpen" />
-            </div>
-            <DataView v-if="hasData" v-show="phonePane === 'data'" class="min-h-0 w-full flex-1 border" />
-            <Button v-else variant="outline" size="sm" class="shrink-0 text-xs" @click="openDataUpload()"
-              ><PlusIcon class="size-3.5" />Upload sample data</Button
-            >
-          </div>
-
-          <!-- Nested ResizablePanelGroup for the bottom section -->
-          <ResizablePanelGroup v-else auto-save-id="studio-output-data" class="h-full min-h-0 w-full" direction="vertical">
-            <!-- SIEM Query Output - Compact - Takes only 35% -->
-            <ResizablePanel :default-size="labSeen ? 50 : 30" :max-size="labOpen ? 90 : 50" :min-size="15" class="min-h-0 flex flex-col">
-              <SiemOutputQuery v-show="!labOpen" class="border" />
+            <ResizableHandle id="output-gap" class="pane-gap" />
+            <ResizablePanel id="output-row" ref="outputPanel" :order="3" :default-size="rows.output" :min-size="10" class="flex min-h-0 flex-col">
+              <SiemOutputQuery v-show="!labOpen" />
               <LabPanel v-if="labSeen" v-show="labOpen" />
             </ResizablePanel>
 
-            <!-- Resize Handle + DataView panel: only when data is loaded -->
-            <template v-if="hasData">
-              <ResizableHandle with-handle class="my-1" />
-              <ResizablePanel :default-size="70" :min-size="10" class="min-h-0 flex flex-col">
-                <DataView class="h-full w-full border" />
-              </ResizablePanel>
+            <template v-if="dataOpen">
+              <ResizableHandle id="data-gap" class="pane-gap" />
+              <ResizablePanel id="data-row" :order="4" :default-size="rows.data" :min-size="10" class="min-h-0"><DataView /></ResizablePanel>
             </template>
-
-            <!-- Upload button: when no data is loaded -->
+            <!-- Without data there is nothing to show, so its pane is one line -->
             <button
-              v-else
-              class="mx-1 mb-1 mt-1 h-12 w-full rounded-lg bg-gradient-to-t from-muted to-muted/60 border border-muted-foreground/10 flex items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground hover:from-muted hover:to-muted/40 transition-colors cursor-pointer"
+              v-else-if="!hasData"
+              type="button"
+              class="mt-1 flex h-7 shrink-0 items-center justify-center gap-2 rounded-sm bg-(--pane-bar) text-xs text-muted-foreground hover:bg-(--pane-bar-active) hover:text-foreground"
+              data-test-id="upload-data"
               @click="openDataUpload()"
             >
-              <PlusIcon class="h-3.5 w-3.5" />
-              Upload Sample Data
-              <Badge variant="default">New</Badge>
+              <PlusIcon class="size-3.5" />Upload sample data
             </button>
           </ResizablePanelGroup>
         </ResizablePanel>
+
+        <template v-if="inspectorDocked">
+          <ResizableHandle id="inspector-gap" class="pane-gap" />
+          <ResizablePanel id="inspector" :order="2" :default-size="24" :min-size="16" :max-size="45" class="min-h-0">
+            <Pane id="inspector" title="Inspector" :icon="PhMagnifyingGlassPlus" can-maximise closable @close="setPane('inspector', false)"><Inspector /></Pane>
+          </ResizablePanel>
+        </template>
       </ResizablePanelGroup>
     </div>
+    <PhoneTabs v-if="isPhone" v-model="phonePane" :lab="labOpen" />
+    <StatusBar v-else />
 
-    <!-- Mobile View Sheet for small viewports -->
-    <Sheet v-if="false" side="bottom">
-      <SheetTrigger as-child>
-        <Button class="md:hidden fixed bottom-4 right-4 z-50" variant="outline"> View Sample Data </Button>
-      </SheetTrigger>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>SIEM Sample Data</SheetTitle>
-          <SheetDescription> Examine sample data to test your SIEM queries </SheetDescription>
-        </SheetHeader>
-        <div class="py-4">
-          <DataView />
-        </div>
-        <SheetFooter>
-          <SheetClose as-child>
-            <Button type="button"> Close </Button>
-          </SheetClose>
-        </SheetFooter>
+    <Sheet v-model:open="inspectorSheet">
+      <SheetContent side="right" class="w-96 gap-0 p-0 [&>button]:hidden" :data-sentry-mask="workspaceStore.currentWorkspace?.folder ? '' : undefined">
+        <SheetTitle class="sr-only">Inspector</SheetTitle>
+        <SheetDescription class="sr-only">The active rule beside SigmaHQ, Labs and the handbook</SheetDescription>
+        <Pane id="inspector" title="Inspector" :icon="PhMagnifyingGlassPlus" closable @close="inspectorSheet = false"><Inspector /></Pane>
       </SheetContent>
     </Sheet>
 
@@ -498,7 +579,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
       <DialogContent class="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Import workspace</DialogTitle>
-          <DialogDescription> Paste a detection.studio share URL to import a workspace into your session. </DialogDescription>
+          <DialogDescription class="sr-only">Import from a share link</DialogDescription>
         </DialogHeader>
         <div class="flex flex-col gap-3">
           <div class="flex flex-col gap-1.5">
@@ -513,28 +594,36 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
 
     <!-- Share Dialog for mobile dropdown -->
     <Dialog v-model:open="shareDialogOpen">
-      <DialogContent class="sm:max-w-[425px]">
+      <DialogContent class="sm:max-w-[425px]" data-test-id="share-dialog">
         <DialogHeader>
-          <DialogTitle> Share workspace </DialogTitle>
-          <DialogDescription> Share your detection.studio workspace with others by sending them the link below. </DialogDescription>
+          <DialogTitle>Share workspace</DialogTitle>
+          <DialogDescription>
+            <template v-if="workspaceStore.currentWorkspace?.folder"
+              >Includes the open files and the filters and pipelines that apply, not the rest of the folder.</template
+            >
+            <template v-else>Includes files and settings, not sample data.</template>
+          </DialogDescription>
         </DialogHeader>
         <div class="flex flex-col gap-2">
-          <Label for="share-url"> Shareable URL </Label>
-          <Input id="share-url" :model-value="shareUrl" class="col-span-3" disabled />
-          <Button v-if="isSupported" class="w-full" type="submit" variant="outline" @click="handleShare"> Copy </Button>
-          <div v-else class="flex flex-col gap-2">
-            <DialogDescription> Your browser does not support copying to clipboard. </DialogDescription>
-          </div>
+          <Label for="share-url">Link</Label>
+          <Input id="share-url" :model-value="shareUrl" readonly @focus="($event.target as HTMLInputElement).select()" />
+          <p v-if="shareUrl.length > LONG_LINK" class="text-xs text-muted-foreground">
+            The link is {{ shareUrl.length.toLocaleString("en") }} characters long, and some chat and mail apps cut links that long. Share fewer files, or send
+            an export.
+          </p>
+          <Button v-if="isSupported" :disabled="!shareUrl" variant="outline" @click="copy()">{{ copied ? "Copied" : "Copy" }}</Button>
+          <p v-else class="text-sm text-muted-foreground">This browser cannot copy for you. Select the link and copy it.</p>
         </div>
       </DialogContent>
     </Dialog>
-    <BulkConvertDialog v-model:open="bulkConvertOpen" />
+    <BulkConvertDialog v-model:open="bulkConvertOpen" :dir="bulkDir" />
+    <FolderDialogs />
   </div>
 </template>
 
 <style>
 /* Remove active line styling from SIEM query editor - only custom CSS we need to keep */
-#siem-query-editor .pce-line.active-line:after {
+[data-pane="output"] .pce-line.active-line:after {
   content: none;
 }
 </style>

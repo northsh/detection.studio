@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createPinia, setActivePinia } from "pinia";
 import { nextTick } from "vue";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
+import oldLinks from "./oldLinks.json";
 import { decodeSharePayload, encodeSharePayload, importedWorkspaceName, MAX_SHARED_DATA, useWorkspaceSharingStore } from "@/stores/ShareStore";
 
 vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -230,12 +231,13 @@ describe("importing from the page URL", () => {
     ["a page anchor", "#section"],
     ["garbage", "#%%%"],
     ["a payload without a workspace", "#" + btoa(JSON.stringify({ version: "1.0" }))],
-  ])("ignores %s without throwing", (_l, hash) => {
+    ["a damaged compressed link", "#1.AAAA"],
+  ])("ignores %s without throwing", async (_l, hash) => {
     vi.stubGlobal("window", { location: { hash, pathname: "/", search: "" } });
     vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const ws = useWorkspaceStore();
-      expect(() => ws.loadWorkspaceFromHash()).not.toThrow();
+      await ws.loadWorkspaceFromHash();
       expect(ws.availableWorkspaces).toHaveLength(0);
     } finally {
       vi.unstubAllGlobals();
@@ -245,7 +247,7 @@ describe("importing from the page URL", () => {
   it.each([
     [[], "Default (Imported)"],
     [["Default"], "Default (1) (Imported)"],
-  ])("imports a shared workspace next to %j as %j", (existing, expected) => {
+  ])("imports a shared workspace next to %j as %j", async (existing, expected) => {
     const hash = share({ id: "x", name: "Default", plan: "free" });
     vi.stubGlobal("window", { location: { hash: "#" + hash, pathname: "/", search: "" } });
     const history = { state: null, pushState: vi.fn(), replaceState: vi.fn() };
@@ -254,12 +256,79 @@ describe("importing from the page URL", () => {
     try {
       const ws = useWorkspaceStore();
       for (const name of existing) ws.newWorkspace(name, "free");
-      ws.loadWorkspaceFromHash();
+      await ws.loadWorkspaceFromHash();
       expect(ws.currentWorkspace.name).toBe(expected);
       expect(ws.availableWorkspaces).toHaveLength(existing.length + 1);
       // The share URL is replaced, so Back does not return to it and import it again
       expect(history.replaceState).toHaveBeenCalledWith(null, "", "/");
       expect(history.pushState).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+// Links are in tickets, chats and blog posts for good. These were written by the version before compression.
+describe("links from before compression", () => {
+  it("opens a Studio link", async () => {
+    const w = await useWorkspaceSharingStore().reconstructFromUrl(oldLinks.studio);
+    expect(w.name).toBe("Backup hunt (Imported)");
+    const { selected_siem, selected_pipelines, active_sigma_rule_file_id } = w.sigmaStore();
+    expect({ selected_siem, selected_pipelines, active_sigma_rule_file_id }).toEqual({
+      selected_siem: "esql",
+      selected_pipelines: ["ecs_windows"],
+      active_sigma_rule_file_id: "r1",
+    });
+    expect(w.fileStore().openFiles).toEqual(["p1", "r1"]);
+    expect(w.fileStore().currentlyOpenFileId).toBe("r1");
+    expect(w.fileStore().files.map((f) => f.name)).toEqual(["whoami", "rename"]);
+    expect(w.fileStore().files[0].content).toContain("vérifié");
+  });
+  it("opens a docs link with its events", async () => {
+    const w = await useWorkspaceSharingStore().reconstructFromUrl(oldLinks.docs);
+    expect(w).toMatchObject({ origin: "deeper/whoami#example" });
+    expect(w.dataStore().current_data_frame).toContain("whoami.exe");
+  });
+});
+
+describe("compressed links", () => {
+  const page = (hash: string) => {
+    vi.stubGlobal("window", { location: { hash, pathname: "/", search: "", origin: "https://detection.studio" } });
+    vi.stubGlobal("history", { state: null, replaceState: vi.fn() });
+    vi.stubGlobal("document", { title: "" });
+  };
+
+  it("go from one Studio to another", async () => {
+    page("");
+    try {
+      const old = await useWorkspaceSharingStore().reconstructFromUrl(oldLinks.studio);
+      const texts = old.fileStore().files.map((f) => f.content);
+      const url = await useWorkspaceSharingStore().generateShareableUrl(old);
+      expect(url).toStartWith("https://detection.studio/#1.");
+      expect(url.length).toBeLessThan(oldLinks.studio.length / 3);
+
+      setActivePinia(createPinia());
+      page(new URL(url).hash);
+      const ws = useWorkspaceStore();
+      await ws.loadWorkspaceFromHash();
+      expect(ws.availableWorkspaces.map((w) => w.name)).toEqual(["Backup hunt (Imported)"]);
+      const files = ws.currentWorkspace.fileStore();
+      expect(files.files.map((f) => f.content)).toEqual(texts);
+      expect(files.getActiveFile()?.name).toBe("whoami");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keep a workspace the reader already had", async () => {
+    page("");
+    try {
+      const url = await useWorkspaceSharingStore().generateShareableUrl(await useWorkspaceSharingStore().reconstructFromUrl(oldLinks.docs));
+      page(new URL(url).hash);
+      const ws = useWorkspaceStore();
+      ws.newWorkspace("Default", "free");
+      await ws.loadWorkspaceFromHash();
+      expect(ws.availableWorkspaces.map((w) => w.name)).toEqual(["Default", "Docs example (Imported)"]);
     } finally {
       vi.unstubAllGlobals();
     }

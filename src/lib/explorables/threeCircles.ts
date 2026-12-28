@@ -5,6 +5,8 @@
  * the shared part shrinks with it. Areas are measured by sampling a grid, so
  * the drawing, the percentage and the unit test all read the same geometry.
  */
+import type { SvgScene, SvgText } from "@northsh/diagrams/core";
+
 export interface Circle {
   cx: number;
   cy: number;
@@ -130,4 +132,19 @@ const BASE_CENTRE = measure(BASE).centre.area;
 /** Real coverage left, as a whole percentage of the healthy starting overlap */
 export function coveragePercent(active: Iterable<FailureId>): number {
   return Math.round((100 * measure(circlesWith(active)).centre.area) / BASE_CENTRE);
+}
+
+/** Every text of the drawing with these failures on */
+export function threeCirclesScene(active: Iterable<FailureId>): SvgScene {
+  const texts: SvgText[] = Object.values(CIRCLE_LABELS).flatMap((l) =>
+    l.text.split("\n").map((text, i) => ({ text, x: l.x, y: l.y + 16 * i, anchor: l.anchor, size: 13, weight: 600 as const, role: "circle" })),
+  );
+  const regions = measure(circlesWith(active));
+  for (const r of Object.keys(REGION_LABELS) as Region[]) {
+    const c = regions[r].centroid;
+    if (!c) continue;
+    const centre = r === "centre";
+    texts.push({ text: REGION_LABELS[r], x: c.x, y: c.y + 4, anchor: "middle", size: centre ? 12 : 11, weight: centre ? 600 : 400, role: r });
+  }
+  return { ...VIEW, texts, marks: [] };
 }

@@ -42,6 +42,32 @@ Each diagnostic setting sends to one or more destinations.
 
 Entra itself keeps audit logs and sign-ins for 7 days on the free tier and 30 days on P1 or P2, and risky sign-ins for 90 days on P2. Upgrading a licence doesn't bring back expired data, and Microsoft says Graph activity logs aren't kept at all unless you route them somewhere. An investigation that starts on day 31 depends on your SIEM's copy.
 
+## Audit log triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user, admin or app changes a directory object such as an account, role, app, policy or domain, or tries to |
+| Not written when | An account reads the directory through Microsoft Graph, which goes to `MicrosoftGraphActivityLogs` |
+| Setting | `AuditLogs` in the diagnostic setting. Custom security attribute changes have their own category, `CustomSecurityAttributeAuditLogs` |
+
+`Result` is `success`, `failure` or `timeout`, so filter on it before alerting on a consent or role grant. `InitiatedBy` holds either a user or an app, and a rule that reads the user branch alone misses changes made by a service principal. The old and new values in `TargetResources` are present only where they apply. Exchange Online also writes back to the directory as "Microsoft Substrate Management", which Microsoft calls informational.
+
+<RulesReading source="azure//auditlogs" />
+
+## Sign-in log triggers
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user, service principal or managed identity requests a token from Entra ID, including failed and interrupted sign-ins |
+| Not written when | A Microsoft first-party app gets an app-only token for an internal job |
+| Setting | One diagnostic setting category per sign-in type. `SignInLogs` holds the interactive ones |
+
+A `ResultType` other than `0` can be a normal step. Code 50140 is the stay-signed-in prompt and 50058 is a sign-in the user left unfinished, so list the failure codes you want. An interrupted sign-in also shows Conditional Access as not applied.
+
+The IP address on a non-interactive row can be old. For confidential clients, Entra ID shows the address that got the original token instead of the one redeeming it, so a replayed token can appear to come from the user's own network. In Log Analytics, `TimeGenerated` is the arrival time, and `CreatedDateTime` is when the sign-in happened.
+
+<RulesReading source="azure//signinlogs" />
+
 ## Fields and the Sigma logsource
 
 Sigma's Entra rules use `product: azure` with `service: signinlogs`, `auditlogs`, `riskdetection` or `pim`. `activitylogs` is the Azure subscription activity log, a different source. No pySigma backend maps these services to field names for you, so the field names in a rule only match the SIEM they were written against.
@@ -294,3 +320,6 @@ level: high
 - [Elastic: Azure audit log fields](https://github.com/elastic/integrations/blob/main/packages/azure/data_stream/auditlogs/fields/fields.yml)
 - [Splunk: Azure Active Directory Add member to role data source](https://github.com/splunk/security_content/blob/develop/data_sources/azure_active_directory_add_member_to_role.yml)
 - [SigmaHQ: Azure rules](https://github.com/SigmaHQ/sigma/tree/master/rules/cloud/azure)
+- [Microsoft: Interactive user sign-ins](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-interactive-sign-ins)
+- [Microsoft: Non-interactive user sign-ins](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-noninteractive-sign-ins)
+- [Microsoft: Entra audit logs](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-audit-logs)

@@ -1,0 +1,27 @@
+title: Command Line Auditing Turned Off by PowerShell
+id: 6bd5810c-a634-5574-b629-af4798b59040
+status: experimental
+description: Detects a script that stops command lines from being recorded in process creation events (Security 4688).
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1690/T1690.md
+- https://attack.mitre.org/techniques/T1690/
+author: Detection Studio Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1690
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_name:
+    ScriptBlockText|contains: ProcessCreationIncludeCmdLine_Enabled
+  selection_off:
+  - ScriptBlockText|re: (?i)-v\w*\s+["']?0(x0+)?(\W|$)
+  - ScriptBlockText|re: (?i)ProcessCreationIncludeCmdLine_Enabled["']?\s*,\s*["']?0(\W|$)
+  - ScriptBlockText|re: (?i)\s[/-]d\s+"?0(x0+)?(\W|$)
+  - ScriptBlockText|re: (?i)(^|[\s;{|(])(remove-itemproperty|rp|reg(\.exe)?\s+delete)\s
+  condition: all of selection_*
+falsepositives:
+- Policy management scripts that write the value 0 on purpose
+level: high

@@ -170,6 +170,10 @@ This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by
 Invoke-AtomicTest T1197 -TestGuids 62a06ec5-5754-47d2-bcfc-123d8314c6ae
 ```
 
+## Recordings in Labs
+
+<LabsRecordings tests="T1197-3 T1197-2 T1105-9" />
+
 ## Sigma rules on GitHub
 
 | Rule | Repository | Covers |

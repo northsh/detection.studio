@@ -1,0 +1,31 @@
+title: Internet Shortcut File Written by Command Shell or Script
+id: 9f84478c-28ff-513c-ab67-fb7e921954ca
+status: experimental
+description: Detects a command shell or script host that writes a .url file, which can start a local program or
+  open a remote share.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1547.009/T1547.009.md
+- https://attack.mitre.org/techniques/T1547/009/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1547.009
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|endswith: .url
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \reg.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+  condition: all of selection_*
+falsepositives:
+- Deployment of links to users
+level: medium

@@ -14,7 +14,7 @@ import "@fontsource-variable/dm-sans/index.css";
 
 import { ViteSSG } from "vite-ssg";
 import * as Sentry from "@sentry/vue";
-import { installStaleChunkReload } from "@/lib/staleChunkReload";
+import { installStaleChunkReload, isReloadingForStaleChunk } from "@/lib/staleChunkReload";
 import { PAGES, REDIRECTS } from "@/docs/nav";
 import CodeBlock from "@/components/docs/CodeBlock.vue";
 import CodeGroup from "@/components/docs/CodeGroup.vue";
@@ -64,6 +64,18 @@ const routes = [
     props: (route: any) => ({
       ruleId: route.query.ruleId || null,
     }),
+  },
+  {
+    // Recordings of Atomic Red Team tests (public/labs, written by scripts/import-labs.py)
+    path: "/labs",
+    name: "labs",
+    component: () => import("@/views/Labs.vue"),
+  },
+  {
+    // One page for every recording (?test=T1059.003-4): the site is static, so an unknown path would not load
+    path: "/labs/replay",
+    name: "labs-replay",
+    component: () => import("@/views/LabsReplay.vue"),
   },
   {
     // The lab page moved into the Studio (tests and VM definitions are workspace files)
@@ -122,6 +134,8 @@ export const createApp = ViteSSG(
   ({ app, router, isClient }) => {
     // Initialize Sentry for error tracking and performance monitoring
     if (isClient) {
+      // Older iOS versions pinch in spite of touch-action. A trackpad's gesture is left alone
+      if (matchMedia("(pointer: coarse)").matches) document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
       // Tabs opened before a deploy reference chunk files that no longer
       // exist; reload once instead of leaving a broken route.
       installStaleChunkReload(router);
@@ -132,6 +146,8 @@ export const createApp = ViteSSG(
         // Not from automated browsers: CI runs the browser tests against the
         // production build, and test failures are not user errors.
         enabled: !navigator.webdriver,
+        // A tab from before a deploy reloads itself: what fails until then is not a bug
+        beforeSend: (event) => (isReloadingForStaleChunk() ? null : event),
         integrations: [
           Sentry.browserTracingIntegration({
             router,

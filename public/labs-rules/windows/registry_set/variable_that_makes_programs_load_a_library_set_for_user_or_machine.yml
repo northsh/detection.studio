@@ -1,0 +1,60 @@
+title: Variable That Makes Programs Load a Library Set for User or Machine
+id: 6da19ad8-24a5-5fd1-806e-65d64fffa9ae
+status: experimental
+description: 'Detects a permanent variable from which a common program or library takes the path of code to load:
+  OpenSSL, Ghostscript, a profiling library of Intel and the .NET start library. Set to a folder of the attacker,
+  it puts code into signed programs.'
+references:
+- https://www.hexacorn.com/blog/2021/02/24/beyond-good-ol-run-key-part-132/
+- https://www.hexacorn.com/blog/2019/11/18/beyond-good-ol-run-key-part-123/
+- https://www.hexacorn.com/blog/2022/11/19/beyond-good-ol-run-key-part-139/
+- https://www.hexacorn.com/blog/2026/01/02/beyond-good-ol-run-key-part-154/
+- https://attack.mitre.org/techniques/T1574/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.execution
+- attack.t1574
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith:
+    - \Environment\OPENSSL_MODULES
+    - \Environment\OPENSSL_ENGINES
+    - \Environment\OPENSSL_CONF
+    - \Environment\GS_DLL
+    - \Environment\INTEL_LIBITTNOTIFY64
+    - \Environment\INTEL_LIBITTNOTIFY32
+    - \Environment\COMPlus_InstallRoot
+    - \Environment\_NT_DEBUGGER_EXTENSION_PATH
+    - \Environment\DOTNET_STARTUP_HOOKS
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \setuphost.exe
+    - \SetupHost.exe
+    - \mighost.exe
+  filter_main_empty:
+    Details:
+    - (Empty)
+    - ''
+  filter_main_program_folders:
+    Details|contains:
+    - :\Windows\System32\
+    - :\Windows\SysWOW64\
+    - :\Program Files\
+    - :\Program Files (x86)\
+    - '%SystemRoot%\'
+    - '%windir%\'
+    - '%ProgramFiles%'
+    - \SystemRoot\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Developer tools outside the program folder
+level: medium

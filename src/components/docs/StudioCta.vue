@@ -37,10 +37,7 @@ async function copy() {
       <div class="min-w-0 flex-1">
         <div class="text-base font-semibold">{{ title }}</div>
         <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
-          <slot>
-            Paste a rule, pick Splunk, Elastic, Sentinel or Loki, and add your own pipelines, filters and test events. The same pySigma converter as these pages
-            runs in your browser through Pyodide.
-          </slot>
+          <slot> Convert your own rules, with your pipelines, filters and test events. </slot>
         </p>
       </div>
       <Button as-child size="lg" class="shrink-0">

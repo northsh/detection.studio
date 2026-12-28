@@ -1,0 +1,42 @@
+title: Unsigned Library Loaded by Automatically Elevated Windows Program
+id: c468b389-26e8-418b-96e9-e7edf18631e1
+status: experimental
+description: 'Detects a Windows program that receives administrative rights without a prompt loading an unsigned library. Attackers place a library next to such a program to bypass User Account Control.'
+references:
+- https://attack.mitre.org/techniques/T1548/002/
+- https://attack.mitre.org/techniques/T1574/001/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.t1548.002
+- attack.t1574.001
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+    Image|endswith:
+    - '\sysprep.exe'
+    - '\cliconfg.exe'
+    - '\Mcx2Prov.exe'
+    - '\winsat.exe'
+    - '\migwiz.exe'
+    - '\PkgMgr.exe'
+    - '\setupsqm.exe'
+    - '\dccw.exe'
+    - '\ComputerDefaults.exe'
+    - '\fodhelper.exe'
+    - '\SystemPropertiesAdvanced.exe'
+    - '\iscsicpl.exe'
+    - '\OptionalFeatures.exe'
+    - '\bthudtask.exe'
+    - '\FXSUNATD.exe'
+    - '\rstrui.exe'
+    - '\wusa.exe'
+    - '\msconfig.exe'
+    Signed: 'false'
+  condition: selection
+falsepositives:
+- Security or accessibility software that loads an unsigned library into every program
+level: high

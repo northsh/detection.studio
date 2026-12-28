@@ -35,9 +35,12 @@ src/lib/rsigma-wasm/pkg/
 
 # Sigma Repo
 .sigma-repo/
+.rule-sources/
+public/rule-licenses/
 /test-results/
 /playwright-report/
 public/sigma-rules-index.json
+public/sigma-rules-facts.json
 /.vite-ssg-temp/
 /.playwright-mcp/
 /.jq-xbuildenv/

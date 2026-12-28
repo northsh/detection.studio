@@ -1,0 +1,43 @@
+title: Systemd Service of User Written by Script Runtime - Linux
+id: 6cdbe81d-a04d-5649-8b42-844b6ef5f170
+status: experimental
+description: Detects Node.js, Bun, Python or a download tool writing a service into the systemd folder of a user.
+  It starts at sign-in without administrator rights. Malware for developers, spread through npm and PyPI packages,
+  uses it to stay on the machine.
+references:
+- https://securitylabs.datadoghq.com/articles/shai-hulud-open-source-framework-static-analysis/
+- https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/
+- https://www.sysdig.com/blog/cve-2026-39987-update-how-attackers-weaponized-marimo-to-deploy-a-blockchain-botnet-via-huggingface
+- https://mend.io/blog/canisterworm-the-self-spreading-npm-attack-that-uses-a-decentralized-server-to-stay-alive
+- https://attack.mitre.org/techniques/T1543/002/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1543.002
+- attack.t1195.002
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|contains:
+    - /.config/systemd/user/
+    - /.local/share/systemd/user/
+    TargetFilename|endswith:
+    - .service
+    - .timer
+  selection_writer:
+  - Image|endswith:
+    - /node
+    - /bun
+    - /deno
+    - /curl
+    - /wget
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]+$
+  - Image|endswith: /python
+  condition: all of selection_*
+falsepositives:
+- Developer tools that install a background service for the user
+level: medium

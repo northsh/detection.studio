@@ -14,7 +14,7 @@ test.describe("Conversion", () => {
     await page.getByRole("link", { name: "Rule browser" }).click({ timeout: 15000 });
     await page.getByRole("textbox", { name: "Search across rules..." }).click({ timeout: 15000 });
     await page.getByRole("textbox", { name: "Search across rules..." }).fill("rundll32 uncommon execution");
-    await page.getByText("Rundll32 Execution With Uncommon DLL ExtensionmediumtestDetects the execution").click({ timeout: 30000 });
+    await page.locator('[data-test-id="rule-item"]', { hasText: "Rundll32 Execution With Uncommon DLL Extension" }).click({ timeout: 30000 });
     await page.getByRole("button", { name: "Import to Studio" }).click({ timeout: 15000 });
     await expect(page.locator("#siem-query-editor")).toContainText("", { timeout: 30000 });
 

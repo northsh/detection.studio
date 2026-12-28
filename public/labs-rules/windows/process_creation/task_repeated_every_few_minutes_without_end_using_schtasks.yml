@@ -1,0 +1,31 @@
+title: Task Repeated Every Few Minutes Without End Using Schtasks
+id: cacfd0b9-9695-46a8-a590-caa7c2625334
+status: experimental
+description: Detects schtasks creating a task that is repeated every few minutes for the longest time the tool accepts. Information stealers and clipboard hijackers use it to be started again within a minute after they are closed.
+references:
+- https://blog.talosintelligence.com/new-mortalkombat-ransomware-and-laplas-clipper-malware-threats/
+- https://www.zscaler.com/blogs/security-research/innfirat-new-rat-aiming-your-cryptocurrency-and-more
+- https://attack.mitre.org/techniques/T1053/005/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.persistence
+- attack.execution
+- attack.t1053.005
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith: \schtasks.exe
+  - OriginalFileName: schtasks.exe
+  selection_create:
+    CommandLine|re: (?i)\s[/-]create\b
+  selection_every:
+    CommandLine|re: (?i)\s[/-]ri\s+["']?[1-5]["']?(\s|$)
+  selection_length:
+    CommandLine|re: (?i)\s[/-]du\s+["']?\d{4}:\d{2}
+  condition: all of selection_*
+falsepositives:
+- Monitoring scripts installed by administrators
+level: medium

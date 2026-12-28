@@ -1,0 +1,30 @@
+title: Defender Real-Time Protection Turned Off Using Mdatp - Linux
+id: cb8abb52-18a9-508a-9826-456ea00f8f40
+status: experimental
+description: Detects the mdatp command that turns off real-time protection of Microsoft Defender for Endpoint, started
+  through sudo. Attackers do this so that their files are no longer scanned. sudo logs the command also when it
+  fails, for example because the product is not installed, which still shows the intent.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1685/T1685.md
+- https://attack.mitre.org/techniques/T1685/
+- https://learn.microsoft.com/en-us/defender-endpoint/linux-resources
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type: USER_CMD
+    cmd|contains|all:
+    - mdatp
+    - ' config '
+    - real-time-protection
+    - disabled
+  condition: selection
+falsepositives:
+- Administrators who turn protection off for a short time to find the cause of a performance problem
+level: high

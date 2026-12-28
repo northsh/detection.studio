@@ -9,14 +9,14 @@ attack: ["T1564.008", "T1114.003"]
 > [!TIP] Do this
 > 1. Alert on `New-InboxRule` and `Set-InboxRule` when the rule deletes, forwards or redirects mail, or moves it to a folder users rarely open, such as RSS Feeds, Conversation History or Archive.
 > 2. Alert on `Set-Mailbox` with `ForwardingSmtpAddress` or `ForwardingAddress`, and allow your offboarding automation by account in a [filter file](/docs/filtering).
-> 3. Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". Attackers often match on the sender's domain instead.
+> 3. Key the rule on what the inbox rule does, and drop keyword lists such as "invoice" and "payment". An attacker can match on the sender's domain instead, as in the case below.
 
-Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions, so ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
+Once an attacker holds a mailbox, they want two things from it. They want to read the finance threads, and they want the real supplier's replies and the "did you send this?" warnings kept out of the victim's sight. An inbox rule does both. It runs server-side in Exchange Online, so it keeps working after you reset the password and revoke the attacker's sessions. ATT&CK files it under [T1564.008 Email Hiding Rules](https://attack.mitre.org/techniques/T1564/008/) and the forwarding variant under [T1114.003](https://attack.mitre.org/techniques/T1114/003/).
 
 > [!FIELD] Microsoft Threat Intelligence, 2022
 > In an adversary-in-the-middle phishing campaign, the attacker started payment fraud as little as five minutes after stealing the session cookie. They created an inbox rule that moved every message from the fraud target's domain to Archive and marked it as read. They added domains to the rule as they found new targets.
 
-The rule in that case had no finance keyword in it. It matched the sender's address. Rules built on keyword lists, such as Red Canary's finance words or the warning words in Sentinel's [Malicious Inbox Rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20365/Analytic%20Rules/Malicious_Inbox_Rule.yaml), would miss it. This page fixes that gap. The sign-in side of the same intrusion belongs to [device code phishing](/docs/deeper/device-code-phishing) and [MFA fatigue](/docs/deeper/mfa-fatigue), and app-based mailbox access to [illicit OAuth consent](/docs/deeper/oauth-consent).
+The rule in that case had no finance keyword in it. It matched the sender's address. Rules built on keyword lists, such as Red Canary's finance words or the warning words in Sentinel's [Malicious Inbox Rule](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Microsoft%20365/Analytic%20Rules/Malicious_Inbox_Rule.yaml), would miss it, as the domain is the only condition in the attacker's rule. The sign-in side of the same intrusion belongs to [device code phishing](/docs/deeper/device-code-phishing) and [MFA fatigue](/docs/deeper/mfa-fatigue), and app-based mailbox access to [illicit OAuth consent](/docs/deeper/oauth-consent).
 
 ## Logs to collect
 
@@ -155,20 +155,20 @@ filter:
   condition: not offboarding
 ```
 
-The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules created by that account still alert, so a stolen service account can't hide behind its own exception. `Parameters.Name` and `Parameters.Value` are matched independently, so "Archive" in any parameter counts, a rule named "Archive" included. You'll accept that noise in exchange for one rule that each backend can run. The Splunk tab maps the paths to the add-on's `Parameters{}.Name` form through the page pipeline, and other SIEMs need their own mapping for the same array.
+The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules created by that account still alert, so a stolen service account can't hide behind its own exception. `Parameters.Name` and `Parameters.Value` are matched independently, so "Archive" in any parameter counts, a rule named "Archive" included. Accept that as noise. Tying a name to its value needs a different query in each SIEM. The Splunk tab maps the paths to the add-on's `Parameters{}.Name` form through the page pipeline, and other SIEMs need their own mapping for the same array.
 
 ## Hunting tips
 
 - Score the rule name. Attackers pick names that look empty in the rules list, such as `.`, `..` or a single letter, and Micah Babinski's [Sigma version of Red Canary's guidance](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_email_forwarding_rule_suspicious_names.yml) matches those. Combine it with `StopProcessingRules` set to `True` as a [weak signal](/docs/correlation#chaining-weak-signals) and let the two add up.
 - Join on `ClientIP`. A rule created from an address the user signed in from for the first time that day, minutes after the sign-in, is the Microsoft case above. The port suffix on `ClientIP` breaks a plain join, so strip it first.
-- Check the Outlook desktop client. Changes made there are reported to appear as `UpdateInboxRules` with the details in `OperationProperties`, and SigmaHQ's [forwarding hunt](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/cloud/m365/audit/microsoft365_susp_email_forwarding_activity.yml) matches that operation too. Confirm it in your own tenant before you rely on it.
+- Check the Outlook desktop client. [Microsoft's audit reference](https://learn.microsoft.com/en-us/purview/audit-log-activities) logs inbox rules changed there as `UpdateInboxRules`, and SigmaHQ's [forwarding hunt](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/cloud/m365/audit/microsoft365_susp_email_forwarding_activity.yml) matches that operation too. Test one rule in your own tenant to see where the forwarding address appears.
 - Expect an empty `Value` when an admin clears forwarding. Splunk's [mailbox forwarding detection](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_mailbox_email_forwarding_enabled.yml) drops events whose forwarding address is blank for that reason.
 - Look one level up. An attacker with admin rights can forward mail with a transport rule (`New-TransportRule`) that no inbox rule query sees, and Splunk ships a [separate detection](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_new_forwarding_mailflow_rule_created.yml) for it.
 - Sweep for hidden rules after an incident. Compass Security showed in 2018 that blanking a rule's MAPI properties hides it from Outlook and Exchange admin tools while it keeps running, and later write-ups report that `Get-InboxRule -IncludeHidden` now lists such rules. Run that sweep on every mailbox the attacker touched.
 
 ## Prevention and testing
 
-Block external auto-forwarding in the outbound spam policy. Microsoft's documentation describes the default "Automatic - System-controlled" setting as equal to Off. Set Off explicitly, so a later change shows up as a policy edit you can alert on.
+Block external auto-forwarding in the outbound spam policy, and set it to Off explicitly. The default, "Automatic - System-controlled", [has meant Off since 2021](https://learn.microsoft.com/en-us/defender-office-365/outbound-spam-policies-external-email-forwarding) for new organizations and for those that weren't using it, but a tenant that was already forwarding under that value can still have forwarding on. An explicit Off also makes a later change show up as a policy edit you can alert on.
 
 Test with a rule in a mailbox you own. It deletes only messages whose subject holds a phrase you won't receive, and the condition matches on `DeleteMessage`.
 

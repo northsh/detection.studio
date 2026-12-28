@@ -1,0 +1,48 @@
+title: Library With Name Missing in Windows Placed in System Folder
+id: d1de5d6e-9e92-5055-ba10-fd997b04bdf0
+status: experimental
+description: 'Detects a file with the name of a library that parts of Windows look for but that does not exist on
+  a normal system. To place it is enough: the program loads it at its next start, often as system.'
+references:
+- https://www.hexacorn.com/blog/2024/12/20/beyond-good-ol-run-key-part-145/
+- https://www.hexacorn.com/blog/2024/12/20/beyond-good-ol-run-key-part-146/
+- https://www.hexacorn.com/blog/2024/12/26/la57setup-exe-lolbin/
+- https://www.hexacorn.com/blog/2020/09/18/beyond-good-ol-run-key-part-128/
+- https://attack.mitre.org/techniques/T1574/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.execution
+- attack.t1574.001
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|endswith:
+    - \System32\LangDownloader.dll
+    - \System32\XboxNetApiSvcExtHost.dll
+    - \System32\Dism\MetaDeployProvider.dll
+    - \System32\UsoSelfhost.dll
+    - \Speech_OneCore\common\sapi_onecore.dll
+    - \SysWOW64\rpcss.dll
+    - \System32\msfte.dll
+    - \System32\msTracer.dll
+    - \System32\phoneinfo.dll
+    - \System32\rover.dll
+    - \System32\RdvTestHooks.dll
+    - \System32\mapi32x.dll
+    - \System32\NTWDBLIB.DLL
+    - \VMware Tools\VMwareResolutionSet.dll
+  filter_main_setup:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \msiexec.exe
+    - \poqexec.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Later versions of Windows that bring such a file
+level: high

@@ -1,0 +1,34 @@
+title: BitLocker Startup Policy Changed by Command Line Tool
+id: 3f6f4244-0021-516b-823e-ed67134b13a9
+status: experimental
+description: Detects a command line tool that changes the policy for BitLocker without a TPM. Ransomware does this
+  to encrypt drives with BitLocker itself.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1112/T1112.md
+- https://attack.mitre.org/techniques/T1112/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_key:
+    TargetObject|endswith:
+    - \Policies\Microsoft\FVE\EnableBDEWithNoTPM
+    - \Policies\Microsoft\FVE\EnableNonTPM
+    - \Policies\Microsoft\FVE\UsePartialEncryptionKey
+    - \Policies\Microsoft\FVE\UsePIN
+  selection_img:
+    Image|endswith:
+    - \reg.exe
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+  condition: all of selection_*
+falsepositives:
+- Scripts that set up BitLocker on computers without a TPM
+level: medium
