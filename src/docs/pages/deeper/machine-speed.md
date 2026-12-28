@@ -229,7 +229,7 @@ Check the corrections on an incident write-up before you size a threshold from i
 A fixed threshold is a coarse tempo model. If you want a per-user baseline that scores each session against its own history, see [Anomaly scoring](/docs/baselining#scoring-anomalies-in-python).
 
 > [!FIELD] Elastic, 2026
-> Elastic Security Labs traced an AI-assisted AWS intrusion to a CyberStrikeAI server and described agentic frameworks as keeping the usual tools while replacing the operator's thinking time with a planning loop. Within a burst, the loop issues steps seconds apart. The tools look like any red team's, so the tempo is the stable signal.
+> Elastic Security Labs traced an AWS intrusion to one CyberStrikeAI server, which sent [56 user data requests in 141 milliseconds](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion), then went quiet for 14 days and came back. Its review of [five agentic frameworks](https://www.elastic.co/security-labs/threat-command/agentic-offensive-frameworks-detection-artex) puts ARTEX's bursts at 2 to 25 seconds. A 30-second window catches the burst, and only a long search per identity connects it to the return.
 
 ## Rules to ship
 
@@ -267,7 +267,7 @@ These SigmaHQ rules match single recon commands. None of them counts tempo, so u
 
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [Sigma filters specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-filters-specification.md)
-- [Sysdig: AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel/)
+- [Sysdig: AI agent at the wheel](https://www.sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots)
 - [Elastic Security Labs: agentic offensive frameworks](https://www.elastic.co/security-labs/threat-command/agentic-offensive-frameworks-detection-artex)
 - [Elastic Security Labs: CyberStrikeAI in AWS CloudTrail](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion)
 - [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage)

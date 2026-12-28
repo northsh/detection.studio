@@ -23,7 +23,7 @@ You've got three ways to get events out of Okta, and they fail in different ways
 | Path | Delay | Failure mode |
 | --- | --- | --- |
 | System Log API polling (`/api/v1/logs`) | One polling interval | Falls behind under rate limits, then catches up from its cursor |
-| Log Streaming to Amazon EventBridge or Splunk Cloud | Seconds | Okta's help pages describe two delivery attempts before the stream deactivates, with no replay |
+| Log Streaming to Amazon EventBridge or Splunk Cloud | Seconds | Okta makes [two delivery attempts](https://help.okta.com/en-us/content/topics/reports/log-streaming/about-log-streams.htm), then deactivates the stream until an admin turns it back on. It can't replay the gap, so alert on `system.log_stream.lifecycle.deactivate` from a second source |
 | Event hooks | Seconds | One retry after a 3-second timeout, and only a subset of event types |
 
 Polling is the copy you should trust. Okta's docs define a polling request as one with no `until` and `sortOrder=ASCENDING`, which returns every event in the order Okta committed it, and they tell you to follow the `next` link instead of paging with `since` and `until`, as that skips or repeats events. The [API and webhook sources](/docs/coverage/telemetry#api-and-webhook-sources) section covers cursors, checkpoints and 429s for every SaaS source, so set your look-back from it and from [Late events](/docs/time#late-events).
