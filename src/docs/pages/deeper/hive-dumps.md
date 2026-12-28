@@ -188,7 +188,7 @@ Keep both rules. An older Impacket build on the attacker's laptop still writes t
 
 ## Severity
 
-The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation. The filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. You should treat a hit on either as a confirmed credential dump. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
+The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation. The filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. Unless the process rule fired on a SYSTEM subkey alone, treat its hit as a confirmed credential dump. A hit on the file rule becomes one once the file turns out to be a hive. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
 
 ## Hunting tips
 

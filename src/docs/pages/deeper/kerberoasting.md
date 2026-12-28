@@ -27,7 +27,7 @@ Kerberoasting works because Kerberos lets any domain user request a service tick
 | `Status` | `0x0` | A failed request returns no ticket to crack |
 | `IpAddress` | `::ffff:198.51.100.40` | The client host |
 
-Most RC4 tickets in a real domain are for computer accounts and `krbtgt`, whose passwords are long and random. Attackers don't bother cracking them, so the tickets are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
+Computer accounts and `krbtgt` have long random passwords that attackers don't bother cracking, so RC4 tickets for them are noise. The rule below for [T1558.003](https://attack.mitre.org/techniques/T1558/003/) tries to remove that machine noise, and it filters on the wrong field.
 
 ```sigma live exercise focus="6-13"
 title: Kerberoasting with RC4 tickets
