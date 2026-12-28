@@ -46,6 +46,7 @@ const RiskExplorer = defineAsyncComponent(() => import("@/components/docs/explor
 const LokiLabelExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/LokiLabelExplorer.vue"));
 const CorrelationExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CorrelationExplorer.vue"));
 const PyramidExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/PyramidExplorer.vue"));
+const DocsMap = defineAsyncComponent(() => import("@/components/docs/DocsMap.vue"));
 const TechniqueIndex = defineAsyncComponent(() => import("@/components/docs/TechniqueIndex.vue"));
 const ThreeCirclesExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/ThreeCirclesExplorer.vue"));
 const CoverageExplorer = defineAsyncComponent(() => import("@/components/docs/explorables/CoverageExplorer.vue"));
@@ -182,6 +183,7 @@ export const createApp = ViteSSG(
     app.component("DocsChangelog", DocsChangelog);
     app.component("StudioCta", StudioCta);
     app.component("CoverageExplorer", CoverageExplorer);
+    app.component("DocsMap", DocsMap);
     app.component("TechniqueIndex", TechniqueIndex);
     app.component("ThreeCirclesExplorer", ThreeCirclesExplorer);
     app.component("SiemIcons", SiemIcons);

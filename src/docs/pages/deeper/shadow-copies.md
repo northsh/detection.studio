@@ -6,10 +6,10 @@ badges: ["T1490", "ransomware", "vssadmin", "filters"]
 attack: ["T1490"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on the verbs, `shadow` with `delete`, from every tool that can do it: `vssadmin`, `wmic`, `diskshadow` and PowerShell.
-> 2. Add `wbadmin delete catalog` and `bcdedit ... recoveryenabled no` to the same rule, and page on it at `high`.
-> 3. Exclude your backup agent by parent path and by single-snapshot deletes in a [filter file](/docs/filtering).
+> [!TIP] Page summary
+> - Alert on the verbs, `shadow` with `delete`, from every tool that can do it: `vssadmin`, `wmic`, `diskshadow` and PowerShell.
+> - Add `wbadmin delete catalog` and `bcdedit ... recoveryenabled no` to the same rule, and page on it at `high`.
+> - Exclude your backup agent by parent path and by single-snapshot deletes in a [filter file](/docs/filtering).
 
 ## Logs to collect
 

@@ -6,10 +6,10 @@ badges: ["registry_set", "process_creation", "T1546.008"]
 attack: ["T1546.008", "T1546.012"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on a `Debugger` value under Image File Execution Options for every accessibility binary, not only `sethc.exe` and `utilman.exe`.
-> 2. Add a process rule for a shell started by `winlogon.exe`, and for an accessibility binary whose `OriginalFileName` is a shell.
-> 3. Run both at critical severity with no filter file.
+> [!TIP] Page summary
+> - Alert on a `Debugger` value under Image File Execution Options for every accessibility binary, not only `sethc.exe` and `utilman.exe`.
+> - Add a process rule for a shell started by `winlogon.exe`, and for an accessibility binary whose `OriginalFileName` is a shell.
+> - Run both at critical severity with no filter file.
 
 ## Logs to collect
 

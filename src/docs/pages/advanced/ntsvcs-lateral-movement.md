@@ -6,11 +6,11 @@ badges: ["T1021.002", "5145", "7045", "Zeek"]
 attack: ["T1021.002", "T1569.002", "T1570"]
 ---
 
-> [!TIP] Do this
-> 1. Add `ntsvcs` next to `svcctl` in every rule that matches the service control pipe by name, and list the pipe aliases on one of your own builds with the `reg query` below.
-> 2. If you run Zeek, alert on `CreateService` calls by RPC interface (`endpoint: svcctl`), which doesn't depend on the pipe name.
-> 3. Alert on event 7045 when the service binary sits under `C:\Users\`, `C:\ProgramData\` or a `Temp` folder.
-> 4. Alert when `WmiPrvSE.exe` renames a file to `.exe`, `.dll` or `.sys`.
+> [!TIP] Page summary
+> - Add `ntsvcs` next to `svcctl` in every rule that matches the service control pipe by name, and list the pipe aliases on one of your own builds with the `reg query` below.
+> - If you run Zeek, alert on `CreateService` calls by RPC interface (`endpoint: svcctl`), which doesn't depend on the pipe name.
+> - Alert on event 7045 when the service binary sits under `C:\Users\`, `C:\ProgramData\` or a `Temp` folder.
+> - Alert when `WmiPrvSE.exe` renames a file to `.exe`, `.dll` or `.sys`.
 
 ## Logs to collect
 

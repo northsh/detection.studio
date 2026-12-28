@@ -6,10 +6,10 @@ badges: ["T1003.003", "ntdsutil", "shadow copies", "filters"]
 attack: ["T1003.003"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on `ntdsutil` with `ifm` and on any command line that names `\ntds\ntds.dit` or a `HarddiskVolumeShadowCopy` device path.
-> 2. Match `ntdsutil` by `OriginalFileName` as well as `Image`, so a renamed copy still fires.
-> 3. Exclude your AD backup job by account and output folder in a [filter file](/docs/filtering).
+> [!TIP] Page summary
+> - Alert on `ntdsutil` with `ifm` and on any command line that names `\ntds\ntds.dit` or a `HarddiskVolumeShadowCopy` device path.
+> - Match `ntdsutil` by `OriginalFileName` as well as `Image`, so a renamed copy still fires.
+> - Exclude your AD backup job by account and output folder in a [filter file](/docs/filtering).
 
 ## Logs to collect
 

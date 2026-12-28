@@ -6,13 +6,13 @@ description: Start from a pinned SigmaHQ package, promote rules by status, fork 
 
 The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 rules, and a rule that's quiet in one network can fire hundreds of times a day in the next over a single management tool. Start with a release package in Git, tune it without editing it, and put every rule from anywhere else through the same tests before it can page anyone.
 
-> [!TIP] Do this
-> 1. Pin `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest) in `rules/upstream/`, minus log sources you don't collect, and leave its files unedited.
-> 2. Gate every pull request on `sigma check --fail-on-issues` and the tests in [Testing and deployment](/docs/detection-as-code/deployment).
-> 3. Build a shadow set below `test` and a production set from `test` up with the [status gate](#build-your-own-gate).
-> 4. Tune with [filter files](/docs/filtering) that name rules by `id`. Fork with a new `id` and `related: type: derived`.
-> 5. Before each upgrade, look up every newly deprecated `id` in `filters/` and `rules/local/`.
-> 6. Search SigmaHQ before adopting a rule from anywhere else.
+> [!TIP] Page summary
+> - Pin `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest) in `rules/upstream/`, minus log sources you don't collect, and leave its files unedited.
+> - Gate every pull request on `sigma check --fail-on-issues` and the tests in [Testing and deployment](/docs/detection-as-code/deployment).
+> - Build a shadow set below `test` and a production set from `test` up with the [status gate](#build-your-own-gate).
+> - Tune with [filter files](/docs/filtering) that name rules by `id`. Fork with a new `id` and `related: type: derived`.
+> - Before each upgrade, look up every newly deprecated `id` in `filters/` and `rules/local/`.
+> - Search SigmaHQ before adopting a rule from anywhere else.
 
 The folder layout these steps assume is in [Detection as code](/docs/detection-as-code#repository-layout).
 

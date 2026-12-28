@@ -8,7 +8,7 @@ attack: ["T1059.004"]
 
 An LLM agent that holds a shell does not pause to read output. It runs recon commands in bursts, seconds apart, and the burst is over before you open the alert. The tools are ordinary, so the command list tells you little. The tempo is the part an autonomous attacker cannot change without slowing its own loop, which puts it high on the [Pyramid of Pain](/docs/behaviour).
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Count recon commands per session, over 30 seconds, and alert at a threshold above your fastest human. Group by host, user and logon session, not by host alone. Exclude automation with a [filter file](/docs/filtering) that matches account and parent together.
 
 ## Logs to collect

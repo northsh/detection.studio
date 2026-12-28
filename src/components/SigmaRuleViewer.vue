@@ -274,9 +274,17 @@ async function importRule() {
               <template v-if="logs.length">
                 <dt class="text-muted-foreground">Event</dt>
                 <dd class="space-x-2">
-                  <router-link v-for="l in logs" :key="l.url" :to="l.url" class="underline decoration-border underline-offset-2 hover:decoration-current">{{
-                    l.label
-                  }}</router-link>
+                  <template v-for="l in logs" :key="l.url">
+                    <a
+                      v-if="l.url.startsWith('https:')"
+                      :href="l.url"
+                      target="_blank"
+                      rel="noopener"
+                      class="underline decoration-border underline-offset-2 hover:decoration-current"
+                      >{{ l.label }}</a
+                    >
+                    <router-link v-else :to="l.url" class="underline decoration-border underline-offset-2 hover:decoration-current">{{ l.label }}</router-link>
+                  </template>
                 </dd>
               </template>
               <template v-if="definition">

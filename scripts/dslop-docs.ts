@@ -38,7 +38,7 @@ export function proseOnly(md: string): string {
   text = text.replace(/^([ \t]*(?:>[ \t]*)*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*$/gm, blankRun);
   text = text.replace(/<!--[\s\S]*?-->/g, blankRun);
   text = text.replace(/^[ \t]*\|.*$/gm, blankRun);
-  // List items are steps, not paragraphs: short "Do this" steps are allowed, and Vale
+  // List items are steps, not paragraphs: short "Page summary" points are allowed, and Vale
   // still checks their wording.
   text = text.replace(/^[ \t]*(?:>[ \t]*)*(?:[-*+]|\d+\.)[ \t].*$/gm, blankRun);
   text = text.replace(/^[ \t]*>[ \t]*\[![A-Z]+\].*$/gm, blankRun);

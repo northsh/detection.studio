@@ -6,10 +6,10 @@ badges: ["AdFind", "SharpHound", "1644", "filters"]
 attack: ["T1087.002", "T1482", "T1069.002"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on AdFind and SharpHound by their switches, so a renamed binary still matches.
-> 2. Where you collect LDAP client traces, alert on the search filters that only attack tooling sends, such as `DONT_REQ_PREAUTH` and LAPS password reads.
-> 3. Turn on event 1644 on domain controllers with a high threshold and hunt in it weekly, because it is the only one of the three that sees a collector running from outside your endpoints.
+> [!TIP] Page summary
+> - Alert on AdFind and SharpHound by their switches, so a renamed binary still matches.
+> - Where you collect LDAP client traces, alert on the search filters that only attack tooling sends, such as `DONT_REQ_PREAUTH` and LAPS password reads.
+> - Turn on event 1644 on domain controllers with a high threshold and hunt in it weekly, because it is the only one of the three that sees a collector running from outside your endpoints.
 
 ## Logs to collect
 

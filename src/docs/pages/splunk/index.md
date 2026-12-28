@@ -7,14 +7,14 @@ badges: ["windows / security", "windows / process_creation", "savedsearches", "t
 
 A converted rule can run in Splunk every 15 minutes and return nothing because it searches the wrong index, spells a field in the wrong case or skips late events. Splunk reports no error for any of them. The sections below follow one certutil rule from the forwarders to a risk-scored alert.
 
-> [!TIP] Do this
-> 1. Run `| tstats count where index=* by index, source, sourcetype` to see how Windows and Sysmon data arrive.
-> 2. Convert process rules with `-p splunk_cim -f data_model` and keep Sysmon-only rules as raw searches.
-> 3. Start every search with a per-category macro such as `` `sigma_process_creation` `` that holds the index and sourcetype.
-> 4. Schedule with `dispatch.index_earliest` and a wide `dispatch.earliest_time`, after measuring lag.
-> 5. Ship `savedsearches.conf` from a CI merge step that adds the schedule and throttles on `dest,user`.
-> 6. Score behaviour rules into the risk index from their Sigma `level` and page on the risk incident rule.
-> 7. Keep scanners and jump hosts in lookups and per-rule exceptions in [Sigma filters](/docs/filtering).
+> [!TIP] Page summary
+> - Run `| tstats count where index=* by index, source, sourcetype` to see how Windows and Sysmon data arrive.
+> - Convert process rules with `-p splunk_cim -f data_model` and keep Sysmon-only rules as raw searches.
+> - Start every search with a per-category macro such as `` `sigma_process_creation` `` that holds the index and sourcetype.
+> - Schedule with `dispatch.index_earliest` and a wide `dispatch.earliest_time`, after measuring lag.
+> - Ship `savedsearches.conf` from a CI merge step that adds the schedule and throttles on `dest,user`.
+> - Score behaviour rules into the risk index from their Sigma `level` and page on the risk incident rule.
+> - Keep scanners and jump hosts in lookups and per-rule exceptions in [Sigma filters](/docs/filtering).
 
 ## Windows data in Splunk
 
@@ -232,7 +232,7 @@ ESCU's [default schedule](https://github.com/splunk/contentctl/blob/main/content
 
 ## Measure lag
 
-Set `earliest` from your worst forwarder's lag. `tstats` reads `_indextime` from the index files, so this covers a day of every index in seconds.
+Set `earliest` from your worst forwarder's lag. `tstats` reads `_indextime` from the index files, so this covers a day of every index without opening a raw event.
 
 ```spl [Lag by sourcetype]
 | tstats max(_indextime) as indextime where index=* earliest=-24h
@@ -432,7 +432,7 @@ Before reading on, try to fix the filter so that the deployment agent stays quie
 ## The fixed filter
 
 > [!SUCCESS]- Show the answer
-> The parent must be the deployment agent, and the URL must start with the package server's scheme and host. The leading space in `' https://pkg.contoso.com/'` makes the URL begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` doesn't satisfy it.
+> The parent must be the deployment agent at its full path, which takes administrator rights to write to, and the URL must start with the package server's scheme and host. The leading space in `' https://pkg.contoso.com/'` makes the URL begin as its own argument, so `http://203.0.113.7/pkg.contoso.com/` doesn't satisfy it.
 
 ```sigma live targets="splunk,splunk@splunk_cim" focus="7-13"
 title: Certutil download
@@ -468,7 +468,7 @@ filter:
   rules:
     - 5d8e2f1a-3c4b-4a6d-9e7f-1b2c3d4e5f60 # Certutil download
   selection:
-    ParentImage|endswith: '\CCM\CcmExec.exe'
+    ParentImage: 'C:\Windows\CCM\CcmExec.exe'
     CommandLine|contains: ' https://pkg.contoso.com/'
   condition: not selection
 ```

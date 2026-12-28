@@ -6,21 +6,15 @@ description: Decide which log each detection needs and which fields it reads, th
 
 Every detection depends on one log, a few fields in it and a delay it can tolerate. A rule for encoded PowerShell needs the command line in Security 4688 or Sysmon event 1, while a rule on script content needs 4104, which no process creation log carries. Write down the log, the fields and the delay for each detection before writing its logic. The collection path decides all three. [Scoping ATT&CK](/docs/coverage/scoping#choosing-sources-by-technique) maps techniques to the sources that observe them.
 
-> [!TIP] Do this first
-> 1. Turn on 4688 with command lines and script block logging, then install Sysmon.
-> 2. Find your source's path below and note which hop renames the fields.
-> 3. Upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](/) next to the rule. It lists every rule field the sample doesn't contain.
-> 4. For pulled sources, widen the search window past the polling interval.
-
 ## Source guides
 
-Each page below says exactly when a log's events are written, when they are missing and which setting controls them, and lists the technique pages whose rules read them. The identity and cloud pages add the hardening controls an attacker turns off first.
+The Windows pages show how to set up logging and find what goes missing. The others say when a log's events are written and which setting controls them, and list the technique pages whose rules read them. The identity and cloud pages add the hardening controls an attacker turns off first.
 
 | Source | Covers |
 | --- | --- |
-| [Windows Security log](/docs/sources/windows-security) | Logons, scheduled tasks, share access, clock changes and filtering platform events |
-| [Domain controller events](/docs/sources/active-directory) | Kerberos, NTLM, directory objects and issued certificates |
-| [Sysmon and EDR events](/docs/sources/windows-endpoint) | Sysmon or endpoint detection and response (EDR) events for processes, network, files, registry, pipes and WMI |
+| [Windows logging](/docs/sources/windows) | Channels, audit policy, log sizes, Splunk, Elastic Agent and event forwarding settings, and time zones |
+| [Domain controller logging](/docs/sources/active-directory) | Directory audit entries, the certificate authority filter and a check per event |
+| [Sysmon setup](/docs/sources/windows-endpoint) | Choosing a configuration, what it turns off, and running it beside an endpoint detection and response (EDR) sensor |
 | [Other Windows channels](/docs/sources/windows-channels) | System log, PowerShell, Defender, firewall, BITS and LDAP client |
 | [Linux and macOS](/docs/sources/linux-macos) | auditd, Sysmon for Linux, syslog, sshd and Endpoint Security |
 | [Servers and network](/docs/sources/servers) | Kubernetes, web servers, PostgreSQL, ESXi, vCenter and Zeek |
@@ -36,6 +30,8 @@ Each page below says exactly when a log's events are written, when they are miss
 
 ## Reading the path diagrams
 
+To find out which fields survive your own path, upload a few hundred real events (JSON Lines, CSV or EVTX) to the [Studio](/) next to the rule. It lists every rule field the sample doesn't contain.
+
 Each diagram below traces one path from source to search. **Push** means the source or its agent sends events, and **pull** means a collector polls on a schedule. The chips on each hop show which ETL (extract, transform, load) stage happens there, because that tells you where field names change and where events can be lost.
 
 | Stage | Action | Effect on a rule |
@@ -47,62 +43,16 @@ Each diagram below traces one path from source to search. **Push** means the sou
 
 Pulled sources add a delay equal to the polling interval. Pushed sources lose events during an outage unless some hop buffers them.
 
-## Windows audit policy
+## Windows hosts
 
-A default Windows install logs little of what detection needs. Security event 4688 leaves `CommandLine` empty until a second policy is set, and PowerShell event 4104 needs script block logging turned on. Set all three through Group Policy so new hosts get them too, and use the commands below to see the exact settings or to fix a single host.
-
-```powershell [Process creation and PowerShell logging]
-# 1. Record process creation (Advanced Audit Policy > Detailed Tracking)
-auditpol /set /subcategory:"Process Creation" /success:enable
-
-# 2. Include the command line in 4688 (Administrative Templates >
-#    System > Audit Process Creation > Include command line in process creation events)
-reg add "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\Audit" /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1
-
-# 3. Script block logging (event 4104) for Windows PowerShell 5.1
-reg add "HKLM\Software\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging" /v EnableScriptBlockLogging /t REG_DWORD /d 1
-
-# 4. PowerShell 7 reads its own policy key and logs to the PowerShellCore/Operational channel
-reg add "HKLM\Software\Policies\Microsoft\PowerShellCore\ScriptBlockLogging" /v EnableScriptBlockLogging /t REG_DWORD /d 1
-```
-
-> [!WARNING] Event 4688 without command lines
-> Dashboards look healthy while every rule on `CommandLine` matches nothing, because the events still arrive with an empty field. Open one 4688 event by hand after rollout and check the command line is there.
-
-PowerShell 7 writes 4104 to a different channel, so make sure your agent collects `PowerShellCore/Operational` as well as `Microsoft-Windows-PowerShell/Operational`. Microsoft recommends Protected Event Logging alongside script block logging, because script blocks can contain secrets.
+A default Windows install writes process creation without command lines, no script blocks and no Sysmon events, into logs small enough to overwrite themselves during an agent outage. [Windows logging](/docs/sources/windows) sets the audit policy and log sizes and lists the agent settings that lose events. [Sysmon setup](/docs/sources/windows-endpoint) covers the configuration file.
 
 | Sigma log source | Produced by | Must be enabled |
 | --- | --- | --- |
-| [`windows / process_creation`](/docs/sources/windows-endpoint#process-creation) | Sysmon event 1, or Security 4688 | Sysmon, or 4688 with command lines |
-| [`windows / ps_script`](/docs/sources/windows-channels#powershell-4104-script-blocks) | PowerShell event 4104 | Script block logging, per PowerShell version |
-| [`windows / security`](/docs/sources/windows-security) | The Security channel | The relevant audit subcategories |
-| [`windows / sysmon`](/docs/sources/windows-endpoint) | The Sysmon channel | Sysmon installed with a configuration |
-
-The default logs are also small. Yamato Security, the team behind Hayabusa, estimates that the default Windows audit settings support only about 10 to 20% of Sigma rules. Their README also points out that the classic Security, System and Application logs default to 20 MB and most other channels to 1 MB. If your agent stops for longer than the log takes to wrap, the events it missed are gone. Their [EnableWindowsLogSettings](https://github.com/yamato-security/enablewindowslogsettings) scripts raise the sizes (128 MB or more for most channels) and turn on the audit policy, and you should copy the values into Group Policy rather than run a script per host.
-
-> [!FIELD] Microsoft Threat Intelligence, 2023
-> Volt Typhoon used built-in tools such as `ntdsutil` and `netsh`, and the [hunting queries Microsoft published](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/) match on command-line arguments alone. Without command lines, none of them fire.
-
-## Sysmon
-
-Sysmon event 1 adds to 4688 the file hashes, the parent command line and `OriginalFileName`, and later event IDs cover network connections, registry changes and named pipes. No SIEM agent installs it for you, though, and it logs nothing useful without a configuration file.
-
-```powershell [Install or update Sysmon]
-sysmon.exe -accepteula -i sysmonconfig-export.xml   # first install
-sysmon.exe -c sysmonconfig-export.xml               # push a new configuration
-```
-
-Start from one of three public configurations.
-
-| Configuration | Description |
-| --- | --- |
-| [SwiftOnSecurity/sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config) | The original template. Almost every line is commented, so it doubles as a Sysmon tutorial |
-| [Neo23x0/sysmon-config](https://github.com/Neo23x0/sysmon-config) | Florian Roth's fork. It merged the open pull requests of the original and adds coverage such as Cobalt Strike named pipes |
-| [olafhartong/sysmon-modular](https://github.com/olafhartong/sysmon-modular) | One module per technique, merged into a config. Easier to review and maintain |
-
-Both sysmon-config READMEs say to test on a few hosts first and to exclude your own noise, such as your antivirus. The best start is Florian Roth's fork, run on a pilot group for a week. Then add exclusions for the backup agent, EDR sensor and deployment tooling based on what that week shows.
-
-A model speeds up that tuning. Give it the configuration and a sample of your noisiest events, ask for exclusions that are as narrow as possible (full path plus signer or parent, not a bare process name), and review each one as you would a [filter](/docs/filtering). Keep the configuration in Git too, so every exclusion has a reviewer and a reason.
+| `windows / process_creation` | Sysmon event 1, or Security 4688 | [Sysmon](/docs/sources/windows-endpoint), or 4688 with [command lines](/docs/sources/windows#audit-policy) |
+| [`windows / ps_script`](/docs/sources/windows-channels#powershell-4104-script-blocks) | PowerShell event 4104 | [Script block logging](/docs/sources/windows#audit-policy), per PowerShell version |
+| `windows / security` | The Security channel | The relevant [audit subcategories](/docs/sources/windows#audit-policy) |
+| `windows / sysmon` | The Sysmon channel | [Sysmon](/docs/sources/windows-endpoint) installed with a configuration |
 
 ## SIEM agents
 
@@ -347,15 +297,6 @@ Edge logs follow the same push pattern. Logpush filters records and pushes them 
 - [SigmaHQ: AWS CloudTrail Important Change](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/aws/cloudtrail/aws_cloudtrail_disable_logging.yml)
 - [Okta: System Log API](https://developer.okta.com/docs/reference/api/system-log/)
 - [SigmaHQ: Okta rules](https://github.com/SigmaHQ/sigma/tree/master/rules/identity/okta)
-- [Olaf Hartong: sysmon-modular](https://github.com/olafhartong/sysmon-modular)
-- [Neo23x0: sysmon-config](https://github.com/Neo23x0/sysmon-config)
-- [SwiftOnSecurity: sysmon-config](https://github.com/SwiftOnSecurity/sysmon-config)
-- [Microsoft: about_Logging_Windows](https://github.com/MicrosoftDocs/PowerShell-Docs/blob/main/reference/7.4/Microsoft.PowerShell.Core/About/about_Logging_Windows.md)
 - [rsyslog: omfwd](https://github.com/rsyslog/rsyslog/blob/main/doc/source/configuration/modules/omfwd.rst)
 - [Microsoft: Expanding cloud logging (2023)](https://www.microsoft.com/en-us/security/blog/2023/07/19/expanding-cloud-logging-to-give-customers-deeper-security-visibility/)
-- [Yamato Security: EnableWindowsLogSettings](https://github.com/yamato-security/enablewindowslogsettings)
-- [NSA Cybersecurity: Event Forwarding Guidance](https://github.com/nsacyber/Event-Forwarding-Guidance)
-- [ASD's ACSC: Windows event logging and forwarding](https://www.cyber.gov.au/business-government/detecting-responding-to-threats/event-logging/windows-event-logging-and-forwarding)
-- [Palantir: Windows Event Forwarding for network defense](https://medium.com/%40palantir/windows-event-forwarding-for-network-defense-cb208d5ff86f)
-- [Microsoft: Volt Typhoon living-off-the-land techniques (2023)](https://www.microsoft.com/en-us/security/blog/2023/05/24/volt-typhoon-targets-us-critical-infrastructure-with-living-off-the-land-techniques/)
 - [CISA AA23-193A: Enhanced monitoring to detect APT activity targeting Outlook Online](https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-193a)

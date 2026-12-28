@@ -6,10 +6,10 @@ badges: ["registry_set", "T1547.001", "filters"]
 attack: ["T1547.001"]
 ---
 
-> [!TIP] Do this
-> 1. Match `\CurrentVersion\Run` without a trailing backslash, so one value covers `Run`, `RunOnce` and `RunOnceEx`.
-> 2. Alert when the value's data points at a user-writable folder or a script host.
-> 3. Exclude named software in a [filter file](/docs/filtering) that checks the writing process, the value name and the data together.
+> [!TIP] Page summary
+> - Match `\CurrentVersion\Run` without a trailing backslash, so one value covers `Run`, `RunOnce` and `RunOnceEx`.
+> - Alert when the value's data points at a user-writable folder or a script host.
+> - Exclude named software in a [filter file](/docs/filtering) that checks the writing process, the value name and the data together.
 
 ## Logs to collect
 

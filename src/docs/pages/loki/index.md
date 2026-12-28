@@ -5,12 +5,12 @@ description: Design labels for detection, map Sigma log sources onto streams and
 badges: ["linux / process_creation", "sshd"]
 ---
 
-> [!TIP] Do this
-> 1. Decide the stream labels before you convert a rule.
-> 2. Map each Sigma log source to one stream selector in a pipeline.
-> 3. Convert with `-O add_line_filters=true` and deploy single-event rules with `-f ruler`.
-> 4. Add an `absent_over_time` alert per stream your rules read.
-> 5. Write correlation alerts by hand until the backend's ruler output handles them.
+> [!TIP] Page summary
+> - Decide the stream labels before you convert a rule.
+> - Map each Sigma log source to one stream selector in a pipeline.
+> - Convert with `-O add_line_filters=true` and deploy single-event rules with `-f ruler`.
+> - Add an `absent_over_time` alert per stream your rules read.
+> - Write correlation alerts by hand until the backend's ruler output handles them.
 
 Use Loki for detection on the Linux, Kubernetes and application logs Grafana Alloy already ships there, and keep Windows event logs out of it. Loki indexes only stream labels such as `service_name` and `host` and reads every line in the selected streams, so SigmaHQ's Windows rules, which match dozens of fields per event, have no index to use.
 
@@ -110,13 +110,15 @@ bottomk(20,
 )
 ```
 
-For sshd, use the `pattern` parser instead of a regex. This query keeps sources with more than 20 failed passwords in an hour.
+For sshd, this query keeps sources with more than 20 failed passwords in an hour.
 
 ```logql [Hand-written: sshd guessing per source]
 sum by (src) (
-  count_over_time({service_name="sshd"} |= "Failed password" | pattern "<_> from <src> port <_>" [1h])
+  count_over_time({service_name="sshd"} |= "Failed password" | regexp "from (?P<src>\\S+) port \\d+ ssh2$" [1h])
 ) > 20
 ```
+
+Anchor the address to the end of the line. sshd logs the user name the client sent, so a login as `x from 198.51.100.9 port 1` puts a second address in the line, and the shorter `pattern "<_> from <src> port <_>"` counts that one.
 
 The case-sensitive `|=` is fine here, as sshd writes the string the same way each time. In converted rules keep the backend's `|~ (?i)`, which keeps Sigma's case promise.
 

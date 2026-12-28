@@ -6,10 +6,10 @@ badges: ["Sysmon 6", "7045", "T1068", "filters"]
 attack: ["T1068", "T1543.003", "T1685"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on Sysmon event 6 when a driver's hash is on the [LOLDrivers](https://www.loldrivers.io/) list, and regenerate that list from the project on a schedule instead of copying it once.
-> 2. Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
-> 3. Exclude vendor drivers by path and signer together in a [filter file](/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
+> [!TIP] Page summary
+> - Alert on Sysmon event 6 when a driver's hash is on the [LOLDrivers](https://www.loldrivers.io/) list, and regenerate that list from the project on a schedule instead of copying it once.
+> - Alert separately on any driver loaded from a user-writable folder such as `C:\Windows\Temp` or `C:\Users\`, whatever its hash.
+> - Exclude vendor drivers by path and signer together in a [filter file](/docs/filtering), and turn on Microsoft's vulnerable driver blocklist where your hardware allows it.
 
 ## Logs to collect
 

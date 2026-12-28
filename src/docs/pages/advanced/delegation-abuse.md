@@ -6,11 +6,11 @@ badges: ["5136", "4741", "4769", "S4U", "filters"]
 attack: ["T1098", "T1136.002", "T1558", "T1550.003"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on every 5136 that adds a value to `msDS-AllowedToActOnBehalfOfOtherIdentity`, machine account writers included, and keep the RBCD links your admins set up in a [filter file](/docs/filtering).
-> 2. Alert on event 4741 from any account other than your domain join accounts, then set `ms-DS-MachineAccountQuota` to 0 so ordinary users can't create computers.
-> 3. Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
-> 4. Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
+> [!TIP] Page summary
+> - Alert on every 5136 that adds a value to `msDS-AllowedToActOnBehalfOfOtherIdentity`, machine account writers included, and keep the RBCD links your admins set up in a [filter file](/docs/filtering).
+> - Alert on event 4741 from any account other than your domain join accounts, then set `ms-DS-MachineAccountQuota` to 0 so ordinary users can't create computers.
+> - Alert on event 4769 with a `TransmittedServices` value, and list the front-end services you delegate on purpose in the same filter file.
+> - Require LDAP signing and LDAPS channel binding on your domain controllers. Without them, a relayed computer account can write its own RBCD attribute.
 
 ## Logs to collect
 

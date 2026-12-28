@@ -6,10 +6,9 @@ description: Test layers from static validation to end-to-end alerts, which run 
 
 Every pull request to a rule repository should answer five questions. Is every rule valid, does each rule still catch its attack, does anything fire on normal activity, does the query your SIEM runs behave like the rule, and what will be deployed? sigma-cli answers the first three on the runner with `sigma match`. The fourth needs the real query engine, so a second job starts one in a container and runs the converted queries against the same events, and the fifth is the build output you read in review.
 
-> [!TIP] Do this
-> Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
->
-> A workspace export from the [Studio](/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
+Copy [examples/sigma-ci](https://github.com/northsh/detection.studio/tree/main/examples/sigma-ci) into a new repository and push. The workflow below runs as it is, and [runs on every change](https://github.com/northsh/detection.studio/actions/workflows/sigma-example.yml) to that folder in this site's repository.
+
+A workspace export from the [Studio](/) writes `rules/`, `pipelines/` and `filters/`, so it unzips straight into this layout.
 
 <Flow title="Tests on every pull request" :steps="[
   { label: 'Pull request', kind: 'file', sub: 'rules, filters, events', icon: 'github' },

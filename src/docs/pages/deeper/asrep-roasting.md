@@ -6,10 +6,10 @@ badges: ["4768", "4738", "kerberos", "filters"]
 attack: ["T1558.004"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on successful event 4768 with `PreAuthType` `0`, and leave the encryption type out of the rule.
-> 2. Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
-> 3. Allow each legacy account that still needs it in a [filter file](/docs/filtering), by account and source IP.
+> [!TIP] Page summary
+> - Alert on successful event 4768 with `PreAuthType` `0`, and leave the encryption type out of the rule.
+> - Alert on event 4738 when `UserAccountControl` contains `%%2096`, which is someone turning pre-authentication off.
+> - Allow each legacy account that still needs it in a [filter file](/docs/filtering), by account and source IP.
 
 ## Logs to collect
 

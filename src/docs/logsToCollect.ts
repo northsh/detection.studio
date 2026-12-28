@@ -4,8 +4,8 @@
  * in its markdown copy (docsMarkdownPlugin.ts):
  *
  * - `<LogsToCollect />` on a technique page becomes one row per log its rules
- *   read. Each links to the log's section (logSources.ts) and repeats that
- *   section's "Written when" line.
+ *   read. Each links to the log's section or to Microsoft's reference
+ *   (logSources.ts), and says when the event is written.
  * - `<RulesReading source="<key>" />` in a log's section becomes the list of
  *   pages with a rule that reads it.
  *
@@ -28,8 +28,10 @@ export interface LogRow {
 }
 type Setting = Omit<LogRow, "key">;
 
-const SYSMON = "[Sysmon](/docs/coverage/telemetry#sysmon)";
-const COMMAND_LINES = "[command lines on](/docs/coverage/telemetry#windows-audit-policy)";
+const SYSMON = "[Sysmon](/docs/sources/windows-endpoint)";
+const AUDIT_POLICY = "[Audit](/docs/sources/windows#audit-policy)";
+const AUDIT_ENTRY = "[an auditing entry](/docs/sources/active-directory#audit-entries-on-objects) on the object";
+const COMMAND_LINES = "[command lines on](/docs/sources/windows#audit-policy)";
 const SYSLOG = "[forwarded over syslog](/docs/coverage/telemetry#syslog-and-appliances)";
 
 /** Fields of a process_creation rule that Sysmon event 1 has and Security 4688 doesn't */
@@ -39,7 +41,7 @@ const NOT_IN_4688 = ["OriginalFileName", "ParentCommandLine", "Hashes", "Current
 const AUDIT: Record<number, { subcategory: string; on: "success" | "failure" | "success and failure"; also?: string }> = {
   4624: { subcategory: "Logon", on: "success" },
   4625: { subcategory: "Logon", on: "failure" },
-  4662: { subcategory: "Directory Service Access", on: "success", also: "an auditing entry on the object" },
+  4662: { subcategory: "Directory Service Access", on: "success", also: AUDIT_ENTRY },
   4698: { subcategory: "Other Object Access Events", on: "success" },
   4738: { subcategory: "User Account Management", on: "success" },
   4741: { subcategory: "Computer Account Management", on: "success" },
@@ -47,8 +49,8 @@ const AUDIT: Record<number, { subcategory: string; on: "success" | "failure" | "
   4769: { subcategory: "Kerberos Service Ticket Operations", on: "success" },
   4771: { subcategory: "Kerberos Authentication Service", on: "failure" },
   4776: { subcategory: "Credential Validation", on: "success and failure" },
-  4887: { subcategory: "Certification Services", on: "success", also: "`CA\\AuditFilter`" },
-  5136: { subcategory: "Directory Service Changes", on: "success", also: "an auditing entry on the object" },
+  4887: { subcategory: "Certification Services", on: "success", also: "[`CA\\AuditFilter`](/docs/sources/active-directory#certificate-authority-filter)" },
+  5136: { subcategory: "Directory Service Changes", on: "success", also: AUDIT_ENTRY },
   5145: { subcategory: "Detailed File Share", on: "success" },
   // SigmaHQ's guide names "Filtering Platform Policy Change", which writes 5441. Microsoft lists 5447 here
   5447: { subcategory: "Other Policy Change Events", on: "success" },
@@ -71,7 +73,7 @@ const SOURCES: Record<string, Setting> = {
   "windows/pipe_created/": { log: "Windows named pipes", collect: `${SYSMON} events 17 and 18` },
   "windows/dns_query/": { log: "Windows DNS queries", collect: `${SYSMON} event 22, or an EDR sensor` },
   "windows/wmi_event/": { log: "WMI event subscriptions", collect: `${SYSMON} events 19, 20 and 21` },
-  "windows/ps_script/": { log: "PowerShell script blocks, event 4104", collect: "[Script block logging](/docs/coverage/telemetry#windows-audit-policy)" },
+  "windows/ps_script/": { log: "PowerShell script blocks, event 4104", collect: "[Script block logging](/docs/sources/windows#audit-policy)" },
   "windows//windefend": { log: "Defender Antivirus", collect: "The `Microsoft-Windows-Windows Defender/Operational` channel, written by default" },
   "windows//bits-client": { log: "BITS client", collect: "The `Microsoft-Windows-Bits-Client/Operational` channel, written by default" },
   "windows//firewall-as": {
@@ -115,7 +117,7 @@ function securityRow(id: number): Setting {
   if (ALWAYS_ON.includes(id)) return { log: `Security ${id}`, collect: "Written whatever the audit policy says" };
   if (!audit) throw new Error(`No audit subcategory for Security event ${id}: add it to src/docs/logsToCollect.ts`);
   const log = `Security ${id}${ON_DCS.includes(id) ? ", on domain controllers" : id === 4887 ? ", on the CA" : ""}`;
-  return { log, collect: `Audit "${audit.subcategory}" for ${audit.on}${audit.also ? `, plus ${audit.also}` : ""}` };
+  return { log, collect: `${AUDIT_POLICY} "${audit.subcategory}" for ${audit.on}${audit.also ? `, plus ${audit.also}` : ""}` };
 }
 
 /** The detection rules of a page's live blocks */
@@ -155,9 +157,10 @@ export function logsToCollect(markdown: string): LogRow[] {
   return [...logs].map(([key, { types, fields }]) => ({ key, ...setting(key, types, fields) }));
 }
 
-/** A log's "Written when" line, from the table in its section */
+/** A log's "Written when" line, from logSources.ts or from the table in its section */
 export function writtenWhen(key: string): string {
-  const { page, heading } = LOG_SECTIONS[key] ?? {};
+  const { page, heading, when } = LOG_SECTIONS[key] ?? {};
+  if (when) return when;
   if (!page) throw new Error(`No section for the log source ${key}: add it to src/docs/logSources.ts and write it`);
   const [, section] = readFileSync(new URL(`${page}.md`, PAGES_DIR), "utf8").split(`\n## ${heading}\n`);
   const line = section?.split("\n## ")[0].match(/^\| Written when \| (.+?) \|$/m)?.[1];

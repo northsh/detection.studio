@@ -6,10 +6,10 @@ badges: ["wmi_event", "Sysmon 20", "T1546.003", "filters"]
 attack: ["T1546.003"]
 ---
 
-> [!TIP] Do this
-> 1. Log Sysmon events 19, 20 and 21, and alert on every event 20 (a new consumer) at high severity.
-> 2. Allow your own management software in a [filter file](/docs/filtering) by the creating account and the full consumer command.
-> 3. Collect `Microsoft-Windows-WMI-Activity/Operational` event 5861 as well, for hosts where Sysmon is missing or its configuration skips WMI.
+> [!TIP] Page summary
+> - Log Sysmon events 19, 20 and 21, and alert on every event 20 (a new consumer) at high severity.
+> - Allow your own management software in a [filter file](/docs/filtering) by the creating account and the full consumer command.
+> - Collect `Microsoft-Windows-WMI-Activity/Operational` event 5861 as well, for hosts where Sysmon is missing or its configuration skips WMI.
 
 ## Logs to collect
 

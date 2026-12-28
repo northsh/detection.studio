@@ -1,161 +1,87 @@
 ---
 icon: windows
-title: Domain controller events
-description: Exact triggers, audit settings and gaps for the Kerberos, NTLM, directory and certificate events that domain controllers and CAs write to the Security log.
+title: Domain controller logging
+description: Set up domain controllers and certificate authorities so DCSync, Kerberoasting and directory changes reach your SIEM, with a check for each setting.
 ---
 
-Each domain controller logs only the requests it handled, so collect the Security log from all of them. The settings below are advanced audit subcategories, which [Windows audit policy](/docs/coverage/telemetry#windows-audit-policy) shows how to turn on. That isn't enough for three of them. 4662 and 5136 also depend on audit entries stored on the directory objects themselves, and 4887 depends on a filter kept by the certification authority.
+Set up [Windows logging](/docs/sources/windows) first. Domain controllers then need more, because some events depend on settings stored outside the audit policy. Nothing warns you when they are missing, and attacks such as [DCSync](/docs/deeper/dcsync) can then leave no trace.
 
-## 4662 directory object access
+## Finding what is missing
 
-| Property | Detail |
-| --- | --- |
-| Written when | An account uses a right on an Active Directory object whose SACL audits that right for that account |
-| Not written when | The object's SACL has no matching entry, even with the subcategory on |
-| Written on | The domain controller that handled the operation |
-| Setting | Audit "Directory Service Access" for success, plus an audit entry (SACL) on the object |
-| Volume | High. One event per type of operation |
+Microsoft's Defender for Identity PowerShell module compares a domain with the settings its sensor needs. They suit any SIEM. The report covers the audit policy, NTLM auditing and the settings in the sections below.
 
-Microsoft's schema reference, which stops at Windows Server 2012, lists the audit entries a domain root gets by default. They cover permission, owner and property writes by `Everyone`, but extended rights only for Administrators and Domain Users. A [DCSync](/docs/deeper/dcsync) run by a computer account outside both groups goes unlogged until you audit those rights for `Everyone`, and no default entry covers reads, so [AD FS key theft](/docs/deeper/golden-saml) and [decoy objects](/docs/deeper/honeytokens) each need their own.
+```powershell [Report on the domain's audit settings]
+Install-Module DefenderForIdentity
+New-MDIConfigurationReport -Path "C:\Reports" -Mode Domain -OpenHtmlReport
+Test-MDIConfiguration -Mode Domain -Configuration DomainObjectAuditing
+```
 
-`Properties` holds the access type and then the GUIDs of the right, attribute or class. `ObjectType` and `ObjectName` arrive as GUIDs in the raw event, so a distinguished name in a rule finds nothing.
+```powershell [Domain controllers that should be sending]
+Get-ADDomainController -Filter * | Select-Object HostName, Site, OperatingSystem
+```
 
-<RulesReading source="windows//security#4662" />
+A new DC is easy to miss when someone has to add it to a deployment group by hand. Assign the agent and the audit policy to the Domain Controllers OU, so promoting a DC brings both. Then compare this list with your SIEM each month, as each DC logs only the requests it handled. A busy DC fills its Security log quickly, so [size it](/docs/sources/windows#log-size-and-overwriting) to hold 72 hours.
 
-## 4738 user account changes
+## Audit subcategories
 
-| Property | Detail |
-| --- | --- |
-| Written when | An attribute of a user account changes, in the domain or in a computer's local account database |
-| Not written when | The change is one of those Microsoft says don't raise the event, or the target is a computer account (4742) |
-| Written on | The domain controller for domain users, or the computer itself for local users |
-| Setting | Audit "User Account Management" for success, on by default |
-| Volume | Low |
+| Events | Subcategory | Rules that depend on it |
+| --- | --- | --- |
+| 4768, 4771 | Kerberos Authentication Service, success and failure | [AS-REP roasting](/docs/deeper/asrep-roasting), [spraying](/docs/deeper/spraying) |
+| 4769 | Kerberos Service Ticket Operations, success and failure | [Kerberoasting](/docs/deeper/kerberoasting) |
+| 4776 | Credential Validation, success and failure | NTLM guessing |
+| 4662 | Directory Service Access, plus an audit entry | [DCSync](/docs/deeper/dcsync), [decoy objects](/docs/deeper/honeytokens) |
+| 5136 | Directory Service Changes, plus an audit entry | [Shadow credentials](/docs/deeper/shadow-credentials) |
+| 4738, 4741 | User and Computer Account Management | Account changes and new computers |
+| 4887 | Certification Services, plus the CA filter | [AD CS abuse](/docs/deeper/adcs-abuse) |
 
-The event names a fixed list of attributes and shows `-` for each one that didn't change. A change to anything outside that list, such as the account's permissions, still writes 4738 with every attribute at `-`. For those you need [5136](#5136-directory-object-changes), which names the attribute.
+> [!TIP] Common gaps on domain controllers
+> - Spraying shows up as 4771 for Kerberos and 4776 for NTLM. Collecting only 4625 misses most of it.
+> - A 4776 for a local account is written on the server that holds the account, so the DCs won't have it.
+> - Requests for an unknown service name are missing from 4769 until `KdcExtraLogLevel` includes `0x1`, and encryption type errors until it includes `0x10`.
+> - The encryption fields that help you retire RC4 need the January 2025 update on Windows Server 2016 or later.
+> - Your SIEM may drop 4662 and 5145 to save volume. Check the agent's filters before you write a rule on either.
 
-`UserAccountControl` lists only the flags that changed, as codes such as `%%2096` for "Don't Require Preauth" enabled. One edit can change several flags, so match it with `contains`. On local accounts most attribute fields are filled in whether or not they changed.
+## Audit entries on objects
 
-<RulesReading source="windows//security#4738" />
+Events 4662 and 5136 are written only when the object's system access control list (SACL) asks for them. The default entries on the domain root cover extended rights for Administrators and Domain Users alone, so a DCSync run by a computer account goes unlogged. The user, computer and group classes have none, so a write to `msDS-KeyCredentialLink` goes unlogged too.
 
-## 4741 computer accounts created
+Audit entries on the domain root fix both. Add entries for `Everyone` that apply to descendant users, computers and groups. Then check that the inherited entries show up on a test user in each OU, since an OU with inheritance turned off won't receive the audit entries you set at the root. Microsoft's [domain object auditing steps](https://learn.microsoft.com/en-us/defender-for-identity/configure-windows-event-collection) list the exact permissions to tick, and `Set-MDIConfiguration` applies them.
 
-| Property | Detail |
-| --- | --- |
-| Written when | A new computer object is created in the domain, by a domain join, an admin tool or an attacker's script |
-| Not written when | An existing computer account is changed (4742) or deleted (4743) |
-| Written on | The domain controller that created the object |
-| Setting | Audit "Computer Account Management" for success |
-| Volume | Low |
+> [!WARNING] Audit reads on single objects
+> Auditing reads on the domain root floods the Security log and shortens the hours it holds. Put read auditing on single objects such as a [decoy account](/docs/deeper/honeytokens) or the [AD FS key container](/docs/deeper/golden-saml).
 
-`SubjectUserName` is the account that created the computer, which is the field [delegation abuse](/docs/advanced/delegation-abuse) rules test. `TargetUserName` is the new account and ends in `$`.
+## Certificate authority filter
 
-`ServicePrincipalNames` helps in triage. Microsoft documents `HOST` and `RestrictedKrbHost` names for a newly joined workstation, and typically `-` for a computer object somebody created by hand. `PrimaryGroupId` is 515 for workstations and servers, and 516 or 521 means a new domain controller.
+A certificate authority (CA) logs nothing about certificates until its own filter is set, even with the "Certification Services" subcategory on. The CA stores the filter as a bitmask in its registry, and 127 selects every category of certificate event. Subordinate CAs need it too.
 
-<RulesReading source="windows//security#4741" />
+```powershell [Run on each CA]
+certutil -setreg CA\AuditFilter 127
+Restart-Service CertSvc
+certutil -getreg CA\AuditFilter
+```
 
-## 4768 ticket-granting tickets
+A CA on its own server is easy to leave out when agents go to domain controllers alone. Request a certificate afterwards, and the CA should write event 4887 for it.
 
-| Property | Detail |
-| --- | --- |
-| Written when | A domain controller issues a Kerberos ticket-granting ticket, or refuses one for a reason other than failed pre-authentication |
-| Not written when | The password is wrong (`0x18`) or the smart card data is unsupported (`0x10`), which write 4771 |
-| Written on | The domain controller that answered |
-| Setting | Audit "Kerberos Authentication Service" for success and failure |
-| Volume | High |
+## Proving the setup
 
-Refusals share this event ID with issued tickets, so a rule for issued tickets needs `Status: '0x0'`. An unknown user name is `0x6`, and `0x12` is an account that is disabled, expired or locked out. In failure events `ServiceName` usually reads `krbtgt/REALM` instead of `krbtgt`, and `TicketEncryptionType` is `0xffffffff`.
+Trigger one of each kind from an ordinary account, then search the SIEM. An empty result tells you which setting to fix.
 
-`PreAuthType` is 2 for a password, 15 to 17 for a certificate and 0 for an account with pre-authentication turned off, the [AS-REP roasting](/docs/deeper/asrep-roasting) case. Domain controllers from Windows Server 2016 on, with the January 2025 update or later, add `AccountAvailableKeys`, `ClientAdvertizedEncryptionTypes` (Microsoft's spelling), `SessionKeyEncryptionType` and `PreAuthEncryptionType`.
+| Action | Event | If it is missing |
+| --- | --- | --- |
+| Type a wrong password at a domain logon | 4771 on a DC | Kerberos failure auditing, or a DC that isn't collected |
+| Run `klist get cifs/fs01.contoso.com` | 4769 on a DC | Kerberos Service Ticket Operations |
+| Edit the description of a test user | 5136 on a DC | The audit entry on user objects |
+| Request a certificate | 4887 on the CA | The CA filter, or the service wasn't restarted |
 
-<RulesReading source="windows//security#4768" />
-
-## 4769 service tickets
-
-| Property | Detail |
-| --- | --- |
-| Written when | A domain controller receives a request for a Kerberos service ticket, whether it grants or refuses it |
-| Not written when | The client uses a ticket already in its cache, or signs in with NTLM |
-| Written on | The domain controller that received the request |
-| Setting | Audit "Kerberos Service Ticket Operations" for success and failure |
-| Volume | The highest of the Kerberos events, at one per ticket request |
-
-Refusals carry a `Status` other than `0x0`. `0x20` is an expired ticket and is routine noise. Requests for an unknown SPN are audited only if the domain controller's `KdcExtraLogLevel` registry value includes `0x1`, and encryption type errors only if it includes `0x10`. The default is `0x2`.
-
-`TargetUserName` is the requester, as `user@REALM`, and `ServiceName` is the account that runs the service. `TransmittedServices` is filled in when constrained delegation was used. The same January 2025 update that extended [4768](#4768-ticket-granting-tickets) adds `ServiceAvailableKeys` and `SessionKeyEncryptionType`. A [Kerberoasting](/docs/deeper/kerberoasting) rule should test `TicketEncryptionType`, because the session key can use a different cipher from the ticket. `AccountAvailableKeys` reads `N/A` here.
-
-<RulesReading source="windows//security#4769" />
-
-## 4771 failed pre-authentication
-
-| Property | Detail |
-| --- | --- |
-| Written when | A domain controller refuses a ticket-granting ticket because the client's proof of identity failed, such as a wrong or expired password |
-| Not written when | The user name doesn't exist, or the account has pre-authentication turned off |
-| Written on | The domain controller that answered |
-| Setting | Audit "Kerberos Authentication Service" for failure |
-
-`Status` `0x18` is a wrong password, `0x17` an expired one and `0x10` a smart card problem. An unknown name goes to [4768](#4768-ticket-granting-tickets) as `0x6`, so a [password spray](/docs/deeper/spraying) over Kerberos splits across both events. Splunk's detections count wrong passwords in 4771 and invalid or disabled users in 4768.
-
-A decoy account with pre-authentication turned off can't raise this event, however many passwords are tried. `IpAddress` is the client, often written as an IPv4 address with a `::ffff:` prefix, and the event has no workstation name.
-
-<RulesReading source="windows//security#4771" />
-
-## 4776 NTLM validation
-
-| Property | Detail |
-| --- | --- |
-| Written when | A computer checks an NTLM logon, successful or not, against an account it holds |
-| Not written when | The logon uses Kerberos |
-| Written on | A domain controller for domain accounts, or the computer itself for local accounts |
-| Setting | Audit "Credential Validation" for success and failure |
-| Volume | High on domain controllers, low elsewhere |
-
-Domain controller logs show NTLM attempts against domain accounts only. Password guessing against a server's local Administrator appears in that server's own log, so collect 4776 there too.
-
-`Workstation` is the source computer's name. The event has no IP address and doesn't name the server the user was connecting to. Pair it with 4624 or 4625 on that server when you need either. `Status` `0xC0000064` is an unknown user, `0xC000006A` a wrong password, `0xC0000072` a disabled account and `0xC0000234` a locked one.
-
-<RulesReading source="windows//security#4776" />
-
-## 4887 certificates issued
-
-| Property | Detail |
-| --- | --- |
-| Written when | An AD CS certification authority approves a certificate request and issues the certificate |
-| Not written when | The request is denied (4888) or left pending (4889), or either setting below is off |
-| Written on | The CA server, which is often a member server |
-| Setting | Audit "Certification Services" for success, plus the CA's audit filter with "Issue and manage certificate requests" (4) |
-| Volume | Low to medium, following certificate enrollment |
-
-The CA has its own filter, a bitmask in its registry where 127 selects every category. Set it with `certutil -setreg CA\AuditFilter 127` and restart the `CertSvc` service. With the subcategory on and the filter empty, the CA issues certificates and logs none of them.
-
-`Requester` is the account that asked, and `Subject` is the name on the certificate. `Attributes` holds what the client sent beside the request, so a missing `SAN:` value there doesn't prove the certificate has no alternative name. [AD CS abuse](/docs/deeper/adcs-abuse) covers that gap.
-
-<RulesReading source="windows//security#4887" />
-
-## 5136 directory object changes
-
-| Property | Detail |
-| --- | --- |
-| Written when | An attribute of an Active Directory object is written and the object's SACL audits writes to that attribute |
-| Not written when | The object's SACL has no matching entry, the write fails, or the schema excludes the attribute from change auditing |
-| Written on | The domain controller that handled the write |
-| Setting | Audit "Directory Service Changes" for success, plus an audit entry (SACL) for property writes |
-| Volume | High, depending on the audit entries |
-
-In Microsoft's schema reference, the default entries cover writes to the domain root itself and to the Group Policy link attributes on OUs. The user, computer and group classes have none. Add entries for `Everyone` on the domain root that apply to those descendant objects, or [shadow credentials](/docs/deeper/shadow-credentials) and delegation writes go unlogged.
-
-Replacing a value typically writes two events with the same `OpCorrelationID`: `OperationType` `%%14675` with the old value and `%%14674` with the new one. Match `%%14674` to alert once per change. `ObjectDN` is a readable name here, unlike the GUID in 4662. An attribute whose `searchFlags` includes 256 is skipped on every object.
-
-<RulesReading source="windows//security#5136" />
+Repeat it in each site. `nltest /dsgetdc:contoso.com /site:London` shows which DC answers there, and one that isn't collected hides the requests it handled.
 
 ## References
 
-- [Microsoft: Event 4768 and its result codes](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4768)
-- [Microsoft: Event 4771](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4771)
-- [Microsoft: Event 4776](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4776)
-- [Microsoft: Kerberos KDC registry keys, including KdcExtraLogLevel](https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys)
-- [Microsoft: Detect and remediate RC4 in Kerberos](https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos)
+- [Microsoft: Configure Windows event auditing for Defender for Identity](https://learn.microsoft.com/en-us/defender-for-identity/configure-windows-event-collection)
+- [Microsoft: Test-MDIConfiguration](https://learn.microsoft.com/en-us/powershell/module/defenderforidentity/test-mdiconfiguration)
+- [Microsoft: Audit policy recommendations](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/audit-policy-recommendations)
 - [Microsoft: AD DS auditing, SACLs and searchFlags](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-r2-and-2008/cc731607(v=ws.10))
 - [Microsoft: Domain-DNS class and its default security descriptor](https://learn.microsoft.com/en-us/windows/win32/adschema/c-domaindns)
 - [Microsoft: Certification authority audit filter](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/dn786422(v=ws.11))
+- [Microsoft: Kerberos KDC registry keys, including KdcExtraLogLevel](https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/kerberos-protocol-registry-kdc-configuration-keys)
+- [Microsoft: Detect and remediate RC4 in Kerberos](https://learn.microsoft.com/en-us/windows-server/security/kerberos/detect-remediate-rc4-kerberos)

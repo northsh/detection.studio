@@ -6,10 +6,10 @@ badges: ["registry_set", "process_creation", "T1548.002", "filters"]
 attack: ["T1548.002"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on writes to `ms-settings\shell\open\command` and to `ms-settings\CurVer` under the user's classes.
-> 2. Alert on any child of `fodhelper.exe` or `ComputerDefaults.exe`, which catches the bypass whichever key the operator used.
-> 3. Take users out of the local Administrators group where you can. Without that membership, this bypass does nothing.
+> [!TIP] Page summary
+> - Alert on writes to `ms-settings\shell\open\command` and to `ms-settings\CurVer` under the user's classes.
+> - Alert on any child of `fodhelper.exe` or `ComputerDefaults.exe`, which catches the bypass whichever key the operator used.
+> - Take users out of the local Administrators group where you can. Without that membership, this bypass does nothing.
 
 ## Logs to collect
 

@@ -84,6 +84,7 @@ export const PAGE_PLATFORMS: Record<string, PageApplies | null> = {
   thresholds: all("Counts, sums and ratios per entity, by Sigma correlation or by hand"),
   baselining: all("Stack counts and filters, which any platform can run"),
   correlation: all("Counting per entity and window, which every platform can do, by Sigma correlation or by hand"),
+  enrichment: all("Joining asset, identity and indicator data to a match, by lookup or join on any platform"),
   time: scheduled("Time fields and look-back windows of scheduled rules"),
   resilience: all("Controls next to rules, whatever the platform"),
 

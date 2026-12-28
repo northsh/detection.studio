@@ -7,12 +7,12 @@ badges: ["windows / process_creation", "windows / security", "look-back", "excep
 
 In Elastic, Windows data arrives under ECS (Elastic Common Schema) names in one data stream per integration, rules come in three query languages, and they run in Kibana's detection engine or ElastAlert 2. Each choice changes what a converted Sigma rule matches.
 
-> [!TIP] Do this
-> 1. Convert with the `ecs_windows` pipeline and replace `from *` with your data streams in a pipeline.
-> 2. Pick the language by job: EQL for string matching and sequences, ES|QL for counts and hunts.
-> 3. Pin pySigma-backend-elasticsearch 2.3.0 or later, and use `.caseless` fields for Lucene and KQL rules on Elastic Defend data.
-> 4. Convert with `-O loopback_time=4`, set `timestamp_override` to `event.ingested`, and import with the [rules API](#converted-rule-fixes).
-> 5. Keep lasting exclusions in Sigma filters, suppress noisy but correct rules on `host.name` and `user.name`, and mark `low` rules as building blocks.
+> [!TIP] Page summary
+> - Convert with the `ecs_windows` pipeline and replace `from *` with your data streams in a pipeline.
+> - Pick the language by job: EQL for string matching and sequences, ES|QL for counts and hunts.
+> - Pin pySigma-backend-elasticsearch 2.3.0 or later, and use `.caseless` fields for Lucene and KQL rules on Elastic Defend data.
+> - Convert with `-O loopback_time=4`, set `timestamp_override` to `event.ingested`, and import with the [rules API](#converted-rule-fixes).
+> - Keep lasting exclusions in Sigma filters, suppress noisy but correct rules on `host.name` and `user.name`, and mark `low` rules as building blocks.
 
 ## ECS fields
 
@@ -106,7 +106,7 @@ Both events pass in the test engine, which follows Sigma, but the converted quer
 Pin the backend version in CI and keep an uppercase event in your tests, so a regression fails the build, as the [CI engines job](/docs/detection-as-code/deployment#run-it-in-the-siem) does in a real Elasticsearch. If you edit converted ES|QL by hand, keep the `to_lower` calls and write values in lowercase.
 
 > [!FIELD] SigmaHQ, 2026
-> [pySigma-backend-elasticsearch 2.3.0](https://pypi.org/project/pysigma-backend-elasticsearch/2.3.0/), released on 17 December 2026, made ES|QL output case-insensitive. Rules converted with 2.2.1 or earlier still compare raw fields, so reconvert and redeploy them. In [elastic/detection-rules](https://github.com/elastic/detection-rules), 87 hand-written rules call `TO_LOWER` for the same reason.
+> [pySigma-backend-elasticsearch 2.3.0](https://pypi.org/project/pysigma-backend-elasticsearch/2.3.0/), released on 17 December 2026, made ES|QL output case-insensitive. Rules converted with 2.2.1 or earlier still compare raw fields, so reconvert and redeploy them. In [elastic/detection-rules](https://github.com/elastic/detection-rules), more than 80 hand-written rules call `TO_LOWER` for the same reason.
 
 ## Case sensitivity
 
@@ -271,7 +271,7 @@ A rule that **Runs every** 5 minutes with 1 minute of **Additional look-back tim
 | Kibana down for an hour | Every rule has a gap | [Fill rule gaps](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/fill-rule-gaps.md) manually or automatically |
 | Aggregating ES\|QL with long look-back | Overlap is counted twice | Keep look-back short, or suppress by the `BY` fields |
 
-In [elastic/detection-rules](https://github.com/elastic/detection-rules/tree/main/rules/windows), 486 of the 505 Windows rules search `now-9m` on a 5 minute interval, and most also set `timestamp_override = "event.ingested"`. The converter's `siem_rule` formats default to 1 minute of look-back and no override, so set the schedule with backend options and add the override in the deployment step that sets your index patterns.
+In [elastic/detection-rules](https://github.com/elastic/detection-rules/tree/main/rules/windows), 484 of the 505 Windows rules search `now-9m` on a 5 minute interval, and 444 set `timestamp_override = "event.ingested"`, while the converter's `siem_rule` formats default to 1 minute of look-back and no override, so set the schedule with backend options and add the override in the deployment step that sets your index patterns.
 
 ```bash
 sigma convert -t esql -p ecs_windows -f siem_rule_ndjson \
@@ -397,18 +397,18 @@ The Lucene version compares the parent path with case, so a tool that reports `C
 
 ## Alert suppression
 
-A script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) keeps one alert with a count per group of up to five fields (three before 9.2), per run or per time window, so prefer it to an exception for a noisy but correct rule. Group process rules by `host.name` and `user.name`. Suppression needs a paid subscription, so on Basic use a narrow Sigma filter. Sort non-aggregating ES|QL rules by `@timestamp` ascending, so suppression still works when a run hits **Max alerts per run**.
+A script that runs every minute on one host produces 1,440 identical alerts a day. [Alert suppression](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/alert-suppression.md) keeps one alert with a count per group of up to five fields (three before 9.2), per run or per time window, so prefer it to an exception for a noisy but correct rule. Group process rules by `host.name` and `user.name`, and on the free Basic licence, which has no suppression, use a narrow Sigma filter instead. Sort non-aggregating ES|QL rules by `@timestamp` ascending, so suppression still works when a run hits **Max alerts per run**.
 
 ## Building block rules
 
-A [building block rule](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/about-building-block-rules.md) creates alerts that the Alerts table hides by default. They still count towards entity risk scores, and another rule can search them in `.alerts-security.alerts-*`, which is how Elastic handles weak signals. Sigma rules at `low` or `informational` level make natural building blocks. The converter doesn't set the flag, so this hand-written command adds it to every `low` rule before import.
+A [building block rule](https://github.com/elastic/docs-content/blob/main/solutions/security/detect-and-alert/about-building-block-rules.md) creates alerts that the Alerts table hides by default. They still count towards entity risk scores, and another rule can search them in `.alerts-security.alerts-*`, which is how Elastic handles weak signals. Sigma rules at `low` or `informational` level make natural building blocks. The converter writes both levels as `low` severity and doesn't set the flag, so this hand-written command adds it to every `low` rule before import.
 
 ```bash
 jq -c 'if .severity == "low" then . + {building_block_type: "default"} else . end' \
   rules.ndjson > rules.bb.ndjson
 ```
 
-Keep the downstream rule in Sigma too, as a [correlation](/docs/deeper/spraying) over the base rules, so the logic that combines the signals is reviewed alongside them.
+Keep the downstream rule in Sigma too, as a [correlation](/docs/correlation#chaining-weak-signals) over the base rules, so the logic that combines the signals is reviewed alongside them.
 
 ## ElastAlert or Elastic Security
 

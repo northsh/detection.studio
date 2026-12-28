@@ -85,7 +85,7 @@ The weekly report carries the Proven count per tactic with its trend, the Missin
 | --- | --- |
 | Log coverage | Expected hosts and sources reporting, from [Source and field validation](/docs/data-quality/validation) |
 | Efficacy | Scheduled atomics whose expected rule fired |
-| False positive rate | Alerts closed as false positive, per rule over 90 days |
+| False positive rate | Alerts closed as false positive over all closed alerts, per rule over 90 days, with the benign true positive share beside it |
 | Mean time to respond | Alert created to first analyst action |
 | Mean time to resolve | Alert created to alert closed |
 
