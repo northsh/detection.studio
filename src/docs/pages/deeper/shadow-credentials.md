@@ -107,7 +107,7 @@ filter:
 The filter follows the two exclusions in Elastic's [prebuilt rule](https://github.com/elastic/detection-rules/blob/main/rules/windows/credential_access_shadow_credentials.toml), the Entra Connect account and `msDS-Device` objects, with the sync account pinned by name. If you run on-premises key trust through AD FS, add that service account by exact name too. Keep the deletion events out of this rule and use them in the hunt below, where a delete seconds after an add is the Certipy signature.
 
 > [!WARNING] Users and computers need an audit entry
-> SigmaHQ's rule notes that the default audit policy doesn't cover user objects, and Microsoft's schema reference lists [no default audit entry](/docs/sources/active-directory#5136-directory-object-changes) on computers either. Without one on the domain root, a key added to an admin user or a server goes unlogged. OTRF's [Set-AuditRule](https://github.com/OTRF/Set-AuditRule) adds the entry from PowerShell.
+> SigmaHQ's rule notes that the default audit policy doesn't cover user objects, and Microsoft's schema reference lists [no default audit entry](/docs/sources/active-directory#audit-entries-on-objects) on computers either. Without one on the domain root, a key added to an admin user or a server goes unlogged. OTRF's [Set-AuditRule](https://github.com/OTRF/Set-AuditRule) adds the entry from PowerShell.
 
 ## Hunting tips
 

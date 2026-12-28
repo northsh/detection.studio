@@ -9,19 +9,20 @@ const page = (...rules: string[]) => rules.map((r) => "```sigma live\n" + r + "\
 const rule = (logsource: string, selection: string) =>
   `title: T\nlogsource:\n${logsource.replace(/^/gm, "  ")}\ndetection:\n  selection:\n${selection.replace(/^/gm, "    ")}\n  condition: selection`;
 const SECURITY = "product: windows\nservice: security";
+const AUDIT = "[Audit](/docs/sources/windows#audit-policy)";
 const PROCESS = "product: windows\ncategory: process_creation";
 
 describe("logsToCollect", () => {
   it("names the audit subcategory of each Security event", () => {
     expect(logsToCollect(page(rule(SECURITY, "EventID: 4769")))).toEqual([
-      { key: "windows//security#4769", log: "Security 4769, on domain controllers", collect: 'Audit "Kerberos Service Ticket Operations" for success' },
+      { key: "windows//security#4769", log: "Security 4769, on domain controllers", collect: `${AUDIT} "Kerberos Service Ticket Operations" for success` },
     ]);
   });
 
   it("gives each event its own row", () => {
     const rows = logsToCollect(page(rule(SECURITY, "EventID:\n  - 4625\n  - 1102")));
     expect(rows.map((r) => [r.key, r.collect])).toEqual([
-      ["windows//security#4625", 'Audit "Logon" for failure'],
+      ["windows//security#4625", `${AUDIT} "Logon" for failure`],
       ["windows//security#1102", "Written whatever the audit policy says"],
     ]);
   });
@@ -45,7 +46,7 @@ describe("logsToCollect", () => {
   it("puts the table where the tag is", () => {
     const md = `<LogsToCollect />\n\n${page(rule(PROCESS, "Image: a"))}`;
     expect(expandLogs(md)).toStartWith(
-      "| Log | Written when | Setting |\n| --- | --- | --- |\n| [Windows process creation](/docs/sources/windows-endpoint#process-creation) |",
+      "| Log | Written when | Setting |\n| --- | --- | --- |\n| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) |",
     );
     expect(expandLogs("no tag")).toBe("no tag");
   });
@@ -66,7 +67,14 @@ describe("the technique pages", () => {
 });
 
 describe("the log source sections", () => {
-  for (const [key, { page: path, heading }] of Object.entries(LOG_SECTIONS))
+  for (const [key, { page: path, heading, url }] of Object.entries(LOG_SECTIONS)) {
+    if (!path) {
+      it(`links ${heading} to its reference (${key})`, () => {
+        expect(url).toStartWith("https://learn.microsoft.com/en-us/");
+        expect(writtenWhen(key).split(/\s+/).length).toBeLessThanOrEqual(26);
+      });
+      continue;
+    }
     it(`${path} covers ${heading} (${key})`, () => {
       const source = readFileSync(resolve(__dirname, "../../docs/pages", `${path}.md`), "utf8");
       const section = source.split(`\n## ${heading}\n`)[1]?.split("\n## ")[0] ?? "";
@@ -75,11 +83,12 @@ describe("the log source sections", () => {
       expect(section).toContain("\n<RulesReading source=");
       expect(expandLogs(section)).not.toContain("RulesReading");
     });
+  }
 
   it("links a rule to the sections on its events", () => {
     const logsource = { product: "windows", service: "security" };
     expect(logSections({ logsource, detection: { a: { EventID: [4769, 9999] } } })).toEqual([
-      { label: "4769 service tickets", url: "/docs/sources/active-directory#4769-service-tickets" },
+      { label: "4769 service tickets", url: LOG_SECTIONS["windows//security#4769"].url },
     ]);
     expect(logSections({ logsource: { product: "nope" } })).toEqual([]);
   });

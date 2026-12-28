@@ -134,7 +134,7 @@ export const NAV: NavGroup[] = [
     icon: "cloud",
     accent: "#0ea5e9",
     pages: [
-      "sources/windows-security",
+      "sources/windows",
       "sources/active-directory",
       "sources/windows-endpoint",
       "sources/windows-channels",
@@ -409,6 +409,7 @@ export const REDIRECTS: Record<string, string> = {
   packs: "detection-as-code/rule-packs",
   ci: "detection-as-code/deployment",
   sources: "coverage/telemetry",
+  "sources/windows-security": "sources/windows",
   "operating-model#platform-setups": "platforms#platform-setups",
   "operating-model#managed-platform": "platforms#managed-platform",
   "operating-model#hybrid-siem": "platforms#hybrid-siem",
