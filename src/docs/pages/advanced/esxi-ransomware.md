@@ -10,7 +10,7 @@ attack: ["T1684.001", "T1021.004", "T1059.012", "T1529", "T1486"]
 > 1. Forward ESXi `shell.log`, `auth.log` and `hostd.log` and vCenter events to your SIEM, and give them an in-house Sigma logsource with a page pipeline, as [coverage](/docs/coverage/scoping#choosing-sources-by-technique) shows. SigmaHQ's ESXi rules expect Linux process events that an ESXi host doesn't produce.
 > 2. Alert on `vim-cmd vmsvc/power.off`, `esxcli vm process kill` and `execInstalledOnly` set to false in `shell.log`, and keep your patch automation in a [filter file](/docs/filtering).
 > 3. Alert when vCenter starts SSH on a host. Outside a change window, it's the step before the encryptor.
-> 4. Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so the shell commands above fail and leave a louder event.
+> 4. Turn on lockdown mode and `execInstalledOnly` with Secure Boot, so a root SSH session is refused and an unsigned encryptor doesn't start.
 
 ## Logs to collect
 
@@ -45,9 +45,9 @@ Each step leaves a record, if you collect it:
 | --- | --- | --- |
 | Password reset and group change | Security on domain controllers | 4724, then 4728 or 4732 on `ESX Admins` or `vSphere Admins` |
 | vCenter login and reboot | vCenter events | `UserLoginSessionEvent`, `ApplianceRebootEvent` |
-| SSH on the host | vCenter events | `vim.event.HostServiceStartedEvent`, `vim.event.HostFirewallInfoChangedEvent` |
+| SSH on the host | vCenter events | `vim.event.HostServiceStartedEvent` or `esx.audit.ssh.enabled`, and a firewall change |
 | Root login | ESXi `auth.log` | `SSH session was opened for 'root@...'` |
-| Commands | ESXi `shell.log` | Every command typed in the ESXi Shell, over SSH or at the console |
+| Commands | ESXi `shell.log` | Commands typed in an interactive ESXi Shell, over SSH or at the console |
 | Disk swap | ESXi `hostd.log`, vCenter events | `VmReconfiguredEvent` between a power off and a power on |
 
 ## Common rule failures
@@ -199,6 +199,8 @@ detection:
     event_type:
       - 'vim.event.HostServiceStartedEvent'
       - 'vim.event.HostFirewallInfoChangedEvent'
+      - 'esx.audit.ssh.enabled'
+      - 'esx.audit.net.firewall.config.changed'
     message|contains: 'SSH'
   condition: selection
 level: medium
@@ -207,18 +209,19 @@ level: medium
 [
   {"_expect": true, "_note": "SSH turned on from the vCenter GUI", "event_type": "vim.event.HostServiceStartedEvent", "user": "CONTOSO\\temp-adm-bkdr", "host": "esxi01.contoso.com", "message": "Service SSH started on esxi01.contoso.com"},
   {"_expect": true, "_note": "SSH server firewall rule opened", "event_type": "vim.event.HostFirewallInfoChangedEvent", "user": "CONTOSO\\temp-adm-bkdr", "host": "esxi01.contoso.com", "message": "Firewall configuration has changed. Ruleset sshServer enabled"},
+  {"_expect": true, "_note": "The vSphere 8 audit event for the same change", "event_type": "esx.audit.ssh.enabled", "user": "CONTOSO\\temp-adm-bkdr", "host": "esxi02.contoso.com", "message": "SSH access has been enabled"},
   {"_expect": false, "_note": "NTP restarted after a patch", "event_type": "vim.event.HostServiceStartedEvent", "user": "CONTOSO\\svc-vmmaint", "host": "esxi03.contoso.com", "message": "Service NTP Daemon started on esxi03.contoso.com"}
 ]
 ```
 
-Check the message wording against your own vCenter before you deploy this. The event type is the reliable part, and the `SSH` match only narrows it.
+Test this one first. The `vim.event` names come from Google's UNC3944 guidance and the `esx.audit` ones from a community list of vSphere 8 events, so turn SSH on for a lab host and check the event type and message wording your own vCenter sends.
 
 ## Hunting tips
 
 - Join `auth.log` and `shell.log` on the session's process ID, so every command carries the login and source IP behind it.
 - Look for `nohup` with `sleep` in `shell.log`. A delayed start on a hypervisor has few admin uses, and UNC3944 waited four hours.
 - Count `vmsvc/power.off` per host per minute. One is a fix, twenty is an outage.
-- Chain `VmPoweredOffEvent`, `VmReconfiguredEvent` and `VmPoweredOnEvent` on a domain controller VM. It's the disk swap, and Windows logs 6006 and 6005 inside the guest at the same times.
+- Chain `VmPoweredOffEvent` on a domain controller VM, a `VmReconfiguredEvent` on another VM that attaches its `.vmdk`, and `VmPoweredOnEvent` on the domain controller. It's the disk swap. After a clean shutdown, Windows also logs 6006 and 6005 inside the guest.
 - Alert when ESXi syslog stops or its target changes. SigmaHQ's syslog rule has the same logsource problem, and [log tampering](/docs/deeper/log-tampering) and [silent hosts](/docs/deeper/silent-hosts) cover the rest.
 - Turn on ESXi audit records (`Syslog.global.auditRecord.storageEnable`). They record a blocked binary's exit status `126` when `execInstalledOnly` stops an encryptor.
 

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { replaceField, useInspector } from "@/composables/useInspector";
 import { setPane } from "@/composables/useWorkbench";
+import { logSections } from "@/docs/logSources";
 import { ORDER } from "@/docs/nav";
 import type { RecordedTest } from "@/lib/insights/recordings";
 import { techniquesOf } from "@/lib/insights/recordings";
@@ -32,6 +33,8 @@ const { copy, copied } = useClipboard({ source: id, legacy: true });
 const logsource = computed(() =>
   Object.entries(rule.value?.logsource ?? {}).filter(([k, v]) => ["product", "category", "service"].includes(k) && typeof v === "string"),
 );
+
+const logs = computed(() => (rule.value ? logSections(rule.value) : []));
 
 function edit(change: (content: string) => string) {
   if (!file.value) return;
@@ -113,6 +116,14 @@ const short = (value: string) => (value.length > 34 ? `${value.slice(0, 32)}…`
           <template v-for="[key, value] in logsource" :key="key">
             <dt class="text-muted-foreground capitalize">{{ key }}</dt>
             <dd class="truncate">{{ value }}</dd>
+          </template>
+          <template v-if="logs.length">
+            <dt class="self-start text-muted-foreground">Event</dt>
+            <dd class="flex flex-wrap gap-x-2">
+              <router-link v-for="l in logs" :key="l.url" :to="l.url" class="underline decoration-border underline-offset-2 hover:decoration-current">{{
+                l.label
+              }}</router-link>
+            </dd>
           </template>
           <template v-if="techniques.length">
             <dt class="self-start text-muted-foreground">ATT&CK</dt>

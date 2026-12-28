@@ -8,7 +8,7 @@ attack: ["T1204.004", "T1059.001", "T1218.005"]
 
 > [!TIP] Do this
 > 1. Alert when `explorer.exe` writes a value under `RunMRU` that names a script host and carries a URL, an `iex`/`iwr` call or a `#` comment, and keep your IT team's own Run commands in a [filter file](/docs/filtering).
-> 2. Add a process rule for PowerShell, mshta, cmd or curl started by `explorer.exe` or a browser with a URL or `#` in the command line. It's the only rule that sees the File Explorer and upload-dialog variants.
+> 2. Add a process rule for PowerShell, mshta, cmd or curl started by `explorer.exe` or a browser with a URL or `#` in the command line. The registry rule can't see the File Explorer and upload-dialog variants.
 > 3. Remove the Run dialog by Group Policy for staff who don't need it. Microsoft also suggests App Control rules that stop native binaries started from Run, which you can widen to script hosts for standard users.
 > 4. On Macs, alert on `curl` or `osascript` started by a shell with no arguments, and update to macOS 26.4 for its paste warning.
 
@@ -180,7 +180,7 @@ Expect some noise from browser-launched `cmd.exe` on developer machines and from
 
 ## macOS Terminal pastes
 
-The Mac version of the lure tells your user to open Terminal and paste a "fix" or an install command for a system utility. Microsoft has [tracked these campaigns](https://www.microsoft.com/en-us/security/blog/2026/05/06/clickfix-campaign-uses-fake-macos-utilities-lures-deliver-infostealers/) since February 2026, delivering the MacSync, SHub and AMOS stealers. Gatekeeper checks apps opened from Finder and skips a script started from Terminal, so until macOS 26.4 added its "Possible malware, Paste blocked" prompt nothing on the Mac questioned the paste. Patch older Macs first.
+The Mac version of the lure tells your user to open Terminal and paste a "fix" or an install command for a system utility. Microsoft has [tracked these campaigns](https://www.microsoft.com/en-us/security/blog/2026/05/06/clickfix-campaign-uses-fake-macos-utilities-lures-deliver-infostealers/) since February 2026, delivering the MacSync, SHub and AMOS stealers. Gatekeeper checks apps opened from Finder and skips a script started from Terminal, so until macOS 26.4 added its "Possible malware, Paste blocked" prompt, macOS didn't question the paste. Patch older Macs first.
 
 Macs have no `RunMRU`, and your logs won't hold the pasted line in one piece. A paste such as `echo '<base64>' | base64 -D | bash` starts one process per command, with the `echo` built into the shell, so you get `base64 -D`, a bare `bash`, and then whatever that `bash` starts as it reads the decoded script line by line from the pipe. Match the bare `bash`. A shell that reads its script from a pipe has no arguments, while the Terminal window's own login shell shows as `-zsh` and a script on disk shows its path.
 
@@ -233,12 +233,12 @@ Developer tools that install with `curl ... | sh`, rustup among them, match as w
 
 ## Hunting tips
 
-- Read the `RunMRU` values on any host where you've seen a stealer, ahead of the process tree. The lure comment is often the fastest way to tie a host to a campaign, and Microsoft suggests flagging fake CAPTCHA and verification strings there.
-- Hunt for long runs of spaces or Unicode spaces before a `#` in `RunMRU` and in command lines. SigmaHQ ships rules for both, and padding has no benign use there.
+- Read the `RunMRU` values on any host where you've seen a stealer, ahead of the process tree. The lure comment can tie a host to a campaign, and Microsoft suggests flagging fake CAPTCHA and verification strings there.
+- Hunt for long runs of spaces or Unicode spaces before a `#` in `RunMRU` and in command lines. SigmaHQ's whitespace padding rule covers the command lines.
 - Check `TypedPaths\url1` under the same Explorer key for FileFix on hosts with registry logging. SigmaHQ's FileFix rule reads it.
 - Watch for deletes of the `RunMRU` key. SigmaHQ's rule for it cites Zscaler's write-up on a COLDRIVER chain that used a ClickFix lure.
 - Follow the child process outward. The first stage is usually a [LOLBin download](/docs/deeper/lolbin-downloads), often [encoded](/docs/deeper/encoded) or [obfuscated](/docs/deeper/obfuscation), so those rules are your second chance when the paste itself doesn't match.
-- Lures that tell you to open Windows Terminal or PowerShell first and paste there leave neither trace above. Only script block logging (event 4104) and the network connection catch those, so turn script block logging on before you need it.
+- Lures that tell you to open Windows Terminal or PowerShell first and paste there leave neither trace above. Script block logging (event 4104) records the pasted command, and the download shows up as a network connection, so turn script block logging on before you need it.
 
 ## Testing the rules
 

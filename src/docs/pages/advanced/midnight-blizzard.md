@@ -8,7 +8,7 @@ attack: ["T1110.003", "T1078.004", "T1098.001", "T1098.003", "T1114.002"]
 
 > [!TIP] Do this
 > 1. Alert on `Add app role assignment to service principal` when the role is `full_access_as_app` or a Graph `Mail.*` role, and keep your backup and archiving apps in a [filter file](/docs/filtering).
-> 2. Alert on new secrets or certificates added to existing apps, as the actor used one to sign in as an app it didn't create.
+> 2. Alert on new secrets or certificates added to existing apps, as an actor who holds one can sign in as an app it didn't create.
 > 3. Turn on `MailItemsAccessed` auditing and count distinct mailboxes per `ClientAppId` over EWS.
 > 4. List every app that holds `full_access_as_app` or `EWS.AccessAsUser.All`, and remove the ones without an owner. Microsoft gives the same advice in its responder guidance.
 
@@ -18,12 +18,12 @@ attack: ["T1110.003", "T1078.004", "T1098.001", "T1098.003", "T1114.002"]
 
 ## The campaign
 
-Midnight Blizzard (APT29, NOBELIUM) broke into Microsoft's corporate email in late 2023, and Microsoft reported it in January 2024. The actor got in through a test tenant with no MFA, then used OAuth apps that already had more rights than anyone remembered. Your EDR (endpoint detection and response) agents see none of it, so this page works from Entra ID audit and Exchange audit logs.
+Midnight Blizzard (APT29, NOBELIUM) broke into Microsoft's corporate email in late 2023, and Microsoft reported it in January 2024. The actor got in through a test tenant with no MFA, then used a legacy OAuth app that had elevated access to the corporate environment. Your EDR (endpoint detection and response) agents see none of it, so this page works from Entra ID audit and Exchange audit logs.
 
 > [!FIELD] Microsoft Threat Intelligence, 2024
 > A password spray from residential proxies, with few attempts per account, succeeded against "a legacy, non-production test tenant account that did not have multifactor authentication (MFA) enabled". The actor compromised "a legacy test OAuth application that had elevated access to the Microsoft corporate environment", created more OAuth apps and "a new user account to grant consent", then used the test app to grant them "the Office 365 Exchange Online full_access_as_app role, which allows access to mailboxes". Microsoft says the proxy rotation "makes traditional indicators of compromise (IOC)-based detection infeasible".
 
-CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turned out to hold credentials US agencies had shared with Microsoft. The lesson for your tenant is the app layer. A spray alert would have fired on day one, and every step after it is an audit event most teams don't alert on.
+CISA's Emergency Directive 24-02 followed in April 2024, after stolen mail turned out to hold credentials US agencies had shared with Microsoft. The lesson for your tenant is the app layer. The spray was slow enough to miss, but the consent, role grant and mailbox reads after it each leave an audit event.
 
 | Stage | Log | Event or field |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ The spray itself is covered on [password spraying](/docs/deeper/spraying), inclu
 
 ## Common rule failures
 
-SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) is the rule most teams copy for this step. It matches `properties.message`, and Sentinel's `AuditLogs` table has no such column. The page pipeline adds the table name for the Kusto tab.
+SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) is the public rule for this step. It matches `properties.message`, and Sentinel's `AuditLogs` table has no such column. The page pipeline adds the table name for the Kusto tab.
 
 ```sigma live exercise targets="kusto,splunk,esql" focus="6-7"
 title: App granted privileged app permissions
@@ -154,7 +154,7 @@ Exclude by the service principal's object ID, as the app's owner picks its displ
 
 ### New credentials on an existing app
 
-The actor needed a way to sign in as the legacy app. Adding a secret or certificate to an app you didn't build is that step, and it's the same move as [cloud IAM persistence](/docs/deeper/iam-persistence) in AWS. Match the operation names with `contains`, as Microsoft's docs, SigmaHQ and Sentinel spell the "Certificates and secrets management" one with different dashes and spacing.
+Microsoft doesn't say how the actor signed in as the legacy app. Adding a secret or certificate to an app you didn't build is a common way, and it's the same move as [cloud IAM persistence](/docs/deeper/iam-persistence) in AWS. Match the operation names with `contains`, as Microsoft's docs, SigmaHQ and Sentinel spell the "Certificates and secrets management" one with different dashes and spacing.
 
 ```sigma live focus="7-11"
 title: Credential added to an existing app
@@ -183,7 +183,7 @@ Expect noise from secret rotation pipelines. Put each pipeline's service princip
 
 ### Mailbox reads over EWS
 
-Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection.
+Microsoft's guidance looks for apps that read mail "using sync operation or multiple email messages using bind operation". The base rule below picks out `MailItemsAccessed` from an app over EWS, and the correlation fires when one `ClientAppId` reads five or more mailboxes in ten minutes. It's the same shape as Splunk's "O365 Multiple Mailboxes Accessed via API" detection. Microsoft planned to start [turning EWS off in Exchange Online](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online) in October 2026, so plan the same count for apps that read mail through Graph.
 
 ```sigma live focus="6-10"
 title: App reads mail over EWS
@@ -239,7 +239,7 @@ Your mail backup and journaling apps will cross five mailboxes every run. Add th
 - Join `Add app role assignment to service principal` to `AADServicePrincipalSignInLogs` on the app, and look at the first sign-in after the grant. A first sign-in from a residential ISP address is the pattern Microsoft describes.
 - Check test, dev and acquired tenants for accounts without MFA and for apps trusted by production. The Entra ID [hardening controls](/docs/sources/entra-id#hardening-controls-and-their-events) list the events that show MFA or Conditional Access being weakened.
 - Hunt for `Add user` followed by `Consent to application` from the same new account within a day. Microsoft says the actor created a user only to grant consent.
-- Audit who holds the Exchange `ApplicationImpersonation` role, which Microsoft's guidance names alongside the app permissions above.
+- Audit who holds the `ApplicationImpersonation` role on Exchange Server. Microsoft's 2024 guidance names it, and Exchange Online [retired it](https://techcommunity.microsoft.com/blog/exchange/retirement-of-rbac-application-impersonation-in-exchange-online/4062671) in 2025.
 - Use `MailItemsAccessed` to scope what was read once you have the app ID. Group by `MailboxOwnerUPN` and `ClientIPAddress`, as IOC lists of proxy addresses won't help here.
 
 ## Lab plan

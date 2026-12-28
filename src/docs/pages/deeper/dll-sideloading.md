@@ -17,7 +17,7 @@ attack: ["T1574.001"]
 
 ## Signed hosts and planted DLLs
 
-Windows looks for a library in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program. Your endpoint detection and response (EDR) agent sees a signed vendor binary start up, and the attacker's code runs inside it.
+Unless a library is on the KnownDLLs list, Windows looks for it in the executable's own folder before it searches `System32`. Sideloading abuses that order. The attacker copies a signed program into a folder they can write to, drops a library the program imports next to it, and runs the program. Your endpoint detection and response (EDR) agent sees a signed vendor binary start up, and the attacker's code runs inside it.
 
 ATT&CK revoked DLL Side-Loading (T1574.002) and merged it into [T1574.001](https://attack.mitre.org/techniques/T1574/001/), now titled "DLL". It covers sideloading, search order hijacking and phantom DLLs together. Older detections still carry the `t1574.002` tag, so search your repository for both IDs to measure [coverage](/docs/coverage/scoping#choosing-sources-by-technique).
 
@@ -30,7 +30,7 @@ The DFIR Report described the same pattern in a [2025 Bumblebee intrusion](https
 
 ## Common rule failures
 
-Most published rules start from a list of DLL names that attackers have abused, and alert when one loads from outside `System32`. The example below uses four well-known names.
+Many published rules start from a list of DLL names that attackers have abused, and alert when one loads from outside `System32`. The example below uses four well-known names.
 
 ```sigma live exercise focus="6-16"
 title: Sideloaded system DLL by name
@@ -121,9 +121,9 @@ filter:
   condition: not (python_user_install or contoso_inventory)
 ```
 
-Python extension modules (`.pyd`) and PyInstaller bundles are the noisiest sources you'll meet, as they load unsigned DLLs from user-writable folders as part of normal use. Each exclusion pins the process path and the DLL's directory together, so the attacker's `python.exe` in `Users\Public` still alerts. SigmaHQ's [Potential Python DLL SideLoading](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_python.yml) carries the same PyInstaller `_MEI` exclusion, and you can borrow its list.
+Python extension modules (`.pyd`) and PyInstaller bundles are noisy sources, as they load unsigned DLLs from user-writable folders as part of normal use. Each exclusion pins the process path and the DLL's directory together, so the attacker's `python.exe` in `Users\Public` still alerts. SigmaHQ's [Potential Python DLL SideLoading](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_python.yml) carries the same PyInstaller `_MEI` exclusion, and you can borrow its list.
 
-The fix has one blind spot you should plan for. A payload carrying a stolen or purchased certificate passes `Signed: 'false'`, so keep a name-based rule such as SigmaHQ's [Potential System DLL Sideloading From Non System Locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_from_non_system_location.yml) running beside it.
+A payload carrying a stolen or purchased certificate doesn't match `Signed: 'false'`, so keep a name-based rule such as SigmaHQ's [Potential System DLL Sideloading From Non System Locations](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/image_load/image_load_side_load_from_non_system_location.yml) running beside it.
 
 The process selection is there on purpose. Without it, an application in `Program Files` that picks up an unsigned DLL from `AppData` through a writable `PATH` entry would alert too. That's search order hijacking, and it needs a different response. The vulnerable program is installed properly, and the fix is the `PATH` entry or the vendor's patch. Give it its own rule so each alert tells the responder the case they're in.
 
@@ -134,7 +134,7 @@ After an alert, pull the file creation events (Sysmon event 11) for both files. 
 - Scope Sysmon's `ImageLoad` to the user-writable folders above. Microsoft's Sysmon page warns that logging every image load "will generate a significant amount of logging", and a scoped include list keeps the volume tied to the folders this rule reads.
 - Defender for Endpoint's `DeviceImageLoadEvents` has no signature column, and the `microsoft_xdr` pipeline rejects `Signed` when it converts the fixed rule. Join to `DeviceFileCertificateInfo` on `SHA1` to get `IsSigned`, with `kind=leftouter` so loads of files Defender didn't record stay in the result.
 - [HijackLibs](https://github.com/wietze/HijackLibs) records each sideloadable DLL with its `ExpectedLocations` and the vulnerable executables. Its `msimg32.dll` entry lists `consent.exe` and a PDF reader that ships its own copy in `Program Files`, which is the false positive a name list runs into. Generate your name lists and their folder exclusions from it.
-- Hunt the host binary in process creation too. A Windows binary such as `consent.exe` or `wab.exe` has one home folder, so a copy running anywhere else should be investigated. The [renamed binaries](/docs/deeper/renamed) and [fake system processes](/docs/deeper/masquerading) pages cover the path checks.
+- Hunt the host binary in process creation too. A Windows binary such as `consent.exe` or `wab.exe` has one or two home folders, so a copy running anywhere else should be investigated. The [renamed binaries](/docs/deeper/renamed) and [fake system processes](/docs/deeper/masquerading) pages cover the path checks.
 - Stack process hashes by folder. A signed vendor executable whose `SHA256` your fleet only ever sees in `Program Files` and that turns up once in `AppData\Roaming` is a lead even when the DLL rules stay quiet.
 - Check persistence that points into the same folder. The UNC6384 Run key started `%APPDATA%\cnmpaui.exe`, and a [Run key](/docs/deeper/run-keys) rule that flags values under `AppData` would have caught the second launch.
 

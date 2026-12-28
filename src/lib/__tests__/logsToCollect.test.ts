@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { expandLogs, logsToCollect } from "@/docs/logsToCollect";
+import { LOG_SECTIONS, logSections } from "@/docs/logSources";
+import { expandLogs, logsToCollect, writtenWhen } from "@/docs/logsToCollect";
 import { extractLiveBlocks } from "@/lib/docsExamples";
 
 const page = (...rules: string[]) => rules.map((r) => "```sigma live\n" + r + "\n```\n").join("\ntext\n");
@@ -13,15 +14,15 @@ const PROCESS = "product: windows\ncategory: process_creation";
 describe("logsToCollect", () => {
   it("names the audit subcategory of each Security event", () => {
     expect(logsToCollect(page(rule(SECURITY, "EventID: 4769")))).toEqual([
-      { log: "Security 4769, on domain controllers", collect: 'Audit "Kerberos Service Ticket Operations" for success' },
+      { key: "windows//security#4769", log: "Security 4769, on domain controllers", collect: 'Audit "Kerberos Service Ticket Operations" for success' },
     ]);
   });
 
-  it("joins events that share a subcategory", () => {
-    const rows = logsToCollect(page(rule(SECURITY, "EventID:\n  - 4625\n  - 4624\n  - 1102")));
-    expect(rows).toEqual([
-      { log: "Security 1102", collect: "Written by default" },
-      { log: "Security 4624 and 4625", collect: 'Audit "Logon" for success and failure' },
+  it("gives each event its own row", () => {
+    const rows = logsToCollect(page(rule(SECURITY, "EventID:\n  - 4625\n  - 1102")));
+    expect(rows.map((r) => [r.key, r.collect])).toEqual([
+      ["windows//security#4625", 'Audit "Logon" for failure'],
+      ["windows//security#1102", "Written whatever the audit policy says"],
     ]);
   });
 
@@ -43,7 +44,9 @@ describe("logsToCollect", () => {
 
   it("puts the table where the tag is", () => {
     const md = `<LogsToCollect />\n\n${page(rule(PROCESS, "Image: a"))}`;
-    expect(expandLogs(md)).toStartWith("| Log | Setting |\n| --- | --- |\n| Windows process creation |");
+    expect(expandLogs(md)).toStartWith(
+      "| Log | Written when | Setting |\n| --- | --- | --- |\n| [Windows process creation](/docs/sources/windows-endpoint#process-creation) |",
+    );
     expect(expandLogs("no tag")).toBe("no tag");
   });
 });
@@ -60,4 +63,24 @@ describe("the technique pages", () => {
       });
     }
   }
+});
+
+describe("the log source sections", () => {
+  for (const [key, { page: path, heading }] of Object.entries(LOG_SECTIONS))
+    it(`${path} covers ${heading} (${key})`, () => {
+      const source = readFileSync(resolve(__dirname, "../../docs/pages", `${path}.md`), "utf8");
+      const section = source.split(`\n## ${heading}\n`)[1]?.split("\n## ")[0] ?? "";
+      expect(writtenWhen(key).split(/\s+/).length).toBeLessThanOrEqual(26);
+      expect(section).toMatch(/^\| Setting \| .+ \|$/m);
+      expect(section).toContain("\n<RulesReading source=");
+      expect(expandLogs(section)).not.toContain("RulesReading");
+    });
+
+  it("links a rule to the sections on its events", () => {
+    const logsource = { product: "windows", service: "security" };
+    expect(logSections({ logsource, detection: { a: { EventID: [4769, 9999] } } })).toEqual([
+      { label: "4769 service tickets", url: "/docs/sources/active-directory#4769-service-tickets" },
+    ]);
+    expect(logSections({ logsource: { product: "nope" } })).toEqual([]);
+  });
 });

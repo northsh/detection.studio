@@ -56,11 +56,11 @@ The rule fires on every build log and conflict search, and it misses the task id
 > [!SUCCESS]- Show the answer
 > Three properties separate an agent banner from a build header. The label sits flush against the fences, so `=== Running tests ===` with its spaces fails. The label is an upper-case token, the way a framework names a slot. The banner is chained to another command with `;`, `&&` or `||`. The agent sends the whole step in one shell call. Bare `---` lines appear in too many scripts to be worth matching alone.
 >
-> The task identifier regex requires a non-word character or the start of the line before the `i`, and four to six digits after it. That keeps `i18n_extract` and paths like `/api20250_v2` out.
+> Elastic counts four to seven digits, sometimes with a suffix. The first task identifier regex needs a suffix, and a space, slash, quote or equals sign before the `i`. That keeps out `i18n_extract`, `/api20250_v2` and `mkdtemp` names such as `apt-dpkg-install-i9939n`. The second takes a bare number under a scratch folder only.
 >
 > The CI runner is a harder case, because it prints `===BUILD===` exactly the way an agent would. The [filter file](/docs/filtering) excludes it only when the user is `gitlab-runner` and the parent is the runner binary. An attacker who steals the runner account and drives a shell through `su` or SSH has a different parent. That session still alerts.
 
-```sigma live focus="8-12,15-26"
+```sigma live focus="8-14,17-28"
 title: Agent output banners on the command line
 id: 6f2c9a41-8d3e-4b7a-9c15-2e4d7a8b9c01
 name: agent_output_banner
@@ -71,7 +71,9 @@ detection:
   selection_banner:
     CommandLine|re: 'echo [''"]?(===|---)[A-Z][A-Z0-9_]*(===|---)[''"]? *(;|&&|\|\|)'
   selection_task_id:
-    CommandLine|re: '(^|[^A-Za-z0-9_])i[0-9]{4,6}_[a-z]+'
+    CommandLine|re:
+      - '(^|[ /"=])i[0-9]{4,7}_?[a-z]+'
+      - '(/tmp|/dev/shm)/i[0-9]{4,7}([^0-9A-Za-z]|$)'
   condition: 1 of selection_*
 level: medium
 ---
@@ -91,6 +93,8 @@ level: high
 [
   {"_expect": true, "_note": "agent banner", "User": "www-data", "ParentImage": "/usr/sbin/apache2", "CommandLine": "bash -c \"echo '===SQL_CTX==='; mysql -N -e 'select user,host from mysql.user'; echo '===END==='\""},
   {"_expect": true, "_note": "agent task id", "User": "www-data", "ParentImage": "/usr/bin/bash", "CommandLine": "mkdir -p /tmp/i39350_secrets && cp /var/www/.env /tmp/i39350_secrets/"},
+  {"_expect": true, "_note": "bare task id", "User": "www-data", "ParentImage": "/usr/bin/bash", "CommandLine": "ls -la /tmp/i21481/"},
+  {"_expect": false, "_note": "mkdtemp name", "User": "root", "ParentImage": "/usr/bin/apt-get", "CommandLine": "rm -rf /tmp/apt-dpkg-install-i9939n"},
   {"_expect": true, "_note": "dash banner", "User": "ubuntu", "ParentImage": "/usr/bin/python3", "CommandLine": "sh -c 'echo ---ENV---; env; echo ---NET---; ip -4 addr'"},
   {"_expect": false, "_note": "CI header", "User": "gitlab-runner", "ParentImage": "/usr/bin/gitlab-runner", "CommandLine": "bash -c 'echo \"=== Running tests ===\"; make test'"},
   {"_expect": false, "_note": "CI banner", "User": "gitlab-runner", "ParentImage": "/usr/bin/gitlab-runner", "CommandLine": "bash -c \"echo '===BUILD==='; make all\""},
@@ -127,7 +131,7 @@ filter:
 ]
 ```
 
-One banner can be a curious admin. Five in ten minutes is a loop. You should keep the base rule at `medium` so single hits still reach triage.
+One banner can be a curious admin. Five in ten minutes is a loop. Keep the base rule at `medium` so single hits still reach triage.
 
 The regexes use literal spaces and explicit character classes so that they keep one meaning in every backend's regex engine. Compare the outputs: Splunk extracts each pattern with `rex`, and ES|QL wraps each in `.*` for `rlike`, which matches the whole value.
 
@@ -138,13 +142,13 @@ The regexes use literal spaces and explicit character classes so that they keep 
 
 On the [Summiting the Pyramid](/docs/behaviour#scoring-rules) scale, a banner is a level 2 observable: an implementation detail of the attacker's own tooling. Changing it costs one line in a system prompt or framework template. Elastic saw this happen within a single intrusion: one command loop had dropped its label six hours after the peak hour.
 
-It still belongs in the rule set, for two reasons. Operators who run an off-the-shelf agent framework rarely edit its output format, so the same banners recur across unrelated intrusions. And when a banner does match, it ties scattered alerts on many hosts into one session. That turns dozens of medium findings into one incident.
+It still belongs in the rule set, for two reasons. Elastic found the same identifier pattern across several hosts and environments, so one regex can cover more than one intrusion. And when a banner does match, it ties scattered alerts on many hosts into one session. That turns dozens of medium findings into one incident.
 
-It's best to ship it at `medium` rather than as an automatic containment trigger on its own, and to feed it into a [weak-signals](/docs/correlation#chaining-weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Tempo is expensive for an agent to give up, and the banner is cheap. Together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
+Ship it at `medium` rather than as an automatic containment trigger on its own, and feed it into a [weak-signals](/docs/correlation#chaining-weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
 
 ## Hunting tips
 
-Anthropic's report on the [first AI-orchestrated espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage) it disrupted says the agent made thousands of requests, often several per second, and occasionally hallucinated credentials. On your hosts, a hallucinated credential is a failed login for an account or password that was not issued. When the banner rule fires, pull authentication failures from the same host and window, as a burst of them for accounts that don't exist in your directory is a second agent tell.
+Anthropic's report on the [first AI-orchestrated espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage) it disrupted says the agent made thousands of requests, often several per second, and occasionally hallucinated credentials. When the banner rule fires, pull authentication failures from the same host and window, and check them for the [guessed account names](/docs/deeper/hallucinations#logons-for-made-up-accounts) that such an agent leaves.
 
 Google's [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) from November 2026 says these frameworks trade stealth for velocity and rely on recognizable identifiers, and names CyberStrikeAI, HexStrike AI and PentAGI among them. It also lists one credential reused from many IP addresses that share a user agent as an LLMJacking sign. If the banner host holds cloud keys, run the per-identity count from [group by identity](/docs/deeper/identity-grouping) against them.
 
