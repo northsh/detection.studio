@@ -199,7 +199,15 @@ postprocessing:
       SELECT * FROM ({{ query }}) WHERE time_dt > current_timestamp - INTERVAL '75' MINUTE
 ```
 
-With the page pipeline above, the CloudTrail rule becomes `SELECT * FROM (SELECT * FROM amazon_security_lake_table_eu_west_1_cloud_trail_mgmt_2_0 WHERE ...) WHERE time_dt > ...`. The subquery keeps a rule's top-level `OR` from swallowing the time filter, which appending `AND time_dt > ...` to the query text would do. Run `EXPLAIN` on one converted query to confirm the scan stays inside the partitions you expect.
+With the page pipeline above, the CloudTrail rule becomes:
+
+```sql
+SELECT * FROM (
+  SELECT * FROM amazon_security_lake_table_eu_west_1_cloud_trail_mgmt_2_0 WHERE ...
+) WHERE time_dt > ...
+```
+
+The subquery keeps a rule's top-level `OR` from swallowing the time filter, which appending `AND time_dt > ...` to the query text would do. Run `EXPLAIN` on one converted query to confirm the scan stays inside the partitions you expect.
 
 ## Twenty SigmaHQ rules
 

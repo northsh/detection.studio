@@ -7,7 +7,10 @@ attack: ["T1059.004"]
 ---
 
 > [!TIP] Page summary
-> - Match labelled `echo` banners chained to another command: `CommandLine|re: 'echo ['"]?(===|---)[A-Z][A-Z0-9_]*(===|---)['"]? *(;|&&|\|\|)'`.
+> - Match labelled `echo` banners chained to another command:
+>   ```yaml
+>   CommandLine|re: 'echo ['"]?(===|---)[A-Z][A-Z0-9_]*(===|---)['"]? *(;|&&|\|\|)'
+>   ```
 > - Match numbered task identifiers such as `i39350_secrets` with a second `re` selection.
 > - Exclude your CI runner with a [filter file](/docs/filtering) on user and parent image together, then count matches per host with an `event_count` correlation.
 >

@@ -113,7 +113,11 @@ You should run this rule at `medium`, and treat every filter entry as a ticket t
 
 The rule has one gap you cannot tune away. A roast that asks for AES tickets looks like normal traffic. Dropping the encryption condition would alert on every service ticket in the domain. A [honey SPN](/docs/deeper/honeytokens) covers that case with no threshold at all, because legitimate users have no reason to request its ticket, so deploy both.
 
-Accounts with Kerberos preauthentication turned off leak a crackable hash with no service ticket at all, through event 4768 instead of 4769. [AS-REP roasting](/docs/deeper/asrep-roasting) covers that variant.
+Accounts with Kerberos preauthentication turned off leak a crackable hash with no service ticket at all, through event 4768 instead of 4769.
+
+<Cards>
+<Card href="/docs/deeper/asrep-roasting">The variant for accounts without pre-authentication.</Card>
+</Cards>
 
 ## Hunting tips
 

@@ -27,7 +27,11 @@ The organisation audit log is visible to owners in the web interface on every pl
 
 Streaming is the copy you should build on, as it sends audit and Git events for every organisation in the enterprise to Splunk, Azure Event Hubs, Azure Blob Storage, Amazon S3, Google Cloud Storage or Datadog. API request events, which record calls to security-relevant REST endpoints, only reach the stream, and only once you tick "Enable API Request Events". GitHub's org audit log page warns that without streaming, API request events and IP disclosure, your responders will have gaps in any incident.
 
-A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](/docs/deeper/silent-hosts). The [API and webhook sources](/docs/coverage/telemetry#api-and-webhook-sources) section covers checkpoints and 429s if you poll the REST API instead.
+A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](/docs/deeper/silent-hosts).
+
+<Cards>
+<Card href="/docs/coverage/telemetry#api-and-webhook-sources" title="API and webhook sources">Cursors, checkpoints and 429s when you poll an API.</Card>
+</Cards>
 
 ## Audit log event triggers
 
@@ -57,7 +61,13 @@ SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on 
 | `hashed_token`, `token_id`, `programmatic_access_type` | `github.hashed_token`, `github.token_id`, `github.programmatic_access_type` | Which token made the call, and its type |
 | `repo`, `visibility`, `previous_visibility` | `github.repo`, `github.visibility`, `github.previous_visibility` | Which repository, and whether it went public |
 
-`hashed_token` is the field you'll want first in an incident. Hash a leaked token with `echo -n TOKEN | openssl dgst -sha256 -binary | base64`, then search for `hashed_token:"VALUE"`, with the quotes. Every action that token took comes back in one result set. GitHub's own search skips Git events, so run the same search on your streamed copy. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
+`hashed_token` is the field you'll want first in an incident. Hash a leaked token, then search for `hashed_token:"VALUE"`, with the quotes:
+
+```bash
+echo -n TOKEN | openssl dgst -sha256 -binary | base64
+```
+
+Every action that token took comes back in one result set. GitHub's own search skips Git events, so run the same search on your streamed copy. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
 
 ## Hardening controls and their events
 

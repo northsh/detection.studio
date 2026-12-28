@@ -4,7 +4,13 @@ title: Command-line matching
 description: Match command lines by the tokens a program reads, and know when argument order, quoting, spacing, path forms or truncation will break a fixed string.
 ---
 
-A command line is free text written by whoever started the process. The program reads it as a list of arguments, but your SIEM stores it as one string, and a rule that searches for one exact phrase of that string assumes the attacker typed it the way the threat report did. The sections below show where that assumption fails and how to write values that keep matching when the spelling changes. Switch characters, Base64 alignment and cmd escapes each have their own page: [Windash switches](/docs/deeper/windash), [Base64 offsets](/docs/deeper/encoded) and [Carets and quotes](/docs/deeper/obfuscation).
+A command line is free text written by whoever started the process. The program reads it as a list of arguments, but your SIEM stores it as one string, and a rule that searches for one exact phrase of that string assumes the attacker typed it the way the threat report did. The sections below show where that assumption fails and how to write values that keep matching when the spelling changes.
+
+<Cards>
+<Card href="/docs/deeper/windash">A slash or a Unicode dash in place of the hyphen.</Card>
+<Card href="/docs/deeper/encoded">Encoded text at each of its three offsets.</Card>
+<Card href="/docs/deeper/obfuscation">Program names escaped with carets and quotes.</Card>
+</Cards>
 
 ## A fixed phrase
 

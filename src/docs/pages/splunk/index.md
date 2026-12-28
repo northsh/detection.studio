@@ -9,7 +9,10 @@ A converted rule can run in Splunk every 15 minutes and return nothing because i
 
 > [!TIP] Page summary
 > - Check the seven [alerting requirements](#alerting-setup) before blaming a rule.
-> - Run `| tstats count where index=* by index, source, sourcetype` to see how Windows and Sysmon data arrive.
+> - See how Windows and Sysmon data arrive:
+>   ```spl
+>   | tstats count where index=* by index, source, sourcetype
+>   ```
 > - Convert process rules with `-p splunk_cim -f data_model` and keep Sysmon-only rules as raw searches.
 > - Start every search with a per-category macro such as `` `sigma_process_creation` `` that holds the index and sourcetype.
 > - Schedule with `dispatch.index_earliest` and a wide `dispatch.earliest_time`, after measuring lag.
@@ -185,7 +188,11 @@ detection:
 | `windows-audit` | `EventID=4688`, `Image` becomes `NewProcessName` | Security 4688 only. No `OriginalFileName` exists there, so that branch can't match. |
 | `splunk_cim` | `Processes.*` data model fields | You search accelerated [CIM](https://help.splunk.com/en/data-management/common-information-model/8.9/data-models/endpoint) (Common Information Model) data with `tstats`. |
 
-Use `sysmon` for raw searches and `splunk_cim` for anything that runs often, as the data model also covers every EDR (endpoint detection and response) product that feeds it. The [pipelines page](/docs/data-quality/field-mapping) explains how to stack your own pipeline on top of these.
+Use `sysmon` for raw searches and `splunk_cim` for anything that runs often, as the data model also covers every EDR (endpoint detection and response) product that feeds it.
+
+<Cards>
+<Card href="/docs/data-quality/field-mapping">Stack your own pipeline on top of these.</Card>
+</Cards>
 
 ## Data models and tstats
 

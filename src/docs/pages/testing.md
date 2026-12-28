@@ -199,7 +199,12 @@ When you ask a model for a rule, you should give it the threat report, the close
 > [!FIELD] Microsoft, 2026
 > Microsoft's [CTI-REALM benchmark](https://www.microsoft.com/en-us/security/blog/2026/03/20/cti-realm-a-new-benchmark-for-end-to-end-detection-rule-generation-with-ai-agents/) scores agents that read a threat report and write Sigma and KQL against emulated attacks. Removing the tools that ground the agent in real schemas and data made every model worse.
 
-Conversion is the other half of the argument. A backend gives the same query for the same rule, pipeline and version, so you test it once. A model translating SPL to KQL may answer differently each day. Once the draft exists, run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request like any other change to `rules/`. [Automated testing](/docs/detection-as-code/testing#workflow) has the workflow, and [conversion tests](/docs/detection-as-code/testing#conversion-tests) catch a backend upgrade that rewrites the query.
+Conversion is the other half of the argument. A backend gives the same query for the same rule, pipeline and version, so you test it once. A model translating SPL to KQL may answer differently each day. Once the draft exists, run `sigma check`, convert with a strict pipeline, test against the rule's events and a sample of real data, and review the Sigma diff in a pull request like any other change to `rules/`.
+
+<Cards>
+<Card href="/docs/detection-as-code/testing#workflow" title="CI workflow">The workflow file that runs these checks.</Card>
+<Card href="/docs/detection-as-code/testing#conversion-tests" title="Conversion tests">Catch a backend upgrade that rewrites the query.</Card>
+</Cards>
 
 ## References
 

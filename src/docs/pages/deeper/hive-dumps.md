@@ -17,7 +17,11 @@ attack: ["T1003.002", "T1003.004"]
 
 ## Three hives, two routes
 
-The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cached domain logons, and SYSTEM holds the boot key that decrypts both. With all three, an attacker runs Impacket's `secretsdump.py -sam sam.save -system system.save -security security.save LOCAL` on their own machine without touching LSASS, which matters to them because LSASS access is where most endpoint products watch hardest.
+The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cached domain logons, and SYSTEM holds the boot key that decrypts both. With all three, an attacker runs Impacket's `secretsdump.py` on their own machine without touching LSASS, which matters to them because LSASS access is where most endpoint products watch hardest.
+
+```bash
+secretsdump.py -sam sam.save -system system.save -security security.save LOCAL
+```
 
 | Route | Command line |
 | --- | --- |
@@ -192,7 +196,13 @@ The process rule pages at high on workstations and servers alike, because a hive
 
 ## Hunting tips
 
-A hive save run through Impacket's `wmiexec.py` carries its own fingerprint, as the tool wraps every command as `cmd.exe /Q /c <command> 1> \\127.0.0.1\ADMIN$\__<time> 2>&1`, and Mandiant's UNC3313 write-up shows three `reg save` lines with the same `__1637143994.2306612` suffix. The number is the Unix time `wmiexec.py` started, set once per run. You can search that string across your fleet to find every command the operator sent in the same session.
+A hive save run through Impacket's `wmiexec.py` carries its own fingerprint, as the tool wraps every command the same way:
+
+```batch
+cmd.exe /Q /c <command> 1> \\127.0.0.1\ADMIN$\__<time> 2>&1
+```
+
+Mandiant's UNC3313 write-up shows three `reg save` lines with the same `__1637143994.2306612` suffix. The number is the Unix time `wmiexec.py` started, set once per run. You can search that string across your fleet to find every command the operator sent in the same session.
 
 ## Prevention and testing
 

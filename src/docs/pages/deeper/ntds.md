@@ -112,7 +112,11 @@ The account field converts differently per backend. Check it before you deploy. 
 
 Your rule can't see one route at all. An operator who opens `ntdsutil` interactively types `ifm` at a prompt, so the process creation event shows a bare `ntdsutil.exe` with no arguments. SigmaHQ's [ntdsutil invocation rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_ntdsutil_usage.yml) covers that by alerting on every run at `medium`. `copy` is built into `cmd.exe`, so typed at an open prompt it starts no process to log. On domain controllers, deploy both, the rule above to page and the invocation rule as a low-volume hunting feed, because admins only run `ntdsutil` a few times a year. Pair them with [shadow copy creation](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_shadow_copies_creation.yml) on domain controllers, where nothing else should call `vssadmin create shadow`. Attackers who delete their snapshot afterwards also trip the [shadow copy deletion](/docs/deeper/shadow-copies) rule.
 
-On your member servers and workstations, the equivalent prize is the local SAM database, which an operator copies with `reg save` or from a shadow copy. [Registry hive dumps](/docs/deeper/hive-dumps) covers those routes.
+On your member servers and workstations, the equivalent prize is the local SAM database, which an operator copies with `reg save` or from a shadow copy.
+
+<Cards>
+<Card href="/docs/deeper/hive-dumps">Both routes to the local SAM database.</Card>
+</Cards>
 
 ## Hunting tips
 

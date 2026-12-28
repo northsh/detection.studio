@@ -13,6 +13,7 @@ import {
   buildLlmsFull,
   buildLlmsTxt,
   docsPathOf,
+  expandCards,
   markdownUrl,
   pageMarkdown,
   parseNavSource,
@@ -37,7 +38,8 @@ export function readExportPages(pagesDir: string): ExportPage[] {
     }
   };
   walk(pagesDir);
-  return pages;
+  const titles = new Map(pages.map((p) => [p.path, p.title]));
+  return pages.map((p) => ({ ...p, body: expandCards(p.body, titles) }));
 }
 
 /**

@@ -8,7 +8,12 @@ badges: ["kusto", "sentinel_asim", "analytics rules"]
 Microsoft Sentinel queries a Log Analytics workspace that holds whatever you connect to it, while [Defender XDR](/docs/defender) queries Defender's own telemetry. You query both in KQL (Kusto Query Language) from the same portal, but their tables, retention, cost and schedules differ, so your Sigma rule needs a different pipeline for each.
 
 > [!TIP] Page summary
-> - Convert with `sigma convert -t kusto -p microsoft_xdr rules/` for Defender tables, `-p sentinel_asim` for mixed EDR (endpoint detection and response) data, and `-p azure_monitor` only for `service: security` rules.
+> - Convert with the pipeline that fits the tables. `sentinel_asim` is for mixed EDR (endpoint detection and response) data:
+>   ```bash
+>   sigma convert -t kusto -p microsoft_xdr rules/   # Defender tables
+>   sigma convert -t kusto -p sentinel_asim rules/   # mixed EDR data
+>   sigma convert -t kusto -p azure_monitor rules/   # service: security only
+>   ```
 > - Add an `ingestion_time()` filter, and set the lookup period to the measured ingestion delay plus the frequency.
 > - Keep permanent exclusions in Sigma filters, and use watchlists and automation rules only for lists that change often.
 

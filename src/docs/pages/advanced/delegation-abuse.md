@@ -208,7 +208,11 @@ filter:
 - Join the three events. A 4741 by a user, a 5136 naming the new account's SID within the hour, and a 4769 with that account in `TransmittedServices` is the full chain, and each one alone is a weaker alert.
 - Read `TargetUserName` on S4U2Proxy tickets. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
 - On the target host, look for a loopback Kerberos network logon (4624 from `127.0.0.1` or `::1`) followed by a 4697 service install in the same logon session. Elastic ships that pairing as a rule for KrbRelayUp's last step.
-- List RBCD links with `Get-ADComputer -LDAPFilter '(msDS-AllowedToActOnBehalfOfOtherIdentity=*)'` and review each one. An entry naming a computer account that a user created is a finding.
+- List RBCD links and review each one:
+  ```powershell
+  Get-ADComputer -LDAPFilter '(msDS-AllowedToActOnBehalfOfOtherIdentity=*)'
+  ```
+  An entry naming a computer account that a user created is a finding.
 - Watch 4742 for `%%2093`, unconstrained delegation turned on. A host with it is the landing point for [coercion](/docs/deeper/coercion). Coerce a domain controller to it and the DC's TGT is cached there, which leads to [DCSync](/docs/deeper/dcsync).
 - The same relay can write `msDS-KeyCredentialLink` instead ([shadow credentials](/docs/deeper/shadow-credentials)) or target AD CS web enrollment ([AD CS abuse](/docs/deeper/adcs-abuse)). KrbRelayUp supports both, so cover all three.
 

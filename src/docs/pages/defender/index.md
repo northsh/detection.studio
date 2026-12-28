@@ -8,7 +8,10 @@ badges: ["windows / process_creation", "windows / security", "DeviceProcessEvent
 Microsoft Defender XDR keeps endpoint, identity and email telemetry in [Advanced Hunting](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview), where you query it with KQL (Kusto Query Language). Sigma rules convert with the [Kusto backend](https://github.com/AttackIQ/pySigma-backend-kusto) and the `microsoft_xdr` [pipeline](/docs/data-quality/field-mapping), but Defender's tables don't mirror the Windows event logs, so some converted rules run without an error and test the wrong column.
 
 > [!TIP] Page summary
-> - Convert with `sigma convert -t kusto -p microsoft_xdr rules/`.
+> - Convert with the Defender pipeline:
+>   ```bash
+>   sigma convert -t kusto -p microsoft_xdr rules/
+>   ```
 > - Before you deploy, check every Security log rule for a dropped `EventID` and every `cidr` rule for IPv6 ranges.
 > - Run each query over 30 days in Advanced Hunting, then promote it with `Timestamp`, `DeviceId` and `ReportId` in the output.
 
@@ -303,7 +306,12 @@ Advanced Hunting holds [30 days of data](https://learn.microsoft.com/en-us/defen
 > Olaf Hartong tested what Defender for Endpoint uploads and found [caps and sampling](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x03-mde-telemetry-unreliability-and-log-augmentation-ec6e7e5f406f) on several event types, with DLL loads sampled heavily. Treat an empty result on `DeviceImageLoadEvents` or `DeviceNetworkEvents` as "not seen", and anchor important rules on `DeviceProcessEvents`.
 
 > [!TIP] Check audit policy before blaming a rule
-> Some Defender for Endpoint telemetry comes from Windows' own event logging, so a Group Policy audit setting on one OU can leave those hosts without rows your rule needs. FalconForce's [audit settings write-up](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x02-audit-settings-and-telemetry-1d0af3ebfb27) compares the required settings with the Windows defaults and shares a script to check them. When a converted rule is silent on one business unit and fires elsewhere, run `DeviceEvents | summarize count() by ActionType, DeviceName` for that OU's hosts against a healthy OU before you touch the Sigma logic.
+> Some Defender for Endpoint telemetry comes from Windows' own event logging, so a Group Policy audit setting on one OU can leave those hosts without rows your rule needs. FalconForce's [audit settings write-up](https://medium.com/falconforce/microsoft-defender-for-endpoint-internals-0x02-audit-settings-and-telemetry-1d0af3ebfb27) compares the required settings with the Windows defaults and shares a script to check them. When a converted rule is silent on one business unit and fires elsewhere, compare that OU's hosts with a healthy OU before you touch the Sigma logic:
+>
+> ```kql
+> DeviceEvents
+> | summarize count() by ActionType, DeviceName
+> ```
 
 ## References
 

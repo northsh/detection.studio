@@ -61,6 +61,20 @@ export function absolutiseLinks(body: string, origin = SITE_ORIGIN): string {
     .join("\n");
 }
 
+/** Link cards as a plain list of links, titled like the page they open. `titles` maps a page path to its title. */
+export function expandCards(markdown: string, titles: Map<string, string>): string {
+  return markdown.replace(/^<Cards>\n([\s\S]*?)^<\/Cards>$/gm, (_, cards: string) =>
+    [...cards.matchAll(/<Card\b([^>]*)>([\s\S]*?)<\/Card>/g)]
+      .map(([, attrs, text]) => {
+        const attr = (name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(attrs)?.[1];
+        const href = attr("href") ?? "";
+        const path = href.split("#")[0].replace(/^\/docs\/?/, "");
+        return `- [${attr("title") ?? titles.get(path) ?? href}](${href}): ${text.trim()}`;
+      })
+      .join("\n"),
+  );
+}
+
 /** One page as standalone markdown: a title line, the description, then the body. */
 export function pageMarkdown(page: ExportPage, origin = SITE_ORIGIN): string {
   const head = [`# ${page.title}`, ""];

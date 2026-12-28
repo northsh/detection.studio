@@ -135,7 +135,13 @@ Sysmon for Linux reports [new files only](/docs/sources/linux-macos#linux-file-c
 
 ## Hunting new fingerprints
 
-Every key login writes a line such as `Accepted publickey for root from 203.0.113.24 port 52144 ssh2: ED25519 SHA256:...` to `/var/log/auth.log` or `/var/log/secure`. The fingerprint identifies the key. A key that logs in to an account for the first time deserves a look even when the file write wasn't logged. The search below is hand-written for the Splunk Add-on for Unix and Linux's `linux_secure` sourcetype and was not produced by a converter.
+Every key login writes a line to `/var/log/auth.log` or `/var/log/secure`:
+
+```text
+Accepted publickey for root from 203.0.113.24 port 52144 ssh2: ED25519 SHA256:...
+```
+
+The fingerprint identifies the key, and a key that logs in to an account for the first time deserves a look even when the file write wasn't logged. The search below is hand-written for the Splunk Add-on for Unix and Linux's `linux_secure` sourcetype and was not produced by a converter.
 
 ```spl
 index=linux sourcetype=linux_secure "Accepted publickey"

@@ -237,10 +237,14 @@ Your mail backup and journaling apps will cross five mailboxes every run. Add th
 
 - Pull every service principal that holds `full_access_as_app`, `EWS.AccessAsUser.All` or a Graph `Mail.*` app role, with its owner and last sign-in. Anything without a living owner is the legacy test app in your tenant.
 - Join `Add app role assignment to service principal` to `AADServicePrincipalSignInLogs` on the app, and look at the first sign-in after the grant. A first sign-in from a residential ISP address is the pattern Microsoft describes.
-- Check test, dev and acquired tenants for accounts without MFA and for apps trusted by production. The Entra ID [hardening controls](/docs/sources/entra-id#hardening-controls-and-their-events) list the events that show MFA or Conditional Access being weakened.
+- Check test, dev and acquired tenants for accounts without MFA and for apps trusted by production.
 - Hunt for `Add user` followed by `Consent to application` from the same new account within a day. Microsoft says the actor created a user only to grant consent.
 - Audit who holds the `ApplicationImpersonation` role on Exchange Server. Microsoft's 2024 guidance names it, and Exchange Online [retired it](https://techcommunity.microsoft.com/blog/exchange/retirement-of-rbac-application-impersonation-in-exchange-online/4062671) in 2025.
 - Use `MailItemsAccessed` to scope what was read once you have the app ID. Group by `MailboxOwnerUPN` and `ClientIPAddress`, as IOC lists of proxy addresses won't help here.
+
+<Cards>
+<Card href="/docs/sources/entra-id#hardening-controls-and-their-events" title="Entra ID hardening controls">Events that show MFA or Conditional Access being weakened.</Card>
+</Cards>
 
 ## Lab plan
 
