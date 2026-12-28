@@ -455,3 +455,7 @@ Files: rsigma.md, sources/linux-macos.md
 - RSigma behind a real shipper (Alloy, Vector, Fluent Bit over OTLP), the systemd unit and the container image: from the project's docs. The daemon was tested with events posted over HTTP, and webhooks against a local listener.
 - Webhook retries (three by default) and drops on a full queue: from the project's docs.
 - Aurora Linux: rule loading was tested with `--dry-run`. The events it records, the DNS limits, the BTF failure and what `--tamper-protection enforce` blocks come from its docs, as the agent was not run on a host.
+
+## References from pull request 128 (2026-12-28)
+
+- identity-grouping: that CloudTrail records anonymous `GetObject` and `ListObjects` calls only with S3 data events turned on rests on memory (docs.aws.amazon.com was blocked). The `AWSAccount` and `anonymous` values come from the Datadog post.

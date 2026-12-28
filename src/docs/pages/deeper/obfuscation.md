@@ -141,3 +141,4 @@ cmd.exe /c 'c^ertu^til -?'
 - [Red Canary: Obfuscated Files or Information](https://redcanary.com/threat-detection-report/techniques/obfuscated-files-information/)
 - [DEVCORE: WorstFit, hidden transformers in Windows ANSI](https://devco.re/blog/2025/01/09/worstfit-unveiling-hidden-transformers-in-windows-ansi/)
 - [ATT&CK T1027.010: Command Obfuscation](https://attack.mitre.org/techniques/T1027/010/)
+- [Google Cloud: Obfuscated Command Line Detection Using Machine Learning](https://cloud.google.com/blog/topics/threat-intelligence/obfuscated-command-line-detection-using-machine-learning)
