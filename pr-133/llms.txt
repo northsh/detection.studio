@@ -58,11 +58,11 @@
 
 ## Splunk
 
-- [Splunk](https://detection.studio/docs/splunk.md): Map your sourcetypes, pick the pipeline, search data models with tstats, schedule by index time, ship savedsearches.conf and tune with risk scores and Sigma filters.
+- [Splunk](https://detection.studio/docs/splunk.md): Map your sourcetypes, pick the pipeline, search data models with tstats, schedule by index time, ship savedsearches.conf with alert actions and tune with Sigma filters.
 
 ## Elastic
 
-- [Elastic](https://detection.studio/docs/elastic.md): ES|QL, EQL and Lucene on ECS data, hunting, rule schedules, exceptions, and where to run the rules.
+- [Elastic](https://detection.studio/docs/elastic.md): Set up Elastic Security for alerting, then ES|QL, EQL and Lucene on ECS data, rule schedules, actions, exceptions and where to run the rules.
 
 ## Microsoft
 
