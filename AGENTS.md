@@ -22,7 +22,8 @@ Notes for the next agent working on detection.studio. Read this first, then the 
   - App names and icons are in `src/types/SIEMs.ts`.
   - After changing the package, run `bun run build:lib`.
 - **Elasticsearch backend 2.3.0:** ES|QL output wraps fields in `to_lower` and lowers values (regexes stay case-sensitive without `|i`). Lucene still compares `keyword` fields exactly; EQL ignores case.
-- **Evaluator:** rsigma WASM (`rsigma-wasm/`).
+- **Evaluator:** rsigma WASM (`rsigma-wasm/`), rsigma 0.31.0 since 2026-12-28.
+  - The browser build has no wall clock, and rsigma panics when it reads one. `correlate` sets `clamp_future_timestamps: false` for that reason. `cargo test` runs natively and cannot catch it, so after an upgrade run `bun run build:wasm` and `bun test`.
   - `evaluate` runs detection rules one event at a time. `correlate` (2026-12-21) replays events in order through rsigma-eval's `CorrelationEngine`: pass the correlation rule and the rules it counts as one multi-document YAML. Events need a time (`@timestamp`, `timestamp`, `EventTime`, `TimeCreated` or `eventTime`); one without it stays out of the windows. The lab (`detect` in `src/lib/lab/rules.ts`) and the Studio's sample data (`evaluateCorrelation` in `CreateSigmaStore.ts`) use it; the docs' live blocks and `docsEvents.test.ts` do not yet. A rule a correlation counts does not alert alone unless the correlation says `generate: true`. sigma-cli's `sigma match` prints the counted rule's matches as well, so the lab export's `check.sh` leaves those lines out (`skip=`).
   - It ignores `scope` and `rule_attribute`; the docs work around this with a `resolveRuleAttributes` shim.
 - **Commands:** `src/lib/commands.ts` is one list behind the ⌘K palette and the shortcuts. Components register theirs with `useCommands` while mounted (`useShellCommands` for every Studio page, `useStudioCommands` for the editor). Give a new action a command there, with `disabled()` returning the reason when it cannot run.
@@ -220,6 +221,7 @@ Keep this list current. When something ships, take it out of here and add a line
 
 ### Open
 
+- **PostgreSQL and TimescaleDB as a Studio target (0bb):** RSigma converts Sigma to both, and its converter might compile to WASM. Untested, and the user has not asked for it yet.
 - **Page review (0l, 0f):** every technique and Advanced page was reread between 2026-12-26 and 2026-12-28 for claims that are wrong, repeated or useless to a senior engineer. The eleven platform guides followed on 2026-12-28. Their open claims are in `UNVERIFIED.md`.
 - **Phrasing (0d, 0z, 0a):** matched sets of three, the vague "you" and abstraction where a product or field name fits. CI cannot see these. Vale and dslop catch the rest.
 - **Claims in `UNVERIFIED.md` (0h, 0i, 0j)** and item 3 below. On 2026-12-28 the claims resting on Sysdig, Elastic, SpecterOps, Unit 42, Wiz, NVISO, Okta, Microsoft Learn and Google Cloud were compared with the originals where those sites opened. Huntress and Medium refuse automated visits, and the Sophos site timed out.
