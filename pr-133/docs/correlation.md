@@ -26,7 +26,7 @@ The `timespan` and the threshold decide which bursts alert. So does the way the 
 
 Make each common behaviour a `level: informational` rule with a `name`, and count distinct rule names per host with `value_count`. Counting events or summing scores fails. One rule firing hundreds of times on admin work crosses any threshold.
 
-The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in about an hour. It reads output into its context, so it caps output and discards errors.
+The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in under an hour. It reads output into its context, so it caps output and discards errors.
 
 | Habit | Reason | Admins do it |
 | --- | --- | --- |

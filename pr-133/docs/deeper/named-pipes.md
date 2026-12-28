@@ -189,6 +189,5 @@ Invoke-AtomicTest T1559 -TestGuids $guid
 - [Guide to Named Pipes and Hunting for Cobalt Strike Pipes](https://svch0st.medium.com/guide-to-named-pipes-and-hunting-for-cobalt-strike-pipes-dc46b2c5f575)
 - [ATT&CK T1559: Inter-Process Communication](https://attack.mitre.org/techniques/T1559/)
 - [WithSecure: Detecting Cobalt Strike default modules via named pipe analysis](https://labs.withsecure.com/blog/detecting-cobalt-strike-default-modules-via-named-pipe-analysis)
-- [Unit 42: Attackers exploit public Cobalt Strike profiles](https://unit42.paloaltonetworks.com/attackers-exploit-public-cobalt-strike-profiles/)
 - [State Farm: Red Team Research, Runspace Debugging](https://engineering.statefarm.com/blog/red-team-research-runspace-debugging)
 - [threatexpress: Malleable C2 profile explained](https://github.com/threatexpress/malleable-c2/blob/master/MalleableExplained.md)

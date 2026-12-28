@@ -5,7 +5,7 @@
 Source: https://detection.studio/docs/deeper/edr-silencing
 
 > [!TIP] Do this
-> 1. Turn on success auditing for Filtering Platform Policy Change and Other Policy Change Events, so Windows writes 5447 when a filter is added and 5441 for each persistent filter at boot.
+> 1. Turn on success auditing for Other Policy Change Events, which writes 5447 when a filter is added, and for Filtering Platform Policy Change, which writes 5441 for each persistent filter at boot. Microsoft advises against the first because Group Policy updates log many 5447 events, so test its volume.
 > 2. Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](https://detection.studio/docs/filtering).
 > 3. Run the [silent hosts](https://detection.studio/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
 
@@ -30,8 +30,8 @@ Trend Micro reported in October 2024 that its telemetry showed threat actors try
 
 | Evidence | Where | Audit setting |
 | --- | --- | --- |
-| Filter added | Security 5447, `ChangeType` `%%16384` | Success for Filtering Platform Policy Change and Other Policy Change Events |
-| Persistent filter present at boot | Security 5441 | Same as 5447 |
+| Filter added | Security 5447, `ChangeType` `%%16384` | Success for Other Policy Change Events |
+| Persistent filter present at boot | Security 5441 | Success for Filtering Platform Policy Change |
 | Agent connection dropped | Security 5157, `Application` set to the agent | Failure for Filtering Platform Connection |
 | Tool started | Process creation, `blockedr` on the command line | Sysmon 1 or 4688 with command lines |
 | Silence | The EDR console and the SIEM | None |

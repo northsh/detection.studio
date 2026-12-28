@@ -2826,7 +2826,7 @@ A [behaviour rule](https://detection.studio/docs/behaviour) that matches every w
 
 ## Stack-counting the fleet
 
-This hand-written SPL covers 35 days so Patch Tuesday and month-end jobs appear, as Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests. The [Sentinel](https://detection.studio/docs/sentinel#filters-or-watchlists) and [Elastic](https://detection.studio/docs/elastic#hunting-with-esql) pages run the same hunt.
+This hand-written SPL covers 35 days so Patch Tuesday and month-end jobs appear. Splunk's [PEAK baseline hunting](https://www.splunk.com/en_us/blog/security/peak-baseline-hunting) suggests 30 to 90 days for most sources, and a separate baseline for each group of similar systems, such as desktops and application servers. The [Sentinel](https://detection.studio/docs/sentinel#filters-or-watchlists) and [Elastic](https://detection.studio/docs/elastic#hunting-with-esql) pages run the same hunt.
 
 ```spl
 index=sysmon EventCode=1 OriginalFileName=RUNDLL32.EXE earliest=-35d
@@ -3104,7 +3104,7 @@ The `timespan` and the threshold decide which bursts alert. So does the way the 
 
 Make each common behaviour a `level: informational` rule with a `name`, and count distinct rule names per host with `value_count`. Counting events or summing scores fails. One rule firing hundreds of times on admin work crosses any threshold.
 
-The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in about an hour. It reads output into its context, so it caps output and discards errors.
+The example is the LLM agent in Sysdig's write-up of a May 2026 intrusion, from a marimo CVE to a dumped PostgreSQL database in under an hour. It reads output into its context, so it caps output and discards errors.
 
 | Habit | Reason | Admins do it |
 | --- | --- | --- |
@@ -8052,7 +8052,7 @@ A hunt only runs when you remember to run it. A [custom detection rule](https://
 
 Paste the converted query into Advanced Hunting with `| summarize count() by DeviceName, ProcessCommandLine`. The noise shows up in the first rows.
 
-For rules on files and processes, summarise by `SHA1` instead and add `| invoke FileProfile(SHA1, 1000)`. The [FileProfile()](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-fileprofile-function) enrichment adds Microsoft's `GlobalPrevalence`, `GlobalFirstSeen` and `Signer` to each row, so a binary seen on millions of machines and signed by your software vendor sorts away from one first seen last week, unsigned. Bert-Jan Pals' [file enrichment query](https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules/blob/main/DFIR/Defender%20For%20Endpoint/MDE%20-%20FileEnrichmentOnSuspiciousFile.md) uses the same pattern and notes that Sentinel doesn't support the function, so keep it in the hunt and out of the rule you share across both.
+For rules on files and processes, summarise by `SHA1` instead and add `| invoke FileProfile(SHA1, 1000)`. The [FileProfile()](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-fileprofile-function) enrichment adds Microsoft's `GlobalPrevalence`, `GlobalFirstSeen` and `Signer` to each row, so a binary seen on millions of machines and signed by your software vendor sorts away from one first seen last week, unsigned. Bert-Jan Pals' [file enrichment query](https://github.com/Bert-JanP/Hunting-Queries-Detection-Rules/blob/main/DFIR/Defender%20For%20Endpoint/MDE%20-%20FileEnrichmentOnSuspiciousFile.md) uses the same pattern. Microsoft lists the function for Defender XDR and for Sentinel in the Defender portal only, so a workspace still used from the Azure portal can't run it.
 
 ### Tune
 
@@ -8275,7 +8275,7 @@ python -m content_manager rules update
 
 Keep new rules at `alerting: false` in `rule_config.yaml` for their first week. Matches are recorded without a page. Switch alerting on once the [baseline](https://detection.studio/docs/baselining#baselining-a-behaviour-rule) looks right.
 
-Your [filter files](https://detection.studio/docs/filtering) turn into `!=` conditions inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. You're better off keeping a long allowlist, such as your admin jump hosts, in one list and writing the exclusion by hand once per rule. Google's English page caps a rule at 10 `in` statements, with at most five using regex and five using CIDR, and its translations disagree on the CIDR figure, so check the limit in your tenant first.
+Your [filter files](https://detection.studio/docs/filtering) turn into `!=` conditions inside each YARA-L rule, so every change to an allowlist ships as a new rule version. SecOps [reference lists](https://docs.cloud.google.com/chronicle/docs/yara-l/reference-list-syntax) hold string, regex or CIDR values that a rule tests with an `in` statement, and Content Manager syncs them from Git like your rules. You're better off keeping a long allowlist, such as your admin jump hosts, in one list and writing the exclusion by hand once per rule. A rule can hold 10 `in` statements, with at most five using regex and five using CIDR. A search query gets seven, with four and two.
 
 ## References
 
@@ -9599,7 +9599,7 @@ When the case is over, write the useful queries as Sigma in the [Studio](https:/
 
 Source: https://detection.studio/docs/edge/cloudflare
 
-ARTEX is an open-source penetration testing framework whose LLM-driven agents run nuclei, ffuf and sqlmap against a target. Threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns built on it. The agents send distinctive user agents, probe paths that don't exist on your site and send malformed OAuth callbacks, and web server logs record each request.
+ARTEX is an open-source penetration testing framework whose LLM-driven agents run nuclei, ffuf and sqlmap against a target. Threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns built on it. The agents probe paths that don't exist on your site and send malformed OAuth callbacks, and web server logs record each request. Some name themselves in the user agent. Wiz counted more than 15 user agent strings from one actor, with a new one for each burst, so expect the path and callback conditions to last longer than the names.
 
 The same fingerprints answer two questions. In the SIEM they show whether the agents visited before anyone noticed, and at the edge they stop the requests. A hunting query and a WAF rule written separately drift apart within months, so write the logic once in Sigma, hunt with it and ship the same rule to Cloudflare.
 
@@ -9935,7 +9935,7 @@ You've got three ways to get events out of Okta, and they fail in different ways
 | Path | Delay | Failure mode |
 | --- | --- | --- |
 | System Log API polling (`/api/v1/logs`) | One polling interval | Falls behind under rate limits, then catches up from its cursor |
-| Log Streaming to Amazon EventBridge or Splunk Cloud | Seconds | Okta's help pages describe two delivery attempts before the stream deactivates, with no replay |
+| Log Streaming to Amazon EventBridge or Splunk Cloud | Seconds | Okta makes [two delivery attempts](https://help.okta.com/en-us/content/topics/reports/log-streaming/about-log-streams.htm), then deactivates the stream until an admin turns it back on. It can't replay the gap, so alert on `system.log_stream.lifecycle.deactivate` from a second source |
 | Event hooks | Seconds | One retry after a 3-second timeout, and only a subset of event types |
 
 Polling is the copy you should trust. Okta's docs define a polling request as one with no `until` and `sortOrder=ASCENDING`, which returns every event in the order Okta committed it, and they tell you to follow the `next` link instead of paging with `since` and `until`, as that skips or repeats events. The [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources) section covers cursors, checkpoints and 429s for every SaaS source, so set your look-back from it and from [Late events](https://detection.studio/docs/time#late-events).
@@ -15200,7 +15200,6 @@ Invoke-AtomicTest T1559 -TestGuids $guid
 - [Guide to Named Pipes and Hunting for Cobalt Strike Pipes](https://svch0st.medium.com/guide-to-named-pipes-and-hunting-for-cobalt-strike-pipes-dc46b2c5f575)
 - [ATT&CK T1559: Inter-Process Communication](https://attack.mitre.org/techniques/T1559/)
 - [WithSecure: Detecting Cobalt Strike default modules via named pipe analysis](https://labs.withsecure.com/blog/detecting-cobalt-strike-default-modules-via-named-pipe-analysis)
-- [Unit 42: Attackers exploit public Cobalt Strike profiles](https://unit42.paloaltonetworks.com/attackers-exploit-public-cobalt-strike-profiles/)
 - [State Farm: Red Team Research, Runspace Debugging](https://engineering.statefarm.com/blog/red-team-research-runspace-debugging)
 - [threatexpress: Malleable C2 profile explained](https://github.com/threatexpress/malleable-c2/blob/master/MalleableExplained.md)
 
@@ -17981,7 +17980,7 @@ The filter follows the two exclusions in Elastic's [prebuilt rule](https://githu
 
 - Group 5136 on `ObjectDN` and look for a "Value Added" and a "Value Deleted" by the same `SubjectUserName` within a few minutes. That pair is Certipy's `shadow auto` and pyWhisker's `remove`, and an enrollment flow doesn't do it.
 - Event 4768 carries `CertIssuerName`, `CertSerialNumber` and `CertThumbprint` when the request used a certificate, per Microsoft's event documentation. Search for accounts that get a certificate TGT for the first time in 30 days and join them to a 5136 on the same account in the hour before. SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) shows the `CertThumbprint` pattern for computer accounts.
-- Whisker writes a self-signed certificate. If your 4768 events show a certificate issuer for key trust logons, an issuer that matches none of your enterprise CAs should alert on Tier 0 accounts.
+- Whisker writes a self-signed certificate. If your 4768 events show a certificate issuer for key trust logons, an issuer that matches none of your enterprise CAs should alert on Tier 0 accounts. Windows Hello for Business key trust [also signs in with a self-signed certificate](https://learn.microsoft.com/en-us/windows/security/identity-protection/hello-for-business/how-it-works-authentication), so leave out the accounts enrolled in it.
 - Run `Get-ADObject -LDAPFilter '(msDS-KeyCredentialLink=*)' -Properties msDS-KeyCredentialLink` to list every object with a key. A key on a domain controller, a service account or an admin without a Windows Hello enrollment is a finding by itself, and you can use the list as a [baseline](https://detection.studio/docs/baselining#baselining-a-behaviour-rule) for the rule's alerts.
 - Give a [honeytoken](https://detection.studio/docs/deeper/honeytokens) admin account an ACL that BloodHound shows as writable from a help desk group, and alert on any 5136 on that object.
 - Process and script block rules for `Whisker.exe`, `Invoke-Whisker`, `certipy shadow` and DSInternals' `Get-ADKeyCredential -Certificate` catch the run when it happens on a host with EDR (endpoint detection and response). pyWhisker and Certipy from a Linux box leave only the directory events.
@@ -19570,7 +19569,7 @@ sudo systemctl restart rsyslog
 Source: https://detection.studio/docs/deeper/edr-silencing
 
 > [!TIP] Do this
-> 1. Turn on success auditing for Filtering Platform Policy Change and Other Policy Change Events, so Windows writes 5447 when a filter is added and 5441 for each persistent filter at boot.
+> 1. Turn on success auditing for Other Policy Change Events, which writes 5447 when a filter is added, and for Filtering Platform Policy Change, which writes 5441 for each persistent filter at boot. Microsoft advises against the first because Group Policy updates log many 5447 events, so test its volume.
 > 2. Alert on any 5447 that adds a block filter on the ALE Connect layers with an application ID condition. Allow your own agents by `ProviderKey` in a [filter file](https://detection.studio/docs/filtering).
 > 3. Run the [silent hosts](https://detection.studio/docs/deeper/silent-hosts) check against your endpoint detection and response (EDR) console as well as your SIEM, as a silenced sensor stops reporting while the host stays online.
 
@@ -19595,8 +19594,8 @@ Trend Micro reported in October 2024 that its telemetry showed threat actors try
 
 | Evidence | Where | Audit setting |
 | --- | --- | --- |
-| Filter added | Security 5447, `ChangeType` `%%16384` | Success for Filtering Platform Policy Change and Other Policy Change Events |
-| Persistent filter present at boot | Security 5441 | Same as 5447 |
+| Filter added | Security 5447, `ChangeType` `%%16384` | Success for Other Policy Change Events |
+| Persistent filter present at boot | Security 5441 | Success for Filtering Platform Policy Change |
 | Agent connection dropped | Security 5157, `Application` set to the agent | Failure for Filtering Platform Connection |
 | Tool started | Process creation, `blockedr` on the command line | Sysmon 1 or 4688 with command lines |
 | Silence | The EDR console and the SIEM | None |
@@ -22668,7 +22667,7 @@ The filter allows `Set-Mailbox` from the offboarding account only. Inbox rules c
 
 - Score the rule name. Attackers pick names that look empty in the rules list, such as `.`, `..` or a single letter, and Micah Babinski's [Sigma version of Red Canary's guidance](https://github.com/mbabinski/Sigma-Rules/blob/main/2024_RedCanary_ThreatDetectionReport/technique_email_forwarding_rule_suspicious_names.yml) matches those. Combine it with `StopProcessingRules` set to `True` as a [weak signal](https://detection.studio/docs/correlation#chaining-weak-signals) and let the two add up.
 - Join on `ClientIP`. A rule created from an address the user signed in from for the first time that day, minutes after the sign-in, is the Microsoft case above. The port suffix on `ClientIP` breaks a plain join, so strip it first.
-- Check the Outlook desktop client. Changes made there are reported to appear as `UpdateInboxRules` with the details in `OperationProperties`, and SigmaHQ's [forwarding hunt](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/cloud/m365/audit/microsoft365_susp_email_forwarding_activity.yml) matches that operation too. Confirm it in your own tenant before you rely on it.
+- Check the Outlook desktop client. [Microsoft's audit reference](https://learn.microsoft.com/en-us/purview/audit-log-activities) logs inbox rules changed there as `UpdateInboxRules`, and SigmaHQ's [forwarding hunt](https://github.com/SigmaHQ/sigma/blob/master/rules-threat-hunting/cloud/m365/audit/microsoft365_susp_email_forwarding_activity.yml) matches that operation too. Test one rule in your own tenant to see where the forwarding address appears.
 - Expect an empty `Value` when an admin clears forwarding. Splunk's [mailbox forwarding detection](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_mailbox_email_forwarding_enabled.yml) drops events whose forwarding address is blank for that reason.
 - Look one level up. An attacker with admin rights can forward mail with a transport rule (`New-TransportRule`) that no inbox rule query sees, and Splunk ships a [separate detection](https://github.com/splunk/security_content/blob/develop/detections/cloud/o365_new_forwarding_mailflow_rule_created.yml) for it.
 - Sweep for hidden rules after an incident. Compass Security showed in 2018 that blanking a rule's MAPI properties hides it from Outlook and Exchange admin tools while it keeps running, and later write-ups report that `Get-InboxRule -IncludeHidden` now lists such rules. Run that sweep on every mailbox the attacker touched.
@@ -23046,7 +23045,7 @@ For a one-off hunt across hosts without a file sensor, you can list what already
 
 ## Hunting tips
 
-Elastic's [systemd timer hunt](https://github.com/elastic/detection-rules/blob/main/hunting/linux/queries/persistence_via_systemd_timers.toml) watches more directories than the timer row above. It adds `/etc/systemd/user/`, `/run/systemd/system/`, `~/.local/share/systemd/user/` and the generator directories such as `/etc/systemd/system-generators/`. A generator is a program systemd runs at boot to write units, so a file dropped there needs no `.timer` suffix at all. Elastic's `at` rule watches `/var/spool/cron/atjobs/` and `/var/spool/atjobs/`. The first sits under the spool prefix this page alerts on, the second doesn't.
+Elastic's [systemd timer hunt](https://github.com/elastic/detection-rules/blob/main/hunting/linux/queries/persistence_via_systemd_timers.toml) watches more directories than the timer row above. It adds `/etc/systemd/user/`, `/run/systemd/system/`, `~/.local/share/systemd/user/` and the generator directories such as `/etc/systemd/system-generators/`. A generator is a small program systemd runs at boot to write units, so a file dropped there needs no `.timer` suffix at all. Elastic's `at` rule watches `/var/spool/cron/atjobs/` and `/var/spool/atjobs/`. The first sits under the spool prefix this page alerts on, the second doesn't.
 
 The writer can be a server process instead of a shell. Elastic's [RedisRaider rule](https://github.com/elastic/detection-rules/blob/main/rules/network/persistence_potential_redis_config_set_cron_persistence.toml) describes attackers pointing an exposed Redis server's `CONFIG SET dir` at `/etc/cron.d` or `/var/spool/cron`, setting `dbfilename`, storing the payload with `SET` and flushing it with `BGSAVE`. On a file sensor that shows up as a cron file written by `redis-server`, so add a selection for writers like `redis-server` and your web server at critical, outside the filter file. Datadog's report says the campaign gave the key a short expiry, so the Redis data itself may hold nothing by the time you look.
 
@@ -24177,7 +24176,7 @@ Check the corrections on an incident write-up before you size a threshold from i
 A fixed threshold is a coarse tempo model. If you want a per-user baseline that scores each session against its own history, see [Anomaly scoring](https://detection.studio/docs/baselining#scoring-anomalies-in-python).
 
 > [!FIELD] Elastic, 2026
-> Elastic Security Labs traced an AI-assisted AWS intrusion to a CyberStrikeAI server and described agentic frameworks as keeping the usual tools while replacing the operator's thinking time with a planning loop. Within a burst, the loop issues steps seconds apart. The tools look like any red team's, so the tempo is the stable signal.
+> Elastic Security Labs traced an AWS intrusion to one CyberStrikeAI server, which sent [56 user data requests in 141 milliseconds](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion), then went quiet for 14 days and came back. Its review of [five agentic frameworks](https://www.elastic.co/security-labs/threat-command/agentic-offensive-frameworks-detection-artex) puts ARTEX's bursts at 2 to 25 seconds. A 30-second window catches the burst, and only a long search per identity connects it to the return.
 
 ## Rules to ship
 
@@ -24215,7 +24214,7 @@ These SigmaHQ rules match single recon commands. None of them counts tempo, so u
 
 - [Sigma correlation rules specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-correlation-rules-specification.md)
 - [Sigma filters specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-filters-specification.md)
-- [Sysdig: AI agent at the wheel](https://sysdig.com/blog/ai-agent-at-the-wheel/)
+- [Sysdig: AI agent at the wheel](https://www.sysdig.com/blog/ai-agent-at-the-wheel-how-an-attacker-used-llms-to-move-from-a-cve-to-an-internal-database-in-4-pivots)
 - [Elastic Security Labs: agentic offensive frameworks](https://www.elastic.co/security-labs/threat-command/agentic-offensive-frameworks-detection-artex)
 - [Elastic Security Labs: CyberStrikeAI in AWS CloudTrail](https://www.elastic.co/security-labs/threat-command/cyberstrikeai-aws-cloudtrail-intrusion)
 - [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage)
