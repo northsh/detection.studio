@@ -17,7 +17,7 @@ attack: ["T1068", "T1543.003", "T1685"]
 
 ## Signed drivers with known bugs
 
-64-bit Windows refuses unsigned kernel drivers by default, so an attacker who wants to run code in the kernel brings a legitimate driver with a known flaw instead of writing their own. `RTCore64.sys` from MSI Afterburner, Dell's `dbutil_2_3.sys` and Gigabyte's `gdrv.sys` all expose read and write access to kernel memory to any process that can open them. Ransomware crews use them to remove EDR (endpoint detection and response) callbacks and terminate the agent before they encrypt, so this is often the last alert you get from the host.
+Attackers who want code in the kernel bring a signed driver with a known flaw, as 64-bit Windows refuses unsigned drivers by default. `RTCore64.sys` from MSI Afterburner, Dell's `dbutil_2_3.sys` and Gigabyte's `gdrv.sys` all expose read and write access to kernel memory to any process that can open them. Ransomware crews use them to remove EDR (endpoint detection and response) callbacks and terminate the agent before they encrypt, so this is often the last alert you get from the host.
 
 Loading a driver needs administrator rights, so you'll see this technique late in an intrusion. The operator copies the driver to disk, registers it as a kernel service and starts it, and each step leaves something behind:
 
@@ -63,7 +63,7 @@ Renaming the file costs the operator nothing, and the second and third events ge
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The fixed rule has two selections. The first matches hashes from LOLDrivers, as SigmaHQ's [Vulnerable Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers.yml) does with several thousand of them, and a rename cannot change a hash. The second needs no list. Installers normally put drivers in `System32\drivers`, the driver store or `Program Files`, so any driver loaded from `Temp`, `ProgramData` or a user profile should be investigated.
+> Match the driver's hash and the folder it loads from. The first selection holds hashes from LOLDrivers, as SigmaHQ's [Vulnerable Driver Load](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/driver_load/driver_load_win_vuln_drivers.yml) does with several thousand of them, and a rename cannot change a hash. The second needs no list. Installers normally put drivers in `System32\drivers`, the driver store or `Program Files`, so any driver loaded from `Temp`, `ProgramData` or a user profile should be investigated.
 >
 > Say your hardware team uses a vendor flashing tool that loads its own driver from `C:\ProgramData\ExampleHW\`. The filter excludes that path only when the signer matches as well, because an attacker can write to `ProgramData` but cannot sign a driver as the vendor.
 
@@ -112,7 +112,7 @@ filter:
   condition: not selection
 ```
 
-The rule above carries one hash so it stays readable, and in a real deployment CI should generate `selection_known_vulnerable` from the LOLDrivers data, the way the [CI page](/docs/detection-as-code/deployment) builds and tests rules, so new entries arrive without anyone editing YAML by hand.
+Generate `selection_known_vulnerable` from the LOLDrivers data in CI, so new entries arrive without anyone editing YAML by hand. The [CI page](/docs/detection-as-code/deployment) shows how to build and test rules that way, and the rule above carries one hash so it stays readable.
 
 The MSI Afterburner event is a true positive even though a user installed it, since that driver gives any local process kernel read and write. Send hash matches from `Program Files` to the vulnerability management queue instead of excluding them, and keep the page for drivers loaded from writable folders.
 
@@ -125,7 +125,7 @@ The MSI Afterburner event is a true positive even though a user installed it, si
 | Copy the driver into `C:\Windows\System32\drivers\` first | The writable-path selection misses it | The hash selection, and a file creation by a non-installer process in that folder |
 | Register the service through the registry and call `NtLoadDriver` | No `sc.exe`, no event 7045 | Sysmon event 6, plus a registry write to `HKLM\SYSTEM\CurrentControlSet\Services\<name>\ImagePath` |
 
-Check Point Research reported a campaign that used more than 2,500 distinct builds of a legacy Truesight.sys driver (version 2.0.2) from Adlice's RogueKiller to kill security processes. That version stayed off Microsoft's blocklist through the policy exception for drivers signed before 29 July 2015, until Microsoft added it in December 2024. A hash list can't keep up with thousands of builds of one signed driver. Hunt by the driver's original file name and version in your EDR's image metadata as well, and keep the writable-path selection whatever your hash list holds.
+A hash list can't keep up with thousands of builds of one signed driver. Check Point Research reported a campaign that used more than 2,500 distinct builds of a legacy Truesight.sys driver (version 2.0.2) from Adlice's RogueKiller to kill security processes. That version stayed off Microsoft's blocklist through the policy exception for drivers signed before 29 July 2015, until Microsoft added it in December 2024. Hunt by the driver's original file name and version in your EDR's image metadata as well, and keep the writable-path selection whatever your hash list holds.
 
 A capable team combines the second and third rows: a driver missing from LOLDrivers, placed where Windows keeps its own. That leaves you the kernel service creation, so keep a process rule on `sc.exe` as a cheap second layer. It matches `kernel` and `create` separately because LOLDrivers documents the command as `type=kernel` with no space, while Microsoft's `sc.exe` help writes `type= kernel`. A rule that copies either spelling misses the other.
 
@@ -157,7 +157,7 @@ level: medium
 
 ## Severity and prevention
 
-Detection here is a backstop. Microsoft's vulnerable driver blocklist, on by default since the Windows 11 2022 update, refuses many of these drivers before they load. Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones, but neither covers an unreported driver. Microsoft updates the blocklist quarterly and ships it with the monthly Windows updates, and you can also deploy the current XML as an App Control for Business policy in audit mode, which records every driver it would have stopped in the `Microsoft-Windows-CodeIntegrity/Operational` log. Treat a blocked load as an alert too: event 3077 (policy block) or 3023 (revoked driver) means someone with administrator rights tried to load a kernel driver and failed, and the next attempt will use a different one. SigmaHQ's CodeIntegrity rules in the table below cover both.
+Detection here is a backstop to Microsoft's vulnerable driver blocklist, which refuses many of these drivers before they load. The list has been on by default since the Windows 11 2022 update. Defender's attack surface reduction rule for abused vulnerable signed drivers blocks writes of known ones, but neither covers an unreported driver. Microsoft updates the blocklist quarterly and ships it with the monthly Windows updates, and you can also deploy the current XML as an App Control for Business policy in audit mode, which records every driver it would have stopped in the `Microsoft-Windows-CodeIntegrity/Operational` log. Treat a blocked load as an alert too: event 3077 (policy block) or 3023 (revoked driver) means someone with administrator rights tried to load a kernel driver and failed, and the next attempt will use a different one. SigmaHQ's CodeIntegrity rules in the table below cover both.
 
 The hash and writable-path rule belongs at high with a page, because the next thing the operator does with a kernel primitive is blind your EDR. Put the `sc.exe` rule at medium as context for it.
 

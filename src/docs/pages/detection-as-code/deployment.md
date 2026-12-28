@@ -4,7 +4,7 @@ title: Deployment validation
 description: Prove the SIEM runs what CI tested, by running converted queries in the real engine and checking that each rule is enabled, executed and raised an alert.
 ---
 
-[Automated testing](/docs/detection-as-code/testing) proves the rule in the repository. The SIEM runs something else, a converted query on the platform's parsed fields, under a schedule, as an object anyone with console access can edit or disable. [Ship each rule](#ship-to-each-siem) in the format its platform loads, then check each link between the merged rule and an alert in the queue an analyst reads.
+A rule that passes [automated testing](/docs/detection-as-code/testing) can still fail in the SIEM. The SIEM runs a converted query on the platform's parsed fields, under a schedule, as an object anyone with console access can edit or disable. [Ship each rule](#ship-to-each-siem) in the format its platform loads, then check each link between the merged rule and an alert in the queue an analyst reads.
 
 | Check | Fails when | Section |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ Ship from the CI job that runs on merge to `main`, in the format each platform l
 | Microsoft Defender | `sigma convert -t kusto -p microsoft_xdr -p defender-graph.yml <rule>` | `POST /beta/security/rules/detectionRules` on Microsoft Graph | [Promote](/docs/defender#promote) |
 | Cloudflare | `sigma convert -t cloudflare -f terraform rules/*.yml` | `terraform apply` | [Deploy with Terraform](/docs/edge/cloudflare#deploy-with-terraform) |
 
-Defender's custom detections have no file format to import, so a `template` postprocessing step writes the [Graph request body](https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/main/api-reference/beta/api/security-rulesroot-post-detectionrules.md) for each rule. The API takes a client-chosen `id`, so the Sigma rule ID becomes the Defender rule ID, and the next deploy updates the same rule with `PATCH /beta/security/rules/detectionRules/{id}`.
+Defender's custom detections have no file format to import. A `template` postprocessing step writes the [Graph request body](https://github.com/microsoftgraph/microsoft-graph-docs-contrib/blob/main/api-reference/beta/api/security-rulesroot-post-detectionrules.md) for each rule. The API takes a client-chosen `id`, so the Sigma rule ID becomes the Defender rule ID. The next deploy updates the same rule with `PATCH /beta/security/rules/detectionRules/{id}`.
 
 ```yaml [defender-graph.yml]
 name: Defender custom detection
@@ -61,7 +61,7 @@ postprocessing:
       } | tojson(indent=2) }}
 ```
 
-For the certutil rule on the [Defender](/docs/defender#promote) page, pysigma-backend-kusto 1.0.1 writes this body. The `project` keeps `Timestamp`, `DeviceId` and `ReportId`, which every custom detection must return.
+Every custom detection must return `Timestamp`, `DeviceId` and `ReportId`, so the template's `project` keeps them. For the certutil rule on the [Defender](/docs/defender#promote) page, pysigma-backend-kusto 1.0.1 writes this body.
 
 ```json [sigma-cli output]
 {
@@ -109,7 +109,7 @@ done
 
 ## Run it in the SIEM
 
-Passing `sigma match` proves the rule is right. Your SIEM runs something else. It runs the query the backend wrote, with its own case rules, escaping and field types, so the `engines` job in the [CI workflow](/docs/detection-as-code/testing#workflow) loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events, so the rest of the query is the backend's own output.
+A converted query can miss events that the rule matched in `sigma match`, because your SIEM has its own case rules, escaping and field types. The `engines` job in the [CI workflow](/docs/detection-as-code/testing#workflow) loads each events file into a fresh index, stream or table and runs the converted queries there. [engine_test.py](https://github.com/northsh/detection.studio/blob/main/examples/sigma-ci/scripts/engine_test.py) only rewrites the source clause (`from *`, the Loki stream selector) to point at the loaded events. The rest of the query is the backend's own output.
 
 Before reading on, try to predict which engines catch this event. Windows records the image path as `C:\WINDOWS\...` on many hosts, and attackers type switches in any case.
 
@@ -127,17 +127,21 @@ Before reading on, try to predict which engines catch this event. Windows record
 > FAIL elasticsearch encoded-powershell.yml: 2/3 attacks, 0 benign
 > ```
 >
-> Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the Loki backend adds `(?i)` to every regular expression. ES|QL's `ends_with` and `like` compare case-sensitively, though, and 2.2.1 emitted them on the raw field. Version 2.3.0 wraps both sides in `to_lower`, and the same event passes.
+> Sigma matching is case-insensitive, SQLite's `LIKE` ignores ASCII case, and the Loki backend adds `(?i)` to every regular expression. ES|QL's `ends_with` and `like` compare case-sensitively, though. Version 2.2.1 emitted them on the raw field. Version 2.3.0 wraps both sides in `to_lower`, and the same event passes.
 >
 > ```text
 > 2.2.1  ends_with(Image, "\\powershell.exe")
 > 2.3.0  ends_with(to_lower(`Image`), "\\powershell.exe")
 > ```
 
-Every check before this job passed, so only the real engine found the miss. That event stays in the attack file, because it pins the backend behaviour you depend on. A backend upgrade that regresses it will fail the build. The [Elastic](/docs/elastic) page covers ES|QL case handling in more depth.
+Every check before this job passed, so only the real engine found the miss. That event stays in the attack file, because it pins the backend behaviour you depend on, and a backend upgrade that regresses it will fail the build.
+
+<Cards>
+<Card href="/docs/elastic">ES|QL case handling in more depth.</Card>
+</Cards>
 
 > [!NOTE] Splunk and KQL
-> The matrix covers engines with small public images. Splunk's image runs too, but it takes minutes to start and needs a licence acceptance. Run it on a schedule rather than on every pull request. For KQL, test in a Log Analytics workspace or with the Kusto emulator on a schedule as well.
+> The matrix covers engines with small public images. Splunk's image runs too, but it takes minutes to start and needs a licence acceptance, so run it on a schedule rather than on every pull request. For KQL, test in a Log Analytics workspace or with the Kusto emulator on a schedule as well.
 
 ## Rule enabled
 
@@ -165,11 +169,11 @@ A run that succeeds can still miss events that arrived after its look-back windo
 
 ## Alert arrived
 
-A rule can run and match while the alert still fails to reach an analyst. An Enterprise Security correlation search with no notable action, a Sentinel rule that creates alerts but no incident, or an expired webhook token each drop the result after the rule has done its part. Search for the alert in the triage queue analysts read, instead of in the rule's own output. The canary loop below does this for real techniques on real hosts.
+Search for the alert in the triage queue analysts read, instead of in the rule's own output. A rule can match while the alert still fails to reach them. An Enterprise Security correlation search with no notable action, a Sentinel rule that creates alerts but no incident, or an expired webhook token each drop the result after the rule has done its part. The canary loop below does this for real techniques on real hosts.
 
 ## Run one atomic by hand
 
-Install the runner and the test definitions on a test host. The definitions contain payloads that antivirus quarantines, so exclude `C:\AtomicRedTeam` there and nowhere else.
+Install the runner on a test host and exclude `C:\AtomicRedTeam` from antivirus there and nowhere else, because the test definitions contain payloads that antivirus quarantines.
 
 ```powershell
 IEX (IWR 'https://raw.githubusercontent.com/redcanaryco/invoke-atomicredteam/master/install-atomicredteam.ps1' -UseBasicParsing)
@@ -204,7 +208,7 @@ A recording keeps passing in CI after an agent update, a parser change or a disa
   within: 30m
 ```
 
-Run this from a Windows runner with the `Invoke-AtomicRedTeam` and `powershell-yaml` modules installed.
+Run `run-atomics.ps1` from a Windows runner with the `Invoke-AtomicRedTeam` and `powershell-yaml` modules installed.
 
 ```powershell [scripts/run-atomics.ps1]
 Import-Module invoke-atomicredteam, powershell-yaml
@@ -219,18 +223,23 @@ foreach ($t in $tests) {
 }
 ```
 
-After the `within` window, the runner runs this Splunk Enterprise Security search for each expected rule and host. A count of 0 opens a ticket, and the run's events go into `tests/recorded/` so CI catches the same miss next time.
+After the `within` window, the runner runs this Splunk Enterprise Security search for each expected rule and host. A count of 0 opens a ticket. The run's events go into `tests/recorded/`, so CI catches the same miss next time.
 
 ```spl
 index=notable earliest=-30m search_name="*Lsass Memory Dump via Comsvcs DLL*" dest="canary-win-01"
 | stats count
 ```
 
-When an endpoint control blocks the atomic, the event the rule reads may not happen, so run canaries on hosts whose controls match production and read each miss with [Detection resilience](/docs/resilience). [Detection health](/docs/health) reruns the whole set every week, and [Measuring effectiveness](/docs/coverage/effectiveness#proven-hoped-and-missing) turns the results into one row per technique.
+Run canaries on hosts whose controls match production. An endpoint control that blocks the atomic may stop the event the rule reads. Read each miss with [Detection resilience](/docs/resilience).
+
+<Cards>
+<Card href="/docs/health">Rerun the whole set every week.</Card>
+<Card href="/docs/coverage/effectiveness#proven-hoped-and-missing" title="Proven, hoped and missing">Turn the results into one row per technique.</Card>
+</Cards>
 
 ## Shadow, release and rollback
 
-The workflow stops at `build/`. Shipping that output is a step per platform, and the guides show it with the real converted output.
+The CI workflow stops at `build/`, and shipping that output takes a step per platform. The guides show each with the real converted output.
 
 | Platform | Shipped as | Guide |
 | --- | --- | --- |
@@ -240,9 +249,9 @@ The workflow stops at `build/`. Shipping that output is a step per platform, and
 
 Stage new rules before they page anyone. The [status gate](/docs/detection-as-code/rule-packs#build-your-own-gate) converts the same folder twice, once into a shadow set that records matches without alerting and once into the production set. A rule moves across in a one-line pull request once its shadow matches are reviewed, as [promoting by status](/docs/detection-as-code/rule-packs#promoting-by-status) describes.
 
-Deploy only from `main`, so every deployed set matches a commit you can name. A rollback is then `git revert` of the merge, which goes through the same checks. A deploy job triggered by the push to `main` ships the previous build.
+Deploy only from `main`. Every deployed set then matches a commit you can name. A rollback is a `git revert` of the merge, which goes through the same checks. A deploy job triggered by the push to `main` ships the previous build.
 
-CI proves the logic at merge time. A parser change can still break a rule a week later, and [Detection health](/docs/health) reruns these checks on a schedule.
+A parser change can break a rule a week after CI proved its logic. [Detection health](/docs/health) reruns these checks on a schedule.
 
 ## References
 

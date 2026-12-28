@@ -192,7 +192,7 @@ defineExpose({
 }
 
 .changelog-content :deep(ul) {
-  @apply space-y-0 mb-0;
+  @apply list-disc space-y-0 mb-0;
 }
 
 .changelog-content :deep(li) {

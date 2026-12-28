@@ -18,7 +18,7 @@ attack: ["T1098", "T1136.002", "T1558", "T1550.003"]
 
 ## Delegation types
 
-Kerberos delegation lets a service act as a user towards another service. There are three kinds, and each one changes a different attribute, so each leaves a different event.
+Each of the three kinds of Kerberos delegation changes a different attribute, so each leaves a different event. All of them let a service act as a user towards another service.
 
 | Type | Configured on | Attribute or flag | Change event | Attacker use |
 | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ RBCD is the one an ordinary account can set up, because the other two need `SeEn
 KrbRelayUp, released in 2022, packaged the whole chain into one binary. Its README calls it "a universal no-fix local privilege escalation in windows domain environments where LDAP signing is not enforced (the default settings)". The tool coerces the local computer account into Kerberos authentication, relays it to LDAP, writes RBCD on the computer's own object, and uses the ticket to create a SYSTEM service.
 
 > [!FIELD] Microsoft 365 Defender Research Team, 2022
-> Microsoft describes four stages: acquire a resource (usually a new computer account), modify `msDS-AllowedToActOnBehalfOfOtherIdentity` through a Kerberos relay to LDAP, request S4U2Self and S4U2Proxy tickets as an administrator for the host SPN, and ask the Service Control Manager for a SYSTEM service. `ms-DS-MachineAccountQuota` is 10 by default. Defender for Identity raises "Suspicious edit of the Resource Based Constrained Delegation Attribute by a machine account (KrbRelayUp)".
+> Microsoft describes four stages that turn a computer account into a SYSTEM service. The attacker acquires a resource (usually a new computer account), modifies `msDS-AllowedToActOnBehalfOfOtherIdentity` through a Kerberos relay to LDAP, requests S4U2Self and S4U2Proxy tickets as an administrator for the host SPN, and asks the Service Control Manager for the service. `ms-DS-MachineAccountQuota` is 10 by default. Defender for Identity raises "Suspicious edit of the Resource Based Constrained Delegation Attribute by a machine account (KrbRelayUp)".
 
 Microsoft's own alert name tells you the writer is a machine account. That's the detail most home-grown RBCD rules filter away.
 
@@ -121,7 +121,7 @@ filter:
   condition: not sql_link
 ```
 
-The rule needs a SACL that audits writes to the attribute. mdecrevoisier's RBCD rule asks for "Write all properties" auditing on the domain partition, and the [shadow credentials](/docs/deeper/shadow-credentials#how-to-fix-it) page shows the same gap for user objects.
+The fixed rule stays quiet unless a SACL audits writes to the attribute. mdecrevoisier's RBCD rule asks for "Write all properties" auditing on the domain partition, and the [shadow credentials](/docs/deeper/shadow-credentials#how-to-fix-it) page shows the same gap for user objects.
 
 ### New machine accounts
 
@@ -208,14 +208,18 @@ filter:
 - Join the three events. A 4741 by a user, a 5136 naming the new account's SID within the hour, and a 4769 with that account in `TransmittedServices` is the full chain, and each one alone is a weaker alert.
 - Read `TargetUserName` on S4U2Proxy tickets. Delegation to a workstation as `Administrator` or a Tier 0 account is rare in most domains, and you can put those accounts in "Protected Users", though KrbRelayUp's README says its S4U2Self path bypasses that for local escalation.
 - On the target host, look for a loopback Kerberos network logon (4624 from `127.0.0.1` or `::1`) followed by a 4697 service install in the same logon session. Elastic ships that pairing as a rule for KrbRelayUp's last step.
-- List RBCD links with `Get-ADComputer -LDAPFilter '(msDS-AllowedToActOnBehalfOfOtherIdentity=*)'` and review each one. An entry naming a computer account that a user created is a finding.
+- List RBCD links and review each one:
+  ```powershell
+  Get-ADComputer -LDAPFilter '(msDS-AllowedToActOnBehalfOfOtherIdentity=*)'
+  ```
+  An entry naming a computer account that a user created is a finding.
 - Watch 4742 for `%%2093`, unconstrained delegation turned on. A host with it is the landing point for [coercion](/docs/deeper/coercion). Coerce a domain controller to it and the DC's TGT is cached there, which leads to [DCSync](/docs/deeper/dcsync).
 - The same relay can write `msDS-KeyCredentialLink` instead ([shadow credentials](/docs/deeper/shadow-credentials)) or target AD CS web enrollment ([AD CS abuse](/docs/deeper/adcs-abuse)). KrbRelayUp supports both, so cover all three.
 
 ## Lab plan
 
 > [!NOTE] Labs
-> This section is the plan for the upcoming Labs runs. Each step runs in the lab domain `lab.example.com` and should produce the telemetry listed, which the Labs project will record to test the rules above.
+> Each step should produce the telemetry listed, which the upcoming Labs runs will record to test the rules above. The steps run in the lab domain `lab.example.com`.
 
 | Step | Tool or command | Telemetry expected | Rule that should fire |
 | --- | --- | --- | --- |

@@ -18,12 +18,12 @@ attack: ["T1003.003", "T1090", "T1047", "T1654", "T1685.005", "T1021.001"]
 
 ## The campaign
 
-Volt Typhoon is a People's Republic of China (PRC) state-sponsored group that CISA, the NSA and the FBI say has been pre-positioning in US critical infrastructure networks for disruptive attacks on operational technology. The group brings almost no malware. It gets in through an internet-facing appliance, signs in with valid accounts, and works by hand with the tools Windows ships on a domain controller. Each command looks like a busy administrator, so a rule per binary either fires all day or gets tuned away.
+Volt Typhoon works by hand with the tools Windows ships on a domain controller and brings almost no malware. It gets in through an internet-facing appliance and signs in with valid accounts. Each command looks like a busy administrator. A rule per binary either fires all day or gets tuned away. CISA, the NSA and the FBI say the People's Republic of China (PRC) state-sponsored group has been pre-positioning in US critical infrastructure networks for disruptive attacks on operational technology.
 
 > [!FIELD] CISA AA24-038A, 2024
-> The actor moved laterally to the domain controller over RDP with a domain administrator account, ran `vssadmin` to create volume shadow copies, and enumerated accounts with `net user` and `quser`. It used `netsh` to add a PortProxy entry on a server running PRTG, kept a keylogger output file named `rult3uil.log` on domain controllers, and selectively cleared Windows event logs to remove evidence. Its traffic left through end-of-life Cisco and NETGEAR SOHO routers running the KV botnet malware.
+> The actor moved laterally to the domain controller over RDP with a domain administrator account. It ran `vssadmin` to create volume shadow copies and enumerated accounts with `net user` and `quser`. It used `netsh` to add a PortProxy entry on a server running PRTG. It kept a keylogger output file named `rult3uil.log` on domain controllers and selectively cleared Windows event logs to remove evidence. Its traffic left through end-of-life Cisco and NETGEAR SOHO routers running the KV botnet malware.
 
-The 2023 advisory adds discovery. In AA23-144A, Volt Typhoon ran `Get-EventLog security -instanceid 4624` and `wevtutil` to find which accounts had signed in where, and `netsh interface portproxy show all` to read existing forwards. Microsoft's write-up names Fortinet FortiGuard devices as the initial access route and `ntdsutil` install-from-media (IFM) as the way it copied the Active Directory database.
+Volt Typhoon also uses built-in tools for discovery. In the 2023 advisory, AA23-144A, the group ran `Get-EventLog security -instanceid 4624` and `wevtutil` to find which accounts had signed in where, and `netsh interface portproxy show all` to read existing forwards. Microsoft's write-up names Fortinet FortiGuard devices as the initial access route. It names `ntdsutil` install-from-media (IFM) as the way the group copied the Active Directory database.
 
 | Tradecraft | Built-in tool | Page with the single-technique rule |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Every step after the appliance runs a signed Microsoft binary with an administra
 
 ## Common rule failures
 
-The first rule most teams write after reading the advisory alerts on the tools themselves when they run on a domain controller. Try these events.
+Most teams who read the advisory start with a rule that alerts when the tools themselves run, with the search limited to domain controllers. Try these events.
 
 ```sigma live exercise
 title: Built-in admin tool on a domain controller
@@ -67,7 +67,7 @@ level: high
 ]
 ```
 
-It pages on the firewall check and the Configuration Manager schedule, and it misses the PowerShell logon search. Tighten each rule by command line and it still fires on your own administrators every week, so the SOC (security operations centre) learns to close them. Before reading on, try to keep all three habits visible without paging on any one of them.
+The tool rule pages on the firewall check and the Configuration Manager schedule, and it misses the PowerShell logon search. Tighten each rule by command line and it still fires on your own administrators every week. The SOC (security operations centre) learns to close them. Before reading on, try to keep all three habits visible without paging on any one of them.
 
 ## How to fix it
 
@@ -225,9 +225,9 @@ filter:
 ]
 ```
 
-`DC01` reaches four habits for `adm-jlee` and pages, while `DC02` shows one habit for `adm-mpatel`, which stays below the threshold. The backup filter needs both the service account and the output folder, so an attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. In the last replayed run, the same three habits spread over three days stay under the 24-hour window, so an operator that patient needs a second correlation with a longer one.
+`DC01` reaches four habits for `adm-jlee` and pages. `DC02` shows one habit for `adm-mpatel`, below the threshold. The backup filter needs both the service account and the output folder. An attacker who steals `svc-adbackup` and writes the snapshot to `C:\Windows\Temp` still counts. In the last replayed run, the same three habits spread over three days stay under the 24-hour window, so an operator that patient needs a second correlation with a longer one.
 
-Group by `User` as well as `Computer`, as several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
+Group by `User` as well as `Computer`. Several admins work on the same domain controller each day. If your process events carry only the SID or logon ID, add a [pipeline](/docs/data-quality/field-mapping) that maps it to `User` before you trust the count.
 
 ## Hunting tips
 
@@ -240,7 +240,7 @@ Group by `User` as well as `Computer`, as several admins work on the same domain
 ## Lab plan
 
 > [!NOTE] Labs
-> Lab runs follow this plan. Each step runs on a lab domain controller with Sysmon, command-line auditing (4688) and PowerShell script block logging (4104) turned on, and the recorded telemetry goes back into the rules above.
+> Each step runs on a lab domain controller with Sysmon, command-line auditing (4688) and PowerShell script block logging (4104) turned on. The recorded telemetry goes back into the rules above.
 
 | Step | Command | Telemetry expected | Rule that should fire |
 | --- | --- | --- | --- |

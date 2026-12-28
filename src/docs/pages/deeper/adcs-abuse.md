@@ -24,15 +24,15 @@ Active Directory Certificate Services (AD CS) issues certificates that domain co
 | ESC1 | Enrols in a template that lets the requester supply the subject, and names a domain admin in the subject alternative name (SAN) | A certificate that logs on as that admin |
 | ESC8 | Coerces a domain controller to authenticate (PetitPotam), relays the NTLM logon to `/certsrv/` web enrollment and requests a `DomainController` certificate | A certificate that logs on as the domain controller, then [DCSync](/docs/deeper/dcsync) |
 
-ESC1 needs a template with `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT`, an authentication EKU, no manager approval and enrolment rights for low-privileged users, per [PSPKIAudit](https://github.com/GhostPack/PSPKIAudit). ESC8 needs only the web enrollment role with NTLM authentication turned on. Either way, the certificate stays valid after the victim's password changes, which makes it persistence as well as escalation.
+ESC1 needs a template with `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT`, an authentication EKU, no manager approval and enrolment rights for low-privileged users, per [PSPKIAudit](https://github.com/GhostPack/PSPKIAudit). ESC8 needs only the web enrollment role with NTLM authentication turned on, and either way the certificate stays valid after the victim's password changes, which makes it persistence as well as escalation.
 
 <Screenshot src="/images/docs/adcs-abuse/template-properties.png" alt="Two Properties dialogs for a certificate template called VPN User. The Subject Name tab has Supply in the request selected, and the Security tab allows Enroll for Domain Users" caption="Two settings on one template make ESC1. Supply in the request (1) sets the enrollee-supplies-subject flag, so the requester types the name on the certificate. Enroll for Domain Users (2) lets any account do it. The Extensions tab, not shown, holds the authentication EKU." />
 
-Symantec reported in August 2021 that LockFile ransomware operators used PetitPotam to take over domain controllers after getting in through Exchange, which is the ESC8 chain in a real intrusion.
+LockFile ransomware operators ran the ESC8 chain in a real intrusion, which Symantec reported in August 2021. They got in through Exchange, then used PetitPotam to take over domain controllers.
 
 ## Events on the CA and DCs
 
-The evidence is split across two servers. The CA logs the request, and any domain controller logs the logon that follows, so your SIEM needs both.
+Your SIEM needs logs from two servers. The CA records the request, and any domain controller records the logon that follows.
 
 | Event | Logged on | Fields to read |
 | --- | --- | --- |
@@ -41,11 +41,11 @@ The evidence is split across two servers. The CA logs the request, and any domai
 | 4898 and 4899, template loaded or changed | CA | `TemplateContent`, `NewTemplateContent` |
 | 4768, TGT requested | Domain controller | `TargetUserName`, `IpAddress`, `PreAuthType`, `CertIssuerName`, `CertThumbprint` |
 
-Many estates forward domain controller logs and forget the CA as "only" a member server, so check that its Security log reaches the SIEM before you write these rules and treat it as tier 0 in your [log source](/docs/coverage/telemetry) inventory.
+Check that the CA's Security log reaches the SIEM before you write these rules. Many estates forward domain controller logs and forget the CA as "only" a member server. Treat it as tier 0 in your [log source](/docs/coverage/telemetry) inventory.
 
 ## Common rule failures
 
-The obvious place to look is the CA's own log, where event 4887 records each issued certificate with the `Requester` and the request `Attributes`. The rule below follows [Splunk's ESC1 analytic](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_steal_authentication_certificates___esc1_abuse.yml) by searching `Attributes` for a SAN.
+Event 4887 in the CA's own log is the obvious place to look, as it records each issued certificate with the `Requester` and the request `Attributes`. The rule below follows [Splunk's ESC1 analytic](https://github.com/splunk/security_content/blob/develop/detections/endpoint/windows_steal_authentication_certificates___esc1_abuse.yml) by searching `Attributes` for a SAN.
 
 ```sigma live exercise focus="6-9"
 title: Certificate issued with a requested SAN
@@ -68,12 +68,12 @@ level: high
 ]
 ```
 
-The rule catches Certipy, since Certipy writes the SAN as a `SAN:upn=` request attribute as well as in the CSR (its `create_csr_attributes` function does this). Certify puts the SAN only in the CSR's extension, and [PSPKIAudit's triage output](https://github.com/GhostPack/PSPKIAudit#triaging-existing-issued-certificate-requests) shows that difference as `SubjectAltNamesExtension` against `SubjectAltNamesAttrib`. The relayed request has no SAN at all, because the attacker is borrowing the domain controller's own identity. Meanwhile the web team's certificate pages you. Before reading on, try to find one event that the Certipy, Certify and relay attacks all produce, on a server other than the CA.
+The rule catches Certipy, misses Certify and the relay, and pages you for the web team's certificate. Certipy writes the SAN as a `SAN:upn=` request attribute as well as in the CSR (its `create_csr_attributes` function does this). Certify puts the SAN only in the CSR's extension. [PSPKIAudit's triage output](https://github.com/GhostPack/PSPKIAudit#triaging-existing-issued-certificate-requests) shows that difference as `SubjectAltNamesExtension` against `SubjectAltNamesAttrib`. The relayed request has no SAN at all. The attacker is borrowing the domain controller's own identity. Before reading on, try to find one event that the Certipy, Certify and relay attacks all produce, on a server other than the CA.
 
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Event 4887 can't show a CSR extension SAN. Watch the logon instead. Certipy, Certify and the relay all lead to a certificate that gets traded for a ticket, and the domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only, and you'll want users too, as ESC1 targets `administrator`.
+> Watch the logon instead. Event 4887 can't show a CSR extension SAN. Certipy, Certify and the relay all lead to a certificate that gets traded for a ticket. The domain controller logs that as event 4768 with `PreAuthType` 16 (PKINIT). SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) does this for machine accounts only. You'll want users too, as ESC1 targets `administrator`.
 
 ```sigma live focus="7-13"
 title: Kerberos TGT requested with a certificate
@@ -113,29 +113,36 @@ filter:
   condition: not smartcard_ca
 ```
 
-Allow by issuing CA rather than by account, as the whole attack is a certificate that names an account you trust. That only works when your smart card CA publishes no template an attacker can enrol in, so run `certipy find -vulnerable` against it first. If your smart cards come from the same CA as your other templates, move them to a dedicated issuing CA before you tune this rule. Windows Hello for Business also signs in through PKINIT, so read a week of these events before you turn the rule on.
+Allow by issuing CA rather than by account. The whole attack is a certificate that names an account you trust. That only works when your smart card CA publishes no template an attacker can enrol in, so run `certipy find -vulnerable` against it first. If your smart cards come from the same CA as your other templates, move them to a dedicated issuing CA before you tune this rule. Windows Hello for Business also signs in through PKINIT. Read a week of these events before you turn the rule on.
 
 ## Hunting tips for AD CS
 
-These go past the two rules above, with the cheapest first.
+Start with CA auditing, the cheapest of these checks, then work down the list.
 
-- SigmaHQ's [Certighost rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2026/Exploits/CVE-2026-54121/win_security_adcs_certighost_cert_issued_via_chase.yml) spells out that Group Policy alone isn't enough. You need `CA\AuditFilter` set on the CA and `auditpol /set /subcategory:"Certification Services" /success:enable` before 4886 and 4887 appear.
+- Group Policy alone doesn't turn on 4886 and 4887, as SigmaHQ's [Certighost rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2026/Exploits/CVE-2026-54121/win_security_adcs_certighost_cert_issued_via_chase.yml) spells out. Both appear once `CA\AuditFilter` is set on the CA and this subcategory is on:
+  ```batch
+  auditpol /set /subcategory:"Certification Services" /success:enable
+  ```
 - PSPKIAudit's `Get-CertRequest -HasSAN` pulls every issued request with a SAN and shows `RequesterProcessName`, which reads `Certify.exe` in its own example. Run it on a schedule and diff the output.
 - Certipy's web request posts to `/certsrv/certfnsh.asp`. A `POST` there whose `cs-username` ends in `$` is a machine account requesting a certificate through a browser page, which is rare outside a relay.
-- An NTLM network logon (event 4624, logon type 3) for a domain controller's machine account on the CA, from an address that isn't that domain controller, is the relay itself. The [pass-the-hash page](/docs/deeper/pass-the-hash) covers the same NTLM fields.
+- An NTLM network logon (event 4624, logon type 3) for a domain controller's machine account on the CA, from an address that isn't that domain controller, is the relay itself.
 - [PassTheCert](https://github.com/AlmondOffSec/PassTheCert) skips Kerberos and signs in to LDAP over TLS with the certificate, so no 4768 follows. Look for event 4624 on domain controllers with `LogonProcessName` `Schannel`, and check each account and address against your known certificate users.
 - PetitPotam reaches the domain controller over the `lsarpc` pipe, and SigmaHQ has rules for it on event 5145 and in Zeek DCE/RPC logs (listed below).
 - Events 4898 and 4899 carry the template content, and a template that gains `CT_FLAG_ENROLLEE_SUPPLIES_SUBJECT` with a client authentication EKU has just become ESC1.
 - Since KB5014754, domain controllers log `Kdcsvc` events in the System log when a certificate has no strong mapping (39) or carries a SID for a different account (41), per Microsoft's KB.
+
+<Cards>
+<Card href="/docs/deeper/pass-the-hash">The same NTLM logon fields, for a stolen hash.</Card>
+</Cards>
 
 > [!WARNING] Revoke the certificate
 > A password reset doesn't stop a stolen certificate. Revoke it by `RequestId` on the CA.
 
 ## Prevention and testing
 
-Remove "Supply in the request" from every template that allows client authentication, or turn on manager approval for it. That closes ESC1. For ESC8, Microsoft's KB5005413 asks you to turn on Extended Protection for Authentication and require HTTPS on web enrollment, or remove the role.
+Remove "Supply in the request" from every template that allows client authentication, or turn on manager approval for it, which closes ESC1. For ESC8, Microsoft's KB5005413 asks you to turn on Extended Protection for Authentication and require HTTPS on web enrollment, or remove the role.
 
-The Atomic Red Team test for T1649 exports certificates from the local store without contacting the CA, so neither rule sees it. Log on with a certificate instead. [Certipy](https://github.com/ly4k/Certipy) requests one for a test account from the built-in `User` template and trades it for a ticket, which abuses nothing and leaves the same 4768.
+The Atomic Red Team test for T1649 exports certificates from the local store without contacting the CA, so neither rule sees it. Log on with a certificate instead. [Certipy](https://github.com/ly4k/Certipy) requests one for a test account from the built-in `User` template and trades it for a ticket. That abuses nothing and leaves the same 4768.
 
 ```bash
 certipy req -u certtest@contoso.com -p "$PASSWORD" -dc-ip 192.0.2.5 \

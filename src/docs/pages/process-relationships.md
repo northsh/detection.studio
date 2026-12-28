@@ -10,11 +10,11 @@ badges: ["process_creation", "ParentImage"]
 > - Join processes on `ProcessGuid` or a PID plus its start time. A bare PID can name two different processes within an hour.
 > - Write a separate rule for each brokered launch route (WMI, DCOM, scheduled tasks), because each one hands the payload a different parent.
 
-A process creation event records one edge of the process tree. Sysmon event 1 gives the child's `Image`, `CommandLine` and `ProcessGuid` and the parent's `ParentImage`, `ParentCommandLine` and `ParentProcessGuid`. Windows Security event 4688 gives less, with the creator's name in `ParentProcessName` (shown as Creator Process Name, and only on Windows 10 and Server 2016 or later) and its ID in `ProcessId`. The event records which process created the child. The process that asked for it can be a different one, and a rule that treats the two as the same misses the activity it was written for.
+A process creation event records which process created the child, and the process that asked for it can be a different one. Treating the two as the same makes a rule miss the activity it was written for. Sysmon event 1 gives the child's `Image`, `CommandLine` and `ProcessGuid` and the parent's `ParentImage`, `ParentCommandLine` and `ParentProcessGuid`. Windows Security event 4688 gives less, with the creator's name in `ParentProcessName` (shown as Creator Process Name, and only on Windows 10 and Server 2016 or later) and its ID in `ProcessId`.
 
 ## A rule that misses one hop
 
-Web shells on Internet Information Services (IIS) run inside `w3wp.exe`, the application pool worker, so a rule that alerts when `w3wp.exe` starts a reconnaissance tool looks reasonable. Most web shells call the tool through `cmd.exe /c`, though.
+Alerting when `w3wp.exe` starts a reconnaissance tool misses most web shells, because they call the tool through `cmd.exe /c`. The rule looks reasonable, as web shells on Internet Information Services (IIS) run inside `w3wp.exe`, the application pool worker.
 
 <Flow title="Web shell process chain in Sysmon event 1" :steps="[
   { label: 'w3wp.exe', kind: 'process', sub: 'IIS application pool, runs the web shell' },
@@ -50,7 +50,7 @@ level: high
 ]
 ```
 
-Only the direct launch matches. The `cmd.exe /c` command produces two events, and neither has both `w3wp.exe` and `whoami.exe` in it. Before reading on, try to change the rule so the `cmd.exe` and PowerShell launches match while the compiler and the administrator's console stay quiet.
+Only the direct launch of `whoami.exe` matches. The `cmd.exe /c` command produces two events. Neither has both `w3wp.exe` and `whoami.exe` in it. Before reading on, try to change the rule so the `cmd.exe` and PowerShell launches match while the compiler and the administrator's console stay quiet.
 
 ## Matching the first hop
 
@@ -97,7 +97,7 @@ level: high
 ]
 ```
 
-A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.bat` still gets past this rule, because the tool names are inside the batch file. On most IIS servers any shell started by `w3wp.exe` is rare enough to alert on by itself. Measure that on your servers before adding the command-line list. SigmaHQ's [Suspicious Web Server Child Process Reconnaissance Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_webserver_child_process_recon.yml) is the maintained version, and [Process lineage](/docs/deeper/lineage) applies the same shape to Linux servers, notebooks and agents.
+A web shell that writes a script to disk and runs `cmd.exe /c C:\inetpub\temp\r.bat` still gets past this rule, because the tool names are inside the batch file. On most IIS servers any shell started by `w3wp.exe` is rare enough to alert on by itself. Measure that before adding the command-line list. SigmaHQ's [Suspicious Web Server Child Process Reconnaissance Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_webserver_child_process_recon.yml) is the maintained version, and [Process lineage](/docs/deeper/lineage) applies the same shape to Linux servers, notebooks and agents.
 
 <ProcessTreeExplorer />
 
@@ -121,9 +121,14 @@ Windows starts many processes on behalf of another one, and the recorded parent 
 | Scheduled tasks | `svchost.exe` hosting the Schedule service | Task registration events (4698, task scheduler operational log) |
 | Services | `services.exe` | Service installation (7045, 4697) |
 
-`explorer.exe` is the parent of nearly every program a user starts from the desktop, Start menu or a mounted ISO. As a parent it carries almost no information. A rule that excludes `explorer.exe` as a parent excludes every double-clicked payload. The [Office child processes](/docs/deeper/office-child-processes#office-as-a-parent-process) page shows which of these routes red teams use to break an Office parent link, and [WMI execution](/docs/deeper/wmi-execution) covers the `WmiPrvSE.exe` rule.
+A rule that excludes `explorer.exe` as a parent excludes every double-clicked payload. `explorer.exe` is the parent of nearly every program a user starts from the desktop, Start menu or a mounted ISO. As a parent it carries almost no information.
 
-Linux has its own intermediaries. `sh -c` adds a shell between a server and its payload. `bash -c 'curl ...'` with a single command often replaces itself with `curl` through `exec`, so no shell process appears in the tree, and a rule that expects `bash` as the parent of `curl` misses it. A double fork leaves a daemon whose current parent is PID 1 or a subreaper, though the creation event still records the original parent.
+<Cards>
+<Card href="/docs/deeper/office-child-processes#office-as-a-parent-process" title="Office as a parent process">The routes red teams use to break an Office parent link.</Card>
+<Card href="/docs/deeper/wmi-execution">The rule for children of WmiPrvSE.exe.</Card>
+</Cards>
+
+On Linux, `sh -c` adds a shell between a server and its payload. A shell can also vanish from the tree. `bash -c 'curl ...'` with a single command often replaces itself with `curl` through `exec`, so no shell process appears in the tree, and a rule that expects `bash` as the parent of `curl` misses it. A double fork leaves a daemon whose current parent is PID 1 or a subreaper, though the creation event still records the original parent.
 
 ## Process IDs and their reuse
 
@@ -136,7 +141,7 @@ A PID names a process only while it runs. Windows reuses PIDs soon after a proce
 | Microsoft Defender for Endpoint | `ProcessId` plus `ProcessCreationTime` | `InitiatingProcessId` plus `InitiatingProcessCreationTime` |
 | Elastic Defend (ECS) | `process.entity_id` | `process.parent.entity_id` |
 
-Event 4688 has no GUID. A join from 4688 data needs the PID and a time window, and it fails when the window is wide. Check what your source provides before writing a correlation that walks the tree.
+Event 4688 has no GUID, so a join from its data needs the PID and a time window, and it fails when the window is wide. Check what your source provides before writing a correlation.
 
 ## Ancestry beyond one hop
 
@@ -154,7 +159,11 @@ Sysmon and 4688 both record the spoofed parent. A parent-child rule that alerts 
 
 A parent-child pair proves which process created another. It doesn't prove which process, document or user asked for it. The requester may be one hop up, behind a broker, outside the search window or replaced by a spoofed parent. Rules that hold up keep the parent condition for the cases where it is honest, and add conditions on the child, such as its signer, original file name or command line, that the attacker can't move into another process.
 
-Test the parent condition and the child condition separately. Your test events should include the direct launch, the `cmd.exe /c` launch and the second hop, as the events above do. [Testing detections](/docs/testing) keeps those events next to the rule.
+Test the parent condition and the child condition separately. Your test events should include the direct launch, the `cmd.exe /c` launch and the second hop, as the events above do.
+
+<Cards>
+<Card href="/docs/testing">Keep those events next to the rule.</Card>
+</Cards>
 
 ## References
 

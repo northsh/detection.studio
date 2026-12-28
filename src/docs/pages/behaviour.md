@@ -14,7 +14,7 @@ Each level up costs the attacker more to change. Hashes, IP addresses and domain
 
 ## Matching the hash
 
-This rule takes an invented SHA256 from an incident report. [Sysmon](/docs/coverage/telemetry) puts every hash in one `Hashes` field, so the rule uses `contains`.
+A hash rule catches one build of Mimikatz, whatever the file is called. The SHA256 here is invented, and the rule uses `contains` as [Sysmon](/docs/coverage/telemetry) puts every hash in one `Hashes` field.
 
 ```sigma live focus="7-8"
 title: Known Mimikatz build by hash
@@ -36,11 +36,11 @@ level: high
 ]
 ```
 
-The rebuild gets a new hash and misses. The [Defender](/docs/defender) tab turns `Hashes|contains` into `SHA256 startswith`, as Defender keeps each hash in its own column.
+The rule misses a recompiled Mimikatz. It has a new hash. The [Defender](/docs/defender) tab turns `Hashes|contains` into `SHA256 startswith`, as Defender keeps each hash in its own column.
 
 ### Keeping IOCs out of rules
 
-This lookup holds indicators of compromise (IOCs), each with an expiry date, and the search below matches Sysmon hashes against it.
+Indicators of compromise (IOCs) go stale. Keep them in a lookup with an expiry date on each. The search below matches Sysmon hashes against it.
 
 ```csv [lookups/ioc_sha256.csv]
 sha256,source,expires
@@ -80,7 +80,7 @@ level: high
 ]
 ```
 
-[Microsoft](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) saw actors use the methods in all four events in 2022, and the tool rule catches the first. It makes a precise alert that does not count as technique coverage.
+The tool rule catches one of four dumping methods, all of which [Microsoft](https://www.microsoft.com/en-us/security/blog/2022/10/05/detecting-and-preventing-lsass-credential-dumping-attacks/) saw actors use in 2022. The alert is precise. It does not count as technique coverage.
 
 ## Matching the behaviour
 
@@ -126,7 +126,7 @@ Sysmon logs event ID 10 only for targets its configuration includes, so run `Sys
 ```
 
 > [!SUCCESS]- Show the answer
-> The fix tests the `PROCESS_VM_READ` bit with a regex, and [Writing detections](/docs/command-line-matching) walks through it, along with the brokered handles from NanoDump that the regex misses.
+> The fix tests the `PROCESS_VM_READ` bit with a regex, and [Field availability](/docs/field-availability#testing-bits-in-a-mask) walks through it, along with the brokered handles from NanoDump that the regex misses.
 
 ## Scoring rules
 
@@ -153,7 +153,7 @@ robustness: 4
 
 ## Choosing behaviours from reports
 
-A report gives the binary, the flags in the operator's order, the host and the account. Those four facts decide whether a rule fires. The ATT&CK ID only tags the rule.
+Whether a rule fires depends on the binary, the flags in the operator's order, the host and the account a report gives. The ATT&CK ID only tags the rule.
 
 <Flow :steps="[
   { label: 'Threat report', kind: 'file', sub: 'advisory or incident review' },
@@ -169,7 +169,7 @@ A report gives the binary, the flags in the operator's order, the host and the a
 
 ### Scoring a threat report
 
-CISA advisories AA24-038A and AA23-144A describe Volt Typhoon on domain controllers in US critical infrastructure. The scores below are for a utility with Windows domain controllers behind a Fortinet VPN, and relevance (R), observability (O) and durability (D) are the 0 to 2 scores from the [intake table](/docs/detection-as-code#cti-intake).
+Four of the six details below lead to a rule, and the others to an IOC lookup and a log gap ticket. They come from CISA advisories AA24-038A and AA23-144A, on Volt Typhoon on domain controllers in US critical infrastructure. The scores are for a utility with Windows domain controllers behind a Fortinet VPN, and relevance (R), observability (O) and durability (D) are the 0 to 2 scores from the [intake table](/docs/detection-as-code#cti-intake).
 
 | Report detail | R | O | D | Outcome |
 | --- | --- | --- | --- | --- |
@@ -180,11 +180,15 @@ CISA advisories AA24-038A and AA23-144A describe Volt Typhoon on domain controll
 | `Get-EventLog security -instanceid 4624` | 2 | 2 | 2 | New rule in shadow, unless the pack carries SigmaHQ's EventLog recon rule |
 | Selected event logs cleared | 2 | 2 | 2 | Check the [log tampering](/docs/deeper/log-tampering) rules |
 
-A rule that matches `activate instance` misses the short notation `ac i ntds`. A filter for the AD backup job can also exclude the advisory's `ntdsutil` path. The [Volt Typhoon lab](/docs/advanced/volt-typhoon) turns these details into quiet rules and a correlation that pages on the combination.
+A rule that matches `activate instance` misses the short notation `ac i ntds`. A filter for the AD backup job can also exclude the advisory's `ntdsutil` path.
+
+<Cards>
+<Card href="/docs/advanced/volt-typhoon">Quiet rules for these details, and a correlation that pages on the combination.</Card>
+</Cards>
 
 ### Report techniques as a checklist
 
-This script reads technique IDs on standard input and marks each one with the rules in `rules/` that carry its `attack.` tag. Unticked techniques go to intake, and ticked ones without a test event go to [Testing detections](/docs/testing).
+A script can mark each technique ID in a report with the rules in `rules/` that carry its `attack.` tag. Unticked techniques go to intake, and ticked ones without a test event go to [Testing detections](/docs/testing).
 
 ```bash [checklist.sh]
 #!/usr/bin/env bash
@@ -196,7 +200,7 @@ sort -u | while read -r t; do
 done
 ```
 
-Feed it from a PDF advisory, or from the ATT&CK group page's technique list in MITRE's STIX data (G1017 is Volt Typhoon, 81 techniques in the current release).
+Feed the checklist script from a PDF advisory, or from the ATT&CK group page's technique list in MITRE's STIX data (G1017 is Volt Typhoon, 81 techniques in the current release).
 
 ```bash
 # From a report

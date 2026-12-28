@@ -7,15 +7,18 @@ attack: ["T1059.004"]
 ---
 
 > [!TIP] Page summary
-> - Match labelled `echo` banners chained to another command: `CommandLine|re: 'echo ['"]?(===|---)[A-Z][A-Z0-9_]*(===|---)['"]? *(;|&&|\|\|)'`.
+> - Match labelled `echo` banners chained to another command:
+>   ```yaml
+>   CommandLine|re: 'echo ['"]?(===|---)[A-Z][A-Z0-9_]*(===|---)['"]? *(;|&&|\|\|)'
+>   ```
 > - Match numbered task identifiers such as `i39350_secrets` with a second `re` selection.
 > - Exclude your CI runner with a [filter file](/docs/filtering) on user and parent image together, then count matches per host with an `event_count` correlation.
 >
 > Treat a hit as a session marker. Pair it with the [machine-speed](/docs/deeper/machine-speed) and [weak-signals](/docs/correlation#chaining-weak-signals) rules, which survive a change of prompt.
 
-An LLM agent that drives a shell has to parse what comes back. Agent frameworks solve this by wrapping each step in labels: `echo '===SQL_CTX==='`, the command, then `echo '===END==='`. Some also stamp working files with a numbered task identifier such as `i39350_secrets`. Humans rarely type either, and admin scripts rarely chain them in one command line.
+LLM agents label their own shell output, because the framework has to parse what comes back. It wraps each step: `echo '===SQL_CTX==='`, the command, then `echo '===END==='`. Some also stamp working files with a numbered task identifier such as `i39350_secrets`. Humans rarely type either, and admin scripts rarely chain them in one command line.
 
-Elastic Security Labs used exactly these artifacts in [36 hours, no isolation](https://www.elastic.co/security-labs/threat-command/agentic-attack-endpoint-telemetry-detection). Task identifiers and echo banners tied thousands of behaviour alerts, out of more than 15,000 on the affected hosts, to four suspected agentic sessions, and an ES|QL rule with thresholds caught them. This page builds the same idea as a portable Sigma rule on Linux `process_creation`.
+Task identifiers and echo banners tied thousands of behaviour alerts to four suspected agentic sessions in Elastic Security Labs' [36 hours, no isolation](https://www.elastic.co/security-labs/threat-command/agentic-attack-endpoint-telemetry-detection). The affected hosts raised more than 15,000 alerts, and an ES|QL rule with thresholds caught the sessions. This page builds the same idea as a portable Sigma rule on Linux `process_creation`.
 
 ## Logs to collect
 
@@ -23,7 +26,7 @@ Elastic Security Labs used exactly these artifacts in [36 hours, no isolation](h
 
 ## Matching the separator
 
-The first attempt looks for the separator itself. The test events hold three agent commands and five ordinary ones, including a CI job that prints a section header, a `grep` for merge-conflict markers and a script whose name starts with `i18n`.
+Agents often join commands with a printed separator, so the first rule to try matches that string. The test events hold three agent commands and five ordinary ones, including a CI job that prints a section header, a `grep` for merge-conflict markers and a script whose name starts with `i18n`.
 
 ```sigma live exercise focus="7-9"
 title: Agent output banners (broken)
@@ -54,9 +57,9 @@ The rule fires on every build log and conflict search, and it misses the task id
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> Three properties separate an agent banner from a build header. The label sits flush against the fences, so `=== Running tests ===` with its spaces fails. The label is an upper-case token, the way a framework names a slot. The banner is chained to another command with `;`, `&&` or `||`. The agent sends the whole step in one shell call. Bare `---` lines appear in too many scripts to be worth matching alone.
+> Match a flush, upper-case label chained to another command, three properties that separate an agent banner from a build header. The label touches the fences, so `=== Running tests ===` with its spaces fails. An upper-case token is the way a framework names a slot. The chain uses `;`, `&&` or `||`, as the agent sends the whole step in one shell call. Bare `---` lines appear in too many scripts to be worth matching alone.
 >
-> Elastic counts four to seven digits, sometimes with a suffix. The first task identifier regex needs a suffix, and a space, slash, quote or equals sign before the `i`. That keeps out `i18n_extract`, `/api20250_v2` and `mkdtemp` names such as `apt-dpkg-install-i9939n`. The second takes a bare number under a scratch folder only.
+> Task identifiers carry four to seven digits and sometimes a suffix, by Elastic's count. The first regex needs a suffix, and a space, slash, quote or equals sign before the `i`. That keeps out `i18n_extract`, `/api20250_v2` and `mkdtemp` names such as `apt-dpkg-install-i9939n`. The second takes a bare number under a scratch folder only.
 >
 > The CI runner is a harder case, because it prints `===BUILD===` exactly the way an agent would. The [filter file](/docs/filtering) excludes it only when the user is `gitlab-runner` and the parent is the runner binary. An attacker who steals the runner account and drives a shell through `su` or SSH has a different parent. That session still alerts.
 
@@ -131,7 +134,7 @@ filter:
 ]
 ```
 
-One banner can be a curious admin. Five in ten minutes is a loop. Keep the base rule at `medium` so single hits still reach triage.
+Five banners in ten minutes is a loop, while a single one can be a curious admin. Keep the base rule at `medium` so single hits still reach triage.
 
 The regexes use literal spaces and explicit character classes so that they keep one meaning in every backend's regex engine. Compare the outputs: Splunk extracts each pattern with `rex`, and ES|QL wraps each in `.*` for `rlike`, which matches the whole value.
 
@@ -140,17 +143,17 @@ The regexes use literal spaces and explicit character classes so that they keep 
 
 ## Place on the Pyramid of Pain
 
-On the [Summiting the Pyramid](/docs/behaviour#scoring-rules) scale, a banner is a level 2 observable: an implementation detail of the attacker's own tooling. Changing it costs one line in a system prompt or framework template. Elastic saw this happen within a single intrusion: one command loop had dropped its label six hours after the peak hour.
+A banner is cheap for the attacker to change, which makes it a level 2 observable on the [Summiting the Pyramid](/docs/behaviour#scoring-rules) scale. It is an implementation detail of their own tooling, and a new one costs one line in a system prompt or framework template. Elastic saw this happen within a single intrusion: one command loop had dropped its label six hours after the peak hour.
 
-It still belongs in the rule set, for two reasons. Elastic found the same identifier pattern across several hosts and environments, so one regex can cover more than one intrusion. And when a banner does match, it ties scattered alerts on many hosts into one session. That turns dozens of medium findings into one incident.
+The banner rule still belongs in your rule set, because one regex can cover more than one intrusion. Elastic found the same identifier pattern across several hosts and environments. And when a banner does match, it ties scattered alerts on many hosts into one session. That turns dozens of medium findings into one incident.
 
 Ship it at `medium` rather than as an automatic containment trigger on its own, and feed it into a [weak-signals](/docs/correlation#chaining-weak-signals) correlation next to tempo from [machine speed](/docs/deeper/machine-speed). Together they cover the attacker who changes one but not the other. When you find a new banner in an incident, add its label shape to the regex and record the date, and expect it to age out.
 
 ## Hunting tips
 
-Anthropic's report on the [first AI-orchestrated espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage) it disrupted says the agent made thousands of requests, often several per second, and occasionally hallucinated credentials. When the banner rule fires, pull authentication failures from the same host and window, and check them for the [guessed account names](/docs/deeper/hallucinations#logons-for-made-up-accounts) that such an agent leaves.
+When the banner rule fires, pull authentication failures from the same host and window, and check them for [guessed account names](/docs/deeper/hallucinations#logons-for-made-up-accounts). Anthropic's report on the [first AI-orchestrated espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage) it disrupted says the agent made thousands of requests, often several per second, and occasionally hallucinated credentials.
 
-Google's [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) from November 2026 says these frameworks trade stealth for velocity and rely on recognizable identifiers, and names CyberStrikeAI, HexStrike AI and PentAGI among them. It also lists one credential reused from many IP addresses that share a user agent as an LLMJacking sign. If the banner host holds cloud keys, run the per-identity count from [group by identity](/docs/deeper/identity-grouping) against them.
+Cloud keys on the banner host need the per-identity count from [group by identity](/docs/deeper/identity-grouping). Google's [GTIG AI Threat Tracker](https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold) from November 2026 lists one credential reused from many IP addresses that share a user agent as an LLMJacking sign. It also says these frameworks trade stealth for velocity and rely on recognizable identifiers, and names CyberStrikeAI, HexStrike AI and PentAGI among them.
 
 ## Testing the rule
 
@@ -162,7 +165,7 @@ for i in 1 2 3 4 5; do bash -c 'echo "===SIGMA_TEST==="; id'; done
 
 ## Sigma rules on GitHub
 
-The public Sigma repositories searched for this table hold rules for the commands an agent sends inside its banners. They hold none for the banners themselves. They make good companions in a [weak-signals](/docs/correlation#chaining-weak-signals) correlation.
+Public Sigma rules cover the commands an agent sends inside its banners, and the repositories searched for this table hold none for the banners themselves. The rules below make good companions in a [weak-signals](/docs/correlation#chaining-weak-signals) correlation.
 
 | Rule | Repository | Covers |
 | --- | --- | --- |

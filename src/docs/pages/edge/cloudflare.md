@@ -5,16 +5,16 @@ description: Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 badges: ["webserver", "cloudflare", "terraform"]
 ---
 
-ARTEX is an open-source penetration testing framework whose LLM-driven agents run nuclei, ffuf and sqlmap against a target. Threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns built on it. The agents probe paths that don't exist on your site and send malformed OAuth callbacks, and web server logs record each request. Some name themselves in the user agent. Wiz counted more than 15 user agent strings from one actor, with a new one for each burst, so expect the path and callback conditions to last longer than the names.
+ARTEX, an open-source penetration testing framework with LLM-driven agents, leaves requests in your web server logs that one Sigma rule can hunt for and block. Its agents run nuclei, ffuf and sqlmap against a target. Threat actors have adopted it, and [Wiz](https://wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) and [Sophos](https://www.sophos.com/blog/backstage-at-an-artex-financial-campaign) have reported campaigns built on it. The agents probe paths that don't exist on your site and send malformed OAuth callbacks. Some name themselves in the user agent. Wiz counted more than 15 user agent strings from one actor, with a new one for each burst, so expect the path and callback conditions to last longer than the names.
 
-The same fingerprints answer two questions. In the SIEM they show whether the agents visited before anyone noticed, and at the edge they stop the requests. A hunting query and a WAF rule written separately drift apart within months, so write the logic once in Sigma, hunt with it and ship the same rule to Cloudflare.
+Write the ARTEX logic once in Sigma, as a hunting query and a WAF rule written separately drift apart within months. In the SIEM the fingerprints show whether the agents visited before anyone noticed. Shipped to Cloudflare, the same rule stops the requests at the edge.
 
 > [!FIELD] Mandiant, 2023
-> The earliest [MOVEit Transfer exploitation](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft) Mandiant found was on 27 May 2023, four days before Progress announced the flaw. A WAF rule written after disclosure protects you from then on, while the same logic run over stored web logs tells you whether you were already a victim.
+> A WAF rule written after disclosure protects you from then on, while the same logic run over stored web logs tells you whether you were already a victim. The earliest [MOVEit Transfer exploitation](https://cloud.google.com/blog/topics/threat-intelligence/zero-day-moveit-data-theft) Mandiant found was on 27 May 2023, four days before Progress announced the flaw.
 
 ## The rule
 
-The rule uses Sigma's generic `webserver` [log source](/docs/coverage/telemetry), whose fields are W3C names such as `cs-user-agent`, `cs-uri-stem` and `cs-uri-query`. Those generic names let one rule serve a SIEM and a WAF. The indicators come from [ThreatDefence's ARTEX detections](https://github.com/ThreatDefence/agentic-attack-detections).
+One rule can serve a SIEM and a WAF because Sigma's generic `webserver` [log source](/docs/coverage/telemetry) uses W3C field names. Examples are `cs-user-agent`, `cs-uri-stem` and `cs-uri-query`. The indicators come from [ThreatDefence's ARTEX detections](https://github.com/ThreatDefence/agentic-attack-detections).
 
 ```sigma live targets="splunk,athena,esql,cloudflare" focus="5-16"
 title: ARTEX agent fingerprints
@@ -82,7 +82,7 @@ postprocessing:
 
 The first pipeline maps the W3C names to Cloudflare's [Logpush](https://developers.cloudflare.com/logs/logpush/) `http_requests` fields for hunting, so the test events are Logpush records. Its `allowed_backends` line keeps it away from the WAF target, which needs the W3C names. The other two pipelines point the query at a sourcetype in [Splunk](/docs/splunk) or an Athena table over S3.
 
-The second test event sends `ARTEX-Worker` with a capital W. Sigma matches case-insensitively, and the Splunk, Athena and ES|QL outputs keep that, the last two by lowering both sides. A hand-written ES|QL `like` is case-sensitive and loses it, as the [Elastic](/docs/elastic) guide explains.
+Sigma matches case-insensitively, so the rule catches the second test event, which sends `ARTEX-Worker` with a capital W. The Splunk, Athena and ES|QL outputs keep that, the last two by lowering both sides. A hand-written ES|QL `like` is case-sensitive and loses it, as the [Elastic](/docs/elastic) guide explains.
 
 ## As a WAF expression
 
@@ -92,7 +92,7 @@ Cloudflare's WAF evaluates custom rules in the [Rules language](https://develope
 lower(http.user_agent) contains "artex-pentest/" or lower(http.user_agent) contains "artex-readonly/" or lower(http.user_agent) contains "artex-worker/" or lower(http.user_agent) contains "spa-api-recon" or lower(http.request.uri.path) contains "zzz-nonexistent" or lower(http.request.uri.path) contains "notexist-xyz" or lower(http.request.uri.query) contains "code=aaaa&state=notvalidb64!!"
 ```
 
-The backend maps the W3C fields to Cloudflare's own, so `cs-user-agent` becomes `http.user_agent` and `c-ip` becomes `ip.src`. A field it doesn't know, such as `Image` or `ClientRequestPath`, fails the conversion instead of producing a rule that can't match, so the Logpush pipeline stays off this target.
+A field the Cloudflare backend doesn't know, such as `Image` or `ClientRequestPath`, fails the conversion instead of producing a rule that can't match, so the Logpush pipeline stays off this target. The backend maps the W3C fields to Cloudflare's own, so `cs-user-agent` becomes `http.user_agent` and `c-ip` becomes `ip.src`.
 
 Before reading on, try to break the case handling. Change the agent selection to `cs-user-agent|cased|contains`, then watch the test events and the WAF expression. One event stops matching, and `lower()` disappears from the user agent clauses.
 
@@ -156,7 +156,7 @@ level: high
 
 The backend accepts `block`, `challenge`, `js_challenge`, `managed_challenge` and `log`, and fails the conversion on anything else. A typo in an action fails the pull request instead of reaching the zone. If your rules already carry ATT&CK tags, a pipeline can set the key instead with a `set_custom_attribute` transformation and a `tag` rule condition. The [backend's README](https://github.com/sifex/pySigma-backend-cloudflare#actions-per-rule) shows one.
 
-Check your plan before you rely on that default. Cloudflare's [custom rules](https://developers.cloudflare.com/waf/custom-rules/) page lists the Log action as Enterprise only and caps a zone at 5 custom rules on Free, 20 on Pro, 100 on Business and 1,000 on Enterprise. Below Enterprise, soak each rule as a hunting query over Logpush or origin logs from the same Sigma file, and set `cloudflare_action` to `managed_challenge` when it reaches the zone.
+The Log action is Enterprise only, so check your plan before you rely on that default. Cloudflare's [custom rules](https://developers.cloudflare.com/waf/custom-rules/) page also caps a zone at 5 custom rules on Free, 20 on Pro, 100 on Business and 1,000 on Enterprise. Below Enterprise, soak each rule as a hunting query over Logpush or origin logs from the same Sigma file, and set `cloudflare_action` to `managed_challenge` when it reaches the zone.
 
 ### Your own traffic
 
@@ -174,7 +174,11 @@ filter:
   condition: not selection
 ```
 
-`rules: any` applies the filter to every rule with a matching log source, so each converted expression ends in `and not (starts_with(lower(http.user_agent), "contosouptime/") and ip.src in {192.0.2.0/28})`.
+`rules: any` applies the filter to every rule with a matching log source. Each converted expression then ends with it:
+
+```text
+and not (starts_with(lower(http.user_agent), "contosouptime/") and ip.src in {192.0.2.0/28})
+```
 
 ### Deploy with Terraform
 
@@ -231,7 +235,11 @@ terraform {
 }
 ```
 
-The provider reads `CLOUDFLARE_API_TOKEN` from the environment. Keep state in a remote backend, as a fresh state on every run tries to create the zone's entry point again and fails. If the zone already has custom rules, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once with `terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>`.
+Keep Terraform state in a remote backend, as a fresh state on every run tries to create the zone's entry point again and fails. The provider reads `CLOUDFLARE_API_TOKEN` from the environment. If the zone already has custom rules, [import](https://github.com/cloudflare/terraform-provider-cloudflare/blob/main/docs/resources/ruleset.md#import) the entry point once:
+
+```bash
+terraform import cloudflare_ruleset.sigma_custom_rules zones/<zone_id>/<ruleset_id>
+```
 
 The workflow converts and plans on every pull request, and only applies from `main`.
 
@@ -262,7 +270,7 @@ jobs:
 
 The state backend needs its own credentials too, such as AWS keys for the S3 bucket above. The generated `sigma_rules.tf` with this `main.tf` passes `terraform validate` and `terraform fmt -check` with Terraform 1.17 and provider 5.30.0. `plan` and `apply` need a real zone.
 
-Provider 5.30 [sends the new rule list](https://github.com/cloudflare/terraform-provider-cloudflare/blob/v5.30.0/internal/services/ruleset/resource.go) to the API with `dry_run=true` during the plan. When the ruleset exists, an expression Cloudflare rejects fails the plan and the pull request instead of the deploy. The dry run calls the same endpoints as the apply, so the plan token needs WAF edit permission too.
+When the ruleset exists, an expression Cloudflare rejects fails the plan and the pull request instead of the deploy. Provider 5.30 [sends the new rule list](https://github.com/cloudflare/terraform-provider-cloudflare/blob/v5.30.0/internal/services/ruleset/resource.go) to the API with `dry_run=true` during the plan. The dry run calls the same endpoints as the apply, so the plan token needs WAF edit permission too.
 
 > [!WARNING] The repository owns the phase
 > Terraform manages the whole rule list, so an apply removes any custom rule that is not in the build, including rules someone added in the dashboard. Import the zone's existing custom rules into the repository first, or keep Sigma as the only source of custom rules for that zone.
@@ -284,7 +292,7 @@ sigma convert -t cloudflare -f rule --filter filters/uptime-monitor.yml rules/*.
 > A custom rule expression can be at most 4,096 characters and contain at most 64 regular expressions. The backend checks both before it returns, through its `max_expression_length` and `max_regexes` options. Long indicator lists belong in an [IP list](https://developers.cloudflare.com/waf/tools/lists/) that the expression references.
 
 > [!FIELD] Florian Roth, SigmaHQ, 2021
-> SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](/docs/deeper/obfuscation) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`. Exact strings invite this evasion, so run the ARTEX probe paths and user agents next to behavioural rules.
+> Exact strings invite evasion, so run the ARTEX probe paths and user agents next to behavioural rules. SigmaHQ's [generic Log4Shell rule](https://github.com/SigmaHQ/sigma/blob/master/rules-emerging-threats/2021/Exploits/CVE-2021-44228/web_cve_2021_44228_log4j.yml) was written on 10 December 2021, and its last revision in February 2022 lists more than twenty strings, many of them [obfuscated](/docs/deeper/obfuscation) forms of the same lookup such as `${${lower:j}ndi:` and `${::-j}`.
 
 ## Other targets
 
@@ -297,7 +305,7 @@ The same approach works for any engine that evaluates a condition on an event, a
 | Go services | Compiles the rule to an `expr` expression that your own middleware evaluates per request | [pySigma-backend-golangexpr](https://github.com/SigmaHQ/pySigma-backend-golangexpr) |
 | Tenzir | Runs rules as a filter inside a streaming pipeline | [Tenzir sigma operator](https://docs.tenzir.com/reference/operators/sigma) |
 
-Each accepts a different subset of Sigma. When you evaluate one, check that it refuses what it can't express instead of emitting a rule that can't fire, and use a [pipeline](/docs/data-quality/field-mapping) to make the refusal visible.
+Check that a backend refuses what it can't express instead of emitting a rule that can't fire, as each accepts a different subset of Sigma. Use a [pipeline](/docs/data-quality/field-mapping) to make the refusal visible.
 
 ## References
 

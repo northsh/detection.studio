@@ -4,7 +4,7 @@ title: Managing rule packs
 description: Start from a pinned SigmaHQ package, promote rules by status, fork without losing upgrades, and vet every rule from anywhere else.
 ---
 
-The [SigmaHQ repository](https://github.com/SigmaHQ/sigma) holds more than 3,000 rules, and a rule that's quiet in one network can fire hundreds of times a day in the next over a single management tool. Start with a release package in Git, tune it without editing it, and put every rule from anywhere else through the same tests before it can page anyone.
+A SigmaHQ rule that's quiet in one network can fire hundreds of times a day in the next over a single management tool. With more than 3,000 rules in the [SigmaHQ repository](https://github.com/SigmaHQ/sigma), start with a release package in Git, tune it without editing it, and put every rule from anywhere else through the same tests before it can page anyone.
 
 > [!TIP] Page summary
 > - Pin `sigma_core.zip` from the [latest release](https://github.com/SigmaHQ/sigma/releases/latest) in `rules/upstream/`, minus log sources you don't collect, and leave its files unedited.
@@ -28,11 +28,11 @@ A SigmaHQ rule's folder tells you how it's meant to be used.
 | `rules-placeholder/` | Templates such as `%Administrators%`, filled in at conversion | Only after you supply the values |
 | `deprecated/`, `unsupported/` | Replaced rules, and rules that can't run as written | No |
 
-The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#status) defines `status` as `experimental` (could be noisy), `test` (mostly stable) or `stable` (fit for production), plus `deprecated` and `unsupported`. New SigmaHQ rules start as `experimental`, and a [script](https://github.com/SigmaHQ/sigma/blob/master/tests/promote_rules_status.py) promotes them to `test` after 300 days without a change. 
+New SigmaHQ rules start as `experimental`, and a [script](https://github.com/SigmaHQ/sigma/blob/master/tests/promote_rules_status.py) promotes them to `test` after 300 days without a change. The [specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-rules-specification.md#status) defines `status` as `experimental` (could be noisy), `test` (mostly stable) or `stable` (fit for production), plus `deprecated` and `unsupported`.
 
 ## Release packages
 
-SigmaHQ cuts a release every one to three months, tagged `rYYYY-MM-DD`, with five ZIP files built from those status and level values.
+Each SigmaHQ release sorts its rules into five ZIP files by status and level, with Core the strictest. Releases come every one to three months, tagged `rYYYY-MM-DD`.
 
 | Package | Status | Level | Folders |
 | --- | --- | --- | --- |
@@ -42,23 +42,23 @@ SigmaHQ cuts a release every one to three months, tagged `rYYYY-MM-DD`, with fiv
 | Emerging threats add-on | `experimental` and up | `medium` and up | `rules-emerging-threats/` |
 | All rules | `experimental` and up | `medium` and up | both |
 
-The files are `sigma_core.zip`, `sigma_core+.zip`, `sigma_core++.zip`, `sigma_emerging_threats_addon.zip` and `sigma_all_rules.zip`. No package holds `low` or `informational` rules or the hunting and placeholder folders, and the [package notes](https://github.com/SigmaHQ/sigma/blob/master/Releases.md) advise against alerting on anything outside them.
+No package holds `low` or `informational` rules or the hunting and placeholder folders, and the [package notes](https://github.com/SigmaHQ/sigma/blob/master/Releases.md) advise against alerting on anything outside them. The files are `sigma_core.zip`, `sigma_core+.zip`, `sigma_core++.zip`, `sigma_emerging_threats_addon.zip` and `sigma_all_rules.zip`.
 
 ## Choose a starting pack
 
-Start with Core alone. A quiet Core deployment proves your [log sources](/docs/coverage/telemetry), mappings and pipelines work, while Core+ with 400 alerts on day one proves nothing, because mapping bugs and noisy rules look the same in the queue. Drop rules for log sources you don't collect, since a `registry_set` rule converts fine against an index with no registry events and then counts as coverage while matching nothing. Leave those folders out when you unzip.
+Start with Core alone. A quiet Core deployment proves your [log sources](/docs/coverage/telemetry), mappings and pipelines work, while Core+ with 400 alerts on day one proves nothing, because mapping bugs and noisy rules look the same in the queue. Drop rules for log sources you don't collect, since a `registry_set` rule converts fine against an index with no registry events and then counts as coverage while matching nothing. Leave those folders out.
 
 ```bash
 unzip sigma_core.zip -x 'rules/windows/registry/*' -d rules/upstream
 ```
 
-SigmaHQ's [Goodlog Tests](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/goodlog-tests.yml) run every Windows rule against Nextron's baseline event logs, and [known-FPs.csv](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/known-FPs.csv) lists about 85 accepted matches. A rule on that list fires on a stock install, so filter it or lower its level first.
+Filter or lower the level of any rule in SigmaHQ's [known-FPs.csv](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/known-FPs.csv) first. Those rules fire on a stock install. The file lists about 85 accepted matches from the [Goodlog Tests](https://github.com/SigmaHQ/sigma/blob/master/.github/workflows/goodlog-tests.yml), which run every Windows rule against Nextron's baseline event logs.
 
-Once Core is quiet, add the emerging threats package. Then add Core+ one rule at a time, and run Core++ only in [shadow mode](#promoting-by-status), with a few weeks of tuning per step.
+Once Core is quiet, add the emerging threats package. Then add Core+ one rule at a time. Run Core++ only in [shadow mode](#promoting-by-status), with a few weeks of tuning per step.
 
 ## Build your own gate
 
-The packaging script rebuilds any package from a release tag. Its documented example uses `--min-status testing` and `--types`, which the script rejects, so copy these flags.
+You can rebuild any package from a release tag with your own status and level limits. The packaging script's documented example uses `--min-status testing` and `--types`, which the script rejects, so copy these flags.
 
 ```bash
 git clone --branch r2026-07-01 --depth 1 https://github.com/SigmaHQ/sigma.git
@@ -68,7 +68,7 @@ python3 tests/sigma-package-release.py \
   --rule-types generic --outfile sigma-custom.zip
 ```
 
-Packages only gate SigmaHQ's rules, while a [pipeline](/docs/data-quality/field-mapping) enforces the same gate at conversion time for rules from any source, your own included, and a second pipeline with the opposite condition builds the shadow set from the same folder.
+A [pipeline](/docs/data-quality/field-mapping) enforces the same gate at conversion time for rules from any source, your own included. Packages only gate SigmaHQ's rules. A second pipeline with the opposite condition builds the shadow set from the same folder.
 
 ```yaml [pipelines/production-gate.yml]
 name: Production gate
@@ -112,7 +112,7 @@ sigma convert -t splunk -p splunk_windows -p pipelines/production-gate.yml --fil
 sigma convert -t splunk -p splunk_windows -p pipelines/shadow-only.yml --filter filters/ -s rules/ -o build/shadow.conf
 ```
 
-The gated runs need `-s` (`--skip-unsupported`) so refused rules are skipped. That flag also hides rules that fail for other reasons, so the first command converts every rule without it and fails the build on a real error, as [Schemas and field mapping](/docs/data-quality/field-mapping#a-folder-of-rules) warns. Deploy `shadow.conf` as searches into a summary index and `production.conf` as alerts.
+The gated runs need `-s` (`--skip-unsupported`). It skips refused rules, but it also hides rules that fail for other reasons, so the first command converts every rule without it and fails the build on a real error, as [Schemas and field mapping](/docs/data-quality/field-mapping#a-folder-of-rules) warns. Deploy `shadow.conf` as searches into a summary index and `production.conf` as alerts.
 
 ## Promoting by status
 
@@ -123,7 +123,7 @@ The gated runs need `-s` (`--skip-unsupported`) so refused rules are skipped. Th
   { label: 'deprecated', kind: 'state', sub: 'replacement named in related', via: 'replaced' },
 ]" />
 
-Set a budget before you look at shadow-mode numbers. After tuning, a `high` rule should average under one alert a day across the estate. A `medium` rule's matches should take a few minutes a day to review. A rule over budget stays in shadow mode while you add filters, becomes a scheduled hunt, or gets a lower `level`, since many upstream `medium` rules work better as investigation context.
+Set a budget before you look at shadow-mode numbers. After tuning, a `high` rule should average under one alert a day across the estate, and a `medium` rule's matches should take a few minutes a day to review. A rule over budget stays in shadow mode while you add filters, becomes a scheduled hunt, or gets a lower `level`, since many upstream `medium` rules work better as investigation context.
 
 Promotion is a one-line pull request that records the shadow-mode matches, the true positives and what was tuned. Update `modified` whenever a rule's title, detection, level, log source or status changes, because deprecation checks and SigmaHQ's promotion script rely on it.
 
@@ -151,9 +151,9 @@ git diff --stat r2026-04-01 r2026-07-01 -- rules/ rules-emerging-threats/
 git diff --name-status r2026-04-01 r2026-07-01 -- deprecated/
 ```
 
-Rules with a new `modified` date may match more than before. Rules promoted to `test` enter Core and your status gate without review on your side. Run the new release against your stored [test events](/docs/first-detection#prove-it-with-events) before you deploy it.
+Run each new release against your stored [test events](/docs/first-detection#prove-it-with-events) before you deploy it. Rules with a new `modified` date may match more than before. Rules promoted to `test` enter Core and your status gate without review on your side.
 
-Deprecated rules move to `deprecated/` with the same `id`. Their own `related` entries are inconsistent, so look the other way round, since the replacement usually lists the old rule with `type: obsolete`.
+To find what replaced a deprecated rule, search for its `id`, since the replacement usually lists it with `type: obsolete`. Deprecated rules move to `deprecated/` with the same `id`, and their own `related` entries are inconsistent.
 
 ```yaml [rules/upstream/windows/process_creation/proc_creation_win_nltest_recon.yml]
 title: Potential Recon Activity Via Nltest.EXE
@@ -196,9 +196,9 @@ Tune an upstream rule with a [filter file](/docs/filtering) that names it by `id
 | `renamed` | Previously had the referenced `id` |
 | `similar` | Related, such as the same logic on another log source |
 
-Keeping the upstream `id` is the common mistake, because filters then apply to both and the next upgrade collides with the fork. `sigma check --fail-on-issues rules/` reports it as an `IdentifierCollisionIssue`, but only when one run covers `upstream/` and `local/`.
+Keeping the upstream `id` is the common mistake. Filters then apply to both, and the next upgrade collides with the fork. `sigma check --fail-on-issues rules/` reports it as an `IdentifierCollisionIssue`, but only when one run covers `upstream/` and `local/`.
 
-Ransomware operators often rename rclone, and NCC Group once found it as `svchost.exe`. SigmaHQ's rule catches a renamed copy only through `Description`, which this team's EDR doesn't record, so the fork adds rclone's command-line structure on any binary.
+SigmaHQ's rclone rule catches a renamed copy only through `Description`, which this team's EDR doesn't record, so the fork adds rclone's command-line structure on any binary. Ransomware operators often rename rclone, and NCC Group once found it as `svchost.exe`.
 
 ```sigma live exercise focus="3-5,32-41"
 title: Rclone execution, including renamed binaries
@@ -329,9 +329,9 @@ A SigmaHQ rule has passed schema checks, review and tests against baseline Windo
 | [detections.ai](https://detections.ai/) | Shared Sigma, KQL, SPL and YARA library with an AI drafting assistant. Expect wrong-schema fields such as `NewProcessName` in a Sysmon rule |
 | [SOC Prime](https://socprime.com/) | Sigma marketplace where most rule code is Premium, so you can't read the logic before you pay |
 
-Hayabusa's copies follow the forking convention but target raw Security events such as 5156 with `Application` and `%%14592`. For your SIEM, convert the SigmaHQ original that `related` points to, as a filter names rules by `id` and doesn't follow a copy.
+For your SIEM, convert the SigmaHQ original that a Hayabusa rule's `related` points to, as a filter names rules by `id` and doesn't follow a copy. Hayabusa's copies follow the forking convention but target raw Security events such as 5156 with `Application` and `%%14592`.
 
-Treat rules from a threat report as emerging threats. Run them over the last 30 to 90 days, expect to retire them within months, and generalise any that describe behaviour into a maintained rule. Keep a Sigma copy of each rule you adopt, since the SIEM query is build output that two analysts can't review.
+Rules from a threat report are emerging threats. Run them over the last 30 to 90 days, expect to retire them within months, and generalise any that describe behaviour into a maintained rule. Keep a Sigma copy of each rule you adopt. The SIEM query is build output that two analysts can't review.
 
 ## Vendor repositories
 
@@ -343,13 +343,13 @@ None of the vendors' repositories is Sigma, but each is tested across many custo
 | [splunk/security_content](https://github.com/splunk/security_content) | YAML with SPL | Apache 2.0 | Risk scoring, filter macros, tests on recorded attack data |
 | [Azure/Azure-Sentinel](https://github.com/Azure/Azure-Sentinel) | YAML with KQL | MIT | Analytic rules, and Defender hunting queries under `Hunting Queries/Microsoft 365 Defender/` |
 
-The old [Defender hunting queries repository](https://github.com/microsoft/Microsoft-365-Defender-Hunting-Queries) is deprecated in favour of Azure-Sentinel. Defender queries use `DeviceProcessEvents`, while Sentinel rules often query `SecurityEvent` or ASIM, so check which one a query targets before you borrow it.
+Check which table a KQL query targets before you borrow it, as Defender queries use `DeviceProcessEvents` while Sentinel rules often query `SecurityEvent` or ASIM. The old [Defender hunting queries repository](https://github.com/microsoft/Microsoft-365-Defender-Hunting-Queries) is deprecated in favour of Azure-Sentinel.
 
 ## Licences
 
 SigmaHQ uses the [Detection Rule License 1.1](https://github.com/SigmaHQ/Detection-Rule-License), which allows commercial use with two duties. Shared rules must keep the author, a link and the licence, and alerts from the rules must keep the author. Put the rule's `author` field in your alert output and keep it when you fork.
 
-MIT and Apache 2.0 ask for the notice to travel with the content. The [Elastic License 2.0](https://github.com/elastic/detection-rules/blob/main/LICENSE.txt) forbids offering the software as a hosted or managed service, which matters to MSSPs. Record each rule's source and licence before you commit it.
+Record each rule's source and licence before you commit it. MIT and Apache 2.0 ask for the notice to travel with the content. The [Elastic License 2.0](https://github.com/elastic/detection-rules/blob/main/LICENSE.txt) forbids offering the software as a hosted or managed service, which matters to MSSPs.
 
 ## Vet a third-party rule
 
@@ -362,9 +362,11 @@ MIT and Apache 2.0 ask for the notice to travel with the content. The [Elastic L
 7. Keep one event it must match and one benign event from your data it must ignore.
 8. Shadow it against 30 days of history before it can page anyone.
 
-For step 5, the Azure-Sentinel rule [CertUtil Used for File Download](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Endpoint%20Threat%20Protection%20Essentials/Analytic%20Rules/Certutil-Download-Abuse.yaml) excludes any command line containing one of four Microsoft hosts, so an attacker URL with `download.microsoft.com` in its path is excluded too.
+An attacker URL with `download.microsoft.com` in its path gets past the Azure-Sentinel rule [CertUtil Used for File Download](https://github.com/Azure/Azure-Sentinel/blob/master/Solutions/Endpoint%20Threat%20Protection%20Essentials/Analytic%20Rules/Certutil-Download-Abuse.yaml), an example for step 5. The rule excludes any command line containing one of four Microsoft hosts.
 
-[Writing detections](/docs/command-line-matching) has two worked vetting exercises, a third-party rule that matches nothing and one that matches too much.
+<Cards>
+<Card href="/docs/command-line-matching">Two worked vetting exercises: a rule that matches nothing and one that matches too much.</Card>
+</Cards>
 
 ## References
 

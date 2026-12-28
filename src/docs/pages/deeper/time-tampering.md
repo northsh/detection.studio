@@ -18,7 +18,7 @@ attack: ["T1070.006"]
 
 ## Event time and search windows
 
-Winding the clock back is a cheap way to hide from scheduled searches. An attacker sets the clock back a day, dumps credentials and installs a service, then sets it forward again. Windows stamps every event in between with the false time. The Splunk forwarder or Elastic Agent sends them straight away, so they arrive on time but carry yesterday's timestamp, and the table shows what that does to a rule that runs every 15 minutes.
+Winding the clock back is a cheap way to hide from scheduled searches. An attacker sets the clock back a day, dumps credentials and installs a service, then sets it forward again. Windows stamps every event in between with the false time. The Splunk forwarder or Elastic Agent sends them straight away, so they arrive on time but carry yesterday's timestamp. The table shows what that does to a rule that runs every 15 minutes.
 
 | Real time | Host clock | What happens | Event time |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ No later run searches yesterday morning again, so the dump doesn't alert. In a t
 
 ### Security event 4616
 
-The most direct evidence is event 4616, which records every change to the system time along with `PreviousTime`, `NewTime` and the process that made it. The rule below follows SigmaHQ's [Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml) and keeps its main exclusion inline. That exclusion is the Windows Time service, which runs in `svchost.exe` as LOCAL SERVICE (`S-1-5-19`).
+The most direct evidence is event 4616, which records every change to the system time along with `PreviousTime`, `NewTime` and the process that made it. The rule below follows SigmaHQ's [Unauthorized System Time Modification](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_time_modification.yml) and keeps its main exclusion inline, for the Windows Time service, which runs in `svchost.exe` as LOCAL SERVICE (`S-1-5-19`).
 
 ```sigma live focus="8-12"
 title: System time changed
@@ -76,13 +76,13 @@ filter:
   condition: not selection
 ```
 
-The filter carries SigmaHQ's optional exclusions as full paths, so the copy in `C:\Users\Public` still alerts. `msoobe.exe` sets the clock during Windows setup. SigmaHQ lists Hyper-V as a false positive without naming its binary, so read the 4616 events from a Hyper-V guest for the process name before adding it.
+The filter carries SigmaHQ's optional exclusions as full paths, so the copy in `C:\Users\Public` still alerts. `msoobe.exe` sets the clock during Windows setup. SigmaHQ lists Hyper-V as a false positive without naming its binary. Read the 4616 events from a Hyper-V guest for the process name before adding it.
 
 Let the rule alert on the forward reset as well as the rollback. If the rollback's 4616 is stamped with the false time, a window over event time misses it like the other events, while the reset carries the real time and a `PreviousTime` hours or days behind.
 
 ### Clock commands in process creation
 
-The 4616 rule tells you which process changed the clock. A process rule adds the command that did it, and it still works on hosts whose Security log isn't forwarded. SigmaHQ has no rule for these commands, so the rule below was written for this page.
+A process rule adds the command that changed the clock. It still works on hosts whose Security log isn't forwarded. The 4616 rule names only the process. SigmaHQ has no rule for these commands, so the rule below was written for this page.
 
 ```sigma live exercise focus="6-12"
 title: System clock set from the command line
@@ -108,7 +108,7 @@ level: medium
 ]
 ```
 
-Scripts print the date with `date /t` all day, and this rule alerts on every one. Before reading on, try to keep `date /t` and `time /t` quiet without losing `net time /set`.
+Scripts print the date with `date /t` all day. This rule alerts on every one. Before reading on, try to keep `date /t` and `time /t` quiet without losing `net time /set`.
 
 ### Excluding date /t
 
@@ -149,11 +149,11 @@ level: medium
 ]
 ```
 
-Two routes remain that a process rule can't see. Typing `date` at an open cmd prompt starts no new process, and a tool that calls `SetSystemTime` directly has no command line at all. The 4616 rule and the SIEM check below cover both.
+A process rule can't see `date` typed at an open cmd prompt, which starts no new process, or a tool that calls `SetSystemTime` directly. The 4616 rule and the SIEM check below cover both.
 
 ## Linux clock changes
 
-Linux has no 4616. It has three other records, and which one names the attacker depends on the command they used.
+Linux has no 4616. Whether its audit record names the attacker depends on the command they used. In the table, only `date -s` keeps the login user in `auid`.
 
 | Command | auditd `SYSCALL` record | Journal message |
 | --- | --- | --- |
@@ -161,11 +161,11 @@ Linux has no 4616. It has three other records, and which one names the attacker 
 | `timedatectl set-time` | `exe` is `/usr/lib/systemd/systemd-timedated`, `auid` is unset | `Changed local time to ...`, then the same rotation message |
 | The NTP daemon steps the clock | `exe` is `/usr/sbin/chronyd` or similar, `auid` is unset | The rotation message on a backward step |
 
-`timedatectl` changes nothing itself. It asks `systemd-timedated` over D-Bus, so a rule on the audit record finds a system daemon and no user. It also refuses while time sync is on, so expect a `timedatectl set-ntp false` first.
+After a `timedatectl` change, a rule on the audit record finds a system daemon and no user, because `timedatectl` asks `systemd-timedated` over D-Bus. It also refuses while time sync is on, so expect a `timedatectl set-ntp false` first.
 
 ### Clock system calls in auditd
 
-The community [auditd ruleset](https://github.com/Neo23x0/auditd/blob/master/audit.rules) watches `adjtimex`, `settimeofday` and `clock_settime` under the key `time`. Your NTP daemon makes those calls all day, so the filter lists it by full path.
+Your NTP daemon makes clock system calls all day, so the filter lists it by full path. The community [auditd ruleset](https://github.com/Neo23x0/auditd/blob/master/audit.rules) watches `adjtimex`, `settimeofday` and `clock_settime` under the key `time`.
 
 ```sigma live focus="7-10"
 title: Linux system clock changed
@@ -204,11 +204,15 @@ filter:
   condition: not selection
 ```
 
-The filter trusts the NTP daemon, so an attacker who repoints it at their own server gets through. [NTP hijacking](/docs/deeper/ntp-hijacking#hunting-time-source-changes) has the rule for that configuration change.
+The filter trusts the NTP daemon. An attacker who repoints it at their own server gets through.
+
+<Cards>
+<Card href="/docs/deeper/ntp-hijacking#hunting-time-source-changes" title="Hunting time source changes">The rule for a changed time server.</Card>
+</Cards>
 
 ### Backward jumps in the journal
 
-journald needs its entries in time order, so it starts a new journal file whenever the clock goes backwards and says why. This works on hosts without auditd.
+journald reports a backward clock jump even on hosts without auditd. It needs its entries in time order, so it starts a new journal file whenever the clock goes backwards and says why.
 
 ```sigma live focus="6-10"
 title: Clock set back or changed by hand on Linux
@@ -231,13 +235,13 @@ level: medium
 ]
 ```
 
-A virtual machine restored from a snapshot or resumed after a pause can jump too, so check the hypervisor's task log before you open an incident. These messages carry the false time once the clock has moved. Search for them by arrival time, as in the next section.
+A virtual machine restored from a snapshot or resumed after a pause can jump too. Check the hypervisor's task log before you open an incident. These messages carry the false time once the clock has moved, so search for them by arrival time, as in the next section.
 
 ## Index time against event time
 
-The last check doesn't depend on Windows auditing at all. Every event carries the host's timestamp and the time the SIEM received it, and a host whose clock was wound back sends events that arrive minutes after they were written but carry a timestamp hours or days old. That gap shows up whatever wound the clock back, on any operating system. A clock set forward gives a negative gap, which these queries skip.
+The gap between an event's own timestamp and its arrival time exposes a rollback on any operating system, whatever wound the clock back. A host whose clock was wound back sends events that arrive minutes after they were written but carry a timestamp hours or days old. The check doesn't depend on Windows auditing, and a clock set forward gives a negative gap, which these queries skip.
 
-Sigma can't express a comparison between two timestamps, so the queries below are hand-written rather than converted. Each one reads the last 15 minutes by arrival time, so it also finds the events a window over event time misses. The Splunk search reaches back 30 days of event time. Azure Monitor [replaces a `TimeGenerated`](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/log-standard-columns) more than two days older than the arrival time with the arrival time, so the Sentinel query misses a larger rollback.
+Sigma can't express a comparison between two timestamps, so the queries below are hand-written. Each one reads the last 15 minutes by arrival time. It also finds the events a window over event time misses. The Splunk search reaches back 30 days of event time. Azure Monitor [replaces a `TimeGenerated`](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/log-standard-columns) more than two days older than the arrival time with the arrival time, so the Sentinel query misses a larger rollback.
 
 ```spl [Hand-written: Splunk]
 index=* earliest=-30d _index_earliest=-15m@m _index_latest=@m
@@ -265,19 +269,19 @@ SecurityEvent
 
 ## Lag threshold for servers
 
-Ordinary lag looks the same as tampering in these queries. A laptop that spent the weekend off the VPN sends two days of events on Monday morning, and a forwarder restart replays its queue. [Measure lag per source](/docs/splunk#measure-lag) first, then set the threshold above the worst lag from healthy hosts.
+Ordinary lag looks the same as tampering in these queries. A laptop that spent the weekend off the VPN sends two days of events on Monday morning. A forwarder restart replays its queue. [Measure lag per source](/docs/splunk#measure-lag) first, then set the threshold above the worst lag from healthy hosts.
 
-One hour is a sensible start, on servers and domain controllers only. They stay connected, so an hour of lag there usually means a broken forwarder or a wound-back clock, and both deserve a ticket. Leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
+One hour is a sensible start, on servers and domain controllers only. They stay connected, so an hour of lag there usually means a broken forwarder or a wound-back clock. Both deserve a ticket. Leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
 
 ## Hunting tips
 
-The 4616 rule trusts the Windows Time service, so an operator who points W32Time at an NTP server they control moves the clock through the one process you excluded. [NTP hijacking](/docs/deeper/ntp-hijacking#hunting-time-source-changes) covers the `w32tm /config /manualpeerlist` rule. In the excluded 4616 events, read a `NewTime` minus `PreviousTime` gap of more than a few seconds as a hunt lead.
+An operator who points W32Time at an NTP server they control moves the clock through the one process the 4616 rule excludes. [NTP hijacking](/docs/deeper/ntp-hijacking#hunting-time-source-changes) covers the `w32tm /config /manualpeerlist` rule. In the excluded 4616 events, read a `NewTime` minus `PreviousTime` gap of more than a few seconds as a hunt lead.
 
 ## Prevention and testing
 
-On Windows, setting the clock needs the "Change the system time" right. Keep it to administrators and the Local Service account. On Linux it takes `CAP_SYS_TIME`, which containers don't get by default and which `ProtectClock=yes` takes away from a systemd service.
+On Windows, setting the clock needs the "Change the system time" right, which belongs only with administrators and the Local Service account. On Linux it takes `CAP_SYS_TIME`, which containers don't get by default and which `ProtectClock=yes` takes away from a systemd service.
 
-Move the clock by two minutes and put it back. The [Atomic Red Team test](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.006/T1070.006.md) moves it by whole days, which can break Kerberos on that host until you undo it.
+You can test the rules by moving the clock two minutes and putting it back. The [Atomic Red Team test](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.006/T1070.006.md) moves it by whole days, which can break Kerberos on that host until you undo it.
 
 ```powershell
 powershell.exe -Command "Set-Date (Get-Date).AddMinutes(2)"

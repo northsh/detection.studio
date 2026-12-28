@@ -9,7 +9,7 @@ attack: ["T1036.005", "T1036.011"]
 > [!TIP] Page summary
 > - Check system process names against exact folders with `startswith`, not `contains`.
 > - Check the parent against the one process that starts it.
-> - Put security product exceptions in a [filter file](/docs/filtering) keyed on a full path in `C:\Program Files` and the parent.
+> - Put security product exceptions in a [filter file](/docs/filtering) keyed on the parent's full path, in a folder that only administrators can write to.
 > - On Linux, alert on any process creation event whose command line is a name in square brackets.
 
 ## Logs to collect
@@ -20,7 +20,7 @@ attack: ["T1036.005", "T1036.011"]
 
 ### Names, folders and parents
 
-Naming malware `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)) works on you when you're tired and scrolling a process list. It is cheap, so attackers keep doing it. They usually get the name right and the path or the parent wrong, because each real process runs from one or two folders and starts from a known parent. The SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) lists the normal values, and the table below covers the ones to check first.
+Malware named `svchost.exe` or `lsass.exe` ([T1036.005](https://attack.mitre.org/techniques/T1036/005/)) usually has the wrong path or the wrong parent, because each real process runs from one or two folders and starts from a known parent. The name works on you when you're tired and scrolling a process list. It is cheap, so attackers keep doing it. The SANS [Hunt Evil poster](https://www.sans.org/posters/hunt-evil/) lists the normal values, and the table below covers the ones to check first.
 
 | Process | Expected path | Expected parent |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ level: high
 ]
 ```
 
-The legitimate `SysWOW64` copy alerts. The fake `System32` folder does not alert. Before reading on, try to fix the filter so that it excludes only the two real folders.
+The legitimate `SysWOW64` copy alerts. The fake `System32` folder does not. Before reading on, try to fix the filter so that it excludes only the two real folders.
 
 ### Anchoring the path
 
@@ -88,7 +88,7 @@ level: high
 ]
 ```
 
-The lower-case path matches too, and the ES|QL output lowers the field before `starts_with`, so case does not matter there either. Leave the backslash in `endswith: '\svchost.exe'`, as without it `notsvchost.exe` matches too.
+The lower-case path matches too, and the ES|QL output lowers the field before `starts_with`, so case does not matter there either. Leave the backslash in `endswith: '\svchost.exe'`. Without it `notsvchost.exe` matches too.
 
 ### Checking the parent
 
@@ -124,7 +124,7 @@ A fake Defender parent in `C:\Users\Public` gets through. Before reading on, try
 ### Moving Defender to a filter
 
 > [!SUCCESS]- Show the answer
-> Once the Defender exception is right, it should move out of the rule altogether. It describes your security product rather than the technique, and it will trip your other parent-child rules too. Put it in a filter file those rules share. The filter anchors the platform path with `startswith`, so the version folder can change with each platform update, and checks the file name with `endswith`. Both conditions are in one selection, so both have to hold.
+> The Defender exception belongs in a filter file. It describes your security product rather than the technique. Defender will trip your other parent-child rules too, so those rules should share the file. The filter anchors the platform path with `startswith`, so the version folder can change with each platform update, and checks the file name with `endswith`. Both conditions are in one selection, so both have to hold.
 
 ```sigma live focus="2,8-9"
 title: Svchost with an unexpected parent
@@ -165,14 +165,14 @@ filter:
   condition: not selection
 ```
 
-The decision left to you is what to do with an empty `ParentImage`, which some sources produce and this rule alerts on. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. Keeping the alert is the better default. A parentless `svchost.exe` is rare enough to investigate each one, so add the filter only for a log source you know drops the parent.
+An empty `ParentImage`, which some sources produce, also alerts. A parentless `svchost.exe` is rare enough to investigate each one. SigmaHQ adds `filter_main_parent_null` to cut that noise, at the cost of hiding a process whose parent the attacker removed. Keeping the alert is the better default. Add the filter only for a log source you know drops the parent.
 
 > [!FIELD] Mandiant, 2020
 > In the SolarWinds intrusion, the attackers [replaced a legitimate utility](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor) with their own, ran it, and restored the original. Their tool had the right name in the right folder, so name and path checks saw nothing. Mandiant's suggested detection looked for SMB sessions that delete, create, execute, delete and create a file in quick succession.
 
 ## Linux kernel threads
 
-`ps` prints kernel threads in square brackets, such as `[kworker/0:1]`, and most people scroll past them. Linux malware borrows the look. ATT&CK lists Cyclops Blink and the KV Botnet as renaming themselves to a `kworker` thread, and anyone with a shell can do the same with `exec -a '[kworker/0:1]' ./implant`.
+Linux malware borrows the square brackets that `ps` prints around kernel threads such as `[kworker/0:1]`, because most people scroll past them. ATT&CK lists Cyclops Blink and the KV Botnet as renaming themselves to a `kworker` thread, and anyone with a shell can do the same with `exec -a '[kworker/0:1]' ./implant`.
 
 Real kernel threads are created inside the kernel and don't go through `execve`, so your sensor should have no process creation event for one. An event whose command line is a name in brackets is a program pretending to be one.
 
@@ -213,9 +213,9 @@ filter:
   condition: not selection
 ```
 
-The filter compares the program on disk, so copying Splunk's bracketed name gains the attacker nothing. Elastic's version of this rule carries the same Splunk exclusion.
+The filter compares the program on disk. Copying Splunk's bracketed name gains the attacker nothing. Elastic's version of this rule carries the same Splunk exclusion.
 
-Malware that renames itself after it starts gets past the rule, because the event was written with the original command line. BPFDoor works that way, overwriting its arguments with one of ten daemon names. You can find the ones that chose a bracketed name on the running host. Real kernel threads are children of `kthreadd`, which is process 2, and a fake one has some other parent. Ignore hits that end in `<defunct>`, because `ps` also brackets the names of zombie processes:
+Malware that renames itself after it starts gets past the rule. The event was written with the original command line. BPFDoor works that way, overwriting its arguments with one of ten daemon names. You can find the ones that chose a bracketed name on the running host. Real kernel threads are children of `kthreadd`, which is process 2, and a fake one has some other parent. Ignore hits that end in `<defunct>`, because `ps` also brackets the names of zombie processes:
 
 ```bash
 ps -eo pid,ppid,args | awk '$3 ~ /^\[/ && $1 != 2 && $2 != 2'
@@ -227,13 +227,13 @@ Run `readlink /proc/<pid>/exe` on each hit to get the program file to collect.
 
 Exact-name rules catch `lsass.exe` in the wrong place and miss `lsas.exe`. In a ransomware case Microsoft investigated, the attackers [renamed PSCP to `lsas.exe`](https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/) and ran it from `C:\Windows\Temp`. Run a weekly hunt for process names one character away from the names in the table above, and add SigmaHQ's homoglyph rule for Cyrillic lookalike characters, as neither case reaches an `endswith: '\lsass.exe'` selection.
 
-The Phorpiex botnet dropped its loader as `lsass.exe` or `svchost.exe` in a folder named with a random number 13 to 15 digits long, such as `C:\19197205241657\lsass.exe`. Microsoft's [hunting query for it](https://www.microsoft.com/en-us/security/blog/2021/05/20/phorpiex-morphs-how-a-longstanding-botnet-persists-and-thrives-in-the-current-threat-environment/) matched the fake process names against a regex for that folder shape. A folder made only of digits is rare across a fleet, so you can add it as a second condition to a hunt that would be too noisy on names alone.
+A folder made only of digits is rare across a fleet. You can add it as a second condition to a hunt that would be too noisy on names alone. The Phorpiex botnet dropped its loader as `lsass.exe` or `svchost.exe` in a folder named with a random number 13 to 15 digits long, such as `C:\19197205241657\lsass.exe`. Microsoft's [hunting query for it](https://www.microsoft.com/en-us/security/blog/2021/05/20/phorpiex-morphs-how-a-longstanding-botnet-persists-and-thrives-in-the-current-threat-environment/) matched the fake process names against a regex for that folder shape.
 
-A folder named `C:\Windows \System32\`, with a space after `Windows`, reads as the real one in a process list. SigmaHQ's TrustedPath rule describes these mock folders as a UAC bypass method and flags any image under one at `critical`. The anchored `startswith` filter above treats that path as outside System32 and alerts, while the original `contains: '\System32\'` filter hides it.
+`C:\Windows \System32\`, with a space after `Windows`, reads as the real folder in a process list. SigmaHQ's TrustedPath rule describes these mock folders as a UAC bypass method and flags any image under one at `critical`. The anchored `startswith` filter above treats that path as outside System32 and alerts, while the original `contains: '\System32\'` filter hides it.
 
 ## Testing with Atomic Red Team
 
-This [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) compiles a harmless program, writes it to `C:\Windows\Temp\svchost.exe` and starts it from PowerShell. The path rule and the parent rule should both alert. If only one does, check that your process events carry the parent.
+The [Atomic Red Team test](/docs/detection-as-code/deployment#run-one-atomic-by-hand) compiles a harmless program, writes it to `C:\Windows\Temp\svchost.exe` and starts it from PowerShell. The path rule and the parent rule should both alert. If only one does, check that your process events carry the parent.
 
 ```powershell
 $guid = '35eb8d16-9820-4423-a2a1-90c4f5edd9ca'

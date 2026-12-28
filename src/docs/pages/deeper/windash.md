@@ -12,7 +12,7 @@ attack: ["T1027.010"]
 
 ## Switches with many spellings
 
-Windows hands each program its command line as one string and leaves the parsing to the program. Every tool decides for itself what a switch looks like. Many built-in tools accept `-`, `/` and several Unicode dashes interchangeably, and [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that do. That leaves five ways to spell one switch. The `windash` modifier expands a value into all of them.
+Many built-in Windows tools accept `-`, `/` and several Unicode dashes interchangeably, which leaves five ways to spell one switch. Windows hands each program its command line as one string, and every tool decides for itself what a switch looks like. [Wietze Beukema's research](https://wietze.github.io/blog/windows-command-line-obfuscation) found a long list of binaries that accept the variants. The `windash` modifier expands a value into all five.
 
 | Character | Code point | Example |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Windows hands each program its command line as one string and leaves the parsing
 | Em dash | U+2014 | `certutil —urlcache` |
 | Horizontal bar | U+2015 | `certutil ―urlcache` |
 
-The rule below is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) for [T1105](https://attack.mitre.org/techniques/T1105/), written with a hyphen. Four of the test events are the same download with a different switch character each time.
+The rule below writes its `certutil` switches with a hyphen, and four of the test events are the same download with a different switch character each time. It is a simplified [Suspicious Download Via Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_certutil_download.yml) for [T1105](https://attack.mitre.org/techniques/T1105/).
 
 ```sigma live exercise focus="10-13"
 title: Certutil downloads a file
@@ -105,7 +105,13 @@ filter:
 The filter compares the full parent path, because writing to `C:\Program Files` needs administrator rights, while any user can drop a `deploy-agent.exe` in a download folder. Use `windash` on every Windows switch you write, even for tools you believe accept only one form, as the extra patterns are cheap. SigmaHQ does the same in its `certutil` rules for encoding, decoding and exporting.
 
 > [!WARNING] A filter with one `windash` value and nothing else
-> In `sigma-cli` with pySigma 2.5.0, `not filter` leaves the brackets out for Splunk, ES|QL, CrowdStrike, SentinelOne PowerQuery and ClickHouse. Splunk gets `NOT CommandLine="* -q*" OR CommandLine="* /q*"`, which excludes ` -q` and still alerts on ` /q`. Add a second field to the filter, such as the parent image, and the brackets come back. The Studio and the queries on this site are already corrected.
+> In `sigma-cli` with pySigma 2.5.0, `not filter` leaves the brackets out for Splunk, ES|QL, CrowdStrike, SentinelOne PowerQuery and ClickHouse. Splunk gets a query that excludes ` -q` and still alerts on ` /q`:
+>
+> ```spl
+> NOT CommandLine="* -q*" OR CommandLine="* /q*"
+> ```
+>
+> Add a second field to the filter, such as the parent image, and the brackets come back. The Studio and the queries on this site are already corrected.
 
 ## Tricks `windash` misses
 
