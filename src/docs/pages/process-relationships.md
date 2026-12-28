@@ -5,10 +5,10 @@ description: Read parent and child fields for what they record, anchor rules on 
 badges: ["process_creation", "ParentImage"]
 ---
 
-> [!TIP] Do this
-> 1. Anchor a parent-child rule on the first process the suspicious parent starts, and accept a shell whose command line names the tool as well as the tool itself.
-> 2. Join processes on `ProcessGuid` or a PID plus its start time. A bare PID can name two different processes within an hour.
-> 3. Write a separate rule for each brokered launch route (WMI, DCOM, scheduled tasks), because each one hands the payload a different parent.
+> [!TIP] Page summary
+> - Anchor a parent-child rule on the first process the suspicious parent starts, and accept a shell whose command line names the tool as well as the tool itself.
+> - Join processes on `ProcessGuid` or a PID plus its start time. A bare PID can name two different processes within an hour.
+> - Write a separate rule for each brokered launch route (WMI, DCOM, scheduled tasks), because each one hands the payload a different parent.
 
 A process creation event records one edge of the process tree. Sysmon event 1 gives the child's `Image`, `CommandLine` and `ProcessGuid` and the parent's `ParentImage`, `ParentCommandLine` and `ParentProcessGuid`. Windows Security event 4688 gives less, with the creator's name in `ParentProcessName` (shown as Creator Process Name, and only on Windows 10 and Server 2016 or later) and its ID in `ProcessId`. The event records which process created the child. The process that asked for it can be a different one, and a rule that treats the two as the same misses the activity it was written for.
 

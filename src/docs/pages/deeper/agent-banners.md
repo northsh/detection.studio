@@ -6,10 +6,10 @@ badges: ["re", "filters", "event_count", "linux"]
 attack: ["T1059.004"]
 ---
 
-> [!TIP] Do this
-> 1. Match labelled `echo` banners chained to another command: `CommandLine|re: 'echo ['"]?(===|---)[A-Z][A-Z0-9_]*(===|---)['"]? *(;|&&|\|\|)'`.
-> 2. Match numbered task identifiers such as `i39350_secrets` with a second `re` selection.
-> 3. Exclude your CI runner with a [filter file](/docs/filtering) on user and parent image together, then count matches per host with an `event_count` correlation.
+> [!TIP] Page summary
+> - Match labelled `echo` banners chained to another command: `CommandLine|re: 'echo ['"]?(===|---)[A-Z][A-Z0-9_]*(===|---)['"]? *(;|&&|\|\|)'`.
+> - Match numbered task identifiers such as `i39350_secrets` with a second `re` selection.
+> - Exclude your CI runner with a [filter file](/docs/filtering) on user and parent image together, then count matches per host with an `event_count` correlation.
 >
 > Treat a hit as a session marker. Pair it with the [machine-speed](/docs/deeper/machine-speed) and [weak-signals](/docs/correlation#chaining-weak-signals) rules, which survive a change of prompt.
 

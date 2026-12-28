@@ -8,7 +8,7 @@ attack: ["T1552.005"]
 
 Every cloud VM can ask a link-local metadata service for the temporary credentials of its attached role. An attacker with a shell on the workload, or an SSRF bug in its web app, asks the same question and walks away with keys that usually work from any network until they expire. ATT&CK files this as [T1552.005 Cloud Instance Metadata API](https://attack.mitre.org/techniques/T1552/005/).
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > - On process logs, match the credential paths from the table below. SDKs and agents talk to `169.254.169.254` all day, and almost nothing legitimate puts a credential path on a command line.
 > - Exclude the few real callers in a [filter file](/docs/filtering) keyed on process and working directory.
 > - On web server logs, match the address and its encodings in the query string.

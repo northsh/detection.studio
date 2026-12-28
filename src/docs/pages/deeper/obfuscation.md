@@ -6,10 +6,6 @@ badges: ["|re", "|re|i"]
 attack: ["T1027.010"]
 ---
 
-> [!TIP] Do this
-> 1. Match the escaped name with `re|i`, paired with an exact `Image` condition so the regex runs on few events.
-> 2. Turn on script block and process command-line logging, which record the command after the shell has stripped the escapes.
-
 ## Logs to collect
 
 <LogsToCollect />

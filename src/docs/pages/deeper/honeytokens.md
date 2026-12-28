@@ -6,7 +6,7 @@ badges: ["4769", "kerberoasting", "decoys", "filters"]
 attack: ["T1558.003", "T1552.001"]
 ---
 
-> [!TIP] Do this
+> [!TIP] Page summary
 > Create a user account with a believable SPN, a random password of 30 or more characters and no rights. Alert on any service ticket for it (event 4769, `ServiceName` is the decoy) and on any logon with it. Use no threshold and no allowlist, because no service uses that ticket.
 
 ```sigma live focus="6-16"

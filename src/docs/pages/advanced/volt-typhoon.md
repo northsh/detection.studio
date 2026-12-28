@@ -6,11 +6,11 @@ badges: ["AA24-038A", "value_count", "domain controllers", "filters"]
 attack: ["T1003.003", "T1090", "T1047", "T1654", "T1685.005", "T1021.001"]
 ---
 
-> [!TIP] Do this
-> 1. Write each built-in tool habit (ntdsutil IFM, netsh port proxy, WMIC discovery, Security log searches, log clearing) as its own `level: informational` rule with a `name`.
-> 2. Page on a `value_count` correlation when 3 different habits appear for one host and account within 24 hours.
-> 3. Keep your AD backup job and monitoring agents in a [filter file](/docs/filtering) by account and output path, so a stolen admin account still counts.
-> 4. Send domain controller and VPN appliance logs to your SIEM first, as the intrusion starts at the appliance and ends on the domain controller.
+> [!TIP] Page summary
+> - Write each built-in tool habit (ntdsutil IFM, netsh port proxy, WMIC discovery, Security log searches, log clearing) as its own `level: informational` rule with a `name`.
+> - Page on a `value_count` correlation when 3 different habits appear for one host and account within 24 hours.
+> - Keep your AD backup job and monitoring agents in a [filter file](/docs/filtering) by account and output path, so a stolen admin account still counts.
+> - Send domain controller and VPN appliance logs to your SIEM first, as the intrusion starts at the appliance and ends on the domain controller.
 
 ## Logs to collect
 

@@ -4,18 +4,11 @@ title: Domain controller logging
 description: Set up domain controllers and certificate authorities so DCSync, Kerberoasting and directory changes reach your SIEM, with a check for each setting.
 ---
 
-Set up [Windows logging](/docs/sources/windows) first. Domain controllers then need settings that sit outside the audit policy, because two of their most useful events depend on audit entries stored in the directory itself, and a certificate authority (CA) keeps a filter of its own. Miss those and the DC still looks audited. A [DCSync](/docs/deeper/dcsync) run by a computer account leaves no event.
-
-> [!TIP] Do this first
-> 1. Compare the list of domain controllers in Active Directory with the hosts sending Security events. Each DC logs only the requests it handled.
-> 2. Run Microsoft's configuration report, below, to find missing policies and audit entries.
-> 3. Add the [object audit entries](#audit-entries-on-objects).
-> 4. Set the [CA audit filter](#certificate-authority-filter) and restart the service.
-> 5. Raise the Security log to hold 72 hours. DCs fill it faster than other servers.
+Set up [Windows logging](/docs/sources/windows) first. Domain controllers then need more, because some events depend on settings stored outside the audit policy. Nothing warns you when they are missing, and attacks such as [DCSync](/docs/deeper/dcsync) can then leave no trace.
 
 ## Finding what is missing
 
-Microsoft's Defender for Identity PowerShell module compares a domain with the settings its sensor needs. They suit any SIEM. The report covers the audit policy, the object entries, the CA filter and NTLM auditing, which are the four places where a domain controller's logging usually falls short.
+Microsoft's Defender for Identity PowerShell module compares a domain with the settings its sensor needs. They suit any SIEM. The report covers the audit policy, NTLM auditing and the settings in the sections below.
 
 ```powershell [Report on the domain's audit settings]
 Install-Module DefenderForIdentity
@@ -27,7 +20,7 @@ Test-MDIConfiguration -Mode Domain -Configuration DomainObjectAuditing
 Get-ADDomainController -Filter * | Select-Object HostName, Site, OperatingSystem
 ```
 
-A new DC is easy to miss when someone has to add it to a deployment group by hand. Assign the agent and the audit policy to the Domain Controllers OU so a promotion brings both. Then compare this list with your SIEM each month.
+A new DC is easy to miss when someone has to add it to a deployment group by hand. Assign the agent and the audit policy to the Domain Controllers OU, so promoting a DC brings both. Then compare this list with your SIEM each month, as each DC logs only the requests it handled. A busy DC fills its Security log quickly, so [size it](/docs/sources/windows#log-size-and-overwriting) to hold 72 hours.
 
 ## Audit subcategories
 
@@ -52,14 +45,14 @@ A new DC is easy to miss when someone has to add it to a deployment group by han
 
 Events 4662 and 5136 are written only when the object's system access control list (SACL) asks for them. The default entries on the domain root cover extended rights for Administrators and Domain Users alone, so a DCSync run by a computer account goes unlogged. The user, computer and group classes have none, so a write to `msDS-KeyCredentialLink` goes unlogged too.
 
-Add entries for `Everyone` on the domain root that apply to descendant users, computers and groups. Microsoft's [domain object auditing steps](https://learn.microsoft.com/en-us/defender-for-identity/configure-windows-event-collection) list the exact permissions to tick, and `Set-MDIConfiguration` applies them.
+Audit entries on the domain root fix both. Add entries for `Everyone` that apply to descendant users, computers and groups. Then check that the inherited entries show up on a test user in each OU, since an OU with inheritance turned off won't receive the audit entries you set at the root. Microsoft's [domain object auditing steps](https://learn.microsoft.com/en-us/defender-for-identity/configure-windows-event-collection) list the exact permissions to tick, and `Set-MDIConfiguration` applies them.
 
 > [!WARNING] Audit reads on single objects
 > Auditing reads on the domain root floods the Security log and shortens the hours it holds. Put read auditing on single objects such as a [decoy account](/docs/deeper/honeytokens) or the [AD FS key container](/docs/deeper/golden-saml).
 
 ## Certificate authority filter
 
-A CA logs nothing about certificates until its own filter is set, even with the "Certification Services" subcategory on. The filter is a bitmask, and 127 selects every category.
+A certificate authority (CA) logs nothing about certificates until its own filter is set, even with the "Certification Services" subcategory on. The CA stores the filter as a bitmask in its registry, and 127 selects every category of certificate event. Subordinate CAs need it too.
 
 ```powershell [Run on each CA]
 certutil -setreg CA\AuditFilter 127
@@ -67,11 +60,11 @@ Restart-Service CertSvc
 certutil -getreg CA\AuditFilter
 ```
 
-Agent deployments scoped to domain controllers miss CAs that run on their own server. Request a test certificate afterwards and look for event 4887 from that CA in your SIEM.
+A CA on its own server is easy to leave out when agents go to domain controllers alone. Request a certificate afterwards, and the CA should write event 4887 for it.
 
 ## Proving the setup
 
-Trigger one event of each kind from a test account, then search for it in the SIEM rather than on the domain controller. An empty result names the setting to fix.
+Trigger one of each kind from an ordinary account, then search the SIEM. An empty result tells you which setting to fix.
 
 | Action | Event | If it is missing |
 | --- | --- | --- |

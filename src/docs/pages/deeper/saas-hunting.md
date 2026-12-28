@@ -6,11 +6,6 @@ badges: ["T1556.006", "okta", "SaaS", "filters"]
 attack: ["T1556.006"]
 ---
 
-> [!TIP] Do this
-> 1. Collect Okta's System Log as described in [API and webhook sources](/docs/coverage/telemetry#api-and-webhook-sources), and note which field names your collector keeps.
-> 2. Convert SigmaHQ's rules under `rules/identity/okta` with `product: okta` and a pipeline for your collector.
-> 3. Run the hunts below over 90 days before you schedule any of them.
-
 Token theft, multi-factor authentication (MFA) resets and new admin roles show up in your identity provider's logs. The rule below is SigmaHQ's [MFA reset rule](https://github.com/SigmaHQ/sigma/blob/master/rules/identity/okta/okta_mfa_reset_or_deactivated.yml), and [MFA push fatigue](/docs/deeper/mfa-fatigue) shows the push bombing that often comes before it.
 
 ## Logs to collect
@@ -77,7 +72,7 @@ Each of these hunts is a SigmaHQ rule.
 | Admin role granted | `user.account.privilege.grant`, `group.privilege.grant` |
 | Sign-in through an anonymising proxy | `user.session.start` with `securityContext.isProxy: 'true'` |
 
-Expect most hits over 90 days to be your own admins. That list of accounts becomes the [filter](/docs/filtering#filters-for-exclusions) you ship alongside the rules.
+Run them over 90 days before you schedule any, and expect most hits to be your own admins. That list of accounts becomes the [filter](/docs/filtering#filters-for-exclusions) you ship alongside the rules.
 
 ## Hunting tips
 

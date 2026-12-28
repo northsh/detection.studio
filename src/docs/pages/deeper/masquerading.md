@@ -6,11 +6,11 @@ badges: ["startswith", "ParentImage", "filters"]
 attack: ["T1036.005", "T1036.011"]
 ---
 
-> [!TIP] Do this
-> 1. Check system process names against exact folders with `startswith`, not `contains`.
-> 2. Check the parent against the one process that starts it.
-> 3. Put security product exceptions in a [filter file](/docs/filtering) keyed on a full path in `C:\Program Files` and the parent.
-> 4. On Linux, alert on any process creation event whose command line is a name in square brackets.
+> [!TIP] Page summary
+> - Check system process names against exact folders with `startswith`, not `contains`.
+> - Check the parent against the one process that starts it.
+> - Put security product exceptions in a [filter file](/docs/filtering) keyed on a full path in `C:\Program Files` and the parent.
+> - On Linux, alert on any process creation event whose command line is a name in square brackets.
 
 ## Logs to collect
 

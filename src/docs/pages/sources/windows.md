@@ -13,12 +13,12 @@ Windows logs through several independent routes, and an agent that reads one of 
   { label: 'SIEM', kind: 'store', sub: 'wrong time or field', via: 'forwards', etl: ['transform', 'load'], accent: true, group: 'Search' },
 ]" />
 
-> [!TIP] Do this first
-> 1. Run `auditpol /get /category:*` on one server and one domain controller, and compare the output with the policy you meant to deploy.
-> 2. Measure [how many hours each log holds](#log-size-and-overwriting). Raise any log that holds less than your longest agent outage.
-> 3. Compare the channels on a host with the inputs in your agent's configuration.
-> 4. Check which account the agent runs as, and that it can read the Security log.
-> 5. Search for [record ID gaps](#gaps-in-record-ids) per host once a week.
+> [!TIP] Page summary
+> - Run `auditpol /get /category:*` on one server and one domain controller, and compare the output with the policy you meant to deploy.
+> - Measure [how many hours each log holds](#log-size-and-overwriting). Raise any log that holds less than your longest agent outage.
+> - Compare the channels on a host with the inputs in your agent's configuration.
+> - Check which account the agent runs as, and that it can read the Security log.
+> - Search for [record ID gaps](#gaps-in-record-ids) per host once a week.
 
 ## Channels, sensors and files
 

@@ -5,10 +5,10 @@ description: Tell a missing field from an unmapped one, an empty value and a mis
 badges: ["fields", "process_access"]
 ---
 
-> [!TIP] Do this
-> 1. Give every rule a test event without each field its filters read, and decide whether that event should alert.
-> 2. Check each target's handling of a missing field under `not`. Splunk keeps the event, while ES|QL and SQL drop the row.
-> 3. Read packed values such as `GrantedAccess` as the log writes them, and test the bits with a pattern instead of comparing whole values.
+> [!TIP] Page summary
+> - Give every rule a test event without each field its filters read, and decide whether that event should alert.
+> - Check each target's handling of a missing field under `not`. Splunk keeps the event, while ES|QL and SQL drop the row.
+> - Read packed values such as `GrantedAccess` as the log writes them, and test the bits with a pattern instead of comparing whole values.
 
 A rule names a field and assumes the event holds a usable value in it. Any of the states below breaks that assumption, and each fails in its own way on each engine.
 

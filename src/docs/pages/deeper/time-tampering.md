@@ -6,11 +6,11 @@ badges: ["4616", "auditd", "journald", "filters"]
 attack: ["T1070.006"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](/docs/filtering).
-> 2. Add a process rule for `Set-Date`, `cmd /c date`, `cmd /c time` and `net time /set`.
-> 3. On Linux, alert on the auditd key `time` from anything but your NTP daemon, and on journald reporting a backward jump.
-> 4. In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a rollback of more than an hour, whatever tool or API made it.
+> [!TIP] Page summary
+> - Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](/docs/filtering).
+> - Add a process rule for `Set-Date`, `cmd /c date`, `cmd /c time` and `net time /set`.
+> - On Linux, alert on the auditd key `time` from anything but your NTP daemon, and on journald reporting a backward jump.
+> - In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a rollback of more than an hour, whatever tool or API made it.
 
 ## Logs to collect
 

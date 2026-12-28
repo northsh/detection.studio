@@ -6,10 +6,10 @@ badges: ["4769", "kerberos", "filters"]
 attack: ["T1558.003"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on event 4769 with `TicketEncryptionType` `0x17`, excluding services that end in `$` and `krbtgt`. Don't exclude on the requesting account.
-> 2. Allow each legacy RC4 client in a [filter file](/docs/filtering) by service name and source IP, then set AES on that account.
-> 3. Plant a [honey SPN](/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
+> [!TIP] Page summary
+> - Alert on event 4769 with `TicketEncryptionType` `0x17`, excluding services that end in `$` and `krbtgt`. Don't exclude on the requesting account.
+> - Allow each legacy RC4 client in a [filter file](/docs/filtering) by service name and source IP, then set AES on that account.
+> - Plant a [honey SPN](/docs/deeper/honeytokens) to catch roasts that ask for AES tickets.
 
 ## Logs to collect
 

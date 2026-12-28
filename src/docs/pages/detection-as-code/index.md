@@ -6,11 +6,11 @@ description: Keep rules, filters and pipelines in Git with owners, tiers and rev
 
 A rule edited in a SIEM console skips history, review and tests, so the team can't tell why it changed or whether it still fires. Keep every rule, exclusion and field mapping in a repository, and let a pull request be the only way into production.
 
-> [!TIP] Do this
-> 1. Keep rules in Git, gate every merge in [CI](/docs/detection-as-code/deployment), and [test](/docs/testing) each rule against a recorded attack before it pages anyone.
-> 2. Give every rule an `owner`, a `tier`, a status and a level, and retire rules on evidence.
-> 3. Onboard identity, then endpoint detection and response (EDR), then cloud control plane logs, with about 25 tested rules across them.
-> 4. Route every CTI report to a rule, a hunt, a filter change, a log gap ticket or nothing, and write the decision down.
+> [!TIP] Page summary
+> - Keep rules in Git, gate every merge in [CI](/docs/detection-as-code/deployment), and [test](/docs/testing) each rule against a recorded attack before it pages anyone.
+> - Give every rule an `owner`, a `tier`, a status and a level, and retire rules on evidence.
+> - Onboard identity, then endpoint detection and response (EDR), then cloud control plane logs, with about 25 tested rules across them.
+> - Route every CTI report to a rule, a hunt, a filter change, a log gap ticket or nothing, and write the decision down.
 
 Make the closing reason a required dropdown on every alert. Its values are true positive, benign true positive, false positive and duplicate. Tiering, retirement and [risk scoring](/docs/scoring) all read it.
 

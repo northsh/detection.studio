@@ -6,10 +6,10 @@ badges: ["auditd", "file_event", "T1098.004", "filters"]
 attack: ["T1098.004"]
 ---
 
-> [!TIP] Do this
-> 1. Watch every `.ssh/` directory you care about with auditd (`-w /root/.ssh/ -p wa -k ssh_keys`) and alert on that audit key.
-> 2. Alert on writes to both `authorized_keys` and `authorized_keys2`, and on any change to `sshd_config` or `sshd_config.d/`.
-> 3. Hunt the sshd log for public key fingerprints that log in for the first time.
+> [!TIP] Page summary
+> - Watch every `.ssh/` directory you care about with auditd (`-w /root/.ssh/ -p wa -k ssh_keys`) and alert on that audit key.
+> - Alert on writes to both `authorized_keys` and `authorized_keys2`, and on any change to `sshd_config` or `sshd_config.d/`.
+> - Hunt the sshd log for public key fingerprints that log in for the first time.
 
 ## Logs to collect
 

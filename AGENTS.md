@@ -172,13 +172,14 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Show it done instead of saying it can be done.** For example, the Cloudflare page should show a real automation that takes a folder of Sigma rules into Cloudflare with block, challenge and log actions.
 - **Link to one proven page instead of re-explaining.** CI, testing and deploying each get one example-led, diagram-led page, and other pages link to it with one command.
 - **No AI-isms:** no em or en dashes, no filler words (crucial, leverage, seamless, delve), no hedges (very, really, simply, basically, actually), no slogan or fragment sentences, and no "not X but Y" constructions.
+- **Page summary** (the user, 2026-12-28: "Replace do this first with "page summary" or in some cases remove it all together"). A `> [!TIP] Page summary` box of short bullets replaces the old "Do this" box. Leave it out where it gives away an exercise's answer or repeats a short page's sections.
 - **Balanced paragraphs** of 2 to 4 sentences that give context, then the problem, then the solution.
 - **Titles and headings:** short and plain, 2 to 6 words.
 - **Get the reader to fix things.** Write broken exercises with a "Before reading on, try to..." prompt, then the fixed version.
 - **Use filter files a lot.** They are one of Sigma's main selling points.
 - **Be opinionated.** Present real disagreements fairly, with links, then state the recommended choice.
 - **Technique page headings** (the user's wording, 2026-12-19): the broken example sits under "Common rule failures" and the fix under "How to fix it". `Docs.SloganHeadings` allows that one How heading.
-- **Second person, familiar** (the user's rule, 2026-12-19). Talk to the reader as "you": "You should measure before you pick a threshold, as baselines drift", "your SIEM", "you'll see". No bare command followed by "because" ("Measure first, because..."); `Docs.ImperativeBecause` flags it. Short "Do this" lists can stay imperative. The "vague you" ban below still applies: a "you" sentence names the system, field or log.
+- **Second person, familiar** (the user's rule, 2026-12-19). Talk to the reader as "you": "You should measure before you pick a threshold, as baselines drift", "your SIEM", "you'll see". No bare command followed by "because" ("Measure first, because..."); `Docs.ImperativeBecause` flags it. Short "Page summary" lists can stay imperative. The "vague you" ban below still applies: a "you" sentence names the system, field or log.
 - **No absolutes and no sweeping "no"** (the user's rule, 2026-12-19). Avoid never, always, everything, "all of it", "every single" and similar, and "no X can Y", "no longer", "no one". They read as unnatural. State the real scope or say what happens: "Don't track `master`", "the two disagree", "a rule cannot see it". `Docs.Absolutes` and `Docs.NoClaims` enforce it in pages and component text.
 - **No first person** (the user's rule, 2026-12-18). No "I", "I'd", "I'm", "me" or "my" in pages, labels or captions. Write in a passive but opinionated tone: "The better choice is a filter file", "This rule is worth paging on". The `Docs.FirstPerson` Vale rule enforces it.
 - **Verify every fact and link.** Never hand-write a query and claim a backend produced it.
@@ -234,7 +235,7 @@ Keep this list current. When something ships, take it out of here and add a line
 
 ### Closed without building
 
-- **"Do this" component (0n, 0s):** the checklists are `> [!TIP]` callouts, which already render through one component, and markdown keeps them editable.
+- **"Page summary" component (0n, 0s):** the summaries are `> [!TIP]` callouts, which already render through one component, and markdown keeps them editable.
 - **Page contents in the entry chunk (0o):** done, `tocScript` puts each page's headings on its own chunk. Never `import("@sentry/vue")` dynamically, as it keeps every export.
 
 ### In detail

@@ -6,10 +6,10 @@ badges: ["Sysmon 7", "image_load", "filters"]
 attack: ["T1574.001"]
 ---
 
-> [!TIP] Do this
-> 1. Turn on Sysmon image load events (event 7) for user-writable folders, as they're off by default.
-> 2. Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
-> 3. Put your per-user installs and in-house tools in a [filter file](/docs/filtering), keyed on the full path of the process and the DLL folder.
+> [!TIP] Page summary
+> - Turn on Sysmon image load events (event 7) for user-writable folders, as they're off by default.
+> - Alert when a process running from `AppData`, `ProgramData`, `Users\Public` or `Windows\Temp` loads an unsigned DLL from one of those folders.
+> - Put your per-user installs and in-house tools in a [filter file](/docs/filtering), keyed on the full path of the process and the DLL folder.
 
 ## Logs to collect
 

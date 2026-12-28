@@ -6,10 +6,6 @@ badges: ["windash", "filters"]
 attack: ["T1027.010"]
 ---
 
-> [!TIP] Do this
-> 1. Write every Windows switch with a hyphen and add `windash`: `CommandLine|windash|contains: '-urlcache'`.
-> 2. Exclude known deployment tools by parent and path in a [filter file](/docs/filtering).
-
 ## Logs to collect
 
 <LogsToCollect />

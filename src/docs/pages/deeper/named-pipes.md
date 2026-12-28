@@ -6,10 +6,10 @@ badges: ["Sysmon 17", "Sysmon 18", "T1559", "filters"]
 attack: ["T1559", "T1071", "T1021.002"]
 ---
 
-> [!TIP] Do this
-> 1. Collect Sysmon events 17 and 18 for every pipe, then alert on the default Cobalt Strike pipe names at critical severity.
-> 2. Alert on Chromium-style `\mojo.` pipes created by anything other than a browser or Electron app, and on Windows service pipe names with a hex suffix.
-> 3. Exclude Electron apps by their full install path under `Program Files` in a [filter file](/docs/filtering).
+> [!TIP] Page summary
+> - Collect Sysmon events 17 and 18 for every pipe, then alert on the default Cobalt Strike pipe names at critical severity.
+> - Alert on Chromium-style `\mojo.` pipes created by anything other than a browser or Electron app, and on Windows service pipe names with a hex suffix.
+> - Exclude Electron apps by their full install path under `Program Files` in a [filter file](/docs/filtering).
 
 ## Logs to collect
 

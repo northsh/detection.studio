@@ -6,10 +6,10 @@ badges: ["T1528", "azure / auditlogs", "Sentinel", "pipelines"]
 attack: ["T1528", "T1566.002"]
 ---
 
-> [!TIP] Do this
-> 1. Alert on `Consent to application` events in the Entra ID audit log where the granted scopes include mail, file or mailbox settings access.
-> 2. Match the scopes inside `TargetResources`, where Entra ID keeps them. SigmaHQ's top-level `ConsentContext.IsAdminConsent` field does not exist in Sentinel's `AuditLogs` table.
-> 3. Turn off user consent for apps from unverified publishers. It blocks the usual phishing app and cuts this rule's alerts.
+> [!TIP] Page summary
+> - Alert on `Consent to application` events in the Entra ID audit log where the granted scopes include mail, file or mailbox settings access.
+> - Match the scopes inside `TargetResources`, where Entra ID keeps them. SigmaHQ's top-level `ConsentContext.IsAdminConsent` field does not exist in Sentinel's `AuditLogs` table.
+> - Turn off user consent for apps from unverified publishers. It blocks the usual phishing app and cuts this rule's alerts.
 
 Consent phishing skips the password. The attacker registers a multi-tenant app called something like "Document Viewer", sends a link to Microsoft's real sign-in page, and asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. The victim signs in with their own MFA and clicks Accept, and the app now holds a refresh token that keeps reading their mailbox after a password reset. Microsoft and Proofpoint have both documented campaigns that work this way, and ATT&CK files the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 

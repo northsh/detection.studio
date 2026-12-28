@@ -1,6 +1,6 @@
 # "Measure before you choose any value, because..." reads as an order with a lecture attached.
 # Talk to the reader instead: "You should measure before you choose a value, as...".
-# Paragraph scope leaves "Do this" lists and numbered steps imperative, as the style allows,
+# Paragraph scope leaves "Page summary" lists and numbered steps imperative, as the style allows,
 # and works the same in Vale 3.9 and 3.32 (a `sentence` scope covers list items in 3.32).
 extends: existence
 message: "A bare command followed by 'because'. Address the reader instead: 'You should measure first, as ...'."

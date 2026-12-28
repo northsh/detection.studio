@@ -6,13 +6,6 @@ description: Choose a Sysmon configuration, roll it out, find what it excludes a
 
 Sysmon adds to Security 4688 the file hashes, the parent command line and `OriginalFileName`, and its other event IDs cover network connections, registry changes and named pipes. No SIEM agent installs it for you, and it writes only what its configuration asks for. A correct rule stays quiet when one line of XML excludes the event it reads. Check the configuration before you tune the rule.
 
-> [!TIP] Do this first
-> 1. Start from a public configuration, and run it on a pilot group for a week.
-> 2. Check that the [categories your rules read](#categories-a-configuration-turns-off) are on in it.
-> 3. Keep the file in Git, with a reviewer and a reason for each exclusion.
-> 4. Raise the Sysmon channel [above its default size](/docs/sources/windows#log-size-and-overwriting).
-> 5. Alert on events 4, 16 and 255, below.
-
 ## Choosing a configuration
 
 | Configuration | Description |
@@ -30,6 +23,8 @@ sysmon.exe -c                                       # print the configuration in
 ```
 
 Pass a file. Without one, Sysmon hashes images with SHA1 and leaves network monitoring off. A host that missed a rollout keeps its old configuration and reports nothing about it. You can find those hosts by running the last command on a sample after each push.
+
+Keep the file in Git, with a reviewer and a reason for each exclusion. Raise the Sysmon channel [above its default size](/docs/sources/windows#log-size-and-overwriting) in the same rollout.
 
 ## Categories a configuration turns off
 

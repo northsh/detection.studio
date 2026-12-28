@@ -5,11 +5,11 @@ description: Collect the Okta System Log without gaps, map its fields for Sigma,
 badges: ["okta", "System Log", "hardening", "filters"]
 ---
 
-> [!TIP] Do this
-> 1. Poll the System Log API with your SIEM's Okta integration, and add Log Streaming only if you need alerts within seconds. Okta returns 90 days of history, so ship it to your SIEM and keep it there.
-> 2. Alert on every policy, policy rule, network zone, identity provider and admin role change. SigmaHQ's policy rules miss `deactivate`, so use the fixed rule below.
-> 3. Alert when your log stream or event hook stops. It's the first control an attacker with admin rights will switch off.
-> 4. Require phishing-resistant authenticators for every admin, and keep admin session binding and protected actions turned on.
+> [!TIP] Page summary
+> - Poll the System Log API with your SIEM's Okta integration, and add Log Streaming only if you need alerts within seconds. Okta returns 90 days of history, so ship it to your SIEM and keep it there.
+> - Alert on every policy, policy rule, network zone, identity provider and admin role change. SigmaHQ's policy rules miss `deactivate`, so use the fixed rule below.
+> - Alert when your log stream or event hook stops. It's the first control an attacker with admin rights will switch off.
+> - Require phishing-resistant authenticators for every admin, and keep admin session binding and protected actions turned on.
 
 Okta is the front door to most of your SaaS apps, so an attacker who becomes an Okta admin owns all of them. In August 2023 Okta warned that attackers had talked help desks into resetting the MFA of super administrators, then added a second identity provider and used it to sign in as any user they liked. Two months later, an attacker took HAR files from Okta's own support system and replayed the session tokens inside them against customer tenants. In both cases, the attacker's work shows up in the System Log as admin activity.
 
