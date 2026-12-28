@@ -263,7 +263,6 @@ Files: splunk/index.md, splunk/tuning.md, elastic/index.md, elastic/tuning.md, d
 
 - ASD's ACSC 'Best practices for event logging and threat detection' card (cyber.gov.au blocked). Only the link is cited, with no facts from it
 - FalconForce MDE internals 0x02 (medium.com blocked): the claim that audit policy gaps leave MDE telemetry missing and that the post shares a check script rests on a search summary
-- Microsoft Learn's transformation filter-split page was not opened
 - NVISO Sentinel cost blog part 2: the site answered 429 on 2026-12-28, so the page is still unread
 - Attribution of reprise99/Sentinel-Queries to Matt Zorich comes from memory. The LICENSE says only 'reprise99'
 - Elastic nested exception tip: the claim that flat conditions can each match a different array entry is inferred from Elasticsearch nested semantics. The docs say only that nesting is required

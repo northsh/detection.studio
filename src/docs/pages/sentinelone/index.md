@@ -10,7 +10,7 @@ badges: ["windows / process_creation", "PowerQuery"]
 
 SentinelOne has two query languages and pySigma has a backend for each. The [PowerQuery backend](https://github.com/7RedViolin/pySigma-backend-sentinelone-pq) (`sentinel_one_pq`) writes the pipe-based language of the Singularity Data Lake, with dotted field names such as `tgt.process.cmdline`. The [Deep Visibility backend](https://github.com/7RedViolin/pySigma-backend-sentinelone) (`sentinel_one`) writes the older S1QL 1.0 syntax with `containsCIS` and `endswithCIS`.
 
-Both apply their own field mapping before anything else runs. You don't choose a [pipeline](/docs/data-quality/field-mapping) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. Your page pipeline can't rename a field before the backend checks it either, so when a rule uses a field the backend doesn't know, you'll have to fix the rule itself.
+Both apply their own field mapping before anything else runs. You don't choose a [pipeline](/docs/data-quality/field-mapping) in the Studio, and if you add the `sentinelone` pipeline by hand, it maps the fields twice and fails on `EndpointOS`. A page pipeline can't rename a field before the backend checks it either, so a rule that uses an unknown field needs an edit in the rule itself.
 
 ## Reading the converted query
 
@@ -41,7 +41,7 @@ level: high
 ]
 ```
 
-PowerQuery's operators disagree with each other about case, and you'll need to know which is which before you edit a converted query by hand. SentinelOne publishes the list in its [syntax reference](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/skills/powerquery/references/syntax-and-operators.md).
+PowerQuery's operators disagree with each other about case, so check the table before you edit a converted query by hand. SentinelOne publishes the list in its [syntax reference](https://github.com/Sentinel-One/ai-siem/blob/main/plugins/s1-secops-skills/skills/powerquery/references/syntax-and-operators.md).
 
 | Sigma | PowerQuery | Case |
 |---|---|---|
