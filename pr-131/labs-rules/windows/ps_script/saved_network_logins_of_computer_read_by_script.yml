@@ -1,0 +1,25 @@
+title: Saved Network Logins of Computer Read by Script
+id: 74f825fd-30c3-5970-8619-3696e2bbf06f
+status: experimental
+description: Detects a script that reads where Windows keeps logins for wired and wireless networks. The attacker
+  can open them on the same computer.
+references:
+- https://itm4n.github.io/peap-credentials-wired-connections/
+- https://www.synacktiv.com/en/publications/windows-secrets-extraction-a-summary.html
+- https://attack.mitre.org/techniques/T1552/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.credential-access
+- attack.t1552.001
+- attack.t1555
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|re: (?i)(\\Microsoft\\(dot3svc|Wlansvc)\\(Interfaces|UserData|Profiles)|\\Wlansvc\\Profiles\\Interfaces)
+  condition: selection
+falsepositives:
+- Backup of network settings
+level: medium

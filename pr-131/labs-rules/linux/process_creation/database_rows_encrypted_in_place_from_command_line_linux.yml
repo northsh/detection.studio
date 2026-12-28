@@ -1,0 +1,29 @@
+title: Database Rows Encrypted in Place From Command Line - Linux
+id: 6cbe7480-a8fc-551d-ac3a-cbbd867f9bd4
+status: experimental
+description: 'Detects a database client told on the command line to overwrite a column of a whole table with its
+  encrypted content. Extortion without any program of its own works like this: the database encrypts itself, and
+  only the attacker has the key.'
+references:
+- https://www.sysdig.com/blog/agentic-ransomware-for-automated-database-extortion
+- https://attack.mitre.org/techniques/T1486/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.impact
+- attack.t1486
+- attack.t1565.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_client:
+    CommandLine|re: (^|/|\s)(mysql|mariadb|psql|sqlite3)\s
+  selection_encrypt:
+    CommandLine|re: (?i)update\s.*\sset\s.*[^a-z_](aes_encrypt|des_encrypt|pgp_sym_encrypt|pgp_pub_encrypt|encrypt|encrypt_iv)\s*\(
+  filter_main_one_row:
+    CommandLine|re: (?i)\swhere\s+[a-z_`"][^\s=]*\s*=\s*\S
+  condition: all of selection_* and not filter_main_one_row
+falsepositives:
+- Administrators who move a column to encrypted storage by hand
+level: medium

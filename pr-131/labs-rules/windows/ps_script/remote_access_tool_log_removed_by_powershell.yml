@@ -1,0 +1,30 @@
+title: Remote Access Tool Log Removed by PowerShell
+id: ce039df9-84b9-5dc5-acd6-e1063fbd5b8b
+status: experimental
+description: Detects PowerShell script text that removes the log or connection trace files of TeamViewer or AnyDesk.
+  These files record who connected and when. Attackers who came in through such a tool delete them to hide the session.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.004/T1070.004.md
+- https://attack.mitre.org/techniques/T1070/004/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.stealth
+- attack.t1070.004
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_remove:
+    ScriptBlockText|contains:
+    - Remove-Item
+    - '[System.IO.File]::Delete('
+    - '[IO.File]::Delete('
+  selection_teamviewer:
+    ScriptBlockText|re: (?i)TeamViewer\S*\.log
+  selection_anydesk:
+    ScriptBlockText|re: (?i)AnyDesk\S*(\.trace|connection_trace\.txt)
+  condition: selection_remove and (selection_teamviewer or selection_anydesk)
+falsepositives:
+- Scripts that uninstall the tool and clean up its files
+level: medium

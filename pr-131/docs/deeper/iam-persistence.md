@@ -9,7 +9,7 @@ Source: https://detection.studio/docs/deeper/iam-persistence
 > 2. Compare against `responseElements`, which CloudTrail fills, not `requestParameters`, which the CLI leaves empty for your own key.
 > 3. Alert on any `AttachUserPolicy` with `AdministratorAccess`, and exclude your onboarding and key rotation roles in a [filter file](https://detection.studio/docs/filtering).
 
-Stolen AWS credentials expire. Session tokens last hours, and a compromised access key gets rotated once someone notices. An attacker's first job is a second way back in that survives both. The quietest option in IAM is to borrow an existing user. The attacker gives `alice` a second access key, or a console password she didn't have before, and log in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships these as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, is just as common in commodity intrusions because it works.
+Stolen AWS credentials expire. Session tokens last hours, and a compromised access key gets rotated once someone notices. An attacker needs a second way back in that survives both, and the quietest option in IAM is to borrow an existing user. The attacker gives `alice` a second access key, or a console password she didn't have before, and logs in as her. Pacu automates both with `iam__backdoor_users_keys` and `iam__backdoor_users_password`, and Stratus Red Team ships these as `aws.persistence.iam-backdoor-user` and `aws.persistence.iam-create-user-login-profile`. The louder option, creating a fresh user and attaching `AdministratorAccess`, turns up in real intrusions too, including [the one below](#lessons-from-a-real-intrusion).
 
 [Getting started](https://detection.studio/docs/first-detection#root-console-sign-in) already builds a `CreateAccessKey` rule and excludes a rotation role. This page goes one step further and asks the question the attack hinges on: did the caller create the key for themselves?
 
@@ -22,9 +22,9 @@ Stolen AWS credentials expire. Session tokens last hours, and a compromised acce
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| CloudTrail management events | [A multi-region trail](https://detection.studio/docs/sources/aws#collecting-the-aws-logs) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [CloudTrail management events](https://detection.studio/docs/sources/aws#cloudtrail-event-triggers) | An identity or AWS service calls a supported API, or someone signs in to the AWS console, whether or not it succeeds | [A multi-region trail](https://detection.studio/docs/sources/aws#collecting-the-aws-logs) |
 
 ## Comparing two fields
 
@@ -116,13 +116,13 @@ filter:
 
 ## Backend support for fieldref
 
-You should check the tabs, as each backend treats `fieldref` differently. ES|QL compares the two columns, and SQLite wraps the comparison in `COALESCE` so a missing field counts as "not equal". Splunk's backend 3.2 converts the original rule to a `where` clause but refuses the fixed one with "ORing FieldRef matching isn't yet supported", so in Splunk each `selection_*` should be deployed as its own rule. The Kusto backend refuses `fieldref` outright, so Sentinel needs a hand-written `where tostring(parse_json(ResponseElements).accessKey.userName) != UserIdentityUserName` against the `AWSCloudTrail` table. Backends also disagree on whether a missing field fails the comparison or yields a null. Test the assumed-role event in your SIEM before you trust either behaviour.
+Check the tabs, as each backend treats `fieldref` differently. ES|QL compares the two columns, and SQLite wraps the comparison in `COALESCE` so a missing field counts as "not equal". Splunk's backend 3.2 converts the original rule to a `where` clause but refuses the fixed one with `ORing FieldRef matching is not yet supported by Splunk backend`, so in Splunk deploy each `selection_*` as its own rule. The Kusto backend refuses `fieldref` outright, so Sentinel needs a hand-written `where tostring(parse_json(ResponseElements).accessKey.userName) != UserIdentityUserName` against the `AWSCloudTrail` table. Backends also disagree on whether a missing field fails the comparison or yields a null. Test the assumed-role event in your SIEM before you trust either behaviour.
 
 ## Severity and blind spots
 
-This rule runs at high severity and should fire a few times a month in an account that still has IAM users. The best long-term fix is to have fewer of them. An account where every human signs in through IAM Identity Center has no long-term credentials to backdoor, and any `CreateAccessKey` becomes an alert that pages.
+This rule runs at high severity, and its volume follows the number of IAM users you still have. The best long-term fix is to have fewer of them. Once your staff sign in through IAM Identity Center, few long-term credentials are left to backdoor, and you can page on any `CreateAccessKey`.
 
-The rule misses persistence that doesn't touch an IAM user. A new role with a trust policy that names the attacker's own AWS account (`CreateRole`, then `UpdateAssumeRolePolicy`) gives the attacker a way back with no credentials at all. An inline `PutUserPolicy` with `"Action": "*"` does the same. Each deserves a separate rule, and the [identity-grouped correlation](https://detection.studio/docs/deeper/identity-grouping) catches the enumeration that usually comes earlier.
+The rule misses persistence through roles. A trust policy that names the attacker's own AWS account, set with `CreateRole` or with `UpdateAssumeRolePolicy` on an existing role, gives them a way back with no credentials in yours. It also misses an inline `PutUserPolicy` with `"Action": "*"`, which grants the same rights as `AdministratorAccess`. Each deserves a separate rule, and the [identity-grouped correlation](https://detection.studio/docs/deeper/identity-grouping) catches the enumeration that usually comes earlier.
 
 ## Second key on one user
 
@@ -137,9 +137,9 @@ aws iam get-credential-report --query Content --output text | base64 -d |
 
 ## Lessons from a real intrusion
 
-Datadog Security Labs traced an attacker who started from one leaked long-term access key. They created IAM users such as `adminslabs` and `git-lab965` and gave them admin rights either with `AttachUserPolicy` or through a group with `AttachGroupPolicy`. You should add `AttachGroupPolicy` with `AdministratorAccess` and `AddUserToGroup` on your admin groups to `selection_admin`. They also tried `CreateLoginProfile` on IAM users, and the detection above already catches those.
+Datadog Security Labs traced an attacker who started from one leaked long-term access key. They created IAM users such as `adminslabs` and `git-lab965` and gave them admin rights either with `AttachUserPolicy` or through a group with `AttachGroupPolicy`. Add `AttachGroupPolicy` with `AdministratorAccess` and `AddUserToGroup` on your admin groups to `selection_admin`. They also tried `CreateLoginProfile` on IAM users, and the detection above already catches those.
 
-Key revocation didn't end it. The attacker had deployed a Lambda function behind an API Gateway URL that created IAM users on request. Datadog notes that calls from Lambda carry `exec-env/AWS_Lambda` in `userAgent`. A `CreateUser` or `CreateAccessKey` with that `userAgent` value is rare enough to alert on, and it may be the only sign left after the revocation.
+Key revocation didn't end it. The attacker had deployed a Lambda function behind an API Gateway URL that created IAM users on request. Datadog notes that calls from Lambda carry `exec-env/AWS_Lambda` in `userAgent`. A `CreateUser` or `CreateAccessKey` with that `userAgent` value is rare enough to alert on, and it shows a backdoor still running after the revocation.
 
 ## Prevention and testing
 

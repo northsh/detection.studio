@@ -11,9 +11,9 @@ Source: https://detection.studio/docs/deeper/pass-the-hash
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4624 | Audit "Logon" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624) | Windows creates a logon session on this computer for a user, computer or service | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for success |
 
 ## The attack
 
@@ -126,7 +126,7 @@ level: low
 
 ## Severity and blind spots
 
-The type 9 rule belongs at `high` because outside `runas /netonly` nothing legitimate creates that logon. It misses passes made from outside Windows, and it misses overpass-the-hash with Rubeus `asktgt`, which turns the hash into a Kerberos ticket and shows up instead as an RC4 event 4768 from a host that normally asks for AES. The [Kerberoasting](https://detection.studio/docs/deeper/kerberoasting) page covers reading encryption types on the domain controller. The lasting fix sits outside the SIEM, with unique local administrator passwords through LAPS and NTLM restricted for admin accounts, which leaves the hunt above with less noise to read through.
+The type 9 rule belongs at `high` because little besides `runas /netonly` creates that logon. It misses passes made from outside Windows, and it misses overpass-the-hash with Rubeus `asktgt`, which turns the hash into a Kerberos ticket and shows up instead as an RC4 event 4768 from a host that normally asks for AES. The [Kerberoasting](https://detection.studio/docs/deeper/kerberoasting) page covers reading encryption types on the domain controller. The lasting fix sits outside the SIEM, with unique local administrator passwords through LAPS and NTLM restricted for admin accounts, which leaves the hunt above with less noise to read through.
 
 ## Hunting tips
 
@@ -141,6 +141,13 @@ Your next question after an alert is what the borrowed credentials ran. mdecrevo
 ```batch
 runas /netonly /user:EXAMPLE\nobody cmd.exe
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Mimikatz Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-1) | 6, up to high |
+| [Invoke-WMIExec Pass the Hash](https://detection.studio/labs/replay?test=T1550.002-3) | 9, up to high |
 
 ## Sigma rules on GitHub
 

@@ -1,0 +1,25 @@
+title: Memory or Processor Settings Tuned for a Miner - Linux
+id: 8b89ac3b-b31d-5f03-884e-c3d46a3c9d92
+status: experimental
+description: Detects a command that sets huge memory pages through the running system or writes a processor register.
+  The mining program for Monero is faster with both, so scripts set them just before it starts. Databases set huge
+  pages once, in a file.
+references:
+- https://www.elastic.co/security-labs/threat-command/outlaw-linux-malware
+- https://securitylabs.datadoghq.com/articles/attackers-deploying-new-tactics-in-campaign-targeting-exposed-docker-apis/
+- https://attack.mitre.org/techniques/T1496/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.impact
+- attack.t1496.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"(/])(sysctl\s+(-w\s+)?vm\.nr_hugepages\s*=\s*\S+|wrmsr\s+(-a\s+)?0x[0-9a-fA-F]+)|(/proc/sys/vm/nr_hugepages|/sys/devices/system/node/node\S*/hugepages/\S+|/sys/module/msr/parameters/allow_writes)\s*$
+  condition: selection
+falsepositives:
+- Database and virtualization hosts during setup
+level: medium

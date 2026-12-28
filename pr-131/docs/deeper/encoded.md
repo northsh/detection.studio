@@ -4,7 +4,7 @@
 
 Source: https://detection.studio/docs/deeper/encoded
 
-Base64-encoding a command is the cheapest obfuscation there is. The command still runs, but the URL or tool name you wrote your rule around does not appear in the log. A rule that looks for the literal string sees nothing. You'd probably try Sigma's `base64` modifier next. It only catches one of the three ways the string can line up inside the encoding. On this page you'll see why, and what to use instead.
+Base64-encoding a command is the cheapest obfuscation there is. The command still runs, but the URL or tool name you wrote your rule around does not appear in the log. A rule that looks for the literal string sees nothing. Sigma's `base64` modifier looks like the fix, but it encodes the string at one of three possible alignments, padding included, so it misses most real commands. `base64offset` covers all three.
 
 > [!TIP] Do this
 > 1. Search encoded text with `CommandLine|base64offset|contains`, and add `wide` for PowerShell: `CommandLine|wide|base64offset|contains`.
@@ -12,10 +12,10 @@ Base64-encoding a command is the cheapest obfuscation there is. The command stil
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Linux process creation | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Linux process creation](https://detection.studio/docs/sources/linux-macos#linux-process-creation) | A process calls `execve` or `execveat` successfully and starts running another program | Sysmon for Linux event 1, auditd `execve` rules, or an EDR sensor |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy) |
 
 ## Base64 bit groups
 
@@ -23,11 +23,11 @@ Base64 reads its input three bytes at a time, splits those 24 bits into four gro
 
 <Base64Explorer text="http" :offsets="false" />
 
-Two things fall out of this that matter for detection. The encoded text shares no characters with the original, so `contains: 'http'` cannot match it. And because each output character mixes bits from neighbouring bytes, the encoding of a word changes depending on the bytes in front of it. That part trips up most rules.
+The original string is absent from the encoded text, so `contains: 'http'` cannot match it. Because each output character mixes bits from neighbouring bytes, the encoding of a word changes depending on the bytes in front of it. A rule has to allow for that shift.
 
 ## The naive rule
 
-You can start with the rule most people write first. It looks for URLs on Linux command lines. Each test event decodes a script and pipes it straight into a shell, the way a dropper or a copy-pasted install one-liner would.
+The usual first rule looks for URLs on Linux command lines. Each test event decodes a script and pipes it straight into a shell, the way a dropper or a copy-pasted install one-liner would.
 
 ```sigma live exercise focus="7-10"
 title: URL hidden in Base64
@@ -91,13 +91,13 @@ level: medium
 ]
 ```
 
-Look at the converted query and you will see two values turned into six wildcard patterns. You could write those by hand, but a missing offset does not raise an error, it misses a third of the attacks with no warning, so let the modifier generate them. Keep plain `base64` for values at the start of the encoded text, such as a fixed file header.
+The converted query turns the two values into six wildcard patterns. A hand-written list with one offset missing raises no error and skips every command that falls on that offset, so let the modifier generate them. Keep plain `base64` for values at the start of the encoded text, such as a fixed file header.
 
 ## PowerShell and UTF-16
 
-PowerShell adds a twist. Its [`-EncodedCommand`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh) switch expects Base64 of UTF-16LE text, so every ASCII letter is followed by a zero byte and the encoding looks nothing like the Linux examples above. The `wide` modifier handles that by converting the value to UTF-16LE before `base64offset` encodes it. As a bonus, matching the encoded content means it does not matter whether the attacker spelled the switch `-e`, `-ec` or `-enc`.
+PowerShell adds a twist. Its [`-EncodedCommand`](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pwsh) switch expects Base64 of UTF-16LE text, so every ASCII letter is followed by a zero byte and the encoding looks nothing like the Linux examples above. The `wide` modifier handles that by converting the value to UTF-16LE before `base64offset` encodes it. Matching the encoded content also means it does not matter whether the attacker spelled the switch `-e`, `-ec` or `-enc`.
 
-False positives come next. In this example a monitoring agent runs an encoded command against `http://127.0.0.1` every few minutes. The obvious first attempt excludes it by that local URL.
+In this example a monitoring agent runs an encoded command against `http://127.0.0.1` every few minutes. The obvious first attempt excludes it by that local URL.
 
 ```sigma live exercise focus="15-19"
 title: Encoded PowerShell fetches a URL
@@ -136,7 +136,7 @@ The last event shows the problem. It requests `http://127.0.0.1/` first and then
 ## Excluding by parent
 
 > [!SUCCESS]- Show the answer
-> You're better off anchoring on the parent process, as the attacker doesn't get to write it into the command line. You should also move the exclusion out of the rule and into a filter file. The monitoring agent is a fact about your environment rather than about the technique. It will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
+> Anchor on the parent process, as the attacker can't write it into the command line. Then move the exclusion out of the rule and into a filter file. The monitoring agent is a fact about your environment rather than about the technique. It will trip your other PowerShell rules as well. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) names the rules it applies to by `id`, and the converter adds its condition to each of them.
 
 ```sigma live focus="2"
 title: Encoded PowerShell fetches a URL
@@ -182,11 +182,11 @@ filter:
 
 The filter becomes a `NOT (...)` clause on the converted query, and the decoy still alerts because it runs under `cmd.exe` rather than the monitoring agent. The next time the agent trips a different rule, you add one ID to `rules:` and you are done.
 
-Open the converted Splunk query for this rule and filter, which runs to 542 characters with nine encoded fragments. Your reviewer couldn't tell `http://127.0.0.1` from `http://127.0.0.2`, whereas in the filter file the same change is a one-line diff that anyone can read. That's the main reason you'll want to keep exclusions for encoded rules in Sigma rather than in the SIEM.
+Open the converted Splunk query for this rule and filter, which runs to 542 characters with nine encoded fragments. Your reviewer couldn't tell `http://127.0.0.1` from `http://127.0.0.2`, whereas in the filter file the same change is a one-line diff that anyone can read. That's the main reason to keep exclusions for encoded rules in Sigma rather than in the SIEM.
 
 ## Hunting tips
 
-You should collect PowerShell event 4104 alongside the command line, as script block logging records the decoded text of an `-EncodedCommand` and of payloads unpacked with XOR, ROT13 or Base64 at run time. Mandiant's write-up also notes that PowerShell 5.0 logs blocks that match its list of suspicious techniques at warning level even when script block logging is off, so check for warning-level 4104 events before you assume you have nothing.
+Collect PowerShell event 4104 alongside the command line, as script block logging records the decoded text of an `-EncodedCommand` and of payloads unpacked with XOR, ROT13 or Base64 at run time. Mandiant's write-up also notes that PowerShell 5.0 logs blocks that match its list of suspicious techniques at warning level even when script block logging is off, so check for warning-level 4104 events before you assume you have nothing.
 
 `base64offset` only finds text that the Base64 carries unchanged. Gzip it first and the URL is gone, but the gzip header (`1f 8b 08`) encodes to `H4sI` at the start of the blob, which SigmaHQ's gzip rule pairs with `FromBase64String` and `MemoryStream`. Reversed strings beat it too, and mdecrevoisier's service rule looks for `gnirtS46esaBmorF` in new services for that reason.
 
@@ -201,6 +201,13 @@ $guid = 'a50d5a97-2531-499e-a1de-5544c74432c6'
 $url = @{ powershell_command = 'Write-Host https://example.com' }
 Invoke-AtomicTest T1027 -TestGuids $guid -InputArgs $url
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [PowerShell Command Execution](https://detection.studio/labs/replay?test=T1059.001-17) | 5, up to high |
+| [ATHPowerShellCommandLineParameter -EncodedCommand parameter variations](https://detection.studio/labs/replay?test=T1059.001-15) | 22, up to high |
 
 ## Sigma rules on GitHub
 

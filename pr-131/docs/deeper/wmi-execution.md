@@ -11,9 +11,9 @@ Source: https://detection.studio/docs/deeper/wmi-execution
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 
 ## Events on each side
 
@@ -129,7 +129,7 @@ Deploy the target-side half on every Windows host and the `wmic` half wherever y
 
 SigmaHQ's broad [WmiPrvSE child rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_wmiprvse_spawning_process.yml) matches any child and drops processes running as SYSTEM (`LogonId` `0x3e7`), because local WMI event consumers run as SYSTEM and a remote caller runs as itself. You'll want that one as a hunting query, with the shell-only rule above as your alert. [Remote service creation](https://detection.studio/docs/deeper/remote-services) covers the service-based route.
 
-Remote execution through `Win32_Process` runs once. An operator who wants WMI to run their payload again after a reboot creates a permanent event subscription instead, which [WMI event subscriptions](https://detection.studio/docs/deeper/wmi-subscriptions) covers. A WMI launch from a macro shows up with Office as the requesting process, and [Office child processes](https://detection.studio/docs/deeper/office-child-processes) explains why macros use that route.
+Remote execution through `Win32_Process` runs once. An operator who wants WMI to run their payload again after a reboot creates a permanent event subscription instead, which [WMI event subscriptions](https://detection.studio/docs/deeper/wmi-subscriptions) covers. A macro that launches through WMI also gets `WmiPrvSE.exe` as the parent instead of Word or Excel, as [Office child processes](https://detection.studio/docs/deeper/office-child-processes) explains, so this rule catches that route too.
 
 ## Hunting tips
 
@@ -147,6 +147,14 @@ Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments $command
 ```
 
 [Atomic Red Team](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand)'s T1047 tests start `notepad.exe` by default, which the rule ignores.
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [WMI Execute Remote Process](https://detection.studio/labs/replay?test=T1047-6) | 5, up to medium |
+| [Create a Process using WMI Query and an Encoded Command](https://detection.studio/labs/replay?test=T1047-7) | 9, up to high |
+| [Impacket wmiexec.py](https://detection.studio/labs/replay?test=T1047-11) | 3, up to medium |
 
 ## Sigma rules on GitHub
 

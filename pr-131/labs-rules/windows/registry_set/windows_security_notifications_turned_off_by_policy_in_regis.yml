@@ -1,0 +1,23 @@
+title: Windows Security Notifications Turned Off by Policy in Registry
+id: ad53020f-3c8e-5112-89ed-bf6148ebbbe8
+status: experimental
+description: Detects the policy value that hides all notifications of the Windows Security app, so the user does
+  not see warnings.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1112/T1112.md
+- https://attack.mitre.org/techniques/T1112/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Policies\Microsoft\Windows Defender Security Center\Notifications\DisableNotifications
+    Details: DWORD (0x00000001)
+  condition: selection
+falsepositives:
+- Group Policy on servers and kiosks
+level: medium

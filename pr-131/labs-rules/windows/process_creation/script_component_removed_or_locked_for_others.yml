@@ -1,0 +1,24 @@
+title: Script Component Removed or Locked for Others
+id: b0e59d47-8b72-547e-b51e-e31af07a4e7d
+status: experimental
+description: Detects a command that removes the components for scripts from the registry or takes away the right
+  to use them. Intruders lock a web server against other intruders and against scripts of the administrators.
+references:
+- https://www.huntress.com/blog/mimikatz-credential-dumping-defence-impairment
+- https://attack.mitre.org/techniques/T1685/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.defense-impairment
+- attack.t1685
+- attack.t1222.001
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (?i)(reg(\.exe)?"?\s+delete\s+.*\\(wscript\.shell|shell\.application|wscript\.network)|cacls(\.exe)?"?\s+.*wshom\.ocx.*(:n(\s|$)|/deny|/d\s))
+  condition: selection
+falsepositives:
+- Hardening of web servers
+level: medium

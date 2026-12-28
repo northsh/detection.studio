@@ -12,10 +12,10 @@ Source: https://detection.studio/docs/deeper/coercion
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4624 | Audit "Logon" for success |
-| Security 5145 | Audit "Detailed File Share" for success |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 5145](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5145) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Detailed File Share" for success |
+| [Security 4624](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4624) | Windows creates a logon session on this computer for a user, computer or service | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Logon" for success |
 
 ## Forced authentication to a relay
 
@@ -176,6 +176,12 @@ $pipe.Dispose()
 ```
 
 The PetitPotam test in Atomic Red Team won't alert on a patched domain controller. [The tool](https://github.com/topotam/PetitPotam/blob/main/PetitPotam/PetitPotam.cpp) goes through `lsarpc` with your own account, which is the blind spot above.
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [PetitPotam](https://detection.studio/labs/replay?test=T1187-1) | 6, up to critical |
 
 ## Sigma rules on GitHub
 

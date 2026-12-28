@@ -8,16 +8,16 @@ Source: https://detection.studio/docs/deeper/time-tampering
 > 1. Alert on Security event 4616 from any process other than the Windows Time service, and exclude your hypervisor's guest tools in a [filter file](https://detection.studio/docs/filtering).
 > 2. Add a process rule for `Set-Date`, `cmd /c date`, `cmd /c time` and `net time /set`.
 > 3. On Linux, alert on the auditd key `time` from anything but your NTP daemon, and on journald reporting a backward jump.
-> 4. In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a clock change made by any tool or API.
+> 4. In the SIEM, alert when a server's events arrive more than an hour after their own timestamp. This catches a rollback of more than an hour, whatever tool or API made it.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4616 | Audit "Security State Change" for success |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
-| auditd records | auditd, with an audit rule for each file or system call the detection reads |
-| Linux system log | rsyslog or journald, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4616](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4616) | Any process sets the system clock, including the routine corrections by the Windows Time service | Written whatever the audit policy says |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
+| [auditd records](https://detection.studio/docs/sources/linux-macos#auditd-records) | A syscall matches a loaded audit rule, or the kernel, systemd, sshd or auditd reports an event of its own | auditd, with an audit rule for each file or system call the detection reads |
+| [Linux system log](https://detection.studio/docs/sources/linux-macos#linux-system-log) | A daemon, the kernel or a command such as `logger` sends a message to syslog or the systemd journal | rsyslog or journald, [forwarded over syslog](https://detection.studio/docs/coverage/telemetry#syslog-and-appliances) |
 
 ## Event time and search windows
 
@@ -30,7 +30,7 @@ Winding the clock back is a cheap way to hide from scheduled searches. An attack
 | 10:06 | 10:06 yesterday | `Set-Date -Adjust 24:00:00` | 10:06 yesterday or today |
 | 10:15 | 10:15 | Scheduled search over the last 15 minutes of event time | None of the dump events |
 
-No scheduled run ever searches yesterday morning again, so the dump doesn't alert. When you build a timeline sorted by event time, you'll find it filed among last night's quiet hours. Splunk's [late events](https://detection.studio/docs/time#late-events) problem has the same shape, and the [index-time window](https://detection.studio/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
+No later run searches yesterday morning again, so the dump doesn't alert. In a timeline sorted by event time it sits among yesterday's events. Splunk's [late events](https://detection.studio/docs/time#late-events) problem has the same shape, and the [index-time window](https://detection.studio/docs/splunk#search-by-index-time) that fixes it also brings these events back into scope.
 
 ## Windows clock changes
 
@@ -81,7 +81,7 @@ filter:
 
 The filter carries SigmaHQ's optional exclusions as full paths, so the copy in `C:\Users\Public` still alerts. `msoobe.exe` sets the clock during Windows setup. SigmaHQ lists Hyper-V as a false positive without naming its binary, so read the 4616 events from a Hyper-V guest for the process name before adding it.
 
-You'll want the rule to alert on the forward reset as well as the rollback. If the rollback's 4616 is stamped with the false time, a window over event time misses it like the other events, while the reset carries the real time and a `PreviousTime` hours or days behind.
+Let the rule alert on the forward reset as well as the rollback. If the rollback's 4616 is stamped with the false time, a window over event time misses it like the other events, while the reset carries the real time and a `PreviousTime` hours or days behind.
 
 ### Clock commands in process creation
 
@@ -238,9 +238,9 @@ A virtual machine restored from a snapshot or resumed after a pause can jump too
 
 ## Index time against event time
 
-The last check doesn't depend on Windows auditing at all. Every event carries the host's timestamp and the time the SIEM received it, and a host whose clock was wound back sends events that arrive minutes after they were written but carry a timestamp hours or days old. That gap shows up whatever changed the clock, on any operating system.
+The last check doesn't depend on Windows auditing at all. Every event carries the host's timestamp and the time the SIEM received it, and a host whose clock was wound back sends events that arrive minutes after they were written but carry a timestamp hours or days old. That gap shows up whatever wound the clock back, on any operating system. A clock set forward gives a negative gap, which these queries skip.
 
-Sigma can't express a comparison between two timestamps, so the queries below are hand-written rather than converted. Each one reads the last 15 minutes by arrival time, so it also finds the events a window over event time misses.
+Sigma can't express a comparison between two timestamps, so the queries below are hand-written rather than converted. Each one reads the last 15 minutes by arrival time, so it also finds the events a window over event time misses. The Splunk search reaches back 30 days of event time. Azure Monitor [replaces a `TimeGenerated`](https://learn.microsoft.com/en-us/azure/azure-monitor/logs/log-standard-columns) more than two days older than the arrival time with the arrival time, so the Sentinel query misses a larger rollback.
 
 ```spl [Hand-written: Splunk]
 index=* earliest=-30d _index_earliest=-15m@m _index_latest=@m
@@ -270,7 +270,7 @@ SecurityEvent
 
 Ordinary lag looks the same as tampering in these queries. A laptop that spent the weekend off the VPN sends two days of events on Monday morning, and a forwarder restart replays its queue. [Measure lag per source](https://detection.studio/docs/splunk#measure-lag) first, then set the threshold above the worst lag from healthy hosts.
 
-One hour is a sensible start, on servers and domain controllers only. They stay connected, so an hour of lag there is either a broken forwarder or a wound-back clock, and both deserve a ticket. You can leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
+One hour is a sensible start, on servers and domain controllers only. They stay connected, so an hour of lag there usually means a broken forwarder or a wound-back clock, and both deserve a ticket. Leave laptops out, or give them a separate rule at 72 hours. When it fires, look for a 4616 on the same host, which separates the two causes.
 
 ## Hunting tips
 
@@ -280,7 +280,7 @@ The 4616 rule trusts the Windows Time service, so an operator who points W32Time
 
 On Windows, setting the clock needs the "Change the system time" right. Keep it to administrators and the Local Service account. On Linux it takes `CAP_SYS_TIME`, which containers don't get by default and which `ProtectClock=yes` takes away from a systemd service.
 
-Move the clock by two minutes and put it back. The [Atomic Red Team test](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.006/T1070.006.md) moves it by three days, which breaks Kerberos on that host until you undo it.
+Move the clock by two minutes and put it back. The [Atomic Red Team test](https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1070.006/T1070.006.md) moves it by whole days, which can break Kerberos on that host until you undo it.
 
 ```powershell
 powershell.exe -Command "Set-Date (Get-Date).AddMinutes(2)"
@@ -292,6 +292,12 @@ Expect the command-line rule and a 4616 from `powershell.exe`. On Linux, setting
 ```bash
 sudo date -s "$(date)"
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Event Log Manipulations- Time slipping via Powershell](https://detection.studio/labs/replay?test=T1070.006-10) | 1, up to medium |
 
 ## Sigma rules on GitHub
 

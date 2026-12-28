@@ -10,13 +10,13 @@ Source: https://detection.studio/docs/deeper/dcsync
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4662, on domain controllers | Audit "Directory Service Access" for success, plus an auditing entry on the object |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4662, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4662) | An account uses a right on an Active Directory object whose SACL audits that right for that account | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Directory Service Access" for success, plus [an auditing entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on the object |
 
 ## Event 4662 during DCSync
 
-DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only if the domain root carries an auditing ACE for them. Check that before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, an ACE for `Everyone` on the domain root covering both rights.
+DCSync pretends to be a second domain controller and asks a real one to replicate password data. The attacker gets every hash in the domain without touching `ntds.dit` on disk. The request only works for an account holding the replication extended rights on the domain object. The domain controller logs each use of those rights as event 4662, but only for accounts that an auditing ACE on the domain root covers. The [default ACEs](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) stop at Administrators and Domain Users, so check them before anything else. [SigmaHQ's rule](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_ad_replication_non_machine_account.yml) documents the setup, an ACE for `Everyone` on the domain root covering the first two rights in the table. Add the third by hand.
 
 | GUID in `Properties` | Right |
 | --- | --- |
@@ -131,6 +131,12 @@ The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deplo
 ```powershell
 Invoke-AtomicTest T1003.006 -TestGuids 129efd28-8497-4c87-a1b0-73b9a870ca3e
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Run DSInternals Get-ADReplAccount](https://detection.studio/labs/replay?test=T1003.006-2) | 1, up to medium |
 
 ## Sigma rules on GitHub
 

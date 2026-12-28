@@ -1,0 +1,32 @@
+title: Start Script of Discord Changed by Another Program
+id: 9ff479de-a8c6-55d5-8c2d-98a92b5ce28f
+status: experimental
+description: Detects a program other than Discord changing the script with which the chat program Discord starts.
+  Code in it runs with all rights of the user at each start, and many stealers use it to stay and to take the account.
+references:
+- https://github.com/vxunderground/VXUG-Papers/tree/main/Node%20Module%20Infector
+- https://attack.mitre.org/techniques/T1554/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.credential-access
+- attack.t1554
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains: \discord_desktop_core
+    TargetFilename|endswith: \index.js
+  filter_main_discord:
+    Image|endswith:
+    - \Discord.exe
+    - \DiscordPTB.exe
+    - \DiscordCanary.exe
+    - \Update.exe
+    - \DiscordSetup.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Changed versions of Discord that the user installed
+level: high

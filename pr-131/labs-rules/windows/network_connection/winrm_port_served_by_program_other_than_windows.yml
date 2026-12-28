@@ -1,0 +1,33 @@
+title: WinRM Port Served by Program Other Than Windows
+id: 7396359a-fd63-4de2-8950-0ce22efde637
+status: experimental
+description: 'Detects a program other than Windows itself accepting a connection on the ports of Windows Remote Management. When the real service is stopped, a local attacker listens there to catch the logon of the BITS service and gain system rights.'
+references:
+- https://attack.mitre.org/techniques/T1134/001/
+- https://attack.mitre.org/techniques/T1557/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.credential-access
+- attack.t1134.001
+- attack.t1557
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Initiated: 'false'
+    DestinationPort:
+    - 5985
+    - 5986
+  filter_main_system:
+    Image:
+    - 'System'
+    - '<unknown process>'
+  filter_main_svchost:
+    Image: 'C:\Windows\System32\svchost.exe'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Software that uses the same port number for its own service
+level: high

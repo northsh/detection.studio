@@ -1,0 +1,35 @@
+title: Telnet Connection by Program Other Than Telnet Client
+id: a554c2ff-7bf4-5c01-9907-08df309d7e73
+status: experimental
+description: Detects a program connecting to the Telnet port that is not a known terminal program. Malware uses
+  the old, unencrypted protocol to receive commands, and to look for devices with a standard password.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1071/T1071.md
+- https://attack.mitre.org/techniques/T1071/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.command-and-control
+- attack.t1071
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    DestinationPort: 23
+    Initiated: 'true'
+  filter_terminal:
+    Image|endswith:
+    - \telnet.exe
+    - \putty.exe
+    - \kitty.exe
+    - \plink.exe
+    - \SecureCRT.exe
+    - \MobaXterm.exe
+    - \ttermpro.exe
+    - \Xshell.exe
+  condition: selection and not filter_terminal
+falsepositives:
+- Management software for old network devices and terminals of large computers
+- Network scanners
+level: medium

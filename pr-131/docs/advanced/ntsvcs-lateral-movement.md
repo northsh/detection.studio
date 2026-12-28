@@ -12,12 +12,12 @@ Source: https://detection.studio/docs/advanced/ntsvcs-lateral-movement
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 5145 | Audit "Detailed File Share" for success |
-| Zeek `dce_rpc.log` | A Zeek sensor that sees traffic between your hosts |
-| System 7045 | Written by default |
-| Windows file renames | An EDR sensor. Sysmon has no event for a rename. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 5145](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5145) | A client asks for access to a file, folder or named pipe over a share and Windows checks the request | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Detailed File Share" for success |
+| [Zeek `dce_rpc.log`](https://detection.studio/docs/sources/servers#zeek-dce-rpc-log) | Zeek sees the response to an RPC call whose interface it saw the client bind to, over TCP or an SMB pipe | A Zeek sensor that sees traffic between your hosts |
+| [System 7045](https://detection.studio/docs/sources/windows-channels#system-7045-service-installs) | The Service Control Manager installs a new service or driver service, before anything starts it | Written by default |
+| [Windows file renames](https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-devicefileevents-table) | A process renames a file on a host whose EDR records renames, because Sysmon has no file rename event | An EDR sensor. Sysmon has no event for a rename. |
 
 ## The technique
 
@@ -27,7 +27,7 @@ Jan Kopecký published this lateral movement method on 18 December 2026, without
 | --- | --- | --- |
 | Pipe name | Opens `\pipe\ntsvcs` instead of `\pipe\svcctl`. Windows lists `svcctl` as an alias of `ntsvcs`, so both reach the Service Control Manager | Rules that match `RelativeTargetName: svcctl` |
 | Staged binary | Copies the payload over SMB as `WinRTService.abc`, then renames it to `checkupdate.exe` with `CIM_DataFile.Rename` over DCOM or WinRM | Correlations of an `.exe` written over SMB followed by a service that runs it |
-| Timing | Waits about two minutes between steps, through a custom RPC client that also adds unrelated calls | Sequence rules with short windows |
+| Timing | Waits about two minutes between steps, through a custom RPC client that can also add unrelated calls | Sequence rules with short windows |
 
 The author reports no Defender for Endpoint alert two hours after the run, while the service creation and the `ntsvcs` access were both logged.
 
@@ -111,7 +111,7 @@ The article shows `ntsvcs REG_MULTI_SZ svcctl` from this key.
 
 ### Matching the RPC interface
 
-A rule on the pipe name follows whatever name the client picks. Zeek's `dce_rpc.log` names the RPC interface in `endpoint`, from the interface the client binds to, so a service created over `ntsvcs` still logs `endpoint: svcctl`. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
+A rule on the pipe name follows whatever name the client picks. Zeek's `dce_rpc.log` names the RPC interface in `endpoint`, from the interface the client binds to, so a service created over `ntsvcs` still logs `endpoint: svcctl`. SMB encryption hides the call from Zeek. This rule follows the `selection_svcctl` part of SigmaHQ's [DCE-RPC remote execution rule](https://github.com/SigmaHQ/sigma/blob/master/rules/network/zeek/zeek_dce_rpc_mitre_bzar_execution.yml), narrowed to service creation.
 
 ```sigma live focus="8-12"
 title: Service created over the network from any pipe
@@ -224,6 +224,13 @@ The `microsoft_xdr` pipeline for Defender has no mapping for `SourceFilename` an
 | Stage the file | `Copy-Item payload.abc \\srv01\C$\Users\Administrator\` | 5145 on `C$` with `WriteData`, a file create event | None. Record what each agent logs |
 | Rename over DCOM | `Invoke-CimMethod` on `CIM_DataFile` with `-MethodName Rename` and a DCOM session | Rename by `WmiPrvSE.exe` in EDR file events | WMI renames a file to an executable |
 | Create the service | An RPC client bound to `\pipe\ntsvcs` calling `RCreateServiceW` and `RStartServiceW` | 5145 for `ntsvcs`, 7045 with the profile path, Zeek `endpoint: svcctl` | The fixed pipe rule, the interface rule and the user folder rule. The SigmaHQ rule should stay silent |
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Use PsExec to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-2) | 12, up to high |
+| [Use RemCom to execute a command on a remote host](https://detection.studio/labs/replay?test=T1569.002-5) | 6, up to high |
 
 ## Sigma rules on GitHub
 

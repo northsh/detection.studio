@@ -1,0 +1,26 @@
+title: System Configuration Daemon Started With Custom Bundle - macOS
+id: fea64b53-4700-4728-84d0-add2cefd4a02
+status: experimental
+description: Detects configd being started with an option that makes it load a chosen bundle. Because configd is signed by Apple and may change users' home folders, this lets an intruder run code with its rights.
+references:
+- https://www.microsoft.com/en-us/security/blog/2022/01/10/new-macos-vulnerability-powerdir-could-lead-to-unauthorized-user-data-access/
+- https://attack.mitre.org/techniques/T1548/006/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1548.006
+- attack.t1574
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith: /configd
+  selection_cli:
+    CommandLine|re: '\s-t\s*\S'
+  condition: all of selection_*
+falsepositives:
+- Unknown
+level: high

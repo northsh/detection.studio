@@ -106,7 +106,7 @@ The condition combines selections with `and`, `or` and `not`, and `1 of selectio
 
 ## Prove it with events
 
-A rule that converts can still match the wrong events. Test events show you in seconds, before your on-call analyst finds out at 3am. Here is a first attempt at the access key rule, with one event it must match and two it must ignore.
+A rule that converts can still match the wrong events. Test events show you that in seconds. Here is a first attempt at the access key rule, with one event it must match and two it must ignore.
 
 > [!TASK] Fix the rule
 > The list and delete events are false positives. Before reading on, change one line of the rule until every event behaves as expected.
@@ -151,7 +151,7 @@ postprocessing:
 
 ### Converted queries
 
-The menu above the query shows the rule in the language of each SIEM. Every backend spells `contains` in its own syntax, but they all ask the same question. A conversion that succeeds proves the syntax. The events below test whether the question is the right one.
+The menu above the query shows the rule in the language of each SIEM. Every backend spells `contains` in its own syntax, and a conversion that succeeds only proves the syntax. The events below test whether the rule matches the right activity.
 
 ### A positive event
 
@@ -170,7 +170,7 @@ The first event is the attack, bob's stolen session creating a key for alice. It
 
 ## Exclude false positives
 
-The fixed rule then fails in production in a quieter way. Your own automation creates access keys too, and every rotation pages someone. A `not` in the rule would work, but the exception is a fact about your accounts, and the rule may be shared or come from SigmaHQ. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) keeps the exception in its own file. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
+The fixed rule still gives false positives in production, because your own automation creates access keys too and every rotation pages someone. A `not` in the rule would work, but the exception is a fact about your accounts, and the rule may be shared or come from SigmaHQ. A [Sigma filter](https://sigmahq.io/docs/meta/filters.html) keeps the exception in its own file. It names the rules it applies to by `id`, and the converter adds its condition whenever it converts one of them.
 
 > [!TASK] Finish the filter
 > The filter covers the key rotation role, but an onboarding role also creates keys. Before reading on, add it in the filter tab.

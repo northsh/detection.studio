@@ -1,0 +1,36 @@
+title: Unusual Child Process of LSASS
+id: 10cdc450-e06b-5120-9be0-097843142fec
+status: experimental
+description: Detects a program that has LSASS as its parent process. LSASS starts hardly any programs. A program below
+  it was started with a false parent process or by code inside LSASS. Command shells and copies of LSASS have rules of
+  their own.
+references:
+- https://attack.mitre.org/techniques/T1134/004/
+- https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1134.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    ParentImage|endswith: \lsass.exe
+  filter_main_known:
+    Image|endswith:
+    - \lsass.exe
+    - \efsui.exe
+    - \WerFault.exe
+    - \WerFaultSecure.exe
+  filter_main_shells:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Password filters and authentication packages that start a helper program
+level: high

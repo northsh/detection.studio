@@ -10,13 +10,13 @@ Source: https://detection.studio/docs/deeper/obfuscation
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 
 ## Carets and quotes
 
-In `cmd.exe` the caret is an escape character, and cmd strips it before running the command, so `c^e^r^t^u^t^i^l` runs `certutil` and breaks every rule that looks for the plain name. Quotes work too, as `"cer"tutil` finds `certutil.exe`. Carets only ever appear in the `cmd.exe` process event, because cmd removes them before it starts the child, so the rule has to look at that event. Quotes inside an argument reach the child's command line, and [command-line matching](https://detection.studio/docs/command-line-matching#recorded-versus-interpreted) shows what each rule makes of them.
+In `cmd.exe` the caret is an escape character, and cmd strips it before running the command, so `c^e^r^t^u^t^i^l` runs `certutil` and breaks any rule that looks for the plain name in the `cmd.exe` command line. Quotes work too, as `"cer"tutil` finds `certutil.exe`. Carets outside quotes appear in the `cmd.exe` process event and not in the child's, because cmd removes them before it starts the child, so the rule has to look at that event. Quotes inside an argument reach the child's command line, and [command-line matching](https://detection.studio/docs/command-line-matching#recorded-versus-interpreted) shows what each rule makes of them.
 
 > [!FIELD] FireEye, 2018
 > Daniel Bohannon's [DOSfuscation write-up](https://cloud.google.com/blog/topics/threat-intelligence/dosfuscation-exploring-obfuscation-and-detection-techniques) observed that attackers add small amounts of obfuscation to payloads that were already detected, to break rigid rules. His Invoke-DOSfuscation framework generates thousands of obfuscated sample commands, which makes it a good source of test events for the rule below.
@@ -76,7 +76,7 @@ level: medium
 ]
 ```
 
-You'll want to keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events. Switch targets and you'll see how differently each backend applies the pattern. Those differences set the rule's running cost.
+Keep the `Image` selection beside the regular expression, so the expensive match only runs on `cmd.exe` events. Each backend applies the pattern differently, which sets the rule's running cost.
 
 | Backend | Pattern handling | What to watch |
 | --- | --- | --- |
@@ -86,20 +86,20 @@ You'll want to keep the `Image` selection beside the regular expression, so the 
 | EQL | `regex~` | Same leading-wildcard cost as Lucene |
 | KQL | `matches regex` with `(?i)` | RE2 has no lookarounds or backreferences |
 
-Whatever your backend, it's best to keep to the regular expression subset the [Sigma specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md) allows: classes, alternation, groups, anchors and quantifiers.
+Whatever your backend, keep to the regular expression subset the [Sigma specification](https://github.com/SigmaHQ/sigma-specification/blob/main/specification/sigma-appendix-modifiers.md) allows: classes, alternation, groups, anchors and quantifiers.
 
 ## Layers behind the command line
 
-Matching obfuscated text is a workaround for a log you may not have. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, and rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. You should keep the process creation rule too, as many fleets don't enable the logging and an administrator can turn it off.
+Matching obfuscated text is a workaround for a log you may not have. With [script block logging](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging_windows) on, PowerShell writes the decoded script to event 4104, and rules such as SigmaHQ's [Suspicious PowerShell Download](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/powershell/powershell_script/posh_ps_susp_download.yml) match plain text. Keep the process creation rule too, as many fleets don't enable the logging and an administrator can turn it off.
 
 > [!FIELD] Mandiant, 2016
 > Matthew Dunwoody's [Greater Visibility Through PowerShell Logging](https://cloud.google.com/blog/topics/threat-intelligence/greater-visibility) pointed out that script block logging records de-obfuscated code as it runs, including commands passed with `-EncodedCommand` and code hidden with XOR or Base64. It is still the cheapest way to see what an encoded command did.
 
-Beukema's [ArgFuscator](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so you'll need a behaviour rule for each risky tool as well, one that doesn't care how the command was spelled. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself. The [renamed binaries](https://detection.studio/docs/deeper/renamed) and [network egress](https://detection.studio/docs/deeper/egress) pages cover the other layers.
+Beukema's [`analyse_obfuscation`](https://github.com/wietze/windows-command-line-obfuscation) also documents shorthand switches such as `/encod`, quotes inside arguments and invisible Unicode characters. No modifier covers them all, so write a behaviour rule for each risky tool as well, one that ignores how the command was spelled. For `certutil`, SigmaHQ's [Uncommon Network Connection Initiated By Certutil.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/network_connection/net_connection_win_certutil_initiated_connection.yml) fires on the connection itself. The [renamed binaries](https://detection.studio/docs/deeper/renamed) and [network egress](https://detection.studio/docs/deeper/egress) pages cover the other layers.
 
 ## Hunting tips
 
-Red Canary's [Threat Detection Report](https://redcanary.com/threat-detection-report/techniques/windows-command-shell/) counts obfuscation characters instead of matching one trick. Micah Babinski's Sigma port fires when a `cmd.exe` command line holds eight or more of `^ = % ! [ ( ;` or a space, using one anchored `re`. It catches carets, `set` substrings and `for` loops in a single rule, whatever name they hide. You should run it at low severity and raise the count for your fleet, as installers and login scripts pass long `cmd /c` chains full of spaces. It's also a nested-quantifier regex, so keep the `Image` condition next to it.
+Red Canary's [Threat Detection Report](https://redcanary.com/threat-detection-report/techniques/windows-command-shell/) counts obfuscation characters instead of matching one trick. Micah Babinski's Sigma port fires when a `cmd.exe` command line holds eight or more of `^ = % ! [ ( ;` or a space, using one anchored `re`. It catches carets, `set` substrings and `for` loops in a single rule, whatever name they hide. Run it at low severity and raise the count for your fleet, as installers and login scripts pass long `cmd /c` chains full of spaces. It's also a nested-quantifier regex, so keep the `Image` condition next to it.
 
 Lookalike characters break string matches another way. SigmaHQ's Unicode rule below matches characters such as `ˣ` (U+02E3), `―` (U+2015) and the Braille blank (U+2800) in `cmd.exe`, PowerShell and script host command lines, and its comments call some of them letters that "get auto-replaced". DEVCORE's [WorstFit research](https://devco.re/blog/2025/01/09/worstfit-unveiling-hidden-transformers-in-windows-ansi/) reports that Windows best-fit conversion, which maps a UTF-16 character missing from the ANSI code page to a similar one, can turn such characters into switches and quotes, and ties it to the PHP-CGI argument injection CVE-2024-4577. Sysmon and 4688 log the Unicode string, so your rule still sees the lookalike even when the program received ASCII.
 
@@ -110,6 +110,13 @@ Run this from PowerShell. A `cmd.exe` prompt would strip the carets before they 
 ```powershell
 cmd.exe /c 'c^ertu^til -?'
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Obfuscated Command in PowerShell](https://detection.studio/labs/replay?test=T1027-7) | 1, up to medium |
+| [Obfuscated PowerShell Command via Character Array](https://detection.studio/labs/replay?test=T1027-11) | 1, up to medium |
 
 ## Sigma rules on GitHub
 

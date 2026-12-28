@@ -7,22 +7,22 @@ Source: https://detection.studio/docs/deeper/accessibility-features
 > [!TIP] Do this
 > 1. Alert on a `Debugger` value under Image File Execution Options for every accessibility binary, not only `sethc.exe` and `utilman.exe`.
 > 2. Add a process rule for a shell started by `winlogon.exe`, and for an accessibility binary whose `OriginalFileName` is a shell.
-> 3. Run both at critical severity with no filter file. Nothing legitimate does this.
+> 3. Run both at critical severity with no filter file.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows registry values | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
-| Windows process creation | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/coverage/telemetry#windows-audit-policy). 4688 has no `OriginalFileName`. |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows registry values](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-13-registryevent-value-set) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 13 for the keys below, or an EDR sensor |
+| [Windows process creation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-1-process-creation) | A new process starts, logged as Sysmon event 1, Security event 4688 or both | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 1, an EDR sensor, or Security 4688 with [command lines on](https://detection.studio/docs/sources/windows#audit-policy). 4688 has no `OriginalFileName`. |
 
 ## SYSTEM shell at logon
 
-The Windows logon screen can start seven accessibility tools before anyone signs in, and SigmaHQ adds an eighth, `HelpPane.exe`, to its list. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe` starts them as SYSTEM, so if the operator can make one of them start `cmd.exe` instead, they have a SYSTEM shell at the lock screen of any host they can reach over Remote Desktop, with no password and no logon event.
+The Windows logon screen can start seven accessibility tools before anyone signs in, and SigmaHQ adds an eighth, `HelpPane.exe`, to its list. Sticky keys (`sethc.exe`) opens after five presses of Shift, `utilman.exe` behind the Ease of Access button, and `osk.exe`, `Magnify.exe`, `Narrator.exe`, `DisplaySwitch.exe` and `AtBroker.exe` from the same menu or a shortcut. `winlogon.exe`, or the `utilman.exe` it started, runs them as SYSTEM, so if the operator can make one of them start `cmd.exe` instead, they have a SYSTEM shell at the lock screen of any host they can reach over Remote Desktop, with no password and no logon event.
 
 An attacker has two ways to swap the program. The quiet one sets a `Debugger` value under `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\sethc.exe`, which tells Windows to start the debugger with the original command line as its argument. The older one takes ownership of `C:\Windows\System32\sethc.exe` and copies `cmd.exe` over it. Both need administrator rights, so operators use it to get back into a host they already own. It suits servers exposed to Remote Desktop, where it outlives every password reset.
 
-Network Level Authentication (NLA) blunts the RDP half, because the client has to authenticate before the server draws a logon screen. If you have hosts with NLA turned off, they're still exposed, and so is every console session.
+Network Level Authentication blunts the RDP half and leaves console sessions exposed. The [prevention section](#prevention-and-testing) covers the setting.
 
 ## Common rule failures
 
@@ -99,7 +99,7 @@ DeviceRegistryEvents
 | where RegistryKey has_any ("sethc.exe", "utilman.exe", "osk.exe", "Magnify.exe", "Narrator.exe", "DisplaySwitch.exe", "AtBroker.exe", "HelpPane.exe")
 ```
 
-You don't need a filter file for this rule. Any exclusion you add would name a binary or a writer the operator can copy, and SigmaHQ lists the false positives for the same names as unlikely.
+Leave this rule without a filter file. Any exclusion you add would name a binary or a writer the operator can copy, and SigmaHQ lists the false positives for the same names as unlikely.
 
 ## Replacing the binary
 
@@ -144,11 +144,11 @@ level: critical
 ]
 ```
 
-The copy itself is also visible, because `takeown` and `icacls` on a System32 binary are rare. You'll still get more from this rule, since it fires however the file got there, including from an offline disk edit. The same IFEO key holds a second trick, `GlobalFlag` with a `SilentProcessExit` monitor, which runs a program when another one exits. SigmaHQ covers it in [Potential Persistence Via GlobalFlags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_persistence_globalflags.yml), and it belongs alongside these two.
+The copy itself is also visible, because `takeown` and `icacls` on a System32 binary are rare. The rule above covers more, since it fires however the file got there, including from an offline disk edit. The same IFEO key holds a second trick, `GlobalFlag` with a `SilentProcessExit` monitor, which runs a program when another one exits. SigmaHQ covers it in [Potential Persistence Via GlobalFlags](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_persistence_globalflags.yml), and it belongs alongside these two.
 
 ## Severity
 
-You should run both rules at critical with no filter file. Setting the registry value or replacing the binary needs administrator rights, and using the backdoor hands an unauthenticated user a SYSTEM shell. Every hit is either an intrusion or a red team that should have told the security operations centre first. If either fires, isolate the host first and read the logon events afterwards, because the backdoor works for anyone who can reach the logon screen.
+Run both rules at critical. Setting the registry value or replacing the binary needs administrator rights, and using the backdoor hands an unauthenticated user a SYSTEM shell. Expect a hit to be an intrusion or a red team that should have told the security operations centre first. If either fires, isolate the host first and read the logon events afterwards, because the backdoor works for anyone who can reach the logon screen.
 
 The backdoor needs a logon screen to reach, and on a host behind NAT the operator often gets one through a reverse SSH tunnel to port 3389, which [RDP tunnelling](https://detection.studio/docs/deeper/rdp-tunnelling) detects.
 
@@ -156,7 +156,7 @@ The backdoor needs a logon screen to reach, and on a host behind NAT the operato
 
 The process rule above lists only shells as replacements. Elastic's [Potential Modification of Accessibility Binaries](https://github.com/elastic/detection-rules/blob/main/rules/windows/persistence_priv_escalation_via_accessibility_features.toml) inverts the check. It alerts when `winlogon.exe` or `Utilman.exe` starts a SYSTEM process with an accessibility binary in its arguments. The process's original file name must fall outside a fixed list of the real ones. That catches a replacement that is an implant or a renamed `rundll32`. Copy the list from the rule instead of writing your own, as it holds names you wouldn't guess, such as `utilman2.exe`, `ScreenMagnifier.exe` and `SR.exe`. The rule's `Utilman.exe` parent is worth copying too, so a tool started from the Ease of Access menu is covered.
 
-You can also test from outside. Praetorian's write-up on its open-source Brutus scanner reports that it checks RDP logon screens for these backdoors, and that it found them on about 1 in 1,000 internet-exposed RDP servers. Running a scanner like this against your own exposed RDP hosts finds a backdoor planted before your sensor was installed.
+You can also test from outside. Praetorian's write-up on its open-source Brutus scanner reports that it checks RDP logon screens for these backdoors. The figure it cites, about 1 in 1,000 internet-exposed RDP servers, goes back to a 2015 scan. Running a scanner like this against your own exposed RDP hosts finds a backdoor planted before your sensor was installed.
 
 ## Prevention and testing
 
@@ -173,6 +173,14 @@ $guid = '3309f53e-b22b-4eb6-8fd2-a6cf58b355a9'
 Invoke-AtomicTest T1546.008 -TestGuids $guid
 Invoke-AtomicTest T1546.008 -TestGuids $guid -Cleanup
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [Attaches Command Prompt as a Debugger to a List of Target Processes](https://detection.studio/labs/replay?test=T1546.008-1) | 7, up to critical |
+| [Replace binary of sticky keys](https://detection.studio/labs/replay?test=T1546.008-2) | 7, up to critical |
+| [Replace utilman.exe (Ease of Access Binary) with cmd.exe](https://detection.studio/labs/replay?test=T1546.008-6) | 7, up to critical |
 
 ## Sigma rules on GitHub
 

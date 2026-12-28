@@ -5,15 +5,15 @@
 Source: https://detection.studio/docs/deeper/shadow-credentials
 
 > [!TIP] Do this
-> 1. Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user objects as well as computers.
+> 1. Add an audit entry for writes to `msDS-KeyCredentialLink` on the domain root, so event 5136 covers user and computer objects.
 > 2. Alert on every 5136 that adds a value to `msDS-KeyCredentialLink`, and allow your Entra Connect and AD FS accounts by exact name in a [filter file](https://detection.studio/docs/filtering).
 > 3. Hunt event 4768 for certificate logons by accounts with no smart card or Windows Hello for Business enrollment, and join them to the 5136 on the same object.
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 5136, on domain controllers | Audit "Directory Service Changes" for success, plus an auditing entry on the object |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 5136, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-5136) | An attribute of an Active Directory object is written and the object's SACL audits writes to that attribute | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Directory Service Changes" for success, plus [an auditing entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on the object |
 
 ## Keys in msDS-KeyCredentialLink
 
@@ -106,14 +106,14 @@ filter:
 
 The filter follows the two exclusions in Elastic's [prebuilt rule](https://github.com/elastic/detection-rules/blob/main/rules/windows/credential_access_shadow_credentials.toml), the Entra Connect account and `msDS-Device` objects, with the sync account pinned by name. If you run on-premises key trust through AD FS, add that service account by exact name too. Keep the deletion events out of this rule and use them in the hunt below, where a delete seconds after an add is the Certipy signature.
 
-> [!WARNING] User objects need their own audit entry
-> SigmaHQ's rule notes that the default audit policy doesn't cover user objects. Without an audit entry on the domain root, this rule only sees writes to computers, and a key added to an admin user goes unlogged. OTRF's [Set-AuditRule](https://github.com/OTRF/Set-AuditRule) adds the entry from PowerShell.
+> [!WARNING] Users and computers need an audit entry
+> SigmaHQ's rule notes that the default audit policy doesn't cover user objects, and Microsoft's schema reference lists [no default audit entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on computers either. Without one on the domain root, a key added to an admin user or a server goes unlogged. OTRF's [Set-AuditRule](https://github.com/OTRF/Set-AuditRule) adds the entry from PowerShell.
 
 ## Hunting tips
 
 - Group 5136 on `ObjectDN` and look for a "Value Added" and a "Value Deleted" by the same `SubjectUserName` within a few minutes. That pair is Certipy's `shadow auto` and pyWhisker's `remove`, and an enrollment flow doesn't do it.
 - Event 4768 carries `CertIssuerName`, `CertSerialNumber` and `CertThumbprint` when the request used a certificate, per Microsoft's event documentation. Search for accounts that get a certificate TGT for the first time in 30 days and join them to a 5136 on the same account in the hour before. SigmaHQ's [PetitPotam Suspicious Kerberos TGT Request](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_petitpotam_susp_tgt_request.yml) shows the `CertThumbprint` pattern for computer accounts.
-- Whisker writes a self-signed certificate. If your 4768 events show a certificate issuer for key trust logons, an issuer that matches none of your enterprise CAs should alert on Tier 0 accounts.
+- Whisker writes a self-signed certificate. If your 4768 events show a certificate issuer for key trust logons, an issuer that matches none of your enterprise CAs should alert on Tier 0 accounts. Windows Hello for Business key trust [also signs in with a self-signed certificate](https://learn.microsoft.com/en-us/windows/security/identity-protection/hello-for-business/how-it-works-authentication), so leave out the accounts enrolled in it.
 - Run `Get-ADObject -LDAPFilter '(msDS-KeyCredentialLink=*)' -Properties msDS-KeyCredentialLink` to list every object with a key. A key on a domain controller, a service account or an admin without a Windows Hello enrollment is a finding by itself, and you can use the list as a [baseline](https://detection.studio/docs/baselining#baselining-a-behaviour-rule) for the rule's alerts.
 - Give a [honeytoken](https://detection.studio/docs/deeper/honeytokens) admin account an ACL that BloodHound shows as writable from a help desk group, and alert on any 5136 on that object.
 - Process and script block rules for `Whisker.exe`, `Invoke-Whisker`, `certipy shadow` and DSInternals' `Get-ADKeyCredential -Certificate` catch the run when it happens on a host with EDR (endpoint detection and response). pyWhisker and Certipy from a Linux box leave only the directory events.
@@ -130,7 +130,7 @@ To test the rule, write one to a spare account with [Whisker](https://github.com
 .\Whisker.exe remove /target:keytest /deviceid:<DeviceID from the list>
 ```
 
-If no 5136 arrives, the audit entry for user objects is missing.
+If no 5136 arrives, the audit entry is missing.
 
 ## Sigma rules on GitHub
 

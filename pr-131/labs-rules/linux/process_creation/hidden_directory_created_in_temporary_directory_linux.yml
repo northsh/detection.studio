@@ -1,0 +1,29 @@
+title: Hidden Directory Created in Temporary Directory - Linux
+id: ffc9b457-1ffc-41e1-a654-4fb418ec923d
+status: experimental
+description: Detects mkdir creating a directory whose name starts with a dot below /tmp, /var/tmp or /dev/shm.
+  Every user can write there and a plain listing does not show it, so miners and other malware keep their
+  files in such a place.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1564.001/T1564.001.md
+- https://attack.mitre.org/techniques/T1564/001/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.stealth
+- attack.t1564.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    Image|endswith: /mkdir
+    CommandLine|re: \s/(tmp|var/tmp|dev/shm)/(\S*/)?\.[^./\s]
+  filter_main_sockets:
+    CommandLine|re: /tmp/\.(X11|ICE|XIM|font|Test)-unix
+  filter_main_ansible:
+    CommandLine|contains: /.ansible
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Installers, build tools and desktop software that keep a hidden working directory there
+level: medium

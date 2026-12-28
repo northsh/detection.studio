@@ -1,0 +1,27 @@
+title: Git Told to Run a Program for All Projects of User - Linux
+id: 27883711-a3b6-55a0-b331-8db4ac95727b
+status: experimental
+description: Detects a setting of Git, for all projects of the user or of the machine, that names a program or a
+  folder of hooks. Git then starts it in every project, at a commit, a listing or a connection.
+references:
+- https://www.elastic.co/security-labs/threat-command/sequel-on-persistence-mechanisms
+- https://socprime.com/active-threats/lazarus-group-uses-git-hooks-to-hide-malware-dprks-contagious-interview-and-taskjacker-campaign-is-now-hiding-its-second-stage-loader-inside-git-hooks-that-download-invisibleferret-and-beave/
+- https://vpncentral.com/north-korean-hackers-use-git-hooks-to-deliver-cross-platform-malware/
+- https://attack.mitre.org/techniques/T1546/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.t1546
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"(/])git\s+config\s+.*--(global|system)\s+.*(core\.(hooksPath|fsmonitor|sshCommand|pager)|init\.templateDir)[\s=]+\S
+  filter_main_pager:
+    CommandLine|re: core\.pager\s+.?(less|more|cat|delta|bat|most)(\s|$|")
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Developers who set their pager, SSH key or common hooks
+level: low

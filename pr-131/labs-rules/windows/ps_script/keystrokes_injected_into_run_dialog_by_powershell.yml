@@ -1,0 +1,28 @@
+title: Keystrokes Injected Into Run Dialog by PowerShell
+id: fb4f9af3-6e94-5b74-861c-fb0c5ffb57ab
+status: experimental
+description: Detects a script that presses keys through the Windows API and types text into a window, as in paste
+  and run attacks.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1204.004/T1204.004.md
+- https://attack.mitre.org/techniques/T1204/004/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1204.004
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_api:
+    ScriptBlockText|contains:
+    - keybd_event
+    - SendInput(
+  selection_type:
+    ScriptBlockText|contains:
+    - SendWait(
+    - SendKeys
+  condition: all of selection_*
+falsepositives:
+- User interface test automation
+level: high

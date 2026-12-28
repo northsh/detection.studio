@@ -11,9 +11,9 @@ Source: https://detection.studio/docs/deeper/com-hijacking
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Windows registry values | [Sysmon](https://detection.studio/docs/coverage/telemetry#sysmon) event 13 for the keys below, or an EDR sensor |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Windows registry values](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon#event-id-13-registryevent-value-set) | Sysmon event 13: a process sets a registry value under a path the configuration includes | [Sysmon](https://detection.studio/docs/sources/windows-endpoint) event 13 for the keys below, or an EDR sensor |
 
 ## Per-user classes win
 
@@ -169,6 +169,14 @@ Invoke-AtomicTest T1546.015 -TestGuids $guid -GetPrereqs
 Invoke-AtomicTest T1546.015 -TestGuids $guid
 Invoke-AtomicTest T1546.015 -TestGuids $guid -Cleanup
 ```
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [COM Hijacking - InprocServer32](https://detection.studio/labs/replay?test=T1546.015-1) | 8, up to high |
+| [COM Hijacking with RunDLL32 (Local Server Switch)](https://detection.studio/labs/replay?test=T1546.015-3) | 7, up to high |
+| [COM hijacking via TreatAs](https://detection.studio/labs/replay?test=T1546.015-4) | 11, up to medium |
 
 ## Sigma rules on GitHub
 

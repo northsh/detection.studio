@@ -1,0 +1,76 @@
+title: Library for Logon, Keyboard or All Users Registered by Script
+id: 38ee6f6c-179d-59fe-8d10-84054549de6d
+status: experimental
+description: 'Detects a library entered in the registry by a script, a shell or reg.exe where the logon screen, the text
+  input of every program or a program of any user loads it: a component for the whole computer (credential providers are
+  such components), a text input service or a keyboard layout. Setup programs mostly write these entries themselves or through
+  regsvr32. Libraries in the Program Files folders are left out.'
+references:
+- https://attack.mitre.org/techniques/T1546/015/
+- https://attack.mitre.org/techniques/T1556/
+- https://attack.mitre.org/techniques/T1547/
+- https://learn.microsoft.com/en-us/windows/win32/secauthn/credential-providers-in-windows
+- https://learn.microsoft.com/en-us/windows/win32/tsf/text-service-registration
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.015
+- attack.credential-access
+- attack.t1556
+- attack.t1547
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_component_key:
+    TargetObject|startswith:
+    - HKLM\SOFTWARE\Classes\
+    - HKCR\
+    - HKLM\SOFTWARE\WOW6432Node\Classes\
+    TargetObject|contains: CLSID\{
+    TargetObject|endswith:
+    - \InprocServer32\(Default)
+    - \InprocServer32
+  selection_input_key:
+  - TargetObject|contains:
+    - \CTF\TIP\{
+  - TargetObject|contains: \Control\Keyboard Layouts\
+    TargetObject|endswith:
+    - \Layout File
+    - \Ime File
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \reg.exe
+    - \regedit.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \python.exe
+    - \WmiPrvSE.exe
+  selection_folder:
+    Details|contains:
+    - :\Users\
+    - :\ProgramData\
+    - :\Windows\Temp\
+    - :\Temp\
+    - :\PerfLogs\
+    - '%APPDATA%'
+    - '%TEMP%'
+    - '%PUBLIC%'
+  filter_defender:
+    Details|contains: :\ProgramData\Microsoft\Windows Defender\
+  filter_program_files:
+    Details|contains:
+    - :\Program Files\
+    - :\Program Files (x86)\
+  condition: (selection_component_key or selection_input_key) and (selection_img or (selection_folder and not filter_defender))
+    and not filter_program_files
+falsepositives:
+- Deployment scripts that register components with reg files instead of regsvr32
+- Setup programs that call reg.exe, such as those of remote support tools that add a way to sign in
+level: medium

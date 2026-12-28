@@ -1,0 +1,123 @@
+# Linux and macOS logs
+
+> The syscalls, daemon messages and sensor hooks behind Linux and macOS events, and the activity that leaves no event at all.
+
+Source: https://detection.studio/docs/sources/linux-macos
+
+A fresh Linux server writes sshd logins and system messages, and records no process, file or network events until you install a sensor or load auditd rules. On a Mac those events come from an endpoint sensor built on Apple's Endpoint Security framework. The sections below follow the sensors' source code where it differs from what the event name suggests. Sysmon for Linux borrows its event IDs from [Sysmon on Windows](https://detection.studio/docs/sources/windows-endpoint), but some of them fire on different conditions.
+
+## Linux process creation
+
+| Property | Detail |
+| --- | --- |
+| Written when | A process calls `execve` or `execveat` successfully and starts running another program |
+| Not written when | A shell runs a builtin such as `echo` or `cd`, opens a redirection, or forks without starting a program |
+| Setting | Sysmon for Linux with a `ProcessCreate` rule, an endpoint detection and response (EDR) sensor, or an auditd rule such as `-a always,exit -F arch=b64 -S execve -S execveat -k process_creation` |
+| Volume | High. A pipeline of four tools writes four events |
+
+A [`/dev/tcp` redirection](https://detection.studio/docs/deeper/reverse-shells) or an `echo` typed at a prompt runs inside the shell, so the last event is the shell's own start. `CommandLine` shows the text only when another program passed it to `bash -c`. `Image` in Sysmon for Linux is the file the kernel loaded. A script started by its `#!` line appears as its interpreter, with the script's path in `CommandLine`.
+
+auditd supplies less. Its records carry a parent process ID with no parent path or command line, so a rule on `ParentImage` needs a sensor or collector that looks the parent up.
+
+<details>
+<summary>14 technique pages with rules that read it</summary>
+
+[Agent output banners](https://detection.studio/docs/deeper/agent-banners), [Base64 offsets](https://detection.studio/docs/deeper/encoded), [Container escapes](https://detection.studio/docs/deeper/container-escape), [ESXi ransomware](https://detection.studio/docs/advanced/esxi-ransomware), [Fake system processes](https://detection.studio/docs/deeper/masquerading), [Instance metadata credentials](https://detection.studio/docs/deeper/metadata-credentials), [LD_PRELOAD rootkits](https://detection.studio/docs/deeper/ld-preload), [Log tampering](https://detection.studio/docs/deeper/log-tampering), [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads), [Machine-speed sessions](https://detection.studio/docs/deeper/machine-speed), [Reverse shells](https://detection.studio/docs/deeper/reverse-shells), [Silent hosts](https://detection.studio/docs/deeper/silent-hosts), [Suspicious process lineage](https://detection.studio/docs/deeper/lineage), [Defender tampering](https://detection.studio/docs/deeper/defender-tampering).
+
+</details>
+
+## auditd records
+
+| Property | Detail |
+| --- | --- |
+| Written when | A syscall matches a loaded audit rule, or the kernel, systemd, sshd or auditd reports an event of its own |
+| Not written when | No rule covers the syscall or path, or a `never,task` rule switches syscall auditing off |
+| Setting | Rules in `/etc/audit/rules.d/`, loaded with `augenrules --load`. `USER_LOGIN`, `SERVICE_STOP`, `CONFIG_CHANGE` and `DAEMON_END` need no rule while auditing is enabled |
+
+One syscall writes several records that share an event ID. `SYSCALL` holds `exe`, `auid` and the rule's `key`, `PATH` a file name, `EXECVE` the arguments as `a0` and `a1`, and `PROCTITLE` the command line cut at 128 bytes. A selection across two record types matches nothing until your collector merges them.
+
+`auid` is the account that logged in. PAM sets it for sshd and cron sessions, `sudo` leaves it alone, and daemons show `4294967295`, meaning unset. A `-p wa` watch counts a file opened for writing even if nothing is written. Many systems ship the `never,task` rule, so check `auditctl -l` on a quiet host.
+
+Rules that read it: [LD_PRELOAD rootkits](https://detection.studio/docs/deeper/ld-preload), [Log tampering](https://detection.studio/docs/deeper/log-tampering), [Secrets sweeps](https://detection.studio/docs/deeper/secrets-sweeps), [Silent hosts](https://detection.studio/docs/deeper/silent-hosts), [SSH authorized keys](https://detection.studio/docs/deeper/ssh-keys), [Time tampering](https://detection.studio/docs/deeper/time-tampering).
+
+## Linux file creation
+
+| Property | Detail |
+| --- | --- |
+| Written when | A program creates a new regular file through `open`, `openat` or `creat` |
+| Not written when | A program opens an existing file to append or truncate it, or renames a finished file into place |
+| Setting | Sysmon for Linux event 11, with a `FileCreate` rule in its configuration |
+
+Event 11 on Windows covers overwritten files too. The Linux version reports an `open` only if the file's access, change and modify times are identical and under 100 milliseconds old, which limits it to new files. Adding a line to an existing [`authorized_keys`](https://detection.studio/docs/deeper/ssh-keys) or `/etc/chrony.conf` writes nothing. `sed -i` writes one event that names its temporary file, such as `/etc/sedh9TZt9`, because Sysmon has no hook on `rename`.
+
+Put an auditd `-p wa` watch on files that already exist. A `TargetFilename` that starts with `+` lost its leading folders to a kernel limit, so `startswith` misses it.
+
+Rules that read it: [Cron and systemd timers](https://detection.studio/docs/deeper/cron-persistence), [NTP hijacking and time providers](https://detection.studio/docs/deeper/ntp-hijacking), [SSH authorized keys](https://detection.studio/docs/deeper/ssh-keys).
+
+## Linux network connections
+
+| Property | Detail |
+| --- | --- |
+| Written when | A TCP connection completes in either direction, or a process's UDP traffic is seen for the first time in 30 minutes |
+| Not written when | A TCP connection is refused or times out, or more data crosses a connection that is already open |
+| Setting | Sysmon for Linux event 3, with a `NetworkConnect` rule in its configuration. The event is optional |
+
+Sysmon notes the process that sends the first TCP packet and writes the event once the handshake finishes. That makes `Image` the program that opened the socket, which is `bash` for a `/dev/tcp` shell and `python3` for a script that hands its socket to `/bin/sh` afterwards. A scan of closed ports leaves no event 3.
+
+`Initiated` is `false` for connections the host accepted, so select `true` in a rule about outbound traffic. UDP events don't add up to a packet or query count, because repeats to the same address stay hidden for half an hour.
+
+Rules that read it: [Reverse shells](https://detection.studio/docs/deeper/reverse-shells).
+
+## Linux system log
+
+| Property | Detail |
+| --- | --- |
+| Written when | A daemon, the kernel or a command such as `logger` sends a message to syslog or the systemd journal |
+| Not written when | A service logs to its own file, or passes journald's limit of 10,000 messages in 30 seconds, which rises with free disk space |
+| Setting | On by default. rsyslog usually reads the journal files, so `Storage=none` in `journald.conf` cuts it off |
+
+The sender chooses the text, so any program that can log can trigger a rule on it. Check the journal's `_COMM` or `_EXE` field during triage, which journald fills in itself.
+
+The lines about [clock changes](https://detection.studio/docs/deeper/time-tampering) and [deleted journals](https://detection.studio/docs/deeper/log-tampering) come from journald. It checks both when it stores the next message, so on a quiet host the line can trail the change. The wording belongs to systemd's source and can change between versions.
+
+Rules that read it: [Log tampering](https://detection.studio/docs/deeper/log-tampering), [Time tampering](https://detection.studio/docs/deeper/time-tampering).
+
+## sshd logins
+
+| Property | Detail |
+| --- | --- |
+| Written when | sshd accepts or rejects a login, meets an unknown user name, or loses the client before it logs in |
+| Not written when | A client offers a key that a valid account doesn't accept, at the default `LogLevel INFO` |
+| Written on | `/var/log/auth.log` on Debian, `/var/log/secure` on Red Hat |
+| Setting | `LogLevel INFO`, the default. `VERBOSE` adds each rejected key, and the file and line that held an accepted one |
+
+`Invalid user` appears once per connection, at the first authentication request, whatever the method. The words `invalid user` inside a `Failed password` line cover more. sshd also uses them for a real account that `AllowUsers`, `DenyUsers` or a missing shell shuts out, next to a line saying `User jdoe from 192.0.2.44 not allowed because` and the reason.
+
+A wrong password at a PAM keyboard-interactive prompt logs `PAM: Authentication failure for`, so a [spray rule](https://detection.studio/docs/deeper/spraying) on `Failed password` misses it. Since OpenSSH 9.8 these lines come from a program named `sshd-session`, which breaks parsers that expect `sshd`.
+
+Rules that read it: [Password spraying](https://detection.studio/docs/deeper/spraying).
+
+## macOS process creation
+
+| Property | Detail |
+| --- | --- |
+| Written when | A Mac process starts a program through `execve` or `posix_spawn` while a sensor subscribes to Endpoint Security exec events |
+| Not written when | A shell runs a builtin or forks without starting a program, or the sensor falls behind and the kernel drops events |
+| Setting | An EDR sensor with Apple's Endpoint Security entitlement, running as root and granted privacy approval |
+
+Each exec notification describes the process twice, as the program that made the call and as the program that replaced it. `Image` and `CommandLine` should come from the second, `event.exec.target`. The message gives the parent's process ID and audit token but no path or arguments. A rule on `ParentCommandLine`, such as the [ClickFix](https://detection.studio/docs/deeper/clickfix) one, depends on the sensor remembering the parent's own start.
+
+The `script` field is filled for `./install.sh` and empty for `bash install.sh`. Sensors can spot dropped events from gaps in `seq_num`. Apple's `eslogger` command prints the raw events on a test Mac.
+
+Rules that read it: [ClickFix and fake CAPTCHAs](https://detection.studio/docs/deeper/clickfix), [Log tampering](https://detection.studio/docs/deeper/log-tampering), [LOLBin downloads](https://detection.studio/docs/deeper/lolbin-downloads).
+
+## References
+
+- [Linux audit: rules, watches and hard-wired events](https://github.com/linux-audit/audit-userspace/blob/master/docs/audit.rules.7)
+- [Linux audit: watch permissions and default rules in auditctl](https://github.com/linux-audit/audit-userspace/blob/master/docs/auditctl.8)
+- [Linux kernel: how a syscall becomes audit records](https://github.com/torvalds/linux/blob/master/kernel/auditsc.c)
+- [Sysmon for Linux: the file creation check](https://github.com/microsoft/SysmonForLinux/blob/main/ebpfKern/sysmonFileOpen.c)
+- [Sysmon for Linux: TCP and UDP tracking](https://github.com/microsoft/SysmonForLinux/blob/main/networkTracker.cpp)
+- [OpenSSH: login messages in auth.c](https://github.com/openssh/openssh-portable/blob/master/auth.c)
+- [systemd: journald.conf](https://github.com/systemd/systemd/blob/main/man/journald.conf.xml)
+- [Apple: es_event_exec_t](https://developer.apple.com/documentation/endpointsecurity/es_event_exec_t)

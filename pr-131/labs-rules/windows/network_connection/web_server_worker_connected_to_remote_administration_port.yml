@@ -1,0 +1,41 @@
+title: Web Server Worker Connected to Remote Administration or File Sharing Port
+id: 3865f426-8c66-4875-ba27-d4c9aef38991
+status: experimental
+description: 'Detects the worker process of a web server opening a connection to a remote desktop, SSH, WinRM, VNC or file sharing port. A tunnel script on the web server passes the traffic of an attacker to internal hosts this way.'
+references:
+- https://attack.mitre.org/techniques/T1090/001/
+- https://attack.mitre.org/techniques/T1505/003/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.command-and-control
+- attack.persistence
+- attack.t1090.001
+- attack.t1505.003
+logsource:
+  product: windows
+  category: network_connection
+detection:
+  selection:
+    Image|endswith:
+    - '\w3wp.exe'
+    - '\httpd.exe'
+    - '\nginx.exe'
+    - '\php-cgi.exe'
+    - '\tomcat8.exe'
+    - '\tomcat9.exe'
+    - '\tomcat10.exe'
+    Initiated: 'true'
+    DestinationPort:
+    - 22
+    - 23
+    - 139
+    - 445
+    - 3389
+    - 5900
+    - 5985
+    - 5986
+  condition: selection
+falsepositives:
+- Web applications that manage other hosts or reach files on a server through their own SMB or SFTP client
+level: medium

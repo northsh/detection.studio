@@ -1,0 +1,30 @@
+title: Telnet Client Connecting to Non Default Port - Linux
+id: 3b11f18b-0022-51d0-b03b-591da7dfc977
+status: experimental
+description: Detects the telnet client being pointed at a port other than 23. Telnet opens a plain TCP connection
+  to any port, which can be used to reach a control server on an unusual port or to test whether one can be reached.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1571/T1571.md
+- https://attack.mitre.org/techniques/T1571/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.command-and-control
+- attack.t1571
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /telnet
+    - /inetutils-telnet
+    - /telnet.netkit
+  selection_port:
+    CommandLine|re: \s[^\s-]\S*\s+\d{1,5}\s*$
+  filter_main_default_port:
+    CommandLine|endswith: ' 23'
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators testing whether a service answers on its port
+level: low

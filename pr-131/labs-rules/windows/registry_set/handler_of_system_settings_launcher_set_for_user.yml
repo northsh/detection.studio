@@ -1,0 +1,23 @@
+title: Handler of System Settings Launcher Set for User
+id: 7401dc7b-e09f-4f2f-b567-7e4ea29e48d1
+status: experimental
+description: 'Detects a command set for the settings launcher class of a user. The program for changing the product key opens this class with administrative rights and without a prompt, so the command bypasses User Account Control.'
+references:
+- https://attack.mitre.org/techniques/T1548/002/
+- https://attack.mitre.org/techniques/T1546/001/
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.privilege-escalation
+- attack.t1548.002
+- attack.t1546.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: 'Launcher.SystemSettings\shell\open\command'
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

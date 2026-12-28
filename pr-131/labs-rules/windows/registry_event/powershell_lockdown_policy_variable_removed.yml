@@ -1,0 +1,29 @@
+title: PowerShell Lockdown Policy Variable Removed or Relaxed
+id: f1ef1df8-693d-5f25-aa43-de73ef67328d
+status: experimental
+description: Detects the removal of the environment variable __PSLockdownPolicy from the registry, or its change to the
+  value for full language mode. Some administrators use the variable to hold PowerShell in constrained language mode,
+  and without it scripts can use all functions of Windows again.
+references:
+- https://attack.mitre.org/techniques/T1685/
+- https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES
+author: Detection Studio Labs
+date: '2026-12-24'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: registry_event
+detection:
+  selection_name:
+    TargetObject|endswith: \Environment\__PSLockdownPolicy
+  selection_change:
+  - EventType: DeleteValue
+  - Details:
+    - '0'
+    - '8'
+  condition: all of selection_*
+falsepositives:
+- Administrators who end the use of the variable, for example when they move to application control
+level: medium

@@ -108,15 +108,23 @@
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/secops</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/sentinel</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/sentinelone</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/active-directory</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/aws</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/entra-id</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/github</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/google-workspace</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/linux-macos</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/microsoft-365</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/okta</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/servers</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/windows</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/windows-channels</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-131/docs/sources/windows-endpoint</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/splunk</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/sqlite</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/studio</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/testing</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/thresholds</loc></url>
   <url><loc>https://detection.studio/detection.studio/pr-131/docs/time</loc></url>
+  <url><loc>https://detection.studio/detection.studio/pr-131/labs</loc></url>
 </urlset>

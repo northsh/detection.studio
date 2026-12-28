@@ -12,10 +12,10 @@ Source: https://detection.studio/docs/deeper/golden-saml
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Security 4662, on domain controllers | Audit "Directory Service Access" for success, plus an auditing entry on the object |
-| Entra ID audit log | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `AuditLogs` |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Security 4662, on domain controllers](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4662) | An account uses a right on an Active Directory object whose SACL audits that right for that account | [Audit](https://detection.studio/docs/sources/windows#audit-policy) "Directory Service Access" for success, plus [an auditing entry](https://detection.studio/docs/sources/active-directory#audit-entries-on-objects) on the object |
+| [Entra ID audit log](https://detection.studio/docs/sources/entra-id#audit-log-triggers) | A user, admin or app changes a directory object such as an account, role, app, policy or domain, or tries to | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `AuditLogs` |
 
 ## Forged tokens from AD FS
 
@@ -28,7 +28,11 @@ The certificate sits encrypted in the AD FS configuration database. Mandiant exp
 
 ## Common rule failures
 
-The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object under `CN=ADFS,CN=Microsoft,CN=Program Data` in your domain. A domain controller logs a read of it as event 4662, but only when two things are in place. Neither is on by default.
+The DKM secret is stored in the `thumbnailPhoto` attribute of a contact object under `CN=ADFS,CN=Microsoft,CN=Program Data` in your domain.
+
+<Screenshot src="https://detection.studio/images/docs/golden-saml/dkm-container.png" alt="ADSI Edit open on the ADFS container under Program Data, listing two contact objects, above the Attribute Editor of one of them with a binary thumbnailPhoto value" caption="The ADFS container (1) holds a container named with a GUID, and the contacts are inside it. The one that isn't CryptoPolicy (2) keeps the secret as raw bytes in thumbnailPhoto (3), an attribute meant for a contact's picture." />
+
+A domain controller logs a read of it as event 4662, but only when both of these are in place. A new AD FS farm doesn't add the audit ACE.
 
 | Requirement | Where |
 | --- | --- |
@@ -159,6 +163,13 @@ Get-ADObject -SearchBase $dkm @query | Select-Object Name
 ```
 
 Test the federation rule in a spare tenant, because changing a live domain locks its users out.
+
+## Recordings in Labs
+
+| Atomic Red Team test | Rules matched |
+| --- | --- |
+| [ADFS token signing and encryption certificates theft - Remote](https://detection.studio/labs/replay?test=T1552.004-10) | 5, up to high |
+| [CertUtil ExportPFX](https://detection.studio/labs/replay?test=T1552.004-11) | 9, up to critical |
 
 ## Sigma rules on GitHub
 

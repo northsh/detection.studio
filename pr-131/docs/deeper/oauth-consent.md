@@ -7,7 +7,7 @@ Source: https://detection.studio/docs/deeper/oauth-consent
 > [!TIP] Do this
 > 1. Alert on `Consent to application` events in the Entra ID audit log where the granted scopes include mail, file or mailbox settings access.
 > 2. Match the scopes inside `TargetResources`, where Entra ID keeps them. SigmaHQ's top-level `ConsentContext.IsAdminConsent` field does not exist in Sentinel's `AuditLogs` table.
-> 3. Turn off user consent for apps from unverified publishers. It removes most of this attack and most of this rule's alerts.
+> 3. Turn off user consent for apps from unverified publishers. It blocks the usual phishing app and cuts this rule's alerts.
 
 Consent phishing skips the password. The attacker registers a multi-tenant app called something like "Document Viewer", sends a link to Microsoft's real sign-in page, and asks for `Mail.Read`, `Files.ReadWrite.All` and `offline_access`. The victim signs in with their own MFA and clicks Accept, and the app now holds a refresh token that keeps reading their mailbox after a password reset. Microsoft and Proofpoint have both documented campaigns that work this way, and ATT&CK files the token theft under [T1528 Steal Application Access Token](https://attack.mitre.org/techniques/T1528/).
 
@@ -24,9 +24,9 @@ Entra ID writes one audit event per grant, with `OperationName` set to `Consent 
 
 ## Logs to collect
 
-| Log | Setting |
-| --- | --- |
-| Entra ID audit log | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `AuditLogs` |
+| Log | Written when | Setting |
+| --- | --- | --- |
+| [Entra ID audit log](https://detection.studio/docs/sources/entra-id#audit-log-triggers) | A user, admin or app changes a directory object such as an account, role, app, policy or domain, or tries to | [A diagnostic setting](https://detection.studio/docs/sources/entra-id#collecting-the-entra-id-logs) with `AuditLogs` |
 
 ## Copying the SigmaHQ rule
 
@@ -65,7 +65,7 @@ postprocessing:
     replacement: "AuditLogs\n| where "
 ```
 
-Nothing matches, the phishing consent included, because the events have no field called `ConsentContext.IsAdminConsent`. SigmaHQ's Entra ID rules were written against a flattened export where each modified property became its own field, and Sentinel's table keeps them as an array. Even with the field fixed, this rule would alert on Bob's harmless calendar app along with Alice's grant. Before reading on, try to rewrite the selection so it matches the consent operation with mail or file scopes, and nothing else.
+Nothing matches, the phishing consent included, because the events have no field called `ConsentContext.IsAdminConsent`. SigmaHQ's rule reads each modified property as a field of its own, and Sentinel's table keeps them as an array. Even with the field fixed, this rule would alert on Bob's harmless calendar app along with Alice's grant. Before reading on, try to rewrite the selection so it matches the consent operation with mail or file scopes, and nothing else.
 
 ## How to fix it
 
@@ -121,7 +121,7 @@ postprocessing:
 
 ## Approved apps
 
-If your tenant allows user consent, you'll see real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. You should exclude those in a filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant, and not by display name, because whoever registers an app chooses its name and a phishing app can copy it. You'll find the ID in the consent event itself or under Enterprise applications, and review the list every quarter.
+If your tenant allows user consent, real apps ask for `Mail.Read` too, such as an approved mail client or a CRM plugin. Exclude those in a filter file by `TargetResources.id`, the object ID of the app's service principal in your tenant. A display name is unsafe there, because whoever registers an app chooses its name and a phishing app can copy it. The ID is in the consent event and under Enterprise applications. Review the list every quarter.
 
 ```yaml [filters/approved-mail-apps.yml]
 title: Contoso approved mail apps
@@ -138,13 +138,13 @@ filter:
 
 ## Severity and response
 
-This rule runs at medium, and each hit counts as a phishing report that has already succeeded. Your response should be to revoke the grant (remove the app's delegated permission grant, then revoke the user's sessions), because resetting the password alone leaves the refresh token working. You're better off fixing it in the tenant, so set user consent to "verified publishers, low-impact permissions" and route other requests through the admin consent workflow. Admin consent then shows up as `Consent to application` with `IsAdminConsent` true, which is SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) territory and deserves a high-severity rule of its own.
+This rule runs at medium. Treat a hit on an app you don't recognise as phishing that has already succeeded. Remove the app's delegated permission grant, then revoke the user's sessions, because resetting the password alone can leave the refresh token working. The lasting fix is in the tenant, so set user consent to "verified publishers, low-impact permissions" and route other requests through the admin consent workflow. Admin consent then shows up as `Consent to application` with `ConsentContext.IsAdminConsent` set to true, and it deserves a high-severity rule of its own.
 
 ## Hunting tips
 
-Admin consent to app roles is the quieter path. In the Midnight Blizzard intrusion, Microsoft [reported](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that the actor compromised a legacy test OAuth app with elevated access and used it to grant the Office 365 Exchange Online `full_access_as_app` role, which reads every mailbox. No user clicked Accept, so the rule above stays silent. You should alert on `Add app role assignment to service principal` naming `full_access_as_app`, and review every app that holds it or `EWS.AccessAsUser.All`, as Microsoft's guidance advises.
+Admin consent to app roles is the quieter path. In the Midnight Blizzard intrusion, Microsoft [reported](https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/) that the actor compromised a legacy test OAuth app with elevated access and used it to grant the Office 365 Exchange Online `full_access_as_app` role, which reads every mailbox. No user clicked Accept, so the rule above stays silent. Alert on `Add app role assignment to service principal` naming `full_access_as_app`. SigmaHQ's [App Granted Privileged Delegated Or App Permissions](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/audit_logs/azure_app_privileged_permissions.yml) matches that operation for any role. Review every app that holds it or `EWS.AccessAsUser.All`, as Microsoft's guidance advises.
 
-Some phishing skips the consent screen. Push Security's ConsentFix research, as reported by NVISO and others, describes users signing in to the first-party Azure CLI app and pasting the `localhost` redirect URL, which carries the authorization code, into the attacker's page. First-party apps are pre-consented, so no `Consent to application` event appears. Hunt in the Entra ID sign-in logs instead, for Azure CLI or Azure PowerShell sign-ins by users outside your engineering and admin groups. A non-interactive sign-in for the same app from another IP address shortly after is the pattern to look for.
+Some phishing skips the consent screen. Push Security's ConsentFix research, as reported by NVISO and others, describes users signing in to the first-party Azure CLI app and pasting the `localhost` redirect URL, which carries the authorization code, into the attacker's page. First-party apps are pre-consented, so no `Consent to application` event appears. Hunt in the Entra ID sign-in logs instead, for Azure CLI or Azure PowerShell sign-ins by users outside your engineering and admin groups. NVISO's test shows the attacker's half in `AADNonInteractiveUserSignInLogs`, with the same session ID as the victim's sign-in, so join the two tables on it and alert when the IP address differs.
 
 ## Testing the rule
 

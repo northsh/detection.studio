@@ -1,0 +1,31 @@
+title: Archive With Ending of Document or Picture Unpacked Using Tar
+id: c6e12367-d3b5-4fb8-bf26-6e98f8ffcf9a
+status: experimental
+description: Detects the tar program of Windows unpacking a file that is named like a document, picture or text. Tar looks at the content only, so intruders download an archive under a harmless ending and unpack it without renaming.
+references:
+- https://www.huntress.com/blog/clickfix-castleloader-backgroundfix
+- https://attack.mitre.org/techniques/T1036/008/
+- https://attack.mitre.org/techniques/T1140/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.stealth
+- attack.t1036.008
+- attack.t1140
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \tar.exe
+  - OriginalFileName:
+    - bsdtar
+  selection_cli:
+    CommandLine|re: (?i)tar(\.exe)?["\']?\s+(.*\s)?-?-?(x[a-z]*|[a-z]*x[a-z]*f|extract)\s(.*[\s="\'])?[^\s"\']*\.(pdf|docx?|xlsx?|pptx?|rtf|txt|log|jpe?g|png|gif|bmp|ico|svg|webp|mp3|mp4|css|html?)["\']?(\s+-(C|-directory)[\s=].*)?\s*$
+  filter_main_named_archive: # one document taken out of a real archive
+    CommandLine|re: (?i)\.(zip|tar|tgz|gz|bz2|xz|zst|7z|cab|iso|jar|whl)["\']?\s
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Programs that keep an archive under an ending of their own
+level: medium
