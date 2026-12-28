@@ -1,0 +1,35 @@
+title: File Copied From Temporary to System Program Directory - Linux
+id: a5103840-3cc5-5fe9-a7ec-bc7d9bf0ee55
+status: experimental
+description: Detects a file being copied or moved from a directory everybody can write to into one that holds the
+  programs and libraries of the system. Malware settles there after it was dropped, and removes the first copy.
+references:
+- https://attack.mitre.org/techniques/T1070/010/
+author: Detection Studio Labs
+date: '2026-12-23'
+modified: '2026-12-24'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.t1036.005
+- attack.t1070.010
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /cp
+    - /mv
+    - /install
+    - /rsync
+    - /busybox
+  selection_paths:
+    CommandLine|re: \s/(tmp|var/tmp|dev/shm)/\S+\s+(/usr(/local)?)?/(s?bin|lib|lib64|libexec)(/\S*)?\s*$
+  filter_main_other_direction:  # cp -t names the target first, and here that is the temporary directory
+    CommandLine|re: ^(\S*/)?cp\s+-[adflnprvx]*t\s+/(tmp|var/tmp|dev/shm)/\S+\s+/\S+\s*$
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Programs installed by hand from a download
+- Image builds
+level: medium

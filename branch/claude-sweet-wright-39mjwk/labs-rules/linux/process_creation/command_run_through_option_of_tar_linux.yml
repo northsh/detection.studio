@@ -1,0 +1,26 @@
+title: Command Run Through Option of Tar - Linux
+id: af06a6d2-058a-5a31-9ab2-08b680c70bfa
+status: experimental
+description: 'Detects tar told to start a program: at a checkpoint, for each file, as packing program or for the
+  connection. A file with the name of such an option in a folder that root packs with a wildcard has the same effect.'
+references:
+- https://github.com/GTFOBins/GTFOBins.github.io
+- https://gtfobins.github.io/gtfobins/tar/
+- https://attack.mitre.org/techniques/T1202/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.stealth
+- attack.privilege-escalation
+- attack.t1202
+- attack.t1548
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"(/])tar\s.*(--checkpoint-action[\s=]+.?exec|--to-command[\s=]|--rsh-command[\s=]|(-I|--use-compress-program)[\s=]*.?(/bin/|/usr/bin/)?((ba|da)?sh|python3?|perl)(\s|"|\'|$))
+  condition: selection
+falsepositives:
+- Backup scripts that show their progress with a command
+level: medium

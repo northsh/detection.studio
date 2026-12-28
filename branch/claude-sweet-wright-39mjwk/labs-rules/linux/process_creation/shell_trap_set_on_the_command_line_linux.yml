@@ -1,0 +1,37 @@
+title: Shell Trap Set on the Command Line - Linux
+id: 0fda5806-9d71-5776-b7dc-4548d8beecdf
+status: experimental
+description: Detects a shell started with an inline command that uses the trap builtin to run a command when the
+  shell exits, fails or receives a signal. Attackers use traps to start a program on an event such as the end of
+  a session or an interrupt.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1546.005/T1546.005.md
+- https://attack.mitre.org/techniques/T1546/005/
+- https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.005
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - /bash
+    - /dash
+    - /ksh
+    - /sh
+    - /zsh
+  selection_trap:
+    CommandLine|contains:
+    - trap "
+    - trap '
+  selection_event:
+    CommandLine|re: '["'']\s+(SIG)?(EXIT|INT|TERM|HUP|QUIT|ERR|DEBUG|RETURN|TSTP|USR[12])\b'
+  condition: all of selection_*
+falsepositives:
+- Build jobs, installers and container start commands that clean up after themselves with a trap
+level: low

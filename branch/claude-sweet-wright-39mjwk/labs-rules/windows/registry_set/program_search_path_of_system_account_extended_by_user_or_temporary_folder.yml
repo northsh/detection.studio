@@ -1,0 +1,24 @@
+title: Program Search Path of System Account Extended by User or Temporary Folder
+id: acebba27-60fa-4ace-ba01-91330f6e9227
+status: experimental
+description: Detects the search path of the system account being given a folder that ordinary users can write to. Services look for missing libraries along this path, so whoever controls the folder gets a library run with system rights. A flaw in the installer of the .NET kit caused this by accident.
+references:
+- https://itm4n.github.io/dotnet-sdk-eop/
+- https://attack.mitre.org/techniques/T1574/007/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1574.007
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|re: (?i)^HKU\\(S-1-5-18|\.DEFAULT)\\Environment\\Path$
+    Details|re: (?i)(:\\Users\\|:\\ProgramData|:\\Windows\\Temp|:\\Temp|:\\PerfLogs)
+  condition: selection
+falsepositives:
+- Setup of the .NET kit or of developer tools as a user, which leaves the same weakness behind
+level: medium

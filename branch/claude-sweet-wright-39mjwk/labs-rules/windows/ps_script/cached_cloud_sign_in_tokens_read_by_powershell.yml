@@ -1,0 +1,74 @@
+title: Cached Cloud Sign-In Tokens Read by PowerShell
+id: 00a8e3de-608e-5382-aed9-bc8e42656576
+status: experimental
+description: Detects a script that reads or copies the files in which Windows, Microsoft 365 and the Azure tools keep sign-in
+  tokens. A token taken from there opens mail and files without password or second factor. Scripts that only delete these
+  folders, to mend a broken sign-in, do not match.
+references:
+- https://attack.mitre.org/techniques/T1528/
+- https://attack.mitre.org/techniques/T1539/
+- https://learn.microsoft.com/en-us/entra/identity/devices/concept-primary-refresh-token
+- https://learn.microsoft.com/en-us/cli/azure/msal-based-azure-cli
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.credential-access
+- attack.t1528
+- attack.t1552.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_store:
+    ScriptBlockText|contains:
+    - TokenBroker\Cache
+    - TokenBroker\Accounts
+    - .tbres
+    - .tbacct
+    - Microsoft\IdentityCache
+    - Microsoft\OneAuth
+    - CloudAPCache
+    - msal_token_cache
+    - msal_http_cache
+    - .azure\accessTokens.json
+    - .azure/accessTokens.json
+    - .azure\TokenCache.dat
+    - service_principal_entries
+    - .IdentityService\
+    - MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView
+    - Microsoft\Teams\Cookies
+    - Microsoft\Teams\Local Storage
+  selection_read_long:
+    ScriptBlockText|contains:
+    - Get-Content
+    - Copy-Item
+    - Select-String
+    - Compress-Archive
+    - ReadAll
+    - ReadLines
+    - OpenRead
+    - OpenText
+    - StreamReader
+    - FileStream
+    - File]::Open
+    - File]::Copy
+    - .CopyTo(
+    - CreateFromDirectory
+    - CreateEntryFromFile
+    - ProtectedData
+    - CryptUnprotectData
+    - robocopy
+    - xcopy
+    - esentutl
+    - certutil
+  selection_read_short:
+    ScriptBlockText|re: (?i)(^|[\s;|({&])(gc|cat|type|cp|copy|cpi|sls)\s
+  filter_module:
+    Path|contains:
+    - :\Program Files\WindowsPowerShell\Modules\
+    - :\Program Files\PowerShell\
+  condition: selection_store and 1 of selection_read_* and not filter_module
+falsepositives:
+- Scripts that save a user's profile before a computer is replaced
+- Scripts of developers that take a token from the cache of the Azure command line
+level: high

@@ -1,0 +1,29 @@
+title: Group Policy Linked to Site
+id: ff7f072b-9c3f-566a-a4ec-a06ccd2a81fd
+status: experimental
+description: Detects a change to the policies linked to a site of the directory. A site can hold computers of several
+  domains and even the domain controllers, so a policy linked there reaches far. Most companies link nothing to
+  sites. Needs the audit setting for directory changes on domain controllers.
+references:
+- https://www.synacktiv.com/en/publications/ounedpy-exploiting-hidden-organizational-units-acl-attack-vectors-in-active-directory.html
+- https://www.synacktiv.com/en/publications/site-unseen-enumerating-and-attacking-active-directory-sites.html
+- https://attack.mitre.org/techniques/T1484/001/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.privilege-escalation
+- attack.lateral-movement
+- attack.t1484.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5136
+    AttributeLDAPDisplayName: gPLink
+    OperationType: '%%14674'
+    ObjectDN|contains: CN=Sites,CN=Configuration
+  condition: selection
+falsepositives:
+- Administrators who use policies for sites
+level: medium

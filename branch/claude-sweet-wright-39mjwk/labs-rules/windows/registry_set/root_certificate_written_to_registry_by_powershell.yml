@@ -1,0 +1,28 @@
+title: Root Certificate Written to Registry by PowerShell
+id: 21a0393d-f6b2-50d1-943b-a192fe50d294
+status: experimental
+description: Detects PowerShell writing a certificate straight into a root store in the registry.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1553.004/T1553.004.md
+- https://attack.mitre.org/techniques/T1553/004/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1553.004
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_key:
+    TargetObject|contains:
+    - \SystemCertificates\Root\Certificates\
+    - \SystemCertificates\ROOT\Certificates\
+    TargetObject|endswith: \Blob
+  selection_img:
+    Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  condition: all of selection_*
+falsepositives:
+- Deployment of an internal certificate authority
+level: high

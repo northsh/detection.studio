@@ -1,0 +1,38 @@
+title: Rights of Built-In Service Widened in Registry
+id: 27ff71a5-f217-5c55-ac46-c003b1a66acd
+status: experimental
+description: Detects a program of a user or an administration tool changing the list of special rights that a Windows
+  service asks for. After a restart of the service, code placed in it can use the added rights, for example to read
+  any file.
+references:
+- https://www.sophos.com/en-us/blog/operation-crimson-palace-a-technical-deep-dive
+- https://thedfirreport.com/2023/06/12/a-truly-graceful-wipe-out/
+- https://attack.mitre.org/techniques/T1543/003/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.privilege-escalation
+- attack.persistence
+- attack.t1543.003
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \Services\
+    TargetObject|endswith: \RequiredPrivileges
+  selection_img:
+    Image|endswith:
+    - \reg.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \regedit.exe
+    - \cmd.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \rundll32.exe
+  condition: selection and all of selection_*
+falsepositives:
+- Administrators who harden a service
+level: high

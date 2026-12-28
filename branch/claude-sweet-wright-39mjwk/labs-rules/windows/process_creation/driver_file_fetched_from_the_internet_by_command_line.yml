@@ -1,0 +1,28 @@
+title: Driver File Fetched From the Internet by Command Line
+id: a5504e14-a63c-45f6-ac57-09016e65cb58
+status: experimental
+description: Detects a Windows program or PowerShell command that downloads a file ending in .sys. Drivers come with an installer; a single driver file fetched by command is mostly a signed one with a known hole, used to end security software or to speed up mining.
+references:
+- https://www.huntress.com/blog/ahsaycbs-flaws-exploit
+- https://attack.mitre.org/techniques/T1105/
+- https://attack.mitre.org/techniques/T1068/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.command-and-control
+- attack.privilege-escalation
+- attack.t1105
+- attack.t1068
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_tool:
+    CommandLine|re: (?i)(\bcurl(\.exe)?\b|\bwget(\.exe)?\b|certutil|bitsadmin|Invoke-WebRequest|\biwr\b|Invoke-RestMethod|\birm\b|DownloadFile|DownloadData|Start-BitsTransfer)
+  selection_url:
+    CommandLine|re: (?i)(https?|ftp)://[^\s"\'<>|]+\.sys(["\'\s?),;]|$)
+  condition: all of selection_*
+falsepositives:
+- Driver developers
+- Scripts that fetch a hardware tool in parts
+level: high

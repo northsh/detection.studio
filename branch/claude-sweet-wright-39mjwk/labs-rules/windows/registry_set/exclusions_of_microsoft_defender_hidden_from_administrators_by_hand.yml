@@ -1,0 +1,30 @@
+title: Exclusions of Microsoft Defender Hidden From Administrators by Hand
+id: dc8cccc3-a3a6-4e4d-901e-43ed54ca18d2
+status: experimental
+description: Detects the setting that hides the exclusions of Microsoft Defender from local administrators being written by something other than central management. Intruders add an exclusion for their folder and then use this setting so that nobody who checks the computer can see it.
+references:
+- https://www.huntress.com/blog/you-can-run-but-you-cant-hide-defender-exclusions
+- https://blog.nviso.eu/2022/12/02/can-we-block-the-addition-of-local-microsoft-defender-antivirus-exclusions/
+- https://attack.mitre.org/techniques/T1685/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.stealth
+- attack.t1685
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Windows Defender\HideExclusionsFromLocalAdmins
+    Details: DWORD (0x00000001)
+  filter_main_policy:
+    Image:
+    - C:\Windows\System32\svchost.exe
+    - C:\Windows\System32\omadmclient.exe
+    - C:\Windows\System32\dmcfghost.exe
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Hardening scripts, as the setting is also recommended to hide exclusions from intruders
+level: medium

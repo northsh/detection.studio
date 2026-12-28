@@ -1,0 +1,42 @@
+title: Command Set for Special Key of Keyboard
+id: efa99512-aefd-5e1d-bfa5-0e4f402919da
+status: experimental
+description: Detects a command set for a special key of the keyboard, such as the ones for calculator or mail. Explorer
+  starts it at each press of the key. The user can set this without administrator rights.
+references:
+- https://www.hexacorn.com/blog/2018/07/06/beyond-good-ol-run-key-part-80/
+- https://attack.mitre.org/techniques/T1546/
+author: Detection Studio Labs
+date: '2026-12-25'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \Explorer\AppKey\
+    TargetObject|endswith: \ShellExecute
+  filter_main_servicing:
+    Image|endswith:
+    - \TiWorker.exe
+    - \TrustedInstaller.exe
+    - \poqexec.exe
+    - \setuphost.exe
+    - \SetupHost.exe
+    - \mighost.exe
+  filter_main_empty:
+    Details:
+    - (Empty)
+    - ''
+  filter_main_calculator:
+    Details:
+    - calc.exe
+    - ''
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Keyboard software of the manufacturer
+- Users who give a key another program
+level: medium

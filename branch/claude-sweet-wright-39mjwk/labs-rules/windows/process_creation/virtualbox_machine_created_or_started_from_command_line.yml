@@ -1,0 +1,30 @@
+title: VirtualBox Machine Created or Started From Command Line
+id: 6337b7e6-b547-5fc5-8ab0-d9397c35988b
+status: experimental
+description: Detects VBoxManage creating, importing or starting a virtual machine, in which attackers can run tools
+  out of sight of the host.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1564.006/T1564.006.md
+- https://attack.mitre.org/techniques/T1564/006/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1564.006
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+    Image|endswith:
+    - \VBoxManage.exe
+    - \VBoxHeadless.exe
+  selection_cli:
+    CommandLine|contains:
+    - createvm
+    - startvm
+    - registervm
+    - ' import '
+  condition: all of selection_*
+falsepositives:
+- Developers who use virtual machines
+level: medium

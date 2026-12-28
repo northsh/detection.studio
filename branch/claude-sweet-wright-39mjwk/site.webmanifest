@@ -1,0 +1,14 @@
+{
+  "name": "Detection Studio",
+  "short_name": "Detection Studio",
+  "description": "Design, build and share detection rules for your security tools.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#08080D",
+  "theme_color": "#08080D",
+  "icons": [
+    { "src": "images/favicon/favicon-128.png", "sizes": "128x128", "type": "image/png" },
+    { "src": "images/favicon/favicon-196x196.png", "sizes": "196x196", "type": "image/png" }
+  ]
+}

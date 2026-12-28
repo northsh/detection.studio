@@ -1,0 +1,29 @@
+title: Program Run From Fake Apple Folder in User Library - macOS
+id: c303ae3e-4214-4a83-90da-fa16fdb4a338
+status: experimental
+description: Detects a program running from a folder or file named like an Apple component in the user's own Library. Apple's programs do not run from there, but malware uses these names to pass as part of macOS.
+references:
+- https://www.huntress.com/blog/mac-crypto-draining-malware
+- https://www.microsoft.com/en-us/security/blog/2026/04/16/dissecting-sapphire-sleets-macos-intrusion-from-lure-to-compromise/
+- https://attack.mitre.org/techniques/T1036/005/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.stealth
+- attack.t1036.005
+logsource:
+  product: macos
+  category: process_creation
+detection:
+  selection_user:
+    Image|startswith: /Users/
+  selection_path:
+    Image|contains:
+    - /Library/Application Support/com.apple.
+    - /Library/Application Support/iCloud/
+    - /Library/Caches/com.apple.
+    - /Library/LaunchAgents/
+  condition: all of selection_*
+falsepositives:
+- Unknown
+level: high

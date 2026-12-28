@@ -1,0 +1,48 @@
+title: Local Share Listing From Command Line
+id: d0b99c58-74f1-537d-b158-72b295e981a9
+status: experimental
+description: Detects a command that lists the shared folders of the computer, with net, wmic or PowerShell.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1135/T1135.md
+- https://attack.mitre.org/techniques/T1135/
+author: Detection Studio Labs
+date: '2026-12-22'
+modified: '2026-12-23'
+tags:
+- attack.t1135
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_net_img:
+  - Image|endswith:
+    - \net.exe
+    - \net1.exe
+  - OriginalFileName:
+    - net.exe
+    - net1.exe
+  selection_net_cli:
+    CommandLine|re: (?i)\s"?share"?\s*$
+  selection_wmic_img:
+  - Image|endswith:
+    - \wmic.exe
+  - OriginalFileName:
+    - wmic.exe
+  selection_wmic_cli:
+    CommandLine|re: (?i)\s"?(path\s+win32_)?share"?\s+(get|list|where)
+  selection_ps_img:
+  - Image|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+  - OriginalFileName:
+    - PowerShell.EXE
+    - pwsh.dll
+  selection_ps_cli:
+    CommandLine|contains:
+    - Get-SmbShare
+    - Win32_Share
+  condition: all of selection_net_* or all of selection_wmic_* or all of selection_ps_*
+falsepositives:
+- Administrative activity
+- Inventory software
+level: low

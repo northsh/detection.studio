@@ -1,0 +1,31 @@
+title: Domain Controller Set to Accept Weakly Tied Certificates
+id: ab7ef6f3-55b6-4615-9c9c-e74c3ff4aa86
+status: experimental
+description: Detects the settings of a domain controller being changed so that a login certificate no longer has to be firmly tied to one account. Certificates that carry only a user or computer name are then accepted, which intruders with write rights on an account use to log in as someone else.
+references:
+- https://specterops.io/blog/2024/09/11/adcs-attack-paths-in-bloodhound-part-3/
+- https://attack.mitre.org/techniques/T1649/
+- https://attack.mitre.org/techniques/T1112/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.defense-impairment
+- attack.privilege-escalation
+- attack.t1649
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_kdc:
+    TargetObject|endswith: \Services\Kdc\StrongCertificateBindingEnforcement
+    Details:
+    - DWORD (0x00000000)
+    - DWORD (0x00000001)
+  selection_schannel:
+    TargetObject|endswith: \SecurityProviders\Schannel\CertificateMappingMethods
+    Details|re: (?i)^DWORD \(0x[0-9a-f]{7}[4-7c-f]\)$
+  condition: 1 of selection_*
+falsepositives:
+- Administrators going back to the old behaviour because older certificates stopped working
+level: medium

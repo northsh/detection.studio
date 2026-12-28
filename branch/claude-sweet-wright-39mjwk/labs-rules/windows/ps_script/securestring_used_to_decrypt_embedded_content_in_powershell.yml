@@ -1,0 +1,29 @@
+title: SecureString Used to Decrypt Embedded Content in PowerShell
+id: f3efc481-76ca-55e8-96d5-d1907339fed2
+status: experimental
+description: Detects a script that carries encrypted text with its key and turns it back into plain text.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1027.013/T1027.013.md
+- https://attack.mitre.org/techniques/T1027/013/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1027.013
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_a:
+    ScriptBlockText|contains|all:
+    - ConvertTo-SecureString
+    - ' -Key'
+  selection_b:
+    ScriptBlockText|contains:
+    - SecureStringToBSTR
+    - SecureStringToGlobalAlloc
+    - PtrToString
+    - NetworkCredential
+  condition: all of selection_*
+falsepositives:
+- Deployment scripts that decrypt a stored password
+level: medium

@@ -1,0 +1,40 @@
+title: Security Notifications Turned Off by PowerShell in Registry
+id: 4f527df2-a361-5ef3-9d01-832dbc0a0ba1
+status: experimental
+description: Detects a script that switches off the notifications of Windows, the Security Center or Defender in
+  the registry, so that the user sees no warning.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1685.003/T1685.003.md
+- https://attack.mitre.org/techniques/T1685/003/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1685.003
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_set:
+    ScriptBlockText|contains:
+    - Set-ItemProperty
+    - New-ItemProperty
+    - Remove-ItemProperty
+  selection_name:
+    ScriptBlockText|contains:
+    - NoToastApplicationNotification
+    - ALLOW_TOAST_WHILE_DND
+    - \CurrentVersion\WSC
+    - \Security Center
+    - \Windows Defender\UX Configuration
+  selection_value:
+    ScriptBlockText|contains:
+    - NoToastApplicationNotification
+    - ALLOW_TOAST_WHILE_DND
+    - DisableNotifications
+    - UINotification
+    - Notification_Level
+    - Notification_Suppress
+  condition: all of selection_*
+falsepositives:
+- Configuration scripts for kiosks
+level: high

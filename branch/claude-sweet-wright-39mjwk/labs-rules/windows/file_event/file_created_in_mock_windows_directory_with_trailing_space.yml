@@ -1,0 +1,25 @@
+title: File Created in Mock Windows Directory With Trailing Space
+id: 7c7035b5-999e-5684-8660-f6ec8f0b2e01
+status: experimental
+description: Detects a file or directory created under "C:\Windows " with a space after the name. Windows drops
+  the space when it checks whether a program is in a trusted directory, so a program from this copy is raised without
+  a UAC prompt.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1548.002/T1548.002.md
+- https://attack.mitre.org/techniques/T1548/002/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.privilege-escalation
+- attack.defense-evasion
+- attack.t1548.002
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|contains: :\Windows \
+  condition: selection
+falsepositives:
+- Unlikely
+level: high

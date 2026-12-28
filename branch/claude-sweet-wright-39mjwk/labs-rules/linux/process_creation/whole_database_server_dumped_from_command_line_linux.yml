@@ -1,0 +1,35 @@
+title: Whole Database Server Dumped From Command Line - Linux
+id: 501951cb-fb9e-580f-9abe-15ed14328541
+status: experimental
+description: Detects every database of a server being written out at once. Nightly backups do the same, so look
+  at who started it, from where and at what time.
+references:
+- https://attack.mitre.org/techniques/T1213/006/
+author: Detection Studio Labs
+date: '2026-12-23'
+tags:
+- attack.collection
+- attack.t1213.006
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_mysql:
+    Image|endswith:
+    - /mysqldump
+    - /mariadb-dump
+    - /mysqlpump
+    - /mydumper
+    CommandLine|re: \s(--all-databases|-[acefinqtvxCEFKQR]*A[acefinqtvxCEFKQR]*)(\s|$)
+  selection_renamed:
+    CommandLine|contains: --all-databases
+    CommandLine|re: \s--(single-transaction|routines|result-file|skip-lock-tables|lock-all-tables|hex-blob)
+  selection_postgres:
+    CommandLine|re: ^(\S*/)?(perl\s+\S*/)?pg_dumpall(\s|$)
+  filter_partial:
+    CommandLine|re: pg_dumpall\s(.*\s)?(-[grtV]|--globals-only|--roles-only|--tablespaces-only|--version|--help)(\s|$)
+  condition: 1 of selection_* and not filter_partial
+falsepositives:
+- Scheduled backups
+- Moving a database server to another machine
+level: low

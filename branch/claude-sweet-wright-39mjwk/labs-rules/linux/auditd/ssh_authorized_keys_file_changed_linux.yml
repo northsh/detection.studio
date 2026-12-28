@@ -1,0 +1,22 @@
+title: SSH Authorized Keys File Changed - Linux
+id: 0046c876-c62d-5403-a3a4-f99bb5a12ccb
+status: experimental
+description: Detects a write to an authorized_keys file, which grants key based logins.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1098.004/T1098.004.md
+- https://attack.mitre.org/techniques/T1098/004/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1098.004
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection:
+    type: PATH
+    name|endswith: /.ssh/authorized_keys
+  condition: selection
+falsepositives:
+- Key rotation and provisioning
+level: medium

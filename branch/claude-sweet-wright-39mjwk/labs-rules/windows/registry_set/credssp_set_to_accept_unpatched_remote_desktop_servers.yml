@@ -1,0 +1,22 @@
+title: CredSSP Set to Accept Unpatched Remote Desktop Servers
+id: 84e5d3fc-53f7-5970-b3c2-a6905e9ab202
+status: experimental
+description: Detects the registry value that lets the client fall back to vulnerable CredSSP versions (CVE-2018-0886).
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1112/T1112.md
+- https://attack.mitre.org/techniques/T1112/
+author: Detection Studio Labs
+date: '2026-12-22'
+tags:
+- attack.t1112
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|endswith: \Policies\System\CredSSP\Parameters\AllowEncryptionOracle
+    Details: DWORD (0x00000002)
+  condition: selection
+falsepositives:
+- Administrators who connect to servers without the update of 2018
+level: high

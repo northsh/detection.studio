@@ -1,0 +1,38 @@
+title: Trust Between Forests Created or Changed to Pass On Full Login Tickets
+id: 918811e7-01f7-4e2e-b927-5475af6cb184
+status: experimental
+description: Detects a trust between two forests being created or changed with the option that hands over the full login tickets of users. A server in the other forest can then act as any user who connects, also as a domain controller that was made to connect, which opens a way to take over the forest.
+references:
+- https://specterops.io/blog/2025/06/25/untrustworthy-trust-builders-account-operators-replicating-trust-attack-aorta/
+- https://attack.mitre.org/techniques/T1484/002/
+- https://attack.mitre.org/techniques/T1558/
+author: Detection Studio Labs
+date: '2026-12-26'
+tags:
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1484.002
+- attack.t1558
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID:
+    - 4706
+    - 4716
+  selection_flag:
+  - TdoAttributes|re: (?i)^0x[0-9a-f]*[89a-f][0-9a-f]{2}$
+  - TdoAttributes:
+    - '2048'
+    - '2056'
+    - '2064'
+    - '2072'
+    - '2088'
+    - '2112'
+    - '2120'
+    - '2136'
+  condition: all of selection*
+falsepositives:
+- Administrators bringing back the behaviour of older Windows versions for an application that works across forests
+level: high
