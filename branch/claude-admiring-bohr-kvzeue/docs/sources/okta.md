@@ -13,7 +13,7 @@ Source: https://detection.studio/docs/sources/okta
 Okta is the front door to most of your SaaS apps, so an attacker who becomes an Okta admin owns all of them. In August 2023 Okta warned that attackers had talked help desks into resetting the MFA of super administrators, then added a second identity provider and used it to sign in as any user they liked. Two months later, an attacker took HAR files from Okta's own support system and replayed the session tokens inside them against customer tenants. In both cases, the attacker's work shows up in the System Log as admin activity.
 
 > [!FIELD] Okta Security, 2023
-> Okta's root cause analysis says the attacker reached files linked to 134 customers between 28 September and 17 October 2023, and used session tokens from those files to hijack the sessions of 5 customers.
+> The support system attacker reached files linked to 134 customers and hijacked the sessions of 5 with session tokens from those files. Okta's root cause analysis dates the access from 28 September to 17 October 2023.
 
 ## Collecting the System Log
 
@@ -30,9 +30,9 @@ Polling is the copy you should trust. Okta's docs define a polling request as on
 - [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources): Cursors, checkpoints and 429s when you poll an API.
 - [Late events](https://detection.studio/docs/time#late-events): Set the rule's look-back past the delay.
 
-Integrations for each SIEM poll for you. Splunk's add-on writes the sourcetype `OktaIM2:log`, Elastic's integration writes `logs-okta.system-*`, and Microsoft Sentinel's content hub has an Okta Single Sign-On solution. Give the collector its own API token. Okta's rate limit buckets are shared by every client in the org that calls the same endpoint, so a separate token at least tells you, through `transaction.detail.requestApiTokenId`, which integration used up the quota. Okta writes `system.org.rate_limit.warning` and `system.org.rate_limit.violation` to the System Log when that happens, so alert on those too.
+Give the collector its own API token, as Okta's rate limit buckets are shared by every client in the org that calls the same endpoint. A separate token at least tells you, through `transaction.detail.requestApiTokenId`, which integration used up the quota. Your SIEM's integration does the polling: Splunk's add-on writes the sourcetype `OktaIM2:log`, Elastic's integration writes `logs-okta.system-*`, and Microsoft Sentinel's content hub has an Okta Single Sign-On solution. Alert on `system.org.rate_limit.warning` and `system.org.rate_limit.violation` too, which Okta writes to the System Log when a quota runs out.
 
-Okta keeps 90 days. A query that reaches further back succeeds, but only returns the events inside the window, and a `since` more than 180 days old fails. An incident you find on day 91 is gone from Okta, so your SIEM's retention for this source should be a year or more.
+An incident you find on day 91 is gone from Okta, so your SIEM's retention for this source should be a year or more. A query that reaches past the 90 days Okta keeps succeeds, but only returns the events inside the window, and a `since` more than 180 days old fails.
 
 ## System Log event triggers
 
@@ -42,7 +42,7 @@ Okta keeps 90 days. A query that reaches further back succeeds, but only returns
 | Not written when | A user reuses an active Identity Engine session without another factor check, for `user.authentication.verify` |
 | Setting | `security.threat.detected` depends on ThreatInsight, in its log mode or its log and enforce mode |
 
-`user.session.start` records an attempt. `FAILURE` includes requests a policy blocked before Okta checked any credentials, and `SUCCESS` can come before another factor prompt or a later denial. Confirm access with `policy.evaluate_sign_on`.
+`user.session.start` records an attempt, so confirm access with `policy.evaluate_sign_on`. `FAILURE` includes requests a policy blocked before Okta checked any credentials, and `SUCCESS` can come before another factor prompt or a later denial.
 
 The values of `outcome.result` depend on the event. `policy.evaluate_sign_on` uses `ALLOW`, `CHALLENGE` and `DENY`, so a rule on `FAILURE` misses a policy denial. `user.authentication.sso` is `SUCCESS` every time, even if the app then rejects the user. A denied push is `user.mfa.okta_verify.deny_push` in Classic Engine, and `user.authentication.auth_via_mfa` with reason `INVALID_CREDENTIALS` in Identity Engine.
 
@@ -50,7 +50,7 @@ Rules that read it: [MFA push fatigue](https://detection.studio/docs/deeper/mfa-
 
 ## Fields and the Sigma logsource
 
-Sigma's Okta rules use `product: okta` and `service: okta`, with field names written as dotted paths into Okta's JSON. Splunk keeps those names, and Elastic renames them, so you'll need a [pipeline](https://detection.studio/docs/data-quality/field-mapping) for Elastic.
+Elastic renames Okta's fields, so you'll need a [pipeline](https://detection.studio/docs/data-quality/field-mapping) there, while Splunk keeps the dotted paths into Okta's JSON that Sigma uses. Sigma's Okta rules use `product: okta` and `service: okta`.
 
 | Okta field | Elastic field | Use it for |
 | --- | --- | --- |
@@ -66,11 +66,11 @@ Sigma's Okta rules use `product: okta` and `service: okta`, with field names wri
 
 - [Okta System Log hunts](https://detection.studio/docs/deeper/saas-hunting): A pipeline for each SIEM.
 
-`authenticationContext.externalSessionId` is the field you'll want first in an incident. Every action in one admin session carries the same value, so one search returns each action a hijacked session took.
+One search on `authenticationContext.externalSessionId` returns each action a hijacked admin session took, as they all carry the same value. It's the field you'll want first in an incident.
 
 ## Hardening controls and their events
 
-Each control below comes from Okta's own guidance or ASD's Blueprint. The event type is how you'll see someone turn it off.
+Turning an Okta control off writes the event type listed beside it. The controls come from Okta's own guidance and ASD's Blueprint.
 
 | Control | Event types that show it weakened |
 | --- | --- |
@@ -197,7 +197,7 @@ filter:
   condition: not terraform
 ```
 
-Your log pipeline needs the same treatment. An attacker with super admin rights can stop the log stream before doing anything else, and Okta's help pages say Okta deactivates a stream itself when deliveries keep failing. Either way, you want a page.
+An attacker with super admin rights can stop the log stream before doing anything else, so you want a page when it stops. Okta's help pages say Okta also deactivates a stream itself when deliveries keep failing.
 
 ```sigma live focus="7-12"
 title: Okta log stream or event hook stopped
@@ -223,7 +223,7 @@ level: high
 ]
 ```
 
-This rule only fires while some other path still delivers the event. Run it over the API polling copy, and pair it with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts) that fires when no Okta events arrive for 30 minutes.
+Run the log stream rule over the API polling copy, as it only fires while some other path still delivers the event. Pair it with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts) that fires when no Okta events arrive for 30 minutes.
 
 ## Hunting tips
 

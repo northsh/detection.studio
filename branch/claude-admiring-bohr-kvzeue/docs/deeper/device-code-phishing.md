@@ -15,7 +15,7 @@ Device code phishing hands the attacker your user's tokens without a fake login 
 
 
 > [!FIELD] Microsoft Threat Intelligence, 2025
-> Storm-2372 ran device code phishing from August 2024 against government, defence, telecoms and energy targets, after first making contact over WhatsApp, Signal or Teams. From February 2025 it requested tokens for the Microsoft Authentication Broker client, used the refresh token to register a device it controlled in Entra ID, and got a Primary Refresh Token (PRT) for that device. It then searched mailboxes through Microsoft Graph for words such as "password" and "admin". Microsoft later assessed Storm-2372 as part of Midnight Blizzard.
+> Storm-2372 turned phished device codes into a Primary Refresh Token (PRT) by registering a device it controlled in Entra ID. It had targeted government, defence, telecoms and energy since August 2024, after first making contact over WhatsApp, Signal or Teams. From February 2025 it requested tokens for the Microsoft Authentication Broker client and used the refresh token to register the device. It then searched mailboxes through Microsoft Graph for words such as "password" and "admin". Microsoft later assessed Storm-2372 as part of Midnight Blizzard.
 
 The code expires after 15 minutes, so these lures arrive minutes before the "meeting". Volexity reported the same flow from other Russian clusters in 2025. Proofpoint reports that financially motivated actors and phishing kits had picked it up by late 2025.
 
@@ -30,7 +30,7 @@ The code expires after 15 minutes, so these lures arrive minutes before the "mee
 
 ## Common rule failures
 
-SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) matches `properties.message: Device Code`, but [Sentinel's](https://detection.studio/docs/sentinel) `SigninLogs` table has no column by that name and stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.
+SigmaHQ's [Application Using Device Code Authentication Flow](https://github.com/SigmaHQ/sigma/blob/master/rules/cloud/azure/signin_logs/azure_app_device_code_authentication.yml) finds nothing in [Sentinel's](https://detection.studio/docs/sentinel) `SigninLogs` table, which has no `properties.message` column. The table stores the flow in `AuthenticationProtocol`, with values from the Graph `protocolType` enum such as `oAuth2`, `ropc` and `deviceCode`.
 
 ```sigma live exercise focus="6-7"
 title: Device code sign-in
@@ -52,7 +52,7 @@ level: medium
 ]
 ```
 
-The rule matches none of the events. Before reading on, try to rewrite the selection so the phishing sign-in alerts and the failed attempt doesn't, then think about where the meeting room device belongs.
+The phishing sign-in doesn't alert. Neither do the other three events. Before reading on, try to rewrite the selection so the phishing sign-in alerts and the failed attempt doesn't. Then think about where the meeting room device belongs.
 
 ## How to fix it
 
@@ -95,11 +95,11 @@ filter:
   condition: not meeting_rooms
 ```
 
-Device code sign-ins are rare in a tenant that doesn't run Azure CLI logins or shared displays, so there you can page on this rule. If your developers use `az login --use-device-code`, add their accounts and office range to the filter, and export the account list from their Entra ID group, as `SigninLogs` holds no group membership.
+Device code sign-ins are rare in a tenant that doesn't run Azure CLI logins or shared displays. There you can page on this rule. If your developers use `az login --use-device-code`, add their accounts and office range to the filter, and export the account list from their Entra ID group, as `SigninLogs` holds no group membership.
 
 ### Device registration through the broker
 
-The Storm-2372 step that turns a phished session into lasting access is the device registration. A refresh token issued to the Microsoft Authentication Broker (`29d9ed98-a469-4536-ade2-f981bc1d605e`) can request a token for the Device Registration Service, and the device it registers gets a PRT. Entra ID keeps marking a session that started with a device code. The Graph schema exposes that mark as `originalTransferMethod` with the value `deviceCodeFlow`. The rule below matches the broker reaching device registration on either field, so it also catches the refresh made after the first sign-in.
+Storm-2372 turned a phished session into lasting access by registering its own device in Entra ID. A refresh token issued to the Microsoft Authentication Broker (`29d9ed98-a469-4536-ade2-f981bc1d605e`) can request a token for the Device Registration Service. The device it registers gets a PRT. Entra ID keeps marking a session that started with a device code. The Graph schema exposes that mark as `originalTransferMethod` with the value `deviceCodeFlow`. The rule below matches the broker reaching device registration on either field. It also catches the refresh made after the first sign-in.
 
 ```sigma live focus="6-12"
 title: Device code token used to register a device
@@ -123,7 +123,7 @@ level: high
 ]
 ```
 
-Refresh-token redemptions are non-interactive, and Sentinel writes those to `AADNonInteractiveUserSignInLogs`. Check that your Sigma pipeline sends the `signinlogs` source to both tables, or this rule misses the attacker's event above.
+The device registration rule misses the attacker's event above unless your Sigma pipeline also sends `signinlogs` to the `AADNonInteractiveUserSignInLogs` table, because refresh-token redemptions are non-interactive and Sentinel writes them there.
 
 ## Hunting tips
 
@@ -145,7 +145,7 @@ az login --use-device-code
 az logout
 ```
 
-Do this before you turn on the blocking policy. Afterwards the sign-in fails, `ResultType` holds an error code instead of 0, and the rule stays quiet, so the same command then tests the policy. The device registration rule needs a tool such as ROADtools and a tenant you can throw away.
+Run the test before you turn on the blocking policy. The sign-in fails afterwards. `ResultType` then holds an error code instead of 0 and the rule stays quiet, so the same command tests the policy. The device registration rule needs a tool such as ROADtools and a tenant you can throw away.
 
 ## Sigma rules on GitHub
 

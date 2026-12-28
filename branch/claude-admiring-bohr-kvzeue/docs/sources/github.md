@@ -10,11 +10,11 @@ Source: https://detection.studio/docs/sources/github
 > - Alert on every change that weakens 2FA, SSO, push protection, branch protection or Actions policy. SigmaHQ's push protection rule misses the repository-level switch, so use the fixed rule below.
 > - Alert when the audit log stream is paused, changed or deleted.
 
-GitHub holds your source, your build pipelines and the secrets those pipelines use. An attacker with an owner's session or a stolen token can ship code to production. In March 2025 a popular third-party action, tj-actions/changed-files, was compromised. The CVE record says versions before 46 let attackers read secrets from Actions logs. Public repositories that ran it printed their secrets in build logs anyone could read. The audit log is where you'll see who changed the settings that would have contained that.
+GitHub's audit log shows you who weakened the settings that protect your source, your build pipelines and the secrets those pipelines use. An attacker with an owner's session or a stolen token can ship code to production. In March 2025 a popular third-party action, tj-actions/changed-files, was compromised. The CVE record says versions before 46 let attackers read secrets from Actions logs, and public repositories that ran it printed their secrets in build logs anyone could read. The settings on this page would have contained that.
 
 ## Collecting the audit log
 
-The organisation audit log is visible to owners in the web interface on every plan. The REST API, the GraphQL API and streaming need GitHub Enterprise Cloud, so a Free or Team organisation can't get its audit log into a SIEM without upgrading.
+You need GitHub Enterprise Cloud to get the audit log into a SIEM. The REST API, the GraphQL API and streaming all require it. Owners can read the organisation audit log in the web interface on every plan. A Free or Team organisation has to upgrade to collect it.
 
 | Path | Web events | Git events | Limits |
 | --- | --- | --- | --- |
@@ -24,9 +24,9 @@ The organisation audit log is visible to owners in the web interface on every pl
 | GraphQL API | 90 to 120 days | No | Use REST for Git events |
 | Audit log streaming | Your SIEM's retention | Yes | Enterprise only, two streams at most, not retroactive |
 
-Streaming is the copy you should build on, as it sends audit and Git events for every organisation in the enterprise to Splunk, Azure Event Hubs, Azure Blob Storage, Amazon S3, Google Cloud Storage or Datadog. API request events, which record calls to security-relevant REST endpoints, only reach the stream, and only once you tick "Enable API Request Events". GitHub's org audit log page warns that without streaming, API request events and IP disclosure, your responders will have gaps in any incident.
+Build on streaming. It sends audit and Git events for every organisation in the enterprise to Splunk, Azure Event Hubs, Azure Blob Storage, Amazon S3, Google Cloud Storage or Datadog. API request events, which record calls to security-relevant REST endpoints, only reach the stream, and only once you tick "Enable API Request Events". GitHub's org audit log page warns that without streaming, API request events and IP disclosure, your responders will have gaps in any incident.
 
-A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email. Alert on the stream's own events below, and pair it with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts).
+A stream that stays paused or broken loses events, so alert on the stream's own events below and pair them with a [silent source alert](https://detection.studio/docs/deeper/silent-hosts). A paused stream keeps a seven-day buffer and resumes from one week back. One paused for three weeks or more starts again from the current time. GitHub runs a health check every 24 hours and emails enterprise owners about a broken stream. The stream then has six days to be fixed before events drop. Don't rely on that email.
 
 - [API and webhook sources](https://detection.studio/docs/coverage/telemetry#api-and-webhook-sources): Cursors, checkpoints and 429s when you poll an API.
 
@@ -38,15 +38,15 @@ A paused stream keeps a seven-day buffer and resumes from one week back. One pau
 | Not written when | A push made in the web interface or through the REST or GraphQL API writes no Git event |
 | Setting | None for web and Git events. `api.request` needs "Enable API Request Events" on an enterprise stream |
 
-`git.clone`, `git.fetch` and `git.push` record Git protocol traffic. Merging a pull request in the browser writes `pull_request.merge` and no `git.push`, so a rule on changes to a branch needs both. A source code archive leaves as `repo.download_zip`. GitHub drops Git events after seven days, so a mass clone you spot on day eight is gone unless it was streamed.
+Merging a pull request in the browser writes `pull_request.merge` and no `git.push`. A rule on changes to a branch needs both. `git.clone`, `git.fetch` and `git.push` record Git protocol traffic, and a source code archive leaves as `repo.download_zip`. GitHub drops Git events after seven days, so a mass clone you spot on day eight is gone unless it was streamed.
 
-GitHub's event catalogue lists no `actor_is_bot` field on the three Git events, so exclude automation there by `actor` or `programmatic_access_type`. A stream can deliver an event twice, so count distinct `_document_id` values in a threshold rule.
+Exclude automation on the three Git events by `actor` or `programmatic_access_type`. GitHub's event catalogue lists no `actor_is_bot` field on them. A stream can deliver an event twice, so count distinct `_document_id` values in a threshold rule.
 
 
 
 ## Fields and the Sigma logsource
 
-SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on the `action` field. None of the pySigma backends ship a GitHub pipeline, so Splunk gets the raw field names and Elastic needs a [pipeline](https://detection.studio/docs/data-quality/field-mapping). Elastic's GitHub integration writes to `logs-github.audit-*` and renames a few fields.
+None of the pySigma backends ship a GitHub pipeline. Splunk gets the raw field names and Elastic needs a [pipeline](https://detection.studio/docs/data-quality/field-mapping). SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on the `action` field. Elastic's GitHub integration writes to `logs-github.audit-*` and renames a few fields.
 
 | GitHub field | Elastic field | Use it for |
 | --- | --- | --- |
@@ -58,17 +58,17 @@ SigmaHQ's GitHub rules use `product: github` and `service: audit`, and match on 
 | `hashed_token`, `token_id`, `programmatic_access_type` | `github.hashed_token`, `github.token_id`, `github.programmatic_access_type` | Which token made the call, and its type |
 | `repo`, `visibility`, `previous_visibility` | `github.repo`, `github.visibility`, `github.previous_visibility` | Which repository, and whether it went public |
 
-`hashed_token` is the field you'll want first in an incident. Hash a leaked token, then search for `hashed_token:"VALUE"`, with the quotes:
+Search on `hashed_token` first when a token leaks. It returns every action that token took in one result set. Hash the token, then search for `hashed_token:"VALUE"`, with the quotes:
 
 ```bash
 echo -n TOKEN | openssl dgst -sha256 -binary | base64
 ```
 
-Every action that token took comes back in one result set. GitHub's own search skips Git events, so run the same search on your streamed copy. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
+GitHub's own search skips Git events, so run the same search on your streamed copy. GitHub hides the IP for actions on public repositories, personal accounts and bot actions, so an empty `actor_ip` isn't suspicious by itself.
 
 ## Hardening controls and their events
 
-The controls below come from GitHub's own security documentation and its Actions secure use reference. CIS publishes a GitHub benchmark that covers most of them. The action is how you'll see someone turn a control off, with names taken from GitHub's audit log event catalogue.
+Each action below tells you that someone turned a GitHub control off, with names taken from GitHub's audit log event catalogue. The controls come from GitHub's own security documentation and its Actions secure use reference, and CIS publishes a GitHub benchmark that covers most of them.
 
 | Control | Actions that show it weakened |
 | --- | --- |
@@ -89,11 +89,11 @@ The controls below come from GitHub's own security documentation and its Actions
 | Private repositories stay private | `repo.access` with `visibility` set to `public` |
 | Logs leaving GitHub | `audit_log_streaming.update`, `audit_log_streaming.destroy` |
 
-Pin third-party actions to a full commit SHA, as GitHub's secure use reference says, which would have kept the moved tj-actions tag out of your builds. The audit log can't show a workflow pinned to a tag, so check pins in [CI](https://detection.studio/docs/detection-as-code/deployment) with Scorecard's Pinned-Dependencies check instead.
+Pin third-party actions to a full commit SHA. GitHub's secure use reference says so, and it would have kept the moved tj-actions tag out of your builds. The audit log can't show a workflow pinned to a tag, so check pins in [CI](https://detection.studio/docs/detection-as-code/deployment) with Scorecard's Pinned-Dependencies check instead.
 
 ## Hardening guides
 
-Start with GitHub's own supply chain guides. They use the same setting names as the table above, so each recommendation maps to an audit log action you can alert on. Use the CIS benchmark afterwards as the checklist for an audit, and Scorecard to check workflows across every repository.
+Start with GitHub's own supply chain guides. They use the same setting names as the table above. Each recommendation then maps to an audit log action you can alert on. Use the CIS benchmark afterwards as the checklist for an audit, and Scorecard to check workflows across every repository.
 
 - [GitHub: Securing your end-to-end supply chain](https://github.com/github/docs/blob/main/content/code-security/tutorials/implement-supply-chain-best-practices/end-to-end-supply-chain-overview.md): Three guides covering accounts, code and builds. Read the builds guide first, as it covers attestations, immutable releases and locking build dependencies.
 - [GitHub: Secure use reference for Actions](https://github.com/github/docs/blob/main/content/actions/reference/security/secure-use.md): The Actions settings behind half the table above. Read the sections on script injection and third-party actions first.
@@ -157,7 +157,7 @@ postprocessing:
     replacement: 'from logs-github.audit-*'
 ```
 
-Before reading on, try to make the first two events alert. Any repository admin can turn push protection off for one repository, and that's a separate action from the custom pattern one. A bypass list addition leaves the setting on but lets a team push secrets past it.
+Before reading on, try to make the first two events alert. Any repository admin can turn push protection off for one repository, and that's a separate action from the custom pattern one, while a bypass list addition leaves the setting on but lets a team push secrets past it.
 
 ## How to fix it
 
@@ -209,7 +209,7 @@ filter:
   condition: not platform_app
 ```
 
-Your stream needs the same treatment. An enterprise owner can pause or delete it before doing anything else, and GitHub logs a pause as `audit_log_streaming.update`.
+An enterprise owner can pause or delete the audit log stream before doing anything else, so give it a rule too. GitHub logs a pause as `audit_log_streaming.update`.
 
 ```sigma live focus="7-10"
 title: GitHub audit log stream changed or deleted
@@ -233,7 +233,7 @@ level: high
 ]
 ```
 
-This rule only fires if the event reaches you before the stream stops. Poll the enterprise REST API as a second path for these actions, and keep the silent source alert on the stream.
+Poll the enterprise REST API as a second path for the stream's own events. This rule only fires if they reach you before the stream stops. Keep the silent source alert on the stream.
 
 ## Hunting tips
 

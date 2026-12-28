@@ -54,15 +54,15 @@
 
 ## Platforms
 
-- [Detection architectures](https://detection.studio/docs/platforms.md): Compare search-driven, schema-driven, endpoint-native, metric-driven and data lake platforms by where fields resolve, how rules run and how a converted rule fails.
+- [Detection architectures](https://detection.studio/docs/platforms.md): Compare search-driven, schema-driven, endpoint-native, metric-driven, data lake and stream-driven platforms by where fields resolve, how rules run and how a converted rule fails.
 
 ## Splunk
 
-- [Splunk](https://detection.studio/docs/splunk.md): Map your sourcetypes, pick the pipeline, search data models with tstats, schedule by index time, ship savedsearches.conf with alert actions and tune with Sigma filters.
+- [Splunk](https://detection.studio/docs/splunk.md): The path from a forwarder to an alert in Splunk, then Sigma rules converted, shipped as savedsearches.conf and tuned on it.
 
 ## Elastic
 
-- [Elastic](https://detection.studio/docs/elastic.md): Set up Elastic Security for alerting, then ES|QL, EQL and Lucene on ECS data, rule schedules, actions, exceptions and where to run the rules.
+- [Elastic](https://detection.studio/docs/elastic.md): The path from Elastic Agent to an alert in Kibana, then Sigma rules converted, shipped and tuned in Elastic Security or ElastAlert 2.
 
 ## Microsoft
 
@@ -77,6 +77,7 @@
 - [Grafana Loki](https://detection.studio/docs/loki.md): Design labels for detection, map Sigma log sources onto streams and alert from the Loki ruler.
 - [SQL data lakes](https://detection.studio/docs/datalake.md): Convert Sigma to Athena, Databricks and ClickHouse SQL, point it at the right table, and decide which hunts belong in the lake instead of the SIEM.
 - [SQLite](https://detection.studio/docs/sqlite.md): Hunt through exported logs on a laptop with Sigma rules and plain SQL.
+- [RSigma](https://detection.studio/docs/rsigma.md): Match Sigma rules on a live log stream without a SIEM, and avoid the default settings that fire the wrong rules or lose one.
 - [Cloudflare WAF](https://detection.studio/docs/edge/cloudflare.md): Hunt ARTEX agents in Cloudflare logs, then block them at the edge.
 
 ## Log sources

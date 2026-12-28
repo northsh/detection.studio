@@ -19,7 +19,7 @@ Source: https://detection.studio/docs/deeper/hive-dumps
 
 ## Three hives, two routes
 
-The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cached domain logons, and SYSTEM holds the boot key that decrypts both. With all three, an attacker runs Impacket's `secretsdump.py` on their own machine without touching LSASS, which matters to them because LSASS access is where most endpoint products watch hardest.
+With copies of three registry hives, an attacker can extract credentials without touching LSASS, where most endpoint products watch hardest. The SAM hive holds the local account hashes, SECURITY holds LSA secrets and cached domain logons, and SYSTEM holds the boot key that decrypts both. The attacker runs Impacket's `secretsdump.py` on their own machine:
 
 ```bash
 secretsdump.py -sam sam.save -system system.save -security security.save LOCAL
@@ -31,11 +31,11 @@ secretsdump.py -sam sam.save -system system.save -security security.save LOCAL
 | Long root name | `reg.exe save HKEY_LOCAL_MACHINE\SECURITY sec.hiv` |
 | Shadow copy | `copy \\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3\Windows\System32\config\SAM C:\Users\Public\s` |
 
-The hive files are locked while Windows runs, so a plain `copy C:\Windows\System32\config\SAM` fails, and the operator either asks the registry to write a copy or reads the file from a snapshot. The snapshot route is the same one used against `ntds.dit`, covered on the [NTDS.dit extraction](https://detection.studio/docs/deeper/ntds) page.
+The hive files are locked while Windows runs. A plain `copy C:\Windows\System32\config\SAM` fails, so the operator either asks the registry to write a copy or reads the file from a snapshot. The snapshot route is the same one used against `ntds.dit`, covered on the [NTDS.dit extraction](https://detection.studio/docs/deeper/ntds) page.
 
 ## Common rule failures
 
-If you're writing this rule for the first time, you'll probably copy one command from a report and key on the SAM hive, since it's the one most people have heard of.
+A first version of this rule often copies one command from a report and keys on the SAM hive, the one most people have heard of.
 
 ```sigma live exercise focus="6-9"
 title: SAM hive saved with reg.exe
@@ -66,9 +66,9 @@ One of five dumps alerts. Before reading on, try to catch the SYSTEM and SECURIT
 ## How to fix it
 
 > [!SUCCESS]- Show the answer
-> The fix follows SigmaHQ's [Dumping of Sensitive Hives Via Reg.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reg_dumping_sensitive_hives.yml) and [Sensitive File Access Via Volume Shadow Copy Backup](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml). It splits the binary, the verb and the hive into separate selections, so the order of words and the root's spelling stop mattering. Matching `OriginalFileName` catches the renamed copy, because Windows reads that name from the file's version resource and renaming the file does not change it.
+> Split the binary, the verb and the hive into separate selections, so the order of words and the root's spelling stop mattering. The fix follows SigmaHQ's [Dumping of Sensitive Hives Via Reg.EXE](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_reg_dumping_sensitive_hives.yml) and [Sensitive File Access Via Volume Shadow Copy Backup](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_susp_sensitive_file_access_shadowcopy.yml). Matching `OriginalFileName` catches the renamed copy, because Windows reads that name from the file's version resource and renaming the file does not change it.
 >
-> The hive values end without a trailing backslash on purpose, so `HKLM\SAM` matches whether it is followed by a space, a quote or the end of the line. In exchange, saving a subkey such as `HKLM\SYSTEM\CurrentControlSet` also alerts, which SigmaHQ avoids with a regular expression. The extra alert is acceptable, because saving a SYSTEM subkey to disk is rare in a normal week.
+> The hive values end without a trailing backslash on purpose, so `HKLM\SAM` matches whether it is followed by a space, a quote or the end of the line. In exchange, saving a subkey such as `HKLM\SYSTEM\CurrentControlSet` also alerts, which SigmaHQ avoids with a regular expression. The extra alert is acceptable. Saving a SYSTEM subkey to disk is rare in a normal week.
 
 ```sigma live focus="7-34"
 title: Sensitive registry hive dumped
@@ -141,7 +141,7 @@ The filter pins both the parent and the destination the agent writes to, because
 
 ## Routes the rule misses
 
-SigmaHQ's version also lists `ˢave` and `eˣport`, written with Unicode modifier letters. Windows maps some of those characters to plain ASCII before `reg.exe` parses its arguments, so the command still runs while a rule that looks for `save` misses it. If you take the hive selections from this page, add the lookalike verbs from the SigmaHQ rule too.
+Lookalike verbs such as `ˢave` and `eˣport` get past a rule that looks for `save`. They use Unicode modifier letters, and Windows maps some of those characters to plain ASCII before `reg.exe` parses its arguments, so the command still runs. SigmaHQ's version lists them, so add its lookalike verbs if you take the hive selections from this page.
 
 Impacket's `secretsdump.py` run against a remote host does not start `reg.exe` there. It starts the Remote Registry service if it is stopped and asks it to save each hive to `..\Temp\` with a name of eight random letters and a `.tmp` extension, then reads the files back over the `ADMIN$` share. The Remote Registry service runs inside `svchost.exe`, so Sysmon event 11 records a file such as `C:\Windows\Temp\hYqXeLwB.tmp` created by `svchost.exe`. That shape is specific enough to alert on.
 
@@ -167,7 +167,7 @@ level: medium
 
 The file event carries no service name, so other services hosted in `svchost.exe` that happen to write eight-letter `.tmp` names will match too. It's best to run it for a week before paging on it, and pair it with the Remote Registry service start in the System log, which turns an odd file into a clear sign of a remote dump.
 
-On the target host, the same dump shows up in Security event 5145 when secretsdump reads each file back through `ADMIN$`. SigmaHQ's [Possible Impacket SecretDump Remote Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_impacket_secretdump.yml) looks for `SYSTEM32\` and `.tmp` in `RelativeTargetName`, but current Impacket saves to `..\Temp\` and reads `Temp\<eight letters>.tmp`, so that rule misses it and the rule below matches the current path instead.
+On the target host, the same dump shows up in Security event 5145 when secretsdump reads each file back through `ADMIN$`. SigmaHQ's [Possible Impacket SecretDump Remote Activity](https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_impacket_secretdump.yml) looks for `SYSTEM32\` and `.tmp` in `RelativeTargetName`, but current Impacket saves to `..\Temp\` and reads `Temp\<eight letters>.tmp`. That rule misses it. The rule below matches the current path instead.
 
 ```sigma live focus="6-10"
 title: Hive read back over ADMIN$ by secretsdump
@@ -190,25 +190,25 @@ level: high
 ]
 ```
 
-Keep both rules. An older Impacket build on the attacker's laptop still writes the old path. Event 5145 comes from the Detailed File Share audit subcategory, which is noisy on file servers, so you should start with workstations and member servers.
+Keep the SigmaHQ rule beside this one. An older Impacket build on the attacker's laptop still writes the old path. Event 5145 comes from the Detailed File Share audit subcategory, which is noisy on file servers. Start with workstations and member servers.
 
 ## Severity
 
-The process rule pages at high on workstations and servers alike, because a hive save outside a known backup job has no ordinary explanation. The filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. Unless the process rule fired on a SYSTEM subkey alone, treat its hit as a confirmed credential dump. A hit on the file rule becomes one once the file turns out to be a hive. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](https://detection.studio/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
+The process rule pages at high on workstations and servers alike. A hive save outside a known backup job has no ordinary explanation. The filter keeps the one exception narrow. The Remote Registry file rule starts at medium until a week of data shows which services, if any, share its file name shape. Unless the process rule fired on a SYSTEM subkey alone, treat its hit as a confirmed credential dump. A hit on the file rule becomes one once the file turns out to be a hive. Reset the local administrator password on the host, and on every host that shares it if LAPS isn't deployed, because the SAM hash is all [pass-the-hash](https://detection.studio/docs/deeper/pass-the-hash) needs. In the SonicWall Email Security intrusion, Mandiant found one local Administrator password shared across many hosts, which gave the attacker lateral movement straight after the `reg save`.
 
 ## Hunting tips
 
-A hive save run through Impacket's `wmiexec.py` carries its own fingerprint, as the tool wraps every command the same way:
+Search your fleet for the suffix Impacket's `wmiexec.py` adds to a hive save, and you'll find every command the operator sent in the same session. The tool wraps every command the same way:
 
 ```batch
 cmd.exe /Q /c <command> 1> \\127.0.0.1\ADMIN$\__<time> 2>&1
 ```
 
-Mandiant's UNC3313 write-up shows three `reg save` lines with the same `__1637143994.2306612` suffix. The number is the Unix time `wmiexec.py` started, set once per run. You can search that string across your fleet to find every command the operator sent in the same session.
+Mandiant's UNC3313 write-up shows three `reg save` lines with the same `__1637143994.2306612` suffix. The number is the Unix time `wmiexec.py` started, set once per run.
 
 ## Prevention and testing
 
-Any administrator can save a hive. Limit what is in it instead, with Windows LAPS setting a different local administrator password on each host so that a stolen SAM hash opens one machine, and a lower `CachedLogonsCount` on servers so that the SECURITY hive holds fewer domain logons.
+Limit what a stolen hive holds. Any administrator can save one. Windows LAPS sets a different local administrator password on each host, so a stolen SAM hash opens one machine. A lower `CachedLogonsCount` on servers leaves fewer domain logons in the SECURITY hive.
 
 The [Atomic Red Team test](https://detection.studio/docs/detection-as-code/deployment#run-one-atomic-by-hand) saves all three hives to `%TEMP%` with `reg save`, so expect three alerts.
 
