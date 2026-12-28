@@ -364,3 +364,4 @@ To test the rule, fail twelve logons from one machine with account names that do
 - [Microsoft: Entra smart lockout](https://github.com/MicrosoftDocs/entra-docs/blob/main/docs/identity/authentication/howto-password-smart-lockout.md)
 - [OpenSSH: PerSourcePenalties in sshd_config](https://github.com/openssh/openssh-portable/blob/master/sshd_config.5)
 - [OpenSSH: account names in audit records](https://github.com/openssh/openssh-portable/blob/master/audit.c)
+- [Proofpoint: TeamFiltration account takeover campaign (UNK_SneakyStrike)](https://www.proofpoint.com/us/blog/threat-insight/attackers-unleash-teamfiltration-account-takeover-campaign)

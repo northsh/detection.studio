@@ -174,3 +174,4 @@ The fixed rule should alert on `certtest`. Revoke the certificate afterwards.
 - [Microsoft: KB5005413, mitigating NTLM relay attacks on AD CS](https://support.microsoft.com/help/5005413)
 - [Microsoft: KB5014754, certificate-based authentication changes on domain controllers](https://support.microsoft.com/help/5014754)
 - [ATT&CK T1649: Steal or Forge Authentication Certificates](https://attack.mitre.org/techniques/T1649/)
+- [Black Hills Information Security: Detecting ADCS Privilege Escalation](https://www.blackhillsinfosec.com/detecting-adcs-privilege-escalation/)
