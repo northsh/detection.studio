@@ -18,12 +18,11 @@ import {
   SidebarProvider,
   SidebarRail,
 } from "@/components/ui/sidebar";
-import { PhGearSix, PhNewspaper } from "@phosphor-icons/vue";
-import IconTile from "@/components/docs/IconTile.vue";
-import { SITE_LINKS } from "@/lib/siteLinks";
+import { PhNewspaper } from "@phosphor-icons/vue";
 import ReportBugButton from "@/components/ReportBugButton.vue";
 import ExamplePicker from "@/components/ExamplePicker.vue";
 import PaletteButton from "@/components/PaletteButton.vue";
+import SidebarLinks from "@/components/SidebarLinks.vue";
 
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import WorkspaceSelection from "@/components/WorkspaceSelection.vue";
@@ -85,36 +84,7 @@ useShellCommands(openChangelog);
           <SidebarGroupContent>
             <SidebarMenu>
               <PaletteButton />
-              <!-- The same links, in the same order, as the top of the docs sidebar -->
-              <SidebarMenuItem v-for="link in SITE_LINKS" :key="link.to">
-                <router-link v-slot="{ href, isExactActive, navigate }" custom :to="link.to">
-                  <SidebarMenuButton
-                    as-child
-                    :tooltip="link.label"
-                    :is-active="isExactActive"
-                    class="font-medium text-muted-foreground hover:text-foreground data-[active=true]:text-foreground"
-                  >
-                    <a :href="href" :data-test-id="link.to === '/docs' ? 'sidebar-docs' : undefined" @click="navigate">
-                      <IconTile :name="link.icon" size="sm" />
-                      <span>{{ link.label }}</span>
-                    </a>
-                  </SidebarMenuButton>
-                </router-link>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <router-link v-slot="{ isActive, navigate }" custom to="/settings">
-                  <SidebarMenuButton
-                    :is-active="isActive"
-                    tooltip="Settings"
-                    class="font-medium text-muted-foreground hover:text-foreground data-[active=true]:text-foreground"
-                    @click="navigate"
-                  >
-                    <span class="inline-flex size-5 shrink-0 items-center justify-center"><PhGearSix weight="duotone" class="size-3.5" /></span>
-                    <span>Settings</span>
-                  </SidebarMenuButton>
-                </router-link>
-              </SidebarMenuItem>
+              <SidebarLinks />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
