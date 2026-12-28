@@ -196,9 +196,7 @@ const short = (value: string) => (value.length > 34 ? `${value.slice(0, 32)}…`
         </p>
         <p v-else-if="!tests.length" class="text-muted-foreground">Labs holds no published events for {{ techniques.join(", ") }}.</p>
         <template v-else>
-          <p class="mb-2 text-muted-foreground">
-            Real tests of {{ recorded.techniques.join(", ") }}. The events are those that at least one published rule matched.
-          </p>
+          <p class="mb-2 text-muted-foreground">{{ recorded.techniques.join(", ") }}</p>
           <ul class="-mx-1.5">
             <li v-for="t in tests.slice(0, 12)" :key="t.test.id" class="group flex items-center gap-2 rounded-sm px-1.5 py-1 hover:bg-muted/60">
               <span

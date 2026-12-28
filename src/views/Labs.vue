@@ -87,7 +87,7 @@ onMounted(() => {
         <a href="https://github.com/redcanaryco/atomic-red-team" target="_blank" rel="noopener" class="text-foreground underline underline-offset-4"
           >Atomic Red Team</a
         >
-        tests run on lab machines, with the events they logged and the Sigma rules that matched. Some have a screen recording.
+        tests, with the events they logged and the Sigma rules that matched.
       </p>
 
       <div class="mt-4 flex flex-wrap items-center gap-2">
@@ -196,16 +196,6 @@ onMounted(() => {
           /></Button>
         </div>
       </div>
-
-      <p v-if="data" class="mt-6 max-w-3xl text-xs text-muted-foreground text-pretty">
-        Only tests that a rule matched, or that have a screen recording, are listed, and the Labs rules were written from these recordings. The numbers say
-        nothing about how many attacks the rules catch elsewhere. Host names, accounts and addresses in the events are replaced with made-up ones. Rules come
-        from SigmaHQ at
-        <a :href="`https://github.com/SigmaHQ/sigma/tree/${data.sigma}`" target="_blank" rel="noopener" class="underline underline-offset-4"
-          >commit {{ data.sigma.slice(0, 7) }}</a
-        >
-        and from Labs.
-      </p>
     </main>
   </div>
 </template>

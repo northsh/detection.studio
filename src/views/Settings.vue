@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref, watch } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -82,14 +82,12 @@ onBeforeRouteLeave(() => {
         <Card class="mb-6">
           <CardHeader>
             <CardTitle>User Preferences</CardTitle>
-            <CardDescription>Customize your detection authoring experience</CardDescription>
           </CardHeader>
           <CardContent>
             <div class="space-y-4">
               <div class="grid gap-2">
                 <Label for="default-author">Default Author</Label>
                 <Input id="default-author" v-model="defaultAuthor" placeholder="Your name or organization" />
-                <p class="text-sm text-muted-foreground">This will be used as the default author in new Sigma rules</p>
               </div>
 
               <div class="grid gap-2">
@@ -104,7 +102,6 @@ onBeforeRouteLeave(() => {
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <p class="text-sm text-muted-foreground">The default SIEM for new workspaces</p>
               </div>
 
               <div class="grid gap-2">
@@ -122,7 +119,6 @@ onBeforeRouteLeave(() => {
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <p class="text-sm text-muted-foreground">Used when creating new Sigma rules from the file list</p>
               </div>
             </div>
           </CardContent>
@@ -131,7 +127,6 @@ onBeforeRouteLeave(() => {
         <Card>
           <CardHeader>
             <CardTitle>Application Settings</CardTitle>
-            <CardDescription>Configure application-wide settings</CardDescription>
           </CardHeader>
           <CardContent>
             <div class="space-y-4">
@@ -147,7 +142,6 @@ onBeforeRouteLeave(() => {
                     </SelectItem>
                   </SelectContent>
                 </Select>
-                <p class="text-sm text-muted-foreground">Application theme preference (applied immediately)</p>
               </div>
             </div>
           </CardContent>

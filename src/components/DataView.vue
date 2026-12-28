@@ -195,10 +195,7 @@ const expectationGrade = computed(() => {
             <DialogContent class="sm:max-w-xl">
               <DialogHeader>
                 <DialogTitle>Pipelines not supported for sample data</DialogTitle>
-                <DialogDescription>
-                  Sample data is evaluated in the browser by rsigma, which supports fewer pipeline features than pySigma. These pipelines were left out of the
-                  evaluation, but still apply to the converted SIEM query.
-                </DialogDescription>
+                <DialogDescription> Left out when matching events here. The SIEM query still uses them. </DialogDescription>
               </DialogHeader>
               <ul class="flex max-h-[60dvh] flex-col gap-3 overflow-y-auto">
                 <li v-for="p in unsupportedPipelines" :key="p.name" class="flex flex-col gap-1">
@@ -217,7 +214,6 @@ const expectationGrade = computed(() => {
             <template v-if="expectationGrade.wrong.length">
               {{ expectationGrade.wrong.map((w) => `event ${w.index + 1} ${w.verdict === "missed" ? "should match" : "should be ignored"}`).join(", ") }}
             </template>
-            <template v-else>The docs page says which of these events the rule should match.</template>
           </span>
         </p>
         <p v-if="validationMetadata || validationLoading || validationError" class="flex items-baseline gap-2 border-b px-3 py-1.5 text-xs">

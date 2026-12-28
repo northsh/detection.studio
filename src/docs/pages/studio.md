@@ -138,7 +138,7 @@ Beside the YAML are the rule's references, the recorded attacks that set it off 
 
 A rule that a publisher also gave to SigmaHQ is listed once, as SigmaHQ's. Hunting rules match ordinary activity too, so read their results by hand before you alert on one. Some 1Password rules have placeholders such as `%sensitive_vault_ids%`, which a [pipeline](/docs/pipelines) fills in. Importing one adds that pipeline, with a `REPLACE_` value in each list to change to your own.
 
-Labs' rules are drafts for behaviour that no SigmaHQ rule matched in its recordings. An AI assistant wrote them, all are `experimental`, and each says whether an attack recorded in Labs set it off. Test one against your own logs before you deploy it.
+Labs' rules are drafts for behaviour that no SigmaHQ rule matched in its recordings. An AI assistant wrote them, all are `experimental`, and each says whether an attack recorded in Labs set it off. Test one against your own logs before you deploy it. Host names, accounts and addresses in the recordings are replaced.
 
 ## Sharing
 

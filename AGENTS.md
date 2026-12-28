@@ -208,6 +208,8 @@ These patterns make text read as machine-written. Don't use them in pages, diagr
 
 **Decorative structure.** An icon on every line, coloured chips, pill badges, tinted rows, glows, or bold lead-ins on every bullet. Keep colour, icons and bold for what is wrong or needs action.
 
+**Interface narration.** The user, 2026-12-28, on a paragraph under the Labs list: "Remove these clearly AI comments", then "And any others around the place". The app does not explain itself: no footnotes on method or limits, no caption that repeats its heading, no dialog description that restates the title (give it `sr-only`). Keep text for errors, data loss, empty states and what a share link contains. Method and caveats go in the handbook.
+
 **The test.** Before keeping a sentence, ask two things. Could it appear unchanged on any other product's website? Would a senior detection engineer skip it? If either answer is yes, rewrite it with a specific fact or delete it.
 
 ## Backlog (requests not done yet)

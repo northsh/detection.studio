@@ -232,8 +232,7 @@ watch(id, () => route.path === "/labs/replay" && load());
               </TabsContent>
 
               <TabsContent v-if="counts.length" value="logs" class="min-h-0 overflow-y-auto p-4">
-                <p class="text-xs text-muted-foreground">Events logged while the test ran, by Sigma category or service.</p>
-                <ul class="mt-3 space-y-2">
+                <ul class="space-y-2">
                   <li v-for="[name, n] in counts" :key="name" class="text-sm">
                     <div class="flex justify-between gap-3">
                       <span>{{ logName(name) }}</span

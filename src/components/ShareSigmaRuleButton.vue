@@ -35,7 +35,7 @@ function share() {
     <DialogContent class="sm:max-w-[425px]">
       <DialogHeader>
         <DialogTitle> Share Sigma Rule </DialogTitle>
-        <DialogDescription> Share your Sigma rule with others by sending them the link below. </DialogDescription>
+        <DialogDescription class="sr-only">A link to this rule</DialogDescription>
       </DialogHeader>
       <div class="flex flex-col gap-2">
         <Label class="" for="name"> Shareable URL </Label>

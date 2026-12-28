@@ -579,7 +579,7 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
       <DialogContent class="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Import workspace</DialogTitle>
-          <DialogDescription> Paste a detection.studio share URL to import a workspace into your session. </DialogDescription>
+          <DialogDescription class="sr-only">Import from a share link</DialogDescription>
         </DialogHeader>
         <div class="flex flex-col gap-3">
           <div class="flex flex-col gap-1.5">
@@ -599,9 +599,9 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
           <DialogTitle>Share workspace</DialogTitle>
           <DialogDescription>
             <template v-if="workspaceStore.currentWorkspace?.folder"
-              >The link holds the text of the open files, and of the filters and pipelines that apply. Other files in the folder stay out of it.</template
+              >Includes the open files and the filters and pipelines that apply, not the rest of the folder.</template
             >
-            <template v-else>The link holds the workspace's files and settings. Sample data stays out of it.</template>
+            <template v-else>Includes files and settings, not sample data.</template>
           </DialogDescription>
         </DialogHeader>
         <div class="flex flex-col gap-2">
