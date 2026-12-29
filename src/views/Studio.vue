@@ -3,7 +3,7 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import Editor from "@/components/Editor.vue";
-import { BookOpen, MoreVertical, Share, Download, PanelRight, PlusIcon, ListChecks } from "lucide-vue-next";
+import { BookOpen, MoreVertical, Share, Download, PanelRight, ListChecks } from "lucide-vue-next";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore.ts";
 import { computed, nextTick, onMounted } from "vue";
 import ShareButton from "@/components/ShareWorkspaceButton.vue";
@@ -43,7 +43,7 @@ import Pane from "@/components/workbench/Pane.vue";
 import MenuBar from "@/components/workbench/MenuBar.vue";
 import StatusBar from "@/components/workbench/StatusBar.vue";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { PhDatabase, PhMagnifyingGlassPlus } from "@phosphor-icons/vue";
+import { PhMagnifyingGlassPlus, PhMonitorPlay, PhUploadSimple } from "@phosphor-icons/vue";
 import { provideProblems } from "@/composables/useProblems";
 import { layoutVersion, moveLayout, restoreWorkbench, setPane, togglePane, workbench, type PaneId } from "@/composables/useWorkbench";
 import { useStudioCommands } from "@/composables/useStudioCommands";
@@ -550,19 +550,19 @@ const visibleRight = computed(() => visibleHeaderItems.value.filter((i) => right
                 ><DataView @close="choosingData = false"
               /></ResizablePanel>
             </template>
-            <!-- Without data there is nothing to show, so its pane is one line -->
-            <div v-else-if="!hasData" class="mt-1 flex h-7 shrink-0 gap-px text-xs text-muted-foreground" data-test-id="upload-data">
+            <!-- Without data there is nothing to show, so its pane is one line. With no file open the editor offers the same -->
+            <div v-else-if="!hasData && fs?.openFiles.length" class="mt-1 flex h-9 shrink-0 gap-px text-[13px] font-medium" data-test-id="upload-data">
               <button
                 v-for="[label, icon, act] in [
-                  ['Upload sample data', PlusIcon, openDataUpload],
-                  ['Use an attack recording', PhDatabase, chooseData],
+                  ['Upload events to match', PhUploadSimple, openDataUpload],
+                  ['Use an attack recording', PhMonitorPlay, chooseData],
                 ] as const"
                 :key="label"
                 type="button"
-                class="flex flex-1 items-center justify-center gap-2 bg-(--pane-bar) first:rounded-l-sm last:rounded-r-sm hover:bg-(--pane-bar-active) hover:text-foreground"
+                class="flex flex-1 items-center justify-center gap-2 bg-(--pane-bar) first:rounded-l-sm last:rounded-r-sm hover:bg-(--pane-bar-active)"
                 @click="act()"
               >
-                <component :is="icon" class="size-3.5" />{{ label }}
+                <component :is="icon" weight="duotone" class="size-4.5 text-primary" />{{ label }}
               </button>
             </div>
           </ResizablePanelGroup>
