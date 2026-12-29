@@ -1,6 +1,6 @@
 # Server and network logs
 
-> The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, vCenter events and Zeek DCE-RPC records.
+> The conditions that write Kubernetes audit events, web access lines, PostgreSQL errors, ESXi shell commands, Snowflake logins, vCenter events and Zeek DCE-RPC records.
 
 Source: https://detection.studio/docs/sources/servers
 
@@ -54,6 +54,19 @@ A failed query is logged with its SQL text. `log_min_error_statement` defaults t
 
 Rules that read it: [Hallucination tells](https://detection.studio/docs/deeper/hallucinations).
 
+## Snowflake login history
+
+| Property | Detail |
+| --- | --- |
+| Written when | A user, integration or service account tries to authenticate to the Snowflake account, whether or not it succeeds |
+| Written on | The `LOGIN_HISTORY` view in `SNOWFLAKE.ACCOUNT_USAGE`, which keeps a year |
+| Setting | On by default. The reader needs the `SNOWFLAKE.SECURITY_VIEWER` role, and each poll uses warehouse credits |
+| Volume | Low. One row per login, up to 2 hours late |
+
+`SECOND_AUTHENTICATION_FACTOR` is null for single sign-on, tokens and key pairs as well as for a bare password, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
+
+Rules that read it: [Stolen Snowflake credentials](https://detection.studio/docs/deeper/snowflake-logins).
+
 ## ESXi shell log
 
 | Property | Detail |
@@ -106,6 +119,7 @@ Rules that read it: [Service creation over ntsvcs](https://detection.studio/docs
 - [nginx: ngx_http_log_module](https://nginx.org/en/docs/http/ngx_http_log_module.html)
 - [Apache: mod_log_config](https://httpd.apache.org/docs/2.4/mod/mod_log_config.html)
 - [PostgreSQL: Error reporting and logging](https://www.postgresql.org/docs/current/runtime-config-logging.html)
+- [Snowflake: LOGIN_HISTORY view](https://docs.snowflake.com/en/sql-reference/account-usage/login_history)
 - [Google Threat Intelligence Group: Defending vSphere from UNC3944](https://cloud.google.com/blog/topics/threat-intelligence/defending-vsphere-from-unc3944)
 - [VMware: vSphere 8 security configuration guide](https://github.com/vmware/vcf-security-and-compliance-guidelines/tree/main/security-configuration-hardening-guide/vsphere/8.0)
 - [Zeek: DCE-RPC script source](https://github.com/zeek/zeek/blob/master/scripts/base/protocols/dce-rpc/main.zeek)
