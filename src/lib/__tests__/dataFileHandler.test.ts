@@ -10,7 +10,7 @@ function mockFile(name: string, type: string, content = ""): File {
 describe("dataFileHandler", () => {
   describe("handleDataFile", () => {
     it("refuses an .evtx file that holds something else", async () => {
-      expect(handleDataFile(mockFile("events.evtx", "application/x-evtx", "text"))).rejects.toThrow(".evtx");
+      await expect(handleDataFile(mockFile("events.evtx", "application/x-evtx", "text"))).rejects.toThrow(".evtx");
     });
 
     it("lifts the fields out of a Windows event in the shape of its XML", async () => {
@@ -119,9 +119,9 @@ describe("handleDataFile EVTX content", () => {
     expect(file).toEqual({ text: '{"size":12}', unreadable: 2 });
   });
 
-  it("says when a log holds no events, or none that can be read", () => {
-    expect(handleDataFile(evtx("a.evtx", ""), async () => ({ text: "", records: 0, unreadable: 0 }))).rejects.toThrow("no events");
-    expect(handleDataFile(evtx("a.evtx", ""), async () => ({ text: "", records: 4, unreadable: 4 }))).rejects.toThrow("None of the records");
+  it("says when a log holds no events, or none that can be read", async () => {
+    await expect(handleDataFile(evtx("a.evtx", ""), async () => ({ text: "", records: 0, unreadable: 0 }))).rejects.toThrow("no events");
+    await expect(handleDataFile(evtx("a.evtx", ""), async () => ({ text: "", records: 4, unreadable: 4 }))).rejects.toThrow("None of the records");
   });
 
   it.each(["ElfFile", "ElfFile without the NUL", "Elf", "elffile\0"])("reads %j as text", async (text) => {
