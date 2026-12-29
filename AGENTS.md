@@ -14,15 +14,22 @@ Notes for the next agent working on detection.studio. Read this first, then the 
 - **Don't publish attacker IPs you haven't verified.** Use the documentation ranges instead: 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24, with example.com and contoso-style names.
 - **Long-running subagents frustrated the user** (one ran for an hour on one page). Give each agent a word budget and a time limit, and have it hand back what it has. Verify live blocks once, at the end, not after every edit.
 
+## How we work
+
+The user, 2026-12-29: "Change how we work, in every session."
+
+- **Before a task**, answer in three lines: what you think the goal is, whether this is the best way to reach it given what you know, and what you would do instead. If you disagree, say so before you build. The manager answers the objection and does not repeat the order.
+- **At each milestone**, ask whether it is still worth doing. If not, stop and say why.
+- **Reports to the user come only from the manager session.** Other sessions write to the manager. They answer when the user writes to them directly, and a permission only the user can give is asked where it is needed.
+- **The board** has one format: `Session | Doing now | On track? | Needs me?`, at most eight words per cell. "On track" is yes, no or unsure, and rests on something the manager checked, not on what the session said. Under it: one line on what changed course and why, and at most three decisions, each answerable with yes or no.
+- **When:** the user asks, something needs them, or once at the end of the day. Nothing for small steps.
+
 ## Talking to the user
 
-The user reads updates on a phone, between other things. The same rules hold in detection.studio and Labs.
+The user reads on a phone, between other things. The same rules hold in detection.studio and Labs.
 
 - Use plain, everyday words and short sentences. Say what happened and what it means for them.
-- For a status, use one table: a row per area, a one-word status, a short summary, the decision needed. Say what each area waits on, such as "macOS is waiting on your Mac to be available".
-- Put all open decisions in that table, each with your advice. Don't ask for them one message at a time.
 - Leave out pull request numbers, commit ids, test counts and internal terms unless the user asks. Say what a thing is instead.
-- Write only when something changed, a result is in or a decision is needed.
 - Reports to other sessions and pages in the repository can hold the full detail.
 
 ## The app
