@@ -55,9 +55,9 @@ Before reading on, try to keep the first two alerts and drop the rest without na
 ## Rules on the writer
 
 > [!SUCCESS]- Show the answer
-> Match on the program that wrote the file. Installed software registers its own agent or leaves that to Apple's installer. Malware delivered as a script has a shell, `cp`, `curl`, `osascript` or Python do it.
+> Match on the program that wrote the file. Installed software registers its own agent or leaves that to Apple's installer. Malware delivered as a script has a shell, `cp`, `cat`, `osascript` or Python do it. Homebrew runs in Ruby, so it goes into the filter file.
 
-```sigma live focus="7-25"
+```sigma live focus="7-30"
 title: Launch item written by a shell or script tool
 id: 5a1d9e84-7c30-4f6b-8b2a-e6f40c7d1395
 logsource:
@@ -74,11 +74,16 @@ detection:
         - '/bash'
         - '/sh'
         - '/zsh'
+        - '/dash'
         - '/cp'
         - '/mv'
+        - '/cat'
         - '/tee'
+        - '/ditto'
         - '/curl'
         - '/osascript'
+        - '/perl'
+        - '/ruby'
         - '/PlistBuddy'
     - Image|contains: '/python'
   condition: all of selection_*
@@ -90,31 +95,38 @@ level: high
   {"_expect": true, "_note": "A script with root copies its daemon into place", "Image": "/bin/cp", "TargetFilename": "/Library/LaunchDaemons/com.finder.helper.plist", "User": "root"},
   {"_expect": false, "_note": "A chat client registers its own agent", "Image": "/Applications/Contoso Chat.app/Contents/MacOS/Contoso Chat", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/com.contoso.chat.plist", "User": "jdoe"},
   {"_expect": false, "_note": "Homebrew starts a database service", "Image": "/opt/homebrew/Library/Homebrew/vendor/portable-ruby/current/bin/ruby", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/homebrew.mxcl.postgresql@17.plist", "User": "jdoe"},
+  {"_expect": true, "_note": "A dropper writes the file with cat and a heredoc", "Image": "/bin/cat", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/com.example.sync.plist", "User": "jdoe"},
   {"_expect": false, "_note": "The Contoso VPN package copies its daemon from a script", "Image": "/bin/cp", "TargetFilename": "/Library/LaunchDaemons/com.contoso.vpn.plist", "User": "root"}
 ]
 ```
-```yaml filter focus="8-12"
-title: Contoso VPN installs its daemon with cp
+```yaml filter focus="8-17"
+title: Contoso VPN and Homebrew launch items
 logsource:
   product: macos
   category: file_event
 filter:
   rules:
     - 5a1d9e84-7c30-4f6b-8b2a-e6f40c7d1395 # Launch item written by a shell or script tool
-  selection:
+  selection_vpn:
     TargetFilename: '/Library/LaunchDaemons/com.contoso.vpn.plist'
     Image: '/bin/cp'
     User: 'root'
-  condition: not selection
+  selection_homebrew:
+    TargetFilename|contains: '/Library/LaunchAgents/homebrew.mxcl.'
+    Image|startswith: '/opt/homebrew/'
+    Image|endswith: '/ruby'
+  condition: not 1 of selection_*
 ```
 
-Packages with an install script are the noise that remains, so collect a week of matches and write one filter entry for each. Pin the daemon's full path. A filter on `/bin/cp` alone would also hide the AMOS daemon, which a script copies the same way. An attacker with root could still overwrite the Contoso file, so have your device management check its contents.
+Packages with an install script are the noise that remains, so collect a week of matches and write one filter entry for each. Pin the daemon's full path. A filter on `/bin/cp` alone would also hide the AMOS daemon, which a script copies the same way. An attacker with root could still overwrite the Contoso file, so have your device management check its contents. The Homebrew entry is weaker still, because a user can write to `/opt/homebrew`. Leave it out on Macs without Homebrew.
+
+`defaults write` gets past this list. It hands the change to `cfprefsd`, which then shows up as the writer, so look for `defaults` with a launch folder in process events.
 
 ## Borrowed vendor names
 
 A compiled implant writes the property list itself, and the writer rule misses it. Look at the name. Apple keeps its own agents and daemons under `/System/Library`, so `com.apple.` in the other launch folders deserves a look.
 
-```sigma live focus="6-15"
+```sigma live focus="6-16"
 title: Launch item with an Apple name outside the system folder
 logsource:
   product: macos
@@ -126,18 +138,22 @@ detection:
       - '/Library/LaunchDaemons/com.apple.'
     TargetFilename|endswith: '.plist'
   filter_main_apple:
-    - TargetFilename|startswith: '/System/Library/'
-    - Image|startswith: '/System/Library/PrivateFrameworks/'
+    TargetFilename|startswith:
+      - '/System/Library/'
+      - '/Library/Apple/System/Library/'
   condition: selection and not 1 of filter_main_*
 level: high
 ```
 ```json events
 [
   {"_expect": true, "_note": "An implant registers itself under an Apple name", "Image": "/Users/jdoe/Library/Caches/updater", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/com.apple.softwareupdate.helper.plist", "User": "jdoe"},
+  {"_expect": true, "_note": "A malicious package has Apple's installer put the file in place", "Image": "/System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/shove", "TargetFilename": "/Library/LaunchDaemons/com.apple.syshelper.plist", "User": "root"},
   {"_expect": false, "_note": "A macOS update replaces a system agent", "Image": "/System/Library/PrivateFrameworks/PackageKit.framework/Versions/A/Resources/shove", "TargetFilename": "/System/Library/LaunchAgents/com.apple.Finder.plist", "User": "root"},
   {"_expect": false, "_note": "A chat client uses its own name", "Image": "/Applications/Contoso Chat.app/Contents/MacOS/Contoso Chat", "TargetFilename": "/Users/jdoe/Library/LaunchAgents/com.contoso.chat.plist", "User": "jdoe"}
 ]
 ```
+
+A `.pkg` hides the real author in both rules. Apple's installer does the writing, so the writer rule stays quiet, and this rule catches the package only when it borrows an Apple name. For the rest, compare new daemons with the packages you deploy. Apple's own optional downloads can also set this rule off, and each needs a filter on its exact path.
 
 Names such as `com.google.` need a signature check, because Google's updater writes to the same folders. Elastic's [rule for masqueraded property lists](https://github.com/elastic/protections-artifacts/blob/main/behavior/rules/macos/persistence_persistence_via_a_masqueraded_plist_filename.toml) pairs Google, Microsoft and Adobe names with an unsigned or untrusted writer. Do the same if your sensor puts the code signature on file events.
 
@@ -145,7 +161,7 @@ Names such as `com.google.` need a signature check, because Google's updater wri
 
 Process events alone can catch the job when it first runs. AMOS has `launchd` start `/bin/bash` with `~/.agent` as the argument, and a hidden file is an odd place for a background job's script.
 
-```sigma live focus="7-18"
+```sigma live focus="7-19"
 title: launchd runs a hidden script
 id: c83f27b6-1e5d-4d09-a7f4-90b6d2e8513a
 logsource:
@@ -154,26 +170,28 @@ logsource:
 detection:
   selection:
     ParentImage: '/sbin/launchd'
-    Image|endswith:
-      - '/bash'
-      - '/sh'
-      - '/zsh'
-      - '/osascript'
-      - '/python3'
     CommandLine|contains: '/.'
-  condition: selection
+  selection_interpreter:
+    - Image|endswith:
+        - '/bash'
+        - '/sh'
+        - '/zsh'
+        - '/osascript'
+    - Image|contains: '/python'
+  condition: all of selection*
 level: high
 ```
 ```json events
 [
   {"_expect": true, "_note": "The daemon starts the hidden loader", "Image": "/bin/bash", "ParentImage": "/sbin/launchd", "CommandLine": "/bin/bash /Users/jdoe/.agent", "User": "root"},
   {"_expect": true, "_note": "An agent runs AppleScript from a hidden folder", "Image": "/usr/bin/osascript", "ParentImage": "/sbin/launchd", "CommandLine": "osascript /Users/Shared/.cache/sync.scpt", "User": "jdoe"},
+  {"_expect": true, "_note": "Python from the framework folder runs a hidden script", "Image": "/Library/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python", "ParentImage": "/sbin/launchd", "CommandLine": "python3 /Users/jdoe/.sync/run.py", "User": "jdoe"},
   {"_expect": false, "_note": "A nightly backup job", "Image": "/bin/bash", "ParentImage": "/sbin/launchd", "CommandLine": "/bin/bash /usr/local/contoso/backup.sh", "User": "root"},
-  {"_expect": false, "_note": "A developer's own agent syncs dotfiles", "Image": "/bin/zsh", "ParentImage": "/sbin/launchd", "CommandLine": "/bin/zsh /Users/asmith/.dotfiles/sync.sh", "User": "asmith"}
+  {"_expect": false, "_note": "Contoso's inventory agent keeps its script in a hidden folder that root owns", "Image": "/bin/zsh", "ParentImage": "/sbin/launchd", "CommandLine": "/bin/zsh /Library/Contoso/.inventory/run.sh", "User": "root"}
 ]
 ```
 ```yaml filter focus="8-10"
-title: Dotfiles sync on one developer Mac
+title: Contoso inventory agent
 logsource:
   product: macos
   category: process_creation
@@ -181,10 +199,12 @@ filter:
   rules:
     - c83f27b6-1e5d-4d09-a7f4-90b6d2e8513a # launchd runs a hidden script
   selection:
-    CommandLine: '/bin/zsh /Users/asmith/.dotfiles/sync.sh'
-    User: 'asmith'
+    CommandLine: '/bin/zsh /Library/Contoso/.inventory/run.sh'
+    User: 'root'
   condition: not selection
 ```
+
+Filter only scripts that root owns. A developer's `~/.dotfiles/sync.sh` is a tempting exception, and malware running as that developer can rewrite the file.
 
 `KeepAlive` restarts a job whenever it exits, and `StartInterval` runs it on a timer. Group the alerts by host and command line, or one infected Mac fills the queue.
 
@@ -196,7 +216,7 @@ Since macOS 13, Endpoint Security has reported each launch item that macOS regis
 sudo eslogger btm_launch_item_add
 ```
 
-The same item can be reported more than once without a change, and the program path and requesting process are optional fields. Ask your endpoint detection and response (EDR) vendor whether the event is collected. Nebulock's rule in the table below reads it under a `background_task` category, which your pipeline has to map.
+The same item can be reported more than once without a change, and the program path and requesting process are optional fields. Ask your endpoint detection and response (EDR) vendor whether the event is collected. Nebulock's rule in the table below reads it under a `background_task` category, which your pipeline has to map. It checks the program and not the arguments, so by its own description it leaves out `/bin/bash` with a script, the way AMOS starts.
 
 ## Hunting tips
 
