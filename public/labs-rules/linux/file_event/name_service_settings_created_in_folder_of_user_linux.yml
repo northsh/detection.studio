@@ -1,0 +1,47 @@
+title: Name Service Settings Created in Folder of User - Linux
+id: 085cda37-9c9b-44ba-a3e8-a78e12daf99d
+status: experimental
+description: Detects a file etc/nsswitch.conf created below a temporary or home folder. Whoever wants to fool a root
+  program that is started with another root folder, as with the sudo flaw CVE-2025-32463, puts it there to name the
+  library that the program shall load.
+references:
+- https://www.elastic.co/guide/en/security/current/potential-cve-2025-32463-nsswitch-file-creation.html
+- https://nvd.nist.gov/vuln/detail/CVE-2025-32463
+- https://attack.mitre.org/techniques/T1068/
+- https://attack.mitre.org/techniques/T1574/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.t1068
+- attack.t1574
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: ^/(tmp|var/tmp|dev/shm|home|run/user)/.*/etc/nsswitch\.conf$
+  filter_main_boot_image:
+    TargetFilename|contains:
+    - /mkinitramfs
+    - /dracut
+    - /initramfs
+  filter_main_tools:
+    Image|endswith:
+    - /dpkg
+    - /dpkg-deb
+    - /rpm
+    - /tar
+    - /bsdtar
+    - /git
+    - /rsync
+    - /podman
+    - /buildah
+    - /dockerd
+    - /containerd
+    - /unsquashfs
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Builds of container images or small systems in a home folder
+- Administrators who prepare a root folder for tests
+level: medium

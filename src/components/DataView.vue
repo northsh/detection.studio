@@ -8,6 +8,7 @@ import { CircleAlert, LoaderCircle, Trash2, TriangleAlert, Upload } from "lucide
 import DataEvents from "@/components/data/DataEvents.vue";
 import DataFields from "@/components/data/DataFields.vue";
 import DataRaw from "@/components/data/DataRaw.vue";
+import DataSources from "@/components/data/DataSources.vue";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { TabsList, TabsTrigger } from "reka-ui";
@@ -22,6 +23,7 @@ import { SigmaRule, detectionKey, type Condition } from "@/lib/sigmaEdit";
 import { useWorkspaceStore } from "@/stores/WorkspaceStore";
 import { toast } from "vue-sonner";
 
+const emit = defineEmits<{ close: [] }>();
 const workspace = useWorkspaceStore();
 const data = computed(() => workspace.currentWorkspace?.dataStore());
 const sigma = computed(() => workspace.currentWorkspace?.sigmaStore());
@@ -69,7 +71,7 @@ function craft(action: "require" | "exclude" | "new", conditions: Condition[]) {
   }
 }
 
-const openFileUpload = useDataUpload();
+const { open: openFileUpload, reading } = useDataUpload();
 
 const text = computed(() => data.value?.current_data_frame ?? "");
 const searchResults = computed(() => sigma.value?.search_results ?? null);
@@ -161,8 +163,8 @@ const expectationGrade = computed(() => {
         </p>
       </template>
       <template #actions>
-        <button type="button" class="pane-button" title="Load other data" @click="openFileUpload()">
-          <Upload /><span class="max-sm:sr-only">Replace</span>
+        <button type="button" class="pane-button" title="Load other data" :disabled="reading" @click="openFileUpload()">
+          <LoaderCircle v-if="reading" class="animate-spin" /><Upload v-else /><span class="max-sm:sr-only">Replace</span>
         </button>
         <button type="button" class="pane-button" title="Take the data out of the workspace" @click="data.clearCurrentDataFrame()">
           <Trash2 /><span class="max-sm:sr-only">Clear</span>
@@ -260,4 +262,5 @@ const expectationGrade = computed(() => {
       </TabsContent>
     </Pane>
   </Tabs>
+  <Pane v-else id="data" title="Sample data" :icon="PhDatabase" can-maximise closable @close="emit('close')"><DataSources /></Pane>
 </template>

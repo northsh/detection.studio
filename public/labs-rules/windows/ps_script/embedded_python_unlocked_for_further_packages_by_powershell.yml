@@ -1,0 +1,35 @@
+title: Embedded Python Unlocked for Further Packages by PowerShell
+id: 54084108-adb2-4eb4-81ff-b430e6f1c814
+status: experimental
+description: Detects PowerShell changing, renaming or deleting the path file of the embeddable Python so that it
+  loads installed packages. The
+  small Python for embedding is locked by default. Intruders download it to machines without Python, unlock it with this one
+  change and then install what their script needs.
+references:
+- https://www.esentire.com/blog/socgholish-sets-sights-on-victim-peers
+- https://docs.python.org/3/library/sys_path_init.html
+- https://attack.mitre.org/techniques/T1059/006/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.command-and-control
+- attack.execution
+- attack.t1059.006
+- attack.t1105
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_file:
+    ScriptBlockText|re: (?i)(python[^\s"\x27]*|\*)\._pth
+  selection_change:
+    ScriptBlockText|re: (?i)import\s+site
+  selection_write:
+    ScriptBlockText|re: (?i)(-replace|\.replace\(|set-content|add-content|out-file|writealltext|\bsc\b|\bac\b|>>)
+  # without its underscore the file no longer locks Python
+  selection_rename:
+    ScriptBlockText|re: (?i)\b(ren|rename-item|rni|mv|move-item|mi|del|rm|ri|remove-item)\s[^;|]*(python[^\s"\x27]*|\*)\._pth
+  condition: (selection_file and selection_change and selection_write) or selection_rename
+falsepositives:
+- Installers of portable programs that bring their own Python, for example for creating pictures
+level: medium

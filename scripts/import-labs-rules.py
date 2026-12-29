@@ -7,8 +7,9 @@ checkout's own environment:
 
 What goes out is what labs' own public copy holds (collection/public/settings.yaml lists rules/**/*.yml), after its
 scanner read every file. Statements about what a SigmaHQ rule misses stay private until the owner decides how to report
-them, so GAPS takes them out. A description that names SigmaHQ and stands in neither list stops the import: read it,
-then add it to one of them. Never edit public/labs-rules by hand.
+them, so GAPS takes them out. A rule stays out, and is printed, while it names SigmaHQ in words that nobody read, or while its
+sentence in GAPS has changed: read it, then add it to a list. A find of the scanner stops the import. Never edit
+public/labs-rules by hand.
 """
 
 from __future__ import annotations
@@ -23,14 +24,14 @@ from pathlib import Path
 
 import yaml
 
-# Fingerprints (`print_of`) of the sentences that say what a SigmaHQ rule misses. This repository is public, so the
+# Fingerprints (`print_of`) of the sentences that say what a SigmaHQ rule misses, and the rule each stands in. This repository is public, so the
 # sentences themselves must not stand here either
 GAPS = {
-    "4771105c2ad2f6b4",
-    "b8b661a51e11c672",
-    "c04698a9a42bbb9d",
-    "dd9bc942e7e0a572",
-    "f6b7f79c42347620",
+    "4771105c2ad2f6b4": "windows/registry_event/boot_tracing_session_set_up_or_weakened_in_registry.yml",
+    "b8b661a51e11c672": "windows/process_creation/file_without_program_ending_run_with_mailbox_archive_or_password.yml",
+    "c04698a9a42bbb9d": "windows/process_creation/server_or_system_process_name_run_from_another_folder.yml",
+    "dd9bc942e7e0a572": "linux/process_creation/job_service_or_start_file_locked_with_file_attribute_linux.yml",
+    "f6b7f79c42347620": "windows/process_creation/program_in_user_writable_folder_started_through_wmi_task_or_com.yml",
 }
 # These say that SigmaHQ covers something, which is no gap
 COVERED = {
@@ -39,6 +40,13 @@ COVERED = {
     "windows/file_event/python_startup_hook_file_written_by_another_program.yml",
     "windows/raw_access_thread/raw_disk_access_by_windows_program_run_as_user.yml",
     "windows/security/member_added_to_privileged_domain_group.yml",
+    "windows/registry_set/load_position_of_file_system_filter_changed_by_hand.yml",  # an address among its references
+}
+# Copies of rules by others under the Detection Rule License. They stay out while the rule browser says of every rule
+# from Labs that it is MIT and by an AI assistant
+OTHERS = {
+    "kubernetes/audit/command_run_in_pod_through_kubectl_exec_kubernetes.yml",
+    "kubernetes/audit/new_service_account_created_kubernetes.yml",
 }
 
 
@@ -46,17 +54,37 @@ def print_of(sentence: str) -> str:
     return hashlib.sha256(" ".join(sentence.split()).encode()).hexdigest()[:16]
 
 
-def without_gaps(text: str, used: set[str]) -> str:
-    """The rule without those sentences of its description, however its lines are folded."""
-    rule = yaml.safe_load(text)
-    for sentence in re.split(r"(?<=\.)\s+(?=[A-Z])", rule["description"].strip()):
+def unread(name: str, text: str) -> bool:
+    """Whether the rule names SigmaHQ in words that stand in neither list."""
+    return name.removeprefix("rules/") not in COVERED and bool(re.search(r"sigma\s*hq", text, re.I))
+
+
+def without_gaps(text: str) -> str:
+    """The rule without those sentences of its description, however its lines are folded. A file can hold a rule and
+    the correlation that counts it."""
+    rules = list(yaml.safe_load_all(text))
+    rest = [{**rule, "description": ""} for rule in rules]
+    for sentence in [s for r in rules for s in re.split(r"(?<=\.)\s+(?=[A-Z])", r["description"].strip())]:
         if print_of(sentence) not in GAPS:
             continue
-        used.add(print_of(sentence))
         text, n = re.subn(r"\s+" + r"\s+".join(re.escape(word) for word in sentence.split()), "", text)
-        if n != 1 or {**rule, "description": ""} != {**yaml.safe_load(text), "description": ""}:
-            sys.exit(f"{rule['title']}: the sentence was not taken out cleanly")
+        if n != 1 or rest != [{**rule, "description": ""} for rule in yaml.safe_load_all(text)]:
+            sys.exit(f"{rules[0]['title']}: the sentence was not taken out cleanly")
     return text
+
+
+def released(name: str, text: str) -> tuple[str | None, str]:
+    """The rule as it may go out, or None and why it stays."""
+    short = name.removeprefix("rules/")
+    if short in OTHERS:
+        return None, ""
+    sentences = [s for r in yaml.safe_load_all(text) for s in re.split(r"(?<=\.)\s+(?=[A-Z])", r["description"].strip())]
+    if {p for p, where in GAPS.items() if where == short} - {print_of(s) for s in sentences}:
+        return None, "its sentence in GAPS has changed, so read what took its place"
+    text = without_gaps(text)
+    if unread(name, text):
+        return None, "names SigmaHQ, and nobody read that statement yet"
+    return text, ""
 
 
 def main() -> None:
@@ -72,14 +100,13 @@ def main() -> None:
     settings = yaml.safe_load((labs / "collection/public/settings.yaml").read_text())
     copy = Copy(labs, settings)
     rules = {name: text for name, text in copy.files.items() if re.fullmatch(r"rules/.+\.yml", name)}
-    problems, used = [], set()
-    for name in rules:
-        short = name.removeprefix("rules/")
-        rules[name] = without_gaps(rules[name], used)
-        if short not in COVERED and re.search(r"sigma\s*hq", rules[name], re.I):
-            problems.append(f"{name}: names SigmaHQ, and nobody read that statement yet")
-
-    problems += [f"{gone}: no rule has this sentence any more, so read what took its place" for gone in sorted(GAPS - used)]
+    problems, held = [], {}
+    for name in list(rules):
+        text, why = released(name, rules.pop(name))
+        if text is not None:
+            rules[name] = text
+        elif why:
+            held[name] = why
 
     never = copy.aside["any"] | private_values(labs, copy.private, settings["keep"]) | {settings["key"]}
     found, _ = scan(rules, never, settings["exceptions"])
@@ -104,6 +131,8 @@ def main() -> None:
         path.write_text(text, encoding="utf-8")
     shutil.copy(labs / "LICENSE", args.out / "LICENSE")
     (args.out / "fired.json").write_text(json.dumps(sorted(fired), indent=0) + "\n", encoding="utf-8")
+    for name, why in sorted(held.items()):
+        print(f"left out: {name}: {why}")
     print(f"{len(rules)} rules, {len(fired)} of them fired on a recording")
 
 

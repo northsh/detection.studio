@@ -1,0 +1,28 @@
+title: GitHub Limits on Personal Access Tokens Lifted
+id: 11b8fce7-542e-4ace-b32e-2dd82fa53fe1
+status: experimental
+description: Detects an organization that stops keeping personal access tokens away from its repositories, or drops the longest lifetime a token may have. Intruders lift these limits so that a stolen or self-made token works and keeps working.
+references:
+- https://www.elastic.co/guide/en/security/8.19/github-pat-access-restriction-disabled.html
+- https://raw.githubusercontent.com/github/docs/main/src/audit-logs/data/ghec/organization.json
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.defense-impairment
+- attack.persistence
+- attack.t1685
+- attack.t1098.001
+logsource:
+  product: github
+  service: audit
+  definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+  selection:
+    action:
+    - personal_access_token.access_restriction_disabled
+    - personal_access_token.expiration_limit_unset
+  condition: selection
+falsepositives:
+- Owners who open the organization for tokens because a tool needs it
+level: medium

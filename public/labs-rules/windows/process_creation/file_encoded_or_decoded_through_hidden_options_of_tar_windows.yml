@@ -1,0 +1,31 @@
+title: File Encoded or Decoded Through Hidden Options of Tar - Windows
+id: 2a36e9d9-5d2a-4e4a-9f9a-cf13990c7cde
+status: experimental
+description: Detects the tar.exe of Windows used to turn files into Base64 or UUEncode text, or back. The options
+  are missing from its help. Intruders can use them in place of certutil to hide a file before moving it.
+references:
+- https://www.hexacorn.com/blog/2021/05/02/throwing-a-lolbin-tar-ball/
+- https://attack.mitre.org/techniques/T1027/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.t1027
+- attack.t1140
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|endswith:
+    - \tar.exe
+    - \bsdtar.exe
+  - OriginalFileName:
+    - tar.exe
+    - bsdtar
+  selection_opt:
+    CommandLine|re: (?i)\s["']?--(?:b64|uu)[a-z]*\b
+  condition: all of selection_*
+falsepositives:
+- Hardly any on Windows
+level: medium

@@ -8,7 +8,7 @@ references:
 - https://attack.mitre.org/techniques/T1091/
 - https://attack.mitre.org/techniques/T1204/002/
 - https://learn.microsoft.com/en-us/windows/win32/shell/autorun-cmds
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.lateral-movement

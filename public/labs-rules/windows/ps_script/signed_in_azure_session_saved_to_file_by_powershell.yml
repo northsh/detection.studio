@@ -1,0 +1,29 @@
+title: Signed-In Azure Session Saved to File by PowerShell
+id: 16dbc806-6471-4d00-8868-6781ff764aa6
+status: experimental
+description: Detects PowerShell writing the signed-in Azure session with its tokens to a file. Whoever loads the file on another machine continues as that user, without password or second factor.
+references:
+  - https://raw.githubusercontent.com/HackTricks-wiki/hacktricks-cloud/master/src/pentesting-cloud/azure-security/README.md
+  - https://raw.githubusercontent.com/HackTricks-wiki/hacktricks-cloud/master/src/pentesting-cloud/azure-security/az-lateral-movement-cloud-on-prem/az-local-cloud-credentials.md
+  - https://attack.mitre.org/techniques/T1528/
+  - https://attack.mitre.org/techniques/T1550/001/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.credential-access
+  - attack.t1528
+  - attack.t1550.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection:
+    ScriptBlockText|re: (?i)\bSave-Az(ureRm)?Context\s[^\r\n;|]*(-P(ath)?\b|\.json|["\'$])
+  filter_main_module:  # the text of the Az module itself while it loads
+    ScriptBlockText|contains:
+      - function Save-AzContext
+      - ExternalHelp
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Administrators who pass a session on to jobs that run side by side
+level: medium

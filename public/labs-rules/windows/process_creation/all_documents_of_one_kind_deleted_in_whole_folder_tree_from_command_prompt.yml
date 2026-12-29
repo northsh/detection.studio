@@ -5,7 +5,7 @@ description: Detects the command prompt silently deleting every office document,
 references:
 - https://www.crowdstrike.com/blog/the-anatomy-of-wiper-malware-part-4/
 - https://attack.mitre.org/techniques/T1485/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.impact

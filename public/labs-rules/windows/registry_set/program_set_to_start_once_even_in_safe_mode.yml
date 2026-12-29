@@ -1,0 +1,44 @@
+title: Program Set to Start Once Even in Safe Mode
+id: 7606cb3a-8fd8-4106-aac2-59d172343b07
+status: experimental
+description: 'Detects a RunOnce entry whose name begins with an asterisk. Windows ignores the Run keys in safe mode; only
+  this sign makes the program start there too. Ransomware restarts computers in safe mode, where security software does
+  not run, and needs its program to start again and later to switch safe mode off. Names after the asterisk change with
+  every version. First check: the command in the entry, and whether the boot options were changed or an automatic sign-in
+  was set.'
+references:
+  - https://thedfirreport.com/2021/03/29/sodinokibi-aka-revil-ransomware/
+  - https://www.sophos.com/en-us/blog/revil-development-adds-confidence-about-gold-southfield-reemergence
+  - https://www.sophos.com/en-us/blog/avos-locker-remotely-accesses-boxes-even-running-in-safe-mode
+  - https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys
+  - https://attack.mitre.org/techniques/T1547/001/
+  - https://attack.mitre.org/techniques/T1688/
+author: north.sh Labs
+date: '2026-12-29'
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.defense-impairment
+  - attack.t1547.001
+  - attack.t1688
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|re: (?i)\\CurrentVersion\\RunOnce\\!?\*[^\\]*$
+  filter_main_empty:
+    Details:
+      - ''
+      - (Empty)
+  filter_main_restore:
+    Details|re: (?i)^"?([a-z]:\\Windows|%(SystemRoot|windir)%)\\System32\\rstrui\.exe"? /runonce$
+  filter_main_crash_report:
+    TargetObject|re: (?i)\\RunOnce\\\*WerKernelReporting$
+    Details|re: (?i)^"?([a-z]:\\Windows|%(SystemRoot|windir)%)\\System32\\WerFault\.exe"?( -[a-z]+)*$
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - System Restore and the crash report of Windows, which come back this way after a restart (excluded)
+  - Repair and cleaning tools of security vendors that finish their work after a restart
+  - Remote support tools that connect again after a restart into safe mode
+level: medium

@@ -1,0 +1,47 @@
+title: Windows Program Often Used as Cover Started by AutoIt
+id: 85363dfa-8b5e-4509-acfc-b0c51d90f358
+status: experimental
+description: Detects the AutoIt interpreter starting a small program of Windows or of the NET Framework that scripts
+  have no use for. Loaders written in AutoIt start such a program and replace its content with their own.
+references:
+- https://blog.talosintelligence.com/google-cloud-run-abuse/
+- https://unit42.paloaltonetworks.com/phishing-campaign-with-complex-attack-chain/
+- https://attack.mitre.org/techniques/T1055/012/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.privilege-escalation
+- attack.t1055.012
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+  - ParentImage|endswith:
+    - \AutoIt3.exe
+    - \AutoIt3_x64.exe
+  - ParentCommandLine|re: (?i)\.(a3x|au3)["\x27]?(\s|$)
+  selection_child:
+    Image|endswith:
+    - \RegSvcs.exe
+    - \RegAsm.exe
+    - \MSBuild.exe
+    - \InstallUtil.exe
+    - \jsc.exe
+    - \vbc.exe
+    - \csc.exe
+    - \AppLaunch.exe
+    - \aspnet_compiler.exe
+    - \AddInProcess32.exe
+    - \CasPol.exe
+    - \charmap.exe
+    - \svchost.exe
+    - \dllhost.exe
+    - \SearchProtocolHost.exe
+    - \colorcpl.exe
+    - \wermgr.exe
+  condition: all of selection_*
+falsepositives:
+- Installation scripts in AutoIt that register an assembly
+level: high

@@ -6,7 +6,7 @@ references:
 - https://www.microsoft.com/en-us/security/blog/2020/12/10/widespread-malware-campaign-seeks-to-silently-inject-ads-into-search-results-affects-multiple-browsers/
 - https://attack.mitre.org/techniques/T1554/
 - https://attack.mitre.org/techniques/T1176/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

@@ -1,0 +1,49 @@
+title: Library of Screen Reader, Archiver or Editor Loaded Outside Its Program Folder
+id: 0e4a197e-4c01-41b1-b91b-62b643262a0f
+status: experimental
+description: Detects libraries named like those of the NVDA screen reader, the Bandizip archiver or the Vim editor, or like one of the Canon scanner software, loaded from a folder other than that of the program. Attackers deliver the genuine, signed program together with a false library of this name, which the program loads and runs.
+references:
+- https://www.seqrite.com/blog/operation-dragonreturn-china-nexus-cyber-espionage-campaign-targeting-govt-of-india-mof-tax-infrastructure-via-multi-stage-dcrat-deployment/
+- https://www.seqrite.com/blog/operation-dragon-whistle-ung002-targets-chinese-academia-via-weaponized-institutional-lure/
+- https://www.huntress.com/blog/gta-vi-malware-1
+- https://www.huntress.com/blog/chatgpt-custom-gpts-clickfix-rat
+- https://attack.mitre.org/techniques/T1574/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.t1574.001
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+    ImageLoaded|endswith:
+    - \nvdaHelperRemote.dll
+    - \ark.x64.dll
+    - \ark.x86.dll
+    - \vim64.dll
+    - \vim32.dll
+    - \ceiinfolog.dll
+  filter_main_program_folder:
+    ImageLoaded|startswith:
+    - C:\Program Files\NVDA\
+    - C:\Program Files\Bandizip\
+    - C:\Program Files\Vim\
+    - C:\Program Files\Canon\
+    - C:\Program Files (x86)\NVDA\
+    - C:\Program Files (x86)\Bandizip\
+    - C:\Program Files (x86)\Vim\
+    - C:\Program Files (x86)\Canon\
+  filter_optional_packages:
+    ImageLoaded|contains:
+    - :\tools\vim\
+    - :\Vim\
+    - \scoop\apps\
+    - \PortableApps\
+  condition: selection and not 1 of filter_main_* and not 1 of filter_optional_*
+falsepositives:
+- Portable copies of these programs
+- The screen reader starting its temporary copy during installation
+level: medium

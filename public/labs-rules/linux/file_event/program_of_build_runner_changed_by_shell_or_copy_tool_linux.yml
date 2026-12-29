@@ -1,0 +1,62 @@
+title: Program of Build Runner Changed by Shell or Copy Tool - Linux
+id: 865b0b97-6be7-4569-8d3d-5d78f85529ba
+status: experimental
+description: Detects a start script or program file of a self-hosted GitHub runner written by a shell, a
+  script language or a copy or download tool. The runner starts these files again for later jobs, so an intruder
+  who changes them sees the secrets of all jobs to come. The runner itself updates by unpacking with its own
+  program.
+references:
+- https://raw.githubusercontent.com/HackTricks-wiki/hacktricks-cloud/master/src/pentesting-ci-cd/github-security/abusing-github-actions/README.md
+- https://raw.githubusercontent.com/AdnaneKhan/gato-x/main/docs/user-guide/use-cases/runner-takeover.md
+- https://raw.githubusercontent.com/actions/runner/main/src/Misc/layoutbin/update.sh.template
+- https://attack.mitre.org/techniques/T1554/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.stealth
+- attack.t1554
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: /[^/]*runner[^/]*/((run|run-helper|runsvc|env)\.sh|bin(\.[\d.]+)?/(Runner\.(Listener|Worker|Common|Sdk|PluginHost)(\.dll)?|RunnerService\.js)|externals(\.[\d.]+)?/node\d+/bin/node)$
+  selection_writer:
+  - Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /cp
+    - /mv
+    - /install
+    - /sed
+    - /tee
+    - /dd
+    - /curl
+    - /wget
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]*$
+  - Image|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+  filter_main_own_copies:
+    Image|endswith:
+    - /cp
+    - /busybox
+    TargetFilename|endswith:
+    - /run-helper.sh
+    - /runsvc.sh
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Setup scripts that copy a prepared runner folder to its place
+- Building of machine images
+level: medium

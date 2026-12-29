@@ -1,0 +1,29 @@
+title: System Program or Account File Covered by Bind Mount - Linux
+id: b1cfec5e-dacd-4b21-ba35-7ce02e3a741d
+status: experimental
+description: Detects a bind mount that lays another file over a system program or over the files with accounts and
+  sudo rules. The original stays untouched on disk, but everybody who opens it gets the other file, and with sudo
+  rules for mount this alone gives root rights.
+references:
+- https://raw.githubusercontent.com/GTFOBins/GTFOBins.github.io/master/_gtfobins/mount
+- https://attack.mitre.org/techniques/T1548/003/
+- https://attack.mitre.org/techniques/T1564/013/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1548.003
+- attack.t1564.013
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_mount:
+    CommandLine|re: '^(\S*/)?(sudo\s+|busybox\s+)?(\S*/)?mount\s(.*\s)?(-B|--bind|--rbind|-R|(-\w*o\s*|--options[=\s])\S*r?bind\S*)\s'
+  selection_target:
+    CommandLine|re: '\s(/usr(/local)?)?/s?bin/[^/\s]+(\s+-o\s*\S*bind\S*)?\s*$|\s/etc/(passwd|shadow|group|sudoers|pam\.d/\S+|ssh/sshd_config|ld\.so\.preload)\s*$'
+  condition: all of selection_*
+falsepositives:
+- Test setups that replace a single program in a container or build root
+level: high

@@ -1,0 +1,42 @@
+title: Load Position of File System Filter Changed by Hand
+id: 8f24300e-5d25-4a66-a284-dad8b257ff08
+status: experimental
+description: Detects the altitude, the position at which a file system filter driver is loaded, being written by
+  a registry tool or a script. Two filters cannot share one altitude, so attackers give
+  another driver the number of a security product, and after the next start that product stays blind.
+references:
+- https://raw.githubusercontent.com/SigmaHQ/sigma/master/rules/windows/registry/registry_set/registry_set_change_sysmon_driver_altitude.yml
+- https://raw.githubusercontent.com/trustedsec/SysmonCommunityGuide/557dbd51b98952bc26f698620e48dfc7833b5cf0/chapters/the-sysmon-driver.md
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_key:
+    TargetObject|contains|all:
+    - \Services\
+    - \Instances\
+    TargetObject|endswith:
+    - \Altitude
+    - \DefaultInstance
+  selection_img:
+  - Image|endswith:
+    - \reg.exe
+    - \regedit.exe
+    - \regini.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \powershell_ise.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \WmiPrvSE.exe
+  condition: all of selection_*
+falsepositives:
+- Developers of filter drivers who install them with a script
+level: high

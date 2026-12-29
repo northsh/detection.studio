@@ -6,7 +6,7 @@ references:
 - https://www.fortinet.com/blog/threat-research/purelogs-delivery-via-pawsrunner-steganography
 - https://attack.mitre.org/techniques/T1027/010/
 - https://attack.mitre.org/techniques/T1059/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

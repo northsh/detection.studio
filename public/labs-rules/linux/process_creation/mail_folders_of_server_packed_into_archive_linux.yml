@@ -6,7 +6,7 @@ description: Detects an archive tool or a search over the mail folders of all ac
 references:
 - https://unit42.paloaltonetworks.com/ai-campaign-targets-linux-infrastructure/
 - https://attack.mitre.org/techniques/T1114/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.collection

@@ -4,7 +4,7 @@ status: experimental
 description: 'Detects the Windows session manager starting a program that is not part of the normal start of the system. Programs entered in the BootExecute or SetupExecute registry values run this way with system rights before anyone logs on.'
 references:
 - https://attack.mitre.org/techniques/T1547/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.persistence

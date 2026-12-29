@@ -7,7 +7,7 @@ description: Detects a PowerShell script that names the Windows function that op
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1134.001/T1134.001.md
 - https://attack.mitre.org/techniques/T1134/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.privilege-escalation

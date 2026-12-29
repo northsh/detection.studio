@@ -31,8 +31,10 @@ runs:
           id: wasm-cache
           uses: actions/cache@v4
           with:
-              path: src/lib/rsigma-wasm/pkg
-              key: rsigma-wasm-${{ runner.os }}-wasm-pack-0.15.2-${{ hashFiles('rsigma-wasm/Cargo.toml', 'rsigma-wasm/Cargo.lock', 'rsigma-wasm/src/**', 'rsigma-wasm/tests/**') }}
+              path: |
+                  src/lib/rsigma-wasm/pkg
+                  src/lib/evtx-wasm/pkg
+              key: wasm-${{ runner.os }}-wasm-pack-0.15.2-${{ hashFiles('rsigma-wasm/Cargo.toml', 'rsigma-wasm/Cargo.lock', 'rsigma-wasm/src/**', 'rsigma-wasm/tests/**', 'evtx-wasm/Cargo.toml', 'evtx-wasm/Cargo.lock', 'evtx-wasm/src/**') }}
 
         - name: Set up Rust toolchain
           if: steps.wasm-cache.outputs.cache-hit != 'true'
@@ -42,9 +44,11 @@ runs:
           if: steps.wasm-cache.outputs.cache-hit != 'true'
           uses: Swatinem/rust-cache@v2
           with:
-              workspaces: rsigma-wasm
+              workspaces: |
+                  rsigma-wasm
+                  evtx-wasm
 
-        - name: Run rsigma-wasm Rust unit tests
+        - name: Run the Rust unit tests
           if: steps.wasm-cache.outputs.cache-hit != 'true'
           run: bun run test:wasm
           shell: bash

@@ -1,0 +1,29 @@
+title: Startup Folder Moved in Registry by PowerShell Script
+id: 1aa12fd9-b549-5460-8091-5792c5fba538
+status: experimental
+description: 'Detects a PowerShell script that points the startup folder to another place, whose programs then start at every sign-in. Works without Sysmon: other rules look for this in its registry events.'
+references:
+  - https://attack.mitre.org/techniques/T1547/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.t1547.001
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_key:
+    ScriptBlockText|re: (?i)\\Explorer\\(?:User )?Shell Folders\b
+  selection_change:
+    ScriptBlockText|re:
+      - (?i)/v\s+["']?(?:Startup|Common Startup)["']?\s(?:.*\s)?/d\s+["']?[^\s"']
+      - (?i)/d\s+["']?[^\s"'](?:.*\s)?/v\s+["']?(?:Startup|Common Startup)(?:["'\s]|$)
+      - (?i)-Na?m?e?\s+["']?(?:Startup|Common Startup)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*[^\s"']
+      - (?i)-Va?l?u?e?\s+["'(]*[^\s"'][^|;]*-Na?m?e?\s+["']?(?:Startup|Common Startup)(?:["'\s;]|$)
+      - (?i)SetValue\([^)]*["'](?:Startup|Common Startup)["']\s*,\s*["'(]*[^\s"']
+  condition: all of selection_*
+falsepositives:
+  - Companies that keep profile folders on a server
+level: high

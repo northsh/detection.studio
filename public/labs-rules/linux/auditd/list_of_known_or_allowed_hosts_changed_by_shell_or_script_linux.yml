@@ -1,0 +1,50 @@
+title: List of Known or Allowed Hosts Changed by Shell or Script - Linux
+id: da30c14a-2169-572c-b579-72b0af59fd9b
+status: experimental
+description: Detects /etc/hosts, hosts.allow or hosts.deny being changed by a shell or simple command. A line there sends update servers nowhere, lets an address in, or runs a command as soon as somebody connects.
+references:
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1686/
+- https://man7.org/linux/man-pages/man8/auditctl.8.html
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.defense-impairment
+- attack.t1546
+- attack.t1686
+logsource:
+  product: linux
+  service: auditd
+  definition: Needs audit rules with the key named below, for example -w /etc/hosts -p wa -k hosts
+detection:
+  selection:
+    type: SYSCALL
+    success: 'yes'
+    key: hosts
+    exe|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /sed
+    - /cp
+    - /mv
+    - /dd
+    - /truncate
+    - /touch
+    - /install
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+  condition: selection
+falsepositives:
+- Administrators and set-up scripts that name a machine
+level: low

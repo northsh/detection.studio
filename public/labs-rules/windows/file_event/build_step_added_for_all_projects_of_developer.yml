@@ -1,0 +1,42 @@
+title: Build Step Added for All Projects of Developer
+id: 6bfd266b-2c67-4e71-a4cb-88bb91d35fcd
+status: experimental
+description: 'Detects a file being written to the folder in the profile of a user from which the build tool of Visual Studio adds steps to every project that this user builds. Commands in such a file run at each build of any project, and nothing in the source code shows it. An intruder can use this to return and to slip code into finished software.'
+references:
+- https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-your-local-build
+- https://learn.microsoft.com/en-us/visualstudio/msbuild/msbuild-security-best-practices
+- https://attack.mitre.org/techniques/T1546/
+- https://attack.mitre.org/techniques/T1127/001/
+- https://attack.mitre.org/techniques/T1195/002/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.stealth
+- attack.execution
+- attack.t1546
+- attack.t1127.001
+- attack.t1195.002
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    TargetFilename|re: '(?i)\\AppData\\Local\\Microsoft\\MSBuild\\.*\\Import(?:Before|After)\\[^\\]+\.(?:targets|props)$'
+  filter_main_visual_studio:
+    Image|endswith:
+      - '\devenv.exe'
+      - '\vs_installer.exe'
+      - '\setup.exe'
+      - '\VSIXInstaller.exe'
+    Image|contains: '\Microsoft Visual Studio\'
+  filter_main_sonar_scanner:
+    Image|endswith:
+      - '\dotnet.exe'
+      - '\SonarScanner.MSBuild.exe'
+    TargetFilename|endswith: '\ImportBefore\SonarQube.Integration.ImportBefore.targets'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- 'Developers and setup programs of development kits that add their own build steps on purpose'
+level: medium

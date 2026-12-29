@@ -7,7 +7,7 @@ references:
 - https://research.checkpoint.com/2026/dfir-report-the-gentlemen/
 - https://lolesxi-project.github.io/LOLESXi/lolesxi/Binaries/vim-cmd
 - https://attack.mitre.org/techniques/T1490/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.impact

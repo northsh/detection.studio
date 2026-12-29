@@ -5,7 +5,7 @@ description: Detects xxd turning hexadecimal text back into binary data, a way t
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1140/T1140.md
 - https://attack.mitre.org/techniques/T1140/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-22'
 tags:
 - attack.t1140

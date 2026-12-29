@@ -1,0 +1,50 @@
+title: Library With Unusual File Ending Loaded by Web Server Worker
+id: 6bda7baf-1bf6-45de-af7a-d3f76dcbfacd
+status: experimental
+description: Detects the worker process of IIS loading code from a file that does not have the ending of a library, for example a picture. Intruders upload libraries under harmless endings to pass upload checks and antivirus rules.
+references:
+  - https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-074a
+  - https://attack.mitre.org/techniques/T1036/008/
+  - https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.stealth
+  - attack.persistence
+  - attack.t1036.008
+  - attack.t1505.003
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+    Image|endswith:
+      - \w3wp.exe
+      - \iisexpress.exe
+  filter_main_library:
+    ImageLoaded|endswith:
+      - .dll
+      - .exe
+      - .drv
+      - .ocx
+      - .cpl
+      - .ax
+      - .acm
+      - .tsp
+      - .node
+      - .mui
+      - .xll
+      - .pyd
+      - .olb
+      - .tlb
+      - .asi
+      - .so
+  filter_main_empty:
+    ImageLoaded:
+      - null
+      - ''
+      - '-'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Web applications in native code that give their libraries an ending of their own
+level: high

@@ -5,7 +5,7 @@ description: 'Detects a program started from a drive that the remote desktop cli
 references:
 - https://attack.mitre.org/techniques/T1021/001/
 - https://attack.mitre.org/techniques/T1570/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-24'
 tags:
 - attack.lateral-movement

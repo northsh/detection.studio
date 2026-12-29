@@ -7,7 +7,7 @@ references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1486/T1486.md
 - https://attack.mitre.org/techniques/T1486/
 - https://ccrypt.sourceforge.net/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 modified: '2026-12-23'
 tags:

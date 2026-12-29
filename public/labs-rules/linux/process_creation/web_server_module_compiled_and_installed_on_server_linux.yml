@@ -1,0 +1,32 @@
+title: Web Server Module Compiled and Installed on Server - Linux
+id: 959d7359-32d3-4151-b0aa-6ad007435cdb
+status: experimental
+description: Detects apxs, the build tool of Apache, installing a module that was built on the machine. Servers get
+  their modules from packages. Intruders compile their own there, which answers chosen requests with foreign content.
+references:
+- https://research.checkpoint.com/2026/gaming-the-system-how-a-chinese-speaking-actor-turned-brazilian-government-sites-into-an-seo-weapon/
+- https://attack.mitre.org/techniques/T1505/
+- https://attack.mitre.org/techniques/T1027/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1505
+- attack.t1027.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"\'(/])apxs2?\s+(.*\s)?-[acAgi]*i[acAgi]*(\s|$)
+  filter_main_make:
+    ParentImage|endswith:
+    - /make
+    - /gmake
+    - /rpmbuild
+    - /dpkg-buildpackage
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who build a module that their distribution lacks
+- Developers of Apache modules
+level: medium

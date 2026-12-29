@@ -1,0 +1,28 @@
+title: Host Key of PuTTY Stored by Another Program
+id: 5806fa91-cbcd-4ccc-bca3-03504f981bd7
+status: experimental
+description: Detects a program other than PuTTY and its relatives writing an SSH host key to the place where PuTTY remembers known servers. With the key there beforehand, a tunnel through Plink starts without a question, so nobody has to sit at the screen.
+references:
+- https://www.huntress.com/blog/tiflux-rmm-install
+- https://attack.mitre.org/techniques/T1112/
+- https://attack.mitre.org/techniques/T1572/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.t1112
+- attack.t1572
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains: \Software\SimonTatham\PuTTY\SshHostKeys\
+  # the programs that keep their keys here themselves
+  filter_main_putty:
+    Image|re: (?i)\\(putty|puttytel|plink|pscp|psftp|pageant|kitty|klink|kscp|ksftp|WinSCP|TortoiseGitPlink|TortoisePlink|mputty|superputty)[^\\]*\.exe$
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Logon scripts and profile tools that hand out known host keys to administrators
+- Programs that build in Plink under a name of their own
+level: medium

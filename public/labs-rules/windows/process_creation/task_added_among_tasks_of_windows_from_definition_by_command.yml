@@ -1,0 +1,30 @@
+title: Task Added Among Tasks of Windows From Definition by Command
+id: 8d52140a-9506-5c5c-8c65-6093e91944cb
+status: experimental
+description: Detects a command that makes a task from an XML file in the folder where Windows keeps its own tasks. Few people look there.
+references:
+- https://www.seqrite.com/blog/anatomy-of-a-memory-only-sorry-ransomware-deployment-nemesiis/
+- https://attack.mitre.org/techniques/T1053/005/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.execution
+- attack.stealth
+- attack.t1053.005
+- attack.t1036.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_create:
+    CommandLine|re: (?i)\s[/-]create\b
+  selection_folder:
+    CommandLine|re: (?i)[/-]tn\s+[\"']?\\?Microsoft\\Windows\\
+  selection_xml:
+    CommandLine|re: (?i)[/-]xml\s
+  condition: all of selection_*
+falsepositives:
+- Scripts that restore the tasks of Windows
+level: medium

@@ -6,7 +6,7 @@ description: Detects a search in the list of containers or images for names of m
 references:
 - https://blog.talosintelligence.com/xanthe-docker-aware-miner/
 - https://attack.mitre.org/techniques/T1489/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.impact
@@ -16,9 +16,13 @@ logsource:
   product: linux
   category: process_creation
 detection:
-  selection:
+  selection_filter:  # in a script each program of the chain has an event of its own
+    Image|endswith: grep
+    CommandLine|re: (?i)\s["\x27]?(pocosow|gakeaws|azulu|monero|xmr|minexmr|cryptonight)["\x27]?$
+  selection_line:
     CommandLine|re: (?i)\b(docker|podman|crictl)\s+(ps|images?|container\s+ls|inspect)\b.*(grep|awk|filter).*(xmr|miner|monero|kinsing|kdevtmp|pocosow|gakeaws|azulu|cryptonight|minexmr|nanopool|pool\.).*\b(docker|podman|crictl)\s+(rm|rmi|kill|stop|image\s+rm)\b
-  condition: selection
+  condition: 1 of selection_*
 falsepositives:
 - Clean-up after an incident
-level: high
+- Administrators who look for a miner
+level: medium

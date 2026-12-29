@@ -6,7 +6,7 @@ references:
 - https://www.huntress.com/blog/pups-grow-fangs
 - https://attack.mitre.org/techniques/T1685/
 - https://attack.mitre.org/techniques/T1176/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

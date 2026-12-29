@@ -6,7 +6,7 @@ description: Detects a new folder in the directory for device files, apart from 
 references:
 - https://asec.ahnlab.com/en/59972/
 - https://attack.mitre.org/techniques/T1564/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.stealth

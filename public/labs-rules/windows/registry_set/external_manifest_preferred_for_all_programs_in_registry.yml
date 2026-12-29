@@ -6,7 +6,7 @@ description: Detects the switch that makes Windows prefer a manifest file beside
 references:
 - https://www.hexacorn.com/blog/2017/12/29/beyond-good-ol-run-key-part-69/
 - https://attack.mitre.org/techniques/T1574/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

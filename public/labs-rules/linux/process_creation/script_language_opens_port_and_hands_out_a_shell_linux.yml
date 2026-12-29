@@ -6,7 +6,7 @@ description: Detects a one-line program in Perl, Python, Ruby or PHP that waits 
 references:
 - https://securitylabs.datadoghq.com/articles/the-gift-that-keeps-on-giving-a-new-opportunistic-log4j-campaign/
 - https://attack.mitre.org/techniques/T1059/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.execution

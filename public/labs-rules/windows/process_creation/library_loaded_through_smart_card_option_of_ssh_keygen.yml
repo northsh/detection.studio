@@ -6,7 +6,7 @@ description: Detects ssh-keygen told to load a library as driver of a smart card
 references:
 - https://github.com/LOLBAS-Project/LOLBAS/blob/master/yml/OSBinaries/ssh-keygen.yml
 - https://attack.mitre.org/techniques/T1218/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

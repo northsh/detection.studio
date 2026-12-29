@@ -6,7 +6,7 @@ references:
 - https://specterops.io/blog/2021/11/09/capability-abstraction-case-study-detecting-malicious-boot-configuration-modifications/
 - https://attack.mitre.org/techniques/T1490/
 - https://attack.mitre.org/techniques/T1112/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.impact

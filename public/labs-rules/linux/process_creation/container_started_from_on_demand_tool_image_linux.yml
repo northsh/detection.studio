@@ -6,7 +6,7 @@ description: Detects a container image of cmd.cat, a service that builds an imag
 references:
 - https://www.darktrace.com/blog/the-nine-lives-of-commando-cat-analyzing-a-novel-malware-campaign-targeting-docker
 - https://attack.mitre.org/techniques/T1610/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.execution

@@ -1,0 +1,38 @@
+title: Build File for All MSBuild Projects Set in Environment
+id: ce3685aa-748a-4018-9e12-925977e283d6
+status: experimental
+description: Detects a lasting environment variable that makes MSBuild load an extra build file, or take its own files or
+  the compiler from another folder. MSBuild trusts these variables, so an attacker with a single registry value can run code
+  in, and add code to, every project that is built on the computer, without changing any source.
+references:
+  - https://learn.microsoft.com/en-us/visualstudio/msbuild/how-to-use-environment-variables-in-a-build
+  - https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-cpp-builds
+  - https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-net-builds
+  - https://learn.microsoft.com/en-us/visualstudio/msbuild/customize-by-directory
+  - https://attack.mitre.org/techniques/T1574/007/
+  - https://attack.mitre.org/techniques/T1127/001/
+  - https://attack.mitre.org/techniques/T1195/002/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+  - attack.persistence
+  - attack.stealth
+  - attack.execution
+  - attack.initial-access
+  - attack.t1574.007
+  - attack.t1127.001
+  - attack.t1195.002
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|re: (?i)\\Environment\\(Custom(Before|After)Microsoft(Common|CSharp|VisualBasic)(CrossTargeting)?(Props|Targets)|DirectoryBuild(Props|Targets)Path|ForceImport(Before|After)Cpp(DefaultProps|Props|Targets)|(Csc|Vbc)Tool(Path|Exe)|MSBuildUserExtensionsPath)$
+  filter_main_empty:
+    Details:
+      - ''
+      - (Empty)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Build servers on which an administrator adds a common build step to all projects
+level: medium

@@ -1,0 +1,40 @@
+title: Command Output Split Into Titled Sections Under Web Server - Linux
+id: 52391297-313f-41e8-b562-dfc782e78532
+status: experimental
+description: Detects a shell started by a web server or web application that prints several titles in equal signs between
+  its commands. AI agents and automated tools label the output of their web shell commands this way.
+references:
+  - https://arcticwolf.com/resources/blog/agentic-intrusions-in-the-wild/
+  - https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/
+  - https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.persistence
+  - attack.execution
+  - attack.t1505.003
+  - attack.t1059.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_parent:
+    - ParentImage|endswith:
+        - /apache2
+        - /httpd
+        - /nginx
+        - /lighttpd
+        - /php-cgi
+        - /lsphp
+        - /java
+        - /gunicorn
+        - /uwsgi
+        - /ruby
+    - ParentImage|re: /(php(-fpm|-cgi)?[\d.]*|lsphp\d*|php-fpm)$
+    - ParentCommandLine|re: (gunicorn|uvicorn|uwsgi|\bflask\b|streamlit|langflow|php-fpm)
+  selection_cli:
+    CommandLine|re: (echo|printf)\s+(-\w+\s+)*["\x27]?(={3,}|-{3,}|#{3,}|\*{3,})[^;|&]{1,60}.*[;&|]\s*(echo|printf)\s+(-\w+\s+)*["\x27]?(={3,}|-{3,}|#{3,}|\*{3,})\s*\w
+  condition: all of selection_*
+falsepositives:
+  - Diagnostic pages of applications that gather system information in one shell call
+level: medium

@@ -1,0 +1,31 @@
+title: Macro Warnings of Outlook Turned Off by Command
+id: 3e38372c-4053-53ad-8086-f4257a62ef00
+status: experimental
+description: 'Detects a command that lets Outlook run every macro without a question. Attackers set it before they place a macro project, which then starts with Outlook. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://attack.mitre.org/techniques/T1137/
+- https://www.zscaler.com/blogs/security-research/apt28-leverages-cve-2026-21509-operation-neusploit
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.defense-impairment
+- attack.t1137
+- attack.t1112
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_key:
+    CommandLine|re: (?i)\\Outlook\\Security\b
+  selection_change:
+    CommandLine|re:
+    - (?i)/v\s+["']?(?:Level)["']?\s(?:.*\s)?/d\s+["']?(?:0x)?0*1(?:\D|$)
+    - (?i)/d\s+["']?(?:0x)?0*1["']?\s(?:.*\s)?/v\s+["']?(?:Level)(?:["'\s]|$)
+    - (?i)-Na?m?e?\s+["']?(?:Level)["']?\s[^|;]*-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)
+    - (?i)-Va?l?u?e?\s+["'(]*(?:0x)?0*1(?:\D|$)[^|;]*-Na?m?e?\s+["']?(?:Level)(?:["'\s;]|$)
+    - (?i)SetValue\([^)]*["'](?:Level)["']\s*,\s*["'(]*(?:0x)?0*1(?:\D|$)
+  condition: all of selection_*
+falsepositives:
+- Tests of macros by developers
+level: high

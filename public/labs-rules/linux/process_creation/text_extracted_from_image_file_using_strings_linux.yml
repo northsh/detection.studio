@@ -6,7 +6,7 @@ description: Detects the strings utility reading a picture file. Attackers appen
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1001.002/T1001.002.md
 - https://attack.mitre.org/techniques/T1001/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.command-and-control

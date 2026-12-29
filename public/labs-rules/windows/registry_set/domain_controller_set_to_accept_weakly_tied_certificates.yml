@@ -6,7 +6,7 @@ references:
 - https://specterops.io/blog/2024/09/11/adcs-attack-paths-in-bloodhound-part-3/
 - https://attack.mitre.org/techniques/T1649/
 - https://attack.mitre.org/techniques/T1112/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.defense-impairment

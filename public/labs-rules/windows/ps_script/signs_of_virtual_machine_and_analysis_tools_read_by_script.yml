@@ -8,7 +8,7 @@ references:
 - https://attack.mitre.org/techniques/T1497/001/
 - https://attack.mitre.org/techniques/T1622/
 - https://github.com/LordNoteworthy/al-khaser
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

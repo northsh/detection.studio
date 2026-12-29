@@ -1,0 +1,35 @@
+title: SSH Client Given Key From Temporary Folder - Linux
+id: 30a5968d-8a41-47de-83f5-fbf35d3a7929
+status: experimental
+description: Detects an SSH client that uses a private key lying in a folder for temporary files or in shared memory. People keep keys in their own folder. Malware writes one there for a tunnel or for the next machine and removes it later.
+references:
+- https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/
+- https://attack.mitre.org/techniques/T1572/
+- https://attack.mitre.org/techniques/T1021/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.lateral-movement
+- attack.t1572
+- attack.t1021.004
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: '(^|[\s;|&"\x27(/])((auto)?ssh|scp|sftp)\s(.*\s)?(-\w*i\s*|-o\s*["\x27]?IdentityFile[\s=]+)["\x27]?/(tmp|var/tmp|dev/shm)/'
+  # keys that build and automation tools write for one connection
+  filter_main_automation:
+    ParentImage|endswith:
+    - /ansible-playbook
+    - /terraform
+    - /packer
+    - /git
+    - /Runner.Worker
+  filter_main_agents:
+    CommandLine|re: /tmp/(ssh-|packer|jenkins-gitclient-ssh)
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Build systems and cloud tools that write a key to a temporary file
+level: medium

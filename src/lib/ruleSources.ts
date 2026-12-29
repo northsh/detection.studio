@@ -111,10 +111,11 @@ export function rawUrl(rule: Listed, base: string): string {
   const source = sourceOf(rule.source);
   return source ? `https://cdn.jsdelivr.net/gh/${source.repo}@${source.ref}/${inRepo(rule)}` : `https://cdn.jsdelivr.net/gh/SigmaHQ/sigma@master/${rule.path}`;
 }
+/** The rule in its publisher's repository, as it is there today. Only the text shown here is read at `ref` */
 export function githubUrl(rule: Listed): string {
   if (rule.source === "labs") return `https://github.com/northsh/detection.studio/blob/main/public/${rule.path}`;
   const source = sourceOf(rule.source);
-  return source ? `https://github.com/${source.repo}/blob/${source.ref}/${inRepo(rule)}` : `https://github.com/SigmaHQ/sigma/blob/master/${rule.path}`;
+  return source ? `https://github.com/${source.repo}/blob/HEAD/${inRepo(rule)}` : `https://github.com/SigmaHQ/sigma/blob/master/${rule.path}`;
 }
 export function license(rule: Listed, base: string): { name: string; url: string } {
   if (rule.source === "labs") return { name: "MIT", url: `${base}labs-rules/LICENSE` };

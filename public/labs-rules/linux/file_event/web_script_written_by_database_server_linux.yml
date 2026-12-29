@@ -7,7 +7,7 @@ description: Detects the server of MySQL, MariaDB or PostgreSQL writing a file t
 references:
 - https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks
 - https://attack.mitre.org/techniques/T1505/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

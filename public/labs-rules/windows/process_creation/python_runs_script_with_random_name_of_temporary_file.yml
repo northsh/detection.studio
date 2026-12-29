@@ -1,0 +1,32 @@
+title: Python Runs Script With Random Name of Temporary File
+id: 892b1527-6bf4-4eda-9ee5-5a0310f8584a
+status: experimental
+description: Detects Python on Windows running a script whose name is the one that the tempfile module of Python makes up,
+  straight in the Temp folder. Malicious packages write their next stage to such a file and start it with pythonw.exe, so
+  that no window opens.
+references:
+- https://unit42.paloaltonetworks.com/malicious-packages-in-pypi/
+- https://socket.dev/blog/malicious-dydx-packages-published-to-npm-and-pypi
+- https://attack.mitre.org/techniques/T1059/006/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.stealth
+- attack.t1059.006
+- attack.t1070.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_img:
+  - Image|re: (?i)\\pythonw?[\d.]*\.exe$
+  - OriginalFileName:
+    - python.exe
+    - pythonw.exe
+  selection_script:
+    CommandLine|re: (?i)^("[^"]+"|\S+)\s+(-[a-z]+\s+)*("[^"]*|[^\s"]*)\\Temp\\+tmp[a-z0-9_]{8}(\.pyw?)?["\x27]?(\s|$)
+  condition: all of selection_*
+falsepositives:
+- Tools that let a language model run code, notebook helpers and test runners
+level: medium

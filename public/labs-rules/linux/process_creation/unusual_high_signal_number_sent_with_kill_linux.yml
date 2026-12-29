@@ -8,7 +8,7 @@ references:
 - https://www.elastic.co/security-labs/threat-command/linux-rootkits-2-caught-in-the-act
 - https://blog.talosintelligence.com/uat-10147-deploys-spectre-a-cross-platform-implant-with-linux-rootkit-and-byovd-capabilities/
 - https://attack.mitre.org/techniques/T1014/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

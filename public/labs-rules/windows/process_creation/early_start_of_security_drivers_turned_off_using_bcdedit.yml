@@ -6,7 +6,7 @@ description: Detects the early start of the security driver being turned off for
 references:
 - https://www.huntress.com/blog/why-old-ransomware-playbooks-never-die
 - https://attack.mitre.org/techniques/T1685/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

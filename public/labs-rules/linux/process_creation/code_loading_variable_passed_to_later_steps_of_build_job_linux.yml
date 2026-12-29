@@ -1,0 +1,30 @@
+title: Code-Loading Variable Passed to Later Steps of Build Job - Linux
+id: 03ebbd74-4a7e-4ad6-ac3a-f57e6f2a2832
+status: experimental
+description: Detects an inline command that adds a variable such as LD_PRELOAD, BASH_ENV or PERL5OPT to
+  the file through which a GitHub job hands variables to its next steps. The later steps then load code of the
+  attacker, also those that hold the secrets.
+references:
+- https://raw.githubusercontent.com/HackTricks-wiki/hacktricks-cloud/master/src/pentesting-ci-cd/github-security/abusing-github-actions/README.md
+- https://raw.githubusercontent.com/actions/runner/main/src/Runner.Worker/FileCommandManager.cs
+- https://attack.mitre.org/techniques/T1574/006/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.persistence
+- attack.stealth
+- attack.t1574.006
+- attack.t1574.007
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_variable:
+    CommandLine|re: (LD_PRELOAD|LD_AUDIT|BASH_ENV|PYTHONSTARTUP|PERL5OPT|RUBYOPT|JAVA_TOOL_OPTIONS|GIT_SSH_COMMAND)(=|<<)
+  selection_target:
+    CommandLine|re: (>>?|tee\s+(-a\s+)?)\s*["\x27]?(\$\{?GITHUB_ENV|/\S*/_runner_file_commands/set_env_)
+  condition: all of selection_*
+falsepositives:
+- Build jobs that load another memory allocator or give Java options
+level: medium

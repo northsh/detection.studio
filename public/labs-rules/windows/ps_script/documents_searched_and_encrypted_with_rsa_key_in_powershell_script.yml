@@ -1,0 +1,36 @@
+title: Documents Searched and Encrypted With RSA Key in PowerShell Script
+id: 9609f860-3a33-4c03-963f-98d02a69ab6a
+status: experimental
+description: Detects a PowerShell script that loads an RSA key and walks through folders for office documents. A
+  crew that hid behind a forensic tool encrypted whole networks with a script like this and no program file.
+references:
+- https://blog.talosintelligence.com/velociraptor-leveraged-in-ransomware-attacks/
+- https://attack.mitre.org/techniques/T1486/
+- https://attack.mitre.org/techniques/T1059/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.impact
+- attack.t1486
+- attack.execution
+- attack.t1059.001
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_key:
+    ScriptBlockText|contains:
+    - .FromXmlString(
+    - .ImportParameters(
+    - .ImportCspBlob(
+    - ImportSubjectPublicKeyInfo
+  selection_rsa:
+    ScriptBlockText|re: (?i)\bRSA(CryptoServiceProvider|CNG|\]::Create)?\b
+  selection_walk:
+    ScriptBlockText|re: (?i)(\b(Get-ChildItem|gci|ls|dir)\b[^\r\n]*\s-r(ecurse)?\b|EnumerateFiles\(|GetFiles\()
+  selection_kinds:
+    ScriptBlockText|re: (?i)\*?\.(docx?|xlsx?|pptx?|pdf)\b.{1,40}\.(docx?|xlsx?|pptx?|pdf|mdf|vhdx?|bak)\b
+  condition: all of selection_*
+falsepositives:
+- Scripts that sign or encrypt documents for transport
+level: high

@@ -6,7 +6,7 @@ description: Detects a second Linux system started inside a folder with Proot or
 references:
 - https://www.wiz.io/blog/cryptojacking-attacks-summer-2023
 - https://attack.mitre.org/techniques/T1564/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

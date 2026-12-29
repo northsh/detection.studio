@@ -10,7 +10,7 @@ references:
 - https://attack.mitre.org/techniques/T1021/004/
 - https://attack.mitre.org/techniques/T1570/
 - https://man.openbsd.org/ssh_config
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.lateral-movement

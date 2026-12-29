@@ -1,0 +1,24 @@
+title: Key Files of NetScaler Read or Copied - Linux
+id: d1155b1e-7c3f-4822-947a-e83eda4f23af
+status: experimental
+description: Detects the key files of a Citrix NetScaler being read or copied on its shell. With them intruders
+  decrypt the passwords in the saved settings, such as the account the device uses to ask the domain.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/citrix-zero-day-espionage
+- https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-201a
+- https://attack.mitre.org/techniques/T1552/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1552.001
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"'(/])(cat|cp|mv|scp|rsync|tar|gzip|zip|base64|xxd|hexdump|od|strings|head|tail|more|less|dd|openssl|curl|php|python[\d.]*|perl)\s.*/nsconfig/(\.F[12]\.key|keys(/|["'\s]|$))
+  condition: selection
+falsepositives:
+- Own backup scripts of administrators
+level: high

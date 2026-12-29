@@ -1,108 +1,66 @@
 import { describe, expect, it } from "bun:test";
-import { isEvtxFile, handleDataFile } from "@/lib/dataFileHandler";
+import { handleDataFile } from "@/lib/dataFileHandler";
+
+const read = async (file: File) => (await handleDataFile(file)).text;
 
 function mockFile(name: string, type: string, content = ""): File {
   return new File([content], name, { type });
 }
 
 describe("dataFileHandler", () => {
-  describe("isEvtxFile", () => {
-    it("detects .evtx extension (lowercase)", () => {
-      expect(isEvtxFile({ name: "events.evtx", type: "" })).toBe(true);
-    });
-
-    it("detects .EVTX extension (uppercase)", () => {
-      expect(isEvtxFile({ name: "EVENTS.EVTX", type: "" })).toBe(true);
-    });
-
-    it("detects .Evtx extension (mixed case)", () => {
-      expect(isEvtxFile({ name: "Security.Evtx", type: "" })).toBe(true);
-    });
-
-    it("detects application/x-evtx MIME type regardless of extension", () => {
-      expect(isEvtxFile({ name: "events.bin", type: "application/x-evtx" })).toBe(true);
-    });
-
-    it("rejects .csv files", () => {
-      expect(isEvtxFile({ name: "events.csv", type: "text/csv" })).toBe(false);
-    });
-
-    it("rejects .json files", () => {
-      expect(isEvtxFile({ name: "events.json", type: "application/json" })).toBe(false);
-    });
-
-    it("rejects .jsonl files", () => {
-      expect(isEvtxFile({ name: "events.jsonl", type: "application/jsonl" })).toBe(false);
-    });
-
-    it("rejects .ndjson files", () => {
-      expect(isEvtxFile({ name: "events.ndjson", type: "application/x-ndjson" })).toBe(false);
-    });
-
-    it("rejects files with no extension", () => {
-      expect(isEvtxFile({ name: "events", type: "" })).toBe(false);
-    });
-
-    it("rejects files with unknown extension and no MIME", () => {
-      expect(isEvtxFile({ name: "events.log", type: "" })).toBe(false);
-    });
-
-    it("rejects files with evtx in the name but not as extension", () => {
-      expect(isEvtxFile({ name: "evtx-export.csv", type: "text/csv" })).toBe(false);
-    });
-  });
-
   describe("handleDataFile", () => {
-    it("returns nothing for .evtx files", async () => {
-      const file = mockFile("events.evtx", "application/x-evtx", "binary data");
-      const result = await handleDataFile(file);
-      expect(result).toBeNull();
+    it("refuses an .evtx file that holds something else", async () => {
+      await expect(handleDataFile(mockFile("events.evtx", "application/x-evtx", "text"))).rejects.toThrow(".evtx");
     });
 
-    it("returns nothing for files with application/x-evtx MIME", async () => {
-      const file = mockFile("events.bin", "application/x-evtx", "binary data");
-      const result = await handleDataFile(file);
-      expect(result).toBeNull();
+    it("lifts the fields out of a Windows event in the shape of its XML", async () => {
+      const event = { Event: { System: { EventID: 1, Channel: "Security" }, EventData: { Image: "whoami.exe" } } };
+      const flat = { Image: "whoami.exe", EventID: 1, Channel: "Security" };
+      for (const text of [JSON.stringify(event), JSON.stringify([event]), JSON.stringify(event, null, 2)])
+        expect(JSON.parse(await read(mockFile("events.json", "application/json", text)))).toEqual(flat);
+      expect((await read(mockFile("events.ndjson", "", `${JSON.stringify(event)}\n${JSON.stringify(event)}\n`))).split("\n").map((l) => JSON.parse(l))).toEqual(
+        [flat, flat],
+      );
     });
 
     it("reads CSV file as text", async () => {
       const csvContent = "EventID,Image\n1,C:\\Windows\\System32\\whoami.exe\n";
       const file = mockFile("events.csv", "text/csv", csvContent);
-      const result = await handleDataFile(file);
+      const result = await read(file);
       expect(result).toBe(csvContent);
     });
 
     it("reads JSON file as text", async () => {
       const jsonContent = JSON.stringify([{ EventID: 1, Image: "whoami.exe" }]);
       const file = mockFile("events.json", "application/json", jsonContent);
-      const result = await handleDataFile(file);
+      const result = await read(file);
       expect(result).toBe(jsonContent);
     });
 
     it("reads JSONL file as text", async () => {
       const jsonlContent = '{"EventID":1,"Image":"whoami.exe"}\n{"EventID":2,"Image":"cmd.exe"}\n';
       const file = mockFile("events.jsonl", "application/jsonl", jsonlContent);
-      const result = await handleDataFile(file);
+      const result = await read(file);
       expect(result).toBe(jsonlContent);
     });
 
     it("reads NDJSON file as text", async () => {
       const ndjsonContent = '{"EventID":1}\n{"EventID":2}\n';
       const file = mockFile("events.ndjson", "application/x-ndjson", ndjsonContent);
-      const result = await handleDataFile(file);
+      const result = await read(file);
       expect(result).toBe(ndjsonContent);
     });
 
     it("handles empty CSV file", async () => {
       const file = mockFile("empty.csv", "text/csv", "");
-      const result = await handleDataFile(file);
+      const result = await read(file);
       expect(result).toBe("");
     });
 
     it("handles CSV with UTF-8 BOM (BOM stripped by File.text())", async () => {
       const csvContent = "\uFEFFEventID,Image\n1,whoami.exe\n";
       const file = mockFile("events.csv", "text/csv", csvContent);
-      const result = await handleDataFile(file);
+      const result = await read(file);
       expect(result).toBe("EventID,Image\n1,whoami.exe\n");
     });
 
@@ -114,7 +72,7 @@ describe("dataFileHandler", () => {
       );
       const csvContent = [header, ...rows].join("\n");
       const file = mockFile("large.csv", "text/csv", csvContent);
-      const result = await handleDataFile(file);
+      const result = await read(file);
       expect(result).toBe(csvContent);
       expect(result!.split("\n").length).toBe(1001);
     });
@@ -138,31 +96,35 @@ describe("handleDataFile encodings", () => {
   it.each((["utf-8", "utf-8-bom", "utf-16le", "utf-16be"] as const).flatMap((encoding) => samples.map((text) => [encoding, text] as const)))(
     "reads %s %j",
     async (encoding, text) => {
-      const result = await handleDataFile(new File([encoded(text, encoding)], "events.json", { type: "application/json" }));
+      const result = await read(new File([encoded(text, encoding)], "events.json", { type: "application/json" }));
       expect(result).toBe(text);
     },
   );
 
   it("UTF-16 JSON parses after reading", async () => {
     const json = JSON.stringify([{ EventID: 1, User: "SYSTEM" }]);
-    const result = await handleDataFile(new File([encoded(json, "utf-16le")], "ps.json", { type: "" }));
+    const result = await read(new File([encoded(json, "utf-16le")], "ps.json", { type: "" }));
     expect(JSON.parse(result!)).toEqual([{ EventID: 1, User: "SYSTEM" }]);
   });
 });
 
 describe("handleDataFile EVTX content", () => {
+  const evtx = (name: string, type: string) => new File([new Uint8Array([...new TextEncoder().encode("ElfFile"), 0, 1, 2, 3, 0xff])], name, { type });
   it.each([
     ["events.json", "application/json"],
     ["export", ""],
-    ["Security.log", "text/plain"],
-  ])("recognises an EVTX file named %j (%j) by its signature", async (name, type) => {
-    const bytes = new Uint8Array([...new TextEncoder().encode("ElfFile"), 0, 1, 2, 3, 0xff]);
-    const result = await handleDataFile(new File([bytes], name, { type }));
-    expect(result).toBeNull();
+    ["Security.evtx", ""],
+  ])("reads an EVTX file named %j (%j) by its signature", async (name, type) => {
+    const file = await handleDataFile(evtx(name, type), async (bytes) => ({ text: `{"size":${bytes.byteLength}}`, records: 3, unreadable: 2 }));
+    expect(file).toEqual({ text: '{"size":12}', unreadable: 2 });
+  });
+
+  it("says when a log holds no events, or none that can be read", async () => {
+    await expect(handleDataFile(evtx("a.evtx", ""), async () => ({ text: "", records: 0, unreadable: 0 }))).rejects.toThrow("no events");
+    await expect(handleDataFile(evtx("a.evtx", ""), async () => ({ text: "", records: 4, unreadable: 4 }))).rejects.toThrow("None of the records");
   });
 
   it.each(["ElfFile", "ElfFile without the NUL", "Elf", "elffile\0"])("reads %j as text", async (text) => {
-    const result = await handleDataFile(new File([text], "x.txt", { type: "text/plain" }));
-    expect(result).toBe(text);
+    expect(await read(new File([text], "x.txt", { type: "text/plain" }))).toBe(text);
   });
 });

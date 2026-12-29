@@ -1,0 +1,25 @@
+title: Protected Settings of Browser Changed by PowerShell Script
+id: 778dbb44-b6b8-52dd-9427-79ca57974960
+status: experimental
+description: 'Detects a PowerShell script that names the protected settings of a Chromium browser together with a command that writes files. Attackers enter an extension there without the user''s consent. Works without Sysmon: other rules look for this in its file events.'
+references:
+- https://specterops.io/blog/2026/08/13/chromium-extension-c2-persistence/
+- https://attack.mitre.org/techniques/T1176/001/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1176.001
+logsource:
+  product: windows
+  category: ps_script
+  definition: Script Block Logging must be enabled
+detection:
+  selection_file:
+    ScriptBlockText|contains: \Secure Preferences
+  selection_write:
+    ScriptBlockText|re: (?i)(?:File\]::(?:Write|Replace|Move)|\bMove-Item\b|\b(?:Set|Add)-Content\b|\bOut-File\b)
+  condition: all of selection_*
+falsepositives:
+- Tests of browsers
+level: high

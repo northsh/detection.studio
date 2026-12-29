@@ -13,7 +13,7 @@ describe("rule sources", () => {
   });
   it("lead to the text of a rule and to its page on GitHub", () => {
     expect(rawUrl(huntress, "/")).toBe(`https://cdn.jsdelivr.net/gh/huntresslabs/threat-intel@${ref}/2025/a%20b/x%231.yml`);
-    expect(githubUrl(huntress)).toBe(`https://github.com/huntresslabs/threat-intel/blob/${ref}/2025/a%20b/x%231.yml`);
+    expect(githubUrl(huntress)).toBe(`https://github.com/huntresslabs/threat-intel/blob/HEAD/2025/a%20b/x%231.yml`);
     expect(rawUrl(hunting, "/")).toBe("https://cdn.jsdelivr.net/gh/SigmaHQ/sigma@master/rules-threat-hunting/windows/a.yml");
     expect(rawUrl(labs, "/pr-1/")).toBe("/pr-1/labs-rules/linux/a.yml");
   });

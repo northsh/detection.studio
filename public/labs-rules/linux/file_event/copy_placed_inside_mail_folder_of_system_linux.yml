@@ -1,0 +1,33 @@
+title: Copy Placed Inside Mail Folder of System - Linux
+id: 9b79b7e4-c347-52bd-96f2-77335987e386
+status: experimental
+description: Detects a shell or copy command making a file in a folder below the system's mailboxes. Mail programs keep one file per user there. Attackers copy a mailbox aside before they change or delete mails. Needs a log of new files, such as Sysmon for Linux.
+references:
+- https://attack.mitre.org/techniques/T1070/008/
+- https://github.com/microsoft/SysmonForLinux
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.stealth
+- attack.t1070.008
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: ^/var/(?:spool/)?mail/[^/]+/[^/]+$
+  selection_writer:
+    Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /cp
+    - /mv
+    - /tee
+  condition: all of selection_*
+falsepositives:
+- Mail servers with a folder per domain that are looked after by script
+level: medium

@@ -1,15 +1,15 @@
 title: Cached Cloud Sign-In Tokens Read by PowerShell
 id: 00a8e3de-608e-5382-aed9-bc8e42656576
 status: experimental
-description: Detects a script that reads or copies the files in which Windows, Microsoft 365 and the Azure tools keep sign-in
-  tokens. A token taken from there opens mail and files without password or second factor. Scripts that only delete these
+description: Detects a script that reads or copies the files in which Windows, Microsoft 365 and the tools of Azure, Google
+  Cloud and AWS keep sign-in tokens. A token taken from there opens mail and files without password or second factor. Scripts that only delete these
   folders, to mend a broken sign-in, do not match.
 references:
 - https://attack.mitre.org/techniques/T1528/
 - https://attack.mitre.org/techniques/T1539/
 - https://learn.microsoft.com/en-us/entra/identity/devices/concept-primary-refresh-token
 - https://learn.microsoft.com/en-us/cli/azure/msal-based-azure-cli
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.credential-access
@@ -38,6 +38,11 @@ detection:
     - MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView
     - Microsoft\Teams\Cookies
     - Microsoft\Teams\Local Storage
+    - gcloud\credentials.db
+    - gcloud\access_tokens.db
+    - gcloud\legacy_credentials
+    - .aws\sso\cache
+    - .aws\cli\cache
   selection_read_long:
     ScriptBlockText|contains:
     - Get-Content

@@ -6,7 +6,7 @@ description: Detects a file outside the disk devices filled with random data and
 references:
 - https://unit42.paloaltonetworks.com/new-ransomware-01flip-written-in-rust/
 - https://attack.mitre.org/techniques/T1070/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.stealth

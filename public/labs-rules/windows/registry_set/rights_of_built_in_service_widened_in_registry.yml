@@ -8,7 +8,7 @@ references:
 - https://www.sophos.com/en-us/blog/operation-crimson-palace-a-technical-deep-dive
 - https://thedfirreport.com/2023/06/12/a-truly-graceful-wipe-out/
 - https://attack.mitre.org/techniques/T1543/003/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.privilege-escalation

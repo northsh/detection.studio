@@ -7,7 +7,7 @@ description: Detects a program other than the browser writing the file in which 
 references:
 - https://specterops.io/blog/2026/08/13/chromium-extension-c2-persistence/
 - https://attack.mitre.org/techniques/T1176/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.persistence

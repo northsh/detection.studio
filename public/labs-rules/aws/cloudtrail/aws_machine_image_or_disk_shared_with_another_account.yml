@@ -1,0 +1,49 @@
+title: AWS Machine Image or Disk Shared With Another Account
+id: c128cbe0-17ac-48f8-afb8-b716c6a68545
+status: experimental
+description: Detects a machine image, or a disk through the resource sharing service, being opened to another account. The receiver starts a copy and reads everything on it, so intruders use this to take whole servers.
+references:
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.exfiltration.ec2-share-ami.md
+- https://raw.githubusercontent.com/DataDog/stratus-red-team/main/docs/attack-techniques/AWS/aws.exfiltration.ec2-share-ebs-volume.md
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/integrations/aws/exfiltration_ec2_ami_shared_with_separate_account
+- https://attack.mitre.org/techniques/T1537/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.exfiltration
+- attack.t1537
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_image_account:
+    eventSource: ec2.amazonaws.com
+    eventName: ModifyImageAttribute
+    requestParameters.launchPermission.add.items.userId|re: '\d'
+  selection_image_group:
+    eventSource: ec2.amazonaws.com
+    eventName: ModifyImageAttribute
+    requestParameters.launchPermission.add.items.group|contains: all
+  selection_image_groups:
+    eventSource: ec2.amazonaws.com
+    eventName: ModifyImageAttribute
+    requestParameters.launchPermission.add.items.groups|contains: all
+  selection_disk:
+    eventSource: ram.amazonaws.com
+    eventName:
+    - AssociateResourceShare
+    - CreateResourceShare
+    requestParameters.resourceArns|contains: ':volume/'
+  filter_main_build:  # tools that build machine images and hand them to one's own accounts
+    userAgent|contains:
+    - Packer
+    - imagebuilder.amazonaws.com
+  filter_main_iac:  # infrastructure code sends the same call for resources it manages
+    userAgent|contains:
+    - Pulumi
+    - Terraform
+    - cloudformation.amazonaws.com
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Companies that share or publish their own machine images
+level: medium

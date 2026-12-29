@@ -1,0 +1,29 @@
+title: GitHub List of Allowed Network Addresses Turned Off
+id: aeade034-e83c-4677-ab0b-d13b88a27fa3
+status: experimental
+description: Detects the end of the rule that an organization or enterprise can only be reached from listed network addresses. Intruders with a stolen token turn it off to work from their own network.
+references:
+- https://www.elastic.co/guide/en/security/8.19/github-ip-allow-list-modified.html
+- https://raw.githubusercontent.com/github/docs/main/src/audit-logs/data/ghec/organization.json
+- https://raw.githubusercontent.com/github/docs/main/src/audit-logs/data/ghec/enterprise.json
+- https://attack.mitre.org/techniques/T1685/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.defense-impairment
+- attack.t1685
+logsource:
+  product: github
+  service: audit
+  definition: 'Requirements: The audit log streaming feature must be enabled to be able to receive such logs. You can enable following the documentation here: https://docs.github.com/en/enterprise-cloud@latest/admin/monitoring-activity-in-your-enterprise/reviewing-audit-logs-for-your-enterprise/streaming-the-audit-log-for-your-enterprise#setting-up-audit-log-streaming'
+detection:
+  selection:
+    action:
+    - ip_allow_list.disable
+    - ip_allow_list.disable_for_installed_apps
+    - ip_allow_list.disable_user_level_enforcement
+    - ip_allow_list.disable_idp_ip_allowlist_for_web
+  condition: selection
+falsepositives:
+- Owners who locked themselves out or move to the address rules of their sign-in service
+level: high

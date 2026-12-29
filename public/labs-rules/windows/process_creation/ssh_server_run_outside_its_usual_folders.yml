@@ -1,0 +1,30 @@
+title: SSH Server Run Outside Its Usual Folders
+id: c66da992-a10e-45c3-9794-80b77e344eb6
+status: experimental
+description: Detects the SSH server of Windows running from a folder where no normal setup puts it. Intruders unpack their own copy, with their own keys, to come back or to move files without using the service that administrators know.
+references:
+- https://blog.talosintelligence.com/introducing-toymaker-an-initial-access-broker/
+- https://unit42.paloaltonetworks.com/stately-taurus-abuses-vscode-southeast-asian-espionage/
+- https://www.microsoft.com/en-us/security/blog/2022/10/18/defenders-beware-a-case-for-post-ransomware-investigations/
+- https://attack.mitre.org/techniques/T1021/004/
+- https://attack.mitre.org/techniques/T1133/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.lateral-movement
+- attack.t1021.004
+- attack.t1133
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|re: (?i)\\(sshd|sshd-session)\.exe$
+  # Windows feature, installed programs, package managers and Unix-like environments
+  filter_main_known:
+    Image|re: (?i)^[a-z]:\\(windows\\system32\\openssh|program files( \(x86\))?|programdata\\chocolatey|users\\[^\\]+\\scoop\\apps|cygwin(64)?\\usr\\sbin|msys(32|64)\\usr\\bin)\\
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Portable copies that an administrator set up in a folder of their own
+level: medium

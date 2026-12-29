@@ -6,7 +6,7 @@ description: Detects a search for the sockets of SSH agents and of open SSH conn
   a password or key.
 references:
 - https://attack.mitre.org/techniques/T1563/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.credential-access

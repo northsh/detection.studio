@@ -1,0 +1,55 @@
+title: Electron Application Code Replaced by Command-Line Tool - Windows
+id: b716abe1-ecd3-474f-aa0e-99bc9dfcb062
+status: experimental
+description: Detects a shell, script host or copy tool that writes the unpacked program code of an installed Electron
+  application.
+  Many signed applications do not check this code, so a changed file runs the code of an intruder at every start.
+references:
+- https://www.ibm.com/think/x-force/bypassing-windows-defender-application-control-loki-c2
+- https://attack.mitre.org/techniques/T1218/015/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.stealth
+- attack.persistence
+- attack.t1218.015
+- attack.t1554
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|contains: \resources\app\
+    TargetFilename|endswith:
+    - .js
+    - \resources\app\package.json
+  selection_folder:
+    TargetFilename|contains:
+    - \AppData\Local\
+    - :\Program Files\
+    - :\Program Files (x86)\
+  selection_img:
+    Image|endswith:
+    - \cmd.exe
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \robocopy.exe
+    - \xcopy.exe
+    - \tar.exe
+    - \curl.exe
+    - \certutil.exe
+    - \python.exe
+    - \rundll32.exe
+  filter_main_source:
+    TargetFilename|contains:
+    - \node_modules\
+    - \dist\win-unpacked\
+    - \AppData\Local\Temp\
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Developers who build or patch their own Electron program
+- Software deployment scripts that unpack a portable program
+level: medium

@@ -1,0 +1,24 @@
+title: File With Invisible Character at End of Name
+id: e26986b9-8683-54bb-bf63-a94f42104f6e
+status: experimental
+description: Detects a new file whose name has a character without width right before the ending or at the very end. It looks the same as the name without it, so people and simple searches take one file for the other.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1027.018/T1027.018.md
+- https://attack.mitre.org/techniques/T1027/018/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.stealth
+- attack.t1027.018
+- attack.t1036
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    # Zero width space and joiners, direction marks, word joiner, byte order mark
+    TargetFilename|re: "[\u200B-\u200F\u2060-\u2064\uFEFF]+(?:\\.[A-Za-z0-9]{1,8})?$"
+  condition: selection
+falsepositives:
+- Files copied from web pages or chats, in particular in Arabic, Persian or Hebrew
+level: medium

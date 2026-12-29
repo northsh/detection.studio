@@ -1,0 +1,27 @@
+title: Sudo Told to Change Root Folder - Linux
+id: bd525bfa-7014-4e99-a121-c44ab34cb8fa
+status: experimental
+description: Detects sudo started with the option that changes the root folder before the command runs. Versions before
+  1.9.17p1 read their settings from that folder, so a user who prepares one gets root without any sudo right (CVE-2025-32463).
+  The option is outdated and hardly used.
+references:
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/linux/privilege_escalation_cve_2025_32463_sudo_chroot_execution
+- https://nvd.nist.gov/vuln/detail/CVE-2025-32463
+- https://attack.mitre.org/techniques/T1068/
+- https://attack.mitre.org/techniques/T1548/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.privilege-escalation
+- attack.t1068
+- attack.t1548.003
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+    CommandLine|re: (^|[\s;|&"\'(/])sudo(edit)?\s+((-[A-Za-z]*[ugphCDTrtU]\s*\S+|--(user|group|host|prompt|close-from|chdir|command-timeout|role|type|other-user)(=|\s+)\S+|-[A-Za-z]+|--[a-z-]+(=\S+)?)\s+)*(-[AbBEeHikKlnNPSsv]*R|--chroot(=|\s))
+  condition: selection
+falsepositives:
+- Administrators who repair or build another system and use this option instead of chroot
+level: high

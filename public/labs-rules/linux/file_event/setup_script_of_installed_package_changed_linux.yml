@@ -1,0 +1,34 @@
+title: Setup Script of Installed Package Changed - Linux
+id: c8a52a2b-6993-48cc-b4da-d66f3d30e02f
+status: experimental
+description: Detects something other than the package manager writing one of the scripts that Debian and Ubuntu keep
+  for each installed package. They run as root at the next update or removal of that package, and an intruder who changes
+  one gets his code started by a trusted tool.
+references:
+- https://www.elastic.co/guide/en/security/current/unusual-dpkg-execution.html
+- https://man7.org/linux/man-pages/man5/deb-postinst.5.html
+- https://attack.mitre.org/techniques/T1546/016/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1546.016
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection:
+    # sed -i writes sedAbC123 next to the file, then renames it
+    TargetFilename|re: ^/var/lib/dpkg/info/([^/]+\.(postinst|preinst|prerm|postrm|config|triggers)|sed\w{6})$
+  filter_main_packages:
+    Image|endswith:
+    - /dpkg
+    - /dpkg-deb
+    - /debootstrap
+    - /mmdebstrap
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- Administrators who repair the broken removal script of a package by hand
+- Restoring a machine from a backup
+level: high

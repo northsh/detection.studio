@@ -7,7 +7,7 @@ description: Detects a PowerShell script block that does nothing but show the sy
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1124/T1124.md
 - https://attack.mitre.org/techniques/T1124/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.discovery

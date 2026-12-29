@@ -1,0 +1,47 @@
+title: Driver Added Between Keyboard or Mouse and Windows
+id: f8f7720e-dc80-4f09-a3ff-3621ae9e4578
+status: experimental
+description: 'Detects a change of the list of drivers that sit above or below all keyboards or mice of the machine. A driver in this list sees every key pressed and is loaded at each start. Rootkits enter themselves there. Changes made by the driver installation and the setup of Windows are left out.'
+references:
+- https://raw.githubusercontent.com/a10ncoder/drvtricks/master/README.md
+- https://learn.microsoft.com/en-us/samples/microsoft/windows-driver-samples/keyboard-input-wdf-filter-driver-kbfiltr/
+- https://attack.mitre.org/techniques/T1547/
+- https://attack.mitre.org/techniques/T1056/001/
+- https://attack.mitre.org/techniques/T1014/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.credential-access
+- attack.collection
+- attack.stealth
+- attack.t1547
+- attack.t1056.001
+- attack.t1014
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection:
+    TargetObject|contains:
+      - '\Control\Class\{4d36e96b-e325-11ce-bfc1-08002be10318}\'
+      - '\Control\Class\{4d36e96f-e325-11ce-bfc1-08002be10318}\'
+    TargetObject|endswith:
+      - '\UpperFilters'
+      - '\LowerFilters'
+  filter_main_windows_setup:
+    Image|endswith:
+      - ':\Windows\servicing\TrustedInstaller.exe'
+      - '\TiWorker.exe'
+      - ':\Windows\System32\poqexec.exe'
+      - '\SetupHost.exe'
+      - ':\Windows\System32\mighost.exe'
+      - '\SetupPlatform.exe'
+  filter_main_driver_installation:
+    Image|endswith: ':\Windows\System32\drvinst.exe'
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+- 'Setup programs of remote control, virtual machine, gaming and touchpad software that enter their driver themselves'
+- 'Administrators who repair the list after a faulty removal'
+level: medium

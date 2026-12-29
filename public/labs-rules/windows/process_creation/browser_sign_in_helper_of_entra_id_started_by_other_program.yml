@@ -1,0 +1,41 @@
+title: Browser Sign-In Helper of Entra ID Started by Other Program
+id: 0b4d1fa2-eb00-4893-a9f1-80b2c4fe7c5a
+status: experimental
+description: Detects BrowserCore.exe started without the address of a browser extension, or by a script program. The helper hands out a sign-in cookie for the Microsoft account of the user, and intruders ask it directly to take over the session.
+references:
+- https://www.elastic.co/guide/en/security/current/potential-entra-id-prt-extraction-via-browsercore.html
+- https://attack.mitre.org/techniques/T1528/
+- https://attack.mitre.org/techniques/T1550/004/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.credential-access
+- attack.t1528
+- attack.t1550.004
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+  - Image|endswith: \BrowserCore.exe
+  - OriginalFileName: BrowserCore.exe
+  selection_script:
+    ParentImage|endswith:
+    - \powershell.exe
+    - \pwsh.exe
+    - \wscript.exe
+    - \cscript.exe
+    - \mshta.exe
+    - \rundll32.exe
+    - \regsvr32.exe
+  filter_main_chromium:
+    CommandLine|contains: chrome-extension://
+  filter_main_firefox:
+    ParentImage|endswith:
+    - \firefox.exe
+    - \cmd.exe
+    CommandLine|contains: manifest
+  condition: selection and (selection_script or not 1 of filter_main_*)
+falsepositives:
+- Rarely used browsers with the extension for Windows accounts
+level: high

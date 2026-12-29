@@ -1,6 +1,8 @@
 # Logs
 logs
 *.log
+# Folders of Labs rules named after a log, such as gitlab/api_json.log
+!public/labs-rules/**/*.log/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -30,8 +32,10 @@ dist-ssr
 
 # Rust / rsigma-wasm build artifacts
 rsigma-wasm/target/
+evtx-wasm/target/
 # Generated wasm-pack output; built in CI and locally via `bun run build:wasm`
 src/lib/rsigma-wasm/pkg/
+src/lib/evtx-wasm/pkg/
 
 # Sigma Repo
 .sigma-repo/

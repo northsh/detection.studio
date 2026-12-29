@@ -1,0 +1,28 @@
+title: Hidden Scheduled Task Made Through COM by PowerShell
+id: 8f845f31-eb35-5c67-bde6-3118f82a84f5
+status: experimental
+description: Detects a PowerShell script that makes a hidden scheduled task through the COM object of the task service. No schtasks command or task cmdlet shows up this way. Needs PowerShell script block logging, not Sysmon.
+references:
+- https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1053.005/T1053.005.md
+- https://attack.mitre.org/techniques/T1053/005/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.execution
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1053.005
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_task:
+    ScriptBlockText|contains|all:
+    - Schedule.Service
+    - RegisterTaskDefinition
+  selection_hidden:
+    ScriptBlockText|re: (?i)\.Hidden\s*=\s*(?:\$true|1)
+  condition: all of selection_*
+falsepositives:
+- Management scripts that hide their own tasks
+level: high

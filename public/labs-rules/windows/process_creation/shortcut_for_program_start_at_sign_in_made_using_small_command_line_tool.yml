@@ -6,7 +6,7 @@ references:
 - https://blog.talosintelligence.com/palestine-delphi/
 - https://unit42.paloaltonetworks.com/unit42-targeted-attacks-middle-east-using-kasperagent-micropsia/
 - https://attack.mitre.org/techniques/T1547/001/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-26'
 tags:
 - attack.persistence

@@ -1,16 +1,10 @@
-export const EVTX_ERROR_MESSAGE = "EVTX binary files must be converted to JSON before uploading. Use a tool like evtx2json or EvtxECmd to convert.";
-
-const EVTX_EXTENSIONS = [".evtx"];
-
-export function isEvtxFile(file: { name: string; type: string }): boolean {
-  const ext = file.name.toLowerCase().slice(file.name.lastIndexOf("."));
-  if (EVTX_EXTENSIONS.includes(ext)) return true;
-  if (file.type === "application/x-evtx") return true;
-  return false;
-}
+import { flattenWindowsJson } from "@/lib/windowsEvents";
+import type { EvtxEvents } from "@/lib/evtx";
 
 /** EVTX files start with this signature, whatever their name. */
 const EVTX_MAGIC = "ElfFile\0";
+
+export const isEvtx = (bytes: Uint8Array) => String.fromCharCode(...bytes.subarray(0, EVTX_MAGIC.length)) === EVTX_MAGIC;
 
 /**
  * Text of a file in the encoding its byte order mark names: Windows
@@ -24,10 +18,25 @@ export function decodeText(bytes: Uint8Array): string {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
-/** The text of a file of events, or null for a binary event log (EVTX), which has to be converted first. */
-export async function handleDataFile(file: File): Promise<string | null> {
-  if (isEvtxFile(file)) return null;
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (String.fromCharCode(...bytes.subarray(0, EVTX_MAGIC.length)) === EVTX_MAGIC) return null;
-  return decodeText(bytes);
+/** JSON that keeps the shape of a Windows event's XML, as evtx_dump writes it */
+const NESTED = /^\s*\[?\s*\{\s*"Event"\s*:\s*\{/;
+
+export interface DataFile {
+  text: string;
+  /** Damaged EVTX records, which are left out */
+  unreadable: number;
+}
+
+/** The events of a file as text the evaluator reads. Throws with the reason when there are none to read. */
+export async function handleDataFile(file: File, readEvtx?: (bytes: ArrayBuffer) => Promise<EvtxEvents>): Promise<DataFile> {
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  if (isEvtx(bytes)) {
+    const log = await (readEvtx ?? (await import("@/lib/evtx")).readEvtx)(buffer);
+    if (!log.text) throw new Error(log.records ? "None of the records in this event log can be read." : "This event log holds no events.");
+    return { text: log.text, unreadable: log.unreadable };
+  }
+  if (/\.evtx$/i.test(file.name)) throw new Error("This file is named .evtx and holds something else.");
+  const text = decodeText(bytes);
+  return { text: NESTED.test(text.slice(0, 200)) ? flattenWindowsJson(text) : text, unreadable: 0 };
 }

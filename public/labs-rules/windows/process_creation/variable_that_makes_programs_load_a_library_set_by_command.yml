@@ -1,0 +1,34 @@
+title: Variable That Makes Programs Load a Library Set by Command
+id: 249d9d6d-6a81-5d37-995d-36b846d1a420
+status: experimental
+description: 'Detects a command that sets a variable from which .NET, Java or tools of Intel read the path of a library to load. Every program of that kind then runs the attacker''s code. Works without Sysmon: other rules look for this in its registry events.'
+references:
+- https://attack.mitre.org/techniques/T1574/
+- https://attack.mitre.org/techniques/T1574/012/
+- https://www.hexacorn.com/blog/2017/09/27/beyond-good-ol-run-key-part-65/
+- https://www.hexacorn.com/blog/2019/11/18/beyond-good-ol-run-key-part-123/
+- https://www.hexacorn.com/blog/2021/02/24/beyond-good-ol-run-key-part-132/
+- https://www.hexacorn.com/blog/2022/11/19/beyond-good-ol-run-key-part-139/
+- https://www.hexacorn.com/blog/2022/12/30/beyond-good-ol-run-key-part-140/
+- https://www.hexacorn.com/blog/2026/01/02/beyond-good-ol-run-key-part-154/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1574
+- attack.t1574.012
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_reg:
+    CommandLine|re: (?i)\breg(?:\.exe)?[\"']?\s+add\b.*\\Environment\b.*/v\s+[\"']?(?:INTEL_LIBITTNOTIFY(?:32|64)|COR(?:ECLR)?_PROFILER(?:_PATH(?:_32|_64)?)?|APPX_PROCESS|DOTNET_STARTUP_HOOKS)\b
+  selection_setx:
+    CommandLine|re: (?i)\bsetx(?:\.exe)?[\"']?\s+(?:/m\s+)?[\"']?(?:INTEL_LIBITTNOTIFY(?:32|64)|COR(?:ECLR)?_PROFILER(?:_PATH(?:_32|_64)?)?|APPX_PROCESS|DOTNET_STARTUP_HOOKS)[\"']?\s
+  selection_java:
+    CommandLine|re: (?i)(?:\bsetx(?:\.exe)?[\"']?\s|\breg(?:\.exe)?[\"']?\s+add\b).*(?:\b(?:JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|JDK_JAVA_OPTIONS)\b.*-(?:agentpath|agentlib|javaagent):|-(?:agentpath|agentlib|javaagent):.*\b(?:JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|JDK_JAVA_OPTIONS)\b)
+  condition: 1 of selection_*
+falsepositives:
+- Set-up of tools that measure performance
+level: high

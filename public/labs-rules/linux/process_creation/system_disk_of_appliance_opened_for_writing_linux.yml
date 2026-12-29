@@ -6,7 +6,7 @@ description: Detects the main file system being mounted again with the right to 
 references:
 - https://cloud.google.com/blog/topics/threat-intelligence/ivanti-connect-secure-vpn-zero-day
 - https://attack.mitre.org/techniques/T1601/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.defense-impairment

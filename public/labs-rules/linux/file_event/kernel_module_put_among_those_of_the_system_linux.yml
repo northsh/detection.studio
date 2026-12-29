@@ -1,0 +1,63 @@
+title: Kernel Module Put Among Those of the System - Linux
+id: f56a4966-af6d-4410-bbd3-d44cdd0b3314
+status: experimental
+description: Detects a kernel module file copied or downloaded into /lib/modules by an ordinary tool. A rootkit placed
+  there is found by modprobe and loaded at each boot like a module of the system. Packages arrive through the package
+  manager and DKMS.
+references:
+- https://redcanary.com/threat-detection-report/techniques/kernel-modules-and-extensions
+- https://www.elastic.co/docs/reference/security/prebuilt-rules/rules/linux/persistence_kernel_object_file_creation
+- https://attack.mitre.org/techniques/T1547/006/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.t1547.006
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_file:
+    TargetFilename|re: ^(/usr)?/lib/modules/[^/]+/.*\.ko(\.(gz|xz|zst))?$
+  selection_writer:
+  - Image|endswith:
+    - /sh
+    - /bash
+    - /dash
+    - /zsh
+    - /ksh
+    - /busybox
+    - /tee
+    - /curl
+    - /wget
+    - /perl
+    - /ruby
+    - /php
+    - /node
+    - /bun
+    - /nc
+    - /ncat
+    - /socat
+  - Image|re: /(python|perl|ruby|php|lua)[\d.]*$
+  - Image|startswith:
+    - /tmp/
+    - /var/tmp/
+    - /dev/shm/
+  - Image|endswith:
+    - /cp
+    - /mv
+    - /install
+    - /scp
+    - /sftp-server
+    - /rsync
+  filter_main_dkms:
+    TargetFilename|contains:
+    - /updates/dkms/
+    - /extra/dkms/
+    - /weak-updates/
+  condition: all of selection_* and not 1 of filter_main_*
+falsepositives:
+- Installing a kernel or driver that was compiled on the machine (make modules_install copies with cp)
+- Driver installers of vendors written as scripts
+level: medium

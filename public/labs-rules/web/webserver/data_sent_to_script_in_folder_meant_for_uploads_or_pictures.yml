@@ -1,0 +1,26 @@
+title: Data Sent to Script in Folder Meant for Uploads or Pictures
+id: eeaf5f89-c607-444d-9137-71517eb021cd
+status: experimental
+description: Detects data sent with POST to a script that lies in a folder meant for uploads, pictures, fonts or style sheets, or in .well-known, and that answers. Intruders put web shells there because such folders are writable and survive updates of the site.
+references:
+- https://www.huntress.com/blog/nezha-china-nexus-threat-actor-tool
+- https://attack.mitre.org/techniques/T1505/003/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.persistence
+- attack.t1505.003
+logsource:
+  category: webserver
+detection:
+  selection:
+    cs-method: POST
+    cs-uri-stem|re: (?i)/(uploads?|images?|img|pictures?|fonts?|css|\.well-known|\.tmb)/([^?]*/)?[^/]+\.(php[3-8]?|phtml|phar|aspx?|ashx|jspx?|cfm)$
+    sc-status:
+    - 200
+    - 201
+    - 204
+  condition: selection
+falsepositives:
+- Older sites whose upload or picture handler lies in such a folder, for example /images/upload.php
+level: medium

@@ -1,0 +1,31 @@
+title: Program of Node Package Run in Place of System Command - Linux
+id: a320c0ad-88a7-4590-b492-f7a8b60b45aa
+status: experimental
+description: Detects a command with the name of a common system tool, such as git, ls or curl, being run from the program folder of Node packages. npm puts
+  this folder first in the search path of its scripts, so a malicious package can take the place of such a tool, even when install scripts are switched
+  off.
+references:
+- https://socket.dev/blog/npm-bin-script-confusion
+- https://attack.mitre.org/techniques/T1574/007/
+- https://attack.mitre.org/techniques/T1036/005/
+author: north.sh Labs
+date: '2026-12-28'
+tags:
+- attack.persistence
+- attack.privilege-escalation
+- attack.stealth
+- attack.t1574.007
+- attack.t1036.005
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection:
+  - CommandLine|re: (^|[\s"'])\S*/node_modules/\.bin/(git|gh|curl|wget|ls|cat|cp|mv|rm|mkdir|chmod|find|grep|sed|awk|tar|unzip|sh|bash|zsh|sudo|ssh|scp|python|python3|pip|pip3|docker|kubectl|aws|az|gcloud|make|id|whoami|uname|env)(["'\s]|$)
+  - Image|re: /node_modules/\.bin/(git|gh|curl|wget|ls|cat|cp|mv|rm|mkdir|chmod|find|grep|sed|awk|tar|unzip|sh|bash|zsh|sudo|ssh|scp|python|python3|pip|pip3|docker|kubectl|aws|az|gcloud|make|id|whoami|uname|env)$
+  # the real node is no shell script; the package npm brings its own npm and npx, which node runs
+  - CommandLine|re: ^(/\S*/)?(ba|da|z)?sh\s+(-\w+\s+)?\S*/node_modules/\.bin/(node|npm|npx)(\s|$)
+  condition: selection
+falsepositives:
+- Packages that offer their own version of a Unix command for use on Windows, such as shx or cross-platform copies of rm and mkdir
+level: medium

@@ -1,0 +1,34 @@
+title: Content Library of Configuration Manager Browsed over Network by User Account
+id: 194363e6-814f-4c54-a5fe-044d3b7bc820
+status: experimental
+description: Detects a user account reading the content library share of a Configuration Manager distribution point. The library holds every package and script that is deployed, and intruders go through it over the network in search of passwords in scripts and answer files.
+references:
+  - https://raw.githubusercontent.com/subat0mik/Misconfiguration-Manager/main/attack-techniques/CRED/CRED-6/cred-6_description.md
+  - https://raw.githubusercontent.com/swisskyrepo/InternalAllTheThings/main/docs/active-directory/deployment-sccm.md
+  - https://attack.mitre.org/techniques/T1552/001/
+  - https://attack.mitre.org/techniques/T1039/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+  - attack.credential-access
+  - attack.collection
+  - attack.t1552.001
+  - attack.t1039
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 5145
+    ShareName|endswith: \SCCMContentLib$
+    RelativeTargetName|contains:
+      - DataLib
+      - FileLib
+      - PkgLib
+  filter_main_computer_account:
+    SubjectUserName|endswith: $
+  condition: selection and not 1 of filter_main_*
+falsepositives:
+  - Administrators who check packages with the content library explorer
+  - Service accounts that copy content between distribution points
+level: medium

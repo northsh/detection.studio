@@ -1,0 +1,40 @@
+title: Tunnel Program Recognised by Its Options
+id: 5466d506-edf0-40e1-b096-87eae01680e8
+status: experimental
+description: Detects the options of common tunnel and relay programs (EarthWorm, iox, gost, Ligolo-ng, revsocks, wstunnel) whatever the file is called. Intruders give these programs the name of a system file, but the options stay the same.
+references:
+- https://cloud.google.com/blog/topics/threat-intelligence/viewstate-deserialization-zero-day-vulnerability
+- https://www.elastic.co/security-labs/threat-command/unmasking-financial-services-intrusion-ref0657
+- https://blog.talosintelligence.com/from-blackmatter-to-blackcat-analyzing/
+- https://www.huntress.com/blog/rogue-screenconnect-installations
+- https://attack.mitre.org/techniques/T1090/
+- https://attack.mitre.org/techniques/T1572/
+author: north.sh Labs
+date: '2026-12-27'
+tags:
+- attack.command-and-control
+- attack.t1090
+- attack.t1572
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_earthworm:
+    CommandLine|re: (?i)\s-s\s+(ssocksd|rcsocks|rssocks|lcx_(slave|tran|listen))\b
+  selection_iox:
+    CommandLine|re: ^("[^"]+"|\S+)\s+(proxy\s+-[lr]\s*\S*\d{2,5}\b|fwd\s+-[lr]\s*\S+\s+-[lr]\s*\S*\d)
+  selection_gost:
+    CommandLine|re: (?i)\s-[LF][\s=]*["\x27]?(socks[45]?a?|rtcp|rudp|mwss?|relay(\+[a-z0-9]+)?|(socks5|http)\+[a-z0-9]+)://
+  selection_ligolo:
+    CommandLine|re: (?i)\s-connect\s+\S+:\d+\s(.*\s)?-(ignore-cert|accept-fingerprint)\b|\s-(ignore-cert|accept-fingerprint\s+\S+)\s(.*\s)?-connect\s+\S+:\d+
+  selection_revsocks:
+    CommandLine|re: \s-connect\s+\S+:\d+\s(.*\s)?-pass\s+\S|\s-pass\s+\S+\s(.*\s)?-connect\s+\S+:\d+
+  selection_wstunnel:
+    CommandLine|re: (?i)\sclient\s(.*\s)?(-[LR]|--(local|remote)-to-(local|remote))[\s=]+["\x27]?(socks5|tcp|udp)://
+  # OpenSSL has an option for a password file next to its own -connect
+  filter_main_openssl:
+    Image|endswith: \openssl.exe
+  condition: 1 of selection_* and not 1 of filter_main_*
+falsepositives:
+- Administrators and developers who use one of these programs
+level: high

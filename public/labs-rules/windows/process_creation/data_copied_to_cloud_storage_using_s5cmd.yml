@@ -7,7 +7,7 @@ references:
 - https://www.huntress.com/blog/aurora-ransomware
 - https://arcticwolf.com/resources/blog/citrixbleed-2-to-cloudflared-the-tools-and-techniques-behind-anubis-ransomware-attacks/
 - https://attack.mitre.org/techniques/T1567/002/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.exfiltration

@@ -6,7 +6,7 @@ description: Detects the registry tool reading the list of user profiles. It sho
 references:
 - https://securelist.com/octlurk-silklurk-backdoors-central-asia/120840/
 - https://attack.mitre.org/techniques/T1033/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-25'
 tags:
 - attack.discovery

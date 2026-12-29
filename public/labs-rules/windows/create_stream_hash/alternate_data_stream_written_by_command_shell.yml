@@ -6,7 +6,7 @@ description: Detects cmd.exe writing an alternate data stream of a file. Data in
 references:
 - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1564.004/T1564.004.md
 - https://attack.mitre.org/techniques/T1564/004/
-author: Detection Studio Labs
+author: north.sh Labs
 date: '2026-12-23'
 tags:
 - attack.stealth
