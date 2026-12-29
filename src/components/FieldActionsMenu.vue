@@ -17,6 +17,8 @@ import { useWorkspaceStore } from "@/stores/WorkspaceStore.ts";
 import { sampleValues } from "@/lib/fieldFilter";
 import { ruleFieldFor } from "@/lib/outputFields";
 import { reveal } from "@/lib/reveal";
+import type { QueryHint } from "@/lib/queryHints";
+import HintItems from "@/components/workbench/HintItems.vue";
 
 /**
  * Quick actions for a field clicked in the SIEM output. Actions that need a
@@ -27,6 +29,8 @@ const open = defineModel<boolean>("open", { default: false });
 const props = defineProps<{
   /** The field name as shown in the output. */
   output: string;
+  /** The hint on the same spot. Without a field, the menu holds the hint alone. */
+  hint?: QueryHint;
   /** Where the field is, relative to the positioned parent, to place the menu. */
   anchor: { left: number; top: number; width: number; height: number } | null;
 }>();
@@ -123,50 +127,54 @@ async function copy() {
     <DropdownMenuTrigger as-child>
       <div class="pointer-events-none absolute" :style="anchorStyle" aria-hidden="true" />
     </DropdownMenuTrigger>
-    <DropdownMenuContent class="w-64" align="start" data-test-id="field-actions">
-      <DropdownMenuLabel class="py-1">
-        <span class="block truncate font-mono text-sm">{{ field }}</span>
-        <span v-if="field !== output" class="block truncate text-xs font-normal text-muted-foreground">
-          Shown as <code class="font-mono">{{ output }}</code>
-        </span>
-      </DropdownMenuLabel>
-      <DropdownMenuSeparator />
+    <DropdownMenuContent class="w-72" align="start" :collision-padding="8" data-test-id="field-actions">
+      <HintItems v-if="hint" :hint="hint" />
+      <template v-if="output">
+        <DropdownMenuSeparator v-if="hint" />
+        <DropdownMenuLabel class="py-1">
+          <span class="block truncate font-mono text-sm">{{ field }}</span>
+          <span v-if="field !== output" class="block truncate text-xs font-normal text-muted-foreground">
+            Shown as <code class="font-mono">{{ output }}</code>
+          </span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
 
-      <DropdownMenuSub v-if="suggestions.length">
-        <DropdownMenuSubTrigger data-action="exclude">
+        <DropdownMenuSub v-if="suggestions.length">
+          <DropdownMenuSubTrigger data-action="exclude">
+            <FilterX class="size-4 text-muted-foreground" />
+            Exclude a value
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent class="max-w-80">
+            <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">From your sample data</DropdownMenuLabel>
+            <DropdownMenuItem v-for="v in suggestions" :key="v" data-action="exclude-value" @select="exclude(v)">
+              <span class="truncate font-mono text-xs">{{ v }}</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem data-action="exclude-other" @select="exclude()">
+              <TextCursorInput class="size-4 text-muted-foreground" />
+              Another value…
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuItem v-else data-action="exclude-other" @select="exclude()">
           <FilterX class="size-4 text-muted-foreground" />
-          Exclude a value
-        </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent class="max-w-80">
-          <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">From your sample data</DropdownMenuLabel>
-          <DropdownMenuItem v-for="v in suggestions" :key="v" data-action="exclude-value" @select="exclude(v)">
-            <span class="truncate font-mono text-xs">{{ v }}</span>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem data-action="exclude-other" @select="exclude()">
-            <TextCursorInput class="size-4 text-muted-foreground" />
-            Another value…
-          </DropdownMenuItem>
-        </DropdownMenuSubContent>
-      </DropdownMenuSub>
-      <DropdownMenuItem v-else data-action="exclude-other" @select="exclude()">
-        <FilterX class="size-4 text-muted-foreground" />
-        Exclude a value…
-      </DropdownMenuItem>
+          Exclude a value…
+        </DropdownMenuItem>
 
-      <DropdownMenuItem data-action="rename" @select="rename">
-        <PencilLine class="size-4 text-muted-foreground" />
-        Rename field…
-      </DropdownMenuItem>
-      <DropdownMenuItem data-action="remove" @select="remove">
-        <Eraser class="size-4 text-muted-foreground" />
-        Remove from query
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem data-action="copy" @select="copy">
-        <Copy class="size-4 text-muted-foreground" />
-        Copy field name
-      </DropdownMenuItem>
+        <DropdownMenuItem data-action="rename" @select="rename">
+          <PencilLine class="size-4 text-muted-foreground" />
+          Rename field…
+        </DropdownMenuItem>
+        <DropdownMenuItem data-action="remove" @select="remove">
+          <Eraser class="size-4 text-muted-foreground" />
+          Remove from query
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem data-action="copy" @select="copy">
+          <Copy class="size-4 text-muted-foreground" />
+          Copy field name
+        </DropdownMenuItem>
+      </template>
     </DropdownMenuContent>
   </DropdownMenu>
 </template>
