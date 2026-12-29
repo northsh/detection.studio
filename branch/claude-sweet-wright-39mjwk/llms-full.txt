@@ -11307,7 +11307,7 @@ Rules that read it: [Hallucination tells](https://detection.studio/docs/deeper/h
 | Setting | On by default. The reader needs the `SNOWFLAKE.SECURITY_VIEWER` role, and each poll uses warehouse credits |
 | Volume | Low. One row per login, up to 2 hours late |
 
-`SECOND_AUTHENTICATION_FACTOR` is null for single sign-on, tokens and key pairs as well as for a bare password, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
+`SECOND_AUTHENTICATION_FACTOR` is null for any login without MFA, tokens and key pairs included, so a rule on that column alone matches your integrations too, and `USER_NAME` is null when Snowflake can't match a failed attempt to a user.
 
 Rules that read it: [Stolen Snowflake credentials](https://detection.studio/docs/deeper/snowflake-logins).
 
@@ -24153,7 +24153,7 @@ filter:
 
 The first check is a call to the account's owner on a number from your HR system, asking whether they requested the reset. While you wait, compare `client.ipAddress` on the role grant with the owner's earlier sign-ins. If the owner denies it, revoke the new role and delete the identity provider before you reset the account again, as both keep working without it.
 
-An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, which few tenants see more than once a year, and require a second person to approve factor resets for administrators.
+An attacker who waits two days gets past the window. So does one who promotes a second account and works from there. Keep a separate alert on `system.idp.lifecycle.create`, whoever the actor is, and require a second person to approve factor resets for administrators.
 
 ## Severity and blind spots
 
@@ -24618,7 +24618,7 @@ filter:
 
 Each filter entry pairs a user with a range. A flat list of trusted addresses would let `SVC_LOADER`'s key pass from the monitoring vendor's network, and vendor ranges on a public cloud are shared with whoever rents a server there.
 
-People can hold OAuth tokens too. A BI tool that signs in on behalf of its users can produce `OAUTH_ACCESS_TOKEN` under each person's name. If yours does, give the tool an entry with its range and client type, and no user. Don't filter on `REPORTED_CLIENT_TYPE` alone: the client sends that value itself, and [Snowflake says](https://docs.snowflake.com/en/sql-reference/account-usage/login_history) it isn't authenticated.
+People can hold OAuth tokens too. Tableau, Looker and other [BI tools](https://docs.snowflake.com/en/user-guide/oauth-partner) send each user through Snowflake's OAuth sign-in. If you use one, give the tool an entry with its range and client type, and no user. Don't filter on `REPORTED_CLIENT_TYPE` alone: the client sends that value itself, and [Snowflake says](https://docs.snowflake.com/en/sql-reference/account-usage/login_history) it isn't authenticated.
 
 ## Triage
 
@@ -24638,7 +24638,7 @@ ORDER BY start_time;
 
 A thief who works from inside the vendor's network passes the filter, as the address is right. For your few accounts that read customer tables, baseline the volume in `QUERY_HISTORY` as well.
 
-Single sign-on logins don't match either. Snowflake sees the identity provider's assertion, so a hijacked Okta or Entra session belongs to the rules on [Okta](https://detection.studio/docs/sources/okta) and [Entra ID](https://detection.studio/docs/sources/entra-id) logs.
+Single sign-on logins aren't in the rule's list of factors. Snowflake sees the identity provider's assertion, so a hijacked Okta or Entra session belongs to the rules on [Okta](https://detection.studio/docs/sources/okta) and [Entra ID](https://detection.studio/docs/sources/entra-id) logs.
 
 ## Network policies
 
