@@ -27,7 +27,9 @@ const short = (name: string) => name.replace("Windows Server", "Server").replace
       <table class="w-full text-sm" data-test-id="labs-matrix">
         <thead>
           <tr class="border-b text-left text-xs">
-            <th scope="col" class="px-4 py-2 font-medium text-muted-foreground max-sm:pr-1">Logging</th>
+            <th scope="col" class="px-4 py-2 font-medium text-muted-foreground max-sm:pr-1">
+              <span class="max-sm:hidden">Logging</span><span class="sm:hidden">Events</span>
+            </th>
             <th v-for="s in matrix.systems" :key="s.id" scope="col" class="px-2 py-2 font-medium" :class="!s.recorded && 'text-muted-foreground'">
               <span class="flex items-center gap-1.5" :title="s.name"
                 ><SystemIcon :platform="s.platform" :kind="s.kind" class="max-sm:hidden" /><span class="sm:whitespace-nowrap">{{ short(s.name) }}</span></span
@@ -52,8 +54,10 @@ const short = (name: string) => name.replace("Windows Server", "Server").replace
                     @click="emit('pick', r)"
                   >
                     <Check class="size-3.5 shrink-0 text-muted-foreground max-sm:hidden" />
-                    <span class="whitespace-nowrap leading-tight">
-                      <span class="block">{{ some(r.events, "event") }}</span>
+                    <span class="leading-tight sm:whitespace-nowrap">
+                      <span class="block tabular-nums"
+                        >{{ r.events.toLocaleString("en-GB") }}<span class="max-sm:sr-only"> {{ r.events === 1 ? "event" : "events" }}</span></span
+                      >
                       <span v-if="r.rules.length" class="block text-xs text-muted-foreground">{{ some(r.rules.length, "Labs rule") }}</span>
                     </span>
                   </button>
@@ -61,7 +65,7 @@ const short = (name: string) => name.replace("Windows Server", "Server").replace
                 </template>
               </td>
               <td v-else-if="i === 0" :rowspan="matrix.setups.length" class="border-l border-dashed px-3 py-2 align-middle text-xs text-muted-foreground">
-                <span class="flex items-center gap-1.5"><CircleDashed class="size-4 shrink-0" />Not yet validated</span>
+                <span class="flex items-center gap-1.5"><CircleDashed class="size-4 shrink-0 max-sm:hidden" />Not yet validated</span>
               </td>
             </template>
           </tr>

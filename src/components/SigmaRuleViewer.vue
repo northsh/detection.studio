@@ -163,7 +163,7 @@ async function importRule() {
                   ['Changed', currentRule.modified && date(currentRule.modified)],
                   ['Created', currentRule.date !== currentRule.modified && currentRule.date && date(currentRule.date)],
                   ['Author', currentRule.source === 'labs' ? 'AI assistant, not reviewed' : currentRule.author],
-                  ['Tested', currentRule.source === 'labs' && (currentRule.fired ? 'Fired on a Labs recording' : 'Not yet')],
+                  ['Tested', currentRule.source === 'labs' && (currentRule.fired ? 'Fired on a Labs recording' : 'Not seen firing')],
                 ].filter((r) => r[1])"
                 :key="String(name)"
               >
